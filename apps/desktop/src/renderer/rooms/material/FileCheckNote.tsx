@@ -98,7 +98,6 @@ function NotAtPlaceNote(props: {
   const { missingCount, changedCount } = props;
   return (
     <Note
-      className={styles.notAtPlaceNote}
       tone="bad"
       actions={!props.isBusy && <CommandButton command={MATERIAL_COMMANDS.searchOriginals} size="sm" icon="folder" />}
     >
@@ -120,7 +119,7 @@ function NotAtPlaceSummary(props: { missingCount: number; changedCount: number }
   if (missingCount && changedCount) {
     return t({
       comment: "Note in the room “Material”: some originals are not at their place, others changed",
-      message: `Feldspur findet ${plural(missingCount, { one: "# Originaldatei", other: "# Originaldateien" })} nicht, ${plural(changedCount, { one: "# ist verändert", other: "# sind verändert" })}.`,
+      message: `Feldspur findet ${plural(missingCount, { one: "eine Originaldatei", other: "# Originaldateien" })} nicht, ${plural(changedCount, { one: "eine ist verändert", other: "# sind verändert" })}.`,
     });
   }
   if (missingCount) {
@@ -128,7 +127,7 @@ function NotAtPlaceSummary(props: { missingCount: number; changedCount: number }
       <Plural
         comment="Note in the room “Material”: originals not at their place; “findet nicht” rather than “fehlt”, usually only the disk is not attached"
         value={missingCount}
-        one="Feldspur findet # Originaldatei nicht."
+        one="Feldspur findet eine Originaldatei nicht."
         other="Feldspur findet # Originaldateien nicht."
       />
     );
@@ -137,7 +136,7 @@ function NotAtPlaceSummary(props: { missingCount: number; changedCount: number }
     <Plural
       comment="Note in the room “Material”: originals that are no longer the files that were collected"
       value={changedCount}
-      one="# Originaldatei ist verändert."
+      one="Eine Originaldatei ist verändert."
       other="# Originaldateien sind verändert."
     />
   );
@@ -184,7 +183,7 @@ function OriginalsSearchFindings(props: { originalsSearchResult: OriginalsSearch
           <Plural
             comment="After a search for originals; {relinkedLabelsText}: the short labels of the files linked again, e.g. “V-04, V-05”"
             value={relinkedCount}
-            one={`# Original wieder verknüpft: ${relinkedLabelsText}.`}
+            one={`Ein Original wieder verknüpft: ${relinkedLabelsText}.`}
             other={`# Originale wieder verknüpft: ${relinkedLabelsText}.`}
           />
         ) : (

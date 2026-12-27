@@ -24,7 +24,7 @@ export const AT_RISK: ProjectOriginals = {
       uncheckedCount: 0,
     },
     {
-      path: `${SSD}/2026-09-15_Gehege`,
+      path: `${SSD}/Forschungsprojekt Zoobesuche/Rohmaterial/Kamera auf dem Stativ/2026-09-15_Gehege`,
       sessionIds: ["session-2"],
       fileCount: 9,
       missingCount: 0,

@@ -171,6 +171,7 @@ export const evidence = sqliteTable(
     clock: text("clock", { enum: ["device", "reference"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
     plainDateTimeMs: integer("plain_date_time_ms").notNull(),
+    isDayOpen: bool("is_day_open").notNull().default(false),
     epochMs: integer("epoch_ms"),
     uncertaintyMs: integer("uncertainty_ms").notNull(),
     detail: text("detail").notNull(),

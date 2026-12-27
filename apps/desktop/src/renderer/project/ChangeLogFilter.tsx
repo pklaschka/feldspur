@@ -58,7 +58,9 @@ export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: read
           },
           ...props.sessions.map((session) => ({
             value: session.id,
-            label: `${formatDay(session.date, i18n.locale)} ${session.title}`,
+            label: session.isDateAwaitingMaterial
+              ? session.title
+              : `${formatDay(session.date, i18n.locale)} ${session.title}`,
           })),
         ]}
       />

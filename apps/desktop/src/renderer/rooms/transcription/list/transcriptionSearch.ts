@@ -7,7 +7,7 @@
  * It walks everything once per query. Measured at 5 000 lines (test “stays fast”): a few milliseconds; the list reads
  * the query through `useDeferredValue`, so typing never waits for it.
  */
-import type { SessionView } from "../../../../shared/api.ts";
+import type { ContextView, SessionView } from "../../../../shared/api.ts";
 import { normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
 import { getPhotoSubjects, hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import type { TranscriptionHighlight } from "../store.ts";
@@ -33,8 +33,8 @@ export interface TranscriptionSearchHit {
   text: string;
   /** Where the hit opens, as values of the room's address. */
   subjectSearch: TranscriptionSubjectSearch;
-  /** What the room points out after the jump; `null` for nothing. */
-  highlight: TranscriptionHighlight | null;
+  /** What the room points out after the jump. */
+  foundIn: TranscriptionHighlight;
 }
 
 /** What a search came to. */
@@ -75,7 +75,7 @@ export function searchTranscription(
 ): TranscriptionSearchResult {
   const searchedWords = splitNormalizedWords(listSearchText);
   if (!isSearching(listSearchText) || searchedWords.length === 0) return { hits: [], hitCount: 0 };
-  const matchingHits = getSearchCandidates(sessionView)
+  const matchingHits = getSearchCandidates(sessionView, searchedWords)
     .filter(({ searchedText }) => {
       const normalizedText = normalizeForComparing(searchedText);
       return searchedWords.every((searchedWord) => normalizedText.includes(searchedWord));
@@ -94,14 +94,14 @@ export function isSearching(listSearchText: string) {
 }
 
 /** Everything of the session that can be found: lines, notes, diary entries, photos, context items, in this order. */
-function getSearchCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
+function getSearchCandidates(sessionView: SearchedSessionView, searchedWords: readonly string[]): SearchCandidate[] {
   const labelBySourceId = new Map(sessionView.sources.map((source) => [source.id, source.label]));
   return [
     ...getTranscriptLineCandidates(sessionView, labelBySourceId),
     ...getSourceNoteCandidates(sessionView, labelBySourceId),
     ...getDiaryEntryCandidates(sessionView),
     ...getPhotoCandidates(sessionView),
-    ...getContextCandidates(sessionView),
+    ...getContextCandidates(sessionView, searchedWords),
   ];
 }
 
@@ -119,7 +119,7 @@ function getTranscriptLineCandidates(
       speaker: transcriptLine.speaker,
       text: transcriptLine.text,
       subjectSearch: { source: transcriptLine.sourceId, at: transcriptLine.atMediaMs },
-      highlight: { kind: "transcriptLine", transcriptLineId: transcriptLine.id },
+      foundIn: { kind: "transcriptLine", transcriptLineId: transcriptLine.id },
     },
     searchedText: `${transcriptLine.speaker} ${transcriptLine.text}`,
   }));
@@ -148,7 +148,7 @@ function getSourceNoteCandidates(
           source: sourceNote.sourceId,
           ...(sourceNote.fromMediaMs === null ? undefined : { at: sourceNote.fromMediaMs }),
         },
-        highlight: { kind: "sourceNote", sourceNoteId: sourceNote.id },
+        foundIn: { kind: "sourceNote", sourceNoteId: sourceNote.id },
       },
       searchedText: sourceNote.text,
     };
@@ -174,7 +174,7 @@ function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandid
             ? diaryEntry.shortText || diaryEntry.fullText
             : diaryEntry.fullText || diaryEntry.shortText,
         subjectSearch: { diaryEntry: diaryEntry.id },
-        highlight: null,
+        foundIn: { kind: "diaryEntry", diaryEntryId: diaryEntry.id },
       },
       searchedText: `${diaryEntry.shortText} ${diaryEntry.fullText}`,
     }));
@@ -193,14 +193,14 @@ function getPhotoCandidates(sessionView: SearchedSessionView): SearchCandidate[]
         speaker: "",
         text: photoSubject.imageDescription,
         subjectSearch: { source: photoSubject.id },
-        highlight: { kind: "imageDescription", photoSubjectId: photoSubject.id },
+        foundIn: { kind: "imageDescription", imageSourceId: photoSubject.id },
       },
       searchedText: photoSubject.imageDescription,
     }));
 }
 
 /** The context items, found by title and text; they have no time. */
-function getContextCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
+function getContextCandidates(sessionView: SearchedSessionView, searchedWords: readonly string[]): SearchCandidate[] {
   return sessionView.context.map((context) => ({
     hit: {
       id: `context:${context.key}`,
@@ -210,8 +210,25 @@ function getContextCandidates(sessionView: SearchedSessionView): SearchCandidate
       speaker: "",
       text: [context.title, context.text].filter(Boolean).join(": "),
       subjectSearch: getContextSubjectSearch(context),
-      highlight: null,
+      foundIn: getContextFoundIn(context, sessionView, searchedWords),
     },
     searchedText: `${context.title} ${context.text}`,
   }));
+}
+
+/**
+ * What the room points out for a found context item: the text field of its entry, for an image the field
+ * “Bildbeschreibung” if a word stands in it, otherwise the file (its title or the text it holds).
+ */
+function getContextFoundIn(
+  context: ContextView,
+  sessionView: SearchedSessionView,
+  searchedWords: readonly string[],
+): TranscriptionHighlight {
+  if (context.diaryEntryId !== null) return { kind: "diaryEntry", diaryEntryId: context.diaryEntryId };
+  const imageDescription = sessionView.sources.find((source) => source.id === context.sourceId)?.imageDescription ?? "";
+  const normalizedDescription = normalizeForComparing(imageDescription);
+  return context.sourceId !== null && searchedWords.some((word) => normalizedDescription.includes(word))
+    ? { kind: "imageDescription", imageSourceId: context.sourceId }
+    : { kind: "context", contextKey: context.key };
 }

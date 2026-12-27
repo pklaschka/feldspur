@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { keepSilentVideoInStep, LargeVideoLightbox } from "../../../session/index.ts";
+import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { PlaybackRateMenu } from "./PlaybackRateMenu.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
@@ -18,15 +19,21 @@ export interface LargeRecordingVideoProps {
   sessionView: SessionView;
   /** The open recording, a video. */
   source: SourceView;
-  /** Its player, which the large picture follows and which the buttons, the keys and the strip drive. */
+  /**
+   * Its player, which the large picture follows, which the strip moves and which the room's commands start, stop and
+   * move (`usePlaybackCommands`).
+   */
   player: RecordingPlayer;
 }
+
+/** The room's commands for the tempo (F7, Shift + F7), whose keys apply in the large video too. */
+const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_COMMANDS.speedUp];
 
 /**
  * The video of the open recording shown large (“Groß ansehen”), in the same `LargeVideoLightbox` as on the time axis:
  * the picture as large as the window allows, in step with the room's player, below it the recording's strip with a
  * stroke per transcript line and the controls of the room's playback: “Abspielen” or “Anhalten” (F4 or the space bar),
- * “− 5 s” and “+ 5 s” (F8, F9, as in the room), “Tempo” and “Ton hören von”. The large picture is silent; the sound
+ * “− 5 s” and “+ 5 s” (F8, F9), “Tempo” (F7, Shift + F7) and “Ton hören von”. Buttons and keys run the room's commands. The large picture is silent; the sound
  * goes on coming from the player of the playback column, at its tempo and with the sound chosen there. Esc or the
  * cross close it, and the playback goes on as it was.
  */
@@ -41,6 +48,8 @@ export function LargeRecordingVideo({ open, onClose, sessionView, source, player
       source={source}
       sessionView={sessionView}
       playback={player}
+      playbackCommands={TRANSCRIPTION_COMMANDS}
+      furtherCommands={PLAYBACK_RATE_COMMANDS}
       recordingDurationMs={recordingDurationMs}
       canPlay={isReady}
       isUnplayable={isUnplayable}

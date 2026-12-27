@@ -54,6 +54,8 @@ export interface MethodsSessionSummary {
   title: string;
   /** Date of the session, “2026-09-14”. */
   date: string;
+  /** The date is not known yet (`isDateAwaitingMaterial`, `packages/core/src/time.ts`): no table names it. */
+  isDateAwaitingMaterial: boolean;
   material: MethodsMaterialRow[];
   /** Collected files (pages of a diary count individually, further images do not). */
   sources: number;
@@ -139,7 +141,10 @@ export function getMethodsSummary(
 export function getMethodsNumbers(
   sessionTranscript: SessionTranscript,
   video: boolean,
-): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "expectedExportOutput"> {
+): Pick<
+  MethodsSessionSummary,
+  "title" | "date" | "isDateAwaitingMaterial" | "material" | "sources" | "unsynced" | "expectedExportOutput"
+> {
   const { timelineInput, resolvedTimeline } = sessionTranscript;
   const devices = new Map(timelineInput.devices.map((device) => [device.id, device.label]));
   const rows = new Map<string, MethodsMaterialRow>();
@@ -202,6 +207,7 @@ export function getMethodsNumbers(
   return {
     title: sessionTranscript.timelineInput.session.title,
     date: sessionTranscript.timelineInput.session.date,
+    isDateAwaitingMaterial: sessionTranscript.header.isDateAwaitingMaterial,
     material,
     sources: timelineInput.sources.filter((source) => !source.mainImageId).length,
     // As in the “Abgleichen” (sync) step: devices without their own clock (diary only, notes) and pure context devices

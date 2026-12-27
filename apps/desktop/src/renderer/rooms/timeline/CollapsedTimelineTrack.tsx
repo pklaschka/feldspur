@@ -34,7 +34,7 @@ export function CollapsedTimelineTrack({ tracks }: { tracks: readonly Track[] })
             comment="For screen readers, in the row “Aufnahmen, zum Vergleich” above the diary's track: the lines of the recordings are not read out"
             value={recordingCount}
             _0="Keine Aufnahme auf der Achse."
-            one="# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt."
+            one="Eine Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt."
             other="# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt."
           />
         </p>

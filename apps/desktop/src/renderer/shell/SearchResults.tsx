@@ -2,13 +2,12 @@
  * What the search shows below its field: the hits, kept apart by session, and the line that says how many there are or
  * that there are none. The field and the keys are in `Search.tsx`.
  */
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
-import { formatDate } from "../i18n/index.ts";
 import { getHighlightedParts } from "../platform/index.ts";
-import { NoValue, useOverflows } from "../ui/index.ts";
+import { NoValue, SessionDateAndTitle, useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
 import { isPlainTimeStringQuery } from "./searchQuery.ts";
 import styles from "./SearchResults.module.css";
@@ -163,16 +162,11 @@ function HitGroupHeading(props: {
   session: ProjectInfo["sessions"][number] | undefined;
   groupHitCount: number;
 }) {
-  const { i18n } = useLingui();
   const { session, groupHitCount } = props;
   return (
     <div className={styles.heading}>
       <span id={props.headingId} className={styles.session}>
-        {session && (
-          <>
-            <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time> {session.title}
-          </>
-        )}
+        {session && <SessionDateAndTitle session={session} dayFormat="full" />}
       </span>
       <small className={styles.count}>
         <Plural

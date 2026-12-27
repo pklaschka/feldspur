@@ -4,25 +4,17 @@
  */
 @layer ui {
   .note {
-    /* How far the icon moves down to stand on the first line of the text. */
-    --icon-drop: 3px;
-
     --tone-color: var(--accent);
 
     display: flex;
-    align-items: flex-start;
+    /* Icon, text and buttons share the first line of the text, also when it wraps or more follows below it. */
+    align-items: baseline;
     gap: var(--space-3);
     border: var(--hairline) solid color-mix(in oklab, var(--tone-color) 35%, transparent);
     border-radius: var(--radius-control);
     padding: var(--space-2) var(--space-3);
     background-color: var(--accent-soft);
     color: var(--ink);
-
-    /* The icon: on the first line of the text, in the colour of the tone. */
-    & > svg {
-      margin-block-start: var(--icon-drop);
-      color: var(--tone-color);
-    }
 
     &.warn {
       --tone-color: var(--warn);
@@ -43,6 +35,21 @@
     }
   }
 
+  /*
+   * The icon, in the middle of the first line of the text: its box is one line high and carries an empty piece of text
+   * whose baseline it shares, so it needs no measure that fits one font size only.
+   */
+  .icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    color: var(--tone-color);
+
+    &::before {
+      content: "\200b";
+    }
+  }
+
   .text {
     flex: 1;
     min-inline-size: 0;
@@ -52,11 +59,16 @@
     font-weight: var(--weight-strong);
   }
 
+  /* The buttons, their middle on the middle of the first line of the text, in the same way as the icon. */
   .actions {
     display: flex;
     flex: none;
     align-items: center;
-    align-self: center;
     gap: var(--space-2);
+
+    &::before {
+      content: "\200b";
+      margin-inline-end: calc(-1 * var(--space-2));
+    }
   }
 }

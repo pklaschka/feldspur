@@ -19,6 +19,7 @@ import {
   createPlainDateTimeMs,
   getPlainDateTimeMsNear,
   getPlainDateTimeRangeNearPoint,
+  isDateAwaitingMaterial,
   convertPlainDateTimeMsToEpochMs,
   getNowIso,
   parsePlainDateTimeMs,
@@ -226,4 +227,20 @@ describe("what a time typed for a point is near", () => {
       );
     },
   );
+});
+
+describe("whether a session's date still waits for its material", () => {
+  const plainDateTimeMs = parsePlainDateTimeMs("2026-09-14T10:15:00");
+  const placed = { startPlainDateTimeMs: plainDateTimeMs, endPlainDateTimeMs: plainDateTimeMs, isDayOpen: false };
+
+  it.each`
+    scenario                                   | isDateFollowingMaterial | placedFile                                                        | isAwaiting
+    ${"no recording has a place"}              | ${true}                 | ${{ ...placed, sourceKind: "audio", startPlainDateTimeMs: null }} | ${true}
+    ${"a recording lies only by a typed time"} | ${true}                 | ${{ ...placed, sourceKind: "audio", isDayOpen: true }}            | ${true}
+    ${"only a diary page has a place"}         | ${true}                 | ${{ ...placed, sourceKind: "diary" }}                             | ${true}
+    ${"a recording says what day it was"}      | ${true}                 | ${{ ...placed, sourceKind: "photo" }}                             | ${false}
+    ${"the date was set by hand"}              | ${false}                | ${{ ...placed, sourceKind: "audio", isDayOpen: true }}            | ${false}
+  `("is $isAwaiting when $scenario", ({ isDateFollowingMaterial, placedFile, isAwaiting }) => {
+    expect(isDateAwaitingMaterial({ isDateFollowingMaterial }, [placedFile])).toBe(isAwaiting);
+  });
 });

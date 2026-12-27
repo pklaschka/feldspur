@@ -10,7 +10,7 @@ import type {
   TimeEvidenceInput,
   VolumeLevelsMeasurement,
 } from "./material.ts";
-import type { AlignRefineInput, AlignResult, AnchorInput, AnalysisRun } from "./clocks.ts";
+import type { AlignRefineInput, AlignResult, AnalysisRun, AnchorInput, AnchorSearchObstacle } from "./clocks.ts";
 import type { OriginalsCheck, FileCheckRun, OriginalsSearchResult, ProjectOriginals } from "./originals.ts";
 import type { ImportResult, SessionMoved, SessionView } from "./session.ts";
 
@@ -106,11 +106,16 @@ export interface MaterialApi {
    * Analyse audio tracks (envelope, idle gaps) and suggest anchors; how far it has come is said via `onAnalysisRun`.
    * `failed`: aggregate error (`main/ipc/sync.sourcesNotAnalyzed`) with one individual error per source not analysed;
    * null if all went through. Turn it into a `FeldspurError` with `restoreFromWire` before showing it. `cancelled`:
-   * cancelled; what was analysed until then stays stored, suggestions are not made.
+   * cancelled; what was analysed until then stays stored, suggestions are not made. `obstacle`: why no two recordings
+   * were compared; null once some were.
    */
-  analyze(
-    sessionId: string,
-  ): Promise<{ sessionView: SessionView; analyzed: number; failed: WireError | null; cancelled?: boolean }>;
+  analyze(sessionId: string): Promise<{
+    sessionView: SessionView;
+    analyzed: number;
+    failed: WireError | null;
+    obstacle: AnchorSearchObstacle | null;
+    cancelled?: boolean;
+  }>;
   /** Cancel the running audio analysis; audio tracks already analysed stay stored. */
   cancelAnalyze(sessionId: string): Promise<void>;
   /** The audio analysis that runs right now; `null` while none runs. */

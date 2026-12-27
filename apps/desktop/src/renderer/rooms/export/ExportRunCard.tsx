@@ -3,9 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { ExportRun, ProjectInfo } from "../../../shared/api.ts";
-import { formatDay } from "../../i18n/index.ts";
 import { getExportRunQuery, usePlatform } from "../../platform/index.ts";
-import { Progress } from "../../ui/index.ts";
+import { Progress, SessionDateAndTitle } from "../../ui/index.ts";
 import { EXPORT_STEP_TEXT } from "./exportStepText.ts";
 import styles from "./ExportRunCard.module.css";
 
@@ -18,7 +17,7 @@ import styles from "./ExportRunCard.module.css";
  * @param props.sessions The project's sessions, for the name of the one being exported.
  */
 export function ExportRunCard(props: { sessions: ProjectInfo["sessions"] }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const platform = usePlatform();
   const exportRun = useQuery(getExportRunQuery(platform)).data ?? null;
   if (!exportRun) return null;
@@ -33,11 +32,7 @@ export function ExportRunCard(props: { sessions: ProjectInfo["sessions"] }) {
       </p>
       {(session || stepName) && (
         <p className={styles.sessionAndStep}>
-          {session && (
-            <>
-              <time dateTime={session.date}>{formatDay(session.date, i18n.locale)}</time> {session.title}
-            </>
-          )}
+          {session && <SessionDateAndTitle session={session} />}
           {session && stepName && " · "}
           {stepName}
         </p>

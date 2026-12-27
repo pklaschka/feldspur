@@ -6,14 +6,15 @@
 import { useLingui } from "@lingui/react/macro";
 import { Outlet } from "@tanstack/react-router";
 import { ErrorNote } from "../../errors/index.ts";
-import { MessagePage } from "../../ui/index.ts";
+import { MessagePage, SharedTooltip } from "../../ui/index.ts";
 import { Help } from "../Help.tsx";
 import { Messages } from "../Messages.tsx";
 import { Pending } from "../Pending.tsx";
 import { StrayDrop } from "../StrayDrop.tsx";
 import { NotFound } from "./NotFound.tsx";
 
-/** The open route and, once for the whole window: the short messages, the help dialogs and the catch for stray drops. */
+/** The open route and, once for the whole window: the short messages, the help dialogs, the catch for stray
+ * drops and the tooltip that cut names and marks share. */
 export function Root() {
   return (
     <>
@@ -21,6 +22,7 @@ export function Root() {
       <Messages />
       <Help />
       <StrayDrop />
+      <SharedTooltip />
     </>
   );
 }

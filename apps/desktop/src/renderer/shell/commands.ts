@@ -123,10 +123,6 @@ export const INTENDED_KEY_SHARINGS: readonly IntendedKeySharing[] = [
     reason: "`TimelineToolbar`, which zooms the axis, is not there while “Tagebuch” is open",
   },
   {
-    commands: [TRANSCRIPTION_COMMANDS.togglePlayback, TRANSCRIPTION_COMMANDS.finishTranscriptLineEdit],
-    reason: "`togglePlayback` leaves Esc alone while a line is edited",
-  },
-  {
     commands: [TRANSCRIPTION_COMMANDS.showPreviousTranscriptLine, TRANSCRIPTION_COMMANDS.moveContextUp],
     reason: "each does nothing unless the focus is in its part, the transcript or the list",
   },

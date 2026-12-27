@@ -56,6 +56,8 @@ const MIN_DECIDING_MS = 2 * END_TOLERANCE_MS;
  * that writes the end lies at the end or up to {@link END_TOLERANCE_MS} after it, never clearly before.
  */
 const SHORT_START_TOLERANCE_MS = toMilliseconds({ seconds: 1, milliseconds: 500 });
+/** A name exact to the second or better. */
+const EXACT_NAME_UNCERTAINTY_MS = toMilliseconds({ seconds: 1 });
 /** Overlap that counts as real (rounding of the seconds of two stamps not counted). */
 const OVERLAP_MS = toMilliseconds({ seconds: 2 });
 /** creation_time as end: exact to the second, plus up to a few seconds until the file was closed. */
@@ -117,7 +119,8 @@ export function refineClipTimes(
 
 /**
  * Does creation_time match the start or the end according to the file name? If only one of the two carries UTC, a time
- * zone may lie in between: then the distance counts up to whole quarter hours.
+ * zone may lie in between: then the distance counts up to whole quarter hours. A name exact to the minute decides as
+ * well where only one of the two lies near that minute (“21. Sept. um 11-42” and 11:43:54 after a recording of a minute).
  */
 export function detectCreationTimeMeaning(
   candidate: Pick<ImportCandidate, "evidence" | "durationMs">,
@@ -125,7 +128,9 @@ export function detectCreationTimeMeaning(
   const creationTime = candidate.evidence.find(isCreationTime);
   const name = candidate.evidence.find((evidence) => evidence.evidenceKind === "filename");
   const durationMs = candidate.durationMs;
-  if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
+  if (!creationTime || !name || !durationMs) return null;
+  // How far beside the middle of what the name says the start can lie by the name alone.
+  const nameToleranceMs = name.uncertaintyMs > EXACT_NAME_UNCERTAINTY_MS ? name.uncertaintyMs : 0;
   const bothHaveEpochMs = creationTime.epochMs != null && name.epochMs != null;
   const creationTimeMinusNameTimeMs = bothHaveEpochMs
     ? creationTime.epochMs! - name.epochMs!
@@ -133,7 +138,7 @@ export function detectCreationTimeMeaning(
   if (durationMs < MIN_DECIDING_MS) {
     // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
     // end).
-    if (!bothHaveEpochMs) return null;
+    if (!bothHaveEpochMs || nameToleranceMs) return null;
     const startFit = Math.abs(creationTimeMinusNameTimeMs) <= SHORT_START_TOLERANCE_MS;
     const endFit =
       creationTimeMinusNameTimeMs - durationMs >= -SHORT_START_TOLERANCE_MS &&
@@ -142,8 +147,9 @@ export function detectCreationTimeMeaning(
     if (startFit && !endFit) return "start";
     return null;
   }
-  const startFit = getGridResidual(creationTimeMinusNameTimeMs, !bothHaveEpochMs) <= END_TOLERANCE_MS;
-  const endFit = getGridResidual(creationTimeMinusNameTimeMs - durationMs, !bothHaveEpochMs) <= END_TOLERANCE_MS;
+  const toleranceMs = nameToleranceMs + END_TOLERANCE_MS;
+  const startFit = getGridResidual(creationTimeMinusNameTimeMs, !bothHaveEpochMs) <= toleranceMs;
+  const endFit = getGridResidual(creationTimeMinusNameTimeMs - durationMs, !bothHaveEpochMs) <= toleranceMs;
   if (endFit && !startFit) return "end";
   if (startFit && !endFit) return "start";
   return null;

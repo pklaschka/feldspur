@@ -4,7 +4,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { ErrorNote } from "../../../errors/index.ts";
 import { getWaveformPeaksQuery, usePlatform } from "../../../platform/index.ts";
-import { toCSSVars } from "../../../ui/index.ts";
+import { getSharedTooltipProps, toCSSVars } from "../../../ui/index.ts";
 import { transcriptionSettings } from "../store.ts";
 import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
 import { NewTranscriptLineMark } from "./NewTranscriptLineMark.tsx";
@@ -101,7 +101,7 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
 
 /**
  * The strokes and bands in the film of the waveform, and the empty area behind the end of the file: each at its point of the recording, so they move with the sound.
- * A band of a note carries the note's id for the press on it, and its text as a title.
+ * A band of a note carries the note's id for the press on it, and its text as its tooltip.
  */
 function WaveformMarkLayer(props: {
   waveformMarks: WaveformMarks;
@@ -112,7 +112,7 @@ function WaveformMarkLayer(props: {
   const { waveformMarks, waveformWindowDurationMs } = props;
   const transcriptLineTitle = t({
     comment:
-      "Title of a small stroke in the waveform of the room “Transkription”: a transcript line stands at this point",
+      "Tooltip of a small stroke in the waveform of the room “Transkription”: a transcript line stands at this point",
     message: "Zeile",
   });
   return (
@@ -127,7 +127,7 @@ function WaveformMarkLayer(props: {
           className={styles.noteBand}
           data-done={noteBand.isDone || undefined}
           data-point={noteBand.toMediaMs === noteBand.fromMediaMs || undefined}
-          title={noteBand.text}
+          {...getSharedTooltipProps(noteBand.text)}
           {...{ [WAVEFORM_NOTE_BAND_ATTRIBUTE]: noteBand.sourceNoteId }}
           style={toCSSVars({
             "mark-start-tiles": String(noteBand.fromMediaMs / waveformWindowDurationMs),
@@ -140,7 +140,7 @@ function WaveformMarkLayer(props: {
           // Two lines may stand at the same point.
           key={`${atMediaMs} ${transcriptLineIndex}`}
           className={styles.transcriptLineMark}
-          title={transcriptLineTitle}
+          {...getSharedTooltipProps(transcriptLineTitle)}
           style={toCSSVars({ "mark-start-tiles": String(atMediaMs / waveformWindowDurationMs) })}
         />
       ))}

@@ -1,13 +1,14 @@
 /**
  * The lines below “Seitdem geändert” in the room “Ausgabe” for what changed in the session itself since its last
  * export: each says what came of the changes (“Transkript von V-02 (12 Zeilen neu)”, “Uhr von Kamera Stativ (2:47 vor
- * statt 2:45)”, “Zeitbelege (2 neu)”), however many steps it took, and never the name of a step. The main process counts
- * (`apps/desktop/src/main/stale-export-reasons.ts`); the other reasons are written in `staleReasonText.ts`.
+ * statt 2:45)”, “Lautstärke von A-01”, “Zeitbelege (2 neu)”), however many steps it took, and never the name of a step.
+ * The main process counts (`apps/desktop/src/main/stale-export-reasons.ts`); the other reasons are written in
+ * `staleReasonText.ts`.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import type { ChangedSessionPart, StaleExportReason } from "../../../shared/api.ts";
-import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
+import type { ChangedFileDetail, ChangedSessionPart, StaleExportReason } from "../../../shared/api.ts";
+import { formatDurationDigitsWithDays, formatLabelList } from "../../i18n/index.ts";
 
 /** The shape of a reason by its `staleReasonKind`; two kinds share one (`originalsChanged`, `originalsMissing`). */
 export type StaleReasonOfKind<StaleReasonKind extends StaleExportReason["staleReasonKind"]> =
@@ -41,7 +42,6 @@ const COUNTED_SESSION_PART_NAME = {
   timeEvidence: msg`Zeitbelege`,
   diaryEntries: msg`Tagebucheinträge`,
   scanPages: msg`Scanseiten`,
-  notes: msg`Notizen`,
   // lingui-reset
   // A context of its own: “Anker” is singular elsewhere (“Anchor”), here it names several (“Anchors”).
   anchors: msg({
@@ -52,11 +52,22 @@ const COUNTED_SESSION_PART_NAME = {
   }),
 } as const satisfies Record<Exclude<ChangedSessionPart, keyof typeof UNCOUNTED_SESSION_PART_TEXT>, MessageDescriptor>;
 
+/** The line of each detail of files that can change, with the short labels of the files. */
+const FILE_DETAIL_TEXT = {
+  // lingui-set comment="Room “Ausgabe”, “Seitdem geändert”: a detail of one or more files that was changed since the last export; {sourceLabelList}: their short labels like “A-01 und V-02”"
+  volume: (sourceLabelList) => msg`Lautstärke von ${sourceLabelList}`,
+  imageDescription: (sourceLabelList) => msg`Bildbeschreibung von ${sourceLabelList}`,
+  sourceKind: (sourceLabelList) => msg`Art von ${sourceLabelList}`,
+  device: (sourceLabelList) => msg`Gerät von ${sourceLabelList}`,
+  context: (sourceLabelList) => msg`Kontext bei ${sourceLabelList}`,
+  // lingui-reset
+} as const satisfies Record<ChangedFileDetail, (sourceLabelList: string) => MessageDescriptor>;
+
 /**
- * The parts of a session whose things are deleted (“Notiz löschen”). The others are taken out of the session with a file
+ * The parts of a session whose things are deleted (“Eintrag löschen”). The others are taken out of the session with a file
  * or a person and go on existing elsewhere: “entfernt”.
  */
-const DELETABLE_SESSION_PARTS: ReadonlySet<ChangedSessionPart> = new Set(["diaryEntries", "notes", "anchors"]);
+const DELETABLE_SESSION_PARTS: ReadonlySet<ChangedSessionPart> = new Set(["diaryEntries", "anchors"]);
 
 /** “Transkript von V-02 (12 Zeilen neu, 1 Zeile geändert)”: what became of the lines of a recording's transcript. */
 export function formatTranscriptLinesChange(
@@ -103,6 +114,15 @@ export function formatDeviceClockAnchorsChange(
   );
 }
 
+/** “Lautstärke von A-01 und V-02”: a detail of files that is set differently than at the export. */
+export function formatFileDetailChange(
+  { fileDetail, sourceLabels }: StaleReasonOfKind<"fileDetailChanged">,
+  i18n: I18n,
+): string {
+  const sourceLabelList = formatLabelList(sourceLabels, i18n.locale);
+  return i18n._(FILE_DETAIL_TEXT[fileDetail](sourceLabelList));
+}
+
 /**
  * “Zeitbelege (2 neu, 1 geändert)”, “Einsatzdaten (geändert)”: what became of another part of the session, counted
  * where it holds several things.
@@ -117,7 +137,7 @@ export function formatSessionPartChange(
   return i18n._(
     msg({
       comment:
-        "Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Notizen”; {rowCountText}: like “2 neu, 1 geändert”",
+        "Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Geräte”; {rowCountText}: like “2 neu, 1 geändert”",
       message: `${sessionPartName} (${rowCountText})`,
     }),
   );
@@ -197,7 +217,7 @@ function formatRowCounts(
   i18n: I18n,
 ): string {
   const { addedRowCount, changedRowCount, removedRowCount } = rowCounts;
-  // lingui-set comment="Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”"
+  // lingui-set comment="Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”"
   const countTexts = [
     addedRowCount > 0 && msg`${addedRowCount} neu`,
     changedRowCount > 0 && msg`${changedRowCount} geändert`,

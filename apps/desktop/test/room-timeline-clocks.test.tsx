@@ -6,7 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toMilliseconds } from "@feldspur/core/time";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { getViewWithNothingToDecide } from "../src/renderer/gallery/timeline-views.ts";
+import { DIARY_VIEW } from "../src/renderer/gallery/timeline-diary-fixture.ts";
+import { getViewWithEveryScanPageDone, getViewWithNothingToDecide } from "../src/renderer/gallery/timeline-views.ts";
 import { formatDurationDigitsWithDays, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
@@ -362,15 +363,9 @@ describe("table of clocks", () => {
     // When
     await openApp(ROOM, PROJECT, { getSession: async () => everyClockSynced });
 
-    // Then: the summary stands in the place of the search, without the sentence above the table, and leaves the focus
-    const taskPanel = document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
-    const summary = [...taskPanel.querySelectorAll("header p")].find((paragraph) =>
-      paragraph.textContent.startsWith("Die Zeitachse steht."),
-    )!;
-    expect(summary.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen, 5 Punkte entschieden.");
-    expect(taskPanel.textContent).not.toContain("Vorschläge aus den Tonspuren suchen");
-    expect(taskPanel.textContent).not.toContain("Zuerst die Uhren.");
-    expect(document.activeElement).not.toBe(summary);
+    // Then: the task says so where it says else what it is about, and the head keeps its tools
+    expect(getTaskSentence()).toBe("Die Zeitachse steht. 3 Uhren abgeglichen, 5 Punkte entschieden.");
+    expect(getTaskPanel().querySelector("header")!.textContent).toContain("Vorschläge aus den Tonspuren suchen");
     expect(getOnwardButton().classList.contains(buttonStyles.primary!)).toBe(true);
   });
 
@@ -386,6 +381,74 @@ describe("table of clocks", () => {
     expect(document.querySelector("main")!.textContent).toContain("Zuerst die Uhren.");
   });
 
+  it("says once every clock is synced what is still open in the other tasks, and leads there", async () => {
+    // Given: every clock synced; the diary has open scan pages, and a contradiction and a file without a time wait
+    const everyClockSynced = {
+      ...DIARY_VIEW,
+      devices: DIARY_VIEW.devices.map((device) =>
+        device.isReference ? device : { ...device, offsetMs: 0, offsetBasis: "manual" as const },
+      ),
+      proposals: [],
+    };
+
+    // When
+    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => everyClockSynced });
+
+    // Then
+    expect(getTaskSentence()).toBe(
+      "Die Uhren sind abgeglichen. Offen sind noch 3 Scanseiten im Tagebuch und 2 Punkte zu entscheiden.",
+    );
+    expect(getTaskPanel().textContent).not.toContain("Zuerst die Uhren.");
+
+    // When
+    await click([...getTaskPanel().querySelectorAll("p a")][1]);
+
+    // Then: that task's sentence stands in the same place
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
+    expect(getTaskSentence()).toContain("Zuletzt, was nur du entscheiden kannst.");
+  });
+
+  it.each`
+    taskId         | sentence
+    ${"diary"}     | ${"Das Tagebuch ist eingeordnet. Offen sind noch 2 Uhren."}
+    ${"decisions"} | ${"Alles ist entschieden. Offen sind noch 2 Uhren."}
+  `("says in the task “$taskId” too that it is done while clocks still wait", async ({ taskId, sentence }) => {
+    // Given
+    const onlyClocksOpen = getViewWithNothingToDecide(getViewWithEveryScanPageDone(DIARY_VIEW));
+
+    // When
+    await openApp(`${ROOM}/${taskId}`, PROJECT, { getSession: async () => onlyClocksOpen });
+
+    // Then
+    expect(getTaskSentence()).toBe(sentence);
+  });
+
+  it("offers a suggestion beside an offset that is only an estimate, and none beside an anchor", async () => {
+    // Given: “Uhr stimmt” for the phone, for which the search then found an offset
+    const withPhoneOffset = (offsetBasis: "manual" | "anchor") => ({
+      ...sessionView,
+      devices: sessionView.devices.map((device) =>
+        device.id === "phone" ? { ...device, offsetMs: 0, offsetBasis } : device,
+      ),
+    });
+    const { host } = await openApp(ROOM, PROJECT, { getSession: async () => withPhoneOffset("manual") });
+    const getPhoneRow = () =>
+      [...document.querySelectorAll("main tbody tr")].find((row) => row.textContent.includes("Handy Testperson A"))!;
+
+    // Then: the estimate stays in sight, the suggestion beside it can be accepted
+    expect(getPhoneRow().textContent).toContain("geht richtig");
+    expect(getPhoneRow().textContent).toContain("von Hand");
+    expect(getPhoneRow().textContent).toContain("Vorschlag: 0:12 vor");
+    expect([...getPhoneRow().querySelectorAll("button")].map((button) => button.textContent)).toContain("Übernehmen");
+
+    // When: the clock is measured by an anchor
+    host.remove();
+    await openApp(ROOM, PROJECT, { getSession: async () => withPhoneOffset("anchor") });
+
+    // Then
+    expect(getPhoneRow().textContent).not.toContain("Vorschlag");
+  });
+
   it("folds to its head and says so on the button", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
@@ -399,3 +462,12 @@ describe("table of clocks", () => {
     expect(document.getElementById(collapseButton.getAttribute("aria-controls")!)!.hidden).toBe(true);
   });
 });
+
+/** The sentence of the task: the first thing below the head of the task panel, in every task and state. */
+function getTaskSentence() {
+  return getTaskPanel().querySelector("header ~ p, header + div > p:first-child")?.textContent;
+}
+
+function getTaskPanel() {
+  return document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+}

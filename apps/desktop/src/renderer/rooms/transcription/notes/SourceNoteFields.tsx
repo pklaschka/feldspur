@@ -26,8 +26,8 @@ interface SourceNoteFieldsProps {
 
 /**
  * The fields of a note, new or being changed: its text, and below it the time range. In the text field Enter stores
- * and Esc gives up; there Esc does not reach the playback. On the buttons Esc plays and pauses as everywhere in the
- * room, so a range can be set by ear without the mouse.
+ * and Esc gives up; no command hears that Esc. F4 plays and pauses here as everywhere in the room, so a range can be set
+ * by ear without the mouse.
  */
 export function SourceNoteFields({ textFieldRef, ...props }: SourceNoteFieldsProps) {
   const { t } = useLingui();

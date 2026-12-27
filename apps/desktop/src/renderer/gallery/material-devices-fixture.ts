@@ -85,6 +85,7 @@ function createDeviceView(
     isReference: false,
     offsetMs: null,
     offsetBasis: "unknown",
+    offsetAnchorId: null,
     sourceCount: SOURCES.filter((source) => source.deviceId === given.id).length,
     hasUTCStamps: false,
     checkedCount: 0,

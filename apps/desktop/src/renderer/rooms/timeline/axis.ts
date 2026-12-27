@@ -7,14 +7,35 @@
 import { addDays, MINUTE_DURATION_MS, toPlainDateTime, toPlainDateTimeMs } from "@feldspur/core/time";
 import { getAxisDurationMs, type AxisRange } from "../../session/index.ts";
 
-/** Closest zoom: this many pixels for a minute. */
+/** The farthest and the closest zoom of an axis, in pixels per minute. */
+export interface ZoomRange {
+  /** Farthest: the whole axis fits into the visible width. */
+  fitPxPerMinute: number;
+  closestPxPerMinute: number;
+}
+
+/** The blocks of times the ruler draws, counted from the epoch of `PlainDateTimeMs`. */
+export interface TickBlocks {
+  firstBlockIndex: number;
+  lastBlockIndex: number;
+}
+
+/** Closest zoom: this many pixels for a minute, unless the axis would get too wide (`MAX_AXIS_WIDTH_PX`). */
 export const MAX_PX_PER_MINUTE = 240;
+/**
+ * The axis gets at most this wide. Chromium lays out nothing beyond 33.5 million pixels (2^31 / 64), and what lies
+ * further right piles up there; an axis over months or years reaches that long before the closest zoom.
+ */
+export const MAX_AXIS_WIDTH_PX = 30_000_000;
 /** Farthest zoom there is, even for a session of several days. */
 const MIN_PX_PER_MINUTE = 0.2;
 /** Two times on the ruler stand at least this far apart, so their labels never touch. */
 const TICK_MIN_DISTANCE_PX = 64;
 /** The distances between two times on the ruler, in minutes, from close to far. */
 const TICK_STEPS_MINUTES = [1, 2, 5, 10, 15, 30, 60, 120, 240] as const;
+
+/** So many times of the ruler are drawn together (`getDrawnTickBlocks`): at least the width of a usual window. */
+const TICKS_PER_BLOCK = 20;
 
 /** What a wheel that counts in lines means by one line. */
 const WHEEL_LINE_PX = 16;
@@ -36,9 +57,22 @@ export function getFitPxPerMinute(axisRange: AxisRange, visibleWidthPx: number) 
   return Math.max(MIN_PX_PER_MINUTE, visibleWidthPx / (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS));
 }
 
-/** A zoom kept between “everything fits” and the closest one. */
-export function clampPxPerMinute(pxPerMinute: number, fitPxPerMinute: number) {
-  return Math.min(Math.max(pxPerMinute, fitPxPerMinute), Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute));
+/**
+ * The farthest and the closest zoom of an axis: from “everything fits” to `MAX_PX_PER_MINUTE`, or to the zoom at which
+ * a very long axis reaches `MAX_AXIS_WIDTH_PX`.
+ */
+export function getZoomRange(axisRange: AxisRange, visibleWidthPx: number): ZoomRange {
+  const fitPxPerMinute = getFitPxPerMinute(axisRange, visibleWidthPx);
+  const widestPxPerMinute = MAX_AXIS_WIDTH_PX / (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS);
+  return {
+    fitPxPerMinute,
+    closestPxPerMinute: Math.max(fitPxPerMinute, Math.min(MAX_PX_PER_MINUTE, widestPxPerMinute)),
+  };
+}
+
+/** A zoom kept between the farthest and the closest one. */
+export function clampPxPerMinute(pxPerMinute: number, zoomRange: ZoomRange) {
+  return Math.min(Math.max(pxPerMinute, zoomRange.fitPxPerMinute), zoomRange.closestPxPerMinute);
 }
 
 /**
@@ -57,14 +91,17 @@ export function getScrollLeftPx(axisFraction: number, atPx: number, axisWidthPx:
  * The zoom as a position of the slider: 0 where everything fits, 1 at the closest zoom. Each step of the slider zooms
  * by the same factor, so it feels even at both ends.
  */
-export function toSliderFraction(pxPerMinute: number, fitPxPerMinute: number): number {
-  const logZoomRatio = Math.log(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute);
+export function toSliderFraction(pxPerMinute: number, { fitPxPerMinute, closestPxPerMinute }: ZoomRange): number {
+  const logZoomRatio = Math.log(closestPxPerMinute / fitPxPerMinute);
   return logZoomRatio === 0 ? 0 : Math.log(pxPerMinute / fitPxPerMinute) / logZoomRatio;
 }
 
 /** The zoom at a position of the slider; the reverse of `toSliderFraction`. */
-export function getPxPerMinuteAtSliderFraction(sliderFraction: number, fitPxPerMinute: number) {
-  return fitPxPerMinute * Math.pow(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute, sliderFraction);
+export function getPxPerMinuteAtSliderFraction(
+  sliderFraction: number,
+  { fitPxPerMinute, closestPxPerMinute }: ZoomRange,
+) {
+  return fitPxPerMinute * Math.pow(closestPxPerMinute / fitPxPerMinute, sliderFraction);
 }
 
 /**
@@ -89,26 +126,64 @@ export function getTickStepDurationMs(pxPerMinute: number): number {
 }
 
 /**
- * Where a time of day (typed at the playhead, without a date) first occurs on the axis: the time on the axis's first
- * day, or on a later day when the axis only reaches it there, as on an axis that runs past midnight.
+ * Which times the ruler draws: those in sight and some on both sides, however long the axis is. An axis over years has
+ * hundreds of thousands of times, and drawing them all made every step of the zoom take up to seconds. Cut into blocks
+ * of time, so that scrolling draws anew only when it reaches the next block.
+ *
+ * @param visibleRange From when to when the axis is in sight.
+ * @returns The first and last block drawn; `getTickBlockRange` says from when to when they reach.
+ */
+export function getDrawnTickBlocks(visibleRange: AxisRange, tickStepDurationMs: number): TickBlocks {
+  const blockDurationMs = tickStepDurationMs * TICKS_PER_BLOCK;
+  return {
+    firstBlockIndex: Math.floor(visibleRange.startPlainDateTimeMs / blockDurationMs) - 1,
+    lastBlockIndex: Math.floor(visibleRange.endPlainDateTimeMs / blockDurationMs) + 1,
+  };
+}
+
+/** The part of the axis the blocks of times cover. */
+export function getTickBlockRange(
+  axisRange: AxisRange,
+  { firstBlockIndex, lastBlockIndex }: TickBlocks,
+  tickStepDurationMs: number,
+): AxisRange {
+  const blockDurationMs = tickStepDurationMs * TICKS_PER_BLOCK;
+  return {
+    startPlainDateTimeMs: Math.max(axisRange.startPlainDateTimeMs, firstBlockIndex * blockDurationMs),
+    endPlainDateTimeMs: Math.min(axisRange.endPlainDateTimeMs, (lastBlockIndex + 1) * blockDurationMs),
+  };
+}
+
+/**
+ * Where a time of day (typed at the playhead, without a date) lies on the axis: on the day the playhead stands on, or,
+ * where the axis does not reach the time on that day, the first time it does. So an axis over several days stays on
+ * the day one looks at, and one that runs past midnight finds “01:00” from the evening before.
  *
  * @param plainTimeString “hh:mm” or “hh:mm:ss”.
+ * @param playheadPlainDateTimeMs Where the playhead stands; `null` for nowhere.
  * @returns The moment as `plainDateTimeMs`; `null` when the text is no time or the axis never reaches it.
  */
-export function findFirstOccurrenceInAxisRange(axisRange: AxisRange, plainTimeString: string): number | null {
+export function findPlainTimeInAxisRange(
+  axisRange: AxisRange,
+  plainTimeString: string,
+  playheadPlainDateTimeMs: number | null,
+): number | null {
   let plainTime: Temporal.PlainTime;
   try {
     plainTime = Temporal.PlainTime.from(plainTimeString);
   } catch {
     return null; // “soon”, “25:00”
   }
-  const firstPlainDate = toPlainDateTime(axisRange.startPlainDateTimeMs).toPlainDate();
-  for (
-    let plainDateTimeMs = toPlainDateTimeMs(firstPlainDate.toPlainDateTime(plainTime));
-    plainDateTimeMs <= axisRange.endPlainDateTimeMs;
-    plainDateTimeMs = addDays(plainDateTimeMs, 1)
-  ) {
-    if (plainDateTimeMs >= axisRange.startPlainDateTimeMs) return plainDateTimeMs;
-  }
-  return null;
+  const getOnDayOf = (plainDateTimeMs: number) =>
+    toPlainDateTimeMs(toPlainDateTime(plainDateTimeMs).toPlainDate().toPlainDateTime(plainTime));
+  const isOnAxis = (plainDateTimeMs: number) =>
+    plainDateTimeMs >= axisRange.startPlainDateTimeMs && plainDateTimeMs <= axisRange.endPlainDateTimeMs;
+  const onFirstDayPlainDateTimeMs = getOnDayOf(axisRange.startPlainDateTimeMs);
+  const candidates = [
+    ...(playheadPlainDateTimeMs === null ? [] : [getOnDayOf(playheadPlainDateTimeMs)]),
+    onFirstDayPlainDateTimeMs,
+    // The first day may begin after this time; every time of day comes round within the next one.
+    addDays(onFirstDayPlainDateTimeMs, 1),
+  ];
+  return candidates.find(isOnAxis) ?? null;
 }

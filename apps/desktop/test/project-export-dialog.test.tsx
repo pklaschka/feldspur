@@ -101,6 +101,29 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     expect(getDialogButton("2 Einsätze ausgeben")).toBeDefined();
   });
 
+  it("names a session without a day by its title, and says that the date is missing", async () => {
+    await openDialog(
+      {},
+      {
+        ...OVERVIEW,
+        sessions: [
+          createOverviewSession({
+            sessionId: "session-1",
+            plainDateString: null,
+            exportState: "empty",
+            nothingToExportReason: "dateMissing",
+            sizeBytes: null,
+            exportDurationMs: null,
+          }),
+        ],
+      },
+    );
+    expect(getRows().map((row) => normalizeSpaces(row.textContent))).toEqual([
+      "Einsatz session-1 noch kein Datum–nichts zu schreiben",
+    ]);
+    expect(getBox(0).disabled).toBe(true);
+  });
+
   it("leaves the duration out until this computer has learned it", async () => {
     await openDialog(
       {},
@@ -472,7 +495,7 @@ describe("the result of “Prüfsummen einer Ausgabe prüfen…”", () => {
 
     // Then
     expect(getDialog()?.querySelector("h1")?.textContent).toBe("Ordner geprüft");
-    expect(getDialog()?.textContent).toContain("1 geändert, 0 fehlen, 7 unverändert.");
+    expect(getDialog()?.textContent).toContain("1 geändert, 0 fehlen, 7 unverändert");
   });
 
   it("is a message elsewhere, whose “Ansehen” opens the dialog without leaving the page", async () => {

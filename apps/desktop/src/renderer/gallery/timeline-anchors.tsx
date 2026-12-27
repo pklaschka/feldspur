@@ -3,6 +3,7 @@
  * flow that sets one by hand, listening to a set anchor, and fine alignment. Listed by `timeline.tsx` among the room's
  * states.
  */
+import type { Peaks } from "@feldspur/core/waveform";
 import type { DeviceView, SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
@@ -143,9 +144,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
           { click: "main div:has(> audio) > button:first-of-type" },
         ],
         showApp(ROOM, {
-          // The loud moment of each file lies where the anchor ties it, the camera's a little off.
-          getWaveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
-            createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, sourceId === "a1" ? 370_000 : 300),
+          getWaveformPeaks: getAnchoredWaveformPeaks,
           alignRefine: async () => ({ positionInBMediaMs: 300, score: 0.9, distinctness: 2.4 }),
         }),
       ),
@@ -161,8 +160,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
         { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(2)` },
       ],
       showApp(ROOM, {
-        getWaveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
-          createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, sourceId === "a1" ? 370_000 : 300),
+        getWaveformPeaks: getAnchoredWaveformPeaks,
       }),
     ),
   },
@@ -227,4 +225,16 @@ function getAnchorSettingCalls() {
 /** The photos with their clock 1:03 behind, as the time read in the photo says. */
 function withPhotoClockSetFromObservedTime(device: DeviceView): DeviceView {
   return device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device;
+}
+
+/** The clap lies where the anchor ties the recorder, the camera's a little off; the recorder is turned down. */
+async function getAnchoredWaveformPeaks(
+  sourceId: string,
+  fromMediaMs: number,
+  toMediaMs: number,
+  bucketCount: number,
+): Promise<Peaks> {
+  const soundInFile =
+    sourceId === "a1" ? { loudMomentMediaMs: 370_000, loudness: 0.05 } : { loudMomentMediaMs: 300, loudness: 0.9 };
+  return createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, soundInFile);
 }

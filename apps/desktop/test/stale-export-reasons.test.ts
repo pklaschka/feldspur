@@ -231,18 +231,42 @@ describe("what changed since the last export", () => {
     expect(reasons).toEqual([]);
   });
 
+  it("names the detail of a file that changed, with the files it changed for", () => {
+    // Given
+    const secondSourceId = addSource(deviceId, "C0002.MP4");
+    // When: two recordings get another volume, the second one also a description that is taken back
+    const reasons = getReasonsAfter(() => {
+      record("Lautstärke geändert", () => store.updateSource(secondSourceId, { volumeMode: "off" }));
+      record("Lautstärke geändert", () => store.updateSource(sourceId, { volumeMode: "off" }));
+      record("Beschreibung geändert", () => store.updateSource(secondSourceId, { imageDescription: "Stand" }));
+      record("Beschreibung geändert", () => store.updateSource(secondSourceId, { imageDescription: "" }));
+    });
+    // Then
+    expect(reasons).toEqual([
+      { staleReasonKind: "fileDetailChanged", fileDetail: "volume", sourceLabels: ["V-01", "V-02"] },
+    ]);
+  });
+
+  it("says nothing about working notes at files: no export holds them", () => {
+    const reasons = getReasonsAfter(() => {
+      record("Notiz angelegt", () => store.addSourceNote({ sourceId, text: "Nachfragen" }));
+    });
+    expect(reasons).toEqual([]);
+  });
+
+  it("names a fifth group instead of counting it", () => {
+    const reasons = getReasonsAfter(changeFiveParts);
+    expect(reasons).toHaveLength(5);
+    expect(reasons).not.toContainEqual(expect.objectContaining({ staleReasonKind: "moreChangeLogSteps" }));
+  });
+
   it("names the four largest groups and counts the steps of the rest", () => {
     const reasons = getReasonsAfter(() => {
-      addLine("Kirschen");
-      record("Uhr gestellt", () => setDeviceOffsetByHand(store, deviceId, 170_000));
-      record("Ort geändert", () => store.updateSession(sessionId, { place: "Nordstadt" }));
-      record("Ort geändert", () => store.updateSession(sessionId, { place: "Südstadt" }));
-      const personId = record("Person hinzugefügt", () => store.addPerson({ name: "Ada" })).id;
-      record("Gerät umbenannt", () => store.updateDevice(deviceId, { label: "Kamera" }));
-      record("Person eingetragen", () => store.setPersonPresent(sessionId, personId, true));
+      changeFiveParts();
+      record("Lautstärke geändert", () => store.updateSource(sourceId, { volumeMode: "off" }));
     });
     expect(reasons).toHaveLength(5);
-    expect(reasons.at(-1)).toEqual({ staleReasonKind: "moreChangeLogSteps", stepCount: 1 });
+    expect(reasons.at(-1)).toEqual({ staleReasonKind: "moreChangeLogSteps", stepCount: 2 });
   });
 
   it.each`
@@ -276,6 +300,17 @@ describe("what changed since the last export", () => {
     },
   );
 });
+
+/** Changes a transcript, a clock, the session, the devices and who was in the field. */
+function changeFiveParts() {
+  addLine("Kirschen");
+  record("Uhr gestellt", () => setDeviceOffsetByHand(store, deviceId, 170_000));
+  record("Ort geändert", () => store.updateSession(sessionId, { place: "Nordstadt" }));
+  record("Ort geändert", () => store.updateSession(sessionId, { place: "Südstadt" }));
+  const personId = record("Person hinzugefügt", () => store.addPerson({ name: "Ada" })).id;
+  record("Gerät umbenannt", () => store.updateDevice(deviceId, { label: "Kamera" }));
+  record("Person eingetragen", () => store.setPersonPresent(sessionId, personId, true));
+}
 
 function addSource(ofDeviceId: string, fileName: string): string {
   return store.addSource({

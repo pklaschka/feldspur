@@ -109,7 +109,7 @@ function useTimelineItemNames(item: TimelineItem): { accessibleName: string; vis
       accessibleName: t({
         comment:
           "Read out for a diary entry on the time axis; {diaryEntryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
-        message: `${diaryEntryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
+        message: `${diaryEntryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString} Uhr`,
       }),
     };
   }

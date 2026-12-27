@@ -79,6 +79,37 @@ try {
     await waitUntil(async () => !(await readViewer(frame)).isPlaying, "the montage stands still");
   });
 
+  await step(
+    "F4 plays and stops too, also in the search field, F8 and F9 skip, and F5 loads nothing anew",
+    async () => {
+      await page.evaluate(() => void ((window as { isSamePage?: boolean }).isSamePage = true));
+      await page.keyboard.press("Control+f");
+      await frame.waitForFunction(() => document.activeElement?.id === "search-query");
+      await page.keyboard.press("F4");
+      await playOn(frame, 1);
+      await page.keyboard.press("F4");
+      await waitUntil(async () => !(await readViewer(frame)).isPlaying, "the montage stands still");
+      for (const [key, skippedSeconds] of [
+        ["F9", 5],
+        ["F8", -5],
+        ["F5", 5],
+        ["F3", -5],
+      ] as const) {
+        const startSeconds = (await readViewer(frame)).positionSeconds;
+        await page.keyboard.press(key);
+        await waitUntil(
+          async () => Math.abs((await readViewer(frame)).positionSeconds - startSeconds - skippedSeconds) < 0.5,
+          `${key} skips by ${skippedSeconds} s`,
+        );
+      }
+      expectThat(
+        await page.evaluate(() => (window as { isSamePage?: boolean }).isSamePage === true),
+        "The page was loaded anew",
+      );
+      await page.keyboard.press("Escape");
+    },
+  );
+
   await step("V-06: G, a time of day and Enter lead to the line of that time", async () => {
     await page.keyboard.press("g");
     await frame.waitForFunction(() => document.activeElement?.id === "current-plain-time");

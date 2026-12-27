@@ -69,7 +69,7 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-label")).toBe("Welle von V-01 verschieben");
   });
 
-  it("moves the lower waveform with the arrow keys, ten times as far with Shift, and says what the move comes to", async () => {
+  it("moves the dragged waveform with the arrow keys, ten times as far with Shift, and says what the move comes to", async () => {
     // Given: 5 s are visible, a key step is 10 ms
     await openRefinement();
 
@@ -135,7 +135,67 @@ describe("fine alignment in the task panel", () => {
     const pictures = [...getSlider().querySelectorAll("canvas")];
     expect(pictures.map((picture) => picture.hasAttribute("data-moved"))).toEqual([false, true]);
     expect(getSlider().textContent).toBe("");
-    expect(getSlider().parentElement!.textContent).toBe("A-01Rekorder · bleibt stehenV-01Kamera Stativ · ziehen");
+    const captions = [...getSlider().parentElement!.querySelectorAll(":scope > p")];
+    expect(captions.map((caption) => caption.textContent.trim())).toEqual([
+      "A-01Rekorder · bleibt stehen",
+      "V-01Kamera Stativ · ziehen",
+    ]);
+  });
+
+  it("paints both waveforms from the same middle to both sides: a surface, and an outline that runs along its edge", async () => {
+    // Given: both recordings hold the same sound
+    const surfaceEdgesPx: number[] = [];
+    const outlineLevelsPx: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () =>
+        ({
+          clearRect: () => {},
+          beginPath: () => {},
+          stroke: () => {},
+          fillRect: (_x: number, topPx: number, _widthPx: number, columnHeightPx: number) =>
+            surfaceEdgesPx.push(topPx, topPx + columnHeightPx),
+          lineTo: (_x: number, lineLevelPx: number) => outlineLevelsPx.push(lineLevelPx),
+        }) as unknown as CanvasRenderingContext2D,
+    );
+
+    // When
+    await openRefinement({
+      getWaveformPeaks: async (_sourceId, fromMediaMs, toMediaMs) =>
+        createPeaks(fromMediaMs, [0.5, 0.5], (toMediaMs - fromMediaMs) / 2),
+    });
+    await settleAfter(() => {});
+
+    // Then: the surface reaches as far up as down, and the outline lies on both of its edges
+    const edges = new Set(surfaceEdgesPx);
+    expect(edges.size).toBe(2);
+    const [topPx, bottomPx] = [...edges] as [number, number];
+    expect(topPx).toBeLessThan(bottomPx);
+    const middlePx = getSlider().querySelector("canvas")!.height / 2;
+    expect(middlePx - topPx).toBeCloseTo(bottomPx - middlePx);
+    expect(new Set(outlineLevelsPx.filter((levelPx) => levelPx !== middlePx))).toEqual(edges);
+  });
+
+  it("says and hatches where the dragged recording has not begun yet, until it fills the view", async () => {
+    // Given: the anchor at the very start of the device's file, 1 s visible
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, getWaveformPeaks });
+    const getHatchWidths = () =>
+      [...getSlider().querySelectorAll<HTMLElement>("[style*=outside-area-fraction]:not([hidden])")].map((hatch) =>
+        hatch.style.getPropertyValue("--outside-area-fraction"),
+      );
+
+    // When
+    await click(getMenuItem("Fein abgleichen…"));
+
+    // Then
+    expect(getTaskPanel().textContent).toContain("Kamera Stativ · ziehen · Aufnahme beginnt erst hier");
+    expect(getHatchWidths()).toEqual(["50%"]);
+
+    // When: half a second further, 20 ms per step
+    for (let step = 0; step < 25; step++) await pressOnSlider("ArrowLeft", true);
+
+    // Then
+    expect(getTaskPanel().textContent).not.toContain("Aufnahme beginnt erst hier");
+    expect(getHatchWidths()).toEqual([]);
   });
 
   it("runs the playhead across the waveforms while “Anhören” sounds, and takes it away afterwards", async () => {
@@ -334,7 +394,7 @@ describe("fine alignment in the task panel", () => {
     expect(getTaskPanel().textContent).toContain("geht 2:46,7 vor");
   });
 
-  it("does not draw the waveforms anew while the lower one moves within its drawn part", async () => {
+  it("does not draw the waveforms anew while the dragged one moves within its drawn part", async () => {
     // Given
     const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
     await openRefinement();

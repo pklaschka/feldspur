@@ -58,9 +58,7 @@ export function PreviousPhotoSubjectOffers(props: PreviousPhotoSubjectOffersProp
               message: `Beschreibung von ${previousLabel} übernehmen`,
             })}
           </Button>
-          <small className={styles.explanation} title={imageDescription}>
-            {imageDescription}
-          </small>
+          <small className={styles.explanation}>{imageDescription}</small>
         </div>
       )}
     </div>

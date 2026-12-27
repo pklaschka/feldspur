@@ -21,6 +21,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { macDocumentTypes, PROJECT_ICON_FILE } from "./mac-document-type.mjs";
+import { MAC_APP_LANGUAGES, macLanguages } from "./mac-language.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const desktop = join(root, "apps", "desktop");
@@ -132,7 +133,9 @@ const files = await build({
       identity: null,
       // Document type with its own type (UTI) instead of fileAssociations, otherwise Finder shows no icon
       // (issue #165, see scripts/mac-document-type.mjs). The icon comes along via extraResources.
-      extendInfo: macDocumentTypes(),
+      // The app is German, whatever language macOS runs in (see scripts/mac-language.mjs).
+      extendInfo: { ...macDocumentTypes(), ...macLanguages() },
+      electronLanguages: MAC_APP_LANGUAGES,
     },
     win: { fileAssociations: [{ ...association, icon: join(root, "packaging", "file-icon.ico") }] },
     nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true },

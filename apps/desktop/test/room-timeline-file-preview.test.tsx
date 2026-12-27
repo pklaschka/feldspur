@@ -199,6 +199,41 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().playing).toBe(false);
   });
 
+  it.each`
+    sourceKind | sourceId    | key             | movedSeconds
+    ${"video"} | ${VIDEO.id} | ${"F9"}         | ${5}
+    ${"video"} | ${VIDEO.id} | ${"F3"}         | ${-5}
+    ${"video"} | ${VIDEO.id} | ${"ArrowRight"} | ${1}
+    ${"photo"} | ${PHOTO.id} | ${"F8"}         | ${-5}
+    ${"photo"} | ${PHOTO.id} | ${"F5"}         | ${5}
+    ${"photo"} | ${PHOTO.id} | ${"ArrowRight"} | ${0}
+  `(
+    "$key moves the playhead by $movedSeconds s and F4 plays while a $sourceKind is shown large",
+    async ({ sourceId, key, movedSeconds }) => {
+      // Given: the playhead a minute into the video, and the file shown large
+      const startPlainDateTimeMs = VIDEO.startPlainDateTimeMs! + 60_000;
+      await openSidebarOf(sourceId);
+      await settleAfter(() => playback.seek(startPlainDateTimeMs));
+      await click(getEnlargeButton());
+      const heading = document.querySelector("dialog[open] h1")!;
+      const pressOnHeading = (pressedKey: string) =>
+        settleAfter(() =>
+          heading.dispatchEvent(
+            new KeyboardEvent("keydown", { key: pressedKey, code: pressedKey, bubbles: true, cancelable: true }),
+          ),
+        );
+      // When
+      await pressOnHeading(key);
+      // Then
+      expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs + movedSeconds * 1000);
+      // When, Then
+      await pressOnHeading("F4");
+      expect(playback.get().playing).toBe(true);
+      await pressOnHeading("F4");
+      expect(playback.get().playing).toBe(false);
+    },
+  );
+
   it("shows the first scan page of a PDF scan, drawn by pdf.js, and large with “Lupe”", async () => {
     // Given
     await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });
@@ -326,6 +361,33 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().positionPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs);
   });
 
+  it.each`
+    way             | skip
+    ${"F9"}         | ${() => pressInLightbox("F9")}
+    ${"the button"} | ${() => click(findButton(getOpenLightbox(), "+ 5 s"))}
+  `("goes on from the start of the recording with $way while the playhead is before it", async ({ skip }) => {
+    // Given: a video shown large, the playhead an hour before it
+    await openSidebarOf(VIDEO.id);
+    await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! - 3_600_000));
+    await click(getEnlargeButton());
+    // When
+    await skip();
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs! + 5000);
+  });
+
+  it("leaves the skips to the whole axis again once the large video is closed", async () => {
+    // Given: a video shown large and closed again, the playhead at its start
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    await settleAfter(() => getOpenLightbox().close());
+    await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 2000));
+    // When
+    await settleAfter(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "F8", bubbles: true })));
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs! - 3000);
+  });
+
   it("moves the playhead to where the strip of a video shown large is pressed, dragged, or stepped by key", async () => {
     // Given: a video shown large; its strip is 1000 px wide
     await openSidebarOf(VIDEO.id);
@@ -383,6 +445,11 @@ describe("the picture in a file's sidebar", () => {
     expect(lightbox.querySelector("video")).toBeNull();
     expect(lightbox.querySelector('[role="slider"]')).toBeNull();
     expect(findButton(lightbox, "Abspielen")).toBeUndefined();
+
+    // When: a key that would play
+    await pressInLightbox("F4");
+    // Then
+    expect(playback.get().playing).toBe(false);
   });
 
   it("tries a video that could not be played once more when it is shown large again", async () => {
@@ -437,8 +504,13 @@ describe("the picture in a file's sidebar", () => {
       strip.dispatchEvent(new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true })),
     );
     await settleAfter(() => strip.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+    // And: the keys of the buttons, which rest as well
+    await pressInLightbox("F9");
+    await pressInLightbox("F4");
 
     // Then
+    expect(findButton(getOpenLightbox(), "Abspielen")!.disabled).toBe(true);
+    expect(playback.get().playing).toBe(false);
     expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
     expect(strip.getAttribute("aria-disabled")).toBe("true");
   });
@@ -555,6 +627,12 @@ function getSidebar() {
 
 function openSidebarOf(sourceId: string) {
   return openApp(`${ROOM}?source=${sourceId}`, PROJECT, { getSession: async () => VIEW_WITH_EVIDENCE });
+}
+
+/** Presses a key in the open lightbox, on its heading, where the focus starts. */
+function pressInLightbox(key: string) {
+  const keydown = new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true });
+  return settleAfter(() => getOpenLightbox().querySelector("h1")!.dispatchEvent(keydown));
 }
 
 function getOpenLightbox() {

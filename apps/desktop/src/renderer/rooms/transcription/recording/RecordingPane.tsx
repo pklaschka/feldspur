@@ -115,7 +115,7 @@ function RecordingTranscriptImportOffer() {
 /**
  * Head of the column: label, file name and device on one line. A name that does not fit is cut in its middle, so its
  * start and its end (running number, extension) stay readable; the whole name is there for screen readers, in the
- * tooltip of the pointer, in the row of the list and in the heading of “Groß ansehen”.
+ * tooltip, in the row of the list and in the heading of “Groß ansehen”.
  */
 function RecordingPaneHeader({ source }: { source: SourceView }) {
   return (
@@ -124,10 +124,10 @@ function RecordingPaneHeader({ source }: { source: SourceView }) {
         {source.label}
       </strong>
       <h3 className={styles.fileName}>
-        <MiddleTruncatedText text={source.fileName} />
+        <MiddleTruncatedText text={source.fileName} isReachableByKeyboard />
       </h3>
       <small className={styles.device}>
-        <MiddleTruncatedText text={source.deviceLabel} />
+        <MiddleTruncatedText text={source.deviceLabel} isReachableByKeyboard />
       </small>
     </header>
   );

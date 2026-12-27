@@ -6,6 +6,7 @@ import { useSessionChangeMutation } from "../../../files/index.ts";
 import { announce, Checkbox } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { RecordingPointTime } from "../RecordingPointTime.tsx";
+import { SearchedText, useSearchedText } from "../SearchedText.tsx";
 import { transcription } from "../store.ts";
 import { formatSourceNoteRange, type SourceNoteRange } from "./sourceNoteRange.ts";
 import styles from "./SourceNoteRow.module.css";
@@ -73,6 +74,7 @@ export function SourceNoteRow(props: SourceNoteRowProps) {
 function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: SourceNoteRowProps) {
   const { t } = useLingui();
   const { fromMediaMs } = sourceNote;
+  const searchedText = useSearchedText({ kind: "sourceNote", sourceNoteId: sourceNote.id });
   const editLabel = t({
     comment: "What a click on the text of a work note does, read out after the text",
     message: "Notiz ändern",
@@ -89,7 +91,8 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
         className={styles.text}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- only as it comes back in place of the fields that had the focus
         autoFocus={takesFocus}
-        {...{ "aria-description": editLabel }}
+        // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- a global attribute (ARIA 1.3), see `Switch.tsx`
+        aria-description={editLabel}
         onClick={onEdit}
       >
         {fromMediaMs !== null && (
@@ -97,7 +100,7 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
             <SourceNoteRangeText source={source} sourceNoteRange={sourceNote} />
           </span>
         )}
-        {sourceNote.text}
+        <SearchedText text={sourceNote.text} searchedText={searchedText} />
       </button>
     </div>
   );

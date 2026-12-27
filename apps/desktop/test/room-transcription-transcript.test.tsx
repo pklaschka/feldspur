@@ -242,11 +242,11 @@ describe("room “Transkription”: the lines of a recording", () => {
     expect(getTranscriptLineText("second").textContent).toBe("Das war nie ein Thema.");
   });
 
-  it("goes on playing when Esc finishes the edited line, and pauses with the next Esc", async () => {
+  it("goes on playing when Esc finishes the edited line, and also with the next Esc", async () => {
     // Given V-02 playing while its second line is being edited
     await openRecording();
     const medium = document.querySelector<HTMLMediaElement>("main video")!;
-    await pressKey({ key: "Escape" });
+    await pressKey({ key: "F4" });
     expect(medium.paused).toBe(false);
     await click(getTranscriptLineText("second"));
     // When Esc is pressed
@@ -254,8 +254,10 @@ describe("room “Transkription”: the lines of a recording", () => {
     // Then the line is finished, and the recording still plays
     expect(transcription.get().editedTranscriptLineId).toBeNull();
     expect(medium.paused).toBe(false);
-    // And only the next Esc pauses it
+    // And the next Esc leaves it alone too; F4 pauses it
     await pressKey({ key: "Escape" });
+    expect(medium.paused).toBe(false);
+    await pressKey({ key: "F4" });
     expect(medium.paused).toBe(true);
   });
 
@@ -521,8 +523,8 @@ describe("room “Transkription”: the lines of a recording", () => {
     await pressKey({ key: "Escape" });
     expect(transcription.get().editedTranscriptLineId).toBeNull();
     expect(getPlaybackButton("Anhalten")).toBeTruthy();
-    // When: Esc again, Then
-    await pressKey({ key: "Escape" });
+    // When: F4, Then
+    await pressKey({ key: "F4" });
     expect(getPlaybackButton("Abspielen")).toBeTruthy();
   });
 

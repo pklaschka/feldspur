@@ -16,7 +16,7 @@ import type { BackupOverview, ListedBackup } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatBytes, formatDateTime } from "../i18n/index.ts";
 import { getBackupsQuery, usePlatform } from "../platform/index.ts";
-import { Badge, Button, Icon, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
+import { Badge, Button, Icon, LinkButton, PathText, Sheet, showToast, Table } from "../ui/index.ts";
 import { BackupCopy } from "./BackupCopy.tsx";
 import { BackupChangeSummarySentence } from "./BackupChangeSummarySentence.tsx";
 import { WithAside } from "./WithAside.tsx";
@@ -121,6 +121,7 @@ function BackupList(props: { overview: BackupOverview }) {
     <div className={styles.list}>
       <Table
         captionHidden
+        stacksWhereNarrow
         caption={t({
           comment: "Backups: name of the table for screen readers",
           message: "Sicherungen, neueste zuerst",
@@ -190,7 +191,7 @@ function BackupRow(props: { backup: ListedBackup }) {
       <td>
         <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{i18n._(BACKUP_REASON[backup.kind])}</Badge>
       </td>
-      <td className={styles.changeSummary}>
+      <td data-stacked="line" className={styles.changeSummary}>
         <BackupChangeSummarySentence changeSummary={backup.changeSummary} />
       </td>
       <td data-align="end" className={styles.size}>
@@ -226,7 +227,7 @@ function BackupScheduleNote(props: { overview: BackupOverview }) {
         {overview.lastAutomaticAt && (
           <p className={styles.lastAutomaticBackup}>
             <Trans comment="Backups: {lastBackupDateTime}: date and time of the last automatic backup">
-              Zuletzt automatisch gesichert: <time dateTime={overview.lastAutomaticAt}>{lastBackupDateTime}</time>
+              Zuletzt automatisch gesichert: <time dateTime={overview.lastAutomaticAt}>{lastBackupDateTime}</time> Uhr
             </Trans>
           </p>
         )}
@@ -238,7 +239,7 @@ function BackupScheduleNote(props: { overview: BackupOverview }) {
               Ordner der Sicherungen:
             </Trans>
           </span>{" "}
-          {overview.folder}
+          <PathText path={overview.folder} />
         </p>
       </div>
     </Sheet>

@@ -36,6 +36,21 @@ describe("the list “Offen”", () => {
     vi.restoreAllMocks();
   });
 
+  it("writes a single missing original as a sentence, not with a digit", async () => {
+    // Given: of the two missing originals, one is there again
+    const sources = VIEW_WITH_OPEN_WORK.sources.map((source) =>
+      source.label === "V-05" ? { ...source, file: "ok" as const } : source,
+    );
+    // When
+    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...VIEW_WITH_OPEN_WORK, sources }) });
+    await act(settle);
+    // Then
+    expect(getGroups()[0]).toEqual({
+      heading: "Material",
+      rows: [["Eine Originaldatei fehlt, V-04", "Originale suchen…"]],
+    });
+  });
+
   it("counts what every room names as open on the button, and lists it by room with a link to each place", async () => {
     // When
     await openApp(ROOM, PROJECT, {

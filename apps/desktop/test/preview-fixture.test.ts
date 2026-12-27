@@ -9,6 +9,7 @@ import {
   SESSION_PREVIEW,
   SESSION_PREVIEW_BY_EPISODES,
   SESSION_PREVIEW_STAND_INS,
+  SILENT_RECORDING_SESSION_PREVIEW,
   UNDATED_SESSION_PREVIEW,
 } from "../src/renderer/gallery/preview-fixture.ts";
 import { createSessionPreviewFixtures } from "../../../scripts/gallery-preview-fixture.ts";
@@ -17,12 +18,13 @@ const currentFixtures = createSessionPreviewFixtures();
 
 describe("The preview in the gallery", () => {
   it.each`
-    fileName                                  | sessionPreview
-    ${"preview-fixture.json"}                 | ${SESSION_PREVIEW}
-    ${"preview-fixture-by-episodes.json"}     | ${SESSION_PREVIEW_BY_EPISODES}
-    ${"preview-fixture-undated.json"}         | ${UNDATED_SESSION_PREVIEW}
-    ${"preview-fixture-one-device.json"}      | ${ONE_DEVICE_SESSION_PREVIEW}
-    ${"preview-fixture-parallel-videos.json"} | ${PARALLEL_VIDEOS_SESSION_PREVIEW}
+    fileName                                   | sessionPreview
+    ${"preview-fixture.json"}                  | ${SESSION_PREVIEW}
+    ${"preview-fixture-by-episodes.json"}      | ${SESSION_PREVIEW_BY_EPISODES}
+    ${"preview-fixture-undated.json"}          | ${UNDATED_SESSION_PREVIEW}
+    ${"preview-fixture-one-device.json"}       | ${ONE_DEVICE_SESSION_PREVIEW}
+    ${"preview-fixture-silent-recording.json"} | ${SILENT_RECORDING_SESSION_PREVIEW}
+    ${"preview-fixture-parallel-videos.json"}  | ${PARALLEL_VIDEOS_SESSION_PREVIEW}
   `(
     "$fileName is up to date (otherwise: vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts)",
     ({ fileName, sessionPreview }) => {

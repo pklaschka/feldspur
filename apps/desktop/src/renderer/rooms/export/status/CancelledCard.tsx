@@ -15,7 +15,7 @@ import {
 /**
  * The card of a cancelled export: “Ausgabe abgebrochen.”, how many files lie in the folder already, with a
  * montage video also that rendered segments are kept for the next time, the main button “Erneut ausgeben” and below
- * it “Schließen”, which closes the card.
+ * it “Verstanden”, which takes the card away.
  */
 export function CancelledCard(props: {
   cancelledOutcome: Extract<SessionExportOutcome, { outcomeKind: "cancelled" }>;
@@ -44,7 +44,7 @@ export function CancelledCard(props: {
           <Plural
             comment="Room “Ausgabe”, card of a cancelled export; #, {fileCount}: how many files were written of how many"
             value={writtenFileCount}
-            one={`# von ${fileCount} Dateien liegt schon im Ordner.`}
+            one={`Eine von ${fileCount} Dateien liegt schon im Ordner.`}
             other={`# von ${fileCount} Dateien liegen schon im Ordner.`}
           />
         )}

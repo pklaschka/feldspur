@@ -64,14 +64,14 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
     const isSourceThere = sessionView.sources.some((source) => source.id === target.sourceId);
     return isSourceThere ? { room: "timeline", task: "decisions", search: { source: target.sourceId } } : null;
   }
-  const place = getRoomPlace(target.kind);
-  // The diary entry itself, in the same form as the search names it (`toJumpTargetSearch` in `search.ts`); also one
+  // What can be undone about a diary entry is mostly its frame and time, so its place is the task “Tagebuch”, unlike that
+  // of a search hit in its text. The entry itself, in the same form as the search names it (`toJumpTargetSearch` in `search.ts`); also one
   // without a scan, and none that the step took away.
   if (target.kind === "diaryEntry") {
     const isDiaryEntryThere = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === target.diaryEntryId);
-    return isDiaryEntryThere ? { ...place, search: { diaryEntry: target.diaryEntryId } } : null;
+    return isDiaryEntryThere ? { room: "timeline", task: "diary", search: { diaryEntry: target.diaryEntryId } } : null;
   }
   if (!sessionView.sources.some((source) => source.id === target.sourceId)) return null;
   const { sourceId: source, atMediaMs: at } = target;
-  return { ...place, search: at === undefined ? { source } : { source, at } };
+  return { ...getRoomPlace(target.kind), search: at === undefined ? { source } : { source, at } };
 }

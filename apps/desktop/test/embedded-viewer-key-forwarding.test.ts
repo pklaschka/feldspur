@@ -41,6 +41,8 @@ describe("keys inside the embedded viewer: what is forwarded to the app", () => 
     ${"searchField"}    | ${"Escape"}     | ${{}}                                | ${false}
     ${"searchField"}    | ${"Enter"}      | ${{}}                                | ${false}
     ${"searchField"}    | ${"F1"}         | ${{}}                                | ${true}
+    ${"searchField"}    | ${"F4"}         | ${{}}                                | ${true}
+    ${"searchField"}    | ${"F5"}         | ${{}}                                | ${true}
     ${"searchField"}    | ${"F6"}         | ${{}}                                | ${true}
     ${"searchField"}    | ${"F7"}         | ${{ shiftKey: true }}                | ${true}
     ${"searchField"}    | ${"z"}          | ${{ ctrlKey: true }}                 | ${false}
@@ -81,15 +83,23 @@ describe("keys inside the embedded viewer: what is forwarded to the app", () => 
     expect(isForwarded("line", "e", { isComposing: true })).toBe(false);
   });
 
-  it("forwards nothing while a dialog of the frame is open, so Esc closes it there", () => {
-    const { target, event } = pressAt("line", "Escape");
+  it.each`
+    key         | forwarded
+    ${"Escape"} | ${false}
+    ${" "}      | ${false}
+    ${"F1"}     | ${false}
+    ${"F4"}     | ${true}
+    ${"F3"}     | ${true}
+    ${"F9"}     | ${true}
+  `("$key while a dialog of the frame is open (Esc closes it there): forwarded $forwarded", ({ key, forwarded }) => {
+    const { target, event } = pressAt("line", key);
     document.body.insertAdjacentHTML("beforeend", "<dialog open></dialog>");
     let isForwardedToApp = true;
     target.addEventListener("keydown", (dispatchedEvent) => {
       isForwardedToApp = shouldForwardKeyToApp(dispatchedEvent as KeyboardEvent);
     });
     target.dispatchEvent(event);
-    expect(isForwardedToApp).toBe(false);
+    expect(isForwardedToApp).toBe(forwarded);
   });
 });
 

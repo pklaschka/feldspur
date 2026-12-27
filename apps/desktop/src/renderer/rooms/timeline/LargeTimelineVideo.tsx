@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { runCommand } from "../../commands/index.ts";
+import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
+import { useCommand } from "../../commands/index.ts";
 import { playback, useMediaAddress } from "../../platform/index.ts";
-import { LargeVideoLightbox, type LargeVideoPlayback } from "../../session/index.ts";
-import { TIMELINE_COMMANDS } from "./commands.ts";
+import { clampToRange, LargeVideoLightbox, type LargeVideoPlayback } from "../../session/index.ts";
+import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 
 /** Properties of `LargeTimelineVideo`. */
@@ -24,11 +25,26 @@ interface RecordingRange {
   endPlainDateTimeMs: number;
 }
 
+/** The room's commands behind the buttons of the large video: here F8 and F9 have commands of their own. */
+const PLAYBACK_COMMANDS = {
+  togglePlayback: TIMELINE_COMMANDS.togglePlayback,
+  skipBack: TIMELINE_COMMANDS.skipFiveSecondsBack,
+  skipForward: TIMELINE_COMMANDS.skipFiveSecondsForward,
+};
+/** The room's commands on the arrow keys, which move the playhead in the large video as well. */
+const ARROW_KEY_COMMANDS = [
+  TIMELINE_COMMANDS.skipBack,
+  TIMELINE_COMMANDS.skipForward,
+  TIMELINE_COMMANDS.skipFarBack,
+  TIMELINE_COMMANDS.skipFarForward,
+];
+
 /**
  * The selected video of the time axis shown large (“Groß ansehen” in its sidebar), in the same `LargeVideoLightbox` as
  * in the room “Transkription”: the picture in step with the playhead, below it the recording's own stretch of the
  * axis with its mark at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on the
- * axis), “− 5 s” and “+ 5 s” (F8, F9). A press in the strip moves the playhead of the axis. The picture is silent; the
+ * axis), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a second, with Shift ten, as in the room. A press in the strip moves the
+ * playhead of the axis. The picture is silent; the
  * sound comes from the axis. A video the browser cannot play says so in the place of the picture. The axis has one
  * tempo, so there is no tempo menu here. A video without a place on the axis stays on its first frame, and its
  * buttons and its strip rest.
@@ -39,6 +55,7 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
   const recordingRange =
     startPlainDateTimeMs !== null && endPlainDateTimeMs !== null ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
+  useSkipCommandsWithinRecording(recordingRange, props.open && !isUnplayable);
   return (
     <LargeVideoLightbox
       open={props.open}
@@ -53,6 +70,8 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
         startPlainDateTimeMs ?? 0,
         endPlainDateTimeMs ?? startPlainDateTimeMs ?? 0,
       )}
+      playbackCommands={PLAYBACK_COMMANDS}
+      furtherCommands={ARROW_KEY_COMMANDS}
       recordingDurationMs={recordingRange ? endPlainDateTimeMs! - startPlainDateTimeMs! : (source.durationMs ?? 0)}
       canPlay={recordingRange !== null}
       isUnplayable={isUnplayable}
@@ -89,9 +108,28 @@ function VideoAtPlayhead(props: {
 }
 
 /**
+ * Keeps the skips of the room within the recording while it is shown large: from wherever the playhead stands on the
+ * axis they go on from the point the strip shows. The room's own skips (`useTimelinePlayback`) would move a playhead
+ * outside the recording by five seconds, and nothing would move in the strip.
+ */
+function useSkipCommandsWithinRecording(recordingRange: RecordingRange | null, isShownLarge: boolean): void {
+  const canSkip = recordingRange !== null && isShownLarge;
+  const skipBy = (durationMs: number) => {
+    if (!recordingRange) return;
+    const positionPlainDateTimeMs = playback.get().positionPlainDateTimeMs ?? recordingRange.startPlainDateTimeMs;
+    playback.seek(clampToRange(recordingRange, clampToRange(recordingRange, positionPlainDateTimeMs) + durationMs));
+  };
+  useCommand(TIMELINE_COMMANDS.skipFiveSecondsBack, () => skipBy(-PLAYBACK_KEY_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFiveSecondsForward, () => skipBy(PLAYBACK_KEY_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipBack, () => skipBy(-SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipForward, () => skipBy(SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFarBack, () => skipBy(-FAR_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFarForward, () => skipBy(FAR_SKIP_DURATION_MS), canSkip);
+}
+
+/**
  * The shared playback of the session as the playback of one recording: its point is where the playhead stands in the
- * recording (its start while the playhead is before it, its end after it), seeking moves the playhead, and
- * “Abspielen” is the room's command, so it plays and rests exactly as the button above the axis.
+ * recording (its start while the playhead is before it, its end after it), and seeking moves the playhead.
  *
  * @param startPlainDateTimeMs, endPlainDateTimeMs Where the recording lies on the time axis.
  */
@@ -104,7 +142,6 @@ function getPlayheadPlaybackOfRecording(startPlainDateTimeMs: number, endPlainDa
       const positionMediaMs = (positionPlainDateTimeMs ?? startPlainDateTimeMs) - startPlainDateTimeMs;
       return { positionMediaMs: Math.min(recordingDurationMs, Math.max(0, positionMediaMs)), isPlaying: playing };
     },
-    togglePlayback: () => void runCommand(TIMELINE_COMMANDS.togglePlayback),
     seek: (positionMediaMs) => playback.seek(startPlainDateTimeMs + positionMediaMs),
   };
 }

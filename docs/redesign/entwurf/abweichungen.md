@@ -29,6 +29,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 
 ### Neuer Einsatz (`neu`)
 
+- **„Datum aus dem Material“ statt eines Tages** (Testrunde vom 27.12.2026). Entwurf: nicht gezeichnet. App: Solange keine Datei sagt, welcher Tag es war, steht dort „Datum aus dem Material“, auch wenn an Aufnahmen schon Uhrzeiten eingetippt sind: Eine Uhrzeit nennt keinen Tag. Kommt der Tag aus einer Datei oder von Hand, ziehen die Uhrzeiten auf ihn mit. Ausgeben lässt sich der Einsatz erst mit Datum; der Raum „Ausgabe“ führt dafür zu den Einsatzdaten.
 - **19 · Kopf des Einsatzes an der Grundlinie.** Entwurf: Kopf des Einsatzes mittig ausgerichtet. App: An der Grundlinie ausgerichtet.
 - **20 · Kopf zeigt schon alle Knöpfe.** Entwurf: Im neuen Einsatz stehen im Kopf nur Namensfeld, Datum, Ort, Erklärsatz, Suche und Hilfe. App: Dazu „Nichts offen“, Rückgängig und Wiederholen und „Weiter zur Zeitachse“; das Namensfeld ist deutlich schmaler. Dasselbe gilt für das leere Material eines bestehenden Einsatzes.
 - **22 · „einsammeln…“ statt „wählen…“.** Entwurf: Knöpfe „Dateien wählen…“ und „Ordner wählen…“; Satz „Feldspur kopiert und verändert nichts.“ App: „Dateien einsammeln…“ und „Ordner einsammeln…“; Satz „Feldspur liest die Dateien nur und lässt sie, wo sie sind.“
@@ -114,10 +115,12 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **74 · Bild mit Einträgen nicht als weiteres Bild.** Entwurf: nicht gezeichnet. App: Ein Bild mit umrahmten Einträgen lässt sich nicht als weiteres Bild an eine Seite hängen.
 - **76 · Dritter Knopf „Ordner einsammeln…“.** Entwurf: Werkzeugleiste mit „Originale prüfen“ und „+ Dateien wählen…“. App: Drei Knöpfe: „Originale prüfen“, „Ordner einsammeln…“, „Dateien einsammeln…“.
 
+- **Filter nach Art mit Zeichen in der Farbe der Art** (Testrunde vom 27.12.2026). Entwurf: Nur „ohne Uhrzeit“ und „Original fehlt“ sind farbig, „Video“, „Ton“, „Fotos“ und „Tagebuch“ grau ohne Zeichen. App: Vor dem Wort steht das Zeichen der Art in ihrer Farbe, wie auf den Karten der Geräte. Der Grund bleibt grau, damit die Zustände weiter auffallen.
+
 ### Material, leer (`leer`)
 
 - **77 · Arbeitsbereich auch im leeren Einsatz.** Entwurf: nicht gezeichnet. App: Unter „Noch liegt nichts auf der Zeitachse.“ steht der Arbeitsbereich mit den drei Aufgaben; „+ Eintrag ohne Scan“ sofort erreichbar.
-- **78 · „Uhren“ ohne Gerät: Satz statt Tabelle.** Entwurf: nicht gezeichnet. App: Ein Satz statt leerer Tabelle; „Die Zeitachse steht.“ erscheint nicht.
+- **78 · „Uhren“ ohne Gerät: Satz statt Tabelle.** Entwurf: nicht gezeichnet. App: Der Satz der Aufgabe sagt, dass noch kein Gerät da ist, die Tabelle fehlt; „Die Zeitachse steht.“ erscheint nicht.
 - **79 · Arbeitsbereich bei jeder leeren Achse.** Entwurf: nicht gezeichnet. App: Gilt auch, wenn Dateien da sind, aber keine eine Uhrzeit hat.
 
 ### Menü des Geräts (`material-menue`)
@@ -143,6 +146,8 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **97 · Kontext-Zeile über der Zeitachse entfällt.** Entwurf: Kontext-Zeile über der Zeitachse. App: Entfällt. Grund: Kontext steht in Transkription und Vorschau.
 - **98 · Zeile „Episoden“ ohne Episoden.** Entwurf: nicht gezeichnet. App: „Für die Episoden misst Feldspur zuerst alle Tonspuren.“ mit „Alle Dateien messen“ und Fortschritt; in der Vorschau ein Verweis dorthin.
 - **99 · Zweite Zeile unter den Episoden.** Entwurf: nicht gezeichnet. App: „6 von 7 Aufnahmen sind noch nicht gemessen. Die Episoden können sich noch ändern.“ mit „Alle Dateien messen“.
+- **410 · Satz der Aufgabe immer unter dem Kopf.** Entwurf: Bei „Tagebuch“ und bei „Die Zeitachse steht.“ steht der Satz im Kopf neben den Reitern, bei „Uhren“ und „Zu entscheiden“ darunter. App: Immer darunter, in jedem Zustand; die Knöpfe bleiben im Kopf, auch die Suche nach Vorschlägen. Ist nur diese Aufgabe getan, sagt der Satz das und führt zu dem, was offen ist. Grund: Der Kopf sprang von Zustand zu Zustand.
+- **411 · Achse über Monate und Jahre.** Entwurf: nicht gezeichnet. App: Der nächste Zoom endet früher als bei einem Tag, die Tagesleiste nennt höchstens acht Tage, mit Jahr. Eine getippte Uhrzeit meint den Tag der Abspielmarke. Grund: Der Browser legt breitere Flächen nicht aus.
 - **395 · Abspielmarke erst nach dem ersten Abspielen.** Entwurf: Die rote Abspielmarke steht von Anfang an auf der Achse, und das Feld daneben zeigt ihre Uhrzeit. App: Bis zum ersten Abspielen oder Springen gibt es keine Marke, und das Feld zeigt „hh:mm:ss“.
 
 ### Wiedergabe (`zeitachse-wiedergabe`)
@@ -179,6 +184,8 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 
 ### Kein Vorschlag (`zeitachse-kein-treffer`)
 
+- **413 · Meldung, wenn nichts zu vergleichen war.** Entwurf: nicht gezeichnet. App: Die Meldung nennt den Grund und was hilft, etwa „A-01 hat noch keine Uhrzeit. Trag eine ungefähre ein, dann kann Feldspur vergleichen.“
+- **414 · Vorschlag neben einer geschätzten Uhr.** Entwurf: nicht gezeichnet. App: Neben „von Hand“ steht „Vorschlag: 0:12 vor“ mit „Übernehmen“ und „Anhören“. Grund: Auch geschätzte Uhren sollen gesucht werden können. Ein schwacher Vorschlag steht dort nur, wenn er höchstens eine Minute neben der Schätzung liegt.
 - **123 · Satz bei „kein Vorschlag“.** Entwurf: „Kein gemeinsamer Ton mit A-01.“ App: „Kein gemeinsamer Ton mit einer anderen Aufnahme.“ Grund: Die Suche vergleicht mit allen Aufnahmen.
 - **397 · Ganzer Bereich rollt statt nur der Aufgabe.** Entwurf: Die Achse steht fest. Reicht die Höhe nicht, rollt nur der Inhalt des Aufgabenbereichs darunter. App: Leiste, Achse und Aufgabenbereich rollen gemeinsam; der Rollbalken steht am rechten Fensterrand. Grund: In niedrigen Fenstern soll nichts gequetscht oder abgeschnitten werden.
 
@@ -203,8 +210,9 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 
 - **133 · Regler „Skala“ im Feinabgleich.** Entwurf: Unter den Wellen steht nur die Auswahl „Ausschnitt“. App: Daneben steht zusätzlich die Auswahl „Skala“ mit „dB“ und „linear“.
 - **135 · „sitzt dann“ statt „sitzt“.** Entwurf: „sitzt“. App: „sitzt dann“. Grund: Das Ergebnis gilt erst nach „Übernehmen“.
-- **137 · Feinabgleich: Wellen in einer Fläche.** Entwurf: Zwei Streifen untereinander. App: Eine gemeinsame Fläche: stehende Welle oben, gezogene unten gefüllt, je als Linie in der anderen Hälfte. Grund: Mit übereinanderliegenden Wellen (v0.5) ging es leichter.
+- **137 · Feinabgleich: Wellen in einer Fläche.** Entwurf: Zwei Streifen untereinander. App: Eine gemeinsame Fläche, beide Wellen um dieselbe Mittellinie: die stehende gefüllt, die gezogene als Umrisslinie darüber. Der Hinweis heißt „Zieh die Umrisslinie auf den Rand der grauen Welle.“ Grund: Mit übereinanderliegenden Wellen (v0.5) ging es leichter; eine Welle nach oben und eine nach unten hat verwirrt.
 - **138 · Wellen in der Farbe ihrer Rolle.** Entwurf: Wellen in der Farbe ihrer Art. App: Die stehende Welle ist grau, die gezogene terrakotta; die Art steht nur noch am Etikett. Die Linie des Ankerpunkts ist in Tintenfarbe.
+- **412 · Feinabgleich: Wo eine Aufnahme beginnt oder endet.** Entwurf: nicht gezeichnet. App: Der Teil des Ausschnitts ohne Aufnahme ist schraffiert, die Beschriftung sagt „Aufnahme beginnt erst hier“ bzw. „Aufnahme endet hier“. Grund: Eine leere Hälfte sah aus wie fehlender Ton.
 - **139 · Vierte Ausschnitt-Stufe „0,2 s“.** Entwurf: Kleinste Stufe 1 s. App: Zusätzliche Stufe „0,2 s“. Grund: 1 s ist zu groß.
 - **140 · Abspielstelle beim Anhören im Feinabgleich.** Entwurf: nicht gezeichnet. App: Laufende Linie über beiden Wellen. Grund: Beim Anhören fehlte die Abspielstelle.
 
@@ -283,7 +291,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **200 · Scans ohne Einträge fehlen in der Liste.** Entwurf: Der Entwurf zeigt unter „Tagebuch“ nur Scans mit Einträgen und sagt nichts zu Scans ohne Einträge. App: Ein Scan, auf dem noch kein Eintrag umrahmt ist, steht nicht in der Liste. Ein Scan mit Einträgen ohne Text steht mit „noch nichts“ da.
 - **202 · Felder einer Notiz.** Entwurf: Nur der Link ist gezeichnet. App: Felder „Von: hier“, „Bis: hier“, „Anlegen“; „Bis“ ist aus, bis „Von“ gesetzt ist; × an „Von“ entfernt beides. Grund: Ohne „Von“ gilt die Notiz der ganzen Datei (wie v0.5).
 - **203 · Notiz bleibt offen bei Fokus in der Spalte.** Entwurf: nicht gezeichnet. App: Verlassen speichert; die Felder bleiben offen, solange der Fokus in der Wiedergabespalte ist. Grund: Sonst schlösse „Abspielen“ die Notiz, bevor „Bis: hier“ gesetzt ist.
-- **204 · Esc in der Notiz.** Entwurf: nicht gezeichnet. App: Esc bricht nur im Textfeld ab; auf den Zeitknöpfen spielt Esc ab und hält an. Grund: Damit eine Spanne ohne Maus geht.
+- **204 · Esc in der Notiz.** Entwurf: nicht gezeichnet. App: Esc bricht nur im Textfeld ab; F4 spielt im Feld und auf den Zeitknöpfen ab und hält an. Grund: Damit eine Spanne ohne Maus geht.
 - **205 · Notizspanne mit Sekunden.** Entwurf: nicht gezeichnet. App: Eine Spanne innerhalb einer Minute zeigt Sekunden.
 - **206 · Entwurf einer neuen Notiz bleibt erhalten.** Entwurf: nicht gezeichnet. App: Entwurf bleibt je Aufnahme erhalten; Satz „Ohne das Original gibt es keine Stelle zu hören.“; geleerter Text gilt als nicht geändert.
 - **207 · „Notiz löschen“ mit Papierkorb.** Entwurf: nicht gezeichnet. App: „Notiz löschen“ zeigt den Papierkorb wie „Zeile löschen“.
@@ -380,7 +388,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **289 · Form vor dem Wortlaut der Tagebuchzeile.** Entwurf: Nur der Wortlaut. App: „Kurzform: …“, „Randnotiz: …“, „nur Scan“ stehen davor; „Volltext:“ entfällt (bleibt in HTML-Datei und .docx). Grund: Sonst wäre eine Kurzform nicht von einem Volltext zu unterscheiden.
 - **290 · Tagebuchzeit ohne Sekunden.** Entwurf: „10:56:00“. App: „10:56“; „ca.“ vor geschätzten Zeiten nur im Tooltip. Grund: Tagebuch kennt nur Minuten.
 - **291 · Lage des Tagebuch-Scans in der Zeile.** Entwurf: Scan links vom Text. App: Links nur, wenn es genau einer ist und die Zeile mindestens 380 px breit ist, sonst darunter; Fotos höchstens 170 × 128.
-- **292 · Zeilen ohne Gegenstück.** Entwurf: nicht gezeichnet. App: „Vorlauf bis 10:02“, „Ende Episode 3 · Nachlauf bis 13:42“, „Leerlauf bis …“, „Video … beginnt“, „Ende der Montage“; Sync-Signal im Wortlaut des Viewers.
+- **292 · Zeilen ohne Gegenstück.** Entwurf: nicht gezeichnet. App: „Vorlauf bis 10:02“, „Ende Episode 3 · Nachlauf bis 13:42“, „Leerlauf bis …“, „Video … beginnt“, „Ende der Montage“; Sync-Signal im Wortlaut des Viewers. Fehlt eine Aufnahme ganz oder an ihrem Anfang im Montagevideo, steht der Grund in einer zweiten Zeile darunter.
 - **293 · Band der Episode mit Lagekarte.** Entwurf: „Episode 1 · 10:02 – 10:58“, Zwischenzeiten schraffiert. App: Dazu die Lagekarte; Zwischenzeiten gedimmt; Quellen der Episode im Tooltip.
 - **294 · Bild kleiner, dafür ohne Rollen.** Entwurf: Das Bild ist so breit wie die linke Spalte; Zeitleiste und Angaben darunter erreicht man bei 1440 × 900 nur durch Rollen. App: Das Bild nimmt nur die Höhe, die Abspielleiste und Zeitleiste übrig lassen, und steht mittig. Dafür ist die ganze linke Spalte ohne Rollen zu sehen.
 - **296 · Mehrere Aufnahmen teilen sich das Bild.** Entwurf: Fall nicht gezeigt. App: Kacheln mit je einem Schildchen; ohne Bild „Nur Ton“ bzw. „Keine Aufnahme an dieser Stelle“; bei Zwischenzeit eine Tafel („≈ 10:58“).
@@ -491,6 +499,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 
 ### In der ganzen App
 
+- **Abspielen mit F4 statt Esc (Zuri, 27.12.2026, ohne Nummer).** Entwurf: In der Transkription spielt Esc ab und hält an (Tastenleiste, „Alle Tasten“, Hilfe bei leerer Aufnahme). App: Esc spielt nirgends ab, es schließt, bricht ab und beendet eine Zeile in Arbeit. F4 spielt in jedem Raum ab und hält an, auch beim Tippen und in der großen Ansicht. F8 und F9 springen in jedem Raum 5 s zurück und vor, F3 und F5 ebenso (nur in „Alle Tasten“ genannt). Leertaste und Pfeiltasten bleiben in Zeitachse und Vorschau. Die ausgegebene HTML-Datei behält ihre Tasten. Grund: Esc hatte zwei Bedeutungen, und F3, F4, F5 sind aus dem Programm f4 vertraut.
 - **383 · Meldung mit Schließen-Kreuz.** Entwurf: Meldung ohne Schließen-Kreuz. App: Meldung mit Kreuz. Grund: Tastaturbedienung.
 - **384 · Mac-Menü ohne Leertaste, Entf, Esc.** Entwurf: Tasten stehen neben ihren Menüeinträgen. App: Auf dem Mac stehen Leertaste, Entf und Esc nicht mehr im Menü; sie stehen an Knöpfen und in der Tastenübersicht.
 - **385 · Esc bei offenem Tooltip.** Entwurf: nicht gezeichnet. App: Esc wirkt sofort auf den Befehl und schließt den Tooltip nebenbei; gilt in allen Räumen.
@@ -508,12 +517,13 @@ Diese Punkte folgen dem Entwurf bis auf das Genannte.
 
 - **73 · Bild am Dateinamen.** Statt einer Lupe zeigt der Dateiname eines Fotos oder Bildscans das Bild größer, solange der Zeiger darauf ruht oder die Auswahlbox der Zeile den Fokus hat.
 - **81 · Hinweis der Auswahlleiste.** Er steht rechts in derselben Zeile, nicht in einer zweiten. Eine zweite Zeile verschöbe die Liste.
-- **83 · Geräte beim Ziehen.** Jedes Gerät ohne gezogene Datei klappt ein, auch ein kleines, damit beim Überfahren nichts springt.
+- **83 · Geräte beim Ziehen.** Jedes Gerät ohne gezogene Datei zeigt nur seine ersten drei Dateien und darunter „noch 4 Videos“. So sieht man, was darin steckt, und beim Überfahren springt nichts. Geräte mit höchstens drei Dateien bleiben ganz.
 - **36, 75 · Hinweise.** Sie tragen ein Warnzeichen, damit der Ton nicht nur an der Farbe hängt.
 - **195 · Reihenfolge der Aufnahmen.** Der Entwurf sortiert nach Kürzel und bietet keine Wahl. Die App hat über der Liste die Wahl „Reihenfolge“ mit „nach Zeit“ (Vorgabe) und „nach Kürzel“.
 - **332 · Größen.** Dateigrößen stehen als „kB“ mit kleinem k, das ist die richtige Einheit.
 - **333 · „Seitdem geändert“ bei Uhren über Anker.** Die App nennt, wie viele Anker neu oder gelöscht sind, nicht den Versatz vorher und nachher.
-- **338, 357 · Knopf zum Schließen auf den Karten der Ausgabe.** Der Entwurf zeichnet auf der Fehlerkarte keinen. In der App ist „Abbrechen“ der letzte Knopf der Fehler- und der Haltekarte. Auf der Karte „Ausgabe abgebrochen.“ heißt er „Schließen“.
+- **333 · „Seitdem geändert“ bei Dateien.** Die App nennt, was an welchen Dateien anders ist („Lautstärke von A-01“). Arbeitsnotizen nennt sie nicht, denn sie stehen in keiner Ausgabe.
+- **338, 357 · Knopf zum Schließen auf den Karten der Ausgabe.** Der Entwurf zeichnet auf der Fehlerkarte keinen. In der App ist „Abbrechen“ der letzte Knopf der Fehler- und der Haltekarte. Auf der Karte „Ausgabe abgebrochen.“ heißt er „Verstanden“ (Zuri, Runde 2): Dort ging nichts auf, also schließt sich auch nichts.
 - **354 · Satz unter „Der Ordner steht.“** Statt „Der Ordner erklärt sich selbst. Du kannst ihn so weitergeben.“ steht dort „Den Ordner kannst du so weitergeben – er ist selbsterklärend. Für eine andere Ausgabe ändere links die Auswahl.“
 
 ## Offen für die Politur (Stufe 9)
@@ -534,7 +544,7 @@ Diese Stellen dürfen sich in Stufe 9 noch ändern, frei vom Entwurf.
 - **134 · Hinweis auf Pfeiltasten im Feinabgleich.** Entwurf: Kein Hinweis auf Tasten. App: Hinweis „Mit ← und →“. Grund: Sonst ist der Tastaturweg nicht zu finden.
 - **175 · Seitenleiste rollt bei 1440 × 900.** Entwurf: Zeile mit den Tasten ist sichtbar. App: Die Tastenzeile liegt knapp unter dem Rand, die Leiste rollt. Grund: Schrift und Abstände aus den Tokens sind größer als im Entwurf.
 - **226 · Wiedergabespalte rollt bei 1440 × 900.** Entwurf: Die ganze Wiedergabespalte passt ohne Rollen auf den Bildschirm, bis hinunter zu „Transkript importieren…“. App: Die Spalte rollt. Mit zwei Notizen liegt „Fertiges Transkript?“ mit „Transkript importieren…“ unter dem Rand.
-- **399 · Kleine Fenster: abgeschnittene und umbrechende Texte.** Entwurf: Für Fenster unter 1280 Pixeln gibt es keinen Bildschirm im Entwurf. App: Bei 900 × 640 sind die Tastenhinweise abgeschnitten („Anhalten“, „hier teilen“), und der Papierkorb der Zeile in Arbeit rutscht in eine eigene Zeile. Bei 1024 × 768 bricht „Kontext schreiben, ohne Scan“ in zwei Zeilen.
+- **399 · Kleine Fenster: abgeschnittene und umbrechende Texte.** Entwurf: Für Fenster unter 1280 Pixeln gibt es keinen Bildschirm im Entwurf. App: Das Fenster ist mindestens 1280 × 720 groß (Zuris Wahl). Dort und bei 125 % Zoom (1024 × 576) ist nichts abgeschnitten oder überlagert. Bei 1024 × 576 bricht „Kontext schreiben, ohne Scan“ in zwei Zeilen, Tabellen in „Projekt und Datensatz“ zeigen jede Zeile als Block, und Tastenhinweise, die nicht passen, fallen ganz weg.
 - **262 · Chips unter „Verweist auf“.** Entwurf: Chips in der Farbe der Art, kleiner. App: Tintenfarbe, Höhe gleich Mindestziel. Grund: Kontrast auf dem Chip-Grund.
 - **401 · „Auf der Zeitachse ändern“ bleibt unter der Bilanz.** Entwurf: Unter dem Blatt steht nur noch „Das Tagebuch ist abgetippt.“ mit der Bilanz. App: Unter der Bilanz steht weiter die Zeile „Stimmt eine Uhrzeit oder ein Rahmen nicht?“ mit „Auf der Zeitachse ändern“.
 - **334 · Verweise unter der Karte brechen um.** Entwurf: Einzeilig. App: Bei 1440 px wie im Entwurf: zwei Verweise in einer Zeile, der dritte darunter. Unter 1280 px und bei langen Namen brechen sie früher um.

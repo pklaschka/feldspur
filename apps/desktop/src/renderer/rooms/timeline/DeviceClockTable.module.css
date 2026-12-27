@@ -18,7 +18,7 @@
       table-layout: fixed;
 
       /*
-       * In a narrow window (900 px at the least) offset and buttons give way, so “Abgleich” keeps room; what no
+       * In a narrow window (1024 px: the smallest one, zoomed in) offset and buttons give way, so “Abgleich” keeps room; what no
        * longer fits in a cell wraps there (`.fields`, `.actions`). The device keeps its width: “Abgleich” then
        * shows only its marks, and a name of usual length stays whole. On the table, as a container answers only
        * for what lies inside it.
@@ -112,12 +112,5 @@
         margin-inline-start: auto;
       }
     }
-  }
-
-  /* In place of the table while the session has no device with a clock: a quiet sentence, as in the other tasks. */
-  .noDeviceClockNote {
-    border-block-start: var(--hairline) solid var(--line);
-    padding: var(--space-4);
-    color: var(--muted);
   }
 }

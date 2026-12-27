@@ -34,7 +34,7 @@ export function FileCheckRunHeadline(props: { activeRun: FileCheckRun }) {
     <Plural
       comment="While searching a folder for originals, first step; the count of files looked at grows"
       value={doneCount}
-      one="Feldspur durchsucht den Ordner: # Datei angesehen."
+      one="Feldspur durchsucht den Ordner: eine Datei angesehen."
       other="Feldspur durchsucht den Ordner: # Dateien angesehen."
     />
   );

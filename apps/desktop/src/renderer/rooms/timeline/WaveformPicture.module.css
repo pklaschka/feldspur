@@ -14,12 +14,12 @@
     inline-size: calc(var(--waveform-picture-overscan-factor) * 100%);
     block-size: 100%;
 
-    /* The waveform that stands still: calm, in the colour of text. */
+    /* The waveform that stands still: a calm surface, in the colour of text. */
     color: var(--ink-2);
     pointer-events: none;
     translate: var(--picture-shift) 0;
 
-    /* The waveform that is dragged: in the colour of what one acts on, like the frame of its area. */
+    /* The waveform that is dragged: an outline in the colour of what one acts on, like the frame of its area. */
     &[data-moved] {
       color: var(--accent);
     }

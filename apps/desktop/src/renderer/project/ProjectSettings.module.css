@@ -48,6 +48,6 @@
   .openPart {
     min-inline-size: 0;
     max-inline-size: var(--page-width);
-    padding: var(--space-5) var(--space-6);
+    padding: var(--space-5) var(--page-end-padding) var(--space-5) var(--space-6);
   }
 }

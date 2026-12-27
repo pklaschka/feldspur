@@ -48,14 +48,12 @@ describe("MiddleTruncatedText", () => {
     expect(host.textContent).toBe("");
   });
 
-  it.each`
-    offersNativeTooltip | title
-    ${undefined}        | ${"V-2"}
-    ${true}             | ${"V-2"}
-    ${false}            | ${null}
-  `("offersNativeTooltip=$offersNativeTooltip gives the title $title", async ({ offersNativeTooltip, title }) => {
-    const host = await show(<MiddleTruncatedText text="V-2" offersNativeTooltip={offersNativeTooltip} />);
-    expect(host.querySelector("span")!.getAttribute("title")).toBe(title);
+  it("carries its whole text for the shared tooltip, which shows it only while it is cut, and has no `title`", async () => {
+    const host = await show(<MiddleTruncatedText text="V-2" />);
+    const shownText = host.querySelector<HTMLElement>("[data-tooltip]")!;
+    expect(shownText.dataset.tooltip).toBe("V-2");
+    expect(shownText.hasAttribute("data-tooltip-only-when-cut")).toBe(true);
+    expect(host.querySelector("[title]")).toBeNull();
   });
 });
 
@@ -195,6 +193,14 @@ describe("Sheet, note and badge", () => {
   `("a note announces itself only when told to (role=$role)", async ({ role, announced }) => {
     const host = await show(<Note role={role}>Gespeichert</Note>);
     expect(host.firstElementChild?.getAttribute("role")).toBe(announced);
+  });
+
+  it("a note centres its icon on the first line, whatever stands beside it", async () => {
+    // The icon has a box of its own, one line high: the note's flex row aligns by it, not by the bare graphic.
+    const host = await show(<Note tone="good">Alle Originale sind da.</Note>);
+    const icon = host.querySelector("svg")!;
+    expect(icon.parentElement?.tagName).toBe("SPAN");
+    expect(icon.parentElement?.parentElement).toBe(host.firstElementChild);
   });
 
   it("a badge says its state in words; its icon is decoration", async () => {

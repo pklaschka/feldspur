@@ -465,8 +465,8 @@ describe("session details", () => {
   it.each`
     isDateFollowingMaterial | sources                         | dateOrigin
     ${false}                | ${[]}                           | ${"Von Hand eingetragen."}
-    ${true}                 | ${[]}                           | ${"Wird aus dem Material gelesen, sobald eine Datei eine Uhrzeit hat."}
-    ${true}                 | ${GALLERY_SESSION_VIEW.sources} | ${"Aus dem Material gelesen: erste Datei um 10:02."}
+    ${true}                 | ${[]}                           | ${"Wird aus dem Material gelesen, sobald eine Datei ein Datum hat."}
+    ${true}                 | ${GALLERY_SESSION_VIEW.sources} | ${"Aus dem Material gelesen: erste Datei um 10:02 Uhr."}
   `(
     "says below the date where it comes from: “$dateOrigin”",
     async ({ isDateFollowingMaterial, sources, dateOrigin }) => {
@@ -478,6 +478,45 @@ describe("session details", () => {
       );
     },
   );
+
+  it("leaves the date empty while it waits for the material, without complaining about it", async () => {
+    // Given: created without a date, and nothing collected says yet what day it was
+    const session = { ...S1, isDateFollowingMaterial: true, isDateAwaitingMaterial: true };
+    const updateSession = vi.fn();
+    await openPage({
+      getSession: async () => ({ ...createView(session), sources: GALLERY_SESSION_VIEW.sources }),
+      updateSession,
+    });
+    // Then: the time typed on its recordings is no origin of the date either
+    expect(getField("Datum").value).toBe("");
+    expect(document.getElementById(getField("Datum").getAttribute("aria-describedby")!)?.textContent).toContain(
+      "Wird aus dem Material gelesen, sobald eine Datei ein Datum hat.",
+    );
+    // When: the field is left as it is
+    await leave(getField("Datum"));
+    // Then
+    expect(getErrors()).toEqual([]);
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("lights “Gespeichert” up again at every save", async () => {
+    // Given: a first save, whose light has gone out
+    const updateSession = vi.fn(async () => ({ sessionView: createView(S1), project: PROJECT }));
+    await openPage({ updateSession });
+    const getSavedMark = () =>
+      [...openDialog()!.querySelectorAll("span")].find((mark) => mark.textContent === "Gespeichert")!;
+    await type(getField("Ort"), "Gehege");
+    await leave(getField("Ort"));
+    getSavedMark().className = "";
+
+    // When
+    await type(getField("Ort"), "Teich");
+    await leave(getField("Ort"));
+
+    // Then
+    expect(updateSession).toHaveBeenCalledTimes(2);
+    expect(getSavedMark().className).toMatch(/settle/);
+  });
 
   it("saves a field when it is left, says so, and can restore what was there on opening", async () => {
     const after = { ...S1, place: "Gehege" };

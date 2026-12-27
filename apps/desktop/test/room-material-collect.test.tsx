@@ -57,7 +57,7 @@ describe("the message after collecting", () => {
 
   it("says what was already there and which missing originals came back", () => {
     expect(formatCollectedText({ ...TAKEN, added: 0, duplicates: 3, relinked: 1 }, i18n)).toBe(
-      "Nichts Neues eingesammelt. 3 Dateien waren schon da. 1 fehlendes Original ist wieder da.",
+      "Nichts Neues eingesammelt. 3 Dateien waren schon da. Ein fehlendes Original ist wieder da.",
     );
   });
 });
@@ -181,7 +181,7 @@ describe("collecting in the app", () => {
     // Given: the empty room, and a main process that creates the entry
     const createDiaryEntryWithoutScan = vi.fn(async () => ({ sessionView: NO_FILES, diaryEntryId: "entry-new" }));
     const { button, room, history } = await openCollectingApp(NO_FILES, { createDiaryEntryWithoutScan });
-    expect(room().textContent).toContain("Welche Formate gehen? · Tagebuch nicht gescannt? Eintrag ohne Scan anlegen");
+    expect(room().textContent).toContain(" · Tagebuch nicht gescannt? Eintrag ohne Scan anlegen");
 
     // When
     await click(button("Eintrag ohne Scan anlegen"));
@@ -190,6 +190,31 @@ describe("collecting in the app", () => {
     expect(createDiaryEntryWithoutScan).toHaveBeenCalledWith(SESSION_ID);
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/diary`);
     expect(history.location.search).toBe("?diaryEntry=entry-new");
+  });
+
+  it("says which formats can be collected in a small sheet at the link, not in the browser", async () => {
+    // Given: the empty room
+    const openCitationLink = vi.fn(async () => {});
+    const { button } = await openCollectingApp(NO_FILES, { openCitationLink });
+
+    // When
+    const formatsLink = button("Welche Formate gehen?")!;
+    await click(formatsLink);
+
+    // Then: a popover whose heading says what the list is
+    expect(openCitationLink).not.toHaveBeenCalled();
+    const formatsSheet = getFormatsSheet(formatsLink);
+    expect(formatsSheet.getAttribute("popover")).toBe("auto");
+    expect(document.getElementById(formatsSheet.getAttribute("aria-labelledby")!)?.textContent).toBe(
+      "Unterstützte Formate",
+    );
+    expect([...formatsSheet.querySelectorAll("li")].map((item) => item.textContent)).toEqual([
+      "Video: MP4, MOV, M4V, MKV, WebM, 3GP (mit H.264, HEVC, VP8, VP9 oder AV1)",
+      "Ton: WAV, MP3, M4A, AAC, FLAC, OGG, Opus",
+      "Fotos und Scans: JPEG, PNG, WebP, PDF",
+      "Notizen: TXT, MD, RTF, DOCX, ODT",
+      "GPS-Spuren: GPX, KML, GeoJSON",
+    ]);
   });
 
   it("says so when the dialog itself fails, and starts nothing", async () => {
@@ -234,6 +259,7 @@ describe("collecting in the app", () => {
     // Then
     expect(room().textContent).toContain("Feldspur sammelt 12 Dateien ein.");
     expect(room().textContent).toContain("gerade C0001.MP4");
+    expect(room().textContent).toContain("Brichst du ab, übernimmt Feldspur nichts. Die Dateien bleiben, wo sie sind.");
     expect(progress()?.value).toBe(0.25);
     expect([button("Dateien einsammeln…")?.disabled, button("Ordner einsammeln…")?.disabled]).toEqual([true, true]);
   });
@@ -290,7 +316,7 @@ describe("collecting in the app", () => {
     };
 
     // When
-    await end({ ...TAKEN, skipped, warnings: [{ fileName: "IMG_0234.jpg", kind: "noTime" }] });
+    await end({ ...TAKEN, skipped, warnings: [{ sourceId: "f14", fileName: "IMG_0234.jpg", kind: "noTime" }] });
 
     // Then
     expect(room().textContent).toContain("Eine von 6 Dateien ließ sich nicht einsammeln.");
@@ -302,6 +328,48 @@ describe("collecting in the app", () => {
 
     // Then
     expect(room().textContent).not.toContain("DSC_0090.MOV");
+  });
+
+  it("names only files that still lack something, and nothing once all of it is settled", async () => {
+    // Given: two photos came in without a time of day; the main process answers a change with the view given here
+    const createViewWithUnplaced = (...unplacedIds: string[]): SessionView => ({
+      ...sessionView,
+      sources: sessionView.sources.map((source) => ({
+        ...source,
+        placementStatus: unplacedIds.includes(source.id) ? "unplaced" : "ok",
+      })),
+    });
+    const setSourcesKind = vi.fn<Platform["setSourcesKind"]>();
+    const { room, host, button, end } = await openCollectingApp(createViewWithUnplaced("f9", "f14"), {
+      setSourcesKind,
+    });
+    await click(button("Dateien einsammeln…"));
+    await end({
+      ...TAKEN,
+      sessionView: createViewWithUnplaced("f9", "f14"),
+      warnings: [
+        { sourceId: "f9", fileName: "IMG_0229.jpg", kind: "noTime" },
+        { sourceId: "f14", fileName: "IMG_0234.jpg", kind: "noTime" },
+      ],
+    });
+    const changeSessionTo = async (changedView: SessionView) => {
+      setSourcesKind.mockResolvedValueOnce(changedView);
+      await click(host.querySelector('#file-f14 input[type="checkbox"]'));
+      await click(button("Als Tagebuchseiten führen"));
+      await act(settle);
+    };
+    expect(room().textContent).toContain("Bei 2 Dateien fehlt noch etwas.");
+
+    // When: one of them gets a time
+    await changeSessionTo(createViewWithUnplaced("f14"));
+    // Then: only the other is named
+    expect(room().textContent).toContain("Bei einer Datei fehlt noch etwas.IMG_0234.jpg");
+
+    // When: the other gets one too
+    await changeSessionTo(createViewWithUnplaced());
+    // Then: the note is gone, with its link
+    expect(room().textContent).not.toContain("fehlt noch etwas");
+    expect(button("Ausblenden")).toBeUndefined();
   });
 
   it("takes over a format it cannot show with a note, and tries a file that could not be read again", async () => {
@@ -329,15 +397,16 @@ describe("collecting in the app", () => {
       ...TAKEN,
       skipped,
       skippedPaths: ["/Feld/DSC_0090.MOV"],
-      warnings: [{ fileName: "IMG_0418.HEIC", kind: "notShownInApp" }],
+      warnings: [{ sourceId: "f9", fileName: "IMG_0418.HEIC", kind: "notShownInApp" }],
     });
     expect(room().textContent).toContain(
       "IMG_0418.HEIC Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf.",
     );
     expect(room().textContent).toContain("DSC_0090.MOV: Die Datei ist beschädigt oder unvollständig kopiert.");
 
-    // When: “Welche Formate gehen?”
-    await click(button("Welche Formate gehen?"));
+    // When: the way to convert it is chosen in the sheet behind “Welche Formate gehen?”
+    expect(getFormatsSheet(button("Welche Formate gehen?")!).textContent).toContain("HEIC");
+    await click(button("So wandelst du sie um (Handbuch)"));
     // Then: it opens the handbook at the formats
     expect(openCitationLink).toHaveBeenLastCalledWith(expect.stringContaining("#sec-formate"));
 
@@ -398,4 +467,9 @@ function createReadingProgress(done: number, total: number): NonNullable<Collect
     bytesReused: 0,
     found: TALLY,
   };
+}
+
+/** The small sheet a link opens. */
+function getFormatsSheet(formatsLink: HTMLButtonElement) {
+  return document.getElementById(formatsLink.getAttribute("commandfor")!)!;
 }

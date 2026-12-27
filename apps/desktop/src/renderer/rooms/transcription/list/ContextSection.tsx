@@ -4,7 +4,7 @@ import { useId, useRef } from "react";
 import type { ContextView, SessionView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { setSessionView, usePlatform } from "../../../platform/index.ts";
-import { Icon, LinkButton, toCSSVars } from "../../../ui/index.ts";
+import { getSharedTooltipProps, Icon, LinkButton, toCSSVars } from "../../../ui/index.ts";
 import type { TranscriptionSubject } from "../subject.ts";
 import { getContextLabel, getContextSubjectSearch, isOpenContext } from "../subject.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
@@ -133,7 +133,7 @@ function ContextRows(props: {
             <span className={styles.name}>{props.getContextName(context)}</span>
           </ListRowLink>
           {canReorder && (
-            <span className={styles.handle} title={dragHint} {...getHandleProps(context.key)}>
+            <span className={styles.handle} {...getSharedTooltipProps(dragHint)} {...getHandleProps(context.key)}>
               <Icon name="grip" />
             </span>
           )}

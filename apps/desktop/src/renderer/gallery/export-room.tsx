@@ -197,6 +197,17 @@ const FURTHER_STATES: readonly GalleryState[] = [
     render: showExportRoom({ sessionExportOverview: { exportability: "nothingTimed" } }),
   },
   {
+    id: "export-date-missing",
+    group: "rooms/export",
+    title: "Nothing to export yet: the date of the session waits for the material, so the folder has no name either",
+    render: showExportRoom({
+      sessionExportOverview: {
+        exportability: "dateMissing",
+        sessionExportFolder: { parentFolder: "/Volumes/Feld/Ausgabe", folderName: null },
+      },
+    }),
+  },
+  {
     id: "export-only-context",
     group: "rooms/export",
     title: "Ausgabe: nothing to export, only context material",

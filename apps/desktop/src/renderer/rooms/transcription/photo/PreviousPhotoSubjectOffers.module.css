@@ -1,4 +1,4 @@
-/* The offers below a description (`PreviousPhotoSubjectOffers.tsx`): one below the other, a button and one line of text each. */
+/* The offers below a description (`PreviousPhotoSubjectOffers.tsx`): one below the other, a button and its text each. */
 @layer app {
   .previousPhotoSubjectOffers {
     display: grid;
@@ -7,21 +7,27 @@
 
   .offer {
     display: flex;
-    gap: var(--space-2);
+    /* In a narrow column the text goes below its button. */
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
     align-items: center;
     min-inline-size: 0;
   }
 
   .button {
-    flex: none;
+    block-size: auto;
+    min-block-size: var(--control-height-small);
+    max-inline-size: 100%;
+    white-space: normal;
   }
 
   .explanation {
+    --min-width: 10rem;
+
+    flex: 1 1 var(--min-width);
     min-inline-size: 0;
-    overflow: hidden;
     color: var(--muted);
     font-size: var(--text-small);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 }

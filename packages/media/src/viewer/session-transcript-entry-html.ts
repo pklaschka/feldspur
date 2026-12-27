@@ -79,11 +79,12 @@ export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntri
 
 /**
  * The day before the time of the first line of each day (as the strip with the whole session names the day at midnight),
- * by the entry. Empty for a session on a single day: there the time alone says enough. The head of an episode carries
- * none, the line below it does.
+ * by the entry. Empty for a session on a single day, where the time alone says enough, and while nobody knows the
+ * session's day. The head of an episode carries none, the line below it does.
  */
-function getDayTextByEntry({ plan, entries }: SessionTranscript): ReadonlyMap<SessionTranscriptEntry, string> {
+function getDayTextByEntry({ header, plan, entries }: SessionTranscript): ReadonlyMap<SessionTranscriptEntry, string> {
   const dayTextByEntry = new Map<SessionTranscriptEntry, string>();
+  if (header.isDateAwaitingMaterial) return dayTextByEntry;
   let lastDayText = "";
   for (const entry of entries) {
     if (entry.kind === "episode") continue;
@@ -175,9 +176,9 @@ function formatLineContentHtml(input: SessionTranscriptEntriesInput, line: Sessi
     hasSpeaker ? `<span class="speaker">${escapeHtml(speakerPrefix)}</span>` : "",
     formatUncertainMarkHtml(input, entry),
     formatInlineTimeHtml(line),
-    // A diary entry, and what follows the title of a short photo line (photo stack, description), starts on a line of
-    // its own.
-    entry.kind === "diary" || (shortLine && entry.kind === "photo" && text) ? "<br>" : "",
+    // A diary entry, and what follows the title of a short line of a photo (photo stack, description) or a recording
+    // (why the montage leaves it out), starts on a line of its own.
+    entry.kind === "diary" || (shortLine && (entry.kind === "photo" || entry.kind === "start") && text) ? "<br>" : "",
     formatTextWithContextRefsHtml(input, line, text),
     formatImagesHtml(
       {

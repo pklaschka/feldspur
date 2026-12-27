@@ -68,7 +68,7 @@ function OriginalsCheckCountsText(props: { originalsCheckCounts: OriginalsCheckC
         <Plural
           comment="Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files"
           value={missingCount}
-          one=", # fehlt und steht so im Begleitprotokoll"
+          one=", eine fehlt und steht so im Begleitprotokoll"
           other=", # fehlen und stehen so im Begleitprotokoll"
         />
       )}
@@ -76,7 +76,7 @@ function OriginalsCheckCountsText(props: { originalsCheckCounts: OriginalsCheckC
         <Plural
           comment="Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files"
           value={changedCount}
-          one=", # geändert und steht so im Begleitprotokoll"
+          one=", eine geändert und steht so im Begleitprotokoll"
           other=", # geändert und stehen so im Begleitprotokoll"
         />
       )}

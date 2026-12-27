@@ -24,7 +24,7 @@ export function formatAnchorNote(anchor: Pick<AnchorView, "kind" | "note" | "mat
         comment:
           "On the card of an anchor found from claps: how many claps in the two recordings agree on the same moment",
         message: plural(matchingClapCount, {
-          one: "# Klatscher passt zusammen",
+          one: "Ein Klatscher passt zusammen",
           other: "# Klatscher passen zusammen",
         }),
       }),

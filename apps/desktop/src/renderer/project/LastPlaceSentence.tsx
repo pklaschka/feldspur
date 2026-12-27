@@ -47,9 +47,21 @@ export function LastPlaceSentence(props: { lastPlace: LastPlace; findRoomPlaceLa
         });
   }
   const { sessionPlainDateString, sessionTitle } = lastPlace;
-  const sessionDayText = formatDay(sessionPlainDateString, i18n.locale);
   const roomLabel = props.findRoomPlaceLabel(lastPlace.room, lastPlace.sourceLabel, lastPlace.task);
   const roomName = roomLabel ? i18n._(roomLabel) : "";
+  if (sessionPlainDateString === null) {
+    return roomName
+      ? t({
+          comment:
+            "Recent projects: work last stopped in a session whose date is not known yet; {roomName}: the room, such as “Zeitachse”",
+          message: `zuletzt: ${sessionTitle} · ${roomName}`,
+        })
+      : t({
+          comment: "Recent projects: work last stopped in a session whose date is not known yet",
+          message: `zuletzt: ${sessionTitle}`,
+        });
+  }
+  const sessionDayText = formatDay(sessionPlainDateString, i18n.locale);
   return roomName ? (
     <Trans comment="Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”">
       zuletzt: <time dateTime={sessionPlainDateString}>{sessionDayText}</time> {sessionTitle} · {roomName}

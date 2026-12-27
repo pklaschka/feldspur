@@ -31,9 +31,9 @@ export const CHOSEN_STATES: readonly GalleryState[] = [
     render: SHOW_THREE_CHOSEN,
   },
   {
-    id: "material-chosen-window-900x640",
+    id: "material-chosen-window-1024x576",
     group: "rooms/material",
-    title: "Material: three files are chosen in the narrowest window; the bar stays on one line",
+    title: "Material: three files are chosen in the smallest window, the app enlarged; the bar stays on one line",
     render: showInNarrowWindow(SHOW_THREE_CHOSEN),
   },
   {

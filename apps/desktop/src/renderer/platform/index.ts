@@ -11,7 +11,7 @@ export {
   type FileCheckOutcome,
 } from "./file-check.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
-export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
+export { findAnchoredDevice, findDeviceProposal, getDeviceClockState, getProposedClockState } from "./device-clock.ts";
 export { createFakePlatform } from "./fake.ts";
 export { createTranscriptionStandIns } from "./fakeTranscription.ts";
 export { createExportStandIns, type ExportStandInOptions } from "./fakeExport.ts";
@@ -81,7 +81,7 @@ export {
   invalidateOtherSessionViews,
   removeSessionQueries,
 } from "./queries.ts";
-export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";
+export { findFirstHighlightedRange, getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
 export { countOpenWork, type OpenWorkItem, type OpenWorkContext, type OpenWorkGroup } from "./openWork.ts";

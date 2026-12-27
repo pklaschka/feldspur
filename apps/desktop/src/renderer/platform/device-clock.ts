@@ -27,15 +27,26 @@ export function getDeviceClockState(device: DeviceView, sessionView: SessionView
     return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchorCount };
   }
   const proposal = findDeviceProposal(device, sessionView);
-  if (proposal?.anchorOffsetMs != null) {
-    return { kind: "proposed", aheadOfReferenceMs: proposal.anchorOffsetMs - dateShiftDurationMs, anchorCount: 0 };
-  }
-  return { kind: "unsynced", ...noOffset };
+  return proposal ? getProposedClockState(device, proposal) : { kind: "unsynced", ...noOffset };
+}
+
+/**
+ * What a suggestion says of a device's clock. Beside an offset that is only an estimate the table of clocks shows it
+ * too, though the clock itself then counts as synced.
+ *
+ * @param proposal The suggestion that counts for the device (`findDeviceProposal`).
+ */
+export function getProposedClockState(device: DeviceView, proposal: ProposalView): DeviceClockState {
+  const aheadOfReferenceMs = (proposal.anchorOffsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
+  return { kind: "proposed", aheadOfReferenceMs, anchorCount: 0 };
 }
 
 /**
  * The suggestion from the audio analysis that counts for a device: of those that say how far its clock is off, the
  * most confident, on a tie the first, as accepting several at once picks it too (`main/anchors.pickBestPerDevice`).
+ *
+ * An offset typed or from an announced time is an estimate, which a suggestion may replace; a clock measured by an
+ * anchor needs none.
  *
  * @returns `null` when no such suggestion waits for the device.
  */
@@ -43,6 +54,7 @@ export function findDeviceProposal(
   device: DeviceView,
   sessionView: Pick<SessionView, "proposals">,
 ): ProposalView | null {
+  if (device.isReference || device.offsetBasis === "anchor") return null;
   const proposals = sessionView.proposals.filter(
     (proposal) => proposal.deviceId === device.id && proposal.anchorOffsetMs !== null,
   );
@@ -53,13 +65,14 @@ export function findDeviceProposal(
 }
 
 /**
- * The device whose clock an anchor sets: of the devices of its two files, the one that is not the reference clock.
- * Where neither is (a chain of anchors), the device of the second file, which is the one an anchor is set for.
+ * The device whose clock an anchor sets: the one whose offset follows from it (`DeviceView.offsetAnchorId`). An anchor
+ * that sets no clock (another one does already) belongs to the device of its two files that is not the reference
+ * clock; where neither is, to that of the second file, which is the one an anchor is set for.
  *
  * @returns `null` when that file belongs to no device of the session.
  */
 export function findAnchoredDevice(
-  anchor: Pick<AnchorView, "a" | "b">,
+  anchor: Pick<AnchorView, "id" | "a" | "b">,
   sessionView: Pick<SessionView, "sources" | "allDevices">,
 ): DeviceView | null {
   const findDeviceOfSource = (sourceId: string) => {
@@ -68,6 +81,6 @@ export function findAnchoredDevice(
   };
   const firstDevice = findDeviceOfSource(anchor.a.sourceId);
   const secondDevice = findDeviceOfSource(anchor.b.sourceId);
-  if (secondDevice?.isReference) return firstDevice;
+  if (firstDevice?.offsetAnchorId === anchor.id || secondDevice?.isReference) return firstDevice;
   return secondDevice;
 }

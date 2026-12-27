@@ -31,8 +31,11 @@ export type GalleryStep =
   /** Opens a popover that otherwise only the pointer resting on its control opens (a hint). */
   | { showPopover: string };
 
-/** A window as narrow as the app allows (`minWidth` in `src/main/main.ts`), in pixels. */
-const NARROW_WINDOW_SIZE = { width: 900, height: 640 } as const;
+/**
+ * What the smallest window the app allows (`SMALLEST_WINDOW_SIZE` in `src/main/window-size.ts`, 1280 × 720) leaves with
+ * the app enlarged to 125 % (Ctrl+Plus), in CSS pixels: the narrowest the app has to work in.
+ */
+const NARROW_WINDOW_SIZE = { width: 1024, height: 576 } as const;
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
@@ -127,7 +130,7 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
 }
 
 /**
- * A state of the whole app in a window as narrow as the app allows, so that whatever does not fit there is seen. Not
+ * A state of the whole app in the smallest window with the app enlarged, so that whatever does not fit there is seen. Not
  * for states with an open dialog or menu, which measure the real window (`WindowFrame`).
  */
 export function showInNarrowWindow(render: () => ReactNode): () => ReactNode {

@@ -5,6 +5,7 @@
 import { Trans } from "@lingui/react/macro";
 import { useState, type KeyboardEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { Command } from "../../commands/index.ts";
 import { Button, hasModifierKey, LightboxKeyHints, LightboxTrouble, type LightboxKeyHint } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
 import {
@@ -25,6 +26,8 @@ export interface FilePictureLightboxProps {
   /** The file whose picture is shown first; `undefined` while none is named (then nothing is shown). */
   source: SourceView | undefined;
   sessionView: SessionView;
+  /** Commands of the room whose keys apply while the picture is shown (`LightboxProps.commandsInLightbox`). */
+  commandsInLightbox?: readonly Command[];
   /**
    * Leads to where missing originals are looked for (the page “Originaldateien”). With it, a picture whose original
    * is missing offers “Originale suchen…”.
@@ -89,6 +92,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
       isMagnifiable={!isShownPictureFailed}
       rotationDegrees={shownPicture?.scanPage.rotationDegrees}
       onKeyDown={showPictureOnArrowKeyDown}
+      commandsInLightbox={props.commandsInLightbox}
       footer={
         <PictureFooter
           largePictures={largePictures}

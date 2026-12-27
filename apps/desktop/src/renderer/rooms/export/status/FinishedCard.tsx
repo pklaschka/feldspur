@@ -84,7 +84,7 @@ export function FinishedCard(props: {
   );
 }
 
-/** “30.11.2026, 14:32 · 8 Dateien · 2,1 GB · Dauer 19 Min.”: when, how much and how long. */
+/** “30.11.2026, 14:32 Uhr · 8 Dateien · 2,1 GB · Dauer 19 Min.”: when, how much and how long. */
 function LastExportFigures(props: { lastExport: LastSessionExport }) {
   const { i18n } = useLingui();
   const { lastExport } = props;
@@ -94,7 +94,10 @@ function LastExportFigures(props: { lastExport: LastSessionExport }) {
   const tookDuration = lastExport.tookDurationMs === null ? null : formatTookDuration(lastExport.tookDurationMs, i18n);
   return (
     <StatusCardNote className={styles.figures}>
-      <time dateTime={lastExport.exportedAt}>{exportedAtText}</time> ·{" "}
+      <Trans comment="Room “Ausgabe”, on its own or before further figures: when the last export was made; {exportedAtText}: date and time of day">
+        <time dateTime={lastExport.exportedAt}>{exportedAtText}</time> Uhr
+      </Trans>{" "}
+      ·{" "}
       <Plural
         comment="Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export"
         value={fileCount}

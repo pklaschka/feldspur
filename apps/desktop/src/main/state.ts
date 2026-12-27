@@ -13,6 +13,7 @@ import { forgetOneTimeExportFolders } from "./one-time-export-folder.ts";
 import { cancelFileCheckRun } from "./file-check-run.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
+import { toProjectSession } from "./material-date.ts";
 import {
   defineBusyError,
   defineErrors,
@@ -107,7 +108,7 @@ export function requireProjectInfo(): ProjectInfo {
   return {
     path: projectStore.path,
     name: projectStore.getMeta("project_name") ?? basename(projectStore.path),
-    sessions: projectStore.listSessions(),
+    sessions: projectStore.listSessions().map((session) => toProjectSession(projectStore, session)),
   };
 }
 

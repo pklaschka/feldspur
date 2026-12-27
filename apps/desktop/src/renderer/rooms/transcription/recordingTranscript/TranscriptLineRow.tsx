@@ -10,6 +10,7 @@ import {
 } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { RecordingPointTime } from "../RecordingPointTime.tsx";
+import { SearchedText, useSearchedText } from "../SearchedText.tsx";
 import { transcription } from "../store.ts";
 import { editTranscriptLine, keepTranscriptLineInWorkOnPress } from "./transcriptLineEdit.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
@@ -132,6 +133,7 @@ function TranscriptLineTimeButton(props: {
  */
 function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTime: string }) {
   const { transcriptLine } = props;
+  const searchedText = useSearchedText({ kind: "transcriptLine", transcriptLineId: transcriptLine.id });
   return (
     <>
       {props.source.file !== "missing" && !props.isBeingCreated && (
@@ -149,7 +151,7 @@ function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTi
         disabled={props.isBeingCreated}
         onClick={(event) => editTranscriptLine(transcriptLine.id, findClickedCaretIndex(event))}
       >
-        {transcriptLine.text}
+        <SearchedText text={transcriptLine.text} searchedText={searchedText} />
       </button>
     </>
   );

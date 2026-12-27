@@ -201,7 +201,7 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
         <Trans>
           Derselbe Moment um{" "}
           <b>
-            <time dateTime={plainTimeString}>{plainTimeString}</time>
+            <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </b>
           , über die Tonspur gefunden, auf {anchorPrecision} genau.
         </Trans>
@@ -209,7 +209,7 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
         <Trans>
           Derselbe Moment um{" "}
           <b>
-            <time dateTime={plainTimeString}>{plainTimeString}</time>
+            <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </b>
           , am Klatschen erkannt, auf {anchorPrecision} genau.
         </Trans>
@@ -217,7 +217,7 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
         <Trans>
           Derselbe Moment um{" "}
           <b>
-            <time dateTime={plainTimeString}>{plainTimeString}</time>
+            <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </b>
           , von Hand gezeigt, auf {anchorPrecision} genau.
         </Trans>

@@ -1,14 +1,8 @@
-/*
- * The answer to “Welche Formate gehen?” (`RecordingTranscriptFormatsHelp.tsx`): a quiet line at the end of the import
- * dialog's content, above the foot that holds the question.
- */
+/* The formats in the sheet behind “Welche Formate gehen?” (`RecordingTranscriptFormatsHelp.tsx`). */
 @layer app {
   .recordingTranscriptFormatsHelp {
-    color: var(--ink-2);
-    font-size: var(--text-small);
-
-    &[hidden] {
-      display: none;
-    }
+    margin-block-end: var(--space-2);
+    padding-inline-start: var(--space-4);
+    list-style: disc;
   }
 }

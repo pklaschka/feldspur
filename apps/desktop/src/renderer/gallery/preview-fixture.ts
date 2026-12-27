@@ -1,6 +1,6 @@
 /**
  * What the main process answers for the room “Vorschau” (preview), for the state gallery and tests: the session of the
- * designs `vorschau` and `vorschau-kontext` and three others. The answers are real ones: the files come from
+ * designs `vorschau` and `vorschau-kontext` and four others. The answers are real ones: the files come from
  * `scripts/gallery-preview-fixture.ts`, which asks `getSessionPreview` of the main process on made-up projects. Never
  * edit them by hand; `vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts` writes them anew.
  */
@@ -10,6 +10,7 @@ import oneDeviceSessionPreview from "./preview-fixture-one-device.json" with { t
 import sessionPreviewByEpisodes from "./preview-fixture-by-episodes.json" with { type: "json" };
 import parallelVideosSessionPreview from "./preview-fixture-parallel-videos.json" with { type: "json" };
 import undatedSessionPreview from "./preview-fixture-undated.json" with { type: "json" };
+import silentRecordingSessionPreview from "./preview-fixture-silent-recording.json" with { type: "json" };
 import sessionPreview from "./preview-fixture.json" with { type: "json" };
 
 /**
@@ -26,6 +27,9 @@ export const UNDATED_SESSION_PREVIEW = undatedSessionPreview as SessionPreview;
 
 /** A session with one recorder and nothing uncertain: without context, episodes and device tracks to choose from. */
 export const ONE_DEVICE_SESSION_PREVIEW = oneDeviceSessionPreview as SessionPreview;
+
+/** A session that begins with a recording in which nothing can be heard: it is in the list, but not in the montage. */
+export const SILENT_RECORDING_SESSION_PREVIEW = silentRecordingSessionPreview as SessionPreview;
 
 /** A session past midnight, 23:30 to 00:30: two videos at the same time from 23:42 on, five from 23:50 to 00:10. */
 export const PARALLEL_VIDEOS_SESSION_PREVIEW = parallelVideosSessionPreview as SessionPreview;

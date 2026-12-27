@@ -98,7 +98,7 @@ describe("strip with the whole session as a slider", () => {
     const { slider, playhead } = await mountSeekableMinimap(at(15));
     act(() => playback.seek(at(30)));
     expect(slider.getAttribute("aria-valuetext")).toBe("10:15");
-    expect(playhead.style.getPropertyValue("--axis-fraction")).toBe("28.5714%");
+    expect(playhead.style.getPropertyValue("--axis-fraction")).toBe("28.57142857%");
   });
 });
 
@@ -114,8 +114,7 @@ describe("episodes on the strip", () => {
     // Given: a session from 10:00 to 11:00 with an episode from 10:00 to 10:30; the axis spans 9:55 to 11:05
     const mounted = await mount(
       <Minimap
-        fromPlainDateTimeMs={at(0)}
-        toPlainDateTimeMs={at(60)}
+        contentRange={{ startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(60) }}
         bars={[]}
         dots={[]}
         episodes={[{ index: 1, startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(30) }]}
@@ -126,8 +125,8 @@ describe("episodes on the strip", () => {
     // Then: one stroke that starts where the session starts and is 30 of the axis' 70 minutes long
     const strokes = [...mounted.host.querySelectorAll<HTMLElement>('[class*="episode"]')];
     expect(strokes).toHaveLength(1);
-    expect(strokes[0]!.style.getPropertyValue("--axis-fraction")).toBe("7.1429%");
-    expect(strokes[0]!.style.getPropertyValue("--length-axis-fraction")).toBe("42.8571%");
+    expect(strokes[0]!.style.getPropertyValue("--axis-fraction")).toBe("7.14285714%");
+    expect(strokes[0]!.style.getPropertyValue("--length-axis-fraction")).toBe("42.85714286%");
     // When: the same strip without episodes
     mounted.unmount();
     const { slider } = await mountSeekableMinimap(at(30));
@@ -141,8 +140,7 @@ describe("strip with a session past midnight", () => {
     // Given: a session from 14.09. 12:29 to 15.09. 12:29
     const mounted = await mount(
       <Minimap
-        fromPlainDateTimeMs={at(149)}
-        toPlainDateTimeMs={at(149 + 24 * 60)}
+        contentRange={{ startPlainDateTimeMs: at(149), endPlainDateTimeMs: at(149 + 24 * 60) }}
         bars={[]}
         dots={[]}
         episodes={null}
@@ -166,6 +164,26 @@ describe("strip with a session past midnight", () => {
     expect(tickTexts).not.toContain("00:00");
   });
 
+  it("names no day while nobody knows the session's", async () => {
+    // Given: the same stretch of time, on a day that says nothing
+    const mounted = await mount(
+      <Minimap
+        contentRange={{ startPlainDateTimeMs: at(149), endPlainDateTimeMs: at(149 + 24 * 60), isDayOpen: true }}
+        bars={[]}
+        dots={[]}
+        episodes={null}
+        positionPlainDateTimeMs={at(15 * 60)}
+        onSeek={() => {}}
+      />,
+    );
+    unmount = mounted.unmount;
+    // Then
+    expect(mounted.host.textContent).toContain("12:29");
+    expect(mounted.host.textContent).toContain("00:00");
+    expect(mounted.host.textContent).not.toMatch(/\d\d\.\d\d\./);
+    expect(mounted.host.querySelector('[role="slider"]')!.getAttribute("aria-valuetext")).toBe("01:00");
+  });
+
   it("names only times for a session on one day", async () => {
     const { slider } = await mountSeekableMinimap(at(30));
     expect(slider.parentElement!.querySelector("p > span:last-child")!.textContent).toBe("10:00\u00a0– 11:00");
@@ -177,8 +195,7 @@ async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
   const onSeek = vi.fn();
   const mounted = await mount(
     <Minimap
-      fromPlainDateTimeMs={at(0)}
-      toPlainDateTimeMs={at(60)}
+      contentRange={{ startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(60) }}
       bars={[]}
       dots={[]}
       episodes={null}

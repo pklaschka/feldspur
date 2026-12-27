@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import type { SessionView } from "../../shared/api.ts";
 import { MediaAddressProvider, PDFPagePainterProvider } from "../platform/index.ts";
-import { showAfterSteps, showApp } from "./acting.tsx";
+import { showAfterSteps, showApp, showInNarrowWindow } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import {
@@ -55,6 +55,12 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Task “Tagebuch”: a double page with three frames, the entry that reaches the edge selected and asked on",
     render: showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`),
+  },
+  {
+    id: "timeline-diary-window-1024x576",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch” in a narrow window: the scan pages in a row above the scan and its entries",
+    render: showInNarrowWindow(showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`)),
   },
   {
     id: "timeline-diary-right-side",

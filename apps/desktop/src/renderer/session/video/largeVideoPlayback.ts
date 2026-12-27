@@ -6,13 +6,14 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useSyncExternalStore } from "react";
 
-/** The playback of the recording shown large, outside React: it reports changes and takes orders. */
+/**
+ * The playback of the recording shown large, outside React: it reports changes and goes where the strip leads. Playing
+ * and skipping are commands of the room (`LargeVideoPlaybackCommands`).
+ */
 export interface LargeVideoPlayback {
   /** Calls `listener` after every change of the snapshot; returns what ends the subscription. */
   subscribe(listener: () => void): () => void;
   getSnapshot(): LargeVideoPlaybackSnapshot;
-  /** Plays or pauses. */
-  togglePlayback(): void;
   /** Goes to a point in ms from the start of the file; the playback clamps it to the recording. */
   seek(positionMediaMs: number): void;
 }

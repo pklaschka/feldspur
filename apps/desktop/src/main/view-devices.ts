@@ -97,6 +97,7 @@ function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
     isReference: device.isReference,
     offsetMs: deviceClock?.offsetMs ?? null,
     offsetBasis: deviceClock?.basis ?? "unknown",
+    offsetAnchorId: deviceClock?.basis === "anchor" ? (deviceClock.viaAnchorId ?? null) : null,
     sourceCount: ownSources.length,
     hasUTCStamps: ownEvidence.some((evidence) => evidence.epochMs !== null),
     checkedCount: new Set(

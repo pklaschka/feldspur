@@ -1,7 +1,7 @@
 /**
  * The times of a session that were typed by hand and mean a time of day on the session's day: they move with the day
- * when it changes, by hand (`session.ts`) or from the day a session was created on to that of its material
- * (`material-date.ts`). Without Electron.
+ * when it changes, by hand (`session.ts`), from the day a session was created on to that of its material
+ * (`material-date.ts`), or with their file into another session (`session-move.ts`). Without Electron.
  */
 import type { DiaryEntry, Id, ProjectStore, TimeEvidence } from "@feldspur/core";
 import { addDays } from "@feldspur/core/time";
@@ -23,6 +23,11 @@ export function listTypedTimes(store: ProjectStore, sessionId: Id): TypedTimes {
   };
 }
 
+/** The time evidence of the session whose day is still open (`TimeEvidence.isDayOpen`). */
+export function listTimesWithOpenDay(store: ProjectStore, sessionId: Id): TimeEvidence[] {
+  return store.listEvidence(sessionId).filter((evidence) => evidence.isDayOpen);
+}
+
 /** Moves typed times by whole days, counted from where they lay when they were listed. */
 export function moveTypedTimesByDays(store: ProjectStore, typedTimes: TypedTimes, dayCount: number): void {
   if (dayCount === 0) return;
@@ -36,9 +41,11 @@ export function moveTypedTimesByDays(store: ProjectStore, typedTimes: TypedTimes
 
 /**
  * Does this evidence's time depend on the session date? Times set by hand and announced times yes; a check only if it
- * followed one of those. A checked position from metadata or file name stays on the file's day.
+ * followed one of those or was made while the day was open. A checked position from metadata or file name stays on the
+ * file's day.
  */
 function followsSessionDate(evidence: TimeEvidence): boolean {
+  if (evidence.isDayOpen) return true;
   if (evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken") return true;
   const basis = evidence.evidenceKind === "checked" ? evidence.decision?.placementBasisKind : undefined;
   return basis === "manual" || basis === "spoken";

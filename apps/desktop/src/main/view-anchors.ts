@@ -54,15 +54,20 @@ export function getAnchorViews(basis: SessionViewBasis): AnchorView[] {
 
 /**
  * How far the clock of the device an anchor sets is off by this anchor alone: its clock at its point minus the time of
- * the other point. The device is the one of `b`, unless that is the reference clock (as the UI reads it,
- * `findAnchoredDevice`); a suggestion has its recording with the known time at `a`.
+ * the other point. The device is the one whose clock the anchor sets in the resolved timeline, else that of `b`, unless
+ * that is the reference clock (as the UI reads it, `findAnchoredDevice`); a suggestion has its recording with the known
+ * time at `a`.
  *
  * @returns null when the point with the known time has no place, or the other file shows no time of its clock.
  */
-function findAnchorOffsetMs(basis: SessionViewBasis, anchor: Pick<SyncAnchor, "a" | "b">): number | null {
+function findAnchorOffsetMs(basis: SessionViewBasis, anchor: Pick<SyncAnchor, "id" | "a" | "b">): number | null {
   const { sourceById, deviceById } = basis;
-  const bDevice = deviceById.get(sourceById.get(anchor.b.sourceId)?.deviceId ?? "");
-  const [referencePoint, deviceClockPoint] = bDevice?.isReference ? [anchor.b, anchor.a] : [anchor.a, anchor.b];
+  const findDeviceOfPoint = (point: SyncAnchor["a"]) => deviceById.get(sourceById.get(point.sourceId)?.deviceId ?? "");
+  const [aDevice, bDevice] = [findDeviceOfPoint(anchor.a), findDeviceOfPoint(anchor.b)];
+  const setsClockOfA =
+    aDevice !== undefined && basis.resolvedTimeline.deviceClocks.get(aDevice.id)?.viaAnchorId === anchor.id;
+  const [referencePoint, deviceClockPoint] =
+    setsClockOfA || bDevice?.isReference ? [anchor.b, anchor.a] : [anchor.a, anchor.b];
   const referenceStartPlainDateTimeMs = basis.resolvedTimeline.placements.get(
     referencePoint.sourceId,
   )?.startPlainDateTimeMs;

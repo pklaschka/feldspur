@@ -10,7 +10,7 @@ import { Link } from "@tanstack/react-router";
 import type { FileCheckRun, OriginalsSearchResult, ProjectOriginals } from "../../shared/api.ts";
 import { ErrorNote, getMismatchText } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
-import { Button, FileCheckRunHeadline, LinkButton, Note, Progress, Sheet } from "../ui/index.ts";
+import { Button, FileCheckRunHeadline, LinkButton, Note, PathText, Progress, Sheet } from "../ui/index.ts";
 import { OriginalFolders } from "./OriginalFolders.tsx";
 import { OriginalsAtRisk } from "./OriginalsAtRisk.tsx";
 import { useProjectOriginals } from "./useProjectOriginals.ts";
@@ -137,7 +137,7 @@ function OriginalsState(props: {
       <p className={styles.lastFullCheck}>
         {checkedAt && checkedAtText ? (
           <Trans comment="Below the folders of originals; {checkedAtText}: date and time of the last full check">
-            Zuletzt vollständig geprüft: <time dateTime={checkedAt}>{checkedAtText}</time>
+            Zuletzt vollständig geprüft: <time dateTime={checkedAt}>{checkedAtText}</time> Uhr
           </Trans>
         ) : (
           <Trans comment="Below the folders of originals, before the first full check since Feldspur started">
@@ -213,7 +213,7 @@ function OriginalsSearchNote(props: { originalsSearchResult: OriginalsSearchResu
           <Plural
             comment="After a search for originals; {relinkedLabelsText}: the short labels of the files linked again, e.g. “V-04, V-05”"
             value={relinkedCount}
-            one={`# Original wieder verknüpft: ${relinkedLabelsText}.`}
+            one={`Ein Original wieder verknüpft: ${relinkedLabelsText}.`}
             other={`# Originale wieder verknüpft: ${relinkedLabelsText}.`}
           />
         ) : (
@@ -247,8 +247,12 @@ function RejectedFile(props: { file: OriginalsSearchResult["rejected"][number] }
   const { label: fileLabel, path: filePath, reason } = props.file;
   return (
     <li>
-      <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path">
-        {fileLabel}: <code className={styles.rejectedFilePath}>{filePath}</code> nicht übernommen.
+      <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, <1/>: the file's path">
+        {fileLabel}:{" "}
+        <code>
+          <PathText path={filePath} />
+        </code>{" "}
+        nicht übernommen.
       </Trans>{" "}
       {i18n._(getMismatchText(reason))}
     </li>

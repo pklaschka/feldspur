@@ -16,6 +16,7 @@ import { MentionedBy } from "../diary/ReferenceLine.tsx";
 import { ImageDescriptionField } from "../photo/ImageDescriptionField.tsx";
 import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { useImageDescriptionDraft } from "../photo/useImageDescriptionDraft.ts";
+import { SearchedText, useSearchedText } from "../SearchedText.tsx";
 import { getContextLabel } from "../subject.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import styles from "./ContextFileSheet.module.css";
@@ -41,6 +42,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
   const { t } = useLingui();
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const source = sessionView.sources.find((candidate) => candidate.id === context.sourceId);
+  const searchedText = useSearchedText({ kind: "context", contextKey: context.key });
   const showErrorAfterLeaving = useShowErrorAfterLeavingFunction();
   const saveDetails = async (details: { title?: string; made?: string }) => {
     try {
@@ -69,6 +71,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
           <ContextDetailField
             label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}
             savedText={context.title}
+            searchedText={searchedText}
             onSave={(title) => saveDetails({ title })}
           />
           <ContextDetailField
@@ -84,7 +87,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
             savedText={context.made}
             onSave={(made) => saveDetails({ made })}
           />
-          <ContextFileText sessionId={sessionView.session.id} source={source} text={context.text} />
+          <ContextFileText sessionId={sessionView.session.id} source={source} context={context} />
           <div className={styles.belowDetails}>
             <MentionedBy sessionView={sessionView} context={context} />
             <SavedMark savedAt={sessionChangeMutation.submittedAt} isShown={sessionChangeMutation.isSuccess} />
@@ -97,10 +100,16 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
 }
 
 /** What the file says in words: “Bildbeschreibung” for an image, for a text file its content (read only). */
-function ContextFileText(props: { sessionId: string; source: SourceView | undefined; text: string }) {
+function ContextFileText(props: { sessionId: string; source: SourceView | undefined; context: ContextView }) {
   const { source } = props;
+  const { key: contextKey, text } = props.context;
+  const searchedText = useSearchedText({ kind: "context", contextKey });
   if (source && isImage(source)) return <ContextImageDescription sessionId={props.sessionId} image={source} />;
-  return props.text === "" ? null : <p className={styles.text}>{props.text}</p>;
+  return text === "" ? null : (
+    <p className={styles.text}>
+      <SearchedText text={text} searchedText={searchedText} />
+    </p>
+  );
 }
 
 /** “Bildbeschreibung” of an image kept as context, as on the photo subject sheet; it saves by itself. */
@@ -108,6 +117,7 @@ function ContextImageDescription({ sessionId, image }: { sessionId: string; imag
   return (
     <ImageDescriptionField
       draftHandle={useImageDescriptionDraft(sessionId, image)}
+      imageSourceId={image.id}
       hasSavedDescription={hasImageDescription(image)}
       hint={
         <Trans comment="Hint below the field “Bildbeschreibung” of an image kept as context in the room “Transkription”">

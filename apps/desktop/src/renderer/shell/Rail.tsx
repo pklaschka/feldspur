@@ -9,13 +9,13 @@ import type { ReactNode } from "react";
 import iconUrl from "../../../../../packaging/icon.svg?url";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { HELP_COMMANDS, useCommand, useCommandInfo } from "../commands/index.ts";
-import { APP_NAME, formatDate } from "../i18n/index.ts";
+import { APP_NAME } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
 import { ExportRunCard } from "../rooms/export/index.ts";
 import { useOpenTask } from "../rooms/timeline/index.ts";
-import { Caption, toCSSVars, Icon, LinkButton } from "../ui/index.ts";
+import { Caption, Icon, LinkButton, SessionDate, toCSSVars } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { getHandbookUrl } from "./help.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
@@ -81,7 +81,6 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
 
 /** The sessions of the project, oldest first as the project lists them; the list scrolls when there are many. */
 function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
-  const { i18n } = useLingui();
   const openParams = useParams({ strict: false });
   // Switching the session keeps the room, and in the room “Zeitachse” the task: whoever compares clocks across days
   // stays at the clocks, whoever puts diaries in place stays at the diary.
@@ -105,9 +104,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
             className={styles.entry}
           >
             <span className={styles.session}>
-              <time className={styles.date} dateTime={session.date}>
-                {formatDate(session.date, i18n.locale)}
-              </time>
+              <SessionDate session={session} className={styles.date} />
               {/* plain: the link says what it leads to; this only cuts a long name off */}
               <span className={styles.sessionTitle}>{session.title}</span>
             </span>

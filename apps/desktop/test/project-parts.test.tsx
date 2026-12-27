@@ -90,7 +90,7 @@ describe("backups", () => {
     expect(getMain().querySelector("aside")?.textContent).toContain("/Beispiel/Zoo-Sicherungen");
     expect(getMain().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");
     expect(getMain().querySelector("tbody td > button")?.getAttribute("aria-label")).toBe(
-      "Sicherung vom 30.11.2026, 14:02 als Kopie öffnen",
+      "Sicherung vom 30.11.2026, 14:02 Uhr als Kopie öffnen",
     );
   });
 
@@ -102,7 +102,7 @@ describe("backups", () => {
     const sheet = getCopySheet(2);
     // Then: the sheet names the backup, what happens and where the copy goes
     expect(getMain().querySelectorAll("tbody td > button")[2]?.getAttribute("commandfor")).toBe(sheet.id);
-    expect(sheet.querySelector("h2")?.textContent).toBe("Sicherung vom 29.11.2026, 18:40 öffnen");
+    expect(sheet.querySelector("h2")?.textContent).toBe("Sicherung vom 29.11.2026, 18:40 Uhr öffnen");
     expect(sheet.querySelector("input")?.value).toBe("/Beispiel/Zoo (Stand 2026-11-29_18-40-00).feldspur");
     // When
     await click(getCopySheetButton(2, "Kopie öffnen"));
@@ -152,7 +152,9 @@ describe("backups", () => {
     // Then
     expect(getRows()).toHaveLength(10);
     expect(getButton("4 ältere Sicherungen zeigen")).toBeUndefined();
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Sicherung vom 27.11.2026, 16:10 als Kopie öffnen");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      "Sicherung vom 27.11.2026, 16:10 Uhr als Kopie öffnen",
+    );
   });
 
   it("backs up now without asking, says where and lists the new backup", async () => {

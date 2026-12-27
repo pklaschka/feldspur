@@ -15,7 +15,14 @@ import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { announce, Dialog, hasModifierKey, Icon, Kbd, Segmented } from "../ui/index.ts";
-import { indexSession, searchSessions, toJumpTargetSearch, toPreviewSearch, type SearchWords } from "./search.ts";
+import {
+  indexSession,
+  searchSessions,
+  toJumpTargetSearch,
+  toPreviewSearch,
+  toSearchMark,
+  type SearchWords,
+} from "./search.ts";
 import { HitList, getListedHits, getOptionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
 import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
 import styles from "./Search.module.css";
@@ -91,7 +98,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
     searchScope,
     searchedQuery,
   );
-  const openHit = useOpenHit(props.onClose);
+  const openHit = useOpenHit(props.onClose, searchedQuery);
   const handleKeyDown = (event: KeyboardEvent) =>
     handleHitKey(event, listedHits, activeHitIndex, setActiveHitIndex, openHit);
   // A new query or another scope starts the list over at its first hit.
@@ -245,9 +252,12 @@ function KeyHints(props: { hasHits: boolean; canSearchOpenSession: boolean }) {
 
 /**
  * Opens a hit: closes the dialog and goes to the jump target in the room where it is worked on, or with `inPreview` to
- * its session time in the preview. Does nothing without a hit.
+ * its session time in the preview. Does nothing without a hit. The room “Transkription” gets the hit itself along, to
+ * point it out and to mark the words found.
+ *
+ * @param searchedQuery The query the listed hits belong to.
  */
-function useOpenHit(onClose: () => void) {
+function useOpenHit(onClose: () => void, searchedQuery: string) {
   const navigate = useNavigate();
   return (listedHit: ListedHit | undefined, inPreview: boolean) => {
     if (!listedHit) return;
@@ -256,7 +266,13 @@ function useOpenHit(onClose: () => void) {
     const roomPlaceAddress = inPreview
       ? getRoomPlaceAddress(sessionId, { room: "preview" }, toPreviewSearch(hit))
       : getRoomPlaceAddress(sessionId, getRoomPlace(hit.kind), toJumpTargetSearch(hit));
-    void navigate({ ...roomPlaceAddress, state: { searchHitOpenedAtMs: Date.now() } });
+    void navigate({
+      ...roomPlaceAddress,
+      state: {
+        searchHitOpenedAtMs: Date.now(),
+        searchMark: inPreview ? undefined : toSearchMark(hit, searchedQuery),
+      },
+    });
   };
 }
 

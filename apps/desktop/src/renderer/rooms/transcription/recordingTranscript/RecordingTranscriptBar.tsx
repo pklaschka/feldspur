@@ -1,6 +1,6 @@
 import { Plural, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
-import { Badge, Switch } from "../../../ui/index.ts";
+import { Badge, getSharedTooltipProps, Switch } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcriptionSettings } from "../store.ts";
@@ -76,7 +76,7 @@ function ExternalTranscriptItemsSwitch({ source }: { source: SourceView }) {
         message: "Diese Aufnahme hat noch keinen Platz auf der Zeitachse.",
       });
   return (
-    <span className={styles.externalTranscriptItemsSwitch} title={tooltip}>
+    <span className={styles.externalTranscriptItemsSwitch} {...getSharedTooltipProps(tooltip)}>
       <Switch
         checked={isShowingExternalTranscriptItems && isOnTimeAxis}
         disabled={!isOnTimeAxis}

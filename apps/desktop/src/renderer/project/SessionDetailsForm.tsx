@@ -66,7 +66,7 @@ export function SessionDetailsForm(props: {
         <TitleAndDayFields
           draft={draft}
           isFieldLeft={isFieldLeft}
-          sources={props.sessionView.sources}
+          sessionView={props.sessionView}
           onChange={changeDraft}
         />
         <PlaceField place={draft.place} onChange={(place) => changeDraft({ place })} />
@@ -95,14 +95,16 @@ export function SessionDetailsForm(props: {
 function TitleAndDayFields(props: {
   draft: SessionDetailsDraft;
   isFieldLeft: boolean;
-  /** The session's files; the earliest one with a place on the clock says where the date comes from. */
-  sources: SessionView["sources"];
+  /** Its earliest file with a place on the clock says where the date comes from. */
+  sessionView: SessionView;
   onChange: DraftChange;
 }) {
   const { t } = useLingui();
   const { draft, isFieldLeft } = props;
-  const firstRecordingStartPlainDateTimeMs =
-    getRecordingsPlainDateTimeRange(props.sources)?.startPlainDateTimeMs ?? null;
+  // While the day is open, a recording with a typed time of day is there, but does not say where the date comes from.
+  const firstRecordingStartPlainDateTimeMs = props.sessionView.session.isDateAwaitingMaterial
+    ? null
+    : (getRecordingsPlainDateTimeRange(props.sessionView.sources)?.startPlainDateTimeMs ?? null);
   return (
     <>
       <Field
@@ -119,7 +121,12 @@ function TitleAndDayFields(props: {
       <Field
         layout="row"
         label={t({ comment: "Session details: label of the field for the day in the field", message: "Datum" })}
-        error={isFieldLeft && !draft.plainDateString && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
+        error={
+          // An empty field is right while the date is to come from the material.
+          isFieldLeft &&
+          !draft.plainDateString &&
+          !draft.isDateFollowingMaterial && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>
+        }
         hint={
           <>
             <DateOriginSentence
@@ -145,8 +152,8 @@ function TitleAndDayFields(props: {
 
 /**
  * Where the session's date comes from, as a sentence below the date field: read from the material, with the time of
- * day at which its earliest recording starts (“Aus dem Material gelesen: erste Datei um 09:57.”), still to be read
- * while no recording has a place, or typed by hand.
+ * day at which its earliest recording starts (“Aus dem Material gelesen: erste Datei um 09:57 Uhr.”), still to be read
+ * while no file says what day it was, or typed by hand.
  */
 function DateOriginSentence(props: {
   isDateFollowingMaterial: boolean;
@@ -161,15 +168,15 @@ function DateOriginSentence(props: {
   }
   if (props.firstRecordingStartPlainDateTimeMs === null) {
     return (
-      <Trans comment="Session details, below the date: the date will follow the collected files once one of them has a time">
-        Wird aus dem Material gelesen, sobald eine Datei eine Uhrzeit hat.
+      <Trans comment="Session details, below the date: the date will follow the collected files once one of them says what day it was; a typed time of day does not">
+        Wird aus dem Material gelesen, sobald eine Datei ein Datum hat.
       </Trans>
     );
   }
   const firstPlainTimeString = toPlainTimeString(props.firstRecordingStartPlainDateTimeMs, { smallestUnit: "minute" });
   return (
     <Trans comment="Session details, below the date: the date is the day of the earliest recording; {firstPlainTimeString}: its time of day, hh:mm">
-      Aus dem Material gelesen: erste Datei um <time dateTime={firstPlainTimeString}>{firstPlainTimeString}</time>.
+      Aus dem Material gelesen: erste Datei um <time dateTime={firstPlainTimeString}>{firstPlainTimeString}</time> Uhr.
     </Trans>
   );
 }

@@ -846,10 +846,10 @@ function getStoredFileMetadata(source: Source): SourceFileMetadata | null {
 
 /** Time evidence of a file from metadata, EXIF and file name (before matching across all clips of a device). */
 function getTimeEvidence(fileName: string, probe: MediaProbe | null, exif: ImageExif | null): EvidenceDraft[] {
+  const metadataEvidence = [...(probe ? getEvidenceFromMediaTags(probe) : []), ...getEvidenceFromExif(exif)];
   return [
-    ...(probe ? getEvidenceFromMediaTags(probe) : []),
-    ...getEvidenceFromExif(exif),
-    ...getEvidenceFromFilename(fileName),
+    ...metadataEvidence,
+    ...getEvidenceFromFilename(fileName, { metadataPlainDateTimeMs: metadataEvidence[0]?.plainDateTimeMs }),
   ];
 }
 

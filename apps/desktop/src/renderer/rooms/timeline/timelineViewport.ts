@@ -11,12 +11,13 @@ import { attachMiddleButtonPan } from "./middleButtonPan.ts";
 import {
   clampPxPerMinute,
   getAxisWidthPx,
-  getFitPxPerMinute,
   getPxPerMinuteAtSliderFraction,
   getScrollLeftPx,
   getTickStepDurationMs,
   getWheelZoomFactor,
+  getZoomRange,
   toSliderFraction,
+  type ZoomRange,
 } from "./axis.ts";
 
 /** What of the viewport is worth keeping when the room is left and opened again. */
@@ -32,7 +33,7 @@ export interface RememberedViewport {
 
 /** The viewport at one moment. */
 interface TimelineViewportSnapshot {
-  /** Distance between two times on the ruler at this zoom. */
+  /** Distance between two times on the ruler at this zoom; 0 until the element is measured, and no time is drawn. */
   tickStepDurationMs: number;
   /** The zoom as a position of the slider, 0 (everything fits) to 1 (closest). */
   sliderFraction: number;
@@ -82,7 +83,7 @@ export class TimelineViewport {
     this.axisRange = axisRange;
     this.chosenPxPerMinute = rememberedViewport?.pxPerMinute ?? null;
     this.pendingStartPlainDateTimeMs = rememberedViewport?.startPlainDateTimeMs ?? null;
-    this.snapshot = { ...WHOLE_AXIS, tickStepDurationMs: getTickStepDurationMs(this.chosenPxPerMinute ?? 0) };
+    this.snapshot = WHOLE_AXIS;
   }
 
   /**
@@ -134,7 +135,7 @@ export class TimelineViewport {
   /** Zooms to a position of the slider (0 … 1), keeping the middle of the visible part in place. */
   zoomToSliderFraction(sliderFraction: number): void {
     const middlePx = this.getVisibleWidthPx() / 2;
-    this.applyZoom(getPxPerMinuteAtSliderFraction(sliderFraction, this.getFitPxPerMinute()), {
+    this.applyZoom(getPxPerMinuteAtSliderFraction(sliderFraction, this.getZoomRange()), {
       axisFraction: this.getAxisFractionAt(middlePx),
       atPx: middlePx,
     });
@@ -199,12 +200,12 @@ export class TimelineViewport {
     return this.scroller ? Math.max(0, this.scroller.clientWidth - this.getHeaderWidthPx()) : 0;
   }
 
-  private getFitPxPerMinute(): number {
-    return getFitPxPerMinute(this.axisRange, this.getVisibleWidthPx());
+  private getZoomRange(): ZoomRange {
+    return getZoomRange(this.axisRange, this.getVisibleWidthPx());
   }
 
   private getPxPerMinute(): number {
-    return clampPxPerMinute(this.chosenPxPerMinute ?? 0, this.getFitPxPerMinute());
+    return clampPxPerMinute(this.chosenPxPerMinute ?? 0, this.getZoomRange());
   }
 
   private getAxisWidthPx(): number {
@@ -225,7 +226,7 @@ export class TimelineViewport {
     const axisWidthPx = Math.max(visibleWidthPx, this.getAxisWidthPx());
     const nextSnapshot: TimelineViewportSnapshot = {
       tickStepDurationMs: getTickStepDurationMs(this.getPxPerMinute()),
-      sliderFraction: toSliderFraction(this.getPxPerMinute(), this.getFitPxPerMinute()),
+      sliderFraction: toSliderFraction(this.getPxPerMinute(), this.getZoomRange()),
       viewportStartAxisFraction: axisWidthPx === 0 ? 0 : scroller.scrollLeft / axisWidthPx,
       viewportLengthAxisFraction: axisWidthPx === 0 ? 1 : visibleWidthPx / axisWidthPx,
     };
@@ -244,7 +245,7 @@ export class TimelineViewport {
   private applyZoom(pxPerMinute: number | null, keptAxisFraction?: KeptAxisFraction): void {
     const scroller = this.scroller;
     if (!scroller) return;
-    const fitPxPerMinute = this.getFitPxPerMinute();
+    const { fitPxPerMinute } = this.getZoomRange();
     // At (almost) “everything fits” the zoom lets go again, so the axis follows the window.
     this.chosenPxPerMinute = pxPerMinute !== null && pxPerMinute > fitPxPerMinute * FIT_TOLERANCE ? pxPerMinute : null;
     const axisWidthPx = this.getAxisWidthPx();
@@ -262,7 +263,7 @@ export class TimelineViewport {
     const trackLanesLeftPx = scroller.getBoundingClientRect().left + this.getHeaderWidthPx();
     const atPx = Math.max(0, event.clientX - trackLanesLeftPx);
     const zoomFactor = getWheelZoomFactor(event.deltaY, event.deltaMode, event.ctrlKey, this.getVisibleWidthPx());
-    this.applyZoom(clampPxPerMinute(this.getPxPerMinute() * zoomFactor, this.getFitPxPerMinute()), {
+    this.applyZoom(clampPxPerMinute(this.getPxPerMinute() * zoomFactor, this.getZoomRange()), {
       axisFraction: this.getAxisFractionAt(atPx),
       atPx,
     });

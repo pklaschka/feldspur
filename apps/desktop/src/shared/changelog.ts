@@ -97,6 +97,8 @@ export const FIELD_LABEL = {
   plain_date_time_ms: "Zeit (Geräteuhr)",
   epoch_ms: "Zeit (UTC)",
   at_media_ms: "Stelle in der Datei",
+  /** Only the time of day was typed, before anyone knew the session's day. */
+  is_day_open: "Tag offen",
   uncertainty_ms: "Genauigkeit",
   detail: "Angabe",
   /** The time as read or typed, before Feldspur interpreted it. */

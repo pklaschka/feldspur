@@ -63,6 +63,25 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(getTextField()!.value).toBe("Neuer Text");
   });
 
+  it("lights “Gespeichert” up again with the next save", async () => {
+    // Given: a first save, whose light has gone out
+    await openSheet();
+    await type(getTextField()!, "Neuer Text");
+    await leave(getTextField()!);
+    const getSavedMark = () =>
+      [...getSheet().querySelectorAll("span")].find((mark) => mark.textContent === "Gespeichert")!;
+    expect(getSavedMark().className).toMatch(/settle/);
+    getSavedMark().className = "";
+
+    // When: more is typed and saved
+    await type(getTextField()!, "Neuer Text, weiter");
+    expect(getSheet().textContent).not.toContain("Gespeichert");
+    await leave(getTextField()!);
+
+    // Then
+    expect(getSavedMark().className).toMatch(/settle/);
+  });
+
   it("saves at once when the field is left", async () => {
     const { patchDiaryEntry } = await openSheet();
     await type(getTextField()!, "Neuer Text");

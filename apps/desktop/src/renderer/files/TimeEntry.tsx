@@ -10,6 +10,7 @@ import { contextKey } from "@feldspur/core/resolve";
 import {
   PRECISION_UNCERTAINTY_MS,
   type Precision,
+  type ProjectSession,
   type SessionView,
   type SourceView,
   type TimeOrigin,
@@ -154,7 +155,7 @@ function TimeEntryForm(props: {
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
           error={hasTriedSubmit && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
         >
-          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionPlainDateString={sessionView.session.date} />
+          <PlainTimeField value={typedTime} onChange={setTypedTime} session={sessionView.session} />
         </Field>
         <OriginAndPrecisionChoices
           timeOrigin={timeOrigin}
@@ -171,17 +172,24 @@ function TimeEntryForm(props: {
   );
 }
 
-/** The time field with the day it is on beside it. */
-function PlainTimeField(props: { value: string; onChange: (value: string) => void; sessionPlainDateString: string }) {
+/** The time field with the day it is on beside it, or that nobody knows the day yet. */
+function PlainTimeField(props: { value: string; onChange: (value: string) => void; session: ProjectSession }) {
   const { i18n } = useLingui();
-  const sessionDateText = formatDate(props.sessionPlainDateString, i18n.locale);
+  const { session } = props;
+  const sessionDateText = formatDate(session.date, i18n.locale);
   return (
     <span className={styles.plainTimeField}>
       <PlainTimeInput data-autofocus value={props.value} onChange={props.onChange} />
       <small className={styles.sessionDate}>
-        <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
-          am <time dateTime={props.sessionPlainDateString}>{sessionDateText}</time>
-        </Trans>
+        {session.isDateAwaitingMaterial ? (
+          <Trans comment="Entering a time by hand, beside the time field: nobody knows yet what day the session was; a time of day does not say it">
+            Das Datum ist noch offen.
+          </Trans>
+        ) : (
+          <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
+            am <time dateTime={session.date}>{sessionDateText}</time>
+          </Trans>
+        )}
       </small>
     </span>
   );
@@ -243,7 +251,7 @@ function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; 
         <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
           Das Foto liegt dann bei{" "}
           <strong>
-            <time dateTime={plainTimeString}>{plainTimeString}</time>
+            <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </strong>{" "}
           auf der Zeitachse, als „von Hand, ± {uncertainty}
           “. So steht es auch im Begleitprotokoll.
@@ -252,7 +260,7 @@ function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; 
         <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
           Die Datei beginnt dann um{" "}
           <strong>
-            <time dateTime={plainTimeString}>{plainTimeString}</time>
+            <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </strong>{" "}
           auf der Zeitachse, als „von Hand, ± {uncertainty}
           “. So steht es auch im Begleitprotokoll.

@@ -86,8 +86,7 @@ export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
   return (
     <div className={styles.transcriptionMinimap}>
       <Minimap
-        fromPlainDateTimeMs={contentRange.startPlainDateTimeMs}
-        toPlainDateTimeMs={contentRange.endPlainDateTimeMs}
+        contentRange={contentRange}
         bars={bars}
         dots={[...dots, ...diaryEntryDots]}
         episodes={sessionView.episodes}

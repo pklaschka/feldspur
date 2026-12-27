@@ -330,7 +330,7 @@ describe("page of the embedded viewer: originals that cannot be played", () => {
 
   it.each`
     missingOriginalSourceIds | sentence
-    ${["v2"]}                | ${"1 Original liegt nicht an seinem Platz. Sein Bild und Ton fehlen in der Vorschau."}
+    ${["v2"]}                | ${"Ein Original liegt nicht an seinem Platz. Sein Bild und Ton fehlen in der Vorschau."}
     ${["a1", "v2"]}          | ${"2 Originale liegen nicht an ihrem Platz. Ihr Bild und Ton fehlen in der Vorschau."}
   `(
     "missing $missingOriginalSourceIds: “$sentence”, with the way to the material",

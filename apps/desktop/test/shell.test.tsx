@@ -104,6 +104,29 @@ describe("UI shell", () => {
     expect(getTexts(sessionIdentity, "p, h1")).toEqual(["14.09.2026", "Zoo, erster Tag", "Zoo"]);
   });
 
+  it("names no day in the bar and the header while the date waits for the material", async () => {
+    // Given: the first session was created without a date, today, and nothing collected says yet what day it was
+    const awaitingSession = { ...project.sessions[0]!, isDateFollowingMaterial: true, isDateAwaitingMaterial: true };
+    const { host } = await openShell(
+      "/session/s1/material",
+      { ...project, sessions: [awaitingSession, project.sessions[1]!] },
+      { getSession: async () => createSessionView(awaitingSession.id, { session: awaitingSession }) },
+    );
+    // Then
+    const sessionIdentity = getHead(host)!.querySelector("h1")!.parentElement!;
+    expect(getTexts(sessionIdentity, "p, h1")).toEqual(["Datum aus dem Material", "Zoo, erster Tag", "Zoo"]);
+    expect(getTexts(host, 'nav[aria-label="Projekt"] li a')).toEqual([
+      "Datum aus dem MaterialZoo, erster Tag",
+      "15.09.2026Zoo, zweiter Tag",
+    ]);
+  });
+
+  it("counts only the days it knows into the range of the project", async () => {
+    const awaitingSession = { ...project.sessions[0]!, isDateFollowingMaterial: true, isDateAwaitingMaterial: true };
+    const { host } = await openShell("/overview", { ...project, sessions: [awaitingSession, project.sessions[1]!] });
+    expect(getHead(host)?.querySelector("p")?.textContent).toBe("2 Einsätze · 15.09.2026");
+  });
+
   it.each`
     address
     ${"/session/s1/material"}

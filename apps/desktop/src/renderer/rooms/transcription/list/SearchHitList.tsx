@@ -1,10 +1,9 @@
-import { Fragment } from "react";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView } from "../../../../shared/api.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
-import { getHighlightedParts } from "../../../platform/index.ts";
+import { SearchedText } from "../SearchedText.tsx";
 import { transcription } from "../store.ts";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { MAX_SEARCH_HIT_COUNT, searchTranscription, type TranscriptionSearchHit } from "./transcriptionSearch.ts";
@@ -14,7 +13,8 @@ import styles from "./SearchHitList.module.css";
  * The hits of “Im Transkript suchen”, in the place of the list's sections: a line that counts them (“7 Treffer”, read
  * out as it changes), then one link per hit with the label of where it was found, its time, and the sentence with the
  * words marked, by time. A hit opens its recording at the line's point (paused) or its diary entry, and the room
- * points out the line or note for a moment. With no hit, the line says so; beyond 200 it asks to type more exactly.
+ * points out the place for a moment, with the words found marked or selected in it. With no hit, the line says so;
+ * beyond 200 it asks to type more exactly.
  *
  * @param props.searchText The text searched for; the list reads it deferred, so typing does not wait for the search.
  */
@@ -66,7 +66,12 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
       search={hit.subjectSearch}
       isOpen={false}
       className={styles.hit}
-      onClick={() => hit.highlight && transcription.send({ type: "showHighlight", highlight: hit.highlight })}
+      onClick={() =>
+        transcription.send({
+          type: "showSearchHit",
+          searchMark: { foundIn: hit.foundIn, searchedText: props.searchText },
+        })
+      }
     >
       <span className={styles.place}>
         <b>{hit.label}</b>
@@ -78,13 +83,7 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
       </span>
       <span className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
-        {getHighlightedParts(hit.text, props.searchText).map((textPart, partIndex) =>
-          textPart.hit ? (
-            <mark key={partIndex}>{textPart.text}</mark>
-          ) : (
-            <Fragment key={partIndex}>{textPart.text}</Fragment>
-          ),
-        )}
+        <SearchedText text={hit.text} searchedText={props.searchText} />
       </span>
     </ListRowLink>
   );

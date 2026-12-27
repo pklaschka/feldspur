@@ -515,6 +515,7 @@ function createPhoto(
           ? "reference"
           : "device",
       atMediaMs: 0,
+      isDayOpen: false,
       epochMs: null,
       uncertaintyMs: 1_000,
       detail: evidence.evidenceKind,

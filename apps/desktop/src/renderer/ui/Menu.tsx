@@ -177,7 +177,7 @@ export function MenuItem(props: MenuItemProps) {
       // Pointer and keyboard mark the same entry: hovering focuses it.
       onPointerMove={(event) => event.currentTarget.focus({ preventScroll: true })}
     >
-      {/* A fixed slot keeps the texts aligned whether or not an entry has an icon. */}
+      {/* A fixed slot keeps the texts aligned whether or not an entry has an icon; without any it goes (styles). */}
       <span className={styles.slot} aria-hidden="true">
         {props.checked ? <Icon name="check" /> : !checkable && props.icon && <Icon name={props.icon} />}
       </span>

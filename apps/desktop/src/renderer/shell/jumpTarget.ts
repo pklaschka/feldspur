@@ -44,8 +44,8 @@ const ROOM_PLACE_BY_JUMP_TARGET_KIND = {
   transcriptLine: { room: "transcription" },
   /** A work note on a source, at a point in a recording or on the source as a whole. */
   note: { room: "transcription" },
-  /** An entry of the field diary: in the task “Tagebuch” of the time axis, where its frame and time are set. */
-  diaryEntry: { room: "timeline", task: "diary" },
+  /** An entry of the field diary: where its text stands, not in the task “Tagebuch” of the time axis. */
+  diaryEntry: { room: "transcription" },
   /** A source: a recording, a photo, a scan. */
   source: { room: "material" },
   /** What a photo or another image shows, in words (“Bildbeschreibung”). */

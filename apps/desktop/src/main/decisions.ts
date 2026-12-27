@@ -124,6 +124,12 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
     reason: input.reason.trim(),
     seen,
   };
+  // The evidence itself says it even where the session's date is set by hand and the place no longer does.
+  const isDayOpen =
+    store
+      .listEvidence(session.id)
+      .find((evidence) => evidence.id === (chosenComparison?.evidenceId ?? basis.evidenceId))?.isDayOpen ??
+    currentPlacement.isDayOpen;
   const sentence = formatDecisionSentence(currentPlacement, decision, startPlainDateTimeMs);
   dropChecks(store, session.id, source.id);
   store.addEvidence({
@@ -132,6 +138,7 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
     clock: "reference",
     atMediaMs: 0,
     plainDateTimeMs: startPlainDateTimeMs,
+    isDayOpen,
     uncertaintyMs,
     detail: sentence,
     raw: toPlainTimeString(startPlainDateTimeMs),

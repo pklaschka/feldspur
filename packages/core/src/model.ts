@@ -80,7 +80,9 @@ export type DatasetInfo = z.infer<typeof DatasetInfo>;
 export const FieldSession = z.object({
   id: Id,
   title: z.string().min(1),
-  /** Calendar day on which the session begins, "2026-09-14"; see `isDateFollowingMaterial` for where it comes from. */
+  /**
+   * Calendar day on which the session begins, "2026-09-14"; see `isDateFollowingMaterial` for where it comes from. No
+   * day in the field while it still waits for the material (`isDateAwaitingMaterial`, `time.ts`). */
   date: z.iso.date(),
   place: z.string().default(""),
   /** IANA time zone of the place, to convert UTC timestamps into local time. */
@@ -303,6 +305,13 @@ export const TimeEvidence = z.object({
   atMediaMs: MediaMs.default(0),
   /** Date and time at the session's place that applied at this position (or that the device clock showed). */
   plainDateTimeMs: PlainDateTimeMs,
+  /**
+   * Only the time of day was stated, and nobody knew the day: typed while the session's date still waited for its
+   * material (`isDateAwaitingMaterial`, `time.ts`). The day in `plainDateTimeMs` is then the one the session was created
+   * on, and says nothing about the day in the field. Once a file states the day, the time moves there and the mark goes
+   * (`apps/desktop/src/main/material-date.ts`); while the session's date is set by hand, the time counts on that day.
+   */
+  isDayOpen: z.boolean().default(false),
   /**
    * If the value was marked as UTC: the moment (ms since 1970-01-01 00:00 UTC), to convert depending on the device
    * setting.

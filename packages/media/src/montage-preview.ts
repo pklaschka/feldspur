@@ -46,6 +46,12 @@ export interface MontagePreview {
   /** Resolution and frame rate of the montage video: the preview shows the same layout. */
   format: MontageFormat;
   header: OverlayHeader;
+  /**
+   * Nobody knows the session's day yet (`SessionTranscriptHeader.isDateAwaitingMaterial`): the picture shows the time of
+   * day alone. Not part of the header, which decides whether a montage video already made is kept (`export-keep.ts`);
+   * without a date there is no export.
+   */
+  isDateAwaitingMaterial: boolean;
   shots: MontagePreviewShot[];
 }
 
@@ -59,6 +65,7 @@ export function getMontagePreview(
     durationMs: shots.at(-1)?.toMontageMs ?? 0,
     format,
     header: getOverlayHeader(sessionTranscript),
+    isDateAwaitingMaterial: sessionTranscript.header.isDateAwaitingMaterial,
     shots,
   };
 }

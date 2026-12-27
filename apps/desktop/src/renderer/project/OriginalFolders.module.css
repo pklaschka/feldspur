@@ -7,6 +7,10 @@
 
   /* The row header is not centred. */
   .folderCell {
+    /* Room for a folder's name, so a path does not break inside one. */
+    --folder-min-width: 14rem;
+
+    min-inline-size: var(--folder-min-width);
     text-align: start;
   }
 
@@ -20,19 +24,7 @@
       flex: none;
       color: var(--muted);
       align-self: center;
-
-      /* On a narrow page (the container is `.originals`) the path needs the icon's room. */
-      @container (inline-size < 32rem) {
-        display: none;
-      }
     }
-  }
-
-  /* A long path breaks anywhere rather than pushing the other columns out. */
-  .folderPath {
-    overflow-wrap: anywhere;
-    /* A path, to find the folder by hand. */
-    user-select: text;
   }
 
   .fileCount {

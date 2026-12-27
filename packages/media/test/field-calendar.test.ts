@@ -15,7 +15,9 @@ describe("Field calendar", () => {
   });
 
   it("shows an ordinary working day without marks", () => {
-    const axis = getCalendarAxis([{ date: "2026-09-14", title: "leer", place: "", marks: [] }]);
+    const axis = getCalendarAxis([
+      { isDateAwaitingMaterial: false, date: "2026-09-14", title: "leer", place: "", marks: [] },
+    ]);
     expect([axis.startFromDayStartMs, axis.endFromDayStartMs].map(formatHourLabel)).toEqual(["08", "18"]);
   });
 
@@ -26,6 +28,13 @@ describe("Field calendar", () => {
     expect(svg).toContain(">14.09.2026 · Markt &lt;Ost&gt;<");
     for (const line of ["Ton", "Video", "Fotos", "Tagebuch"]) expect(svg).toContain(`>${line}</text>`);
     expect(svg).not.toMatch(/<script|href=|<image/);
+  });
+
+  it("names the place alone in the row of a session whose date is not known yet", () => {
+    const day = { ...createDay("2026-09-14", "Neuer Einsatz", "10:00", "11:00"), isDateAwaitingMaterial: true };
+    const svg = createFieldCalendarSvg([day]);
+    expect(svg).not.toContain("14.09.2026");
+    expect(svg).toContain(">Markt &lt;Ost&gt;<");
   });
 
   it("gives long titles more room instead of letting them reach into the tracks", () => {
@@ -54,6 +63,7 @@ describe("Field calendar", () => {
 function createDay(date: string, title: string, startPlainTimeString: string, endPlainTimeString: string): CalendarDay {
   return {
     date,
+    isDateAwaitingMaterial: false,
     title,
     place: "Markt <Ost>",
     marks: [

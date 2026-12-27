@@ -41,6 +41,22 @@
       position-area: block-end span-inline-start;
     }
 
+    /* The sentence below the entries starts where their texts start: behind the slot of the icons … */
+    & > .note {
+      padding-inline-start: calc(var(--space-2) + var(--icon-size) + var(--space-2));
+    }
+
+    /* … and without an icon or a check mark in the whole menu, there is no slot, and all of it starts at the edge. */
+    &:not(:has(.slot > svg, [role="menuitemcheckbox"])) {
+      & .slot {
+        display: none;
+      }
+
+      & > .note {
+        padding-inline-start: var(--space-2);
+      }
+    }
+
     &:popover-open {
       opacity: 1;
       translate: 0 0;
@@ -106,7 +122,7 @@
     }
   }
 
-  /* A fixed slot keeps the texts aligned whether or not an entry has an icon. */
+  /* A fixed slot keeps the texts aligned whether or not an entry has an icon; see `.menu` for a menu without any. */
   .slot {
     display: flex;
     flex: none;

@@ -2,7 +2,7 @@ import { formatPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { memo, type PointerEvent, type ReactNode } from "react";
 import type { EpisodeView } from "../../shared/api.ts";
-import { Icon, toCSSVars } from "../ui/index.ts";
+import { getSharedTooltipProps, Icon, toCSSVars } from "../ui/index.ts";
 import {
   formatPercent,
   getAxisFraction,
@@ -44,8 +44,7 @@ export type MinimapProps = MinimapContentProps &
 /** Properties of `Minimap` in every use. */
 interface MinimapContentProps {
   /** From when to when the session's content reaches (`getContentRange`): the times in front of the strip. */
-  fromPlainDateTimeMs: number;
-  toPlainDateTimeMs: number;
+  contentRange: AxisRange;
   /** One bar per recording (`getMinimapMarks`). */
   bars: readonly MinimapBar[];
   /** One dot per thing at a single moment, such as a photo (`getMinimapMarks`). */
@@ -80,24 +79,23 @@ const DAY_DURATION_MS = toMilliseconds({ days: 1 });
  */
 export function Minimap(props: MinimapProps) {
   const { i18n, t } = useLingui();
-  const { fromPlainDateTimeMs, toPlainDateTimeMs, bars, dots, positionPlainDateTimeMs, onSeek } = props;
-  const contentRange = { startPlainDateTimeMs: fromPlainDateTimeMs, endPlainDateTimeMs: toPlainDateTimeMs };
+  const { contentRange, bars, dots, positionPlainDateTimeMs, onSeek } = props;
   const axisRange = getAxisRangeAround(contentRange);
-  const startMoment = formatMoment(fromPlainDateTimeMs, contentRange, i18n.locale);
-  const endMoment = formatMoment(toPlainDateTimeMs, contentRange, i18n.locale);
+  const startMoment = formatMoment(contentRange.startPlainDateTimeMs, contentRange, i18n.locale);
+  const endMoment = formatMoment(contentRange.endPlainDateTimeMs, contentRange, i18n.locale);
   const marksAndPlayhead = (
     <>
       <MinimapMarks bars={bars} dots={dots} episodes={props.episodes ?? NO_EPISODES} axisRange={axisRange} />
       <Playhead axisRange={axisRange} positionPlainDateTimeMs={positionPlainDateTimeMs} />
     </>
   );
-  const seekTitle = t({
+  const seekTooltip = t({
     comment: "Tooltip of the times in front of the strip that shows the whole session in one line",
     message: "Der ganze Einsatz. Ein Klick springt an die Uhrzeit.",
   });
   return (
     <div className={styles.minimap}>
-      <p className={styles.sessionTimes} title={onSeek && seekTitle}>
+      <p className={styles.sessionTimes} {...getSharedTooltipProps(onSeek && seekTooltip)}>
         <Icon name="clock" />
         <span data-visually-hidden>
           {t({
@@ -107,9 +105,9 @@ export function Minimap(props: MinimapProps) {
           })}
         </span>
         <span aria-hidden="true">
-          <time dateTime={formatPlainDateTimeMs(fromPlainDateTimeMs)}>{startMoment}</time>
+          <time dateTime={formatPlainDateTimeMs(contentRange.startPlainDateTimeMs)}>{startMoment}</time>
           {"\u00a0– "}
-          <time dateTime={formatPlainDateTimeMs(toPlainDateTimeMs)}>{endMoment}</time>
+          <time dateTime={formatPlainDateTimeMs(contentRange.endPlainDateTimeMs)}>{endMoment}</time>
         </span>
       </p>
       {onSeek ? (
@@ -152,8 +150,8 @@ const MinimapMarks = memo(function MinimapMarks({
           dateTime={formatPlainDateTimeMs(tickPlainDateTimeMs)}
           style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
         >
-          {tickPlainDateTimeMs % DAY_DURATION_MS === 0
-            ? formatDayOfMoment(tickPlainDateTimeMs, i18n.locale)
+          {tickPlainDateTimeMs % DAY_DURATION_MS === 0 && !axisRange.isDayOpen
+            ? formatDayOfMoment(tickPlainDateTimeMs, axisRange, i18n.locale)
             : toHourMinutePlainTimeString(tickPlainDateTimeMs)}
         </time>
       ))}

@@ -14,6 +14,8 @@ export {
   type IntendedKeySharing,
   type KeyPlatform,
 } from "./define.ts";
+export { SESSION_DETAILS_COMMANDS } from "./session-details.ts";
+export { getDialogCommandsProps } from "./dialogCommands.ts";
 export { HELP_COMMANDS } from "./help.ts";
 export { formatKeyLabel } from "./label.ts";
 export type { KeySheetRow, KeySheetSectionInput, RoomKeySheetInput } from "./sheet.ts";

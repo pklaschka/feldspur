@@ -1,7 +1,8 @@
 /**
  * The date of a session that follows its material (`FieldSession.isDateFollowingMaterial`, `main/material-date.ts`):
  * a session created without a date takes the day of its earliest placed recording, moves when earlier material comes
- * in, and goes back with undo; once a date is set by hand it stays. Times typed before the first recording move along.
+ * in, and goes back with undo; once a date is set by hand it stays. A time of day typed on a recording names no day: the
+ * date stays open, and once the day is known, the times typed before move along.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +17,17 @@ import {
 } from "@feldspur/core/time";
 import type { ImportCandidate } from "@feldspur/media";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { IPC, type HistoryResult, type IpcReply, type ProjectInfo, type SessionView } from "../src/shared/api.ts";
+import {
+  IPC,
+  type HistoryResult,
+  type IpcReply,
+  type LastPlace,
+  type PlaceInProject,
+  type ProjectInfo,
+  type RecentProject,
+  type SessionExportOverview,
+  type SessionView,
+} from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-material-date-"));
@@ -63,6 +74,38 @@ afterAll(() => {
 });
 
 describe("a session created without a date", () => {
+  it("is marked as waiting for its date wherever the UI gets it, until a recording says what day it was", async () => {
+    // Given
+    const sessionId = await createSessionWithoutDate();
+    // Then: the project, the open session and the list of recent projects say that there is no day yet
+    expect(await getAwaitingMarks(sessionId)).toEqual({
+      inProject: true,
+      inSessionView: true,
+      isDayInLastPlace: false,
+      nothingToExportReason: "nothingTimed",
+    });
+
+    // When: a diary entry without a scan is noted at 10:30, a time of day but no day
+    await createDiaryEntryNotedAt(sessionId, "10:30");
+    // Then: there is something to export, but still no day to name it by
+    expect(await getAwaitingMarks(sessionId)).toEqual({
+      inProject: true,
+      inSessionView: true,
+      isDayInLastPlace: false,
+      nothingToExportReason: "dateMissing",
+    });
+
+    // When
+    await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 14, 10, 15)));
+    // Then
+    expect(await getAwaitingMarks(sessionId)).toEqual({
+      inProject: false,
+      inSessionView: false,
+      isDayInLastPlace: true,
+      nothingToExportReason: null,
+    });
+  });
+
   it("carries the day it was created on and follows its material", async () => {
     const sessionId = await createSessionWithoutDate();
     expect(getSession(sessionId)).toMatchObject({
@@ -137,6 +180,23 @@ describe("times typed before any recording is there", () => {
     expect(getNotedAt(diaryEntryId)).toBe("2026-09-14 10:30");
   });
 
+  it("move when the only file that states a day is switched on again", async () => {
+    // Given: a recording whose own time was switched off, and nothing typed but a diary entry's time
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 14, 10, 15)));
+    const [readEvidence] = requireStore().listEvidence(sessionId);
+    requireStore().setEvidenceEnabled(readEvidence!.id, false);
+    requireStore().updateSession(sessionId, { date: "2026-12-01" });
+    const diaryEntryId = await createDiaryEntryNotedAt(sessionId, "10:30");
+
+    // When
+    await call(IPC.setEvidenceEnabled, readEvidence!.id, true);
+
+    // Then
+    expect(getSession(sessionId).date).toBe("2026-09-14");
+    expect(getNotedAt(diaryEntryId)).toBe("2026-09-14 10:30");
+  });
+
   it("move when the first recording comes from another session, but not the times typed on it there", async () => {
     // Given: a recording from 14 September with a time typed on it, and a session with nothing but a diary entry
     const fromSessionId = await createSessionWithoutDate("Zoo");
@@ -163,6 +223,185 @@ describe("times typed before any recording is there", () => {
       .listEvidence(toSessionId)
       .find((evidence) => evidence.evidenceKind === "manual")!;
     expect(formatMinute(typedEvidence.plainDateTimeMs)).toBe("2026-09-14 10:16");
+  });
+});
+
+describe("a time of day typed on a recording that carries no time of its own", () => {
+  it("places the recording, but leaves the date open and the export blocked", async () => {
+    // Given: a recording whose file says no time at all
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", null));
+
+    // When
+    await typeTime(getOnlySource(sessionId).id, "10:15");
+
+    // Then: the recording lies at 10:15, yet nobody knows the day
+    const sessionView = await call<SessionView>(IPC.getSession, sessionId);
+    expect(getPlainTimeStringOf(sessionView, "Rekorder")).toBe("10:15");
+    expect(await getAwaitingMarks(sessionId)).toEqual({
+      inProject: true,
+      inSessionView: true,
+      isDayInLastPlace: false,
+      nothingToExportReason: "dateMissing",
+    });
+  });
+
+  it("moves to the day of the first file that states one, with undo and redo", async () => {
+    // Given: a time typed on a recording and one noted for a diary entry, both on a day nobody knows
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", null));
+    await typeTime(getOnlySource(sessionId).id, "10:15");
+    const diaryEntryId = await createDiaryEntryNotedAt(sessionId, "10:30");
+
+    // When: a phone recording from 14 September comes in
+    await collect(sessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 10, 40)));
+    // Then: everything lies on that day, and the typed time now counts like any other
+    expect(getSession(sessionId).date).toBe("2026-09-14");
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDayOpen: false }]);
+    expect(getNotedAt(diaryEntryId)).toBe("2026-09-14 10:30");
+    expect((await getAwaitingMarks(sessionId)).nothingToExportReason).toBeNull();
+  });
+
+  it("is open again when its day came from a file switched on again, and that is undone", async () => {
+    // Given: a recording whose own time was switched off before anyone knew the day, with a time typed on another
+    const sessionId = await createSessionWithoutDate();
+    await collect(
+      sessionId,
+      createRecordingCandidate("Rekorder", null),
+      createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 10, 40)),
+    );
+    const readEvidence = requireStore().listEvidence(sessionId)[0]!;
+    requireStore().updateSession(sessionId, { date: "2026-12-01" });
+    requireStore().setEvidenceEnabled(readEvidence.id, false);
+    await typeTime(getSourceOfDevice(sessionId, "Rekorder").id, "10:15");
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-12-01 10:15", isDayOpen: true }]);
+
+    // When
+    await call(IPC.setEvidenceEnabled, readEvidence.id, true);
+    // Then
+    expect(getSession(sessionId).date).toBe("2026-09-14");
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDayOpen: false }]);
+
+    // When: undone, then redone
+    await call<HistoryResult>(IPC.undo, sessionId);
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-12-01 10:15", isDayOpen: true }]);
+    expect((await getAwaitingMarks(sessionId)).inProject).toBe(true);
+    await call<HistoryResult>(IPC.redo, sessionId);
+    expect(getSession(sessionId).date).toBe("2026-09-14");
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDayOpen: false }]);
+  });
+
+  it("counts on the day someone enters, and the date is open again when that is discarded", async () => {
+    // Given
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", null));
+    await typeTime(getOnlySource(sessionId).id, "10:15");
+
+    // When: the date is typed in “Einsatzdaten”
+    await call(IPC.updateSession, sessionId, { plainDateString: "2026-09-20" });
+    // Then
+    expect(getTypedTimes(sessionId)).toEqual([expect.objectContaining({ typedAt: "2026-09-20 10:15" })]);
+    expect((await getAwaitingMarks(sessionId)).nothingToExportReason).toBeNull();
+
+    // When: “Änderungen verwerfen”
+    await call(IPC.updateSession, sessionId, { isDateFollowingMaterial: true });
+    // Then: the typed time does not make 20 September the day of the material
+    expect((await getAwaitingMarks(sessionId)).inProject).toBe(true);
+  });
+
+  it("keeps the date open when its place is confirmed or carried on to a follow-up recording", async () => {
+    // Given: two recordings without a time, the second continuing the first
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", null), createRecordingCandidate("Rekorder", null));
+    const [first, second] = requireStore().listSources(sessionId);
+    await typeTime(first!.id, "10:15");
+    const { sources } = await call<SessionView>(IPC.setFollows, second!.id, first!.id);
+
+    // When
+    await call(IPC.confirmPlacement, first!.id, sources.find(({ id }) => id === first!.id)!.startPlainDateTimeMs);
+
+    // Then
+    expect(getStartPlainDateTimeMsList(await call<SessionView>(IPC.getSession, sessionId))).not.toContain(null);
+    expect((await getAwaitingMarks(sessionId)).inProject).toBe(true);
+  });
+
+  it("does not turn the day a session was created on into an offset of the device's clock", async () => {
+    // Given: a recording with an announced time, whose own time was switched off when nobody knew the day
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 14, 10, 0)));
+    await collect(sessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 11, 0)));
+    const store = requireStore();
+    store.updateSession(sessionId, { date: "2026-12-01" });
+    for (const evidence of store.listEvidence(sessionId)) store.setEvidenceEnabled(evidence.id, false);
+    const phoneSource = getSourceOfDevice(sessionId, "Handy");
+    await typeTime(phoneSource.id, "11:05", "spoken");
+    const phoneEvidence = store.listEvidence(sessionId).find(({ sourceId }) => sourceId === phoneSource.id)!;
+
+    // When
+    await call(IPC.setEvidenceEnabled, phoneEvidence.id, true);
+
+    // Then: the phone runs five minutes slow, not eleven weeks fast
+    expect(getSession(sessionId).date).toBe("2026-09-14");
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 11:05", isDayOpen: false }]);
+  });
+
+  it("moves with its recording into a session whose day is known", async () => {
+    // Given
+    const fromSessionId = await createSessionWithoutDate("Zoo");
+    await collect(fromSessionId, createRecordingCandidate("Rekorder", null));
+    await typeTime(getOnlySource(fromSessionId).id, "10:15");
+    const toSessionId = await createSessionWithoutDate("Markt");
+    await collect(toSessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 10, 40)));
+
+    // When
+    await call(IPC.moveSourcesToSession, [getOnlySource(fromSessionId).id], toSessionId);
+
+    // Then
+    expect(getSession(toSessionId).date).toBe("2026-09-14");
+    expect(getTypedTimes(toSessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDayOpen: false }]);
+  });
+
+  it("stays open in a new session made for it, but keeps the day someone entered for the session it leaves", async () => {
+    // Given: two sessions, each with a time typed on a recording without one; the second one's date is then typed
+    const openSessionId = await createSessionWithoutDate("Zoo");
+    await collect(openSessionId, createRecordingCandidate("Rekorder", null));
+    await typeTime(getOnlySource(openSessionId).id, "10:15");
+    const datedSessionId = await createSessionWithoutDate("Markt");
+    await collect(datedSessionId, createRecordingCandidate("Rekorder", null));
+    await typeTime(getOnlySource(datedSessionId).id, "11:20");
+    await call(IPC.updateSession, datedSessionId, { plainDateString: "2026-09-20" });
+
+    // When
+    await call(IPC.moveSourcesToSession, [getOnlySource(openSessionId).id], { newTitle: "Zoo, zweiter Teil" });
+    await call(IPC.moveSourcesToSession, [getOnlySource(datedSessionId).id], { newTitle: "Markt, zweiter Teil" });
+
+    // Then
+    const { sessions } = await call<ProjectInfo>(IPC.getCurrentProject);
+    const getMoved = (title: string) => sessions.find((session) => session.title === title);
+    expect(getMoved("Zoo, zweiter Teil")).toMatchObject({ isDateAwaitingMaterial: true });
+    expect(getMoved("Markt, zweiter Teil")).toMatchObject({ isDateAwaitingMaterial: false, date: "2026-09-20" });
+  });
+
+  it("goes on giving the date in a project where it already did", async () => {
+    // Given: a time typed before the mark existed (migration 37), when it still gave the session its date
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", null));
+    requireStore().updateSession(sessionId, { date: "2026-09-14" });
+    requireStore().addEvidence({
+      sourceId: getOnlySource(sessionId).id,
+      evidenceKind: "manual",
+      clock: "reference",
+      plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 15),
+      uncertaintyMs: 1000,
+      detail: "",
+    });
+
+    // When: anything about the session changes
+    await call(IPC.updateSession, sessionId, { place: "Marktplatz" });
+
+    // Then
+    expect(getSession(sessionId).date).toBe("2026-09-14");
+    expect((await getAwaitingMarks(sessionId)).inProject).toBe(false);
   });
 });
 
@@ -196,8 +435,9 @@ describe("a date set by hand", () => {
   });
 });
 
-/** A recording as reading finds it: one device per label, its start by the device's clock from the metadata. */
-function createRecordingCandidate(deviceLabel: string, startPlainDateTimeMs: PlainDateTimeMs): ImportCandidate {
+/** A recording as reading finds it: one device per label, its start by the device's clock from the metadata,
+ * if there is one. */
+function createRecordingCandidate(deviceLabel: string, startPlainDateTimeMs: PlainDateTimeMs | null): ImportCandidate {
   const fileName = `${deviceLabel}-${++candidateCount}.m4a`;
   return {
     path: join(folder, fileName),
@@ -209,18 +449,21 @@ function createRecordingCandidate(deviceLabel: string, startPlainDateTimeMs: Pla
     metadata: {},
     deviceKey: deviceLabel,
     deviceLabel,
-    evidence: [
-      {
-        evidenceKind: "metadata",
-        clock: "device",
-        atMediaMs: 0,
-        plainDateTimeMs: startPlainDateTimeMs,
-        epochMs: null,
-        uncertaintyMs: 1000,
-        detail: "",
-        raw: "",
-      },
-    ],
+    evidence:
+      startPlainDateTimeMs === null
+        ? []
+        : [
+            {
+              evidenceKind: "metadata",
+              clock: "device",
+              atMediaMs: 0,
+              plainDateTimeMs: startPlainDateTimeMs,
+              epochMs: null,
+              uncertaintyMs: 1000,
+              detail: "",
+              raw: "",
+            },
+          ],
     warnings: [],
     pdfPageCount: null,
   };
@@ -249,8 +492,69 @@ async function createSessionWithoutDate(title = "Neuer Einsatz"): Promise<string
   return project.sessions.find((session) => session.title === title)!.id;
 }
 
+/**
+ * What the UI learns about the date of a session: from the project (bar, overview, search), from the open session
+ * (header, details), from the recent projects, and from the export overview (reason why there is nothing to export).
+ */
+async function getAwaitingMarks(sessionId: string) {
+  const project = await call<ProjectInfo>(IPC.getCurrentProject);
+  const sessionView = await call<SessionView>(IPC.getSession, sessionId);
+  const place: PlaceInProject = { kind: "session", sessionId, room: "material" };
+  const [recentProject] = await call<RecentProject[]>(IPC.rememberPlace, project.path, place);
+  const lastPlace = recentProject!.lastPlace as Extract<LastPlace, { kind: "session" }>;
+  const { exportability } = await call<SessionExportOverview>(IPC.getSessionExportOverview, sessionId);
+  return {
+    inProject: project.sessions.find(({ id }) => id === sessionId)!.isDateAwaitingMaterial,
+    inSessionView: sessionView.session.isDateAwaitingMaterial,
+    isDayInLastPlace: lastPlace.sessionPlainDateString !== null,
+    nothingToExportReason: exportability === "exportable" ? null : exportability,
+  };
+}
+
 function getSession(sessionId: string) {
   return requireStore().getSession(sessionId);
+}
+
+/** The one file of a session. */
+function getOnlySource(sessionId: string) {
+  const [source] = requireStore().listSources(sessionId);
+  return source!;
+}
+
+function getSourceOfDevice(sessionId: string, deviceLabel: string) {
+  return requireStore()
+    .listSources(sessionId)
+    .find((source) => source.fileName.startsWith(deviceLabel))!;
+}
+
+/** Types a time of day for the start of a file, or marks it as announced there. */
+async function typeTime(sourceId: string, plainTimeString: string, evidenceKind: "manual" | "spoken" = "manual") {
+  await call(IPC.addTimeEvidence, {
+    sourceId,
+    evidenceKind,
+    plainTimeString,
+    atMediaPosition: "",
+    precision: "exact",
+    note: "",
+  });
+}
+
+/** The times typed on the session's recordings, with their day and whether it is still open. */
+function getTypedTimes(sessionId: string) {
+  return requireStore()
+    .listEvidence(sessionId)
+    .filter(({ evidenceKind }) => evidenceKind === "manual" || evidenceKind === "spoken")
+    .map(({ plainDateTimeMs, isDayOpen }) => ({ typedAt: formatMinute(plainDateTimeMs), isDayOpen }));
+}
+
+function getStartPlainDateTimeMsList(sessionView: SessionView) {
+  return sessionView.sources.map((source) => source.startPlainDateTimeMs);
+}
+
+/** The time of day at which the file of a device lies. */
+function getPlainTimeStringOf(sessionView: SessionView, deviceLabel: string) {
+  const source = sessionView.sources.find(({ fileName }) => fileName.startsWith(deviceLabel))!;
+  return toPlainTimeString(source.startPlainDateTimeMs!, { smallestUnit: "minute" });
 }
 
 /** Creates a diary entry without a scan and types when it was noted, as a time of day. */

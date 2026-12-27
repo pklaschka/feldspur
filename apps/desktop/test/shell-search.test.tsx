@@ -208,6 +208,15 @@ describe("what a search finds", () => {
       { text: "Brunnen", hit: true },
     ]);
   });
+
+  it("marks the match behind an “ß” too, which is longer once its case is ignored", () => {
+    expect(getHighlightedParts("Die Straße am Brunnen", "brunnen strasse")).toEqual([
+      { text: "Die ", hit: false },
+      { text: "Straße", hit: true },
+      { text: " am ", hit: false },
+      { text: "Brunnen", hit: true },
+    ]);
+  });
 });
 
 const project: ProjectInfo = {
@@ -346,7 +355,24 @@ describe("search dialog", () => {
     await key({ key: "Enter" });
     expect(history.location.pathname).toBe("/session/s2/transcription");
     expect(history.location.search).toBe("?source=a1&at=5000");
+    // The room is told what was found where, to mark it.
+    expect(history.location.state.searchMark).toEqual({
+      foundIn: { kind: "transcriptLine", transcriptLineId: "l1" },
+      searchedText: "brunnen",
+    });
     expect(dialog.open).toBe(false);
+  });
+
+  it("leads from the text of a diary entry to its transcription, where the word is to be marked", async () => {
+    const { type, key, history } = await openSearch("/session/s2/material");
+    await type("brunnenfest");
+    await key({ key: "Enter" });
+    expect(history.location.pathname).toBe("/session/s2/transcription");
+    expect(history.location.search).toBe("?diaryEntry=e1");
+    expect(history.location.state.searchMark).toEqual({
+      foundIn: { kind: "diaryEntry", diaryEntryId: "e1" },
+      searchedText: "brunnenfest",
+    });
   });
 
   it("opens the same hit a second time as a navigation of its own, so the room goes there again", async () => {

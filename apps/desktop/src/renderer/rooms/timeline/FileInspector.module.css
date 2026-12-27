@@ -47,12 +47,11 @@
   .fileName {
     flex: 1;
     min-inline-size: 0;
-    overflow: hidden;
     font-family: var(--font-reading);
     font-size: var(--text-title);
     font-weight: var(--weight-strong);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* Whole, on several lines if need be: here the name is what one looks up. */
+    overflow-wrap: anywhere;
   }
 
   .summary {

@@ -1,8 +1,23 @@
 /** Numbers for the message after collecting (issue #197, `apps/desktop/src/main/import-tally.ts`). */
 import { describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
-import { getScanTally } from "../src/main/import-tally.ts";
+import { getCollectWarnings, getScanTally } from "../src/main/import-tally.ts";
 import type { SourceView } from "../src/shared/api.ts";
+
+describe("remarks after collecting", () => {
+  it("name the source a file became, found by its checksum, once per finding", () => {
+    const sources = [createSourceView({ id: "a", sha256: "aaa" }), createSourceView({ id: "b", sha256: "bbb" })];
+    expect(
+      getCollectWarnings(sources, [
+        { sha256: "bbb", fileName: "b.wav", warnings: ["durationUnreadable", "noTime"] },
+        { sha256: "aaa", fileName: "a.mp4", warnings: [] },
+      ]),
+    ).toEqual([
+      { sourceId: "b", fileName: "b.wav", kind: "durationUnreadable" },
+      { sourceId: "b", fileName: "b.wav", kind: "noTime" },
+    ]);
+  });
+});
 
 describe("message after collecting", () => {
   // Given: two new recordings, a new diary and an already existing recording from a third device

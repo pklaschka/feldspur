@@ -7,11 +7,14 @@
  * Devices belong to one session, so the target gets a device of its own with the same name, person and settings;
  * a device that already matches there (same `matchKey`) takes the files instead.
  */
-import { contextKey, type Device, type ProjectStore, type Source } from "@feldspur/core";
+import { contextKey, type Device, type Id, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
+import { countDaysBetween } from "@feldspur/core/time";
+import type { ProjectSession } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
-import { changeWithDateFromMaterial, updateSessionDateFromMaterial } from "./material-date.ts";
+import { changeWithDateFromMaterial, toProjectSession, updateSessionDateFromMaterial } from "./material-date.ts";
 import { getSessionOfSources } from "./sources.ts";
+import { listTimesWithOpenDay, moveTypedTimesByDays } from "./typed-time-moves.ts";
 
 /** Where moved files go: a session id, or `{ newTitle }` for a new session that is created for them. */
 export type SessionTarget = string | { newTitle: string };
@@ -45,6 +48,8 @@ export function moveSourcesToSession(
     const toSessionId = findOrCreateTargetSession(store, fromSessionId, target);
     const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));
     if (duplicate) throw E.alreadyThere({ fileName: duplicate.fileName });
+    const fromSession = toProjectSession(store, store.getSession(fromSessionId));
+    const toSession = toProjectSession(store, store.getSession(toSessionId));
     // Either side may lose or gain its earliest recording.
     changeWithDateFromMaterial(store, toSessionId, () => {
       cutTiesToStayingFiles(store, fromSessionId, toSessionId, sessionSources, movedIds);
@@ -55,10 +60,11 @@ export function moveSourcesToSession(
           targetDeviceIds.set(device.id, findOrCreateDeviceIn(store, toSessionId, device));
         store.rehomeSource(source.id, toSessionId, device ? targetDeviceIds.get(device.id)! : null);
       }
-      const movedDiaryEntryKeys = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
+      const movedDiaryEntryIds = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
+      carryTimesWithOpenDay(store, fromSession, toSession, movedIds, movedDiaryEntryIds);
       dropRefsTo(store, fromSessionId, [
         ...sources.map((source) => contextKey.source(source.id)),
-        ...movedDiaryEntryKeys,
+        ...movedDiaryEntryIds.map((diaryEntryId) => contextKey.diaryEntry(diaryEntryId)),
       ]);
       dropRefsTo(
         store,
@@ -138,13 +144,40 @@ function cutTiesToStayingFiles(
 }
 
 /**
+ * Times typed while nobody knew the day of the session they come from (`TimeEvidence.isDayOpen`) lie on that session's
+ * stand-in day: they move to the day the target has. There their day stays open unless the target's material says the
+ * day. If the date of the session they come from was set by hand, they were meant on that day and keep it.
+ *
+ * @param movedDiaryEntryIds The entries that moved along, already in the target.
+ */
+function carryTimesWithOpenDay(
+  store: ProjectStore,
+  fromSession: ProjectSession,
+  toSession: ProjectSession,
+  movedIds: ReadonlySet<Id>,
+  movedDiaryEntryIds: readonly Id[],
+): void {
+  const evidence = listTimesWithOpenDay(store, toSession.id).filter(({ sourceId }) => movedIds.has(sourceId));
+  if (fromSession.isDateAwaitingMaterial) {
+    moveTypedTimesByDays(
+      store,
+      { evidence, diaryEntries: movedDiaryEntryIds.map((diaryEntryId) => store.getDiaryEntry(diaryEntryId)) },
+      countDaysBetween(fromSession.date, toSession.date) ?? 0,
+    );
+  }
+  const isTargetDayKnownByMaterial = toSession.isDateFollowingMaterial && !toSession.isDateAwaitingMaterial;
+  if (fromSession.isDateAwaitingMaterial && !isTargetDayKnownByMaterial) return;
+  for (const { id } of evidence) store.setEvidenceDayOpen(id, false);
+}
+
+/**
  * Diary entries follow their pages: an entry whose frames all lie on moved pages moves, one with frames on both
  * sides keeps those that stay. Entries without a scan stay.
  *
- * @returns Context keys of the entries that moved.
+ * @returns The entries that moved.
  */
-function moveDiaryEntries(store: ProjectStore, fromId: string, toId: string, movedIds: ReadonlySet<string>): string[] {
-  const movedDiaryEntryKeys: string[] = [];
+function moveDiaryEntries(store: ProjectStore, fromId: string, toId: string, movedIds: ReadonlySet<string>): Id[] {
+  const movedDiaryEntryIds: Id[] = [];
   for (const diaryEntry of store.listDiaryEntries(fromId)) {
     const staying = diaryEntry.frames.filter((frame) => !movedIds.has(frame.sourceId));
     if (staying.length === diaryEntry.frames.length) continue;
@@ -153,7 +186,7 @@ function moveDiaryEntries(store: ProjectStore, fromId: string, toId: string, mov
       continue;
     }
     store.rehomeDiaryEntry(diaryEntry.id, toId);
-    movedDiaryEntryKeys.push(contextKey.diaryEntry(diaryEntry.id));
+    movedDiaryEntryIds.push(diaryEntry.id);
   }
-  return movedDiaryEntryKeys;
+  return movedDiaryEntryIds;
 }

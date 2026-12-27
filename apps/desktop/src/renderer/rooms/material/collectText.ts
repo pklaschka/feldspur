@@ -6,14 +6,12 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
-import type { ImportResult } from "../../../shared/api.ts";
+import type { CollectWarning, ImportResult, SourceView } from "../../../shared/api.ts";
+import { FILTERS } from "./filter.ts";
 import { SOURCE_KIND_COUNT, SOURCE_KINDS } from "../../i18n/index.ts";
 
 /** What `importPaths` answers when files were taken over. */
 type TakenOverResult = Exclude<ImportResult, { cancelled: unknown }>;
-
-/** Anchor of the handbook's section on the formats Feldspur reads and the app window shows, and how to convert others. */
-export const FORMATS_HANDBOOK_ANCHOR = "sec-formate";
 
 /** What reading could not find out about a file that was taken over all the same, as a sentence. */
 export const WARNING_TEXT = {
@@ -24,6 +22,27 @@ export const WARNING_TEXT = {
     message: "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf.",
   }),
 } as const satisfies Record<ImportWarning, MessageDescriptor>;
+
+/**
+ * Whether what reading could not find out about a file is still open: a time entered since, the file kept as context or
+ * taken out of the session settles it. That the app cannot show a format, nothing settles.
+ */
+const IS_WARNING_OPEN = {
+  durationUnreadable: (source) => source.durationMs === null,
+  noTime: FILTERS.untimed,
+  notShownInApp: () => true,
+} as const satisfies Record<ImportWarning, (source: SourceView) => boolean>;
+
+/**
+ * Which of a collecting run's remarks still stand for the session as it is now; collecting itself only knows how the
+ * files were when it read them.
+ */
+export function getOpenWarnings(warnings: readonly CollectWarning[], sources: readonly SourceView[]): CollectWarning[] {
+  return warnings.filter((warning) => {
+    const source = sources.find((candidate) => candidate.id === warning.sourceId);
+    return source !== undefined && IS_WARNING_OPEN[warning.kind](source);
+  });
+}
 
 /**
  * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
@@ -62,7 +81,7 @@ export function formatCollectedText(result: TakenOverResult, i18n: I18n): string
       i18n._(
         msg({
           comment: "Message after collecting: files that are in the session already and were not added again",
-          message: plural(duplicateCount, { one: "# Datei war schon da.", other: "# Dateien waren schon da." }),
+          message: plural(duplicateCount, { one: "Eine Datei war schon da.", other: "# Dateien waren schon da." }),
         }),
       ),
     );
@@ -73,7 +92,7 @@ export function formatCollectedText(result: TakenOverResult, i18n: I18n): string
         msg({
           comment: "Message after collecting: files whose original was missing and has now been found again",
           message: plural(relinkedCount, {
-            one: "# fehlendes Original ist wieder da.",
+            one: "Ein fehlendes Original ist wieder da.",
             other: "# fehlende Originale sind wieder da.",
           }),
         }),

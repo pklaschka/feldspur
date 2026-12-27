@@ -40,12 +40,22 @@ export interface NewTranscriptLineDraft {
 /**
  * What a jump led to and the room points out for a moment (`HIGHLIGHT_DURATION_MS`): a transcript line
  * (`transcriptLine`, rolled to the middle of the list), a note on the file (`sourceNote`, the focus goes to its
- * checkbox) or the description of a photo subject (`imageDescription`, the field on its sheet).
+ * checkbox), the description of an image (`imageDescription`, the field on its sheet), the text of a diary entry
+ * (`diaryEntry`) or a file kept as context (`context`).
  */
 export type TranscriptionHighlight =
   | { kind: "transcriptLine"; transcriptLineId: string }
   | { kind: "sourceNote"; sourceNoteId: string }
-  | { kind: "imageDescription"; photoSubjectId: string };
+  | { kind: "imageDescription"; imageSourceId: string }
+  | { kind: "diaryEntry"; diaryEntryId: string }
+  | { kind: "context"; contextKey: string };
+
+/** The words a search found, and where: they are marked there, or selected in a field, until the next key or press. */
+export interface TranscriptionSearchMark {
+  foundIn: TranscriptionHighlight;
+  /** What was typed into the search. */
+  searchedText: string;
+}
 
 /** What the room remembers while a session is open. */
 export interface TranscriptionState {
@@ -81,7 +91,7 @@ export interface TranscriptionState {
   newTranscriptLineDraftBySourceId: Record<string, NewTranscriptLineDraft>;
   /** The recording the dialog “Transkript importieren” is open for; `null`: closed. */
   recordingTranscriptImportSourceId: string | null;
-  /** The transcript line being edited (“Zeile in Arbeit”); `null`: none. Esc then finishes it before it plays. */
+  /** The transcript line being edited (“Zeile in Arbeit”); `null`: none. Esc then finishes it. */
   editedTranscriptLineId: string | null;
   /**
    * The recording a jump to another recording or a diary entry came from: “Zurück zu A-01” leads there
@@ -90,6 +100,8 @@ export interface TranscriptionState {
   jumpOriginSourceId: string | null;
   /** What is pointed out for a moment; `null`: nothing. */
   highlight: TranscriptionHighlight | null;
+  /** The words of the search hit that was opened last; `null` once the work has gone on. */
+  searchMark: TranscriptionSearchMark | null;
   /**
    * The recording for which a new note is to be opened with its start at the point heard (“Notiz” in the sidebar of
    * the time axis led here); `null`: none asked for. The notes take it once (`takeNewNoteRequest`).
@@ -134,6 +146,10 @@ export type TranscriptionEvent =
   | { type: "forgetJumpOrigin" }
   /** A jump led to something that is to be pointed out. */
   | { type: "showHighlight"; highlight: TranscriptionHighlight }
+  /** A search hit was opened: its place is pointed out and the words found in it are marked. */
+  | { type: "showSearchHit"; searchMark: TranscriptionSearchMark }
+  /** The work goes on: the words found need no marks any more. */
+  | { type: "endSearchMark" }
   /** The moment of pointing out is over. */
   | { type: "endHighlight" }
   /** A new note is asked for from outside the notes. */
@@ -160,6 +176,7 @@ const START_STATE: TranscriptionState = {
   editedTranscriptLineId: null,
   jumpOriginSourceId: null,
   highlight: null,
+  searchMark: null,
   newNoteRequestSourceId: null,
   scanScrollTopByDiaryEntryId: {},
 };
@@ -234,6 +251,13 @@ export function applyTranscriptionEvent(state: TranscriptionState, event: Transc
       break;
     case "showHighlight":
       state.highlight = event.highlight;
+      break;
+    case "showSearchHit":
+      state.highlight = event.searchMark.foundIn;
+      state.searchMark = event.searchMark;
+      break;
+    case "endSearchMark":
+      state.searchMark = null;
       break;
     case "endHighlight":
       state.highlight = null;

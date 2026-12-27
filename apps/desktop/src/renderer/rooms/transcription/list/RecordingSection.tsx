@@ -4,16 +4,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { useId } from "react";
 import { getFileNameWithoutExtension } from "../../../files/index.ts";
 import type { SessionView } from "../../../../shared/api.ts";
-import {
-  Badge,
-  cx,
-  getTooltipProps,
-  Icon,
-  LinkButton,
-  MiddleTruncatedText,
-  Select,
-  Tooltip,
-} from "../../../ui/index.ts";
+import { Badge, cx, getSharedTooltipProps, Icon, LinkButton, MiddleTruncatedText, Select } from "../../../ui/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
 import { isRecordingOrder, RECORDING_ORDERS, type RecordingOrder } from "../transcriptionSettings.ts";
 import { getTableKeys } from "../tableKeys.ts";
@@ -149,30 +140,21 @@ function RecordingOrderChoice(props: { recordingOrder: RecordingOrder }) {
  */
 function RecordingRow(props: { sessionId: string; recordingListItem: RecordingListItem; isOpen: boolean }) {
   const { source } = props.recordingListItem;
-  const tooltipId = useId();
   return (
-    <>
-      <ListRowLink
-        to="/session/$sessionId/$room"
-        params={{ sessionId: props.sessionId, room: "transcription" }}
-        search={{ source: source.id }}
-        isOpen={props.isOpen}
-        {...getTooltipProps(tooltipId)}
-      >
-        <SourceKindMark sourceKind={source.sourceKind} />
-        <b className={styles.label} data-kind={source.sourceKind}>
-          {source.label}
-        </b>
-        <MiddleTruncatedText
-          className={styles.name}
-          text={getFileNameWithoutExtension(source.fileName)}
-          offersNativeTooltip={false}
-        />
-        <RecordingState recordingListItem={props.recordingListItem} />
-      </ListRowLink>
-      {/* The row already names the file for screen readers; the tooltip adds only the extension. */}
-      <Tooltip id={tooltipId}>{source.fileName}</Tooltip>
-    </>
+    <ListRowLink
+      to="/session/$sessionId/$room"
+      params={{ sessionId: props.sessionId, room: "transcription" }}
+      search={{ source: source.id }}
+      isOpen={props.isOpen}
+      {...getSharedTooltipProps(source.fileName)}
+    >
+      <SourceKindMark sourceKind={source.sourceKind} />
+      <b className={styles.label} data-kind={source.sourceKind}>
+        {source.label}
+      </b>
+      <MiddleTruncatedText className={styles.name} text={getFileNameWithoutExtension(source.fileName)} />
+      <RecordingState recordingListItem={props.recordingListItem} />
+    </ListRowLink>
   );
 }
 
@@ -183,13 +165,15 @@ function RecordingRow(props: { sessionId: string; recordingListItem: RecordingLi
 function WithoutTranscriptLinesSwitch(props: { withoutTranscriptLinesCount: number; isOn: boolean }) {
   const { t } = useLingui();
   const { withoutTranscriptLinesCount } = props;
+  const tooltip = t({
+    comment: "Tooltip of the switch “2 noch ohne Zeilen” above the recordings in the room “Transkription”",
+    message: "Nur Aufnahmen ohne Zeilen zeigen",
+  });
   return (
     <LinkButton
       aria-pressed={props.isOn}
-      title={t({
-        comment: "Tooltip of the switch “2 noch ohne Zeilen” above the recordings in the room “Transkription”",
-        message: "Nur Aufnahmen ohne Zeilen zeigen",
-      })}
+      aria-description={tooltip}
+      {...getSharedTooltipProps(tooltip)}
       onClick={() => transcription.send({ type: "toggleRecordingsWithoutTranscriptLinesOnly" })}
     >
       {props.isOn ? (
@@ -243,7 +227,7 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
       ) : recordingListItem.hasTranscriptLineWord ? (
         transcriptLineCountText
       ) : (
-        <span title={transcriptLineCountText}>
+        <span {...getSharedTooltipProps(transcriptLineCountText)}>
           <span aria-hidden="true">{i18n.number(transcriptLineCount)}</span>
           <span data-visually-hidden>{transcriptLineCountText}</span>
         </span>
@@ -278,7 +262,7 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
 /** A small mark behind a recording's state; its meaning is its tooltip and is read out. */
 function StateMark(props: { look: keyof typeof STATE_MARK_LOOKS; text: string }) {
   return (
-    <span className={cx(styles.stateMark, STATE_MARK_LOOKS[props.look])} title={props.text}>
+    <span className={cx(styles.stateMark, STATE_MARK_LOOKS[props.look])} {...getSharedTooltipProps(props.text)}>
       {props.look === "openNote" && <Icon name="pen" />}
       <span data-visually-hidden>{props.text}</span>
     </span>

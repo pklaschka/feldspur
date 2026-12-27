@@ -50,11 +50,10 @@
     user-select: none;
     flex: 1;
     min-inline-size: 0;
-    overflow: hidden;
     color: var(--muted);
     font-size: var(--text-small);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* Whole, on several lines if need be: here the name is what one looks up. */
+    overflow-wrap: anywhere;
   }
 
   .heading {

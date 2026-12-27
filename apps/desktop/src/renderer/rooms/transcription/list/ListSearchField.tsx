@@ -11,7 +11,7 @@ import styles from "./ListSearchField.module.css";
 /**
  * The field “Im Transkript suchen” above the list on the left of the room “Transkription”. What is typed lives in the
  * room's store, so the hits stay while one goes through them. Mod + F leads into the field (it attaches the command
- * `focusSearch`), Esc in it empties it (and only then reaches the room's own Esc), ↓ goes on into the rows below.
+ * `focusSearch`), Esc in it empties it (and only then reaches the line being edited), ↓ goes on into the rows below.
  */
 export function ListSearchField() {
   const { i18n } = useLingui();
@@ -21,7 +21,7 @@ export function ListSearchField() {
   const label = i18n._(TRANSCRIPTION_COMMANDS.focusSearch.label);
   const handleKeys = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape" && listSearchText !== "") {
-      // One press does one thing: it empties the search and does not also pause the playback.
+      // One press does one thing: it empties the search and does not also finish the line being edited.
       event.stopPropagation();
       event.preventDefault();
       transcription.send({ type: "setListSearchText", listSearchText: "" });

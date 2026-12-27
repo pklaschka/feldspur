@@ -35,6 +35,9 @@ export function setDeviceDateShift(store: ProjectStore, deviceId: string, correc
 /**
  * Say by hand how far a device's clock is off from the reference clock, or that this is not known.
  *
+ * With an offset, the open suggestions for the device are settled, as when one of them is accepted: a new search
+ * (“Vorschläge aus den Tonspuren suchen”) finds them again.
+ *
  * @param offsetMs Positive for a clock that runs ahead, measured after the correction of its date; `null` = not known.
  * @param dateShiftDays With it, the correction of the clock's date is set as well (see `setDeviceDateShift`): the whole
  *   days of an offset typed as “1 T 0:12”, with the opposite sign. Left out, the correction stays as it is.
@@ -48,18 +51,20 @@ export function setDeviceOffsetByHand(
   offsetMs: number | null,
   dateShiftDays?: number,
 ): string {
-  if (dateShiftDays !== undefined) setDeviceDateShift(store, deviceId, dateShiftDays);
-  return store.updateDevice(
-    deviceId,
-    offsetMs === null
-      ? { offsetBasis: "unknown", clockOffsetMs: 0, isReference: false }
-      : {
-          offsetBasis: "manual",
-          clockOffsetMs: Math.round(offsetMs),
-          clockOffsetUncertaintyMs: toMilliseconds({ seconds: 1 }),
-          isReference: false,
-        },
-  ).sessionId;
+  return store.transaction(() => {
+    if (dateShiftDays !== undefined) setDeviceDateShift(store, deviceId, dateShiftDays);
+    if (offsetMs === null)
+      return store.updateDevice(deviceId, { offsetBasis: "unknown", clockOffsetMs: 0, isReference: false }).sessionId;
+    const { sessionId } = store.updateDevice(deviceId, {
+      offsetBasis: "manual",
+      clockOffsetMs: Math.round(offsetMs),
+      clockOffsetUncertaintyMs: toMilliseconds({ seconds: 1 }),
+      isReference: false,
+    });
+    for (const anchor of store.listAnchors(sessionId))
+      if (anchor.proposed && store.getSource(anchor.b.sourceId).deviceId === deviceId) store.deleteAnchor(anchor.id);
+    return sessionId;
+  });
 }
 
 /**

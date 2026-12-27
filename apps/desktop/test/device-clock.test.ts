@@ -11,7 +11,7 @@ import { addDays, toMilliseconds, toPlainDateTimeMs } from "@feldspur/core/time"
 import { applyImport, getEvidenceFromFilename, getEvidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../src/main/device-clock.ts";
-import { getDeviceClockState } from "../src/renderer/platform/device-clock.ts";
+import { findAnchoredDevice, getDeviceClockState } from "../src/renderer/platform/device-clock.ts";
 import { splitAheadOfReferenceMs } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -89,6 +89,28 @@ describe("setDeviceOffsetByHand", () => {
     expect(getDeviceClockState(deviceView, sessionView).aheadOfReferenceMs).toBe(offsetAheadMs);
   });
 
+  it("settles the open suggestions for the device, and those of other devices stay", () => {
+    // Given: a suggestion for the camera and one for the phone
+    const { session, camera, cameraClip, phoneClip, recording } = seedThreeDevices();
+    const [, phoneProposal] = store.replaceProposedAnchors(
+      session.id,
+      [cameraClip, phoneClip].map((source) => ({
+        sessionId: session.id,
+        kind: "audio-correlation" as const,
+        a: { sourceId: recording.id, atMediaMs: 0 },
+        b: { sourceId: source.id, atMediaMs: 0 },
+      })),
+    );
+
+    // When: “Uhr stimmt” for the camera
+    setDeviceOffsetByHand(store, camera.id, 0);
+
+    // Then
+    expect(getSessionView(store, session.id).proposals.map((proposal) => proposal.anchorId)).toEqual([
+      phoneProposal!.id,
+    ]);
+  });
+
   it("changes nothing when the days are more than a century", () => {
     const { session, device } = seed();
     expect(() => setDeviceOffsetByHand(store, device.id, 0, 40_000)).toThrow(/daysNotWhole/);
@@ -100,6 +122,26 @@ describe("setDeviceOffsetByHand", () => {
     setDeviceDateShift(store, device.id, 2);
     setDeviceOffsetByHand(store, device.id, null);
     expect(getSessionView(store, session.id).allDevices[0]).toMatchObject({ dateShiftDays: 2 });
+  });
+});
+
+describe("the anchor a clock is synced by", () => {
+  it("is named with the device whose clock it sets, also where it ties it to a device that is not the reference", () => {
+    // Given: a phone synced by the recorder, and an anchor from the camera (first) to the phone (second)
+    const { session, camera, cameraClip, phoneClip, recording } = seedThreeDevices();
+    addAnchor(session.id, recording.id, phoneClip.id);
+    const cameraAnchor = addAnchor(session.id, cameraClip.id, phoneClip.id);
+
+    // When
+    const sessionView = getSessionView(store, session.id);
+
+    // Then: the camera's row can name it, with how far it puts the camera's clock off
+    const cameraView = sessionView.allDevices.find((device) => device.id === camera.id)!;
+    expect(cameraView).toMatchObject({ offsetBasis: "anchor", offsetAnchorId: cameraAnchor.id });
+    const anchorView = sessionView.anchors.find((anchor) => anchor.id === cameraAnchor.id)!;
+    expect(findAnchoredDevice(anchorView, sessionView)?.id).toBe(camera.id);
+    expect(anchorView.anchorOffsetMs).toBe(cameraView.offsetMs);
+    expect(getDeviceClockState(cameraView, sessionView)).toMatchObject({ kind: "synced", anchorCount: 1 });
   });
 });
 
@@ -158,6 +200,49 @@ function seed() {
   ]);
   const [device] = store.listDevices(session.id);
   return { session, device: device! };
+}
+
+/** A recorder as the reference clock, a camera and a phone, each with one recording by its own clock. */
+function seedThreeDevices() {
+  const session = store.addSession({ title: "Markt", date: "2026-09-14", place: "", extra: {} });
+  const createRecording = (label: string, sourceKind: "audio" | "video", plainTimeString: string) => {
+    const device = store.addDevice({ sessionId: session.id, label });
+    const sha256 = createHash("sha256").update(label).digest("hex");
+    const file = { originalPath: `/feld/${label}`, fileName: label, sizeBytes: 1, sha256, metadata: {} };
+    const source = store.addSource({
+      sessionId: session.id,
+      deviceId: device.id,
+      sourceKind,
+      durationMs: 60_000,
+      ...file,
+    });
+    store.addEvidence({
+      sourceId: source.id,
+      evidenceKind: "metadata",
+      clock: "device",
+      plainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from(`2026-09-14T${plainTimeString}`)),
+      uncertaintyMs: 1_000,
+      detail: "",
+    });
+    return { device, source };
+  };
+  const recorder = createRecording("Rekorder", "audio", "10:00");
+  const camera = createRecording("Kamera", "video", "10:02:03");
+  const phone = createRecording("Handy", "video", "10:05");
+  store.setReferenceDevice(recorder.device.id);
+  return {
+    session,
+    camera: camera.device,
+    recording: recorder.source,
+    cameraClip: camera.source,
+    phoneClip: phone.source,
+  };
+}
+
+/** Ties the starts of two recordings together. */
+function addAnchor(sessionId: string, aSourceId: string, bSourceId: string) {
+  const points = { a: { sourceId: aSourceId, atMediaMs: 0 }, b: { sourceId: bSourceId, atMediaMs: 0 } };
+  return store.addAnchor({ sessionId, kind: "manual", ...points });
 }
 
 /** A clip as collecting reads it: the name carries local time, the stamp the same moment in UTC. */

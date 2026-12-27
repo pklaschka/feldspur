@@ -176,6 +176,8 @@ describe("all keys", () => {
     expect(getRowNames(getSection("In diesem Raum"))).toEqual([
       "Abspielen oder anhalten",
       "1 s zurück, vor. Mit Umschalt 10 s",
+      "5 s zurück",
+      "5 s vor",
       "Zu einer Uhrzeit springen, etwa 1432, dann Enter. Nicht in der Aufgabe „Tagebuch“.",
       "Zeitachse vergrößern, verkleinern. In der Aufgabe „Tagebuch“ den Scan.",
       "Anker löschen",
@@ -192,6 +194,24 @@ describe("all keys", () => {
     expect(getRowNames(getSection("Zu entscheiden"))).toEqual(["Nächster, voriger Punkt", "Festhalten und weiter"]);
     expect(getRowKeys("1 s zurück, vor. Mit Umschalt 10 s")).toEqual([["←"], ["→"]]);
     expect(getRowKeys("Aufgabe: Uhren, Tagebuch, Zu entscheiden")).toEqual([["1"], ["2"], ["3"]]);
+  });
+
+  it.each`
+    roomId             | rowName                      | rowKeys
+    ${"timeline"}      | ${"Abspielen oder anhalten"} | ${[["Leertaste"], ["F4"]]}
+    ${"timeline"}      | ${"5 s zurück"}              | ${[["F8"], ["F3"]]}
+    ${"timeline"}      | ${"5 s vor"}                 | ${[["F9"], ["F5"]]}
+    ${"transcription"} | ${"Abspielen, Anhalten"}     | ${[["F4"]]}
+    ${"transcription"} | ${"Zeile fertig"}            | ${[["Esc"]]}
+    ${"transcription"} | ${"5 s zurück"}              | ${[["F8"], ["F3"]]}
+    ${"transcription"} | ${"5 s vor"}                 | ${[["F9"], ["F5"]]}
+    ${"preview"}       | ${"Abspielen oder anhalten"} | ${[["Leertaste"], ["F4"]]}
+    ${"preview"}       | ${"5 Sekunden zurück"}       | ${[["←"], ["F8"], ["F3"]]}
+    ${"preview"}       | ${"5 Sekunden vor"}          | ${[["→"], ["F9"], ["F5"]]}
+  `("names $rowKeys for “$rowName” in the room $roomId", async ({ roomId, rowName, rowKeys }) => {
+    await openApp(`/session/s1/${roomId}`, PROJECT);
+    await press({ key: "F1", code: "F1" });
+    expect(getRowKeys(rowName)).toEqual(rowKeys);
   });
 
   it.each(ROOMS.map((room) => room.id))("tells of every key of the room “%s” exactly once", (roomId) => {

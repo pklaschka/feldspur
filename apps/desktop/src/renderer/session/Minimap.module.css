@@ -55,19 +55,32 @@
     border-radius: inherit;
   }
 
-  /* A time with its line; `--axis-fraction` is its fraction of the strip. */
+  /*
+   * A time with its line; `--axis-fraction` is its fraction of the strip. It reaches to the end of the strip: a text
+   * with no room left there wraps below the item in front of it, which is as tall as the strip, and `.marks` clips it
+   * away. The line stays, without half a word next to it.
+   */
   .tick {
     --axis-fraction: 0%;
 
+    display: flex;
     position: absolute;
+    flex-wrap: wrap;
+    align-content: flex-start;
     inset-block: 0;
-    inset-inline-start: var(--axis-fraction);
+    inset-inline: var(--axis-fraction) 0;
     border-inline-start: var(--hairline) solid var(--line);
     padding-inline-start: var(--space-1);
     color: var(--muted);
     font-size: var(--text-label);
     font-style: italic;
     line-height: var(--leading-tight);
+    white-space: nowrap;
+
+    &::before {
+      block-size: 100%;
+      content: "";
+    }
   }
 
   /* A recording as a thin bar in the colour of its kind. */

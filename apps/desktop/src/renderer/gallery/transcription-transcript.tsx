@@ -43,13 +43,13 @@ const SHOW_DESIGN_WITH_LINE_EDITED = showAfterSteps(
 );
 
 /**
- * Sizes of small windows in which the room still has to show every control; the last is the smallest the app allows.
+ * Sizes of small windows in which the room still has to show every control; the last is the smallest the app allows
+ * (1280 × 720) with the app enlarged to 125 %.
  */
 const SMALL_WINDOW_SIZES = [
   { width: 1280, height: 800 },
   { width: 1280, height: 720 },
-  { width: 1024, height: 768 },
-  { width: 900, height: 640 },
+  { width: 1024, height: 576 },
 ] as const;
 
 /** The design's screen in a small window: list and playback column give way, the text field keeps its room. */

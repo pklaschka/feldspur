@@ -8,7 +8,10 @@
  */
 import type { DeviceClock, SourceKind } from "@feldspur/core";
 import type { StampMeaning, SyncAnchor } from "@feldspur/core/model";
+import type { AnchorSearchObstacle } from "@feldspur/media";
 import type { Precision } from "./material.ts";
+
+export type { AnchorSearchObstacle };
 
 /** Confirmed or manually set anchor. */
 export interface AnchorView {
@@ -109,6 +112,11 @@ export interface DeviceView {
   offsetMs: number | null;
   /** What the offset follows from (anchor, manual entry …). */
   offsetBasis: DeviceClock["basis"];
+  /**
+   * The anchor that sets the offset, for the basis “anchor”; null for any other. An anchor between two devices of which
+   * neither is the reference says only through this whose clock it sets.
+   */
+  offsetAnchorId: string | null;
   sourceCount: number;
   /** Does a file of the device carry a timestamp marked as UTC? Then the setting exists. */
   hasUTCStamps: boolean;

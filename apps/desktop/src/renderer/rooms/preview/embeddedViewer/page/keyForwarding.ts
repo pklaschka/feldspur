@@ -5,6 +5,8 @@
  * (`ViewerHost.handlesShortcuts`), so no key has two meanings.
  */
 
+import { isPlaybackKeyEvent } from "../../../../../shared/playback-keys.ts";
+
 /** The app's window as far as the forwarding needs it: its document's body, and its own class of key events. */
 type AppWindow = { document: Pick<Document, "body">; KeyboardEvent: typeof KeyboardEvent };
 
@@ -20,8 +22,8 @@ const PRESSABLE_SELECTOR =
 /**
  * Whether a key press inside the embedded viewer is forwarded to the app's commands, or belongs to the frame alone.
  *
- * Never forwarded: input with a dead key or input method; anything while a dialog of the frame is open (the enlarged
- * picture; Esc closes it there); Esc in full screen, which it leaves; in a text field a key without Ctrl or ⌘ unless
+ * Never forwarded: input with a dead key or input method; anything but the keys that play and skip while a dialog of
+ * the frame is open (the enlarged picture; Esc closes it there); Esc in full screen, which it leaves; in a text field a key without Ctrl or ⌘ unless
  * it is a function key, and the keys of editing with Ctrl or ⌘ (undo, redo, select all, clipboard); Enter on a button,
  * and space there if the keyboard brought the focus; the moving keys on a slider. Everything else is forwarded: also
  * space on a button that was clicked with the mouse, because then it plays and pauses.
@@ -30,7 +32,7 @@ export function shouldForwardKeyToApp(event: KeyboardEvent): boolean {
   if (event.isComposing) return false;
   const target = event.target instanceof Element ? event.target : null;
   const frameDocument = target?.ownerDocument;
-  if (frameDocument?.querySelector("dialog[open]")) return false;
+  if (frameDocument?.querySelector("dialog[open]")) return isPlaybackKeyEvent(event);
   if (event.key === "Escape" && frameDocument?.fullscreenElement) return false;
   if (target?.closest(TEXT_FIELD_SELECTOR)) {
     if (!event.ctrlKey && !event.metaKey) return isFunctionKey(event.key);

@@ -84,7 +84,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
           <Collected
             collected={collected}
             sessionPlainDateString={sessionView.session.date}
-            presentSourceIds={new Set(sessionView.sources.map((source) => source.id))}
+            sources={sessionView.sources}
             onClose={() => setCollected(queryClient, sessionId, null)}
             onKeepDay={(otherDay) => keepOtherDay(queryClient, sessionId, otherDay.plainDateString)}
             onRetry={(paths) => startCollecting(sessionId, paths)}

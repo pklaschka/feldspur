@@ -357,7 +357,7 @@ try {
   });
 
   await step("V-07: What lies uncertain says so, and leads to the clock of the device", async () => {
-    await page.getByText("1 Foto liegt noch unsicher").waitFor();
+    await page.getByText("Ein Foto liegt noch unsicher").waitFor();
     const photoLine = getLines(frame, "F-001");
     await photoLine.getByText("Lage unsicher").waitFor();
     expectThat((await frame.getByText("Lage unsicher").count()) === 1, "More than the photo is marked as uncertain");

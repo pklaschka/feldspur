@@ -41,7 +41,7 @@ export function OriginalsAtRisk(props: {
             <Plural
               comment="Page “Originaldateien”: originals that are no longer the files that were collected"
               value={changedCount}
-              one="# Originaldatei hat sich seit dem Einsammeln verändert."
+              one="Eine Originaldatei hat sich seit dem Einsammeln verändert."
               other="# Originaldateien haben sich seit dem Einsammeln verändert."
             />
           }
@@ -151,7 +151,7 @@ function MissingFilesNote(props: { missingFiles: OriginalAtRisk[]; totalCount: n
       title={t({
         comment:
           "Page “Originaldateien”: {missingCount} originals not found out of {totalCount}; “findet nicht” rather than “fehlt”",
-        message: `${plural(totalCount, { one: "Die einzige Originaldatei", other: `${missingCount} von # Originaldateien` })} findet Feldspur nicht.`,
+        message: `${plural(totalCount, { one: "Die einzige Originaldatei", other: plural(missingCount, { one: `Eine von ${totalCount} Originaldateien`, other: `# von ${totalCount} Originaldateien` }) })} findet Feldspur nicht.`,
       })}
       actions={
         firstMissingFile && (

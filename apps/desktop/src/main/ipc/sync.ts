@@ -86,7 +86,13 @@ function registerAnalysisIpc(): void {
       // A switched project stops the analysis too; then the UI is told of that.
       requireStillOpen(store);
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
-      return { sessionView: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
+      return {
+        sessionView: getSessionView(store, sessionId),
+        analyzed: 0,
+        failed: null,
+        obstacle: null,
+        cancelled: true,
+      };
     } finally {
       runningAnalyses.delete(sessionId);
       reportAnalysisRun(null);
@@ -94,6 +100,7 @@ function registerAnalysisIpc(): void {
     return {
       sessionView: getSessionView(requireStillOpen(store), sessionId),
       analyzed: analysis.analyzed,
+      obstacle: analysis.obstacle,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
       failed: analysis.failed.length
         ? toWire(

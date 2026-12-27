@@ -91,7 +91,7 @@ function UncertainCountSentence({ uncertainPlacements }: { uncertainPlacements: 
       <Plural
         comment="Badge in the room “Vorschau”: this many photos have a place on the time axis that Feldspur only assumes"
         value={count}
-        one="# Foto liegt noch unsicher"
+        one="Ein Foto liegt noch unsicher"
         other="# Fotos liegen noch unsicher"
       />
     );
@@ -100,7 +100,7 @@ function UncertainCountSentence({ uncertainPlacements }: { uncertainPlacements: 
       <Plural
         comment="Badge in the room “Vorschau”: this many recordings (sound or video) have a place on the time axis that Feldspur only assumes"
         value={count}
-        one="# Aufnahme liegt noch unsicher"
+        one="Eine Aufnahme liegt noch unsicher"
         other="# Aufnahmen liegen noch unsicher"
       />
     );
@@ -108,7 +108,7 @@ function UncertainCountSentence({ uncertainPlacements }: { uncertainPlacements: 
     <Plural
       comment="Badge in the room “Vorschau”: this many files of several kinds have a place on the time axis that Feldspur only assumes"
       value={count}
-      one="# Datei liegt noch unsicher"
+      one="Eine Datei liegt noch unsicher"
       other="# Dateien liegen noch unsicher"
     />
   );

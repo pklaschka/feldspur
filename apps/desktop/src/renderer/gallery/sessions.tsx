@@ -302,6 +302,7 @@ function getNewSessionCalls(): Partial<Platform> {
     ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"),
     place: "",
     isDateFollowingMaterial: true,
+    isDateAwaitingMaterial: true,
   };
   return {
     createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),

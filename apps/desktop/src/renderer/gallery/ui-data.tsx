@@ -4,7 +4,18 @@
  * Sample data is made up.
  */
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Disclosure, Progress, Resizer, ScrollList, Sheet, Table, useSettle } from "../ui/index.ts";
+import {
+  Badge,
+  Button,
+  Disclosure,
+  PathText,
+  Progress,
+  Resizer,
+  ScrollList,
+  Sheet,
+  Table,
+  useSettle,
+} from "../ui/index.ts";
 import { Column, Pane, Place, StageRow, Split, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
@@ -20,6 +31,12 @@ const DEVICES = [
  */
 export const UI_DATA: readonly GalleryState[] = [
   { id: "ui-table", group: "ui", title: "Table: chosen row, dense with fixed height", render: () => <Tables /> },
+  {
+    id: "ui-table-stacked",
+    group: "ui",
+    title: "Table in a narrow place: each row is a block; paths break between folders",
+    render: () => <StackedTable />,
+  },
   { id: "ui-scroll-list", group: "ui", title: "Scrolling list with fading edge", render: () => <Lists /> },
   { id: "ui-progress", group: "ui", title: "Progress bar: empty, part, full, running", render: () => <ProgressBars /> },
   { id: "ui-resizer", group: "ui", title: "Resizer and “settles”", render: () => <Panels /> },
@@ -30,6 +47,53 @@ export const UI_DATA: readonly GalleryState[] = [
     render: () => <Disclosures />,
   },
 ];
+
+/** The same table where its place is wide enough for columns and where it is not. */
+function StackedTable() {
+  const folderTable = (
+    <Table caption="Ordner mit Originaldateien" captionHidden stacksWhereNarrow>
+      <thead>
+        <tr>
+          <th scope="col">Ordner</th>
+          <th scope="col" data-align="end">
+            Dateien
+          </th>
+          <th scope="col">Zustand</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" data-stacked="line">
+            <PathText path="/Volumes/Feld-SSD/Zoo/Forschungsprojekt Zoobesuche/2026-09-14_Gehege_Nord" />
+          </th>
+          <td data-align="end" data-column-label="Dateien">
+            12
+          </td>
+          <td>unverändert</td>
+        </tr>
+        <tr>
+          <th scope="row" data-stacked="line">
+            <PathText path="~/Forschung/Zoo/Tagebuch" />
+          </th>
+          <td data-align="end" data-column-label="Dateien">
+            6
+          </td>
+          <td>unverändert</td>
+        </tr>
+      </tbody>
+    </Table>
+  );
+  return (
+    <Stage title="Tabelle, schmal">
+      <StageRow label="Wide enough for columns">
+        <Pane>{folderTable}</Pane>
+      </StageRow>
+      <StageRow label="Too narrow: rows as blocks">
+        <Column width="small">{folderTable}</Column>
+      </StageRow>
+    </Stage>
+  );
+}
 
 function Tables() {
   const chosen = "Zoom H5";

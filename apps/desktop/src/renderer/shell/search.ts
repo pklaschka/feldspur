@@ -6,6 +6,7 @@
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 import { normalizeForComparing, splitNormalizedWords } from "../platform/index.ts";
+import type { TranscriptionSearchMark } from "../rooms/transcription/index.ts";
 import { parsePlainTimeStringRange } from "./searchQuery.ts";
 import type { JumpTargetKind, JumpTargetSearch } from "./jumpTarget.ts";
 
@@ -59,10 +60,10 @@ interface HitBase {
  * (`jumpTarget.ts`) does not compile without its entry.
  */
 interface PointsAt {
-  /** The source of the line and the point in it, in ms from the start of the file. */
-  transcriptLine: { source: string; atMediaMs: number };
-  /** The source of the note and, for a note at a point, that point in ms from the start of the file. */
-  note: { source: string; atMediaMs?: number };
+  /** The line, its source and the point in it, in ms from the start of the file. */
+  transcriptLine: { transcriptLineId: string; source: string; atMediaMs: number };
+  /** The note, its source and, for a note at a point, that point in ms from the start of the file. */
+  note: { sourceNoteId: string; source: string; atMediaMs?: number };
   /** The diary entry itself, so that its page and its text can be found. */
   diaryEntry: { diaryEntry: string };
   /** The source as a whole. */
@@ -102,6 +103,7 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
   transcriptLine: (sessionView, { labelBySourceId }) =>
     sessionView.transcriptLines.map((transcriptLine) => ({
       kind: "transcriptLine",
+      transcriptLineId: transcriptLine.id,
       source: transcriptLine.sourceId,
       atMediaMs: transcriptLine.atMediaMs,
       plainDateTimeMs: transcriptLine.plainDateTimeMs,
@@ -114,6 +116,7 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
       const sourceStartPlainDateTimeMs = startBySourceId.get(note.sourceId);
       return {
         kind: "note",
+        sourceNoteId: note.id,
         source: note.sourceId,
         atMediaMs: note.fromMediaMs ?? undefined,
         plainDateTimeMs:
@@ -232,6 +235,27 @@ export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
   if (hit.kind === "episode") return { episode: hit.episode };
   const atMediaMs = hit.kind === "source" || hit.kind === "imageDescription" ? undefined : hit.atMediaMs;
   return atMediaMs === undefined ? { source: hit.source } : { source: hit.source, at: atMediaMs };
+}
+
+/**
+ * What the room “Transkription” points out and marks for a hit that leads there; `undefined` for a hit that leads to
+ * another room.
+ *
+ * @param searchedText What was typed into the search.
+ */
+export function toSearchMark(hit: Hit, searchedText: string): TranscriptionSearchMark | undefined {
+  switch (hit.kind) {
+    case "transcriptLine":
+      return { foundIn: { kind: "transcriptLine", transcriptLineId: hit.transcriptLineId }, searchedText };
+    case "note":
+      return { foundIn: { kind: "sourceNote", sourceNoteId: hit.sourceNoteId }, searchedText };
+    case "imageDescription":
+      return { foundIn: { kind: "imageDescription", imageSourceId: hit.source }, searchedText };
+    case "diaryEntry":
+      return { foundIn: { kind: "diaryEntry", diaryEntryId: hit.diaryEntry }, searchedText };
+    default:
+      return undefined;
+  }
 }
 
 /**

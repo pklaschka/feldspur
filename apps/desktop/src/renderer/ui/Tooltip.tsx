@@ -6,16 +6,26 @@
  *
  * Only for what can be missed: a tooltip is no place for something a person needs in order to act.
  */
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import styles from "./Tooltip.module.css";
 
 /**
  * The tooltip itself, placed directly after its control. With `describes` it gets the role `tooltip`; without, it
  * repeats the control's name (icon-only button) and stays out of the way of screen readers, which would read it twice.
  */
-export function Tooltip(props: { id: string; describes?: boolean; children: ReactNode }) {
+export function Tooltip({
+  ref,
+  ...props
+}: {
+  id: string;
+  describes?: boolean;
+  /** Left out where a script fills the tooltip (`SharedTooltip`). */
+  children?: ReactNode;
+  ref?: Ref<HTMLSpanElement>;
+}) {
   return (
     <span
+      ref={ref}
       id={props.id}
       popover="hint"
       role={props.describes ? "tooltip" : undefined}

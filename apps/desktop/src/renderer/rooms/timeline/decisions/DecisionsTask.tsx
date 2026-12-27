@@ -12,8 +12,8 @@ import { TimeEntry } from "../../../files/index.ts";
 import { CommandButton, Kbd } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { timeline } from "../store.ts";
-import { TaskLead } from "../TaskLead.tsx";
 import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
+import { TaskProgressLead } from "../TaskProgressLead.tsx";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
 import {
   filterDecisionPoints,
@@ -72,11 +72,11 @@ export function DecisionsTask() {
         tools={<NextDecisionPointButton />}
       />
       <div id={bodyId} hidden={isCollapsed}>
-        <TaskLead>
+        <TaskProgressLead taskId="decisions" sessionView={sessionView}>
           <Trans comment="Below the head of the task panel: what the task “Zu entscheiden” is about. The first sentence is set bold.">
             <b>Zuletzt, was nur du entscheiden kannst.</b> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit.
           </Trans>
-        </TaskLead>
+        </TaskProgressLead>
         <DecisionPointList sessionView={sessionView} decisionPointNavigation={decisionPointNavigation} />
       </div>
     </>

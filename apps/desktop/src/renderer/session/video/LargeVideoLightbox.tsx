@@ -2,15 +2,16 @@
  * The large view (“Groß ansehen”) of a video, the same in the rooms “Zeitachse” and “Transkription”: the picture on
  * the stage, below it the recording's strip of the time axis and the controls of its playback.
  */
-import { formatDuration, SECOND_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
+import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { useQuery } from "@tanstack/react-query";
 import { Trans } from "@lingui/react/macro";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
+import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
+import { useCommandInfo, useKeyLabelParts, type Command } from "../../commands/index.ts";
 import { getEnvelopesQuery, usePlatform } from "../../platform/index.ts";
-import { Button, hasModifierKey, Kbd, LightboxKeyHints, LightboxTrouble } from "../../ui/index.ts";
+import { Button, Kbd, LightboxKeyHints, LightboxTrouble } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
-import { isPlaybackSpaceKeyDown } from "../playbackSpaceKey.ts";
 import { useIsLargeVideoPlaying, useLargeVideoPositionSeconds, type LargeVideoPlayback } from "./largeVideoPlayback.ts";
 import { RecordingStrip } from "./RecordingStrip.tsx";
 import styles from "./LargeVideoLightbox.module.css";
@@ -24,8 +25,12 @@ export interface LargeVideoLightboxProps {
   source: SourceView;
   /** The session it belongs to: says whether its sound has been analysed, and so drawn into the strip. */
   sessionView: Pick<SessionView, "session" | "analyzedCount">;
-  /** The room's playback of this recording, which the buttons, the keys and the strip drive. */
+  /** The room's playback of this recording, which the strip and the readout follow and the strip moves. */
   playback: LargeVideoPlayback;
+  /** What the buttons and their keys do; the room attaches it to the commands (`useCommand`). */
+  playbackCommands: LargeVideoPlaybackCommands;
+  /** Further commands of the room whose keys apply while the video is shown, such as those for the tempo. */
+  furtherCommands?: readonly Command[];
   /** Length of the recording in ms. */
   recordingDurationMs: number;
   /**
@@ -53,73 +58,54 @@ export interface LargeVideoLightboxProps {
   children: ReactNode;
 }
 
-/** How far “− 5 s” and “+ 5 s” (F8, F9) move the playback, in ms. */
-const SKIP_DURATION_MS = toMilliseconds({ seconds: 5 });
+/** The room's commands behind the three buttons; they carry the keys of `PLAYBACK_KEYS`. */
+interface LargeVideoPlaybackCommands {
+  /** “Abspielen”, “Anhalten”. */
+  togglePlayback: Command;
+  /** “− 5 s”. */
+  skipBack: Command;
+  /** “+ 5 s”. */
+  skipForward: Command;
+}
 
 /** What the strip marks where the room shows no transcript lines. */
 const NO_TRANSCRIPT_LINES: readonly number[] = [];
 
-/** The ways a skip goes, each with how far it moves the playback, in ms. */
-const SKIP_OFFSETS_MS = {
-  back: -SKIP_DURATION_MS,
-  forward: SKIP_DURATION_MS,
-} as const;
+/** The commands of a large video whose playback rests: none, so their keys rest as well. */
+const NO_COMMANDS: readonly Command[] = [];
 
-/** One of the two ways a skip goes. */
-type SkipWay = keyof typeof SKIP_OFFSETS_MS;
-
-/**
- * The keys that skip, as `KeyboardEvent.key` names them, each with the way it goes. F8 and F9 are the ones the
- * buttons print; F3 and F5 do the same for hands that know them from the transcription program f4.
- */
-const SKIP_KEYS = { F8: "back", F9: "forward", F3: "back", F5: "forward" } as const satisfies Record<string, SkipWay>;
-
-/** The entries of an open menu (“Tempo”) or choice (“Ton hören von”): while the focus is on one, the keys are theirs. */
-const OPEN_LIST_ENTRY_SELECTOR = '[role="menu"], option';
-
-/** The key that plays and pauses beside the space bar, as `KeyboardEvent.key` names it: the one f4 uses. */
-const PLAYBACK_KEY = "F4";
+/** The entries of an open choice (“Ton hören von”): while the focus is on one, the keys are the choice's. */
+const OPEN_CHOICE_ENTRY_SELECTOR = "option";
 
 /**
  * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the strip of
  * the recording (`RecordingStrip`: times of day, the bar with its sound, the playhead where the playback stands; a press
- * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; the space bar or F4), “− 5 s” (F8,
- * also F3), “+ 5 s” (F9, also F5), the room's tempo menu, the time of day and the point in words (“10:41:34 Uhr · Stelle 8:22 von 14:10”),
- * the room's choice of sound, and the keys. The keys work wherever the focus is in the lightbox, since the commands'
- * keys wait behind a dialog; only an open menu or choice keeps them, and a focused control that uses the space bar. Esc closes. A video that cannot be played says so
- * on the stage instead (`isUnplayable`).
+ * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; F4 or the space bar), “− 5 s” (F8,
+ * also F3), “+ 5 s” (F9, also F5), the room's tempo menu, the time of day and the point in words (“10:41:34 Uhr · Stelle
+ * 8:22 von 14:10”), the room's choice of sound, and the keys. Buttons and keys run the room's commands
+ * (`playbackCommands`), whose keys go through although a dialog is open (`commandsInLightbox`); a focused control that
+ * uses the space bar keeps it, and so do an open menu and an open choice with all keys. Esc closes. A video that cannot
+ * be played says so on the stage instead (`isUnplayable`), and its keys rest.
  */
 export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
-  const { source, playback, recordingDurationMs, canPlay } = props;
-  const skip = (skipWay: SkipWay) => {
-    const targetMediaMs = playback.getSnapshot().positionMediaMs + SKIP_OFFSETS_MS[skipWay];
-    playback.seek(Math.min(recordingDurationMs, Math.max(0, targetMediaMs)));
-  };
-  const drivePlaybackOnKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (props.isUnplayable || !canPlay || isInOpenList(event)) return;
-    if (isPlaybackSpaceKeyDown(event)) {
-      event.preventDefault();
-      playback.togglePlayback();
-      return;
-    }
-    if (hasModifierKey(event) || event.defaultPrevented) return;
-    if (event.key === PLAYBACK_KEY) {
-      event.preventDefault();
-      // Held down, it plays or pauses once.
-      if (!event.repeat) playback.togglePlayback();
-      return;
-    }
-    if (!isSkipKey(event.key)) return;
-    event.preventDefault();
-    skip(SKIP_KEYS[event.key]);
-  };
+  const { source, playbackCommands, furtherCommands } = props;
+  const commandsInLightbox =
+    props.canPlay && !props.isUnplayable
+      ? [
+          playbackCommands.togglePlayback,
+          playbackCommands.skipBack,
+          playbackCommands.skipForward,
+          ...(furtherCommands ?? []),
+        ]
+      : NO_COMMANDS;
   return (
     <FileLightbox
       open={props.open}
       onClose={props.onClose}
       source={source}
-      onKeyDown={drivePlaybackOnKeyDown}
-      footer={<LargeVideoFooter {...props} onSkip={skip} />}
+      commandsInLightbox={commandsInLightbox}
+      onKeyDown={keepKeyInOpenChoice}
+      footer={<LargeVideoFooter {...props} />}
     >
       {props.isUnplayable ? (
         <UnplayableVideoTrouble source={source} onSearchOriginals={props.onSearchOriginals} />
@@ -134,7 +120,8 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
  * Below the video: the strip of the recording and the row of its controls. A video that cannot be played has neither;
  * the keys alone stay.
  */
-function LargeVideoFooter(props: LargeVideoLightboxProps & { onSkip: (skipWay: SkipWay) => void }) {
+function LargeVideoFooter(props: LargeVideoLightboxProps) {
+  const { playback, playbackCommands, canPlay } = props;
   return props.isUnplayable ? (
     <div className={styles.keysOnly}>
       <LightboxKeyHints />
@@ -144,25 +131,17 @@ function LargeVideoFooter(props: LargeVideoLightboxProps & { onSkip: (skipWay: S
       <SessionRecordingStrip {...props} />
       {/* plain: the row of the controls; what the room adds to it is a control of its own, not text */}
       <div className={styles.controls}>
-        <PlaybackButton playback={props.playback} disabled={!props.canPlay} />
-        <Button
-          className={styles.control}
-          disabled={!props.canPlay}
-          aria-keyshortcuts="F8 F3"
-          onClick={() => props.onSkip("back")}
-        >
+        <PlaybackButton playback={playback} command={playbackCommands.togglePlayback} canPlay={canPlay} />
+        <PlaybackCommandButton command={playbackCommands.skipBack} keys={PLAYBACK_KEYS.skipBack} canPlay={canPlay}>
           <Trans comment="Button below a video shown large: moves the playback five seconds back">− 5 s</Trans>
-          <Kbd>F8</Kbd>
-        </Button>
-        <Button
-          className={styles.control}
-          disabled={!props.canPlay}
-          aria-keyshortcuts="F9 F5"
-          onClick={() => props.onSkip("forward")}
+        </PlaybackCommandButton>
+        <PlaybackCommandButton
+          command={playbackCommands.skipForward}
+          keys={PLAYBACK_KEYS.skipForward}
+          canPlay={canPlay}
         >
           <Trans comment="Button below a video shown large: moves the playback five seconds on">+ 5 s</Trans>
-          <Kbd>F9</Kbd>
-        </Button>
+        </PlaybackCommandButton>
         {props.playbackRateControl}
         <PlaybackReadout
           source={props.source}
@@ -197,24 +176,54 @@ function SessionRecordingStrip(props: LargeVideoLightboxProps) {
   );
 }
 
-/** “Abspielen”, the main button of the large video, “Anhalten” while it plays; it names F4 on itself; the space bar does the same. */
-function PlaybackButton({ playback, disabled }: { playback: LargeVideoPlayback; disabled: boolean }) {
-  const isPlaying = useIsLargeVideoPlaying(playback);
+/** “Abspielen”, the main button of the large video, “Anhalten” while it plays; the space bar does the same. */
+function PlaybackButton(props: { playback: LargeVideoPlayback; command: Command; canPlay: boolean }) {
+  const isPlaying = useIsLargeVideoPlaying(props.playback);
   return (
-    <Button
-      className={styles.control}
+    <PlaybackCommandButton
+      command={props.command}
+      keys={PLAYBACK_KEYS.togglePlayback}
+      canPlay={props.canPlay}
       variant="primary"
       icon={isPlaying ? "pause" : "play"}
-      disabled={disabled}
-      aria-keyshortcuts={`${PLAYBACK_KEY} Space`}
-      onClick={playback.togglePlayback}
     >
       {isPlaying ? (
         <Trans comment="Main button below a video shown large while it plays: pauses it">Anhalten</Trans>
       ) : (
         <Trans comment="Main button below a video shown large: plays it">Abspielen</Trans>
       )}
-      <Kbd className={styles.keyOnAccent}>{PLAYBACK_KEY}</Kbd>
+    </PlaybackCommandButton>
+  );
+}
+
+/**
+ * A button of the large video that runs a command of the room and names its function key on itself. Not a
+ * `CommandButton`, which names the command's first key: on the time axis that is the space bar, and here F4, F8 and F9
+ * stand side by side in both rooms.
+ *
+ * @param props.keys The command's keys from `PLAYBACK_KEYS`; the first is the one printed on the button.
+ * @param props.canPlay Whether the playback can play at the moment; the button rests while it cannot.
+ */
+function PlaybackCommandButton(
+  props: Pick<ComponentProps<typeof Button>, "variant" | "icon" | "children"> & {
+    command: Command;
+    keys: readonly [string, ...string[]];
+    canPlay: boolean;
+  },
+) {
+  const { command, keys, canPlay, children, ...buttonProps } = props;
+  const info = useCommandInfo(command);
+  const keyLabelParts = useKeyLabelParts(keys[0]);
+  return (
+    <Button
+      {...buttonProps}
+      className={styles.control}
+      disabled={!canPlay || !info.active}
+      aria-keyshortcuts={keys.join(" ")}
+      onClick={info.run}
+    >
+      {children}
+      <Kbd className={props.variant === "primary" ? styles.keyOnAccent : undefined} keys={keyLabelParts} />
     </Button>
   );
 }
@@ -293,12 +302,11 @@ function UnplayableVideoTrouble(props: {
   );
 }
 
-/** Whether a key was pressed on an entry of an open menu or choice, which moves and chooses by keys itself. */
-function isInOpenList(event: KeyboardEvent<HTMLDialogElement>): boolean {
-  return (event.target as HTMLElement).closest(OPEN_LIST_ENTRY_SELECTOR) !== null;
-}
-
-/** Whether a key, as `KeyboardEvent.key` names it, skips. */
-function isSkipKey(key: string): key is keyof typeof SKIP_KEYS {
-  return Object.hasOwn(SKIP_KEYS, key);
+/**
+ * Keeps a key pressed on an entry of the open choice from the commands, which move and play otherwise: a `<select>`
+ * whose list is open is no popover to the page, so the key binding (`commands/binding.ts`) does not wait behind it as it
+ * does behind an open menu. The commands listen on the document, above the page.
+ */
+function keepKeyInOpenChoice(event: KeyboardEvent<HTMLDialogElement>): void {
+  if ((event.target as HTMLElement).closest(OPEN_CHOICE_ENTRY_SELECTOR) !== null) event.stopPropagation();
 }

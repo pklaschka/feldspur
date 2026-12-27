@@ -50,7 +50,6 @@ describe("room “Zeitachse” of a session without files", () => {
     expect(getTaskPanel()!.querySelector("table")).toBeNull();
     expect(getTaskPanel()!.textContent).toContain("Dieser Einsatz hat noch kein Gerät mit Uhr.");
     // And: nothing is done in a session without anything in it
-    expect(getMain().querySelector("[data-timeline-done]")).toBeNull();
     expect(getMain().textContent).not.toContain("Die Zeitachse steht.");
   });
 

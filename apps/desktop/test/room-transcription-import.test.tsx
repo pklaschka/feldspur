@@ -66,6 +66,22 @@ describe("dialog “Transkript importieren”", () => {
     );
   });
 
+  it("says which formats can be read in a small sheet at the link, not in the content of the dialog", async () => {
+    await openImport("v2");
+    const dialog = getImportDialog();
+    // Given the link in the foot of the dialog
+    const formatsLink = [...dialog.querySelectorAll("button")].find(
+      (button) => button.textContent === "Welche Formate gehen?",
+    )!;
+    // Then it opens a popover whose heading says what the list is
+    const formatsSheet = document.getElementById(formatsLink.getAttribute("commandfor")!)!;
+    expect(formatsSheet.getAttribute("popover")).toBe("auto");
+    expect(document.getElementById(formatsSheet.getAttribute("aria-labelledby")!)?.textContent).toBe(
+      "Unterstützte Formate",
+    );
+    expect(formatsSheet.querySelectorAll("li")).toHaveLength(3);
+  });
+
   it("offers no choice for a recording without lines", async () => {
     await openImport("a2");
     expect(getImportDialog().textContent).not.toContain("hat schon");
@@ -176,7 +192,7 @@ describe("the message after an import", () => {
   it.each`
     mode         | existingTranscriptLineCount | droppedTranscriptLineCount | lead                         | text
     ${"append"}  | ${0}                        | ${0}                       | ${"212 Zeilen übernommen."}  | ${""}
-    ${"append"}  | ${38}                       | ${1}                       | ${"212 Zeilen eingeordnet."} | ${"1 lag hinter dem Ende der Aufnahme und fehlt."}
+    ${"append"}  | ${38}                       | ${1}                       | ${"212 Zeilen eingeordnet."} | ${"Eine lag hinter dem Ende der Aufnahme und fehlt."}
     ${"replace"} | ${38}                       | ${3}                       | ${"38 Zeilen ersetzt."}      | ${"3 lagen hinter dem Ende der Aufnahme und fehlen."}
   `(
     "$mode over $existingTranscriptLineCount lines says “$lead”",

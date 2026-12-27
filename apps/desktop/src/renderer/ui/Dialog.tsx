@@ -28,7 +28,7 @@ export interface DialogProps {
   actions?: ReactNode;
   /**
    * What stands at the start of the foot, opposite the buttons: a link that helps with the dialog, such as “Welche
-   * Formate gehen?”. Only shown together with `actions`; what the link unfolds belongs into the content, not the foot.
+   * Formate gehen?”. Only shown together with `actions`; what the link opens floats at it (`ExplanationPopover`) or stands in the content.
    */
   footerStart?: ReactNode;
   /**

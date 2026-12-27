@@ -264,7 +264,7 @@ describe("the card of a set anchor", () => {
     // Then
     const card = findAnchorCard()!;
     expect(card.querySelector("h2")!.textContent).toBe("Anker: A-01 = V-01");
-    expect(card.textContent).toContain("Derselbe Moment um 10:08:10, am Klatschen erkannt, auf 0,1\u00a0s genau.");
+    expect(card.textContent).toContain("Derselbe Moment um 10:08:10 Uhr, am Klatschen erkannt, auf 0,1\u00a0s genau.");
     expect(card.textContent).toContain("Daraus folgt: Kamera Stativ geht 2:47 vor.");
     expect(getAnchorMarks().map((mark) => mark.getAttribute("aria-expanded"))).toEqual(["true", "true"]);
     expect(history.location.search).toContain(`anchor=${ANCHOR.id}`);
@@ -290,7 +290,7 @@ describe("the card of a set anchor", () => {
   it.each`
     kind                   | note                             | matchingClapCount | noteLine
     ${"clap"}              | ${""}                            | ${3}              | ${"3 Klatscher passen zusammen"}
-    ${"clap"}              | ${""}                            | ${1}              | ${"1 Klatscher passt zusammen"}
+    ${"clap"}              | ${""}                            | ${1}              | ${"Ein Klatscher passt zusammen"}
     ${"audio-correlation"} | ${""}                            | ${null}           | ${"Tonspuren stimmen überein"}
     ${"clap"}              | ${"2 Klatscher passen zusammen"} | ${null}           | ${"2 Klatscher passen zusammen"}
     ${"clap"}              | ${"Tür fällt zu"}                | ${3}              | ${"Tür fällt zu"}
@@ -333,7 +333,7 @@ describe("the card of a set anchor", () => {
     ${50}         | ${"auf 0,05\u00a0s genau."}
     ${1_000}      | ${"auf 1\u00a0s genau."}
     ${30_000}     | ${"auf 30\u00a0s genau."}
-    ${300_000}    | ${"auf 5 Min. genau."}
+    ${300_000}    | ${"auf 5\u00a0Min. genau."}
   `(
     "says of an anchor whose points meet to ±$uncertaintyMs ms: $precisionClause",
     async ({ uncertaintyMs, precisionClause }) => {

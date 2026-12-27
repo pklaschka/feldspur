@@ -299,26 +299,32 @@ describe("dragging the chosen files", () => {
     expect(getBar()).toBeNull();
   });
 
-  it("folds the files of devices that hold none of the dragged files, and unfolds them when the drag ends", async () => {
-    // Given: a video of the tripod's camera (the second device) is chosen
+  it("keeps the first three files of other devices in view while files are dragged, and all when the drag ends", async () => {
+    // Given: a video of the tripod's camera (the second device) is chosen; the camera (the third) holds many photos
     await openRoom();
     await click(getCheckbox("v1"));
+    const getFilesInViewCount = (position: number) =>
+      getDevice(position).querySelectorAll("tbody > tr:not([data-folded-away])").length;
     const getFoldedDevicePositions = () =>
       [1, 2, 3].filter((position) => getDevice(position).querySelector("table")!.closest("[inert]") !== null);
     expect(getFoldedDevicePositions()).toEqual([]);
 
     // When: the drag starts
     await drag(getFileRow("v1"), "dragstart", []);
-    // Then: the recorder and the phone fold their files and say what they hold; the camera keeps its own in sight
+    // Then: the other devices are out of reach; one with few files stays whole, one with many names how many follow
     expect(getFoldedDevicePositions()).toEqual([1, 3]);
-    expect(getDevice(1).textContent).toContain("2 Tonaufnahmen zeigen");
-    expect(getDevice(2).textContent).not.toContain("zeigen");
+    expect(getFilesInViewCount(1)).toBe(2);
+    expect(getDevice(1).textContent).not.toContain("noch ");
+    expect(getFilesInViewCount(3)).toBe(3);
+    expect(getDevice(3).textContent).toMatch(/noch \d+ Fotos/);
+    expect(getDevice(2).textContent).not.toMatch(/noch \d/);
 
     // When: the drag is given up
     await drag(getFileRow("v1"), "dragend", []);
     // Then: everything is as before
     expect(getFoldedDevicePositions()).toEqual([]);
-    expect(getDevice(1).textContent).not.toContain("2 Tonaufnahmen zeigen");
+    expect(document.querySelectorAll("tr[data-folded-away]")).toHaveLength(0);
+    expect(getDevice(3).textContent).not.toMatch(/noch \d+ Fotos/);
   });
 
   it("takes back what letting go would do when the drag is given up over a device", async () => {

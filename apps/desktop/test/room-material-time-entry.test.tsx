@@ -43,11 +43,11 @@ describe("the dialog for a time by hand", () => {
     await click(getRowLink("f14", 0));
     expect(getOpenDialog()!.textContent).toContain("Uhrzeit für F-014 eintragen");
     expect(getOpenDialog()!.textContent).toContain("Davor liegt F-013");
-    expect(getChosen()).toEqual(["Geschätzt", "auf 5 Min."]);
+    expect(getChosen()).toEqual(["Geschätzt", "auf 5\u00a0Min."]);
 
     // When: a time is typed as digits and sent
     await type(getField(), "1105");
-    expect(getOpenDialog()!.textContent).toContain("± 5 Min.");
+    expect(getOpenDialog()!.textContent).toContain("± 5\u00a0Min.");
     await submit();
     await act(settle);
 
@@ -64,6 +64,18 @@ describe("the dialog for a time by hand", () => {
     expect(getOpenDialog()).toBeNull();
   });
 
+  it("says beside the time that the date is open while nobody knows the day, and names it afterwards", async () => {
+    await openRoom({
+      getSession: async () => ({
+        ...sessionView,
+        session: { ...sessionView.session, isDateFollowingMaterial: true, isDateAwaitingMaterial: true },
+      }),
+    });
+    await click(getRowLink("f14", 0));
+    expect(getOpenDialog()!.textContent).toContain("Das Datum ist noch offen.");
+    expect(getOpenDialog()!.querySelector(`time[datetime="${sessionView.session.date}"]`)).toBeNull();
+  });
+
   it("follows the origin with the usual precision until one is chosen", async () => {
     const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => sessionView);
     await openRoom({ addTimeEvidence });
@@ -77,12 +89,12 @@ describe("the dialog for a time by hand", () => {
 
     // When: the time was read off a clock
     await click(getChoice("Abgelesen"));
-    expect(getChosen()).toEqual(["Abgelesen", "auf 1 Min."]);
+    expect(getChosen()).toEqual(["Abgelesen", "auf 1\u00a0Min."]);
 
     // When: a precision is chosen, another origin leaves it alone
-    await click(getChoice("auf 15 Min."));
+    await click(getChoice("auf 15\u00a0Min."));
     await click(getChoice("Aus dem Tagebuch"));
-    expect(getChosen()).toEqual(["Aus dem Tagebuch", "auf 15 Min."]);
+    expect(getChosen()).toEqual(["Aus dem Tagebuch", "auf 15\u00a0Min."]);
     await type(getField(), "0930");
     await submit();
     await act(settle);

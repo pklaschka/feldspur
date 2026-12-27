@@ -1,12 +1,12 @@
 /**
  * Fine alignment of an anchor (“Feinabgleich”): the two recordings of the anchor as two waveforms laid over each other
- * in one area, the lower one moved until the peaks coincide. Which end stands still and which moves, what part of each file the
+ * in one area, one of them moved until the peaks coincide. Which end stands still and which moves, what part of each file the
  * waveforms show, how far the device's clock is off after the move, and how the refined anchor is handed to the main
  * process.
  */
 import { roundToMultiple } from "@feldspur/core/round";
 import { toMilliseconds } from "@feldspur/core/time";
-import { getPeakLevel, MAX_PEAK_BUCKETS, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
+import { MAX_PEAK_BUCKETS } from "@feldspur/core/waveform";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { findAnchoredDevice } from "../../platform/index.ts";
 import type { AnchorEndName } from "./anchors.ts";
@@ -146,35 +146,22 @@ export function getPictureMediaRange(pointMediaMs: number, visibleDurationMs: nu
 }
 
 /**
- * The shape of a waveform as its picture shows it: how high the waveform stands in each pixel column, 0 … 1, the
- * loudest column at 1, so devices that record at different levels compare equally well.
+ * Where the visible stretch of a waveform reaches beyond its recording: the view shows time before the file starts or
+ * after it ends, where there is nothing to see or to compare.
  *
- * @param peaks The peaks of the file around the picture; `null` while they load.
- * @param pictureMediaRange The part of the file the picture covers (`getPictureMediaRange`); pixel columns outside
- *   the peaks stay empty.
- * @param pixelWidth How many pixel columns the picture is wide.
+ * @param durationMs The length of the file; `null` while it is not known.
+ * @returns The width of both stretches as fractions of the area that shows them, 0 where the recording fills it.
  */
-export function getWaveformShape(
-  peaks: Peaks | null,
-  pictureMediaRange: ReturnType<typeof getPictureMediaRange>,
-  pixelWidth: number,
-  scale: WaveformScale,
-): Float32Array {
-  const { startMediaMs, pictureDurationMs } = pictureMediaRange;
-  const waveformShape = new Float32Array(pixelWidth);
-  if (!peaks || peaks.bucketMs <= 0) return waveformShape;
-  const columnDurationMs = pictureDurationMs / pixelWidth;
-  for (let bucket = 0; bucket < peaks.max.length; bucket++) {
-    const bucketStartMediaMs = peaks.fromMediaMs + bucket * peaks.bucketMs;
-    const firstColumn = Math.floor((bucketStartMediaMs - startMediaMs) / columnDurationMs);
-    const lastColumn = Math.ceil((bucketStartMediaMs + peaks.bucketMs - startMediaMs) / columnDurationMs) - 1;
-    const level = getPeakLevel(Math.max(-peaks.min[bucket]!, peaks.max[bucket]!), scale);
-    for (let column = Math.max(0, firstColumn); column <= Math.min(pixelWidth - 1, lastColumn); column++) {
-      if (level > waveformShape[column]!) waveformShape[column] = level;
-    }
-  }
-  const highestLevel = waveformShape.reduce((highest, level) => Math.max(highest, level), 0);
-  return highestLevel > 0 ? waveformShape.map((level) => level / highestLevel) : waveformShape;
+export function getStretchesOutsideRecording(
+  pointMediaMs: number,
+  visibleDurationMs: number,
+  durationMs: number | null,
+) {
+  const toAreaFraction = (outsideDurationMs: number) => Math.min(1, Math.max(0, outsideDurationMs / visibleDurationMs));
+  return {
+    beforeStartAreaFraction: toAreaFraction(visibleDurationMs / 2 - pointMediaMs),
+    afterEndAreaFraction: durationMs === null ? 0 : toAreaFraction(pointMediaMs + visibleDurationMs / 2 - durationMs),
+  };
 }
 
 /** The point of the device's recording under the middle line once its waveform is moved. */
@@ -193,7 +180,7 @@ export function isRefinedPointInFile(refinement: AnchorRefinement, refinementOff
 }
 
 /**
- * How far the lower waveform can be moved: as far as its recording reaches under the middle line.
+ * How far the waveform can be moved: as far as its recording reaches under the middle line.
  *
  * @returns The move that puts the start of the file under the line, and the one for its end; `null` for the end while
  *   the length of the file is not known.
@@ -206,7 +193,7 @@ export function getRefinementOffsetLimits(refinement: AnchorRefinement) {
   };
 }
 
-/** A move of the lower waveform kept inside its recording (`getRefinementOffsetLimits`), in whole ms. */
+/** A move of the waveform kept inside its recording (`getRefinementOffsetLimits`), in whole ms. */
 export function clampRefinementOffsetMs(refinement: AnchorRefinement, refinementOffsetMs: number): number {
   const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(refinement);
   const atLeastMinimum = Math.max(minRefinementOffsetMs, Math.round(refinementOffsetMs));

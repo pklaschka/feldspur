@@ -100,7 +100,7 @@ function ModeChoice(props: Pick<RecordingTranscriptImportFormProps, "source" | "
   const question = t({
     comment:
       "Import dialog, label in front of the choice between putting lines in between and replacing them; {recordingLabel}: short label of the recording like V-02",
-    message: `${recordingLabel} hat schon ${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })}`,
+    message: `${recordingLabel} hat schon ${plural(existingTranscriptLineCount, { one: "eine Zeile", other: "# Zeilen" })}`,
   });
   return (
     <FieldGroup
@@ -190,7 +190,7 @@ function UntimedTranscriptLinesNote(props: { preview: RecordingTranscriptImportP
           comment:
             "Import dialog, warning; {untimedTranscriptLineCount}: lines of the transcript file whose time is missing or damaged",
           message: plural(untimedTranscriptLineCount, {
-            one: "# Zeile der Datei hat keine lesbare Zeit und wird ausgelassen.",
+            one: "Eine Zeile der Datei hat keine lesbare Zeit und wird ausgelassen.",
             other: "# Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.",
           }),
         })}
@@ -210,7 +210,7 @@ function DroppedTranscriptLinesNote(props: { preview: RecordingTranscriptImportP
         {t({
           comment:
             "Import dialog, warning; {droppedTranscriptLineCount}: lines of the file that begin after the recording's end, {recordingLength}: its length like 19:04",
-          message: `${plural(droppedTranscriptLineCount, { one: `# Zeile liegt hinter dem Ende der Aufnahme (${recordingLength}) und wird ausgelassen.`, other: `# Zeilen liegen hinter dem Ende der Aufnahme (${recordingLength}) und werden ausgelassen.` })} Passt die Datei zu dieser Aufnahme?`,
+          message: `${plural(droppedTranscriptLineCount, { one: `Eine Zeile liegt hinter dem Ende der Aufnahme (${recordingLength}) und wird ausgelassen.`, other: `# Zeilen liegen hinter dem Ende der Aufnahme (${recordingLength}) und werden ausgelassen.` })} Passt die Datei zu dieser Aufnahme?`,
         })}
       </p>
     </Note>

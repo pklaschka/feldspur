@@ -28,7 +28,7 @@ describe("moving chosen files into another session", () => {
     await openRoom();
     await click(getCheckbox("v1"));
     await click(getButton(getBar()!, "Anderer Einsatz"));
-    expect(getOpenDialog()!.textContent).toContain("1 Datei zieht mit Zeitbelegen, Mitschrift und Notizen um");
+    expect(getOpenDialog()!.textContent).toContain("Eine Datei zieht mit Zeitbelegen, Mitschrift und Notizen um");
     expect(getChoiceLabels()).toEqual([
       expect.stringMatching(/^Zoo, zweiter Tag.*15\.09\.2026/),
       expect.stringMatching(/^Nachgespräch.*21\.09\.2026/),

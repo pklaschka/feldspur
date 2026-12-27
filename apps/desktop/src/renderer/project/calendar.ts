@@ -21,6 +21,7 @@ export type Axis = ReturnType<typeof getCalendarAxis>;
 export function getCalendarDays(sessions: readonly OverviewSession[]): CalendarDay[] {
   return sessions.map((session) => ({
     date: session.date,
+    isDateAwaitingMaterial: session.isDateAwaitingMaterial,
     title: session.title,
     place: session.place,
     marks: session.marks,

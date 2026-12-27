@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { I18nRoot } from "../../i18n/index.ts";
+import { SharedTooltip } from "../../ui/index.ts";
 import styles from "./Stage.module.css";
 
 /**
@@ -15,6 +16,7 @@ export function Stage(props: { title: string; wide?: boolean; children: ReactNod
         <h1 className={styles.title}>{props.title}</h1>
         {props.children}
       </main>
+      <SharedTooltip />
     </I18nRoot>
   );
 }

@@ -12,7 +12,7 @@ import { applyImport, countMissingScanPages, ScanCache, scanPaths, type ScanProg
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { getCurrentCollecting, reportCollecting } from "../collecting.ts";
-import { findOtherDays, getScanTally } from "../import-tally.ts";
+import { findOtherDays, getCollectWarnings, getScanTally } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
@@ -172,9 +172,7 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
     otherDays: findOtherDays(sessionView.sources, addedIds, sessionView.session.date),
     duplicates: importResult.duplicates.length - relinked,
     relinked,
-    warnings: plan.flatMap((plannedFile) =>
-      plannedFile.warnings.map((kind) => ({ fileName: plannedFile.fileName, kind })),
-    ),
+    warnings: getCollectWarnings(sessionView.sources, plan),
     // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
     skipped: skipped.length
       ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))

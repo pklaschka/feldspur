@@ -6,7 +6,7 @@
  */
 import type { SourceKind } from "@feldspur/core/model";
 import { toPlainDateString } from "@feldspur/core/time";
-import type { OtherDay, ScanTally, SourceView } from "../shared/api.ts";
+import type { CollectWarning, OtherDay, ScanTally, SourceView } from "../shared/api.ts";
 
 /** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
@@ -59,4 +59,21 @@ export function findOtherDays(
   return [...sourceIdsByPlainDateString]
     .map(([plainDateString, sourceIds]) => ({ plainDateString, sourceIds }))
     .toSorted((a, b) => a.plainDateString.localeCompare(b.plainDateString));
+}
+
+/**
+ * What reading could not find out about the files that were taken over, each with the source its file became or already
+ * was (same checksum), so that the UI can tell whether the finding still stands.
+ *
+ * @param plannedFiles What reading found, file by file.
+ */
+export function getCollectWarnings(
+  sources: readonly SourceView[],
+  plannedFiles: readonly { sha256: string; fileName: string; warnings: CollectWarning["kind"][] }[],
+): CollectWarning[] {
+  const sourceIdBySha256 = new Map(sources.map((source) => [source.sha256, source.id]));
+  return plannedFiles.flatMap(({ sha256, fileName, warnings }) => {
+    const sourceId = sourceIdBySha256.get(sha256);
+    return sourceId === undefined ? [] : warnings.map((kind) => ({ sourceId, fileName, kind }));
+  });
 }

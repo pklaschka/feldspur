@@ -4,9 +4,17 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { EnlargeButton, Icon } from "../../ui/index.ts";
 import { FilePictureLightbox, hasLargePicture, ScanPagePicture } from "../../session/index.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
 import { LargeTimelineVideo } from "./LargeTimelineVideo.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 import styles from "./FilePreview.module.css";
+
+/** The room's commands whose keys apply while a photo or scan is shown large; ← and → page there. */
+const COMMANDS_IN_LARGE_PICTURE = [
+  TIMELINE_COMMANDS.togglePlayback,
+  TIMELINE_COMMANDS.skipFiveSecondsBack,
+  TIMELINE_COMMANDS.skipFiveSecondsForward,
+];
 
 /** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */
 const FILE_MEDIA_KINDS = {
@@ -28,8 +36,9 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
  * video has “Groß ansehen” in its corner, which shows it large: a photo or a scan (image or PDF) in the
  * `FilePictureLightbox` with “Lupe” (key L), a video in `LargeTimelineVideo`, in step with the playhead too, with its
- * strip of the time axis and the buttons that play and skip. The picture itself is hidden from screen readers: the
- * heading names the file.
+ * strip of the time axis and the buttons that play and skip. The keys that play and move the axis (Space, F4, F8 and
+ * F9, for a video also the arrows) apply there too. The picture itself is hidden from screen readers: the heading names
+ * the file.
  */
 export function FilePreview(props: { source: SourceView; sessionView: SessionView }) {
   const { source } = props;
@@ -55,6 +64,7 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
               onClose={() => setIsLarge(false)}
               source={source}
               sessionView={props.sessionView}
+              commandsInLightbox={COMMANDS_IN_LARGE_PICTURE}
               onSearchOriginals={searchOriginals}
             />
           ) : (

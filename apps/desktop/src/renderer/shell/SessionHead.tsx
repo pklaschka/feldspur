@@ -9,10 +9,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import type { ProjectSession } from "../../shared/api.ts";
 import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
-import { formatDate } from "../i18n/index.ts";
 import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionName, useSessionActions } from "../project/index.ts";
-import { Button, CommandButton, Kbd, Tooltip, getTooltipProps } from "../ui/index.ts";
+import { Button, CommandButton, getTooltipProps, Kbd, SessionDate, Tooltip } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
 import { leaveFocusedField } from "./leaveFocusedField.ts";
 import { HeaderTools } from "./PageHead.tsx";
@@ -28,7 +27,7 @@ import styles from "./SessionHead.module.css";
  * @param props.room Id of the open room; an id that names no room marks no tab and offers no way on.
  */
 export function SessionHead(props: { session: ProjectSession; room: string }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const { session } = props;
   const nextRoom = findRoomAfter(props.room);
   const isOpenRoomWorkDone = useIsRoomWorkDone(session.id, props.room);
@@ -42,7 +41,7 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
         <div className={styles.sessionIdentity}>
           {!isNaming && (
             <p className={styles.sessionDate}>
-              <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time>
+              <SessionDate session={session} />
             </p>
           )}
           <SessionName session={session} />

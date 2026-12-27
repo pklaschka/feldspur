@@ -1,9 +1,10 @@
 /**
  * A one-line detail of a file kept as context (“Titel”, “Entstanden”) in its sheet.
  */
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { useDraft } from "../../../session/index.ts";
 import { Field, TextInput } from "../../../ui/index.ts";
+import { useSearchedTextSelection } from "../SearchedText.tsx";
 
 /** Properties of `ContextDetailField`. */
 export interface ContextDetailFieldProps {
@@ -12,6 +13,8 @@ export interface ContextDetailFieldProps {
   hint?: ReactNode;
   /** The value as the project holds it. */
   savedText: string;
+  /** What a search found in the item, to be selected in the field where it stands; `null` or left out: nothing. */
+  searchedText?: string | null;
   /** Called with the trimmed text once it differs from the saved one; the promise is rejected when saving fails. */
   onSave: (text: string) => Promise<unknown>;
 }
@@ -32,9 +35,12 @@ export function ContextDetailField(props: ContextDetailFieldProps) {
   const saveOnLeaving = useEffectEvent(save);
   // Syncs the project with the field as its sheet goes away: a field that is taken out of the page tells of no blur.
   useEffect(() => () => saveOnLeaving(), []);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  useSearchedTextSelection(fieldRef, props.searchedText ?? null);
   return (
     <Field label={props.label} hint={props.hint}>
       <TextInput
+        ref={fieldRef}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={save}

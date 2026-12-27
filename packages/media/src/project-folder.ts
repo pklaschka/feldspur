@@ -91,6 +91,7 @@ export function formatProjectReadmeHtml(folder: ProjectFolder): string {
   const calendar = createFieldCalendarSvg(
     sessions.map((session) => ({
       date: session.methodsNumbers.date,
+      isDateAwaitingMaterial: session.methodsNumbers.isDateAwaitingMaterial,
       title: session.methodsNumbers.title,
       place: session.place,
       marks: session.marks,

@@ -8,7 +8,6 @@ import {
   formatPercent,
   getAxisFraction,
   getPlainDateTimeMsAtAxisFraction,
-  getTickPlainDateTimeMsList,
   Playhead,
   toHourMinutePlainTimeString,
   type AxisRange,
@@ -24,6 +23,7 @@ import { getOpenTarget, getOpenTargetAddress } from "./open.ts";
 import { TimelineTrack } from "./TimelineTrack.tsx";
 import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
+import { useDrawnTicks } from "./useDrawnTicks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
 import { useOpenAnchorId } from "./useOpenAnchor.ts";
 import { useGetPlacementPreview } from "./useGetPlacementPreview.ts";
@@ -146,13 +146,10 @@ function RowsAboveTracks(props: TimelineProps) {
 
 /**
  * The ruler above the tracks: the heading of the headers' column, the times, and the lines of the times down over
- * all tracks. Of the zoom, React hears only the step between two times; the rest is one CSS variable on the scrolling
- * element.
+ * all tracks. Only the times in sight and some beside them are drawn (`useDrawnTicks`).
  */
 function Ruler({ axisRange, viewport, focus }: Pick<TimelineProps, "axisRange" | "viewport" | "focus">) {
-  const tickStepDurationMs = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStepDurationMs);
-  const tickPlainDateTimeMsList =
-    tickStepDurationMs > 0 ? getTickPlainDateTimeMsList(axisRange, tickStepDurationMs) : [];
+  const tickPlainDateTimeMsList = useDrawnTicks(axisRange, viewport);
   return (
     <>
       <div className={styles.ruler}>

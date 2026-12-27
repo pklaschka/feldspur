@@ -3,6 +3,10 @@
  * button, ending at its right edge; in the top layer of the browser, so it needs no z-index.
  */
 @layer app {
+  .openButton {
+    white-space: nowrap;
+  }
+
   .backupCopy {
     /* As wide as the design's sheet, never wider than the window. */
     --sheet-width: 30rem;

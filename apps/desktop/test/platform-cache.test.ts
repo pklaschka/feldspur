@@ -30,6 +30,7 @@ const SESSION_PREVIEW: SessionPreview = {
     durationMs: 0,
     format: { height: 720, fps: 25, quality: "balanced" },
     header: { title: "", montageId: "", montageModeLabel: "", timeZone: "Europe/Berlin" },
+    isDateAwaitingMaterial: false,
     shots: [],
   },
   imageRefs: [],

@@ -14,7 +14,13 @@ der Raum sie durch den zuletzt offenen Gegenstand, sonst die erste Aufnahme ohne
 ersten Eintrag, den ersten Kontext. Was es nicht mehr gibt, zeigt „Das gibt es nicht mehr.“ neben der Liste.
 
 Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Routers (`useArrival.ts`):
-`opensNewNote` (neue Notiz an der genannten Stelle) und `highlightedSourceNoteId` (diese Notiz hervorheben).
+`opensNewNote` (neue Notiz an der genannten Stelle), `highlightedSourceNoteId` (diese Notiz kurz hervorheben) und `searchMark` (was die Suche gefunden hat: der Ort und die gesuchten Worte).
+
+**Ein Suchtreffer** sieht überall gleich aus, ob er aus der Liste links oder aus der Suche über alles (Strg+K) kommt: Die
+gesuchten Worte sind hervorgehoben, wo sie gefunden wurden, und dorthin wird gerollt. In Text, der nur dasteht (Zeile,
+Notiz), sind sie ein `<mark>` (`SearchedText`); in einem Textfeld (Bildbeschreibung, Tagebuch, Kontext) sind sie
+markiert, und das Feld ist kurz getönt (`useSearchedTextSelection`). Beides bleibt, bis man die nächste
+Taste drückt oder irgendwo hinklickt (`useSearchMarkEnd`), statt nach einer Zeit zu verblassen, die man verpassen kann.
 
 ## Aufbau
 
@@ -60,7 +66,7 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 | `RecordingWaveform.tsx`, `useWaveformSeeking.ts`, `waveformWindow.ts`                       | Wellenform als Regler: Marke bei einem Viertel, der Ausschnitt wandert; Zeiger, ← → (1 s, mit Umschalt 5 s), Pos1, Ende                                                                                                                                                                                  |
 | `WaveformTilePicture.tsx`, `WaveformOverview.tsx`, `waveformMarks.ts`                       | Kacheln von je einem Ausschnitt, Leiste über die ganze Aufnahme, Striche der Zeilen und Bänder der Notizen                                                                                                                                                                                               |
 | `NewTranscriptLineMark.tsx`                                                                 | gestrichelte Marke in der Wellenform: wo die nächste Zeile beginnt; steht ab dem ersten Zeichen still                                                                                                                                                                                                    |
-| `PlaybackControls.tsx`, `PlaybackRateMenu.tsx`, `usePlaybackCommands.ts`, `playbackRate.ts` | „Abspielen“, „− 5 s“, „+ 5 s“, „Tempo“ und ihre Tasten (Esc, F8, F9, F7, Umschalt F7)                                                                                                                                                                                                                    |
+| `PlaybackControls.tsx`, `PlaybackRateMenu.tsx`, `usePlaybackCommands.ts`, `playbackRate.ts` | „Abspielen“, „− 5 s“, „+ 5 s“, „Tempo“ und ihre Tasten (F4, F8, F9, F7, Umschalt F7)                                                                                                                                                                                                                     |
 | `AudioSourceChoice.tsx`, `audioSources.ts`                                                  | „Ton hören von“: Aufnahmen, die sich mit der offenen überschneiden; läuft die gewählte gerade nicht, sagt es eine Zeile                                                                                                                                                                                  |
 | `QuietPartsSwitch.tsx`                                                                      | „Leises anheben“: der gespeicherte Kompressor der gehörten Aufnahme, die einzige Stelle, an der das entschieden ist                                                                                                                                                                                      |
 
@@ -77,7 +83,7 @@ einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der 
 | `sourceNoteEdits.ts`                                | Store der Notizen, die als Felder stehen: Was getippt ist, bleibt, bis das Projekt es hat, auch wenn das Speichern scheitert und inzwischen eine andere Notiz oder Aufnahme offen ist |
 | `useSourceNoteChange.ts`                            | Notizen ändern; was danach mit den Feldern geschieht, gehört zur Änderung und läuft auch nach „Erneut versuchen“ des Bands „Nicht gespeichert“                                        |
 | `NewSourceNote.tsx`, `newSourceNoteDrafts.ts`       | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist; schließt das Fenster vorher, wird gefragt     |
-| `SourceNoteFields.tsx`, `SourceNoteRangeFields.tsx` | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                                                               |
+| `SourceNoteFields.tsx`, `SourceNoteRangeFields.tsx` | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, F4 spielt auch hier ab                                                                                 |
 | `sourceNoteRange.ts`                                | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                                                                      |
 
 ### Abtippen (`diary/`)
@@ -114,7 +120,7 @@ was dabei mit Beschreibungen und Uhrzeiten geschieht, steht in `apps/desktop/src
 | `PhotoSubjectSheet.tsx`                                                                                                                                                            | das Blatt; darin Leiste (`…Bar`), Bild (`PhotoPicture`), Knöpfe (`…StepButtons`), Zeile darunter (`…Footer`)                                                                                                               |
 | `PhotoTileStrip.tsx`, `PhotoStackActions.tsx`                                                                                                                                      | Kacheln eines Stapels, eine je Foto; bei einem Foto unter dem obersten „Nach oben legen“ und „Aus dem Stapel lösen“                                                                                                        |
 | `photoSubjectOrder.ts`, `usePhotoSubjectSteps.ts`                                                                                                                                  | Reihenfolge (nach Uhrzeit, ohne Uhrzeit zuletzt); „Nächstes Motiv“, „Zum nächsten ohne Beschreibung“                                                                                                                       |
-| `ImageDescriptionField.tsx`                                                                                                                                                        | das Feld, auch im Blatt eines Bilds, das Kontext ist; nach einem Suchtreffer kurz hervorgehoben                                                                                                                            |
+| `ImageDescriptionField.tsx`                                                                                                                                                        | das Feld, auch im Blatt eines Bilds, das Kontext ist; nach einem Suchtreffer sind die gesuchten Worte darin markiert                                                                                                       |
 | `PreviousPhotoSubjectOffers.tsx`, `usePhotoStackChanges.ts`                                                                                                                        | unter dem Feld: „Mit F-002 stapeln“ (das Motiv davor, gleiches Gerät; auch bei einem unteren Foto, dann der ganze Stapel), solange es leer ist auch „Beschreibung von F-002 übernehmen“; Stapeln speichert zuerst den Text |
 | `useImageDescriptionDraft.ts`, `imageDescriptionDraftMemory.ts`, `useSaveImageDescriptionFunction.ts`, `useSavingImageDescriptionOnLeaving.ts`, `unsavedImageDescriptionDrafts.ts` | Entwurf und Speichern wie beim Abtippen; ein Text, der nicht ankam, bleibt erhalten                                                                                                                                        |
 
@@ -133,15 +139,15 @@ Kontext mit einem Eintrag (umrahmt auf einem Scan, oder Text ohne Scan) öffnet 
 fragt sofort mit dem Systemdialog nach der Datei und bleibt unsichtbar, bis eine gewählt ist; wird der Systemdialog
 abgebrochen, ist er wieder weg. Gelesen wird die Datei zweimal: für die Vorschau und beim Import.
 
-| Datei                                                           | Was sie tut                                                                                                                                     |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RecordingTranscriptImportDialog.tsx`, `useImportDialog.ts`     | der Dialog; sein Zustand: Datei, Wahl, Rückfrage, Import. Er schließt erst sein Element, damit der Fokus zurückgeht                             |
-| `useRecordingTranscriptFile.ts`                                 | Datei erfragen und ihre Vorschau lesen, auch „Andere Datei…“                                                                                    |
-| `RecordingTranscriptImportForm.tsx`, `UnusableFileMessage.tsx`  | Inhalt mit einer brauchbaren Datei; warum eine Datei nichts zu importieren hat                                                                  |
-| `ImportDialogActions.tsx`, `RecordingTranscriptFormatsHelp.tsx` | Fuß mit Hauptknopf; links darin der Link „Welche Formate gehen?“ (`footerStart` des `Dialog`), die Antwort klappt im Inhalt auf                 |
-| `ReplaceTranscriptLinesDialog.tsx`                              | Rückfrage vor dem Ersetzen, über dem Dialog                                                                                                     |
-| `useRecordingTranscriptImportMutation.ts`, `importTexts.ts`     | der Import als ein Schritt; Texte aus Zahlen, auch die Meldung mit „Rückgängig“; hebt die erste neue Zeile hervor, die danach den Fokus bekommt |
-| `UnreadImportBar.tsx`, `unreadImport.ts`                        | Leiste über den Zeilen, solange importierte ungelesen sind: „Zur nächsten“, „Alle als gelesen markieren“                                        |
+| Datei                                                           | Was sie tut                                                                                                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RecordingTranscriptImportDialog.tsx`, `useImportDialog.ts`     | der Dialog; sein Zustand: Datei, Wahl, Rückfrage, Import. Er schließt erst sein Element, damit der Fokus zurückgeht                                                       |
+| `useRecordingTranscriptFile.ts`                                 | Datei erfragen und ihre Vorschau lesen, auch „Andere Datei…“                                                                                                              |
+| `RecordingTranscriptImportForm.tsx`, `UnusableFileMessage.tsx`  | Inhalt mit einer brauchbaren Datei; warum eine Datei nichts zu importieren hat                                                                                            |
+| `ImportDialogActions.tsx`, `RecordingTranscriptFormatsHelp.tsx` | Fuß mit Hauptknopf; links darin der Link „Welche Formate gehen?“ (`footerStart` des `Dialog`), der am Link ein Blatt „Unterstützte Formate“ öffnet (`ExplanationPopover`) |
+| `ReplaceTranscriptLinesDialog.tsx`                              | Rückfrage vor dem Ersetzen, über dem Dialog                                                                                                                               |
+| `useRecordingTranscriptImportMutation.ts`, `importTexts.ts`     | der Import als ein Schritt; Texte aus Zahlen, auch die Meldung mit „Rückgängig“; hebt die erste neue Zeile hervor, die danach den Fokus bekommt                           |
+| `UnreadImportBar.tsx`, `unreadImport.ts`                        | Leiste über den Zeilen, solange importierte ungelesen sind: „Zur nächsten“, „Alle als gelesen markieren“                                                                  |
 
 ### Zeilen einer Aufnahme (`recordingTranscript/`)
 
@@ -199,9 +205,9 @@ Eingabezeile seinen Platz behält: `Room.module.css` macht den Bereich unter der
 Zeilen so 512 px. Die Spalte der Zeilen ist selbst ein Container (`recording-transcript`): unter 560 px rücken
 Eingabezeile und Tastenleiste enger, der Knopf „Zeile anlegen“ nennt seine Taste nicht mehr, und die Tastenleiste
 lässt „Zeile … in Arbeit“ weg. Hinweise der Tastenleiste, die nicht passen, fallen ganz weg (nie halb), „Alle
-Tasten“ bleibt immer stehen. Galerie: `transcription-transcript-window-1280x800`, `-1280x720`,
+Tasten“ bleibt immer stehen. Galerie: `transcription-transcript-window-1280x800`, `-1280x720`, `-1024x576`,
 `transcription-transcript-line-editing-window-…`. Darunter
-ordnet sich der Raum um, bis zur kleinsten Fenstergröße (900 × 560): Das Textfeld steht dann unter Zeit und Sprecher,
+ordnet sich der Raum um, bis zur kleinsten Fenstergröße mit Zoom (1280 × 720 bei 125 %, also 1024 × 576): Das Textfeld steht dann unter Zeit und Sprecher,
 beim Abtippen der Scan über dem Text.
 
 ## Große Fenster

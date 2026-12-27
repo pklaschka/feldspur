@@ -11,9 +11,11 @@ import {
   Button,
   CommandMenuItem,
   Dialog,
+  getCutTextTooltipProps,
   MenuButton,
   MenuItem,
   MenuSeparator,
+  SharedTooltip,
   showToast,
   ToastRegion,
 } from "../src/renderer/ui/index.ts";
@@ -93,6 +95,116 @@ describe("Dialog", () => {
     await mounted!.update(renderDialog(false, onClose));
     expect(element.open).toBe(false);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Shared tooltip", () => {
+  const FILE_NAME = "PXL_20260914_084112345_Drehkreuz_Eingang.mp4";
+
+  // happy-dom knows neither popovers nor widths: both are stood in for, as the browser reports them.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    Object.assign(HTMLElement.prototype, {
+      showPopover(this: HTMLElement) {
+        this.dataset.shown = "";
+      },
+      hidePopover(this: HTMLElement) {
+        delete this.dataset.shown;
+      },
+    });
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: HTMLElement, selector: string) {
+      if (selector === ":popover-open") return this.dataset.shown !== undefined;
+      if (selector === ":focus-visible") return true;
+      return matches.call(this, selector);
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+    Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
+  });
+
+  /** Shows a button around a file name that is cut or not, with the one tooltip of the window. */
+  async function showFileName({ isCut }: { isCut: boolean }) {
+    mounted = await mount(
+      <>
+        <button type="button">
+          <span {...getCutTextTooltipProps(FILE_NAME)}>{FILE_NAME}</span>
+        </button>
+        <SharedTooltip />
+      </>,
+    );
+    const { host } = mounted;
+    const fileName = host.querySelector<HTMLElement>("[data-tooltip]")!;
+    Object.defineProperties(fileName, { clientWidth: { value: 100 }, scrollWidth: { value: isCut ? 300 : 100 } });
+    return {
+      host,
+      fileName,
+      button: host.querySelector("button")!,
+      getShownTooltip: () => host.querySelector("[data-shown]")?.textContent,
+    };
+  }
+
+  const restPointerOn = (element: Element) =>
+    interact(() => {
+      element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+      vi.runAllTimers();
+    });
+
+  it("shows a cut name whole where the pointer rests, and goes with it", async () => {
+    const { fileName, getShownTooltip } = await showFileName({ isCut: true });
+    await restPointerOn(fileName);
+    expect(getShownTooltip()).toBe(FILE_NAME);
+    await restPointerOn(document.body);
+    expect(getShownTooltip()).toBeUndefined();
+  });
+
+  it("waits as long as the built stylesheet says, which writes “500ms” as “.5s”", async () => {
+    const { fileName, getShownTooltip } = await showFileName({ isCut: true });
+    fileName.style.setProperty("--delay-interest", ".5s");
+    await interact(() => {
+      fileName.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+      vi.advanceTimersByTime(400);
+    });
+    expect(getShownTooltip()).toBeUndefined();
+    await interact(() => vi.advanceTimersByTime(200));
+    expect(getShownTooltip()).toBe(FILE_NAME);
+  });
+
+  it("shows it for the keyboard too, at the button the name stands in", async () => {
+    const { button, getShownTooltip } = await showFileName({ isCut: true });
+    await interact(() => button.focus());
+    expect(getShownTooltip()).toBe(FILE_NAME);
+    await interact(() => button.blur());
+    expect(getShownTooltip()).toBeUndefined();
+  });
+
+  it.each`
+    isCut
+    ${true}
+    ${false}
+  `("shows the words of the row around the name, not the name again (cut: $isCut)", async ({ isCut }) => {
+    // Given a row that names its file in full, with the name without its extension in it
+    const { button, fileName, getShownTooltip } = await showFileName({ isCut });
+    button.dataset.tooltip = "Rekorder/ZOOM0001.wav";
+    // When the pointer rests on the name
+    await restPointerOn(fileName);
+    // Then the row's words are shown, as everywhere else on it
+    expect(getShownTooltip()).toBe("Rekorder/ZOOM0001.wav");
+  });
+
+  it("stays away while the name is whole", async () => {
+    const { fileName, getShownTooltip } = await showFileName({ isCut: false });
+    await restPointerOn(fileName);
+    expect(getShownTooltip()).toBeUndefined();
+  });
+
+  it("is not heard by a screen reader, which has the name already", async () => {
+    const { host, fileName } = await showFileName({ isCut: true });
+    await restPointerOn(fileName);
+    expect(host.querySelector("[data-shown]")!.getAttribute("aria-hidden")).toBe("true");
   });
 });
 
