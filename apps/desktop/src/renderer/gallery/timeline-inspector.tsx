@@ -61,9 +61,6 @@ export const VIEW_WITH_LONG_RECORDING: SessionView = {
   ),
 };
 
-/** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
-const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
-
 /** The states of the sidebar. */
 export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
   {
@@ -74,28 +71,6 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
       "Time axis with the sidebar of the selected video: where it lies, why, and its time evidence; beside it the narrow table of clocks with only marks and each row's main button",
     render: withPicturesAndPlayableRecordings(
       showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
-    ),
-  },
-  {
-    id: "timeline-file-lightbox",
-    group: "rooms/timeline",
-    title: "The selected video shown large behind “Groß ansehen” in its sidebar (`ui/Lightbox`)",
-    render: withPicturesAndPlayableRecordings(
-      showAfterSteps(
-        [{ click: ENLARGE_BUTTON_SELECTOR }],
-        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
-      ),
-    ),
-  },
-  {
-    id: "timeline-file-lightbox-magnifier",
-    group: "rooms/timeline",
-    title: "A photo shown large behind “Groß ansehen” with “Lupe” switched on: the lens rests in the middle",
-    render: withPicturesAndPlayableRecordings(
-      showAfterSteps(
-        [{ click: ENLARGE_BUTTON_SELECTOR }, { click: "dialog[open] button[aria-pressed]" }],
-        showApp(`${ROOM}?source=f9`, { getSession: async () => VIEW_WITH_EVIDENCE }),
-      ),
     ),
   },
   {

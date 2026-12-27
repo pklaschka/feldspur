@@ -17,6 +17,7 @@ import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
 import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
 import { DIARY_ENTRY_WITHOUT_SCAN } from "./timeline-diary-fixture.ts";
 import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
+import { TIMELINE_FILE_LIGHTBOX_STATES } from "./timeline-file-lightbox.tsx";
 import { showMeasuringAll, TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 import { TIMELINE_OPEN_WORK_STATES } from "./timeline-open-work.tsx";
 
@@ -179,6 +180,7 @@ export const TIMELINE_STATES: GalleryState[] = [
   ...TIMELINE_CLOCK_STATES,
   ...TIMELINE_ANCHOR_STATES,
   ...TIMELINE_INSPECTOR_STATES,
+  ...TIMELINE_FILE_LIGHTBOX_STATES,
   ...TIMELINE_DIARY_STATES,
   ...TIMELINE_DECISION_STATES,
   ...TIMELINE_OPEN_WORK_STATES,
