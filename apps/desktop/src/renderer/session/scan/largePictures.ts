@@ -68,6 +68,17 @@ export function arePagesOfOnePDF(largePictures: readonly LargePicture[]): boolea
 }
 
 /**
+ * What the pictures show, in words (“Beschreibung”): the description of the photo on top of the stack, which the
+ * project keeps for the stack as a whole (stacking joins the photos' descriptions there and empties the others,
+ * `main/page-images.ts`). So it reads the same at every picture of the stack.
+ *
+ * @returns An empty text where nothing was written down.
+ */
+export function getImageDescriptionOfLargePictures(largePictures: readonly LargePicture[]): string {
+  return largePictures[0]?.source.imageDescription ?? "";
+}
+
+/**
  * Which of the pictures the strip of small pictures holds: up to five on each side of the shown one. At either end of
  * the pictures the strip keeps its length where it can, so it does not shrink while paging.
  *

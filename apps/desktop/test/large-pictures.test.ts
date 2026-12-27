@@ -7,6 +7,7 @@ import { VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { DIARY_VIEW, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import {
   arePagesOfOnePDF,
+  getImageDescriptionOfLargePictures,
   getLargePictures,
   getPictureStripRange,
 } from "../src/renderer/session/scan/largePictures.ts";
@@ -32,6 +33,25 @@ describe("the pictures shown large one after the other", () => {
 
   it("are none for a recording", () => {
     expect(getPictureKeys(VIEW_WITH_PHOTO_STACK, "v1")).toEqual([]);
+  });
+});
+
+describe("the description below pictures shown large", () => {
+  it("is that of the photo on top of the stack, whichever photo of the stack was opened", () => {
+    // Given: stacking keeps one description, at the photo on top
+    const sources = VIEW_WITH_PHOTO_STACK.sources.map((source) =>
+      source.id === "f2" ? { ...source, imageDescription: "Der Zaun am Gehege" } : source,
+    );
+    const sessionView = { ...VIEW_WITH_PHOTO_STACK, sources };
+    const furtherPhoto = sources.find((source) => source.id === "f3")!;
+    expect(furtherPhoto.imageDescription).toBe("");
+
+    // Then
+    expect(getImageDescriptionOfLargePictures(getLargePictures(sessionView, furtherPhoto))).toBe("Der Zaun am Gehege");
+  });
+
+  it("is empty where nothing was written down", () => {
+    expect(getImageDescriptionOfLargePictures([])).toBe("");
   });
 });
 

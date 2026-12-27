@@ -10,6 +10,7 @@ import { Button, hasModifierKey, LightboxKeyHints, LightboxTrouble, type Lightbo
 import { FileLightbox } from "../FileLightbox.tsx";
 import {
   arePagesOfOnePDF,
+  getImageDescriptionOfLargePictures,
   getLargePictures,
   LARGE_PICTURE_STEPS,
   type LargePicture,
@@ -54,7 +55,7 @@ const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
  * with several images, to a photo stack or is a PDF scan with several pages, the strip of small pictures below it
  * leads to each of them, ‹ and › (or the keys ← →) to the one before and after, and “Bild 2 von 3” or “Seite 17 von
  * 40” beside the strip says where one is. It opens on the file itself. Left of the strip stands what the photo shows in
- * words, if that was written down; right of it the keys. The footer is as high for a single picture as for a stack, so
+ * words, if that was written down, the same at every photo of a stack (the description is the stack's); right of it the keys. The footer is as high for a single picture as for a stack, so
  * the picture and the keys stay where they are from file to file. A picture that cannot be shown says so on the stage,
  * with “Erneut laden” and, when its original is missing, why and “Originale suchen…”.
  */
@@ -135,7 +136,7 @@ function PictureFooter(props: {
   const hasSeveralPictures = largePictures.length > 1;
   return (
     <div className={styles.filePictureLightbox}>
-      <PictureDescription imageDescription={largePictures[shownPictureIndex]?.source.imageDescription ?? ""} />
+      <PictureDescription imageDescription={getImageDescriptionOfLargePictures(largePictures)} />
       {hasSeveralPictures ? <PictureStrip {...props} /> : <span />}
       <div className={styles.footerEnd}>
         {hasSeveralPictures && (
@@ -152,8 +153,8 @@ function PictureFooter(props: {
 }
 
 /**
- * What a photo shows, in words (“Beschreibung”), left of the strip: at most three lines, the rest is cut. Empty for a
- * picture without a description; it keeps its place, so the strip stays in the middle.
+ * What a photo or a stack of photos shows, in words (“Beschreibung”), left of the strip: at most three lines, the rest
+ * is cut. Empty for a picture without a description; it keeps its place, so the strip stays in the middle.
  */
 function PictureDescription({ imageDescription }: { imageDescription: string }) {
   if (imageDescription === "") return <span />;

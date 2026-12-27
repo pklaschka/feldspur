@@ -97,6 +97,30 @@ describe("the menu of a file", () => {
     expect(getHeading()).toMatch(/^F-002/);
   });
 
+  it("shows the description of a stack below each of its photos shown large", async () => {
+    // Given: the stack's description is kept at the photo on top, F-002; F-003 below it has none of its own
+    const sources = VIEW_WITH_PHOTO_STACK.sources.map((source) =>
+      source.id === "f2" ? { ...source, imageDescription: "Der Zaun am Gehege" } : source,
+    );
+    await openRoom({ getSession: async () => ({ ...VIEW_WITH_PHOTO_STACK, sources }) });
+
+    // When: the photo below is shown large
+    await act(async () => {
+      material.send({ type: "openFileDialog", dialog: { kind: "largePictureDialog", sourceIds: ["f3"] } });
+      await settle();
+    });
+    const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
+
+    // Then
+    expect(lightbox.querySelector("h1")!.textContent).toMatch(/^F-003/);
+    expect(lightbox.querySelector("footer")!.textContent).toContain("BeschreibungDer Zaun am Gehege");
+
+    // When / Then: the photo on top says the same
+    await click(lightbox.querySelector('button[aria-label="Voriges Bild"]'));
+    expect(lightbox.querySelector("h1")!.textContent).toMatch(/^F-002/);
+    expect(lightbox.querySelector("footer")!.textContent).toContain("BeschreibungDer Zaun am Gehege");
+  });
+
   it("rests “Groß ansehen” while the original is not at its place", async () => {
     const sources = sessionView.sources.map((source) =>
       source.id === "f14" ? { ...source, file: "missing" as const } : source,
