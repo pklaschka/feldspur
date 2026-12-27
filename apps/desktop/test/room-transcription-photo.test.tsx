@@ -316,6 +316,12 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     await click(findButton("Originale suchen…", lightbox));
     // Then
     expect(history.location.pathname).toBe("/project/originals");
+
+    // When: back in the room
+    await settleAfter(() => history.back());
+    // Then: the photo's sheet is open, nothing is shown large any more
+    expect(getSheet().textContent).toContain("Das Original fehlt.");
+    expect(document.querySelector("dialog[open]")).toBeNull();
   });
 
   it("puts another photo on top, which then has no buttons any more", async () => {

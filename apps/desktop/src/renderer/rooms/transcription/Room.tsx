@@ -7,7 +7,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
@@ -173,11 +173,14 @@ function ImportDialog(props: { sessionView: SessionView }) {
  * The picture of a sheet shown large (“Groß ansehen”), while the room's store names it: the same large view as in
  * “Zeitachse” and “Material”, with the further photos of a stack or the pages of a PDF scan to page through, the
  * description and, for a missing original, the way to “Originaldateien”. It lies in the room, not in the sheet, and so
- * stays open when the sheet shows a note in the picture's place.
+ * stays open when the sheet shows a note in the picture's place; it ends with the room.
  */
 function LargePictureLightbox(props: { sessionView: SessionView }) {
   const largePicture = transcription.useValue((state) => state.largePicture);
   const navigate = useNavigate();
+  // Syncs the room's store, which outlives the room, with the room being left (“Originale suchen…”, the application
+  // menu): the picture is not large any more when someone comes back.
+  useEffect(() => () => transcription.send({ type: "closeLargePicture" }), []);
   const source = props.sessionView.sources.find((otherSource) => otherSource.id === largePicture?.sourceId);
   return (
     <FilePictureLightbox
