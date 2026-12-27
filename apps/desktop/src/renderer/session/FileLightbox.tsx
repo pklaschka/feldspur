@@ -4,7 +4,6 @@
  */
 import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ReactNode } from "react";
 import type { SourceView } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { SOURCE_KIND_ICON } from "../platform/index.ts";
@@ -21,11 +20,6 @@ export type LightboxFile = Pick<
 export interface FileLightboxProps extends Omit<LightboxProps, "sign" | "title" | "facts"> {
   /** The file that is shown; `undefined` while none is (the lightbox is closed then). */
   source: LightboxFile | undefined;
-  /**
-   * The heading in place of the file's short label and name, where the room names something more exact: the diary
-   * entry on a scan (“T-02 · 2 · Heft.pdf”).
-   */
-  title?: ReactNode;
 }
 
 /**
@@ -33,7 +27,7 @@ export interface FileLightboxProps extends Omit<LightboxProps, "sign" | "title" 
  * name in the reading face, then the device it is from and when (“Kamera Stativ · 14.09.2026, 10:33:12 bis 10:47:22
  * Uhr”; a file without a place on the time axis names the device alone). Everything else is the `Lightbox` of `ui`.
  */
-export function FileLightbox({ source, title, ...lightboxProps }: FileLightboxProps) {
+export function FileLightbox({ source, ...lightboxProps }: FileLightboxProps) {
   return (
     <Lightbox
       {...lightboxProps}
@@ -45,8 +39,7 @@ export function FileLightbox({ source, title, ...lightboxProps }: FileLightboxPr
         )
       }
       title={
-        title ??
-        (source && (
+        source && (
           <>
             <strong className={styles.label} data-kind={source.sourceKind}>
               {source.label}
@@ -54,7 +47,7 @@ export function FileLightbox({ source, title, ...lightboxProps }: FileLightboxPr
             {/* plain: the file's name, the second part of the heading; only its face differs from the label's */}
             <span className={styles.fileName}>{source.fileName}</span>
           </>
-        ))
+        )
       }
       facts={source && <FileFacts source={source} />}
     />

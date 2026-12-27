@@ -64,6 +64,21 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
     ),
   },
   {
+    id: "transcription-photo-large-stack",
+    group: "rooms/transcription",
+    title:
+      "A photo of a stack shown large from the photo subject sheet (“Groß ansehen”): the same large view as in “Zeitachse”, with the stack's strip, “Bild 2 von 3” and the stack's description",
+    render: showAfterSteps(
+      [{ click: 'main section button[aria-haspopup="dialog"]' }],
+      showPhoto(
+        STACKED_PHOTO_IDS[0],
+        getViewWithChangedSources(VIEW_WITH_STACKED_PHOTOS, {
+          [UNDESCRIBED_PHOTO_ID]: { imageDescription: "Zwei Kinder am Zaun, dahinter das Gehege" },
+        }),
+      ),
+    ),
+  },
+  {
     id: "transcription-photo-last",
     group: "rooms/transcription",
     title: "Photo subject sheet: the last photo, without a time; “Nächstes Motiv” is off",

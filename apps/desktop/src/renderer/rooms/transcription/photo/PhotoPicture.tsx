@@ -52,7 +52,7 @@ export function PhotoPicture({ sessionId, photo }: { sessionId: string; photo: S
       className={styles.photoPicture}
       style={toCSSVars({ "picture-aspect-ratio": aspectRatio === null ? undefined : String(aspectRatio) })}
     >
-      <EnlargeablePicture className={styles.picture} source={photo} largePicture={picture}>
+      <EnlargeablePicture className={styles.picture} largePicture={{ sourceId: photo.id, scanPageIndex: 0 }}>
         {picture}
       </EnlargeablePicture>
     </div>

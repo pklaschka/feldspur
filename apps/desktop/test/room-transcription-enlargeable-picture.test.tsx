@@ -1,17 +1,18 @@
 // @vitest-environment happy-dom
 /**
  * Room “Transkription”: a picture that can be shown large
- * (`apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx`): what a click on it does, and that the
- * buttons lying on it keep their own click.
+ * (`apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx`): that a click on it asks the room for its large
+ * view (the lightbox itself lies in the room, `Room.tsx`), and that the buttons lying on it keep their own click.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
+import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { EnlargeablePicture } from "../src/renderer/rooms/transcription/EnlargeablePicture.tsx";
+import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import { interact, mount } from "./ui-render.tsx";
 
-/** The file the picture is of. */
-const SCAN = createSourceView({ id: "scan", label: "T-01", sourceKind: "diary", fileName: "Heft.jpg" });
+/** The picture's file and page: the third page of a scan. */
+const LARGE_PICTURE = { sourceId: "scan", scanPageIndex: 2 };
 
 let mounted: Awaited<ReturnType<typeof mount>> | undefined;
 
@@ -19,16 +20,18 @@ beforeEach(() => setLocale("de"));
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+  resetRoomStores();
 });
 
 describe("a picture that can be shown large", () => {
-  it("opens large with a click on it, and with “Groß ansehen”", async () => {
+  it("asks the room for its large view with a click on it, and with “Groß ansehen”", async () => {
     for (const selector of ["img[alt=klein]", "button[aria-label='Groß ansehen']"]) {
       const host = await showPicture(() => {});
       expect(isShownLarge()).toBe(false);
       await interact(() => host.querySelector<HTMLElement>(selector)!.click());
       expect(isShownLarge()).toBe(true);
       mounted?.unmount();
+      resetRoomStores();
     }
   });
 
@@ -44,7 +47,7 @@ describe("a picture that can be shown large", () => {
 /** Shows a picture with a button on it, as a scan page with “Erneut laden”. */
 async function showPicture(onReload: () => void) {
   mounted = await mount(
-    <EnlargeablePicture source={SCAN} title="T-01" largePicture={<img alt="groß" />}>
+    <EnlargeablePicture largePicture={LARGE_PICTURE}>
       <img alt="klein" />
       <button type="button" onClick={onReload}>
         Erneut laden
@@ -55,5 +58,7 @@ async function showPicture(onReload: () => void) {
 }
 
 function isShownLarge() {
-  return document.querySelector("dialog[open]") !== null;
+  const { largePicture } = transcription.get();
+  if (largePicture !== null) expect(largePicture).toEqual(LARGE_PICTURE);
+  return largePicture !== null;
 }

@@ -449,11 +449,6 @@ msgstr "{diaryEntryCount, plural, one {# entry} other {# entries}}"
 msgid "{diaryEntryCount, plural, one {Ein Eintrag steht im Einsatztranskript} other {# Einträge stehen im Einsatztranskript}}"
 msgstr "{diaryEntryCount, plural, one {One entry is in the session transcript} other {# entries are in the session transcript}}"
 
-#. Heading of a diary scan shown large from the diary transcription sheet: the entry's short label like T-02 · 2 and the scan's file name
-#: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
-msgid "{diaryEntryLabel} · {fileName}"
-msgstr "{diaryEntryLabel} · {fileName}"
-
 #. Heading of the right part of the room “Transkription”, read out only: a diary entry is open to be typed up; {diaryEntryLabel}: its short label like T-02 · 2
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
 msgid "{diaryEntryLabel} abtippen"

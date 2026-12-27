@@ -241,6 +241,60 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(getSheet().querySelector("h3")!.textContent).toMatch(/^Motiv \d+ von 15$/);
   });
 
+  it("shows a photo of a stack large with the stack to page through and the stack's description", async () => {
+    // Given: the second photo of a stack of three, whose top photo is described
+    const described = getViewWithChangedSources(VIEW_WITH_STACKED_PHOTOS, {
+      [UNDESCRIBED_PHOTO_ID]: { imageDescription: "Zwei Kinder am Gehege" },
+    });
+    await openRoom(`source=${STACKED_PHOTO_IDS[0]}`, described);
+
+    // When
+    await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
+
+    // Then: the same large view as in “Zeitachse” and “Material”
+    const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
+    expect(lightbox.querySelector("output")!.textContent).toBe("Bild 2 von 3");
+    expect(lightbox.querySelector("h1")!.textContent).toContain("F-11");
+    expect(lightbox.textContent).toContain("BeschreibungZwei Kinder am Gehege");
+
+    // When: ‹
+    await click(lightbox.querySelector('button[aria-label="Voriges Bild"]'));
+    // Then
+    expect(lightbox.querySelector("output")!.textContent).toBe("Bild 1 von 3");
+    expect(lightbox.textContent).toContain("BeschreibungZwei Kinder am Gehege");
+  });
+
+  it("keeps the large view open when the original turns out to be missing, and leads to where originals are looked for", async () => {
+    // Given: a photo shown large; its folder has been renamed since the session was read
+    let isFolderGone = false;
+    const { history } = await openApp(`${ROOM}?source=${DESCRIBED_PHOTO_ID}`, PROJECT, {
+      ...createDiaryStandIns(PHOTO_VIEW),
+      getSession: async () =>
+        isFolderGone
+          ? getViewWithChangedSources(PHOTO_VIEW, { [DESCRIBED_PHOTO_ID]: { file: "missing" } })
+          : PHOTO_VIEW,
+    });
+    await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
+    const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
+    isFolderGone = true;
+
+    // When: the picture cannot be loaded, and the session has been read anew
+    const largeImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
+    await settleAfter(() => largeImage.dispatchEvent(new Event("error")));
+    await settleAfter(() => undefined);
+
+    // Then: the sheet shows its note, the large view stays and says why
+    expect(getSheet().textContent).toContain("Das Original fehlt.");
+    expect(lightbox.isConnected && lightbox.hasAttribute("open")).toBe(true);
+    expect(lightbox.querySelector('[role="alert"]')!.textContent).toContain("Feldspur findet das Original nicht.");
+    expect(findButton("Erneut laden", lightbox)).toBeDefined();
+
+    // When
+    await click(findButton("Originale suchen…", lightbox));
+    // Then
+    expect(history.location.pathname).toBe("/project/originals");
+  });
+
   it("puts another photo on top, which then has no buttons any more", async () => {
     const { setPhotoStackMainImage } = await openRoom(`source=${STACKED_PHOTO_IDS[0]}`, VIEW_WITH_STACKED_PHOTOS);
     await click(findButton("Nach oben legen", getSheet()));

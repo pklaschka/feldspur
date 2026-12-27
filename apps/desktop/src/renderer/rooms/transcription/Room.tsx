@@ -6,10 +6,12 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useId, useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
+import { FilePictureLightbox } from "../../session/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "./commands.ts";
 import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
 import { DiaryTranscriptionSheet } from "./diary/DiaryTranscriptionSheet.tsx";
@@ -70,6 +72,7 @@ export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
         </section>
       </div>
       <ImportDialog sessionView={sessionView} />
+      <LargePictureLightbox sessionView={sessionView} />
     </div>
   );
 }
@@ -162,6 +165,28 @@ function ImportDialog(props: { sessionView: SessionView }) {
       sessionView={props.sessionView}
       source={importSource}
       onClose={() => transcription.send({ type: "closeRecordingTranscriptImport" })}
+    />
+  );
+}
+
+/**
+ * The picture of a sheet shown large (“Groß ansehen”), while the room's store names it: the same large view as in
+ * “Zeitachse” and “Material”, with the further photos of a stack or the pages of a PDF scan to page through, the
+ * description and, for a missing original, the way to “Originaldateien”. It lies in the room, not in the sheet, and so
+ * stays open when the sheet shows a note in the picture's place.
+ */
+function LargePictureLightbox(props: { sessionView: SessionView }) {
+  const largePicture = transcription.useValue((state) => state.largePicture);
+  const navigate = useNavigate();
+  const source = props.sessionView.sources.find((otherSource) => otherSource.id === largePicture?.sourceId);
+  return (
+    <FilePictureLightbox
+      open={source !== undefined}
+      onClose={() => transcription.send({ type: "closeLargePicture" })}
+      source={source}
+      openedScanPageIndex={largePicture?.scanPageIndex}
+      sessionView={props.sessionView}
+      onSearchOriginals={() => void navigate({ to: "/project/originals" })}
     />
   );
 }

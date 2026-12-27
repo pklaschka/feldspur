@@ -361,15 +361,32 @@ describe("room “Transkription”: typing up a diary entry", () => {
     ).toBe("100%");
   });
 
-  it("shows the page large as it is turned", async () => {
-    const turned: SessionView = {
-      ...DIARY_TRANSCRIPTION_VIEW,
-      scanPages: DIARY_TRANSCRIPTION_VIEW.scanPages.map((scanPage) => ({ ...scanPage, rotationDegrees: 90 as const })),
-    };
-    await openSheet(OPEN_DIARY_ENTRY_ID, turned);
+  it("shows the scan large as in the other rooms: at the page of the frame, with the scan's pages to page through", async () => {
+    // Given: T-02 · 2, whose first frame lies on the first scan page and whose second on the next
+    await openSheet();
+
+    // When
     await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
-    const largePage = document.querySelector<HTMLElement>("dialog[open] [data-turned-sideways]")!;
-    expect(largePage.style.getPropertyValue("--scan-page-rotation-angle")).toBe("90deg");
+    // Then
+    const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
+    expect(lightbox.querySelector("output")!.textContent).toBe("Scanseite 1 von 5 · S. 2–3");
+    expect(
+      lightbox.querySelector('nav[aria-label="Scanseiten"]')!.querySelectorAll("button[aria-current]"),
+    ).toHaveLength(1);
+
+    // When: ›
+    await click(lightbox.querySelector('button[aria-label="Nächste Scanseite"]'));
+    // Then
+    expect(lightbox.querySelector("output")!.textContent).toBe("Scanseite 2 von 5 · S. 4–5");
+
+    // When: closed, the continuation shown in the sheet, and large again
+    // happy-dom has no `requestClose`, which “Schließen” uses: the dialog reports that it closed
+    await act(async () => void lightbox.dispatchEvent(new Event("close")));
+    expect(transcription.get().largePicture).toBeNull();
+    await click(findButton("Fortsetzung zeigen"));
+    await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
+    // Then: it opens at the page of the continuation
+    expect(document.querySelector("dialog[open] output")!.textContent).toBe("Scanseite 2 von 5 · S. 4–5");
   });
 
   it("shows an entry framed on a further image of a page", async () => {

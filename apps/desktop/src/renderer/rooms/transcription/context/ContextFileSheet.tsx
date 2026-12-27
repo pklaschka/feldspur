@@ -159,7 +159,7 @@ function ContextFilePicture({ source }: { source: SourceView }) {
     />
   );
   return (
-    <EnlargeablePicture className={styles.framedPicture} source={source} largePicture={picture}>
+    <EnlargeablePicture className={styles.framedPicture} largePicture={{ sourceId: source.id, scanPageIndex: 0 }}>
       {picture}
     </EnlargeablePicture>
   );

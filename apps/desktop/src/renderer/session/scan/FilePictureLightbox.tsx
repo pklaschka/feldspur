@@ -28,6 +28,11 @@ export interface FilePictureLightboxProps {
   onClose: () => void;
   /** The file whose picture is shown first; `undefined` while none is named (then nothing is shown). */
   source: SourceView | undefined;
+  /**
+   * Which page of the file is shown first, from 0, where the room has one open (a PDF scan of the diary in the diary
+   * transcription sheet); without it the file's first.
+   */
+  openedScanPageIndex?: number;
   sessionView: SessionView;
   /** Commands of the room whose keys apply while the picture is shown (`LightboxProps.commandsInLightbox`). */
   commandsInLightbox?: readonly Command[];
@@ -71,7 +76,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
   const [chosenPictureIndex, setChosenPictureIndex] = useState<number | null>(null);
   const failedPictures = useFailedLargePictures(sessionView.session.id);
   const largePictures = source ? getLargePictures(sessionView, source) : [];
-  const openedPictureIndex = largePictures.findIndex((largePicture) => largePicture.source.id === source?.id);
+  const openedPictureIndex = source ? findOpenedPictureIndex(largePictures, source, props.openedScanPageIndex) : -1;
   const shownPictureIndex = chosenPictureIndex ?? openedPictureIndex;
   const shownPicture = largePictures[shownPictureIndex];
   const shownPictureKey = shownPicture && getLargePictureKey(shownPicture);
@@ -276,6 +281,24 @@ function useFailedLargePictures(sessionId: string) {
     },
     forgetAll: () => setFailedPictureKeys(NO_FAILED_PICTURE_KEYS),
   };
+}
+
+/**
+ * At which of the pictures the lightbox opens: the page asked for of the file, else the file's first.
+ *
+ * @returns -1 when the file is not among the pictures.
+ */
+function findOpenedPictureIndex(
+  largePictures: readonly LargePicture[],
+  source: SourceView,
+  openedScanPageIndex: number | undefined,
+): number {
+  const openedPageIndex = largePictures.findIndex(
+    (largePicture) =>
+      largePicture.source.id === source.id && largePicture.scanPage.scanPageIndex === openedScanPageIndex,
+  );
+  if (openedPageIndex !== -1) return openedPageIndex;
+  return largePictures.findIndex((largePicture) => largePicture.source.id === source.id);
 }
 
 /** What tells one large picture from every other: its file and its page. */
