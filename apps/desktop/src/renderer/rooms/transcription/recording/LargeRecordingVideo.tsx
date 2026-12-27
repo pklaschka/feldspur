@@ -1,4 +1,5 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
@@ -35,11 +36,17 @@ const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_C
  * stroke per transcript line and the controls of the room's playback: “Abspielen” or “Anhalten” (F4 or the space bar),
  * “− 5 s” and “+ 5 s” (F8, F9), “Tempo” (F7, Shift + F7) and “Ton hören von”. Buttons and keys run the room's commands. The large picture is silent; the sound
  * goes on coming from the player of the playback column, at its tempo and with the sound chosen there. Esc or the
- * cross close it, and the playback goes on as it was.
+ * cross close it, and the playback goes on as it was. A video that cannot be played, or whose original is not at its
+ * place, says so on the stage, with “Erneut laden” and the way to “Originaldateien”.
  */
 export function LargeRecordingVideo({ open, onClose, sessionView, source, player }: LargeRecordingVideoProps) {
   const isReady = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "ready");
-  const isUnplayable = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "unplayable");
+  // A missing original counts as well: the room learns of it while the video is large (the view is read anew).
+  const isUnplayable = useRecordingPlayerValue(
+    player,
+    (snapshot) => snapshot.status === "unplayable" || snapshot.status === "missing",
+  );
+  const navigate = useNavigate();
   const recordingDurationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.recordingDurationMs);
   return (
     <LargeVideoLightbox
@@ -53,6 +60,8 @@ export function LargeRecordingVideo({ open, onClose, sessionView, source, player
       recordingDurationMs={recordingDurationMs}
       canPlay={isReady}
       isUnplayable={isUnplayable}
+      onRetry={player.reload}
+      onSearchOriginals={() => void navigate({ to: "/project/originals" })}
       transcriptLineAtMediaMsList={getWaveformMarks(sessionView, source.id).transcriptLineAtMediaMsList}
       // Only while it is open: closed, the footer is not shown, and its controls would follow the player unseen.
       playbackRateControl={open ? <PlaybackRateMenu className={styles.control} player={player} /> : undefined}

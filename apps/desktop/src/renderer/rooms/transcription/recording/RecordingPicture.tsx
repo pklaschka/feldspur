@@ -1,40 +1,37 @@
 import { SECOND_DURATION_MS, formatDuration, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api.ts";
 import { SOURCE_KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
 import { EnlargeButton, Icon, Progress } from "../../../ui/index.ts";
 import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
-import { LargeRecordingVideo } from "./LargeRecordingVideo.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import styles from "./RecordingPicture.module.css";
 
 /** Properties of `RecordingPicture`. */
 export interface RecordingPictureProps {
-  /** The session of the open recording; the large view draws its lines and its sound from it. */
-  sessionView: SessionView;
   /** The open recording. */
   source: SourceView;
   /** Its player; the picture hands it the media element. */
   player: RecordingPlayer;
+  /** Shows the video large (`LargeRecordingVideo`, which the playback column holds); asked for only for a video. */
+  onShowLarge: () => void;
 }
 
 /**
  * The picture of the open recording in the playback column: the video without controls of its own (a click plays or
- * pauses, a double click or “Groß ansehen” in its corner shows it large, `LargeRecordingVideo`), for a sound recording
+ * pauses, a double click or “Groß ansehen” in its corner asks to show it large, `onShowLarge`), for a sound recording
  * a flat area with the icon of its kind. With it, large, the time of day at the point
  * and the point (“10:41:34 Stelle 8:22”; without a place on the time axis only the point): below a video, so nothing
  * of it is covered, and in the flat area of a sound recording. A progress bar shows while the medium loads. It holds
  * the one media element the player plays; the element must be in the page for anything to sound, so this stands
  * wherever a recording that has its original is open.
  */
-export function RecordingPicture({ sessionView, source, player }: RecordingPictureProps) {
+export function RecordingPicture({ source, player, onShowLarge }: RecordingPictureProps) {
   const { t } = useLingui();
   const getMediaAddress = useMediaAddress();
   const isLoading = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "loading");
   const isUnplayable = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "unplayable");
-  const [isLarge, setIsLarge] = useState(false);
   const canShowLarge = source.sourceKind === "video" && !isUnplayable;
   // `crossOrigin` before the address: only a player loaded this way can be given its volume (`applyVolume`). The key
   // gives every recording an element of its own, so nothing of the last one is left in it.
@@ -57,7 +54,7 @@ export function RecordingPicture({ sessionView, source, player }: RecordingPictu
             onMouseDown={keepTranscriptLineInWorkOnPress}
             onClick={player.togglePlayback}
             // Its two clicks have played and paused (or the reverse): the playback is as it was.
-            onDoubleClick={() => canShowLarge && setIsLarge(true)}
+            onDoubleClick={() => canShowLarge && onShowLarge()}
           />
         ) : (
           <>
@@ -66,9 +63,7 @@ export function RecordingPicture({ sessionView, source, player }: RecordingPictu
             <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
           </>
         )}
-        {canShowLarge && (
-          <EnlargeButton onMouseDown={keepTranscriptLineInWorkOnPress} onClick={() => setIsLarge(true)} />
-        )}
+        {canShowLarge && <EnlargeButton onMouseDown={keepTranscriptLineInWorkOnPress} onClick={onShowLarge} />}
         {isLoading && (
           <Progress
             className={styles.loading}
@@ -82,17 +77,6 @@ export function RecordingPicture({ sessionView, source, player }: RecordingPictu
       <figcaption className={styles.position}>
         <PositionText source={source} player={player} />
       </figcaption>
-      {/* Beside the picture, not in it: a click in the lightbox is none on the small picture. A video that turns out
-          unplayable while it is large stays open: the lightbox says so. */}
-      {(canShowLarge || isLarge) && (
-        <LargeRecordingVideo
-          open={isLarge}
-          onClose={() => setIsLarge(false)}
-          sessionView={sessionView}
-          source={source}
-          player={player}
-        />
-      )}
     </figure>
   );
 }

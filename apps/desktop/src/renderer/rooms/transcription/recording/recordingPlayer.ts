@@ -56,6 +56,8 @@ export interface RecordingPlayer {
   setPlaybackRate(playbackRate: number): void;
   /** Chooses whose sound is heard; the recording's own id for its own sound. */
   setAudioSource(audioSourceId: string): void;
+  /** Loads the medium once more after it could not be played (“Erneut laden”); nothing without a medium. */
+  reload(): void;
   /** Stops and lets go of the medium. A medium handed over later (`attach`) makes the player work again. */
   dispose(): void;
 }

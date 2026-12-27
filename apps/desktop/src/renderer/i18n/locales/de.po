@@ -5232,8 +5232,10 @@ msgstr "Erneut ausgeben"
 
 #. Button at the sentence that a picture or a page of a PDF cannot be shown: loads it once more
 #. Button at the sentence that a picture or a page of a PDF cannot be shown: loads it once more
+#. Button at the sentence that a video shown large cannot be played: loads it once more
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
+#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
 msgid "Erneut laden"
 msgstr "Erneut laden"
 

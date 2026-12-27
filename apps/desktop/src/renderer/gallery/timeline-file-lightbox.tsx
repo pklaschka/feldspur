@@ -41,6 +41,9 @@ const VIEW_WITH_DESCRIBED_PHOTO: SessionView = getViewWithChangedSource("f9", {
 /** The session with a photo whose original is not at its place. */
 const VIEW_WITH_MISSING_PHOTO: SessionView = getViewWithChangedSource("f9", { file: "missing" });
 
+/** The session with a video whose original is not at its place. */
+const VIEW_WITH_MISSING_VIDEO: SessionView = getViewWithChangedSource("v2", { file: "missing" });
+
 /** The session with a video whose file and device have long names. */
 const VIEW_WITH_LONG_NAMES: SessionView = getViewWithChangedSource("v2", {
   fileName: "2026-09-14_Wochenmarkt_zweiter_Besuch_Kamera_Stativ_Gesamtaufnahme_Teil_2_final.MP4",
@@ -124,11 +127,24 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
   {
     id: "timeline-file-lightbox-unplayable",
     group: "rooms/timeline",
-    title: "A video shown large that the app cannot play: the stage says so, strip and buttons are gone",
+    title:
+      "A video shown large that the app cannot play: the stage says so with “Erneut laden”, strip and buttons are gone",
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-lightbox-video-missing",
+    group: "rooms/timeline",
+    title:
+      "A video shown large whose original is missing: the stage says why, with “Originale suchen…” and “Erneut laden”",
+    render: withUnreadableMedia(
+      showAfterSteps(
+        [{ click: ENLARGE_BUTTON_SELECTOR }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_MISSING_VIDEO }),
       ),
     ),
   },

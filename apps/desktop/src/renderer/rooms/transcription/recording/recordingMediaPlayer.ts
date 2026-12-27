@@ -157,6 +157,13 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#reportPosition();
   };
 
+  reload = (): void => {
+    if (!this.#mediaElement) return;
+    this.#mediaStatus = "loading";
+    this.#mediaElement.load();
+    this.#refresh();
+  };
+
   dispose = (): void => {
     this.#detach();
     this.#audioSourcePlayer.stop();

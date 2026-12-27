@@ -429,7 +429,7 @@ describe("the picture in a file's sidebar", () => {
     expect(getPositionMediaMs()).toBe(recordingDurationMs);
   });
 
-  it("says in the place of the picture that a video cannot be played, without strip and buttons", async () => {
+  it("says in the place of the picture that a video cannot be played, without strip and playback buttons", async () => {
     // Given: a video shown large
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
@@ -450,6 +450,46 @@ describe("the picture in a file's sidebar", () => {
     await pressInLightbox("F4");
     // Then
     expect(playback.get().playing).toBe(false);
+
+    // When: “Erneut laden”
+    expect(findButton(lightbox, "Originale suchen…")).toBeUndefined();
+    await click(findButton(lightbox, "Erneut laden"));
+
+    // Then: the video is tried once more
+    expect(lightbox.querySelector("video")).not.toBeNull();
+    expect(lightbox.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("looks at the originals again when a video cannot be played, and then leads to where a vanished folder is looked for", async () => {
+    // Given: the session was read while the video's folder was still there; it has been renamed since
+    let isFolderGone = false;
+    const { history } = await openApp(`${ROOM}?source=${VIDEO.id}`, PROJECT, {
+      getSession: async () => ({
+        ...VIEW_WITH_EVIDENCE,
+        sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
+          source.id === VIDEO.id && isFolderGone ? { ...source, file: "missing" as const } : source,
+        ),
+      }),
+    });
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    isFolderGone = true;
+
+    // When: the video cannot be loaded, and the session has been read anew
+    await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
+    await settleAfter(() => undefined);
+
+    // Then: the stage says why and offers both ways on
+    const trouble = lightbox.querySelector('[role="alert"]')!;
+    expect(trouble.textContent).toContain(`${VIDEO.label} lässt sich nicht abspielen.`);
+    expect(trouble.textContent).toContain("Feldspur findet das Original nicht.");
+    expect(findButton(lightbox, "Erneut laden")).toBeDefined();
+
+    // When
+    await click(findButton(lightbox, "Originale suchen…"));
+
+    // Then
+    expect(history.location.pathname).toBe("/project/originals");
   });
 
   it("tries a video that could not be played once more when it is shown large again", async () => {

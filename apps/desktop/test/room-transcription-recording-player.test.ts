@@ -123,6 +123,20 @@ describe("player of the open recording", () => {
       expect(medium.play).not.toHaveBeenCalled();
     });
 
+    it("loads a medium that could not be played once more when asked to", () => {
+      // Given a medium that gave up
+      const { player, medium } = createPlayer();
+      player.attach(asMediaElement(medium));
+      medium.dispatchEvent(new Event("error"));
+      // When
+      player.reload();
+      // Then it loads, and is ready once the medium is
+      expect(medium.load).toHaveBeenCalledTimes(1);
+      expect(player.getSnapshot().status).toBe("loading");
+      medium.becomeReady();
+      expect(player.getSnapshot().status).toBe("ready");
+    });
+
     it("says that the original is missing, whatever the medium reports", () => {
       const { player, medium } = createPlayer({ session: { ...SESSION, isOriginalMissing: true } });
       player.attach(asMediaElement(medium));

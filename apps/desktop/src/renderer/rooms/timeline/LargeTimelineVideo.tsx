@@ -75,6 +75,8 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
       recordingDurationMs={recordingRange ? endPlainDateTimeMs! - startPlainDateTimeMs! : (source.durationMs ?? 0)}
       canPlay={recordingRange !== null}
       isUnplayable={isUnplayable}
+      // The picture is mounted anew and loads its file once more.
+      onRetry={() => setIsUnplayable(false)}
       onSearchOriginals={props.onSearchOriginals}
     >
       <VideoAtPlayhead source={source} recordingRange={recordingRange} onUnplayable={() => setIsUnplayable(true)} />

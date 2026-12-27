@@ -296,6 +296,36 @@ describe("room “Transkription”: playback column", () => {
       await fire(getMedium(), new Event("error"));
       // Then
       expect(getLightbox()!.querySelector('[role="alert"]')!.textContent).toContain("V-02 lässt sich nicht abspielen.");
+      // When “Erneut laden”, then the room's player loads its medium once more
+      const load = vi.spyOn(getMedium(), "load").mockImplementation(() => undefined);
+      await click(getLightboxButton("Erneut laden"));
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays open, says why and leads to the originals when the video's folder has gone since the session was read", async () => {
+      // Given the video of V-02 shown large; its folder is renamed after the session was read
+      let isFolderGone = false;
+      const { history } = await openRoom("source=v2&at=502000", {
+        getSession: async () => ({
+          ...TRANSCRIPTION_VIEW,
+          sources: TRANSCRIPTION_VIEW.sources.map((source) =>
+            source.id === "v2" && isFolderGone ? { ...source, file: "missing" as const } : source,
+          ),
+        }),
+      });
+      await click(getEnlargeButton());
+      isFolderGone = true;
+      // When the room's player gives up
+      await fire(getMedium(), new Event("error"));
+      // Then the session is read anew, and the large view says what the room now knows
+      const trouble = getLightbox()!.querySelector('[role="alert"]')!;
+      expect(trouble.textContent).toContain("V-02 lässt sich nicht abspielen.");
+      expect(trouble.textContent).toContain("Feldspur findet das Original nicht.");
+      expect(getLightboxButton("Erneut laden")).toBeDefined();
+      // When “Originale suchen…”
+      await click(getLightboxButton("Originale suchen…"));
+      // Then
+      expect(history.location.pathname).toBe("/project/originals");
     });
 
     it("takes the room's keys for playing, skipping and the tempo, but none of its other keys", async () => {
