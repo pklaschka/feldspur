@@ -1,0 +1,11 @@
+/* “Ton hören von”, resting (`TranscriptionOnlyControls.tsx`): label and button in a row, as the choice of the room “Transkription”. */
+@layer app {
+  .restingAudioSourceChoice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-small);
+    white-space: nowrap;
+  }
+}

@@ -4,6 +4,7 @@
  * test on 20.12.2026): a video shows the frame under the playhead, and “Groß ansehen” shows a picture or video large
  * (`ui/Lightbox`).
  */
+import { formatDuration, toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { DIARY_VIEW, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
@@ -427,6 +428,76 @@ describe("the picture in a file's sidebar", () => {
     expect(getPositionMediaMs()).toBe(5000);
     await pressKey("End");
     expect(getPositionMediaMs()).toBe(recordingDurationMs);
+  });
+
+  it("names the point under the pointer above the strip of a video shown large, and on a stroke the start of its transcript line", async () => {
+    // Given: a video shown large with a transcript line at 6:50; its strip is 1000 px wide
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    const strip = lightbox.querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 1000, 40));
+    const getMarkText = () => strip.parentElement!.querySelector("[popover]")!.textContent;
+    const movePointerTo = (clientX: number) =>
+      settleAfter(() => strip.dispatchEvent(new MouseEvent("pointermove", { clientX, bubbles: true })));
+    const recordingDurationMs = VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
+    const getPointText = (mediaMs: number) =>
+      `${toPlainTimeString(VIDEO.startPlainDateTimeMs! + mediaMs)} Uhr · Stelle ${formatDuration(mediaMs)}`;
+    expect(lightbox.textContent).toContain("Striche im Balken: Zeilen im Transkript");
+    expect(getMarkText()).toBe("");
+
+    // When: the pointer is a quarter into the strip, where no stroke stands
+    await movePointerTo(350);
+    // Then
+    expect(getMarkText()).toBe(getPointText(recordingDurationMs / 4));
+    expect(getMarkText()).toMatch(/^\d\d:\d\d:\d\d Uhr · Stelle \d+:\d\d$/);
+
+    // When: on the stroke of the line, two pixels beside it
+    const strokeClientX = 100 + (410_000 / recordingDurationMs) * 1000;
+    await movePointerTo(strokeClientX + 2);
+    // Then
+    expect(getMarkText()).toBe(
+      `${getPointText(410_000 + (2 / 1000) * recordingDurationMs)}\nB2: Drei Meter. Wegen der Feuerwehrzufahrt, ja.`,
+    );
+
+    // When: ten pixels beside the stroke
+    await movePointerTo(strokeClientX + 10);
+    // Then: the point alone
+    expect(getMarkText()).not.toContain("B2");
+    expect(strip.hasAttribute("title")).toBe(false);
+
+    // When: the pointer leaves the strip
+    await settleAfter(() =>
+      strip.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: document.body })),
+    );
+    // Then
+    expect(getMarkText()).toBe("");
+  });
+
+  it("keeps “Tempo” and “Ton hören von” below a video shown large, resting, and says where they are set", async () => {
+    // Given
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+
+    // Then: both stand there, cannot be operated, and say why
+    const tempoButton = findButton(lightbox, "Tempo 1,0×")!;
+    expect(tempoButton.disabled).toBe(false);
+    expect(tempoButton.getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(tempoButton.getAttribute("aria-describedby")!)!.textContent).toBe(
+      "Das Tempo stellst du in der Transkription ein.",
+    );
+    const audioSourceButton = findButton(lightbox, "dieser Aufnahme")!;
+    expect(audioSourceButton.parentElement!.textContent).toContain("Ton hören von");
+    expect(audioSourceButton.getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(audioSourceButton.getAttribute("aria-describedby")!)!.textContent).toBe(
+      "Den Ton wählst du in der Transkription.",
+    );
+
+    // When: pressed
+    await click(tempoButton);
+    // Then: nothing opens
+    expect(lightbox.querySelector('[role="menu"]')).toBeNull();
   });
 
   it("says in the place of the picture that a video cannot be played, without strip and playback buttons", async () => {

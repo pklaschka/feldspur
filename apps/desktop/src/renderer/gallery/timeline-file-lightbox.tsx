@@ -50,6 +50,9 @@ const VIEW_WITH_LONG_NAMES: SessionView = getViewWithChangedSource("v2", {
   deviceLabel: "Kamera auf dem Stativ am Brunnen, geliehen vom Institut",
 });
 
+/** Where the first transcript line of the video stands in its strip, as a fraction of the recording. */
+const POINTED_LINE_FRACTION = getFirstTranscriptLineFraction("v2");
+
 /** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
 const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
 
@@ -68,6 +71,21 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-lightbox-video-pointed",
+    group: "rooms/timeline",
+    title:
+      "A video shown large with the pointer on the stroke of a transcript line in its strip: the mark above names time of day, point and how the line begins; “Tempo” and “Ton hören von” rest",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: ENLARGE_BUTTON_SELECTOR },
+          { pointAt: 'dialog[open] [role="slider"]', inlineFraction: POINTED_LINE_FRACTION },
+        ],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),
@@ -173,4 +191,11 @@ function getViewWithChangedSource(sourceId: string, changes: Partial<SourceView>
     ...VIEW_WITH_EVIDENCE,
     sources: VIEW_WITH_EVIDENCE.sources.map((source) => (source.id === sourceId ? { ...source, ...changes } : source)),
   };
+}
+
+/** Where the first transcript line of a recording stands, as a fraction of the recording's length on the time axis. */
+function getFirstTranscriptLineFraction(sourceId: string): number {
+  const source = VIEW_WITH_EVIDENCE.sources.find((otherSource) => otherSource.id === sourceId)!;
+  const transcriptLine = VIEW_WITH_EVIDENCE.transcriptLines.find((otherLine) => otherLine.sourceId === sourceId)!;
+  return transcriptLine.atMediaMs / (source.endPlainDateTimeMs! - source.startPlainDateTimeMs!);
 }

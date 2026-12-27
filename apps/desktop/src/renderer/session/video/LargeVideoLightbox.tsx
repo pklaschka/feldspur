@@ -1,5 +1,5 @@
 /**
- * The large view (“Groß ansehen”) of a video, the same in the rooms “Zeitachse” and “Transkription”: the picture on
+ * The large view (“Groß ansehen”) of a video, the same in the rooms “Zeitachse”, “Transkription” and “Material”: the picture on
  * the stage, below it the recording's strip of the time axis and the controls of its playback.
  */
 import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
@@ -14,6 +14,8 @@ import { Button, Kbd, LightboxKeyHints, LightboxTrouble } from "../../ui/index.t
 import { FileLightbox } from "../FileLightbox.tsx";
 import { useIsLargeVideoPlaying, useLargeVideoPositionSeconds, type LargeVideoPlayback } from "./largeVideoPlayback.ts";
 import { RecordingStrip } from "./RecordingStrip.tsx";
+import { getTranscriptLinesOfRecording } from "./recordingStripTranscriptLines.ts";
+import { RestingAudioSourceChoice, RestingPlaybackRate } from "./TranscriptionOnlyControls.tsx";
 import styles from "./LargeVideoLightbox.module.css";
 
 /** Properties of `LargeVideoLightbox`. */
@@ -23,8 +25,11 @@ export interface LargeVideoLightboxProps {
   onClose: () => void;
   /** The recording, a video. */
   source: SourceView;
-  /** The session it belongs to: says whether its sound has been analysed, and so drawn into the strip. */
-  sessionView: Pick<SessionView, "session" | "analyzedCount">;
+  /**
+   * The session it belongs to: says whether its sound has been analysed, and so drawn into the strip, and holds the
+   * recording's transcript lines, which the strip marks with a stroke each.
+   */
+  sessionView: Pick<SessionView, "session" | "analyzedCount" | "transcriptLines">;
   /** The room's playback of this recording, which the strip and the readout follow and the strip moves. */
   playback: LargeVideoPlayback;
   /** What the buttons and their keys do; the room attaches it to the commands (`useCommand`). */
@@ -46,13 +51,15 @@ export interface LargeVideoLightboxProps {
   /** Tries a video that cannot be played once more (“Erneut laden”); the room loads its medium anew. */
   onRetry: () => void;
   /**
-   * The points of the recording's transcript lines, in ms from the start of the file, where the room shows them:
-   * strokes in the strip. Left out, the strip has none.
+   * The room's own control after “+ 5 s”: the menu of the tempo, where the room's playback has one (`null` while the
+   * room draws none, as for a closed lightbox). Left out, “Tempo 1,0×” stands there resting and says that the tempo is
+   * set in the room “Transkription”.
    */
-  transcriptLineAtMediaMsList?: readonly number[];
-  /** The room's own controls after “+ 5 s”: the menu of the tempo, where the room's playback has one. */
   playbackRateControl?: ReactNode;
-  /** The room's own control before the keys: the choice of whose sound is heard (“Ton hören von”). */
+  /**
+   * The room's own control before the keys: the choice of whose sound is heard (“Ton hören von”). Left out, the
+   * choice stands there resting, like the tempo.
+   */
   audioSourceChoice?: ReactNode;
   /** Leads to where missing originals are looked for; with it, a video whose original is missing offers the way. */
   onSearchOriginals?: () => void;
@@ -70,9 +77,6 @@ interface LargeVideoPlaybackCommands {
   skipForward: Command;
 }
 
-/** What the strip marks where the room shows no transcript lines. */
-const NO_TRANSCRIPT_LINES: readonly number[] = [];
-
 /** The commands of a large video whose playback rests: none, so their keys rest as well. */
 const NO_COMMANDS: readonly Command[] = [];
 
@@ -83,8 +87,9 @@ const OPEN_CHOICE_ENTRY_SELECTOR = "option";
  * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the strip of
  * the recording (`RecordingStrip`: times of day, the bar with its sound, the playhead where the playback stands; a press
  * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; F4 or the space bar), “− 5 s” (F8,
- * also F3), “+ 5 s” (F9, also F5), the room's tempo menu, the time of day and the point in words (“10:41:34 Uhr · Stelle
- * 8:22 von 14:10”), the room's choice of sound, and the keys. Buttons and keys run the room's commands
+ * also F3), “+ 5 s” (F9, also F5), the tempo, the time of day and the point in words (“10:41:34 Uhr · Stelle
+ * 8:22 von 14:10”), the choice of sound, and the keys. Tempo and sound are the room's own controls in the room
+ * “Transkription”; elsewhere they stand there resting and say so (`TranscriptionOnlyControls.tsx`). Buttons and keys run the room's commands
  * (`playbackCommands`), whose keys go through although a dialog is open (`commandsInLightbox`); a focused control that
  * uses the space bar keeps it, and so do an open menu and an open choice with all keys. Esc closes. A video that cannot
  * be played says so on the stage instead (`isUnplayable`), with “Erneut laden” and, when its original is missing, why
@@ -153,7 +158,11 @@ function LargeVideoFooter(props: LargeVideoLightboxProps) {
         >
           <Trans comment="Button below a video shown large: moves the playback five seconds on">+ 5 s</Trans>
         </PlaybackCommandButton>
-        {props.playbackRateControl}
+        {props.playbackRateControl === undefined ? (
+          <RestingPlaybackRate className={styles.control} />
+        ) : (
+          props.playbackRateControl
+        )}
         <PlaybackReadout
           source={props.source}
           playback={props.playback}
@@ -161,7 +170,7 @@ function LargeVideoFooter(props: LargeVideoLightboxProps) {
         />
         {/* plain: the end of the row; the room's choice of sound is a control of its own, not text */}
         <div className={styles.controlsEnd}>
-          {props.audioSourceChoice}
+          {props.audioSourceChoice === undefined ? <RestingAudioSourceChoice /> : props.audioSourceChoice}
           <LightboxKeyHints />
         </div>
       </div>
@@ -182,7 +191,7 @@ function SessionRecordingStrip(props: LargeVideoLightboxProps) {
       startPlainDateTimeMs={source.startPlainDateTimeMs}
       sourceKind={source.sourceKind}
       loudnessValues={envelopes?.[source.id]?.loudnessValues ?? null}
-      transcriptLineAtMediaMsList={props.transcriptLineAtMediaMsList ?? NO_TRANSCRIPT_LINES}
+      transcriptLines={getTranscriptLinesOfRecording(sessionView.transcriptLines, source.id)}
     />
   );
 }

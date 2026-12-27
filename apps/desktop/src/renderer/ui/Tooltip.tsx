@@ -19,6 +19,8 @@ export function Tooltip({
 }: {
   id: string;
   describes?: boolean;
+  /** Above its anchor instead of below, where what lies below must stay in sight (the mark over a strip). */
+  side?: "above";
   /** Left out where a script fills the tooltip (`SharedTooltip`). */
   children?: ReactNode;
   ref?: Ref<HTMLSpanElement>;
@@ -30,6 +32,7 @@ export function Tooltip({
       popover="hint"
       role={props.describes ? "tooltip" : undefined}
       aria-hidden={props.describes ? undefined : true}
+      data-side={props.side}
       className={styles.tooltip}
     >
       {props.children}

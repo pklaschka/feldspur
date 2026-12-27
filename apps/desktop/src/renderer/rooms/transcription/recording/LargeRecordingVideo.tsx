@@ -9,7 +9,6 @@ import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { PlaybackRateMenu } from "./PlaybackRateMenu.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
-import { getWaveformMarks } from "./waveformMarks.ts";
 import styles from "./LargeRecordingVideo.module.css";
 
 /** Properties of `LargeRecordingVideo`. */
@@ -62,12 +61,9 @@ export function LargeRecordingVideo({ open, onClose, sessionView, source, player
       isUnplayable={isUnplayable}
       onRetry={player.reload}
       onSearchOriginals={() => void navigate({ to: "/project/originals" })}
-      transcriptLineAtMediaMsList={getWaveformMarks(sessionView, source.id).transcriptLineAtMediaMsList}
       // Only while it is open: closed, the footer is not shown, and its controls would follow the player unseen.
-      playbackRateControl={open ? <PlaybackRateMenu className={styles.control} player={player} /> : undefined}
-      audioSourceChoice={
-        open ? <AudioSourceChoice sessionView={sessionView} source={source} player={player} /> : undefined
-      }
+      playbackRateControl={open ? <PlaybackRateMenu className={styles.control} player={player} /> : null}
+      audioSourceChoice={open ? <AudioSourceChoice sessionView={sessionView} source={source} player={player} /> : null}
     >
       <VideoFollowingPlayer source={source} player={player} />
     </LargeVideoLightbox>

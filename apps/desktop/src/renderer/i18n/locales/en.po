@@ -1136,6 +1136,11 @@ msgstr "{placementBasisKindName} applies"
 msgid "{placementBasisKindName} gilt: Beginn <0>{startText}</0>."
 msgstr "{placementBasisKindName} applies: starts at <0>{startText}</0>."
 
+#. Mark above the strip of a video shown large, at the pointer; {plainTimeString}: the time of day at the point under the pointer, like 10:41:34; {positionText}: that point in the file, like 4:26
+#: apps/desktop/src/renderer/session/video/StripPointedMark.tsx
+msgid "{plainTimeString} Uhr · Stelle {positionText}"
+msgstr "{plainTimeString} · at {positionText}"
+
 #. Value of the slider below a video shown large, read out; {plainTimeString}: the time of day at the point, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
 #: apps/desktop/src/renderer/session/video/RecordingStrip.tsx
 msgid "{plainTimeString} Uhr, Stelle {positionText} von {durationText}"
@@ -3626,6 +3631,11 @@ msgstr "The diary is typed up."
 msgid "Das Tagebuch ist eingeordnet."
 msgstr "The diary is sorted."
 
+#. Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”
+#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+msgid "Das Tempo stellst du in der Transkription ein."
+msgstr "You set the speed in Transcription."
+
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 msgstr "The citation above is still correct: it names the version and the DOI for all versions."
@@ -3819,6 +3829,11 @@ msgstr "The pattern “{fileNamePattern}” is missing {missingPlaceholder}."
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
 msgid "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 msgstr "You can pass the folder on as it is – it explains itself."
+
+#. Tooltip of the resting choice “Ton hören von” below a video shown large outside the room “Transkription”
+#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+msgid "Den Ton wählst du in der Transkription."
+msgstr "You choose the sound in Transcription."
 
 #. Below the result of fine alignment; {anchorPlainTimeString}: time of day, hh:mm:ss; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -4499,7 +4514,9 @@ msgid "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 msgstr "The source has no such piece of time evidence."
 
 #. Choice after “Ton hören von” in the room “Transkription”: the open recording's own sound
+#. Resting choice after “Ton hören von” below a video shown large outside the room “Transkription”: the recording's own sound
 #: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
+#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
 msgid "dieser Aufnahme"
 msgstr "this recording"
 
@@ -6123,6 +6140,21 @@ msgstr "Size unknown"
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "Größe weicht ab."
 msgstr "Size differs."
+
+#. Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds on
+#: apps/desktop/src/renderer/rooms/material/commands.ts
+msgid "Großes Video 5 s vor"
+msgstr "Large video 5 s forward"
+
+#. Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds back
+#: apps/desktop/src/renderer/rooms/material/commands.ts
+msgid "Großes Video 5 s zurück"
+msgstr "Large video 5 s back"
+
+#. Command in the room “Material” and entry of the sheet “Alle Tasten”: starts playing the video shown large (“Groß ansehen”), or pauses it
+#: apps/desktop/src/renderer/rooms/material/commands.ts
+msgid "Großes Video abspielen, anhalten"
+msgstr "Play, pause large video"
 
 #. At the right end above the list of decision points: how the list is sorted
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointFilters.tsx
@@ -9437,8 +9469,10 @@ msgstr "Stands for itself, without a time."
 msgid "Steht zur Notierzeit auf der Zeitachse."
 msgstr "Stands on the timeline at the time noted."
 
+#. Mark above the strip of a video shown large, at the pointer, for a recording without a place on the time axis; {positionText}: the point in the file under the pointer, like 4:26
 #. With the picture of the recording open in the room “Transkription”, beside the time of day if it has one; {positionText}: where the playback stands in the file, like 8:22
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
+#: apps/desktop/src/renderer/session/video/StripPointedMark.tsx
 msgid "Stelle {positionText}"
 msgstr "At {positionText}"
 
@@ -9501,7 +9535,7 @@ msgstr "Looks right? Then export"
 msgid "Strg"
 msgstr "Ctrl"
 
-#. Legend below the strip of a video shown large in the room “Transkription”: the small strokes at the lower edge of the bar stand for the lines of the transcript
+#. Legend below the strip of a video shown large: the small strokes at the lower edge of the bar stand for the lines of the transcript
 #: apps/desktop/src/renderer/session/video/RecordingStrip.tsx
 msgid "Striche im Balken: Zeilen im Transkript"
 msgstr "Strokes in the bar: lines of the transcript"
@@ -9622,8 +9656,10 @@ msgstr "Splits the line at the text cursor"
 
 #. Read out after the tempo of the playback changed in the room “Transkription”, and the name of the tempo button; {playbackRateText}: the tempo, like 0,75×
 #. Read out after the tempo of the playback changed in the room “Transkription”, and the name of the tempo button; {playbackRateText}: the tempo, like 0,75×
+#. Resting button below a video shown large outside the room “Transkription”: the tempo of the playback, which cannot be changed here; {playbackRateText}: the tempo, always 1,0×
 #: apps/desktop/src/renderer/rooms/transcription/recording/playbackRate.ts
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackRateMenu.tsx
+#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
 msgid "Tempo {playbackRateText}"
 msgstr "Speed {playbackRateText}"
 
@@ -9705,7 +9741,9 @@ msgid "Ton ändern"
 msgstr "Change sound"
 
 #. Label of the choice in the room “Transkription” of whose sound runs with the picture of the open recording; the choice follows, like “dieser Aufnahme” or “A-01 ZOOM0001”
+#. Label of the resting choice below a video shown large outside the room “Transkription”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”
 #: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
+#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
 msgid "Ton hören von"
 msgstr "Hear sound of"
 

@@ -1,11 +1,17 @@
 /**
  * The times above the strip of a recording in the large view of a video
- * (`apps/desktop/src/renderer/session/video/recordingStripTicks.ts`).
+ * (`apps/desktop/src/renderer/session/video/recordingStripTicks.ts`), and its transcript lines
+ * (`recordingStripTranscriptLines.ts`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { describe, expect, it } from "vite-plus/test";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { getRecordingStripTicks } from "../src/renderer/session/video/recordingStripTicks.ts";
+import {
+  findTranscriptLineNear,
+  getTranscriptLinesOfRecording,
+  toTranscriptLineStart,
+} from "../src/renderer/session/video/recordingStripTranscriptLines.ts";
 
 describe("the times above the strip of a recording", () => {
   it("are round times of day, two minutes apart for a quarter of an hour", () => {
@@ -42,5 +48,43 @@ describe("the times above the strip of a recording", () => {
 
   it("are none for a recording without a length", () => {
     expect(getRecordingStripTicks(getSessionPlainDateTimeMs(10, 0), 0)).toEqual([]);
+  });
+});
+
+describe("the transcript lines of the strip of a recording", () => {
+  const createTranscriptLine = (sourceId: string, atMediaMs: number, speaker = "IV", text = "Ja.") => ({
+    id: `${sourceId}-${atMediaMs}`,
+    sourceId,
+    atMediaMs,
+    plainDateTimeMs: null,
+    speaker,
+    text,
+    isUnreadImport: false,
+  });
+
+  it("are those of the recording, in the order of their points", () => {
+    const transcriptLines = [
+      createTranscriptLine("v2", 9000),
+      createTranscriptLine("a1", 1000),
+      createTranscriptLine("v2", 2000),
+    ];
+    expect(getTranscriptLinesOfRecording(transcriptLines, "v2").map((line) => line.atMediaMs)).toEqual([2000, 9000]);
+  });
+
+  it("finds the line whose stroke is nearest to a point, within reach only", () => {
+    const transcriptLines = [createTranscriptLine("v2", 2000), createTranscriptLine("v2", 2600)];
+    expect(findTranscriptLineNear(transcriptLines, 2400, 500)?.atMediaMs).toBe(2600);
+    expect(findTranscriptLineNear(transcriptLines, 2100, 500)?.atMediaMs).toBe(2000);
+    expect(findTranscriptLineNear(transcriptLines, 3200, 500)).toBeNull();
+    expect(findTranscriptLineNear([], 0, 500)).toBeNull();
+  });
+
+  it("names the speaker and the first words of a line, cut after 60 characters", () => {
+    expect(toTranscriptLineStart({ speaker: "B2", text: "Drei Meter.\nWegen der  Zufahrt." })).toBe(
+      "B2: Drei Meter. Wegen der Zufahrt.",
+    );
+    expect(toTranscriptLineStart({ speaker: "", text: "Ohne Kürzel" })).toBe("Ohne Kürzel");
+    const longLineStart = toTranscriptLineStart({ speaker: "IV", text: "Wort ".repeat(30) });
+    expect(longLineStart).toBe(`IV: ${"Wort ".repeat(12).trimEnd()}…`);
   });
 });

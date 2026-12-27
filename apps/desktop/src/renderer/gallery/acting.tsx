@@ -18,8 +18,8 @@ import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
 /**
  * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a
- * list), leaving one, the start of a drag that is never dropped, that drag hovering over an element, or a hint
- * shown as if the pointer rested on its control.
+ * list), leaving one, the start of a drag that is never dropped, that drag hovering over an element, a hint
+ * shown as if the pointer rested on its control, or the pointer moved over an element.
  */
 export type GalleryStep =
   | { click: string }
@@ -29,7 +29,9 @@ export type GalleryStep =
   /** Needs a `dragStart` before it: the drag carries what that start put into it. */
   | { dragOver: string }
   /** Opens a popover that otherwise only the pointer resting on its control opens (a hint). */
-  | { showPopover: string };
+  | { showPopover: string }
+  /** Moves the pointer over an element, to `inlineFraction` of its width from its start (0 to 1). */
+  | { pointAt: string; inlineFraction: number };
 
 /**
  * What the smallest window the app allows (`SMALLEST_WINDOW_SIZE` in `src/main/window-size.ts`, 1280 × 720) leaves with
@@ -107,6 +109,12 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
           const control = document.querySelector<HTMLElement>(`[interestfor="${CSS.escape(target.id)}"]`);
           return target.showPopover(control ? { source: control } : undefined);
         }
+        if ("pointAt" in step) {
+          const box = target.getBoundingClientRect();
+          const clientX = box.left + step.inlineFraction * box.width;
+          const clientY = box.top + box.height / 2;
+          return void target.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX, clientY }));
+        }
         if ("dragOver" in step)
           return void target.dispatchEvent(new DragEvent("dragover", { bubbles: true, dataTransfer: draggedData }));
         // React only notices a value that was set the way typing sets it, or choosing from a list.
@@ -143,5 +151,6 @@ function getStepSelector(step: GalleryStep) {
   if ("leave" in step) return step.leave;
   if ("dragStart" in step) return step.dragStart;
   if ("dragOver" in step) return step.dragOver;
+  if ("pointAt" in step) return step.pointAt;
   return "showPopover" in step ? step.showPopover : step.into;
 }

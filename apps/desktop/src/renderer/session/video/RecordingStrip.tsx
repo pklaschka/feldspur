@@ -11,6 +11,8 @@ import { formatPercent } from "../axisRange.ts";
 import { getEnvelopeShape } from "../envelope.ts";
 import { useLargeVideoPositionSeconds, type LargeVideoPlayback } from "./largeVideoPlayback.ts";
 import { getRecordingStripTicks } from "./recordingStripTicks.ts";
+import type { StripTranscriptLine } from "./recordingStripTranscriptLines.ts";
+import { StripPointedMark, usePointedPoint } from "./StripPointedMark.tsx";
 import styles from "./RecordingStrip.module.css";
 
 /** Properties of `RecordingStrip`. */
@@ -30,10 +32,10 @@ export interface RecordingStripProps {
    */
   loudnessValues: Uint8Array | null;
   /**
-   * The points of the recording's transcript lines, in ms from the start of the file: a stroke each at the lower edge
-   * of the bar, with the legend below. Empty where the room shows no lines.
+   * The recording's transcript lines, in the order of their points: a stroke each at the lower edge of the bar, with
+   * the legend below, and the start of the line in the mark at the pointer. Empty for a recording without lines.
    */
-  transcriptLineAtMediaMsList: readonly number[];
+  transcriptLines: readonly StripTranscriptLine[];
 }
 
 /** Width of the bar's drawings in canvas pixels; the style sheet stretches them to the window. */
@@ -71,15 +73,18 @@ const SEEK_KEY_TARGETS = {
  * with a grip at its top. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a
  * drag in the strip goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the
  * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows the
- * playback without React drawing anew.
+ * playback without React drawing anew. While the pointer is over the strip, a mark above it names the point under it
+ * (“10:41:34 Uhr · Stelle 4:26”) and, on a stroke, how that transcript line begins (`StripPointedMark`); for the
+ * keyboard the mark stands at the playhead while the strip has the focus.
  */
 export function RecordingStrip(props: RecordingStripProps) {
   const { t } = useLingui();
-  const { playback, canSeek, recordingDurationMs, startPlainDateTimeMs, transcriptLineAtMediaMsList } = props;
+  const { playback, canSeek, recordingDurationMs, startPlainDateTimeMs, transcriptLines } = props;
   const strip = useRef<HTMLDivElement>(null);
   const positionSeconds = useLargeVideoPositionSeconds(playback);
   usePlayheadFollowingPlayback(strip, playback, recordingDurationMs);
   const dragHandlers = useSeekByDrag(playback, canSeek, recordingDurationMs);
+  const pointing = usePointedPoint(playback, recordingDurationMs);
   const seekOnKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!canSeek) return;
     const targetMediaMs = getKeySeekTargetMediaMs(event, playback.getSnapshot().positionMediaMs, recordingDurationMs);
@@ -105,6 +110,11 @@ export function RecordingStrip(props: RecordingStripProps) {
         aria-valuetext={valueText}
         aria-disabled={!canSeek || undefined}
         {...dragHandlers}
+        {...pointing.handlers}
+        onPointerMove={(event) => {
+          dragHandlers.onPointerMove(event);
+          pointing.followPointer(event);
+        }}
         onKeyDown={seekOnKeyDown}
       >
         <StripTicks startPlainDateTimeMs={startPlainDateTimeMs} recordingDurationMs={recordingDurationMs} />
@@ -113,28 +123,36 @@ export function RecordingStrip(props: RecordingStripProps) {
           <i className={styles.grip} />
         </div>
       </div>
-      {transcriptLineAtMediaMsList.length > 0 && (
-        <p className={styles.legend}>
-          <Trans comment="Legend below the strip of a video shown large in the room “Transkription”: the small strokes at the lower edge of the bar stand for the lines of the transcript">
-            Striche im Balken: Zeilen im Transkript
-          </Trans>
-        </p>
-      )}
+      <StripPointedMark
+        pointedPoint={pointing.pointedPoint}
+        startPlainDateTimeMs={startPlainDateTimeMs}
+        recordingDurationMs={recordingDurationMs}
+        transcriptLines={transcriptLines}
+      />
+      {transcriptLines.length > 0 && <StripLegend />}
     </div>
+  );
+}
+
+/** The legend below the strip: what the strokes at the lower edge of the bar stand for. */
+function StripLegend() {
+  return (
+    <p className={styles.legend}>
+      <Trans comment="Legend below the strip of a video shown large: the small strokes at the lower edge of the bar stand for the lines of the transcript">
+        Striche im Balken: Zeilen im Transkript
+      </Trans>
+    </p>
   );
 }
 
 /** The bar of the recording: its sound drawn in, where it was measured, and a stroke per transcript line. */
 function StripBar(props: RecordingStripProps) {
-  const { recordingDurationMs, transcriptLineAtMediaMsList } = props;
+  const { recordingDurationMs, transcriptLines } = props;
   return (
     <div className={styles.bar}>
       {props.loudnessValues !== null && <RecordingWaveformDrawing loudnessValues={props.loudnessValues} />}
-      {transcriptLineAtMediaMsList.length > 0 && (
-        <TranscriptLineMarksDrawing
-          recordingDurationMs={recordingDurationMs}
-          transcriptLineAtMediaMsList={transcriptLineAtMediaMsList}
-        />
+      {transcriptLines.length > 0 && (
+        <TranscriptLineMarksDrawing recordingDurationMs={recordingDurationMs} transcriptLines={transcriptLines} />
       )}
     </div>
   );
@@ -178,11 +196,11 @@ function RecordingWaveformDrawing({ loudnessValues }: { loudnessValues: Uint8Arr
 /** A stroke per transcript line at the lower edge of the bar, in the ink of the stage. Only for the eye. */
 function TranscriptLineMarksDrawing(props: {
   recordingDurationMs: number;
-  transcriptLineAtMediaMsList: readonly number[];
+  transcriptLines: readonly StripTranscriptLine[];
 }) {
-  const { recordingDurationMs, transcriptLineAtMediaMsList } = props;
+  const { recordingDurationMs, transcriptLines } = props;
   const canvasRef = usePaintedCanvas((canvasElement, renderingContext) =>
-    paintTranscriptLineMarks(canvasElement, renderingContext, recordingDurationMs, transcriptLineAtMediaMsList),
+    paintTranscriptLineMarks(canvasElement, renderingContext, recordingDurationMs, transcriptLines),
   );
   return (
     <canvas
@@ -296,13 +314,13 @@ function paintTranscriptLineMarks(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,
   recordingDurationMs: number,
-  transcriptLineAtMediaMsList: readonly number[],
+  transcriptLines: readonly StripTranscriptLine[],
 ): void {
   const { width: widthPx, height: heightPx } = canvasElement;
   renderingContext.clearRect(0, 0, widthPx, heightPx);
   if (recordingDurationMs <= 0) return;
   renderingContext.fillStyle = getComputedStyle(canvasElement).color;
-  for (const atMediaMs of transcriptLineAtMediaMsList)
+  for (const { atMediaMs } of transcriptLines)
     renderingContext.fillRect((atMediaMs / recordingDurationMs) * widthPx, 0, MARK_WIDTH_PX, heightPx);
 }
 

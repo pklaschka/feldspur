@@ -46,7 +46,8 @@ const ARROW_KEY_COMMANDS = [
  * axis), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a second, with Shift ten, as in the room. A press in the strip moves the
  * playhead of the axis. The picture is silent; the
  * sound comes from the axis. A video the browser cannot play says so in the place of the picture. The axis has one
- * tempo, so there is no tempo menu here. A video without a place on the axis stays on its first frame, and its
+ * tempo and plays every recording's own sound, so “Tempo” and “Ton hören von” rest here and say that they are set in
+ * the room “Transkription”. The strip marks the recording's transcript lines as there. A video without a place on the axis stays on its first frame, and its
  * buttons and its strip rest.
  */
 export function LargeTimelineVideo(props: LargeTimelineVideoProps) {

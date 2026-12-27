@@ -17,6 +17,7 @@
     /* The strokes of the transcript lines stand on the lower edge of the bar. */
     --marks-height: calc(2 * var(--grid));
 
+    position: relative;
     display: grid;
     gap: var(--space-1);
 
