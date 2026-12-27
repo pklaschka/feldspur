@@ -286,6 +286,30 @@ describe("the picture in a file's sidebar", () => {
     expect(getPositionMediaMs()).toBe(85_000);
   });
 
+  it("skips with F3 and F5 too and plays and pauses with F4 while a video is shown large", async () => {
+    // Given: a video shown large, the playhead 90 s into it
+    await openSidebarOf(VIDEO.id);
+    await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    const getPositionMediaMs = () => playback.get().positionPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
+    const pressKey = (key: string) =>
+      settleAfter(() =>
+        lightbox.querySelector("h1")!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })),
+      );
+
+    // When / Then
+    await pressKey("F5");
+    expect(getPositionMediaMs()).toBe(95_000);
+    await pressKey("F3");
+    await pressKey("F3");
+    expect(getPositionMediaMs()).toBe(85_000);
+    await pressKey("F4");
+    expect(playback.get().playing).toBe(true);
+    await pressKey("F4");
+    expect(playback.get().playing).toBe(false);
+  });
+
   it("stays inside the recording when F8 is pressed at its start", async () => {
     // Given
     await openSidebarOf(VIDEO.id);

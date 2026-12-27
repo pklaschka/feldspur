@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Trans } from "@lingui/react/macro";
 import type { KeyboardEvent, ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { useKeyLabelParts } from "../../commands/index.ts";
 import { getEnvelopesQuery, usePlatform } from "../../platform/index.ts";
 import { Button, hasModifierKey, Kbd, LightboxKeyHints, LightboxTrouble } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
@@ -66,14 +65,20 @@ const SKIP_OFFSETS_MS = {
 /** One of the two ways a skip goes. */
 type SkipWay = keyof typeof SKIP_OFFSETS_MS;
 
-/** The keys that skip, as `KeyboardEvent.key` names them and as they are printed, each with the way it goes. */
-const SKIP_KEYS: Readonly<Record<string, SkipWay>> = { F8: "back", F9: "forward" };
+/**
+ * The keys that skip, as `KeyboardEvent.key` names them, each with the way it goes. F8 and F9 are the ones the
+ * buttons print; F3 and F5 do the same for hands that know them from the transcription program f4.
+ */
+const SKIP_KEYS: Readonly<Record<string, SkipWay>> = { F8: "back", F9: "forward", F3: "back", F5: "forward" };
+
+/** The key that plays and pauses beside the space bar, as `KeyboardEvent.key` names it: the one f4 uses. */
+const PLAYBACK_KEY = "F4";
 
 /**
  * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the strip of
  * the recording (`RecordingStrip`: times of day, the bar with its sound, the flag where the playback stands; a press
- * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; the space bar), “− 5 s” (F8),
- * “+ 5 s” (F9), the room's tempo menu, the time of day and the point in words (“10:41:34 Uhr · Stelle 8:22 von 14:10”),
+ * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; the space bar or F4), “− 5 s” (F8,
+ * also F3), “+ 5 s” (F9, also F5), the room's tempo menu, the time of day and the point in words (“10:41:34 Uhr · Stelle 8:22 von 14:10”),
  * the room's choice of sound, and the keys. The keys work wherever the focus is in the lightbox, since the commands'
  * keys wait behind a dialog; a focused button keeps the space bar. Esc closes. A video that cannot be played says so
  * on the stage instead (`isUnplayable`).
@@ -91,8 +96,14 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
       playback.togglePlayback();
       return;
     }
+    if (hasModifierKey(event) || event.defaultPrevented) return;
+    if (event.key === PLAYBACK_KEY) {
+      event.preventDefault();
+      playback.togglePlayback();
+      return;
+    }
     const skipWay = SKIP_KEYS[event.key];
-    if (skipWay === undefined || hasModifierKey(event) || event.defaultPrevented) return;
+    if (skipWay === undefined) return;
     event.preventDefault();
     skip(skipWay);
   };
@@ -131,7 +142,7 @@ function LargeVideoFooter(props: LargeVideoLightboxProps & { onSkip: (skipWay: S
         <Button
           className={styles.control}
           disabled={!props.canPlay}
-          aria-keyshortcuts="F8"
+          aria-keyshortcuts="F8 F3"
           onClick={() => props.onSkip("back")}
         >
           <Trans comment="Button below a video shown large: moves the playback five seconds back">− 5 s</Trans>
@@ -140,7 +151,7 @@ function LargeVideoFooter(props: LargeVideoLightboxProps & { onSkip: (skipWay: S
         <Button
           className={styles.control}
           disabled={!props.canPlay}
-          aria-keyshortcuts="F9"
+          aria-keyshortcuts="F9 F5"
           onClick={() => props.onSkip("forward")}
         >
           <Trans comment="Button below a video shown large: moves the playback five seconds on">+ 5 s</Trans>
@@ -179,16 +190,16 @@ function SessionRecordingStrip(props: LargeVideoLightboxProps) {
   );
 }
 
-/** “Abspielen”, the main button of the large video, “Anhalten” while it plays; it names the space bar on itself. */
+/** “Abspielen”, the main button of the large video, “Anhalten” while it plays; it names F4 on itself; the space bar does the same. */
 function PlaybackButton({ playback, disabled }: { playback: LargeVideoPlayback; disabled: boolean }) {
   const isPlaying = useIsLargeVideoPlaying(playback);
-  const spaceKeyLabels = useKeyLabelParts("Space");
   return (
     <Button
       className={styles.control}
       variant="primary"
       icon={isPlaying ? "pause" : "play"}
       disabled={disabled}
+      aria-keyshortcuts={`${PLAYBACK_KEY} Space`}
       onClick={playback.togglePlayback}
     >
       {isPlaying ? (
@@ -196,7 +207,7 @@ function PlaybackButton({ playback, disabled }: { playback: LargeVideoPlayback; 
       ) : (
         <Trans comment="Main button below a video shown large: plays it">Abspielen</Trans>
       )}
-      <Kbd className={styles.keyOnAccent} keys={spaceKeyLabels} />
+      <Kbd className={styles.keyOnAccent}>{PLAYBACK_KEY}</Kbd>
     </Button>
   );
 }
