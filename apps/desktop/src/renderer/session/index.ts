@@ -15,7 +15,6 @@ export {
   type AxisRange,
 } from "./axisRange.ts";
 export { getEnvelopeShape, type Envelope } from "./envelope.ts";
-export { FileLightbox, type LightboxFile } from "./FileLightbox.tsx";
 export { LargeVideoLightbox } from "./video/LargeVideoLightbox.tsx";
 export type { LargeVideoPlayback } from "./video/largeVideoPlayback.ts";
 export { createVideoElementPlayback } from "./video/videoElementPlayback.ts";
@@ -57,6 +56,5 @@ export {
 } from "./scan/diaryEntryFramesOnScanPage.ts";
 export { FilePictureLightbox } from "./scan/FilePictureLightbox.tsx";
 export { hasLargePicture } from "./scan/largePictures.ts";
-export { LargeScanPage } from "./scan/LargeScanPage.tsx";
 export { ScanPagePicture, type ScanPagePictureProps } from "./scan/ScanPagePicture.tsx";
 export { ShownScanPagePicture, useShownScanPageAspectRatio } from "./scan/ShownScanPagePicture.tsx";

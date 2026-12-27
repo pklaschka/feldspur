@@ -10,17 +10,17 @@ import { SOURCE_KIND_ICON } from "../platform/index.ts";
 import { Icon, Lightbox, type LightboxProps } from "../ui/index.ts";
 import styles from "./FileLightbox.module.css";
 
-/** What the top line of the large view says about a file. */
-export type LightboxFile = Pick<
-  SourceView,
-  "label" | "fileName" | "sourceKind" | "deviceLabel" | "startPlainDateTimeMs" | "endPlainDateTimeMs"
->;
-
 /** Properties of `FileLightbox`: those of `Lightbox`, with the file in place of sign, heading and facts. */
 export interface FileLightboxProps extends Omit<LightboxProps, "sign" | "title" | "facts"> {
   /** The file that is shown; `undefined` while none is (the lightbox is closed then). */
   source: LightboxFile | undefined;
 }
+
+/** What the top line of the large view says about a file. */
+type LightboxFile = Pick<
+  SourceView,
+  "label" | "fileName" | "sourceKind" | "deviceLabel" | "startPlainDateTimeMs" | "endPlainDateTimeMs"
+>;
 
 /**
  * The lightbox of a file: in its top line the round sign of the file's kind, its short label in the kind's colour, its
