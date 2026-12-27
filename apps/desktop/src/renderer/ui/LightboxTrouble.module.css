@@ -12,6 +12,11 @@
     max-inline-size: 100%;
     padding-inline: var(--space-4);
     text-align: center;
+
+    /* The picture or video that is loaded once more waits unseen until the sentence makes way for it. */
+    &[aria-busy="true"] ~ * {
+      display: none;
+    }
   }
 
   .sign {
@@ -45,5 +50,11 @@
     justify-content: center;
     gap: var(--space-2);
     margin-block-start: var(--space-1);
+
+    /* Being tried once more: after a while only, so a try that fails at once does not flicker. */
+    [aria-busy="true"] > & {
+      opacity: 0.4;
+      transition: opacity var(--motion-fast) var(--motion-slow);
+    }
   }
 }

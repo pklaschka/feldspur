@@ -43,6 +43,14 @@ export interface FilePictureLightboxProps {
   onSearchOriginals?: () => void;
 }
 
+/** A picture that had failed and is being loaded once more. */
+interface RetriedPicture {
+  /** Which one it is (`getLargePictureKey`). */
+  pictureKey: string;
+  /** Whether its original counted as missing when “Erneut laden” was pressed. */
+  wasOriginalMissing: boolean;
+}
+
 /** The pictures that could not be shown while none has failed. */
 const NO_FAILED_PICTURE_KEYS: ReadonlySet<string> = new Set();
 
@@ -122,10 +130,10 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
           key={shownPictureKey}
           largePicture={shownPicture}
           isFailed={isShownPictureFailed}
+          retriedPicture={failedPictures.retried?.pictureKey === shownPictureKey ? failedPictures.retried : null}
           onFailed={() => failedPictures.markFailed(shownPictureKey!)}
-          onRetry={() => failedPictures.retry(shownPictureKey!)}
-          // Shown although the project took its original for missing (the drive is back): the project looks again.
-          onShown={isShownOriginalMissing ? failedPictures.refreshOriginalStates : undefined}
+          onRetry={() => failedPictures.retry(shownPictureKey!, isShownOriginalMissing)}
+          onShown={() => failedPictures.markShown(shownPictureKey!, isShownOriginalMissing)}
           onSearchOriginals={props.onSearchOriginals}
         />
       )}
@@ -134,27 +142,42 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
 }
 
 /**
- * What stands on the stage: the picture, or in its place that it cannot be shown (`PictureTrouble`).
+ * What stands on the stage: the picture, or in its place that it cannot be shown (`PictureTrouble`). Loaded once more,
+ * the picture waits unseen behind the sentence until it is there, so a try that fails changes nothing to the eye.
  */
 function PictureOnStage(props: {
   largePicture: LargePicture;
   isFailed: boolean;
+  /** Set while this picture, which had failed, is being loaded once more. */
+  retriedPicture: RetriedPicture | null;
   onFailed: () => void;
   onRetry: () => void;
-  onShown: (() => void) | undefined;
+  onShown: () => void;
   onSearchOriginals: (() => void) | undefined;
 }) {
   const { source, scanPage } = props.largePicture;
-  if (props.isFailed) {
-    return <PictureTrouble source={source} onRetry={props.onRetry} onSearchOriginals={props.onSearchOriginals} />;
-  }
-  return (
+  const { retriedPicture } = props;
+  const largeScanPage = (
     <LargeScanPage
       scan={source}
       scanPage={scanPage}
       onFailureChange={(isFailed) => isFailed && props.onFailed()}
       onShown={props.onShown}
     />
+  );
+  if (!props.isFailed) return largeScanPage;
+  return (
+    <>
+      <PictureTrouble
+        source={source}
+        // While it is loaded once more, the sentence stays word for word, whatever the project finds meanwhile.
+        isOriginalMissing={retriedPicture?.wasOriginalMissing ?? source.file === "missing"}
+        isRetrying={retriedPicture !== null}
+        onRetry={props.onRetry}
+        onSearchOriginals={props.onSearchOriginals}
+      />
+      {retriedPicture !== null && largeScanPage}
+    </>
   );
 }
 
@@ -210,14 +233,17 @@ function PictureDescription({ imageDescription }: { imageDescription: string }) 
  * file whose original is not at its place (the project's check says so) the reason and “Originale suchen…”.
  */
 function PictureTrouble(props: {
-  source: Pick<SourceView, "fileName" | "isPDF" | "file">;
+  source: Pick<SourceView, "fileName" | "isPDF">;
+  isOriginalMissing: boolean;
+  isRetrying: boolean;
   onRetry: () => void;
   onSearchOriginals: (() => void) | undefined;
 }) {
-  const { fileName, isPDF, file: fileState } = props.source;
-  const isOriginalMissing = fileState === "missing";
+  const { fileName, isPDF } = props.source;
+  const { isOriginalMissing } = props;
   return (
     <LightboxTrouble
+      isRetrying={props.isRetrying}
       heading={
         isPDF ? (
           <Trans>Diese PDF-Seite lässt sich nicht anzeigen.</Trans>
@@ -256,7 +282,8 @@ function PictureTrouble(props: {
 
 /**
  * Which of the large pictures could not be shown, by their keys, while the lightbox is open: a picture that failed is
- * not loaded again by paging back to it (the stage would flicker), only by “Erneut laden”. A failure makes the project
+ * not loaded again by paging back to it (the stage would flicker), only by “Erneut laden”; it counts as failed until
+ * that has shown it. A failure makes the project
  * look at its originals again (`invalidateSessionView`): whether they are at their place is known from when the session
  * was last read, and a folder renamed since then shows only now. With the fresh state the stage says why, and offers
  * “Originale suchen…”.
@@ -264,22 +291,33 @@ function PictureTrouble(props: {
 function useFailedLargePictures(sessionId: string) {
   const queryClient = useQueryClient();
   const [failedPictureKeys, setFailedPictureKeys] = useState(NO_FAILED_PICTURE_KEYS);
+  const [retriedPicture, setRetriedPicture] = useState<RetriedPicture | null>(null);
   const refreshOriginalStates = () => invalidateSessionView(queryClient, sessionId);
   return {
     keys: failedPictureKeys,
-    refreshOriginalStates,
+    retried: retriedPicture,
     markFailed: (pictureKey: string) => {
       setFailedPictureKeys((failedBefore) => new Set(failedBefore).add(pictureKey));
+      setRetriedPicture(null);
       refreshOriginalStates();
+    },
+    /** The picture is there, perhaps after it had failed; an original taken for missing is looked for again. */
+    markShown: (pictureKey: string, wasOriginalMissing: boolean) => {
+      if (failedPictureKeys.has(pictureKey)) {
+        setFailedPictureKeys(new Set([...failedPictureKeys].filter((failedKey) => failedKey !== pictureKey)));
+        setRetriedPicture(null);
+      }
+      if (wasOriginalMissing) refreshOriginalStates();
     },
     /** Tries the picture once more, with the project's state of the originals read anew. */
-    retry: (pictureKey: string) => {
-      setFailedPictureKeys(
-        (failedBefore) => new Set([...failedBefore].filter((failedKey) => failedKey !== pictureKey)),
-      );
+    retry: (pictureKey: string, wasOriginalMissing: boolean) => {
+      setRetriedPicture({ pictureKey, wasOriginalMissing });
       refreshOriginalStates();
     },
-    forgetAll: () => setFailedPictureKeys(NO_FAILED_PICTURE_KEYS),
+    forgetAll: () => {
+      setFailedPictureKeys(NO_FAILED_PICTURE_KEYS);
+      setRetriedPicture(null);
+    },
   };
 }
 

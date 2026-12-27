@@ -39,12 +39,8 @@ const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_C
  * place, says so on the stage, with “Erneut laden” and the way to “Originaldateien”.
  */
 export function LargeRecordingVideo({ open, onClose, sessionView, source, player }: LargeRecordingVideoProps) {
-  const isReady = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "ready");
-  // A missing original counts as well: the room learns of it while the video is large (the view is read anew).
-  const isUnplayable = useRecordingPlayerValue(
-    player,
-    (snapshot) => snapshot.status === "unplayable" || snapshot.status === "missing",
-  );
+  // A missing original counts as unplayable: the room learns of it while the video is large (the view is read anew).
+  const mediumState = useRecordingPlayerValue(player, ({ status }) => (status === "missing" ? "unplayable" : status));
   const navigate = useNavigate();
   const recordingDurationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.recordingDurationMs);
   return (
@@ -57,8 +53,8 @@ export function LargeRecordingVideo({ open, onClose, sessionView, source, player
       playbackCommands={TRANSCRIPTION_COMMANDS}
       furtherCommands={PLAYBACK_RATE_COMMANDS}
       recordingDurationMs={recordingDurationMs}
-      canPlay={isReady}
-      isUnplayable={isUnplayable}
+      canPlay={mediumState === "ready"}
+      mediumState={mediumState}
       onRetry={player.reload}
       onSearchOriginals={() => void navigate({ to: "/project/originals" })}
       // Only while it is open: closed, the footer is not shown, and its controls would follow the player unseen.

@@ -10,19 +10,28 @@ export interface LightboxTroubleProps {
   children?: ReactNode;
   /** Buttons that lead on: “Erneut laden”, “Originale suchen…”. */
   actions?: ReactNode;
+  /**
+   * Whether it is being loaded once more meanwhile: the picture or video then stands after this element on the stage and
+   * stays unseen until the caller takes the sentence away. The sentence stays where it is, so a try that fails at once
+   * changes nothing to the eye; only when it takes longer (a drive that has to start) the buttons fade.
+   */
+  isRetrying?: boolean;
 }
 
 /**
  * What a `Lightbox` shows in the place of a picture or video that cannot be shown: a warning sign, the sentence that
  * says what does not work, below it what the app knows about it and the ways on. Stands in the middle of the stage as
  * the lightbox's `children`. Said to screen readers when it appears (`role="alert"`), since the picture they were
- * told about is not there.
+ * told about is not there, and again after each further try that failed.
  */
 export function LightboxTrouble(props: LightboxTroubleProps) {
   return (
-    <div className={styles.lightboxTrouble} role="alert">
+    <div className={styles.lightboxTrouble} role="alert" aria-busy={props.isRetrying === true || undefined}>
       <Icon name="warning" className={styles.sign} />
-      <p className={styles.heading}>{props.heading}</p>
+      {/* The key puts the sentence in anew when a try ends: only what is new in the alert is said again. */}
+      <p key={props.isRetrying === true ? "retrying" : "failed"} className={styles.heading}>
+        {props.heading}
+      </p>
       {props.children !== undefined && <p className={styles.explanation}>{props.children}</p>}
       {props.actions !== undefined && <div className={styles.actions}>{props.actions}</div>}
     </div>

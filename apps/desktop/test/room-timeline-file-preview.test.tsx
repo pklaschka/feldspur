@@ -528,13 +528,68 @@ describe("the picture in a file's sidebar", () => {
     // Then
     expect(playback.get().playing).toBe(false);
 
-    // When: “Erneut laden”
+    // And: no way to the originals, since this one is there
     expect(findButton(lightbox, "Originale suchen…")).toBeUndefined();
-    await click(findButton(lightbox, "Erneut laden"));
+  });
 
-    // Then: the video is tried once more
+  it("keeps the sentence in the place of a video until “Erneut laden” has brought the video back", async () => {
+    // Given: a video shown large that could not be loaded
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
+    const trouble = lightbox.querySelector('[role="alert"]')!;
+    const troubleText = trouble.textContent;
+    const retryButton = findButton(lightbox, "Erneut laden")!;
+
+    // When: “Erneut laden”
+    await click(retryButton);
+
+    // Then: the file is loaded behind the sentence, which stands there as before
     expect(lightbox.querySelector("video")).not.toBeNull();
+    expect(lightbox.querySelector('[role="alert"]')).toBe(trouble);
+    expect(trouble.textContent).toBe(troubleText);
+    expect(lightbox.querySelector('[role="slider"]')).toBeNull();
+    expect(findButton(lightbox, "Abspielen")).toBeUndefined();
+
+    // When: it fails again, then nothing has moved, not even the button
+    await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
+    expect(lightbox.querySelector('[role="alert"]')).toBe(trouble);
+    expect(findButton(lightbox, "Erneut laden")).toBe(retryButton);
+
+    // When: the next try finds the file
+    await click(retryButton);
+    await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("loadedmetadata")));
+
+    // Then: the video, its strip and its buttons
     expect(lightbox.querySelector('[role="alert"]')).toBeNull();
+    expect(lightbox.querySelector('[role="slider"]')).not.toBeNull();
+    expect(findButton(lightbox, "Abspielen")).toBeDefined();
+  });
+
+  it("keeps the sentence in the place of a picture until “Erneut laden” has brought the picture back", async () => {
+    // Given: a photo shown large that could not be loaded
+    await openSidebarOf(PHOTO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    await settleAfter(() => lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
+    const trouble = lightbox.querySelector('[role="alert"]')!;
+
+    // When: “Erneut laden” fails
+    await click(findButton(lightbox, "Erneut laden"));
+    expect(lightbox.querySelector('[role="alert"]')).toBe(trouble);
+    await settleAfter(() => lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
+    // Then
+    expect(lightbox.querySelector('[role="alert"]')).toBe(trouble);
+
+    // When: the next try finds the file
+    await click(findButton(lightbox, "Erneut laden"));
+    const image = lightbox.querySelector("img")!;
+    Object.defineProperties(image, { naturalWidth: { value: 400 }, naturalHeight: { value: 300 } });
+    await settleAfter(() => image.dispatchEvent(new Event("load")));
+    // Then
+    expect(lightbox.querySelector('[role="alert"]')).toBeNull();
+    expect(lightbox.querySelector("img")).not.toBeNull();
   });
 
   it("looks at the originals again when a video cannot be played, and then leads to where a vanished folder is looked for", async () => {

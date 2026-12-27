@@ -3,7 +3,12 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
 import { useCommand } from "../../commands/index.ts";
 import { playback, useMediaAddress } from "../../platform/index.ts";
-import { clampToRange, LargeVideoLightbox, type LargeVideoPlayback } from "../../session/index.ts";
+import {
+  clampToRange,
+  LargeVideoLightbox,
+  type LargeVideoMediumState,
+  type LargeVideoPlayback,
+} from "../../session/index.ts";
 import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 
@@ -46,23 +51,23 @@ const ARROW_KEY_COMMANDS = [
  * axis), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a second, with Shift ten, as in the room. A press in the strip moves the
  * playhead of the axis. The picture is silent; the
  * sound comes from the axis. A video the browser cannot play says so in the place of the picture. The axis has one
- * tempo and plays every recording's own sound, so “Tempo” and “Ton hören von” rest here and say that they are set in
- * the room “Transkription”. The strip marks the recording's transcript lines as there. A video without a place on the axis stays on its first frame, and its
+ * tempo and plays every recording's own sound, so “Tempo” and “Ton hören von” rest here and say that only
+ * the room “Transkription” offers them. The strip marks the recording's transcript lines as there. A video without a place on the axis stays on its first frame, and its
  * buttons and its strip rest.
  */
 export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   const { source } = props;
-  const [isUnplayable, setIsUnplayable] = useState(false);
+  const [mediumState, setMediumState] = useState<LargeVideoMediumState>("loading");
   const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
   const recordingRange =
     startPlainDateTimeMs !== null && endPlainDateTimeMs !== null ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
-  useSkipCommandsWithinRecording(recordingRange, props.open && !isUnplayable);
+  useSkipCommandsWithinRecording(recordingRange, props.open && mediumState !== "unplayable");
   return (
     <LargeVideoLightbox
       open={props.open}
       // Opened again, the video is tried once more: its drive may be connected by then.
       onClose={() => {
-        setIsUnplayable(false);
+        setMediumState("loading");
         props.onClose();
       }}
       source={source}
@@ -75,12 +80,12 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
       furtherCommands={ARROW_KEY_COMMANDS}
       recordingDurationMs={recordingRange ? endPlainDateTimeMs! - startPlainDateTimeMs! : (source.durationMs ?? 0)}
       canPlay={recordingRange !== null}
-      isUnplayable={isUnplayable}
+      mediumState={mediumState}
       // The picture is mounted anew and loads its file once more.
-      onRetry={() => setIsUnplayable(false)}
+      onRetry={() => setMediumState("loading")}
       onSearchOriginals={props.onSearchOriginals}
     >
-      <VideoAtPlayhead source={source} recordingRange={recordingRange} onUnplayable={() => setIsUnplayable(true)} />
+      <VideoAtPlayhead source={source} recordingRange={recordingRange} onMediumStateChange={setMediumState} />
     </LargeVideoLightbox>
   );
 }
@@ -92,7 +97,7 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
 function VideoAtPlayhead(props: {
   source: SourceView;
   recordingRange: RecordingRange | null;
-  onUnplayable: () => void;
+  onMediumStateChange: (mediumState: LargeVideoMediumState) => void;
 }) {
   const getMediaAddress = useMediaAddress();
   const video = useRef<HTMLVideoElement>(null);
@@ -105,7 +110,8 @@ function VideoAtPlayhead(props: {
       preload="metadata"
       muted
       playsInline
-      onError={props.onUnplayable}
+      onLoadedMetadata={() => props.onMediumStateChange("ready")}
+      onError={() => props.onMediumStateChange("unplayable")}
     />
   );
 }

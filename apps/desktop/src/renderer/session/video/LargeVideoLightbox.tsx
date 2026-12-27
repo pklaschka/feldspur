@@ -13,6 +13,7 @@ import { getEnvelopesQuery, invalidateSessionView, usePlatform } from "../../pla
 import { Button, Kbd, LightboxKeyHints, LightboxTrouble } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
 import { useIsLargeVideoPlaying, useLargeVideoPositionSeconds, type LargeVideoPlayback } from "./largeVideoPlayback.ts";
+import { useLargeVideoTrouble, type LargeVideoMediumState } from "./largeVideoTrouble.ts";
 import { RecordingStrip } from "./RecordingStrip.tsx";
 import { getTranscriptLinesOfRecording } from "./recordingStripTranscriptLines.ts";
 import { RestingAudioSourceChoice, RestingPlaybackRate } from "./TranscriptionOnlyControls.tsx";
@@ -44,11 +45,15 @@ export interface LargeVideoLightboxProps {
    */
   canPlay: boolean;
   /**
-   * Whether the video cannot be played: the stage then says so in the place of the picture, with “Erneut laden” and,
-   * for a missing original, “Originale suchen…”; strip and buttons are gone.
+   * How far the medium is. While it is “unplayable”, the stage says so in the place of the picture, with “Erneut laden”
+   * and, for a missing original, “Originale suchen…”; strip and buttons are gone. They come back once it is “ready”: a
+   * video loaded once more stays behind the sentence until then.
    */
-  isUnplayable: boolean;
-  /** Tries a video that cannot be played once more (“Erneut laden”); the room loads its medium anew. */
+  mediumState: LargeVideoMediumState;
+  /**
+   * Tries a video that cannot be played once more (“Erneut laden”): the room sets the medium to “loading”, which mounts
+   * `children` anew.
+   */
   onRetry: () => void;
   /**
    * The room's own control after “+ 5 s”: the menu of the tempo, where the room's playback has one (`null` while the
@@ -63,7 +68,7 @@ export interface LargeVideoLightboxProps {
   audioSourceChoice?: ReactNode;
   /** Leads to where missing originals are looked for; with it, a video whose original is missing offers the way. */
   onSearchOriginals?: () => void;
-  /** The `<video>` itself, which the caller keeps in step with its playback. */
+  /** The `<video>` itself, which the caller keeps in step with its playback; not mounted while it cannot be played. */
   children: ReactNode;
 }
 
@@ -92,21 +97,23 @@ const OPEN_CHOICE_ENTRY_SELECTOR = "option";
  * “Transkription”; elsewhere they stand there resting and say so (`TranscriptionOnlyControls.tsx`). Buttons and keys run the room's commands
  * (`playbackCommands`), whose keys go through although a dialog is open (`commandsInLightbox`); a focused control that
  * uses the space bar keeps it, and so do an open menu and an open choice with all keys. Esc closes. A video that cannot
- * be played says so on the stage instead (`isUnplayable`), with “Erneut laden” and, when its original is missing, why
- * and “Originale suchen…”; its keys rest.
+ * be played says so on the stage instead (`mediumState`), with “Erneut laden” and, when its original is missing, why
+ * and “Originale suchen…”; its keys rest. Whether the originals are at their place is read anew whenever it opens.
  */
 export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
   const { source, playbackCommands, furtherCommands } = props;
+  const trouble = useLargeVideoTrouble(props.open, props.mediumState, source.file === "missing");
   const readOriginalStatesAnew = useOriginalStatesReadAnew(
     props.sessionView.session.id,
-    props.open && props.isUnplayable,
+    props.open,
+    props.mediumState === "unplayable",
   );
   const retry = () => {
     readOriginalStatesAnew();
     props.onRetry();
   };
   const commandsInLightbox =
-    props.canPlay && !props.isUnplayable
+    props.canPlay && trouble === null
       ? [
           playbackCommands.togglePlayback,
           playbackCommands.skipBack,
@@ -121,13 +128,17 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
       source={source}
       commandsInLightbox={commandsInLightbox}
       onKeyDown={keepKeyInOpenChoice}
-      footer={<LargeVideoFooter {...props} />}
+      footer={<LargeVideoFooter {...props} isInTrouble={trouble !== null} />}
     >
-      {props.isUnplayable ? (
-        <UnplayableVideoTrouble source={source} onRetry={retry} onSearchOriginals={props.onSearchOriginals} />
-      ) : (
-        props.children
+      {trouble !== null && (
+        <UnplayableVideoTrouble
+          {...trouble}
+          recordingLabel={source.label}
+          onRetry={retry}
+          onSearchOriginals={props.onSearchOriginals}
+        />
       )}
+      {props.mediumState !== "unplayable" && props.children}
     </FileLightbox>
   );
 }
@@ -136,9 +147,9 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
  * Below the video: the strip of the recording and the row of its controls. A video that cannot be played has neither;
  * the keys alone stay.
  */
-function LargeVideoFooter(props: LargeVideoLightboxProps) {
+function LargeVideoFooter(props: LargeVideoLightboxProps & { isInTrouble: boolean }) {
   const { playback, playbackCommands, canPlay } = props;
-  return props.isUnplayable ? (
+  return props.isInTrouble ? (
     <div className={styles.keysOnly}>
       <LightboxKeyHints />
     </div>
@@ -290,14 +301,16 @@ function PlaybackReadout(props: {
  * not play (its format) the app does not know, so it does not say.
  */
 function UnplayableVideoTrouble(props: {
-  source: Pick<SourceView, "label" | "file">;
+  recordingLabel: string;
+  isOriginalMissing: boolean;
+  isRetrying: boolean;
   onRetry: () => void;
   onSearchOriginals: (() => void) | undefined;
 }) {
-  const { label: recordingLabel, file: fileState } = props.source;
-  const isOriginalMissing = fileState === "missing";
+  const { recordingLabel, isOriginalMissing } = props;
   return (
     <LightboxTrouble
+      isRetrying={props.isRetrying}
       heading={
         <Trans comment="In the place of a video shown large that cannot be played; {recordingLabel}: short name of the recording, such as V-03">
           {recordingLabel} lässt sich nicht abspielen.
@@ -331,19 +344,19 @@ function UnplayableVideoTrouble(props: {
 }
 
 /**
- * Has the project look at its originals again while the video shown large cannot be played. Whether an original is at
- * its place is known from when the session was last read; a folder renamed since then shows only now, and with the
- * fresh state the stage says why and offers “Originale suchen…”.
+ * Has the project look at its originals again when a video is shown large, and when it turns out that it cannot be
+ * played. Whether an original is at its place is known from when the session was last read; a folder renamed since then
+ * shows only now, and with the fresh state the stage says why and offers “Originale suchen…”.
  *
  * @returns The function that has it look once more, for “Erneut laden”: the drive may be back by then.
  */
-function useOriginalStatesReadAnew(sessionId: string, isShownUnplayable: boolean): () => void {
+function useOriginalStatesReadAnew(sessionId: string, isShownLarge: boolean, isUnplayable: boolean): () => void {
   const queryClient = useQueryClient();
-  // Syncs the cached view of the session (read from the main process, outside React) with a video that turned out
-  // unplayable: asked for again once, each time the video shown large fails.
+  // Syncs the cached view of the session (read from the main process, outside React) with the disk: asked for again
+  // once when the video is shown large, and each time it fails.
   useEffect(() => {
-    if (isShownUnplayable) invalidateSessionView(queryClient, sessionId);
-  }, [queryClient, sessionId, isShownUnplayable]);
+    if (isShownLarge && isUnplayable) invalidateSessionView(queryClient, sessionId);
+  }, [queryClient, sessionId, isShownLarge, isUnplayable]);
   return () => invalidateSessionView(queryClient, sessionId);
 }
 

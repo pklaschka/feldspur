@@ -4,7 +4,12 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
 import { useCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
-import { createVideoElementPlayback, LargeVideoLightbox } from "../../session/index.ts";
+import {
+  createVideoElementPlayback,
+  LargeVideoLightbox,
+  type LargeVideoMediumState,
+  type VideoElementPlayback,
+} from "../../session/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 
 /** Properties of `LargeMaterialVideo`. */
@@ -28,23 +33,16 @@ const PLAYBACK_COMMANDS = {
  * A video of the room “Material” shown large (“Groß ansehen” in its menu), in the same `LargeVideoLightbox` as on the
  * time axis: the picture, below it the recording's strip with its transcript lines, “Abspielen” (F4 or the space
  * bar), “− 5 s” and “+ 5 s” (F8, F9). The room has no playback of its own, so the video plays by itself, with its own
- * sound, from its start; “Tempo” and “Ton hören von” rest and say that they are set in the room “Transkription”. A
+ * sound, from its start; “Tempo” and “Ton hören von” rest and say that only the room “Transkription” offers them. A
  * click on the picture plays or pauses. Mounted while it is shown; closing it ends the playback. A video that cannot
  * be played says so on the stage, with “Erneut laden” and, for a missing original, the way to “Originaldateien”.
  */
 export function LargeMaterialVideo({ source, sessionView, onClose, onSearchOriginals }: LargeMaterialVideoProps) {
-  const getMediaAddress = useMediaAddress();
   const [videoPlayback] = useState(createVideoElementPlayback);
-  // The length the file itself reports once it is loaded; `null` until then: the buttons and the strip rest.
+  // The length the file itself reports once it is loaded; `null` before that.
   const [loadedDurationMs, setLoadedDurationMs] = useState<number | null>(null);
-  const [isUnplayable, setIsUnplayable] = useState(false);
-  // Counts “Erneut laden”: the picture is mounted anew and loads its file once more.
-  const [retryCount, setRetryCount] = useState(0);
-  const video = useRef<HTMLVideoElement>(null);
-  // Syncs the playback, which lives outside React, with the video element: it plays the one that is mounted, and lets
-  // go of it (paused) when “Erneut laden” mounts another or the large view closes.
-  useEffect(() => (video.current ? videoPlayback.attach(video.current) : undefined), [videoPlayback, retryCount]);
-  const canPlay = loadedDurationMs !== null && !isUnplayable;
+  const [mediumState, setMediumState] = useState<LargeVideoMediumState>("loading");
+  const canPlay = mediumState === "ready";
   useCommand(MATERIAL_COMMANDS.toggleLargeVideoPlayback, videoPlayback.togglePlayback, canPlay);
   useCommand(MATERIAL_COMMANDS.skipLargeVideoBack, () => videoPlayback.skipBy(-PLAYBACK_KEY_SKIP_DURATION_MS), canPlay);
   useCommand(
@@ -62,26 +60,49 @@ export function LargeMaterialVideo({ source, sessionView, onClose, onSearchOrigi
       playbackCommands={PLAYBACK_COMMANDS}
       recordingDurationMs={loadedDurationMs ?? source.durationMs ?? 0}
       canPlay={canPlay}
-      isUnplayable={isUnplayable}
-      onRetry={() => {
-        setIsUnplayable(false);
-        setLoadedDurationMs(null);
-        setRetryCount((countBefore) => countBefore + 1);
-      }}
+      mediumState={mediumState}
+      // The picture is mounted anew and loads its file once more.
+      onRetry={() => setMediumState("loading")}
       onSearchOriginals={onSearchOriginals}
     >
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions; the click is a shortcut for the pointer, the keyboard has “Abspielen” below it and the space bar */}
-      <video
-        key={retryCount}
-        ref={video}
-        src={getMediaAddress(source.id)}
-        preload="metadata"
-        playsInline
-        onLoadedMetadata={(event) => setLoadedDurationMs(getDurationMs(event.currentTarget, source))}
-        onError={() => setIsUnplayable(true)}
-        onClick={videoPlayback.togglePlayback}
+      <VideoPlayingByItself
+        source={source}
+        videoPlayback={videoPlayback}
+        onLoaded={(durationMs) => {
+          setLoadedDurationMs(durationMs);
+          setMediumState("ready");
+        }}
+        onUnplayable={() => setMediumState("unplayable")}
       />
     </LargeVideoLightbox>
+  );
+}
+
+/** The picture of the video, which plays with its own sound. */
+function VideoPlayingByItself(props: {
+  source: SourceView;
+  videoPlayback: VideoElementPlayback;
+  /** The file can be played; `durationMs`: how long it is. */
+  onLoaded: (durationMs: number) => void;
+  onUnplayable: () => void;
+}) {
+  const { source, videoPlayback } = props;
+  const getMediaAddress = useMediaAddress();
+  const video = useRef<HTMLVideoElement>(null);
+  // Syncs the playback, which lives outside React, with the video element: it plays the one that is mounted, and lets
+  // go of it (paused) when “Erneut laden” mounts another or the large view closes.
+  useEffect(() => (video.current ? videoPlayback.attach(video.current) : undefined), [videoPlayback]);
+  return (
+    // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions; the click is a shortcut for the pointer, the keyboard has “Abspielen” below it and the space bar
+    <video
+      ref={video}
+      src={getMediaAddress(source.id)}
+      preload="metadata"
+      playsInline
+      onLoadedMetadata={(event) => props.onLoaded(getDurationMs(event.currentTarget, source))}
+      onError={props.onUnplayable}
+      onClick={videoPlayback.togglePlayback}
+    />
   );
 }
 

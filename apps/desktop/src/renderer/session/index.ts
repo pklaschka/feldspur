@@ -17,7 +17,8 @@ export {
 export { getEnvelopeShape, type Envelope } from "./envelope.ts";
 export { LargeVideoLightbox } from "./video/LargeVideoLightbox.tsx";
 export type { LargeVideoPlayback } from "./video/largeVideoPlayback.ts";
-export { createVideoElementPlayback } from "./video/videoElementPlayback.ts";
+export type { LargeVideoMediumState } from "./video/largeVideoTrouble.ts";
+export { createVideoElementPlayback, type VideoElementPlayback } from "./video/videoElementPlayback.ts";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment, isAcrossDays } from "./moment.ts";

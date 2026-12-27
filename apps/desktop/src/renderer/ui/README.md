@@ -141,7 +141,8 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   setzt die Farbtoken für alles darin um (`styles/tokens.css`), sodass Knöpfe, Tasten und Menüs ohne eigenes CSS
   passen. Oben steht die Kopfzeile (`sign`, `title`, `facts`, rechts „Lupe“ und das Kreuz), unten der `footer` des
   Aufrufers; `LightboxKeyHints` ist die Zeile der Tasten darin, `LightboxTrouble` der Satz an der Stelle eines Bilds,
-  das sich nicht zeigen lässt. Solange die Lupe an ist, beendet Esc zuerst die Lupe und schließt erst beim zweiten Mal. Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
+  das sich nicht zeigen lässt. Mit `isRetrying` bleibt er beim erneuten Laden stehen, bis es gelungen ist; das Bild
+  lädt so lange unsichtbar dahinter (als nächstes Element auf der Bühne). Solange die Lupe an ist, beendet Esc zuerst die Lupe und schließt erst beim zweiten Mal. Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
   Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Mit `isMagnifiable` (ein einzelnes `<img>`
   oder `<canvas role="img">` als Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
   Proportionen und legt den `Magnifier` darüber; bis der Zeiger kommt, steht die Linse in der Mitte, danach bleibt sie, wo er das Bild verlässt. Die Taste hört die
