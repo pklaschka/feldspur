@@ -20,6 +20,12 @@
     color: var(--bad);
   }
 
+  /* What went wrong can be marked and copied, for a report; the buttons below it cannot. */
+  .heading,
+  .explanation {
+    user-select: text;
+  }
+
   .heading {
     color: var(--ink);
     font-family: var(--font-reading);

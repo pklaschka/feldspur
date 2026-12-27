@@ -21,6 +21,15 @@ const logs: string[] = [];
 const SOUND_LEAD_SECONDS = 10;
 /** How far the other recording's sound may be from where the picture puts it (`MAX_DRIFT_SECONDS` plus a frame). */
 const MAX_SOUND_OFFSET_SECONDS = 0.3;
+/** The picture of the generated video: larger than the stage of the smallest window, so it has to be fitted in. */
+const PICTURE_SIZE = "1280x720";
+/** The window the walk runs in. */
+const WINDOW_SIZE = { width: 1280, height: 800 } as const;
+/** The windows the large video is measured in: the smallest the app allows, and a wide, low one. */
+const MEASURED_WINDOW_SIZES = [
+  { width: 1280, height: 720 },
+  { width: 2000, height: 620 },
+] as const;
 const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
 
 let failed = false;
@@ -244,6 +253,73 @@ try {
     await isPaused();
   });
 
+  await step("The video shown large fits its stage whole in a low window, and its surface marks no text", async () => {
+    await playback.getByRole("button", { name: "Groß ansehen" }).click();
+    const lightbox = page.locator("dialog[open]");
+    await lightbox.waitFor();
+    for (const windowSize of MEASURED_WINDOW_SIZES) {
+      await page.setViewportSize(windowSize);
+      await page.waitForFunction(
+        ({ width, height }) => window.innerWidth === width && window.innerHeight === height,
+        windowSize,
+        { timeout: 5000 },
+      );
+      const measured = await page.evaluate(() => {
+        const dialog = document.querySelector("dialog[open]")!;
+        const video = dialog.querySelector("video")!;
+        const toBox = (element: Element) => {
+          const { top, bottom, left, right, width, height } = element.getBoundingClientRect();
+          return { top, bottom, left, right, width, height };
+        };
+        return {
+          windowSize: { width: window.innerWidth, height: window.innerHeight },
+          video: toBox(video),
+          stage: toBox(video.parentElement!),
+          footer: toBox(dialog.querySelector("footer")!),
+          strip: toBox(dialog.querySelector("[role='slider']")!),
+          pictureAspectRatio: video.videoWidth / video.videoHeight,
+        };
+      });
+      console.log(`large video in ${windowSize.width} × ${windowSize.height}: ${JSON.stringify(measured)}`);
+      const { video, stage, footer, strip } = measured;
+      const isWithinStage =
+        video.top >= stage.top - 0.5 &&
+        video.bottom <= stage.bottom + 0.5 &&
+        video.left >= stage.left - 0.5 &&
+        video.right <= stage.right + 0.5;
+      if (!isWithinStage) throw new Error(`The video is cut: ${JSON.stringify(measured)}`);
+      if (Math.abs(video.width / video.height - measured.pictureAspectRatio) > 0.01)
+        throw new Error(`The video is distorted or cropped: ${JSON.stringify(measured)}`);
+      if (footer.bottom > measured.windowSize.height + 0.5 || strip.top < stage.bottom - 0.5)
+        throw new Error(`Strip or buttons are out of sight: ${JSON.stringify(measured)}`);
+    }
+    await page.setViewportSize(WINDOW_SIZE);
+    // Then: a drag over the operating surface marks nothing, the file's name can still be copied, the picture is not
+    // dragged out
+    const selectability = await page.evaluate(() => {
+      const dialog = document.querySelector("dialog[open]")!;
+      const readUserSelect = (selector: string) => getComputedStyle(dialog.querySelector(selector)!).userSelect;
+      return {
+        stage: readUserSelect("video"),
+        strip: readUserSelect("[role='slider']"),
+        readout: readUserSelect("footer p"),
+        button: readUserSelect("footer button"),
+        fileName: readUserSelect("h1"),
+        videoDrag: getComputedStyle(dialog.querySelector("video")!).getPropertyValue("-webkit-user-drag"),
+      };
+    });
+    console.log(`selectable in the large video: ${JSON.stringify(selectability)}`);
+    const { fileName, videoDrag, ...operatingSurface } = selectability;
+    if (
+      fileName !== "text" ||
+      videoDrag !== "none" ||
+      Object.values(operatingSurface).some((value) => value !== "none")
+    )
+      throw new Error(`Selectable where it should not be, or the other way round: ${JSON.stringify(selectability)}`);
+    await page.keyboard.press("Escape");
+    await lightbox.waitFor({ state: "hidden" });
+  });
+
   await step(
     "Pressing and dragging in the waveform moves the picture, also on the strip with the whole file",
     async () => {
@@ -430,7 +506,7 @@ async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
   const window = await startedApp.firstWindow();
   window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
   window.on("pageerror", (error) => logs.push(String(error)));
-  await window.setViewportSize({ width: 1280, height: 800 });
+  await window.setViewportSize(WINDOW_SIZE);
   return { app: startedApp, page: window };
 }
 
@@ -450,7 +526,9 @@ async function answerFileDialogWith(startedApp: ElectronApplication, filePaths: 
 function createRecording(fileName: string, startsAt: string, durationSeconds: number, hasPicture: boolean): string {
   const path = join(materialFolder, fileName);
   const start = Temporal.PlainDateTime.from(startsAt).toZonedDateTime(Temporal.Now.timeZoneId());
-  const picture = hasPicture ? ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`] : [];
+  const picture = hasPicture
+    ? ["-f", "lavfi", "-i", `testsrc=size=${PICTURE_SIZE}:rate=25:duration=${durationSeconds}`]
+    : [];
   const tone = ["-f", "lavfi", "-i", `sine=frequency=${hasPicture ? 440 : 660}:duration=${durationSeconds}`];
   const pictureCoding = hasPicture ? [...H264_ARGS, "-pix_fmt", "yuv420p"] : [];
   const metadata = ["-metadata", `creation_time=${start.toInstant().toString()}`];

@@ -31,9 +31,13 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     line-clamp: 3;
+    /* The words can be marked and copied, unlike the operating surface around them. */
+    user-select: text;
   }
 
   .descriptionLabel {
+    /* The label is none of the description's words. */
+    user-select: none;
     display: block;
     color: var(--muted);
     font-family: var(--font-ui);
