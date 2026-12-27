@@ -9,12 +9,11 @@
     /* The line of times above the bar, and the bar. */
     --ticks-height: calc(4.5 * var(--grid));
     --bar-height: calc(7 * var(--grid));
-    /* The playhead: its line and the grip below the bar. */
+    /* The playhead: its line and the grip at its top. */
     --playhead-line-width: 2px;
     --grip-size: calc(3 * var(--grid));
-    /* How far the playhead reaches above the times, and its grip below the bar. */
+    /* How far the playhead, with the grip at its top, reaches above the times. */
     --playhead-rise: var(--grid);
-    --grip-drop: calc(var(--grip-size) / 2);
     /* The strokes of the transcript lines stand on the lower edge of the bar. */
     --marks-height: calc(2 * var(--grid));
 
@@ -36,7 +35,6 @@
     --position-fraction: 0%;
 
     position: relative;
-    padding-block-end: var(--grip-drop);
     border-radius: var(--radius-row);
     cursor: pointer;
     touch-action: none;
@@ -98,7 +96,7 @@
     pointer-events: none;
   }
 
-  /* The playhead: a plain line through times and bar with the grip below the bar; no pennant, which would point at something. */
+  /* The playhead: a plain line through times and bar with the grip at its top, where a hand takes it; no pennant, which would point at something. */
   .playhead {
     position: absolute;
     inset-block: calc(-1 * var(--playhead-rise)) 0;
@@ -112,7 +110,7 @@
 
   .grip {
     position: absolute;
-    inset-block-end: 0;
+    inset-block-start: 0;
     inset-inline-start: 50%;
     inline-size: var(--grip-size);
     block-size: var(--grip-size);

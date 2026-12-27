@@ -68,7 +68,7 @@ const SEEK_KEY_TARGETS = {
 /**
  * The recording as on the time axis: times of day above, the bar in the colour of its kind with its sound drawn in
  * (where the audio analysis has measured it), a stroke per transcript line, and the playhead where the playback stands,
- * with a grip below the bar. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a
+ * with a grip at its top. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a
  * drag in the strip goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the
  * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows the
  * playback without React drawing anew.
