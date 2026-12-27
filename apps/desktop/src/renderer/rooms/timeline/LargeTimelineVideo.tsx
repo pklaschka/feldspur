@@ -27,7 +27,7 @@ interface RecordingRange {
 /**
  * The selected video of the time axis shown large (“Groß ansehen” in its sidebar), in the same `LargeVideoLightbox` as
  * in the room “Transkription”: the picture in step with the playhead, below it the recording's own stretch of the
- * axis with the flag at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on the
+ * axis with its mark at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on the
  * axis), “− 5 s” and “+ 5 s” (F8, F9). A press in the strip moves the playhead of the axis. The picture is silent; the
  * sound comes from the axis. A video the browser cannot play says so in the place of the picture. The axis has one
  * tempo, so there is no tempo menu here. A video without a place on the axis stays on its first frame, and its
@@ -65,7 +65,7 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
 
 /**
  * The silent large picture of the video, at the frame under the playhead and running along while the axis plays. Once
- * the playhead is past the recording it shows the last frame, where the flag in the strip stands.
+ * the playhead is past the recording it shows the last frame, where the mark in the strip stands.
  */
 function VideoAtPlayhead(props: {
   source: SourceView;

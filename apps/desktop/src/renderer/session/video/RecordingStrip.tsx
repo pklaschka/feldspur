@@ -67,10 +67,10 @@ const SEEK_KEY_TARGETS = {
 
 /**
  * The recording as on the time axis: times of day above, the bar in the colour of its kind with its sound drawn in
- * (where the audio analysis has measured it), a stroke per transcript line, and the flag where the playback stands,
- * with a grip below the bar. Nothing fills up as it plays; the flag alone says where one is (DESIGN.md). A press or a
+ * (where the audio analysis has measured it), a stroke per transcript line, and the playhead where the playback stands,
+ * with a grip below the bar. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a
  * drag in the strip goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the
- * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The flag follows the
+ * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows the
  * playback without React drawing anew.
  */
 export function RecordingStrip(props: RecordingStripProps) {
@@ -78,7 +78,7 @@ export function RecordingStrip(props: RecordingStripProps) {
   const { playback, canSeek, recordingDurationMs, startPlainDateTimeMs, transcriptLineAtMediaMsList } = props;
   const strip = useRef<HTMLDivElement>(null);
   const positionSeconds = useLargeVideoPositionSeconds(playback);
-  useFlagFollowingPlayback(strip, playback, recordingDurationMs);
+  usePlayheadFollowingPlayback(strip, playback, recordingDurationMs);
   const dragHandlers = useSeekByDrag(playback, canSeek, recordingDurationMs);
   const seekOnKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!canSeek) return;
@@ -109,8 +109,7 @@ export function RecordingStrip(props: RecordingStripProps) {
       >
         <StripTicks startPlainDateTimeMs={startPlainDateTimeMs} recordingDurationMs={recordingDurationMs} />
         <StripBar {...props} />
-        <div className={styles.flag} aria-hidden="true">
-          <i className={styles.pennant} />
+        <div className={styles.playhead} aria-hidden="true">
           <i className={styles.grip} />
         </div>
       </div>
@@ -225,13 +224,13 @@ function useSeekByDrag(playback: LargeVideoPlayback, canSeek: boolean, recording
   };
 }
 
-/** Keeps the flag where the playback stands, without React drawing anew. */
-function useFlagFollowingPlayback(
+/** Keeps the playhead where the playback stands, without React drawing anew. */
+function usePlayheadFollowingPlayback(
   strip: RefObject<HTMLDivElement | null>,
   playback: LargeVideoPlayback,
   recordingDurationMs: number,
 ) {
-  // Syncs the flag with the playback, which lives outside React: its place is written to the strip at every report.
+  // Syncs the playhead with the playback, which lives outside React: its place is written to the strip at every report.
   useEffect(() => {
     const element = strip.current;
     if (!element) return;

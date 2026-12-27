@@ -1,6 +1,6 @@
 /*
  * The strip of a recording below a video shown large (`RecordingStrip.tsx`): times above, the bar in the colour of
- * the recording's kind, the flag at `--position-fraction` (written by the component as the playback moves).
+ * the recording's kind, the playhead at `--position-fraction` (written by the component as the playback moves).
  */
 @layer app {
   .recordingStrip {
@@ -9,14 +9,11 @@
     /* The line of times above the bar, and the bar. */
     --ticks-height: calc(4.5 * var(--grid));
     --bar-height: calc(7 * var(--grid));
-    /* The flag: its line, the pennant at its top, the grip below the bar. */
-    --flag-line-width: 2px;
-    --pennant-width: calc(4 * var(--grid));
-    --pennant-height: calc(3 * var(--grid));
-    --pennant-notch-depth: var(--grid);
+    /* The playhead: its line and the grip below the bar. */
+    --playhead-line-width: 2px;
     --grip-size: calc(3 * var(--grid));
-    /* How far the flag reaches above the times, and its grip below the bar. */
-    --flag-rise: var(--grid);
+    /* How far the playhead reaches above the times, and its grip below the bar. */
+    --playhead-rise: var(--grid);
     --grip-drop: calc(var(--grip-size) / 2);
     /* The strokes of the transcript lines stand on the lower edge of the bar. */
     --marks-height: calc(2 * var(--grid));
@@ -101,26 +98,16 @@
     pointer-events: none;
   }
 
-  /* The flag of the app icon: a line through times and bar, the pennant at its top, the grip below the bar. */
-  .flag {
+  /* The playhead: a plain line through times and bar with the grip below the bar; no pennant, which would point at something. */
+  .playhead {
     position: absolute;
-    inset-block: calc(-1 * var(--flag-rise)) 0;
+    inset-block: calc(-1 * var(--playhead-rise)) 0;
     inset-inline-start: var(--position-fraction);
-    inline-size: var(--flag-line-width);
+    inline-size: var(--playhead-line-width);
     border-radius: var(--radius-row);
     background-color: var(--accent);
     pointer-events: none;
     translate: -50% 0;
-  }
-
-  .pennant {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 100%;
-    inline-size: var(--pennant-width);
-    block-size: var(--pennant-height);
-    background-color: var(--accent);
-    clip-path: polygon(0 0, 100% 0, calc(100% - var(--pennant-notch-depth)) 50%, 100% 100%, 0 100%);
   }
 
   .grip {

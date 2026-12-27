@@ -409,7 +409,7 @@ describe("the picture in a file's sidebar", () => {
     // When: past the end
     await settleAfter(() => playback.seek(VIDEO.endPlainDateTimeMs! + 1000));
 
-    // Then: the picture is where the flag in the strip stands
+    // Then: the picture is where the playhead in the strip stands
     expect(video.currentTime).toBe((VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!) / 1000);
 
     // When: before its start

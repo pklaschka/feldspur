@@ -584,9 +584,9 @@ den Fokus an die Datei auf der Achse zurück. Ein ausgewählter Tagebucheintrag 
 (`useVideoAtPlayhead`): Es läuft stumm mit, solange abgespielt wird und der Abspielkopf auf ihm liegt, sonst steht
 es (außerhalb auf dem ersten Bild). „Groß ansehen“ (`EnlargeButton` unten rechts am Bild) zeigt ein Bild im
 `FilePictureLightbox` und ein Video im `LargeVideoLightbox` von `session` (`LargeTimelineVideo.tsx`): Dessen Streifen
-ist das Stück der Zeitachse, auf dem die Aufnahme liegt, die Fahne steht am Abspielkopf, und „Abspielen“, F8, F9 und
+ist das Stück der Zeitachse, auf dem die Aufnahme liegt, die Abspielmarke steht am Abspielkopf, und „Abspielen“, F8, F9 und
 ein Klick in den Streifen bewegen die Wiedergabe der Achse. Ein Tempo hat die Achse nicht, also fehlt dort das Menü.
-Steht der Abspielkopf hinter der Aufnahme, zeigt das große Video sein letztes Bild, passend zur Fahne am Ende des
+Steht der Abspielkopf hinter der Aufnahme, zeigt das große Video sein letztes Bild, passend zur Abspielmarke am Ende des
 Streifens. Ohne Lage auf der Achse ruhen Knöpfe, Tasten und Streifen.
 „Originale suchen…“ an einem fehlenden Bild führt zur Seite „Originaldateien“.
 

@@ -82,7 +82,7 @@ const PLAYBACK_KEY = "F4";
 
 /**
  * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the strip of
- * the recording (`RecordingStrip`: times of day, the bar with its sound, the flag where the playback stands; a press
+ * the recording (`RecordingStrip`: times of day, the bar with its sound, the playhead where the playback stands; a press
  * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; the space bar or F4), “− 5 s” (F8,
  * also F3), “+ 5 s” (F9, also F5), the room's tempo menu, the time of day and the point in words (“10:41:34 Uhr · Stelle 8:22 von 14:10”),
  * the room's choice of sound, and the keys. The keys work wherever the focus is in the lightbox, since the commands'
