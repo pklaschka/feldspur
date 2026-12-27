@@ -16,6 +16,8 @@ import styles from "./RecordingStrip.module.css";
 /** Properties of `RecordingStrip`. */
 export interface RecordingStripProps {
   playback: LargeVideoPlayback;
+  /** Whether a press, a drag or a key seeks; while not, the strip only shows where the playback stands. */
+  canSeek: boolean;
   /** Length of the recording in ms. */
   recordingDurationMs: number;
   /** When the recording starts on the time axis; `null` without a place: the strip then counts the file's own time. */
@@ -73,12 +75,13 @@ const SEEK_KEY_TARGETS = {
  */
 export function RecordingStrip(props: RecordingStripProps) {
   const { t } = useLingui();
-  const { playback, recordingDurationMs, startPlainDateTimeMs, transcriptLineAtMediaMsList } = props;
+  const { playback, canSeek, recordingDurationMs, startPlainDateTimeMs, transcriptLineAtMediaMsList } = props;
   const strip = useRef<HTMLDivElement>(null);
   const positionSeconds = useLargeVideoPositionSeconds(playback);
   useFlagFollowingPlayback(strip, playback, recordingDurationMs);
-  const dragHandlers = useSeekByDrag(playback, recordingDurationMs);
+  const dragHandlers = useSeekByDrag(playback, canSeek, recordingDurationMs);
   const seekOnKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!canSeek) return;
     const targetMediaMs = getKeySeekTargetMediaMs(event, playback.getSnapshot().positionMediaMs, recordingDurationMs);
     if (targetMediaMs === null) return;
     event.preventDefault();
@@ -100,6 +103,7 @@ export function RecordingStrip(props: RecordingStripProps) {
         aria-valuemax={Math.floor(recordingDurationMs / SECOND_DURATION_MS)}
         aria-valuenow={positionSeconds}
         aria-valuetext={valueText}
+        aria-disabled={!canSeek || undefined}
         {...dragHandlers}
         onKeyDown={seekOnKeyDown}
       >
@@ -193,7 +197,7 @@ function TranscriptLineMarksDrawing(props: {
 }
 
 /** The pointer's part of the slider: a press goes to the point under it, and so does every move while it is held. */
-function useSeekByDrag(playback: LargeVideoPlayback, recordingDurationMs: number) {
+function useSeekByDrag(playback: LargeVideoPlayback, canSeek: boolean, recordingDurationMs: number) {
   const isDragging = useRef(false);
   const seekToPointer = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -206,7 +210,7 @@ function useSeekByDrag(playback: LargeVideoPlayback, recordingDurationMs: number
   };
   return {
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || !canSeek) return;
       isDragging.current = true;
       event.currentTarget.setPointerCapture?.(event.pointerId);
       seekToPointer(event);
@@ -216,6 +220,8 @@ function useSeekByDrag(playback: LargeVideoPlayback, recordingDurationMs: number
     },
     onPointerUp: endDrag,
     onPointerCancel: endDrag,
+    // The system can take the pointer away without a release (a window that comes to the front).
+    onLostPointerCapture: endDrag,
   };
 }
 

@@ -43,6 +43,10 @@
     border-radius: var(--radius-row);
     cursor: pointer;
     touch-action: none;
+
+    &[aria-disabled="true"] {
+      cursor: default;
+    }
   }
 
   .ticks {

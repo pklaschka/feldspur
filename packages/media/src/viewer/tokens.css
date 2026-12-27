@@ -265,7 +265,7 @@
     --ink: oklch(93.3% 0.018 var(--hue-paper));
     --ink-2: oklch(83% 0.025 var(--hue-paper));
     --muted: oklch(69.1% 0.027 var(--hue-paper));
-    --control-border: oklch(47% 0.02 var(--hue-paper));
+    --control-border: oklch(49% 0.02 var(--hue-paper));
     --line-2: oklch(38.7% 0.018 var(--hue-paper));
     --line: oklch(28% 0.012 var(--hue-paper));
     --panel-2: oklch(24.5% 0.009 var(--hue-paper));

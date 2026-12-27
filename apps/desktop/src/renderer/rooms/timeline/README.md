@@ -586,6 +586,8 @@ es (außerhalb auf dem ersten Bild). „Groß ansehen“ (`EnlargeButton` unten 
 `FilePictureLightbox` und ein Video im `LargeVideoLightbox` von `session` (`LargeTimelineVideo.tsx`): Dessen Streifen
 ist das Stück der Zeitachse, auf dem die Aufnahme liegt, die Fahne steht am Abspielkopf, und „Abspielen“, F8, F9 und
 ein Klick in den Streifen bewegen die Wiedergabe der Achse. Ein Tempo hat die Achse nicht, also fehlt dort das Menü.
+Steht der Abspielkopf hinter der Aufnahme, zeigt das große Video sein letztes Bild, passend zur Fahne am Ende des
+Streifens. Ohne Lage auf der Achse ruhen Knöpfe, Tasten und Streifen.
 „Originale suchen…“ an einem fehlenden Bild führt zur Seite „Originaldateien“.
 
 `FileActions`: „Mitschreiben“ (nur Aufnahmen) öffnet die Datei in „Transkription“ an der Stelle unter dem Abspielkopf,

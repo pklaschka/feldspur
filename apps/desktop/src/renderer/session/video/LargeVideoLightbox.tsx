@@ -28,7 +28,10 @@ export interface LargeVideoLightboxProps {
   playback: LargeVideoPlayback;
   /** Length of the recording in ms. */
   recordingDurationMs: number;
-  /** Whether the playback can play at the moment; while not (the medium loads), the buttons rest. */
+  /**
+   * Whether the playback can play at the moment; while not (the medium loads, the video has no place on the time axis),
+   * the buttons, the keys and the strip rest.
+   */
   canPlay: boolean;
   /**
    * Whether the video cannot be played: the stage then says so in the place of the picture, and strip and buttons
@@ -69,7 +72,10 @@ type SkipWay = keyof typeof SKIP_OFFSETS_MS;
  * The keys that skip, as `KeyboardEvent.key` names them, each with the way it goes. F8 and F9 are the ones the
  * buttons print; F3 and F5 do the same for hands that know them from the transcription program f4.
  */
-const SKIP_KEYS: Readonly<Record<string, SkipWay>> = { F8: "back", F9: "forward", F3: "back", F5: "forward" };
+const SKIP_KEYS = { F8: "back", F9: "forward", F3: "back", F5: "forward" } as const satisfies Record<string, SkipWay>;
+
+/** The entries of an open menu (“Tempo”) or choice (“Ton hören von”): while the focus is on one, the keys are theirs. */
+const OPEN_LIST_ENTRY_SELECTOR = '[role="menu"], option';
 
 /** The key that plays and pauses beside the space bar, as `KeyboardEvent.key` names it: the one f4 uses. */
 const PLAYBACK_KEY = "F4";
@@ -80,7 +86,7 @@ const PLAYBACK_KEY = "F4";
  * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; the space bar or F4), “− 5 s” (F8,
  * also F3), “+ 5 s” (F9, also F5), the room's tempo menu, the time of day and the point in words (“10:41:34 Uhr · Stelle 8:22 von 14:10”),
  * the room's choice of sound, and the keys. The keys work wherever the focus is in the lightbox, since the commands'
- * keys wait behind a dialog; a focused button keeps the space bar. Esc closes. A video that cannot be played says so
+ * keys wait behind a dialog; only an open menu or choice keeps them, and a focused control that uses the space bar. Esc closes. A video that cannot be played says so
  * on the stage instead (`isUnplayable`).
  */
 export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
@@ -90,7 +96,7 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
     playback.seek(Math.min(recordingDurationMs, Math.max(0, targetMediaMs)));
   };
   const drivePlaybackOnKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (props.isUnplayable || !canPlay) return;
+    if (props.isUnplayable || !canPlay || isInOpenList(event)) return;
     if (isPlaybackSpaceKeyDown(event)) {
       event.preventDefault();
       playback.togglePlayback();
@@ -99,13 +105,13 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
     if (hasModifierKey(event) || event.defaultPrevented) return;
     if (event.key === PLAYBACK_KEY) {
       event.preventDefault();
-      playback.togglePlayback();
+      // Held down, it plays or pauses once.
+      if (!event.repeat) playback.togglePlayback();
       return;
     }
-    const skipWay = SKIP_KEYS[event.key];
-    if (skipWay === undefined) return;
+    if (!isSkipKey(event.key)) return;
     event.preventDefault();
-    skip(skipWay);
+    skip(SKIP_KEYS[event.key]);
   };
   return (
     <FileLightbox
@@ -181,6 +187,7 @@ function SessionRecordingStrip(props: LargeVideoLightboxProps) {
   return (
     <RecordingStrip
       playback={props.playback}
+      canSeek={props.canPlay}
       recordingDurationMs={props.recordingDurationMs}
       startPlainDateTimeMs={source.startPlainDateTimeMs}
       sourceKind={source.sourceKind}
@@ -262,14 +269,14 @@ function UnplayableVideoTrouble(props: {
   return (
     <LightboxTrouble
       heading={
-        <Trans comment="Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.">
+        <Trans comment="In the place of a video shown large that cannot be played; {recordingLabel}: short name of the recording, such as V-03">
           {recordingLabel} lässt sich nicht abspielen.
         </Trans>
       }
       actions={
         isOriginalMissing && props.onSearchOriginals ? (
           <Button onClick={props.onSearchOriginals}>
-            <Trans comment="Button in the place of a picture shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for">
+            <Trans comment="Button in the place of a video shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for">
               Originale suchen…
             </Trans>
           </Button>
@@ -277,11 +284,21 @@ function UnplayableVideoTrouble(props: {
       }
     >
       {isOriginalMissing ? (
-        <Trans comment="Below the sentence that a picture shown large cannot be shown, when its original file is not at its place">
+        <Trans comment="Below the sentence that a video shown large cannot be played, when its original file is not at its place">
           Feldspur findet das Original nicht. Im Projekt ist nichts verloren; oft ist nur die Festplatte nicht
           angeschlossen.
         </Trans>
       ) : undefined}
     </LightboxTrouble>
   );
+}
+
+/** Whether a key was pressed on an entry of an open menu or choice, which moves and chooses by keys itself. */
+function isInOpenList(event: KeyboardEvent<HTMLDialogElement>): boolean {
+  return (event.target as HTMLElement).closest(OPEN_LIST_ENTRY_SELECTOR) !== null;
+}
+
+/** Whether a key, as `KeyboardEvent.key` names it, skips. */
+function isSkipKey(key: string): key is keyof typeof SKIP_KEYS {
+  return Object.hasOwn(SKIP_KEYS, key);
 }

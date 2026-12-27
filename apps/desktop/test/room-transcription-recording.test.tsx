@@ -239,6 +239,41 @@ describe("room “Transkription”: playback column", () => {
       expect(getPositionMediaMs()).toBe(572_000);
     });
 
+    it("leaves the keys to “Ton hören von” and to the open menu of the tempo", async () => {
+      // Given the video of V-02 shown large at 8:22
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      const pressKeyOn = async (element: Element, key: string) => {
+        const keydown = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+        await fire(element, keydown);
+        return keydown;
+      };
+      // When Space is pressed on the choice, then it opens by it and nothing plays
+      const spaceKeydown = await pressKeyOn(getLightbox()!.querySelector("select")!, " ");
+      expect(spaceKeydown.defaultPrevented).toBe(false);
+      expect(players.isPlaying(getMedium())).toBe(false);
+      // When keys are pressed on an entry of the menu or of the open choice, then the playback stays as it is
+      for (const entry of [
+        getLightbox()!.querySelector('[role="menuitemcheckbox"]')!,
+        getLightbox()!.querySelector("select option")!,
+      ]) {
+        await pressKeyOn(entry, "F4");
+        await pressKeyOn(entry, "F9");
+      }
+      expect(players.isPlaying(getMedium())).toBe(false);
+      expect(getPositionMediaMs()).toBe(502_000);
+    });
+
+    it("stays open and says so when the video turns out unplayable while it is large", async () => {
+      // Given the video of V-02 shown large
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      // When the room's player gives up
+      await fire(getMedium(), new Event("error"));
+      // Then
+      expect(getLightbox()!.querySelector('[role="alert"]')!.textContent).toContain("V-02 lässt sich nicht abspielen.");
+    });
+
     it("is not offered for a sound recording", async () => {
       await openRoom("source=a1");
       expect(getEnlargeButton()).toBeNull();

@@ -27,11 +27,11 @@ interface RecordingRange {
 /**
  * The selected video of the time axis shown large (“Groß ansehen” in its sidebar), in the same `LargeVideoLightbox` as
  * in the room “Transkription”: the picture in step with the playhead, below it the recording's own stretch of the
- * axis with the flag at the playhead, “Abspielen” (the space bar, which plays everything under the playhead as on the
+ * axis with the flag at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on the
  * axis), “− 5 s” and “+ 5 s” (F8, F9). A press in the strip moves the playhead of the axis. The picture is silent; the
  * sound comes from the axis. A video the browser cannot play says so in the place of the picture. The axis has one
  * tempo, so there is no tempo menu here. A video without a place on the axis stays on its first frame, and its
- * buttons rest.
+ * buttons and its strip rest.
  */
 export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   const { source } = props;
@@ -42,10 +42,17 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   return (
     <LargeVideoLightbox
       open={props.open}
-      onClose={props.onClose}
+      // Opened again, the video is tried once more: its drive may be connected by then.
+      onClose={() => {
+        setIsUnplayable(false);
+        props.onClose();
+      }}
       source={source}
       sessionView={props.sessionView}
-      playback={getPlayheadPlaybackOfRecording(startPlainDateTimeMs ?? 0, endPlainDateTimeMs ?? 0)}
+      playback={getPlayheadPlaybackOfRecording(
+        startPlainDateTimeMs ?? 0,
+        endPlainDateTimeMs ?? startPlainDateTimeMs ?? 0,
+      )}
       recordingDurationMs={recordingRange ? endPlainDateTimeMs! - startPlainDateTimeMs! : (source.durationMs ?? 0)}
       canPlay={recordingRange !== null}
       isUnplayable={isUnplayable}
@@ -56,7 +63,10 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   );
 }
 
-/** The silent large picture of the video, at the frame under the playhead and running along while the axis plays. */
+/**
+ * The silent large picture of the video, at the frame under the playhead and running along while the axis plays. Once
+ * the playhead is past the recording it shows the last frame, where the flag in the strip stands.
+ */
 function VideoAtPlayhead(props: {
   source: SourceView;
   recordingRange: RecordingRange | null;
@@ -64,7 +74,7 @@ function VideoAtPlayhead(props: {
 }) {
   const getMediaAddress = useMediaAddress();
   const video = useRef<HTMLVideoElement>(null);
-  useVideoAtPlayhead(video, props.recordingRange);
+  useVideoAtPlayhead(video, props.recordingRange, "lastFrame");
   return (
     // eslint-disable-next-line jsx-a11y/media-has-caption -- field recordings have no captions
     <video

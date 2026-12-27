@@ -1153,7 +1153,7 @@ msgstr "{recordingCount, plural, =0 {No recording on the axis.} one {# recording
 msgid "{recordingLabel} hat schon {existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{recordingLabel} already has {existingTranscriptLineCount, plural, one {# line} other {# lines}}"
 
-#. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
+#. In the place of a video shown large that cannot be played; {recordingLabel}: short name of the recording, such as V-03
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
 #: apps/desktop/src/renderer/session/UnplayableRecordingStatus.tsx
 #: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
@@ -5302,7 +5302,7 @@ msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Ori
 msgstr "Feldspur cannot find {missingCount, plural, one {# original file} other {# original files}}, {changedCount, plural, one {# has changed} other {# have changed}}."
 
 #. Below the sentence that a picture shown large cannot be shown, when its original file is not at its place
-#. Below the sentence that a picture shown large cannot be shown, when its original file is not at its place
+#. Below the sentence that a video shown large cannot be played, when its original file is not at its place
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 #: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
 msgid "Feldspur findet das Original nicht. Im Projekt ist nichts verloren; oft ist nur die Festplatte nicht angeschlossen."
@@ -8308,7 +8308,7 @@ msgid "Originale prüfen"
 msgstr "Check originals"
 
 #. Button in the place of a picture shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for
-#. Button in the place of a picture shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for
+#. Button in the place of a video shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for
 #. Button: opens a folder dialog and looks there for originals Feldspur does not find
 #. Command and button: opens the system's dialog to choose a folder in which Feldspur looks for original files that are missing or changed
 #. Link at an open work item in the list “Offen”: leads to the room “Material”, where originals are searched

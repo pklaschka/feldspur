@@ -161,7 +161,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **111 · „Groß ansehen“ mit Lightbox und Lupe.** Entwurf: Kein solcher Knopf. App: Knopf unten rechts am Bild (Foto, Scan auch PDF, Video); Lightbox nach dem Entwurf „Großansicht“: dunkle Bühne, Kopfzeile der Datei, „Lupe“ (L), Leiste kleiner Bilder; Esc beendet zuerst die Lupe.
 - **112 · Video läuft in der Seitenleiste stumm mit.** Entwurf: Standbild. App: Das Video läuft stumm mit, solange abgespielt wird und die Abspielmarke auf ihm liegt.
 - **113 · PDF-Scan in der Seitenleiste.** Entwurf: nicht gezeichnet. App: Zeigt die erste Scanseite über pdf.js mit „Groß ansehen“ und „Lupe“; andere PDFs zeigen das Datei-Zeichen.
-- **114 · Video in „Groß ansehen“ mit Abspielknopf.** Entwurf: nicht gezeichnet. App: Unter dem Video stehen der Streifen der Aufnahme und „Abspielen“/„Anhalten“ (Leertaste), „− 5 s“ (F8), „+ 5 s“ (F9); auf der Zeitachse ohne „Tempo“, weil die Achse keines hat. Grund: Im offenen Dialog ließ sich das Video nicht anhalten.
+- **114 · Video in „Groß ansehen“ mit Abspielknopf.** Entwurf: nicht gezeichnet. App: Unter dem Video stehen der Streifen der Aufnahme und „Abspielen“/„Anhalten“ (F4, Leertaste), „− 5 s“ (F8, F3), „+ 5 s“ (F9, F5); auf der Zeitachse ohne „Tempo“, weil die Achse keines hat. Grund: Im offenen Dialog ließ sich das Video nicht anhalten.
 
 ### Menü der Uhr (`zeitachse-uhr-menue`)
 

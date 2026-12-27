@@ -385,6 +385,82 @@ describe("the picture in a file's sidebar", () => {
     expect(findButton(lightbox, "Abspielen")).toBeUndefined();
   });
 
+  it("tries a video that could not be played once more when it is shown large again", async () => {
+    // Given: a video shown large that cannot be played, closed again
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    await settleAfter(() => getOpenLightbox().querySelector("video")!.dispatchEvent(new Event("error")));
+    await settleAfter(() => getOpenLightbox().close());
+
+    // When
+    await click(getEnlargeButton());
+
+    // Then
+    expect(getOpenLightbox().querySelector("video")).not.toBeNull();
+    expect(getOpenLightbox().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("shows the last frame of a video shown large while the playhead is at or past its end", async () => {
+    // Given
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    const video = getOpenLightbox().querySelector("video")!;
+
+    // When: past the end
+    await settleAfter(() => playback.seek(VIDEO.endPlainDateTimeMs! + 1000));
+
+    // Then: the picture is where the flag in the strip stands
+    expect(video.currentTime).toBe((VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!) / 1000);
+
+    // When: before its start
+    await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! - 1000));
+
+    // Then
+    expect(video.currentTime).toBe(0);
+  });
+
+  it("leaves the playhead where it is for a video shown large that has no place on the time axis", async () => {
+    // Given: a video without a place, shown large
+    const sources = VIEW_WITH_EVIDENCE.sources.map((source) =>
+      source.id === VIDEO.id ? { ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null } : source,
+    );
+    await openApp(`${ROOM}?source=${VIDEO.id}`, PROJECT, {
+      getSession: async () => ({ ...VIEW_WITH_EVIDENCE, sources }),
+    });
+    await click(getEnlargeButton());
+    const strip = getOpenLightbox().querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
+    const { positionPlainDateTimeMs } = playback.get();
+
+    // When: the strip is pressed, and stepped by key
+    await settleAfter(() =>
+      strip.dispatchEvent(new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true })),
+    );
+    await settleAfter(() => strip.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
+    expect(strip.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("plays once while F4 is held down", async () => {
+    // Given: a video shown large
+    await openSidebarOf(VIDEO.id);
+    await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
+    await click(getEnlargeButton());
+    const pressF4 = (repeat: boolean) =>
+      settleAfter(() =>
+        getOpenLightbox().dispatchEvent(new KeyboardEvent("keydown", { key: "F4", repeat, bubbles: true })),
+      );
+
+    // When
+    await pressF4(false);
+    await pressF4(true);
+
+    // Then
+    expect(playback.get().playing).toBe(true);
+  });
+
   it("pages through the pages of a PDF scan by the small pictures of the strip", async () => {
     // Given: a PDF scan with several pages, shown large
     await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });

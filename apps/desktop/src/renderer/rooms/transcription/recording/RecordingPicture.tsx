@@ -82,8 +82,9 @@ export function RecordingPicture({ sessionView, source, player }: RecordingPictu
       <figcaption className={styles.position}>
         <PositionText source={source} player={player} />
       </figcaption>
-      {/* Beside the picture, not in it: a click in the lightbox is none on the small picture. */}
-      {canShowLarge && (
+      {/* Beside the picture, not in it: a click in the lightbox is none on the small picture. A video that turns out
+          unplayable while it is large stays open: the lightbox says so. */}
+      {(canShowLarge || isLarge) && (
         <LargeRecordingVideo
           open={isLarge}
           onClose={() => setIsLarge(false)}

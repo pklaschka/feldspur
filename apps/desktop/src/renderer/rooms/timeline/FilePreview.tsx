@@ -87,6 +87,7 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
     fileMediaKind === "video" && startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
       ? { startPlainDateTimeMs, endPlainDateTimeMs }
       : null,
+    "firstFrame",
   );
   if (fileMediaKind === "picture") {
     return (

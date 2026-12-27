@@ -254,7 +254,8 @@ function useLightboxMagnifier(isMagnifiable: boolean) {
   const driveMagnifierOnKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (isMagnifiable && !hasModifierKey(event) && event.code === MAGNIFIER_KEY_CODE) {
       event.preventDefault();
-      setMagnifierOn(!isMagnifierOn);
+      // Held down, it switches once.
+      if (!event.repeat) setMagnifierOn(!isMagnifierOn);
       return;
     }
     // A prevented keydown of Esc is no close request for the browser, so the lightbox stays open.
