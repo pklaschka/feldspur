@@ -43,6 +43,11 @@ describe("MiddleTruncatedText", () => {
     expect(host.querySelector<HTMLElement>("[aria-hidden]")!.dataset.text).toBe("C0003.MP4");
   });
 
+  it("stays empty for an empty text, such as a device without a name", async () => {
+    const host = await show(<MiddleTruncatedText text="" />);
+    expect(host.textContent).toBe("");
+  });
+
   it.each`
     offersNativeTooltip | title
     ${undefined}        | ${"V-2"}

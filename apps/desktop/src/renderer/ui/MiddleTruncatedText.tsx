@@ -76,10 +76,12 @@ function useSeenText(text: string) {
   return { place, wholeText, ellipsis, seenText };
 }
 
-/** How wide a part of an element's text is drawn. */
+/** How wide a part of an element's text is drawn; 0 for an empty text, for which React puts no text node into the page. */
 function getTextPartWidthPx(element: HTMLElement, startIndex: number, endIndex: number): number {
+  const textNode = element.firstChild;
+  if (!textNode) return 0;
   const range = document.createRange();
-  range.setStart(element.firstChild!, startIndex);
-  range.setEnd(element.firstChild!, endIndex);
+  range.setStart(textNode, startIndex);
+  range.setEnd(textNode, endIndex);
   return range.getBoundingClientRect().width;
 }
