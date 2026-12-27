@@ -520,7 +520,6 @@ Diese Punkte folgen dem Entwurf bis auf das Genannte.
 
 Diese Stellen dürfen sich in Stufe 9 noch ändern, frei vom Entwurf.
 
-- **197 · Lücke in gekürzten Namen.** Entwurf: „PXL_…2412“, ohne Lücke. App: Hinter „…“ bleibt bis zu eine Zeichenbreite leer („PX… 2412“), das sieht wie ein Leerzeichen im Namen aus. Kurze Namen wie „ZOOM0002“ gewinnen durch die Kürzung nichts.
 - **1 · „Beispielprojekt öffnen“ fehlt auf dem Start.** Entwurf: Start bietet „Beispielprojekt öffnen“ an. App: Fehlt. Grund: Ein Beispielprojekt gibt es noch nicht (Issue #279).
 - **3 · Start und Verlauf nennen den Scan.** Entwurf: nicht gezeichnet. App: „Transkription von T-02“: genannt wird der Scan, nicht der Eintrag.
 - **8 · „Beispielprojekt öffnen“ fehlt auf leerem Start.** Entwurf: Leerer Start bietet „Beispielprojekt öffnen“ an. App: Fehlt. Grund: Ein Beispielprojekt gibt es noch nicht (Issue #279).

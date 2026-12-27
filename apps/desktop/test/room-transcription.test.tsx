@@ -210,8 +210,6 @@ function getWithoutTranscriptLinesSwitch() {
 function getSeenText(row: Element) {
   const copy = row.cloneNode(true) as Element;
   for (const hidden of copy.querySelectorAll("[data-visually-hidden]")) hidden.remove();
-  // `MiddleTruncatedText` draws its two parts with the stylesheet.
-  for (const drawn of copy.querySelectorAll<HTMLElement>("[data-text]")) drawn.textContent = drawn.dataset.text!;
   return copy.textContent;
 }
 

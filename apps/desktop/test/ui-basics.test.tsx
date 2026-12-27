@@ -36,22 +36,12 @@ afterEach(() => {
 });
 
 describe("MiddleTruncatedText", () => {
-  it.each`
-    text                          | cutStart                  | keptEnd
-    ${"PXL_20260914_0412.mp4"}    | ${"PXL_20260914_"}        | ${"0412.mp4"}
-    ${"Rekorder am Eingang Nord"} | ${"Rekorder am Eingang "} | ${"Nord"}
-    ${"C0003.MP4"}                | ${"C0003.MP4"}            | ${""}
-    ${"V-2"}                      | ${"V-2"}                  | ${""}
-  `(
-    "splits “$text” into “$cutStart” that may be cut and “$keptEnd” that stays, and holds the whole text",
-    async ({ text, cutStart, keptEnd }) => {
-      const host = await show(<MiddleTruncatedText text={text} />);
-      const [cutStartPart, keptEndPart] = [...host.querySelectorAll<HTMLElement>("[aria-hidden]")];
-      expect(cutStartPart!.dataset.text).toBe(cutStart);
-      expect(keptEndPart!.dataset.text).toBe(keptEnd);
-      expect(host.textContent).toBe(text);
-    },
-  );
+  it("holds the whole text once for screen readers and draws what is seen over it", async () => {
+    const host = await show(<MiddleTruncatedText text="C0003.MP4" />);
+    expect(host.textContent).toBe("C0003.MP4");
+    // happy-dom measures no text, so everything fits; where it is cut stands in truncate-middle.test.ts.
+    expect(host.querySelector<HTMLElement>("[aria-hidden]")!.dataset.text).toBe("C0003.MP4");
+  });
 
   it.each`
     offersNativeTooltip | title

@@ -1,37 +1,34 @@
 /*
- * Text cut in its middle (`MiddleTruncatedText.tsx`): a row of two parts on one line. The start shrinks and ends in an
- * ellipsis, the end keeps its width. Both are drawn from their `data-text`, as pictures of the whole text, which stands
- * once in the page, hidden from view.
+ * Text cut in its middle (`MiddleTruncatedText.tsx`): the whole text gives the line its size and is not seen; what fits
+ * is drawn over it from its `data-text`, so that it is neither read out nor found a second time.
  */
 @layer ui {
   .middleTruncatedText {
-    /*
-     * What stays of the start at least: a character and the ellipsis. A text shorter than this is hardly wider for it.
-     */
-    --min-cut-start-width: 3ch;
-
-    display: flex;
+    display: block;
     position: relative;
     min-inline-size: 0;
     overflow: hidden;
     white-space: pre;
   }
 
-  .cutStart {
-    flex: 0 1 auto;
-    min-inline-size: var(--min-cut-start-width);
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .wholeText {
+    /* A box as wide as the text: its size tells when another font has come. */
+    display: inline-block;
+    opacity: 0;
   }
 
-  .keptEnd {
-    flex: none;
-  }
+  .seenText,
+  .measuredEllipsis {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
 
-  .cutStart,
-  .keptEnd {
     &::before {
       content: attr(data-text);
     }
+  }
+
+  .measuredEllipsis {
+    visibility: hidden;
   }
 }
