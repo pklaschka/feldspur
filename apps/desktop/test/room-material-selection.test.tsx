@@ -71,6 +71,45 @@ describe("choosing files in the list", () => {
     expect(getCheckbox("v1").checked).toBe(false);
   });
 
+  it("shows the one chosen file large with the key F, whatever kind of large view it has", async () => {
+    // Given: nothing chosen
+    await openRoom();
+    // When / Then: F does nothing
+    await pressF();
+    expect(getLightboxHeading()).toBeUndefined();
+
+    for (const [sourceId, fileLabel] of [
+      ["f14", "F-014"],
+      ["v2", "V-02"],
+    ] as const) {
+      // When: a file is chosen, whose box has the focus
+      await click(getCheckbox(sourceId));
+      getCheckbox(sourceId).focus();
+      await pressF();
+      // Then
+      expect(getLightboxHeading()).toContain(fileLabel);
+
+      // When: closed, then the file is still chosen
+      await settleAfter(() => document.querySelector<HTMLDialogElement>("dialog[open]")!.close());
+      expect(getLightboxHeading()).toBeUndefined();
+      expect(count()).toBe("1 Datei gewählt");
+      await click(getCheckbox(sourceId));
+    }
+  });
+
+  it.each`
+    choice                                          | sourceIds
+    ${"two files"}                                  | ${["f14", "v2"]}
+    ${"a sound recording"}                          | ${["a1"]}
+    ${"a video whose original is not in its place"} | ${["v5"]}
+  `("does nothing on F for $choice", async ({ sourceIds }: { sourceIds: string[] }) => {
+    await openRoom();
+    for (const sourceId of sourceIds) await click(getCheckbox(sourceId));
+    await pressF();
+    expect(count()).toMatch(/gewählt$/);
+    expect(getLightboxHeading()).toBeUndefined();
+  });
+
   it("chooses a range with Shift, across what lies between", async () => {
     await openRoom();
     await click(getCheckbox("v1"));
@@ -459,4 +498,14 @@ async function drag(element: Element, kind: string, types: string[]) {
 /** A device's sheet by its place in the list, counted from 1; the bar of chosen files is no device. */
 function getDevice(position: number) {
   return [...document.querySelectorAll("main section")].filter((section) => section !== getBar())[position - 1]!;
+}
+
+/** Presses F outside a text field. */
+function pressF() {
+  return press({ key: "f", code: "KeyF" });
+}
+
+/** The heading of the file shown large; `undefined` while none is. */
+function getLightboxHeading() {
+  return document.querySelector("dialog[open] h1")?.textContent;
 }

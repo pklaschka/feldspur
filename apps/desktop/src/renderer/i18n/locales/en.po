@@ -6058,6 +6058,11 @@ msgstr "Searched the transcription, notes, diary, sources and episodes of this f
 msgid "Gesucht unter {searchedFolderPath}."
 msgstr "Searched in {searchedFolderPath}."
 
+#. Command in the room “Material”, menu entry and entry of the sheet “Alle Tasten”: shows the one file chosen in the list large, a photo, scan or video
+#: apps/desktop/src/renderer/rooms/material/commands.ts
+msgid "Gewählte Datei groß ansehen"
+msgstr "View selected file large"
+
 #. Name of the switch above a scanned double page of the diary: which of its two pages is shown
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanSpreadSideSwitch.tsx
 msgid "Gezeigte Seite"

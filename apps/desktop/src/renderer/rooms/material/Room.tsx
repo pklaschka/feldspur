@@ -7,7 +7,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
@@ -30,7 +30,7 @@ import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
 import { getFileRowId } from "./FileRow.tsx";
 import { useScrollToNewFile } from "./useScrollToNewFile.ts";
-import { getChosenSources } from "./fileTasks.ts";
+import { getChosenSources, getLargeViewDialogOfChosenFile } from "./fileTasks.ts";
 import { countFilterMatches } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
 import { useFileCheck } from "./file-check.ts";
@@ -49,7 +49,7 @@ import styles from "./Room.module.css";
  * are not at their place or changed, a note says so and offers “Originale suchen…”. When the address names a file
  * (`?source=`, from the search or “Zeigen”), its row is marked and scrolled into view, and its device shows all its
  * files. A session without files invites to collect. While files are chosen (the boxes in the rows), a bar with what
- * can be done to all of them lies over the filters (`SelectionBar`). Reads the session's view itself; the route has
+ * can be done to all of them lies over the filters (`SelectionBar`); a single one is shown large with F. Reads the session's view itself; the route has
  * loaded it.
  */
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
@@ -70,6 +70,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const chosenIds = material.useValue((state) => state.chosenIds);
   const chosenFiles = getChosenSources(sessionView, chosenIds);
   const isChoosing = chosenFiles.length > 0;
+  useShowFileLargeCommand(chosenFiles);
   return (
     <DropZone isBusy={collectingRun !== null} onDrop={(paths) => startCollecting(sessionId, paths)}>
       <div className={styles.room} data-empty={(isEmpty && !collectingRunHere) || undefined}>
@@ -189,6 +190,16 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
       ))}
       <FileDialogs sessionView={sessionView} />
     </>
+  );
+}
+
+/** Attaches the key F: it shows the chosen file large, while exactly one with a picture or video is chosen. */
+function useShowFileLargeCommand(chosenFiles: readonly SourceView[]) {
+  const largeViewDialog = getLargeViewDialogOfChosenFile(chosenFiles);
+  useCommand(
+    MATERIAL_COMMANDS.showFileLarge,
+    () => largeViewDialog && material.send({ type: "openFileDialog", dialog: largeViewDialog }),
+    largeViewDialog !== null,
   );
 }
 

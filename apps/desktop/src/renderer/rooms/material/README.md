@@ -53,8 +53,9 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   Gerät wird nie gewählt. Was sofort wirkt (Gerät aus dem Einsatz nehmen, Bestätigungen entfernen, Zeitbelege neu
   lesen), fragt nicht nach, sondern meldet sich mit „Rückgängig“.
 
-- „Groß ansehen“ im Menü eines Fotos oder Scans öffnet dieselbe große Ansicht wie auf der Zeitachse
-  (`FilePictureLightbox` aus `session`). Die kleine Vorschau am Dateinamen bleibt für den schnellen Blick.
+- „Groß ansehen“ im Menü eines Fotos, Scans oder Videos öffnet dieselbe große Ansicht wie auf der Zeitachse
+  (`FilePictureLightbox` und `LargeVideoLightbox` aus `session`); das Video spielt hier für sich (`LargeMaterialVideo`).
+  Ist genau eine solche Datei gewählt, tut die Taste F dasselbe (Befehl `showFileLarge`). Die kleine Vorschau am Dateinamen bleibt für den schnellen Blick.
 - Die Dialoge der Dateien zeichnet der Raum einmal (`FileDialogs`); welche Datei gemeint ist, steht im Store (`shownFileDialog`).
 - Mehrere Dateien: Die Auswahl steht im Store (`chosen`, `anchor`); ein Bereich (Umschalt) reicht über die Dateien, wie
   sie gezeigt sind, deshalb gibt die Seite die Reihenfolge mit. Was mit allen geschieht, steht in der Leiste
@@ -77,7 +78,7 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   dem Auswahlkästchen der Zeile steht (`interestfor` und `popover="hint"` wie `Tooltip`). Esc schließt erst die Vorschau (`OWN_ESCAPE_PROPS`), das
   nächste hebt die Auswahl auf. Geladen wird das Bild erst, wenn die Vorschau aufgeht; fehlt das Original, gibt es
   keine. Der Name ist kein eigener Halt für Tab, denn wählen kann man mit dem Kästchen. Ein Druck auf den Namen wählt die Datei wie ein Klick in die Zeile. PDF-Scans und Videos haben
-  keine Vorschau hier; ihre Großansicht ist auf der Zeitachse.
+  keine Vorschau hier, nur „Groß ansehen“.
 - Eine Datei, die neu in der Liste steht (nach dem Einsammeln, nach „Rückgängig“), rollt in den Blick
   (`useScrollToNewFile`); beim Öffnen des Raums und beim Wechsel des Einsatzes bewegt sich nichts.
 - „Uhrzeit eintragen“ (`TimeEntry` aus dem Modul `files`, weil die Zeitachse denselben Dialog zeigt; von dort

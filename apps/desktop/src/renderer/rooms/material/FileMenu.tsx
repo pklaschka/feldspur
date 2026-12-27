@@ -7,9 +7,15 @@ import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
-import { hasLargePicture } from "../../session/index.ts";
 import { FILTERS } from "./filter.ts";
-import { canReadOriginal, isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
+import {
+  canReadOriginal,
+  getLargeViewDialogKind,
+  isImage,
+  getPages,
+  getPhotosToStackOnto,
+  getPredecessors,
+} from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../files/index.ts";
@@ -192,14 +198,4 @@ function ContextMenuItem({ source, sessionView, onChange }: FileMenuItemsProps) 
         : t({ comment: "Entry in a file's menu in the room “Material”", message: "Als Kontext führen" })}
     </MenuItem>
   );
-}
-
-/**
- * Which dialog shows a file large (“Groß ansehen”): that of its picture, or that of a video with its playback.
- *
- * @returns `null` for a file with neither, such as a sound recording.
- */
-function getLargeViewDialogKind(source: SourceView): FileDialogRequest["kind"] | null {
-  if (hasLargePicture(source)) return "largePictureDialog";
-  return source.sourceKind === "video" ? "largeVideoDialog" : null;
 }

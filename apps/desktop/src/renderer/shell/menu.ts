@@ -228,8 +228,8 @@ function getTranscriptionEditEntries(toCommandEntry: MenuEntryMaker["toCommandEn
 /**
  * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the keys of the
  * task “Uhren” and the steps through the points to decide, the scan page of the task “Tagebuch” (paging, zoom,
- * turning, magnifier), playback with the playhead and the zoom of the axis, “Groß ansehen”, the playback of a video
- * shown large in “Material”, the commands of the rooms “Transkription” and “Vorschau”, the
+ * turning, magnifier), playback with the playhead and the zoom of the axis, “Groß ansehen”, the chosen file
+ * and a video shown large in “Material”, the commands of the rooms “Transkription” and “Vorschau”, the
  * messages, and the size of the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
@@ -269,7 +269,7 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
     toCommandEntry(TIMELINE_COMMANDS.showFileLarge),
     SEPARATOR,
-    ...getLargeMaterialVideoEntries(toCommandEntry),
+    ...getMaterialViewEntries(toCommandEntry),
     SEPARATOR,
     ...getTranscriptionViewEntries(toCommandEntry),
     SEPARATOR,
@@ -303,9 +303,10 @@ function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEn
   ];
 }
 
-/** The playback of a video shown large in the room “Material” (“Groß ansehen” in its menu). */
-function getLargeMaterialVideoEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
+/** In the room “Material”: showing the chosen file large, and the playback of a video shown large. */
+function getMaterialViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
   return [
+    toCommandEntry(MATERIAL_COMMANDS.showFileLarge),
     toCommandEntry(MATERIAL_COMMANDS.toggleLargeVideoPlayback),
     toCommandEntry(MATERIAL_COMMANDS.skipLargeVideoBack),
     toCommandEntry(MATERIAL_COMMANDS.skipLargeVideoForward),

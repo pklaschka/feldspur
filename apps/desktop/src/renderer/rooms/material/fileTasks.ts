@@ -7,6 +7,8 @@
 import type { SourceKind } from "@feldspur/core";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { isRecording } from "../../files/index.ts";
+import { hasLargePicture } from "../../session/index.ts";
+import type { FileDialogRequest } from "./store.ts";
 
 /**
  * The kinds of images, each with the kind several chosen images can be switched to together (`getKindToSwitchAllTo`).
@@ -29,6 +31,28 @@ export function isImage(source: SourceView) {
 /** Whether the original can be read right now, so that its picture can be shown. */
 export function canReadOriginal({ file }: SourceView) {
   return file !== "missing" && file !== "unreadable";
+}
+
+/**
+ * Which dialog shows a file large (“Groß ansehen”): that of its picture, or that of a video with its playback.
+ *
+ * @returns `null` for a file with neither, such as a sound recording.
+ */
+export function getLargeViewDialogKind(source: SourceView): FileDialogRequest["kind"] | null {
+  if (hasLargePicture(source)) return "largePictureDialog";
+  return source.sourceKind === "video" ? "largeVideoDialog" : null;
+}
+
+/**
+ * The dialog that shows the chosen file large (key F).
+ *
+ * @returns `null` unless exactly one file is chosen that has a large view and whose original can be read.
+ */
+export function getLargeViewDialogOfChosenFile(chosenFiles: readonly SourceView[]): FileDialogRequest | null {
+  const [chosenFile] = chosenFiles;
+  if (!chosenFile || chosenFiles.length > 1 || !canReadOriginal(chosenFile)) return null;
+  const largeViewDialogKind = getLargeViewDialogKind(chosenFile);
+  return largeViewDialogKind && { kind: largeViewDialogKind, sourceIds: [chosenFile.id] };
 }
 
 /** The pages an image can be a further image of: other diary pages that are not themselves a further image. */

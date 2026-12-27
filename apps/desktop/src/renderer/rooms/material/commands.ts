@@ -8,7 +8,8 @@ import { defineCommands } from "../../commands/index.ts";
 
 /**
  * Collecting (the system's dialog for files, and the one for folders), clearing the selection, the originals
- * (checking all of them again, searching a folder for those that are not at their place), and the playback of a video
+ * (checking all of them again, searching a folder for those that are not at their place), showing the chosen file
+ * large (F, only while exactly one with a picture or video is chosen), and the playback of a video
  * shown large (“Groß ansehen” in its menu), which apply only while one is shown.
  */
 export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
@@ -43,6 +44,16 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
       message: "Originale suchen…",
     }),
     keys: [],
+  },
+  showFileLarge: {
+    label: msg({
+      comment:
+        "Command in the room “Material”, menu entry and entry of the sheet “Alle Tasten”: shows the one file chosen in the list large, a photo, scan or video",
+      message: "Gewählte Datei groß ansehen",
+    }),
+    // As a position, as in the other rooms: a bare letter is refused by `defineCommands`.
+    keys: ["[KeyF]"],
+    ignoresKeyRepeat: true,
   },
   toggleLargeVideoPlayback: {
     label: msg({
