@@ -93,7 +93,7 @@ const FILE_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [
         { click: getFileMenuSelector("v2") },
-        { click: getFileEntrySelector("v2", 3) },
+        { click: getFileEntrySelector("v2", 4) },
         { click: "dialog[open] fieldset label:last-of-type input" },
         { click: SEND },
       ],
@@ -151,7 +151,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the recording another continues, sent without a choice",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 4) }, { click: SEND }],
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 5) }, { click: SEND }],
       showApp(ROOM),
     ),
   },
