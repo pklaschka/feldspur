@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { SOURCE_KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
-import { Icon, IconButton, Progress } from "../../../ui/index.ts";
+import { EnlargeButton, Icon, Progress } from "../../../ui/index.ts";
 import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
 import { LargeRecordingVideo } from "./LargeRecordingVideo.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
@@ -86,28 +86,9 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
   );
 }
 
-/** “Groß ansehen” in the corner of the video: the way to the large video for the keyboard and for whoever looks for it. */
-function EnlargeButton(props: { onClick: () => void }) {
-  const { t } = useLingui();
-  return (
-    <IconButton
-      icon="enlarge"
-      size="sm"
-      className={styles.enlargeButton}
-      label={t({
-        comment:
-          "Button in the corner of the video of the open recording in the room “Transkription”: shows the video large",
-        message: "Groß ansehen",
-      })}
-      aria-haspopup="dialog"
-      onClick={props.onClick}
-    />
-  );
-}
-
 /**
- * Where the playback stands, in words: the time of day, large, and the point in the file, or the point alone, large, for a
- * recording without a place on the time axis. Draws itself anew once a second at most.
+ * Where the playback stands, in words: the time of day, large, and the point in the file, or the point alone, large,
+ * for a recording without a place on the time axis. Draws itself anew once a second at most.
  */
 function PositionText({ source, player }: RecordingPictureProps) {
   const positionSeconds = useRecordingPlayerValue(player, (snapshot) =>

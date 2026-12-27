@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef, type KeyboardEvent } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
-import { announce } from "../../../ui/index.ts";
+import { announce, hasModifierKey } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcription, type NewTranscriptLineDraft } from "../store.ts";
@@ -71,8 +71,7 @@ export function useNewTranscriptLineTyping(props: {
     props.onCreateTranscriptLine(newTranscriptLine);
   };
   const handleTextKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    const hasModifier = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
-    if (event.key === "Enter" && !hasModifier) {
+    if (event.key === "Enter" && !hasModifierKey(event)) {
       event.preventDefault();
       // Enter that confirms a composed character (IME) does not create the line.
       if (!event.nativeEvent.isComposing) createTranscriptLine();

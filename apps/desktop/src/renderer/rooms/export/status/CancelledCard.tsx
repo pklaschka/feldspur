@@ -59,7 +59,7 @@ export function CancelledCard(props: {
       {props.deletedFilesNote}
       <StatusCardActions>
         <ExportAgainButton />
-        <DismissOutcomeButton isAlreadyCancelled onDismiss={props.actions.dismissOutcome} />
+        <DismissOutcomeButton isExportCancelled onDismiss={props.actions.dismissOutcome} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>

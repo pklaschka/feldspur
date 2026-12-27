@@ -293,10 +293,14 @@ describe("search dialog", () => {
 
   it("changes between the open session and all with Tab in the field, which keeps the focus", async () => {
     // Given
-    const { dialog, type, key, options } = await openSearch("/session/s2/material");
+    const { dialog, field, type, key, options } = await openSearch("/session/s2/material");
     const getChosenScope = () =>
       dialog.querySelector<HTMLInputElement>("input[type=radio]:checked")?.parentElement?.textContent;
     await type("brunnen");
+
+    // Then: the hint about the key describes the field to screen readers
+    const searchScopeHint = document.getElementById(field.getAttribute("aria-describedby")!);
+    expect(searchScopeHint?.textContent).toBe("Tab wechselt, wo gesucht wird");
 
     // When / Then
     await key({ key: "Tab", cancelable: true });
@@ -316,6 +320,7 @@ describe("search dialog", () => {
     const tabKeyDown = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
     await act(async () => field.dispatchEvent(tabKeyDown));
     expect(tabKeyDown.defaultPrevented).toBe(false);
+    expect(field.hasAttribute("aria-describedby")).toBe(false);
   });
 
   it("searches all sessions from the overview, where no session is open", async () => {

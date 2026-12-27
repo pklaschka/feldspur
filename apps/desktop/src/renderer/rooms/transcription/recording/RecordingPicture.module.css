@@ -1,6 +1,7 @@
 /*
  * The picture of the open recording (`RecordingPicture.tsx`): a dark area in the shape of a video frame with the video
- * in it (with “Groß ansehen” in its corner) and time and point below; for a sound recording a flat dark area with icon, time and point side by side.
+ * in it (with “Groß ansehen” in its corner) and time and point below; for a sound recording a flat dark area with icon,
+ * time and point side by side.
  */
 @layer app {
   .recordingPicture {
@@ -30,24 +31,6 @@
       block-size: 100%;
       object-fit: contain;
       cursor: pointer;
-    }
-
-    /* “Groß ansehen” in the corner: appears with the pointer over the picture or with the focus, as on a scan. */
-    & .enlargeButton {
-      position: absolute;
-      inset-block-start: var(--space-1);
-      inset-inline-end: var(--space-1);
-      opacity: 0;
-      background: var(--panel);
-      transition: opacity var(--motion-fast);
-
-      &:focus-visible {
-        opacity: 1;
-      }
-    }
-
-    & .screen:hover > .enlargeButton {
-      opacity: 1;
     }
 
     & .loading {

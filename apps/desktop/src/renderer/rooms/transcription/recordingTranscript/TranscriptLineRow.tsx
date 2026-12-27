@@ -32,7 +32,7 @@ export interface TranscriptLineRowProps {
   nextAtMediaMs: number | null;
   /** The line was typed a moment ago and is on its way into the project: shown, not to be changed yet. */
   isBeingCreated: boolean;
-  /** The `idPrefix` of the list's `TranscriptLineTooltips`, which the row's controls name as their tooltips. */
+  /** The `tooltipIdPrefix` of the list's `TranscriptLineTooltips`, which the row's controls name as their tooltips. */
   tooltipIdPrefix: string;
   /** “Zeit hierher” on the closed line: sets its time mark to the point heard. */
   onSetTranscriptLineTimeToPosition: (transcriptLineId: string) => void;

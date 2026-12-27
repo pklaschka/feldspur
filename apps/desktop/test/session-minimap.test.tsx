@@ -145,6 +145,7 @@ describe("strip with a session past midnight", () => {
         toPlainDateTimeMs={at(149 + 24 * 60)}
         bars={[]}
         dots={[]}
+        episodes={null}
         positionPlainDateTimeMs={at(15 * 60)}
         onSeek={() => {}}
       />,
@@ -180,6 +181,7 @@ async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
       toPlainDateTimeMs={at(60)}
       bars={[]}
       dots={[]}
+      episodes={null}
       positionPlainDateTimeMs={positionPlainDateTimeMs}
       onSeek={onSeek}
     />,

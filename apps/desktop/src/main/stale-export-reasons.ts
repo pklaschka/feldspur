@@ -9,6 +9,31 @@ import { CHANGED_SESSION_PART_TABLE, type ChangedSessionPart, type StaleExportRe
 import type { ChangeLogStep } from "../shared/api.ts";
 import { getSessionStepsAfter } from "./changelog.ts";
 
+/** What a line below “Seitdem geändert” is about. */
+type ChangeSubject =
+  /** The transcript of a recording. */
+  | { subjectKind: "transcript"; sourceId: string; sourceLabel: string }
+  /** The clock of a device, set by hand. */
+  | { subjectKind: "manualDeviceClock"; deviceId: string; deviceLabel: string }
+  /** The anchors that set the clock of a device. */
+  | { subjectKind: "deviceClockAnchors"; deviceId: string; deviceLabel: string }
+  /** Every other part of the session, whichever of its rows changed. */
+  | { subjectKind: "sessionPart"; sessionPart: ChangedSessionPart }
+  /** What no part of a session stands for. */
+  | { subjectKind: "unnamed" };
+
+/** A changed row, before and after; null: it was not there. */
+type RowChange = Pick<ChangeEntry, "table" | "rowKey" | "before" | "after">;
+
+/** What was changed about one subject. */
+interface SubjectChanges {
+  changeSubject: ChangeSubject;
+  /** The steps that changed it, newest first. */
+  steps: Set<ChangeLogStep>;
+  /** Its rows before the first and after the last of these steps (`getNetRowChanges`). */
+  netRowChanges: RowChange[];
+}
+
 /** One line below “Seitdem geändert”, with the steps it stands for. */
 interface ChangeGroup {
   /** Newest first. */
@@ -16,26 +41,21 @@ interface ChangeGroup {
   staleReason: StaleExportReason;
 }
 
-/** A row before the first and after the last of its changes; null: it was not there. */
-type NetRowChange = Pick<ChangeEntry, "table" | "rowKey" | "before" | "after">;
-
 /** How many rows are new, differ and are gone in the end. */
-interface NetRowCounts {
+interface NetRowChangeCounts {
   addedRowCount: number;
   changedRowCount: number;
   removedRowCount: number;
 }
 
-/** What the session holds now, as far as the changes are told with it. */
-interface SessionRows {
+/** The names and devices of what the session holds now, by id. */
+interface SessionLabelLookups {
   /** Short label by id of every file. */
   sourceLabelById: ReadonlyMap<string, string>;
   /** The device of every file that has one, by the file's id. */
   deviceIdBySourceId: ReadonlyMap<string, string>;
   /** Name by id of every device whose clock is set against the reference clock. */
   syncedDeviceLabelById: ReadonlyMap<string, string>;
-  /** Name by id of every device. */
-  deviceLabelById: ReadonlyMap<string, string>;
 }
 
 /** This many groups of changes are named; the steps of the rest are only counted. */
@@ -56,9 +76,6 @@ const SESSION_PART_BY_TABLE: ReadonlyMap<string, ChangedSessionPart> = new Map(
   Object.entries(CHANGED_SESSION_PART_TABLE).map(([sessionPart, table]) => [table, sessionPart as ChangedSessionPart]),
 );
 
-/** The key of the group for changes to a table that no part of a session stands for. */
-const UNNAMED_CHANGE_KEY = "unnamed";
-
 /**
  * What changed in a session since its last export: the groups with the most steps, newest first, and how many further
  * steps there are.
@@ -72,7 +89,7 @@ export function getChangeLogReasons(
 ): StaleExportReason[] {
   const newestExportedStepNumber = getNewestExportedStepNumber(store, lastExport);
   const changeGroups = getChangeGroups(
-    getSessionRows(store, sessionId),
+    getSessionLabelLookups(store, sessionId),
     getSessionStepsAfter(store, sessionId, newestExportedStepNumber),
   );
   const namedGroups = new Set(
@@ -90,43 +107,64 @@ export function getChangeLogReasons(
  * The changes as groups, newest first: one per transcript, per device clock and per other part of the session. A
  * group whose rows are in the end as they were says nothing and is left out.
  */
-function getChangeGroups(sessionRows: SessionRows, steps: readonly ChangeLogStep[]): ChangeGroup[] {
-  const netRowChanges = getNetRowChanges(steps);
-  const addedOrRemovedSourceIds = new Set(
-    netRowChanges
-      .filter(({ table, before, after }) => table === "sources" && !(before && after))
-      .map(({ rowKey }) => rowKey),
-  );
-  const getKeys = (change: Pick<ChangeEntry, "table" | "rowKey" | "before" | "after">) =>
-    getOutcomeKeys(change, sessionRows, addedOrRemovedSourceIds);
-  const stepsByOutcomeKey = groupByOutcomeKey(
-    steps.flatMap((step) =>
-      [...new Set(step.changes.flatMap(getKeys))].map((outcomeKey) => [outcomeKey, step] as const),
-    ),
-  );
-  const netRowChangesByOutcomeKey = groupByOutcomeKey(
-    netRowChanges.flatMap((netRowChange) =>
-      getKeys(netRowChange).map((outcomeKey) => [outcomeKey, netRowChange] as const),
-    ),
-  );
-  const changeGroups = [...stepsByOutcomeKey].flatMap(([outcomeKey, stepsOfKey]): ChangeGroup[] => {
-    const staleReason = getOutcomeReason(outcomeKey, netRowChangesByOutcomeKey.get(outcomeKey) ?? [], sessionRows);
-    return staleReason ? [{ steps: stepsOfKey, staleReason }] : [];
+function getChangeGroups(sessionLabelLookups: SessionLabelLookups, steps: readonly ChangeLogStep[]): ChangeGroup[] {
+  const changeGroups = groupByChangeSubject(sessionLabelLookups, steps).flatMap((subjectChanges): ChangeGroup[] => {
+    const staleReason = getStaleReason(subjectChanges);
+    return staleReason ? [{ steps: [...subjectChanges.steps], staleReason }] : [];
   });
   const getNewestStepNumber = (group: ChangeGroup) => group.steps[0]?.stepNumber ?? 0;
   return changeGroups.toSorted((a, b) => getNewestStepNumber(b) - getNewestStepNumber(a));
 }
 
-/** Collects what stands under the same key of `getOutcomeKeys`, in the order given. */
-function groupByOutcomeKey<Grouped>(keyedValues: readonly (readonly [string, Grouped])[]): Map<string, Grouped[]> {
-  const valuesByOutcomeKey = new Map<string, Grouped[]>();
-  for (const [outcomeKey, value] of keyedValues)
-    valuesByOutcomeKey.set(outcomeKey, [...(valuesByOutcomeKey.get(outcomeKey) ?? []), value]);
-  return valuesByOutcomeKey;
+/** Collects the steps and the changed rows under each subject they belong to. */
+function groupByChangeSubject(
+  sessionLabelLookups: SessionLabelLookups,
+  steps: readonly ChangeLogStep[],
+): SubjectChanges[] {
+  const netRowChanges = getNetRowChanges(steps);
+  const addedOrRemovedSourceIds = getAddedOrRemovedSourceIds(netRowChanges);
+  const getSubjectsOf = (rowChange: RowChange) =>
+    getChangeSubjects(rowChange, sessionLabelLookups, addedOrRemovedSourceIds);
+  const changesBySubjectKey = new Map<string, SubjectChanges>();
+  for (const step of steps)
+    for (const changeSubject of step.changes.flatMap(getSubjectsOf)) {
+      const subjectKey = getChangeSubjectKey(changeSubject);
+      const subjectChanges = changesBySubjectKey.get(subjectKey);
+      if (subjectChanges) subjectChanges.steps.add(step);
+      else changesBySubjectKey.set(subjectKey, { changeSubject, steps: new Set([step]), netRowChanges: [] });
+    }
+  for (const netRowChange of netRowChanges)
+    for (const changeSubject of getSubjectsOf(netRowChange))
+      changesBySubjectKey.get(getChangeSubjectKey(changeSubject))?.netRowChanges.push(netRowChange);
+  return [...changesBySubjectKey.values()];
 }
 
-/** The files and devices of the session as they are now. */
-function getSessionRows(store: ProjectStore, sessionId: string): SessionRows {
+/** The files that are new in the session or gone from it since the export. */
+function getAddedOrRemovedSourceIds(netRowChanges: readonly RowChange[]): Set<string> {
+  return new Set(
+    netRowChanges
+      .filter(({ table, before, after }) => table === "sources" && !(before && after))
+      .map(({ rowKey }) => rowKey),
+  );
+}
+
+/** One text per subject, the same for the same subject, to look it up by. */
+function getChangeSubjectKey(changeSubject: ChangeSubject): string {
+  switch (changeSubject.subjectKind) {
+    case "transcript":
+      return `${changeSubject.subjectKind} ${changeSubject.sourceId}`;
+    case "manualDeviceClock":
+    case "deviceClockAnchors":
+      return `${changeSubject.subjectKind} ${changeSubject.deviceId}`;
+    case "sessionPart":
+      return `${changeSubject.subjectKind} ${changeSubject.sessionPart}`;
+    case "unnamed":
+      return changeSubject.subjectKind;
+  }
+}
+
+/** The names of the files and devices of the session as they are now. */
+function getSessionLabelLookups(store: ProjectStore, sessionId: string): SessionLabelLookups {
   const sources = store.listSources(sessionId);
   const devices = store.listDevices(sessionId);
   return {
@@ -135,72 +173,106 @@ function getSessionRows(store: ProjectStore, sessionId: string): SessionRows {
     syncedDeviceLabelById: new Map(
       devices.filter((device) => !device.isReference).map((device) => [device.id, device.label]),
     ),
-    deviceLabelById: new Map(devices.map((device) => [device.id, device.label])),
   };
 }
 
 /**
- * Which lines below “Seitdem geändert” a change belongs to, as keys: `transcript <source id>`, `clock <device id>`
- * (set by hand), `anchors <device id>` (one per device clock an anchor sets), `part <ChangedSessionPart>`, or
- * `UNNAMED_CHANGE_KEY`. Empty for a row that came or went with its file, which “Dateien dazugekommen” tells.
+ * What a changed row says something about, each a line below “Seitdem geändert”. Empty for a row that came or went with
+ * its file, which “Dateien dazugekommen” tells; only the transcript of a new file has a line of its own.
  *
  * @param addedOrRemovedSourceIds The files that are new or gone since the export.
  */
-function getOutcomeKeys(
-  change: Pick<ChangeEntry, "table" | "rowKey" | "before" | "after">,
-  sessionRows: SessionRows,
+function getChangeSubjects(
+  rowChange: RowChange,
+  sessionLabelLookups: SessionLabelLookups,
   addedOrRemovedSourceIds: ReadonlySet<string>,
-): string[] {
-  const { table, rowKey } = change;
-  const sourceId = getSourceId(change);
-  if (table === "transcript_lines") return [`transcript ${sourceId}`];
-  if (table === "sources" ? addedOrRemovedSourceIds.has(rowKey) : sourceId && addedOrRemovedSourceIds.has(sourceId))
-    return [];
-  if (table === "devices" && sessionRows.syncedDeviceLabelById.has(rowKey)) {
-    const changedColumns = getChangedColumns(change);
-    const isClockSetAnew = changedColumns.some((column) => CLOCK_OFFSET_COLUMNS.has(column));
-    const isChangedOtherwise = changedColumns.some((column) => !CLOCK_OFFSET_COLUMNS.has(column));
-    // Both where a clock was set and the device renamed; a device that is new or gone has no changed column.
-    if (isClockSetAnew) return isChangedOtherwise ? [`clock ${rowKey}`, "part devices"] : [`clock ${rowKey}`];
-  }
+): ChangeSubject[] {
+  const { table, rowKey } = rowChange;
+  const sourceId = table === "sources" ? rowKey : getSourceId(rowChange);
+  if (table === "transcript_lines") return getTranscriptSubjects(sourceId, sessionLabelLookups);
+  if (sourceId !== null && addedOrRemovedSourceIds.has(sourceId)) return [];
+  if (table === "devices") return getDeviceSubjects(rowChange, sessionLabelLookups);
   if (table === "sync_anchors") {
-    const syncedDeviceIds = getSyncedDeviceIds(change, sessionRows);
-    if (syncedDeviceIds.length) return syncedDeviceIds.map((deviceId) => `anchors ${deviceId}`);
+    const anchorSubjects = getAnchorSubjects(rowChange, sessionLabelLookups);
+    if (anchorSubjects.length) return anchorSubjects;
   }
   const sessionPart = SESSION_PART_BY_TABLE.get(table);
-  return [sessionPart ? `part ${sessionPart}` : UNNAMED_CHANGE_KEY];
+  return [sessionPart ? { subjectKind: "sessionPart", sessionPart } : { subjectKind: "unnamed" }];
 }
 
-/** The line for the rows of one key of `getOutcomeKeys`, as they came out; null: in the end nothing differs. */
-function getOutcomeReason(
-  outcomeKey: string,
-  netRowChanges: readonly NetRowChange[],
-  sessionRows: SessionRows,
-): StaleExportReason | null {
-  const [keyKind, keyedId = ""] = outcomeKey.split(" ");
-  if (keyKind === "clock") return getClockReason(sessionRows.deviceLabelById.get(keyedId) ?? "", netRowChanges[0]);
-  const netRowCounts = countNetRowChanges(netRowChanges);
-  const { addedRowCount, changedRowCount, removedRowCount } = netRowCounts;
+/** The transcript of a recording; empty for a recording that is not in the session any more. */
+function getTranscriptSubjects(sourceId: string | null, { sourceLabelById }: SessionLabelLookups): ChangeSubject[] {
+  if (sourceId === null) return [];
+  const sourceLabel = sourceLabelById.get(sourceId);
+  return sourceLabel === undefined ? [] : [{ subjectKind: "transcript", sourceId, sourceLabel }];
+}
+
+/**
+ * The clock of a device where it was set by hand, and the devices of the session where anything else of it changed; both
+ * where one step set the clock and renamed the device. A device that is new or gone counts among the devices.
+ */
+function getDeviceSubjects(deviceChange: RowChange, { syncedDeviceLabelById }: SessionLabelLookups): ChangeSubject[] {
+  const deviceId = deviceChange.rowKey;
+  const deviceLabel = syncedDeviceLabelById.get(deviceId);
+  const devicesSubject: ChangeSubject = { subjectKind: "sessionPart", sessionPart: "devices" };
+  const changedColumns = getChangedColumns(deviceChange);
+  const isClockSetAnew = changedColumns.some((column) => CLOCK_OFFSET_COLUMNS.has(column));
+  if (deviceLabel === undefined || !isClockSetAnew) return [devicesSubject];
+  const clockSubject: ChangeSubject = { subjectKind: "manualDeviceClock", deviceId, deviceLabel };
+  const isChangedOtherwise = changedColumns.some((column) => !CLOCK_OFFSET_COLUMNS.has(column));
+  return isChangedOtherwise ? [clockSubject, devicesSubject] : [clockSubject];
+}
+
+/** The device clocks an anchor sets: those of its two recordings, without the reference clock. */
+function getAnchorSubjects(
+  anchorChange: RowChange,
+  { deviceIdBySourceId, syncedDeviceLabelById }: SessionLabelLookups,
+): ChangeSubject[] {
+  const anchorRow = anchorChange.after ?? anchorChange.before;
+  const deviceIds = [anchorRow?.a_source_id, anchorRow?.b_source_id].flatMap((sourceId) => {
+    const deviceId = typeof sourceId === "string" ? deviceIdBySourceId.get(sourceId) : undefined;
+    return deviceId === undefined ? [] : [deviceId];
+  });
+  // Once per device: an anchor between two recordings of the same device is still one anchor.
+  return [...new Set(deviceIds)].flatMap((deviceId): ChangeSubject[] => {
+    const deviceLabel = syncedDeviceLabelById.get(deviceId);
+    return deviceLabel === undefined ? [] : [{ subjectKind: "deviceClockAnchors", deviceId, deviceLabel }];
+  });
+}
+
+/** The line for what was changed about one subject, as it came out; null: in the end nothing differs. */
+function getStaleReason({ changeSubject, netRowChanges }: SubjectChanges): StaleExportReason | null {
+  if (changeSubject.subjectKind === "manualDeviceClock")
+    return getClockReason(changeSubject.deviceLabel, netRowChanges[0]);
+  const netRowChangeCounts = countNetRowChanges(netRowChanges);
+  const { addedRowCount, changedRowCount, removedRowCount } = netRowChangeCounts;
   if (addedRowCount + changedRowCount + removedRowCount === 0) return null;
-  if (keyKind === "transcript")
-    return {
-      staleReasonKind: "transcriptLinesChanged",
-      sourceLabel: sessionRows.sourceLabelById.get(keyedId) ?? "",
-      addedLineCount: addedRowCount,
-      changedLineCount: changedRowCount,
-      removedLineCount: removedRowCount,
-    };
-  if (keyKind === "anchors")
-    return {
-      staleReasonKind: "deviceClockAnchorsChanged",
-      deviceLabel: sessionRows.deviceLabelById.get(keyedId) ?? "",
-      addedAnchorCount: addedRowCount,
-      changedAnchorCount: changedRowCount,
-      removedAnchorCount: removedRowCount,
-    };
-  if (keyKind === "part")
-    return { staleReasonKind: "sessionPartChanged", sessionPart: keyedId as ChangedSessionPart, ...netRowCounts };
-  return { staleReasonKind: "contentChanged" };
+  switch (changeSubject.subjectKind) {
+    case "transcript":
+      return {
+        staleReasonKind: "transcriptLinesChanged",
+        sourceLabel: changeSubject.sourceLabel,
+        addedLineCount: addedRowCount,
+        changedLineCount: changedRowCount,
+        removedLineCount: removedRowCount,
+      };
+    case "deviceClockAnchors":
+      return {
+        staleReasonKind: "deviceClockAnchorsChanged",
+        deviceLabel: changeSubject.deviceLabel,
+        addedAnchorCount: addedRowCount,
+        changedAnchorCount: changedRowCount,
+        removedAnchorCount: removedRowCount,
+      };
+    case "sessionPart":
+      return {
+        staleReasonKind: "sessionPartChanged",
+        sessionPart: changeSubject.sessionPart,
+        ...netRowChangeCounts,
+      };
+    case "unnamed":
+      return { staleReasonKind: "contentChanged" };
+  }
 }
 
 /**
@@ -208,25 +280,15 @@ function getOutcomeReason(
  *
  * @param deviceChange The row of the device before and after; `undefined`: nothing of it differs in the end.
  */
-function getClockReason(deviceLabel: string, deviceChange: NetRowChange | undefined): StaleExportReason | null {
+function getClockReason(deviceLabel: string, deviceChange: RowChange | undefined): StaleExportReason | null {
   const beforeOffsetMs = getManualOffsetMs(deviceChange?.before ?? null);
   const nowOffsetMs = getManualOffsetMs(deviceChange?.after ?? null);
   if (beforeOffsetMs === nowOffsetMs) return null;
   return { staleReasonKind: "deviceClockChanged", deviceLabel, beforeOffsetMs, nowOffsetMs };
 }
 
-/** The devices whose clock an anchor sets: those of its two recordings, without the reference clock. */
-function getSyncedDeviceIds(change: Pick<ChangeEntry, "before" | "after">, sessionRows: SessionRows): string[] {
-  const anchorRow = change.after ?? change.before;
-  const deviceIds = [anchorRow?.a_source_id, anchorRow?.b_source_id].flatMap((sourceId) => {
-    const deviceId = typeof sourceId === "string" ? sessionRows.deviceIdBySourceId.get(sourceId) : undefined;
-    return deviceId !== undefined && sessionRows.syncedDeviceLabelById.has(deviceId) ? [deviceId] : [];
-  });
-  return [...new Set(deviceIds)];
-}
-
 /** How many of the rows are new, differ and are gone; work state alone (`READ_COLUMN`) is no difference. */
-function countNetRowChanges(netRowChanges: readonly NetRowChange[]): NetRowCounts {
+function countNetRowChanges(netRowChanges: readonly RowChange[]): NetRowChangeCounts {
   return {
     addedRowCount: netRowChanges.filter(({ before, after }) => !before && after).length,
     changedRowCount: netRowChanges.filter(({ before, after }) =>
@@ -236,9 +298,12 @@ function countNetRowChanges(netRowChanges: readonly NetRowChange[]): NetRowCount
   };
 }
 
-/** What became of every row, whatever happened to it in between; a row that came and went again is left out. */
-function getNetRowChanges(steps: readonly ChangeLogStep[]): NetRowChange[] {
-  const netRowChangeByRow = new Map<string, NetRowChange>();
+/**
+ * Every row before the first and after the last of its changes, whatever happened to it in between. A row that came and
+ * went again is left out.
+ */
+function getNetRowChanges(steps: readonly ChangeLogStep[]): RowChange[] {
+  const netRowChangeByRow = new Map<string, RowChange>();
   // Oldest first, within a step as recorded.
   for (const rowChange of steps.toReversed().flatMap((step) => step.changes)) {
     const rowId = `${rowChange.table} ${rowChange.rowKey}`;
@@ -254,7 +319,7 @@ function getNetRowChanges(steps: readonly ChangeLogStep[]): NetRowChange[] {
 }
 
 /** The file a changed row belongs to; null for a row that belongs to none. */
-function getSourceId(change: Pick<ChangeEntry, "before" | "after">): string | null {
+function getSourceId(change: Pick<RowChange, "before" | "after">): string | null {
   const sourceId = (change.after ?? change.before)?.source_id;
   return typeof sourceId === "string" ? sourceId : null;
 }
@@ -265,7 +330,7 @@ function getManualOffsetMs(deviceRow: Record<string, unknown> | null): number | 
 }
 
 /** The columns of a row that differ before and after; none for a row that is new or gone. */
-function getChangedColumns({ before, after }: Pick<ChangeEntry, "before" | "after">): string[] {
+function getChangedColumns({ before, after }: Pick<RowChange, "before" | "after">): string[] {
   if (!before || !after) return [];
   return Object.keys(after).filter((column) => before[column] !== after[column]);
 }

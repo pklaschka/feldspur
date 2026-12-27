@@ -2,11 +2,11 @@
  * The picture of a file shown large (“Groß ansehen”), the same in the rooms “Zeitachse” and “Material”: a photo, an
  * image scan or a PDF scan, with the further pictures of the same diary page or photo stack to page through.
  */
-import { Trans } from "@lingui/react/macro";
 import { useState, type KeyboardEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { Lightbox } from "../../ui/index.ts";
-import { getLargePictures } from "./largePictures.ts";
+import { hasModifierKey, Lightbox } from "../../ui/index.ts";
+import { LargeFileTitle } from "../LargeFileTitle.tsx";
+import { getLargePictures, LARGE_PICTURE_STEPS, type LargePictureStep } from "./largePictures.ts";
 import { LargeScanPage } from "./LargeScanPage.tsx";
 import { PicturePager } from "./PicturePager.tsx";
 
@@ -19,8 +19,8 @@ export interface FilePictureLightboxProps {
   sessionView: SessionView;
 }
 
-/** How far each arrow key pages. */
-const PICTURE_STEP_BY_KEY: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 };
+/** Which picture each arrow key asks for. */
+const PICTURE_STEP_BY_KEY: Partial<Record<string, LargePictureStep>> = { ArrowLeft: "previous", ArrowRight: "next" };
 
 /**
  * The lightbox with the picture of a file, under the magnifier (“Lupe”, key L). When the file belongs to a diary page
@@ -29,37 +29,42 @@ const PICTURE_STEP_BY_KEY: Partial<Record<string, number>> = { ArrowLeft: -1, Ar
  */
 export function FilePictureLightbox(props: FilePictureLightboxProps) {
   const { source, sessionView, onClose } = props;
-  // Which picture was paged to; `null` until then: the file it was opened for.
-  const [pagedToIndex, setPagedToIndex] = useState<number | null>(null);
+  // Which picture was chosen with ‹ ›; `null` until then: the file it was opened for.
+  const [chosenPictureIndex, setChosenPictureIndex] = useState<number | null>(null);
   const largePictures = source ? getLargePictures(sessionView, source) : [];
-  const openedIndex = largePictures.findIndex((largePicture) => largePicture.source.id === source?.id);
-  const shownIndex = pagedToIndex ?? openedIndex;
-  const shownPicture = largePictures[shownIndex];
-  const pageBy = (step: number) => {
-    if (largePictures[shownIndex + step]) setPagedToIndex(shownIndex + step);
+  const openedPictureIndex = largePictures.findIndex((largePicture) => largePicture.source.id === source?.id);
+  const shownPictureIndex = chosenPictureIndex ?? openedPictureIndex;
+  const shownPicture = largePictures[shownPictureIndex];
+  const showNeighbouringPicture = (step: LargePictureStep) => {
+    const neighbouringPictureIndex = shownPictureIndex + LARGE_PICTURE_STEPS[step];
+    if (largePictures[neighbouringPictureIndex]) setChosenPictureIndex(neighbouringPictureIndex);
   };
-  const pageByArrowKey = (event: KeyboardEvent) => {
+  const showPictureOnArrowKeyDown = (event: KeyboardEvent) => {
     const step = PICTURE_STEP_BY_KEY[event.key];
-    if (step === undefined || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (step === undefined || hasModifierKey(event)) return;
     event.preventDefault();
-    pageBy(step);
+    showNeighbouringPicture(step);
   };
   return (
     <Lightbox
       open={props.open && shownPicture !== undefined}
       onClose={() => {
-        setPagedToIndex(null);
+        setChosenPictureIndex(null);
         onClose();
       }}
       isMagnifiable
       rotationDegrees={shownPicture?.scanPage.rotationDegrees}
-      title={shownPicture && <PictureTitle source={shownPicture.source} />}
+      title={shownPicture && <LargeFileTitle source={shownPicture.source} />}
       controls={
         largePictures.length > 1 && (
-          <PicturePager pictureIndex={shownIndex} pictureCount={largePictures.length} onPageBy={pageBy} />
+          <PicturePager
+            pictureIndex={shownPictureIndex}
+            pictureCount={largePictures.length}
+            onShowPicture={showNeighbouringPicture}
+          />
         )
       }
-      onKeyDown={pageByArrowKey}
+      onKeyDown={showPictureOnArrowKeyDown}
     >
       {shownPicture && (
         <LargeScanPage
@@ -69,15 +74,5 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
         />
       )}
     </Lightbox>
-  );
-}
-
-/** The heading: the file's short label and its name. */
-function PictureTitle({ source }: { source: SourceView }) {
-  const { label: fileLabel, fileName } = source;
-  return (
-    <Trans comment="Heading of a file's picture shown large: its short label like V-02 and its file name">
-      {fileLabel} · {fileName}
-    </Trans>
   );
 }

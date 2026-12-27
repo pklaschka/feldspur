@@ -34,9 +34,10 @@ export function finishTranscriptLineEdit(): void {
 }
 
 /**
- * Stores what the edited line holds so far and leaves it in work, with the focus where it is: for the moment the
- * window goes to the background (Zuri, 26.12.2026), so that what is typed is in the project whatever happens to the
- * window meanwhile. Does nothing while no line is in work or a change deals with the draft itself.
+ * Stores what the edited line holds so far and leaves it in work: for the moment the window goes to the background
+ * (Zuri, 26.12.2026) or a dialog opens over the room, so that what is typed is in the project whatever happens
+ * meanwhile, and one types on where one was. Does nothing while no line is in work or a change deals with the draft
+ * itself.
  */
 export function saveEditedTranscriptLineChangesSoFar(): void {
   editedTranscriptLineDraft?.saveChangesSoFar();

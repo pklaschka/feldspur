@@ -10,6 +10,7 @@ import { memo } from "react";
 import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
+import { hasOpenConflict } from "../../session/index.ts";
 import { Badge, Checkbox, Icon, LinkButton, NoValue, type BadgeTone } from "../../ui/index.ts";
 import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
@@ -204,7 +205,7 @@ function BasisCell(props: { source: SourceView; linkedFileLabel: string; session
         </Trans>
       )}
       <OtherEvidence source={source} linkedFileLabel={props.linkedFileLabel} />{" "}
-      {(source.conflict.state === "open" || source.conflict.state === "stale") && (
+      {hasOpenConflict(source) && (
         <Badge tone="bad">
           <Trans comment="Badge on a file whose pieces of time evidence contradict each other">Widerspruch</Trans>
         </Badge>

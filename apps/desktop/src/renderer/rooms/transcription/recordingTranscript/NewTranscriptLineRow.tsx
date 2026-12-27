@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
-import { Button, Kbd, TextArea, Tooltip, useFieldTooltipProps } from "../../../ui/index.ts";
+import { Button, Kbd, TextArea, Tooltip, useFieldTooltipHandlers } from "../../../ui/index.ts";
 import { NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { RecordingPointTime } from "../RecordingPointTime.tsx";
@@ -89,7 +89,7 @@ export function NewTranscriptLineRow(props: NewTranscriptLineRowProps) {
 function NewTranscriptLineTime(props: { source: SourceView; transcriptLineTime: string }) {
   const { t } = useLingui();
   const tooltipId = useId();
-  const { onPointerEnter, onPointerLeave } = useFieldTooltipProps(tooltipId);
+  const { onPointerEnter, onPointerLeave } = useFieldTooltipHandlers(tooltipId);
   return (
     <>
       {/* plain: the time of the new line; the `<time>` inside says what it is */}

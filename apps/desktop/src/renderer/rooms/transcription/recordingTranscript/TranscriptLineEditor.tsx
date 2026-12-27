@@ -3,12 +3,17 @@ import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type 
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { useSaveBeforeWindowCloses } from "../../../platform/index.ts";
-import { CommandButton, IconButton, TextArea } from "../../../ui/index.ts";
+import { CommandButton, hasModifierKey, IconButton, TextArea } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcription } from "../store.ts";
 import { deleteEditedTranscriptLine } from "./editedTranscriptLineActions.ts";
-import { editTranscriptLine, finishTranscriptLineEdit, getNextCaretIndex } from "./transcriptLineEdit.ts";
+import {
+  editTranscriptLine,
+  finishTranscriptLineEdit,
+  getNextCaretIndex,
+  saveEditedTranscriptLineChangesSoFar,
+} from "./transcriptLineEdit.ts";
 import { toOneParagraph } from "./transcriptLines.ts";
 import { useEditedTranscriptLineCommands } from "./useEditedTranscriptLineCommands.ts";
 import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFunction.ts";
@@ -30,13 +35,17 @@ export interface TranscriptLineEditorProps {
   nextAtMediaMs: number | null;
 }
 
+/** A dialog that is open over the room. */
+const OPEN_DIALOG_SELECTOR = "dialog[open]";
+
 /**
  * The fields and buttons of the transcript line being edited (“Zeile in Arbeit”), in the place of its speaker and
  * text: the speaker label, the text with the cursor where the line was clicked, and below them “Zeit hierher” (sets
  * the time mark to the point heard), “Hier teilen” (splits at the cursor) and “Zeile löschen”. What changed is stored
  * as the line is left (Esc, Enter, Alt + arrow, a click elsewhere) and, with the line staying in work, as the window
- * goes to the background; the time mark never changes by itself, and the playback does not jump. Attaches the commands of the edited line while it is open. Only for the one line whose id
- * the room's store names as edited.
+ * goes to the background or a dialog opens over the room; the time mark never changes by itself, and the playback does
+ * not jump. Attaches the commands of the edited line while it is open. Only for the one line whose id the room's store
+ * names as edited.
  */
 export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
   const { t } = useLingui();
@@ -190,7 +199,7 @@ function useRunTranscriptLineChangeFunction(
 function moveOnWithEnter(event: KeyboardEvent<HTMLElement>, nextTranscriptLineId: string | null): void {
   const isInField = event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement;
   if (!isInField || event.key !== "Enter") return;
-  if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (hasModifierKey(event)) return;
   event.preventDefault();
   // Enter that confirms a composed character (IME) is not Enter on the line.
   if (event.nativeEvent.isComposing) return;
@@ -200,10 +209,13 @@ function moveOnWithEnter(event: KeyboardEvent<HTMLElement>, nextTranscriptLineId
 
 /**
  * A click elsewhere finishes the line: the focus left the row, and not because the window lost it. A window in the
- * background keeps the line in work and stores what it holds (`useSavingEditedTranscriptLineInBackground`).
+ * background keeps the line in work and stores what it holds (`useSavingEditedTranscriptLineWhenWindowLeaves`). So does
+ * a dialog that opens over the room, such as the video shown large by a double click: closing, it gives the focus back
+ * to the field it came from.
  */
 function finishWhenFocusLeavesRow(event: FocusEvent<HTMLElement>): void {
   // The row's time is a button too: pressing it moves the playback and keeps the line in work.
   if (event.currentTarget.closest("li")?.contains(event.relatedTarget) || !document.hasFocus()) return;
+  if (event.relatedTarget?.closest(OPEN_DIALOG_SELECTOR)) return saveEditedTranscriptLineChangesSoFar();
   editTranscriptLine(null);
 }

@@ -143,9 +143,9 @@ export const VIEWER_ACTION_NAMES = {
   skipBack: "skipBack",
   /** Five seconds forward. */
   skipForward: "skipForward",
-  /** Thirty seconds back. A key only in the exported file (J); the app has no command for it. */
+  /** Thirty seconds back (J). */
   skipFarBack: "skipFarBack",
-  /** Thirty seconds forward. A key only in the exported file (L); the app has no command for it. */
+  /** Thirty seconds forward (L). */
   skipFarForward: "skipFarForward",
   /** To the line of the session transcript before the current one. */
   showPreviousLine: "showPreviousLine",

@@ -10,7 +10,7 @@ import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { transcription } from "../src/renderer/rooms/transcription/store.ts";
-import { click, closeApps, settle, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, fire, settle, settleAfter, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 import {
   createTranscriptLineBackend,
@@ -301,6 +301,26 @@ describe("room “Transkription”: typed text the project did not take", () => 
     await pressKey({ key: "Escape" });
     expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(2);
     expect(backend.updateTranscriptLine).toHaveBeenLastCalledWith("second", { text: "Und weitergetippt." });
+  });
+
+  it("stores the line in work as the video is shown large and keeps it in work, with the focus back in its text", async () => {
+    // Given a changed line in work
+    const backend = createTranscriptLineBackend();
+    await openRecording("v2", backend);
+    await click(getTranscriptLineText("second"));
+    await type(getEditedTextField(), "Getippt, dann das Video groß.");
+    getEditedTextField().focus();
+    // When a double click shows the video large
+    await fire(document.querySelector("main video")!, new MouseEvent("dblclick", { bubbles: true }));
+    const lightbox = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+    // happy-dom opens a dialog without moving the focus into it.
+    await settleAfter(() => lightbox.querySelector("h1")!.focus());
+    // Then the text is in the project, and the line is still in work with what was typed
+    expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
+      text: "Getippt, dann das Video groß.",
+    });
+    expect(transcription.get().editedTranscriptLineId).toBe("second");
+    expect(getEditedTextField().value).toBe("Getippt, dann das Video groß.");
   });
 
   it("stores what the band holds before the window closes, and says so while that fails", async () => {

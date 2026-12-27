@@ -21,7 +21,7 @@ export interface ImageDescriptionFieldProps {
    * The photo subject this description belongs to: when a jump leads to its description (a search hit), the field is
    * pointed out for a moment. Left out where no jump leads (an image kept as context).
    */
-  highlightedAsOfPhotoSubjectId?: string;
+  photoSubjectId?: string;
   /** The project already holds a description: “Gespeichert” shows before the first own save. */
   hasSavedDescription: boolean;
   /** What the photo before offers, below the field: left out where there is none, `null` for the first photo. */
@@ -35,13 +35,11 @@ export interface ImageDescriptionFieldProps {
  */
 export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
   const { t } = useLingui();
-  const { draftHandle, previousPhotoSubjectOffers } = props;
+  const { draftHandle, photoSubjectId, previousPhotoSubjectOffers } = props;
   const textRef = useRef<HTMLTextAreaElement>(null);
   const isFocusedOnOpening = props.isFocusedOnOpening ?? false;
-  const { highlightedAsOfPhotoSubjectId } = props;
   const isHighlighted = transcription.useValue(
-    ({ highlight }) =>
-      highlight?.kind === "imageDescription" && highlight.photoSubjectId === highlightedAsOfPhotoSubjectId,
+    ({ highlight }) => highlight?.kind === "imageDescription" && highlight.photoSubjectId === photoSubjectId,
   );
   // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
   // end, so one looks at the picture and types.

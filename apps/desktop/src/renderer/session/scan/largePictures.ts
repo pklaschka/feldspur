@@ -12,11 +12,22 @@ export interface LargePicture {
 }
 
 /** The only page of an image the session lists no scan page for (a photo, a further image of a diary page). */
-const UPRIGHT_ONLY_PAGE = {
+const UNTURNED_SINGLE_SCAN_PAGE = {
   scanPageIndex: 0,
   rotationDegrees: 0,
   isScanSpread: false,
 } as const satisfies LargePicture["scanPage"];
+
+/** The ways from one large picture to another; the value is what the step adds to its place in the order. */
+export const LARGE_PICTURE_STEPS = {
+  /** The picture before (‹, ←). */
+  previous: -1,
+  /** The picture after (›, →). */
+  next: 1,
+} as const satisfies Record<string, number>;
+
+/** A way from one large picture to another (`LARGE_PICTURE_STEPS`). */
+export type LargePictureStep = keyof typeof LARGE_PICTURE_STEPS;
 
 /**
  * The pictures that belong together with a file, in the order they are paged through: the image of the diary page (or
@@ -29,11 +40,14 @@ export function getLargePictures(
   source: SourceView,
 ): LargePicture[] {
   if (!hasLargePicture(source)) return [];
-  const mainImage = sessionView.sources.find((other) => other.id === source.mainImageId) ?? source;
-  const furtherImages = sessionView.sources.filter((other) => other.mainImageId === mainImage.id);
+  const mainImage = sessionView.sources.find((otherSource) => otherSource.id === source.mainImageId) ?? source;
+  const furtherImages = sessionView.sources.filter((otherSource) => otherSource.mainImageId === mainImage.id);
   return [mainImage, ...furtherImages].filter(hasLargePicture).flatMap((image) => {
     const scanPages = sessionView.scanPages.filter((scanPage) => scanPage.sourceId === image.id);
-    return (scanPages.length > 0 ? scanPages : [UPRIGHT_ONLY_PAGE]).map((scanPage) => ({ source: image, scanPage }));
+    return (scanPages.length > 0 ? scanPages : [UNTURNED_SINGLE_SCAN_PAGE]).map((scanPage) => ({
+      source: image,
+      scanPage,
+    }));
   });
 }
 

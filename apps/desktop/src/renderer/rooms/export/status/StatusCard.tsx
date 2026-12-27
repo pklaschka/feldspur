@@ -24,8 +24,8 @@ const STATUS_CARD_TONES = {
  *
  * @param props.role `alert` for a card that reports a failure or asks for a decision; it is read out when it appears.
  * @param props.onDismiss Shows a cross at the top right that closes the card's state: only for “Der Ordner steht.”
- *   after an export into another folder. A card that asks what to do next has the button “Abbrechen” among its
- *   actions instead (`DismissOutcomeButton`).
+ *   after an export into another folder. A card that asks what to do next closes with the last of its actions
+ *   instead (`DismissOutcomeButton`).
  */
 export function StatusCard({
   heading,
@@ -108,16 +108,15 @@ export function StatusCardActions(props: { children: ReactNode }) {
 }
 
 /**
- * “Abbrechen”, the last of the actions of a card about an export that failed, was cancelled or was held: closes the
- * card without exporting anything, and the room shows the last export of the session again. It stands in the place of
- * a cross at the card's corner (Zuri, 26.12.2026).
- *
- * On the card of a cancelled export it says “Schließen”: there nothing is left to cancel.
+ * The last of the actions of a card about an export that failed, was held or was cancelled: closes the card without
+ * exporting anything, and the room shows the last export of the session again. It says “Abbrechen” on a card that
+ * failed or was held, and “Schließen” on that of a cancelled export, where nothing is left to cancel. It stands in the
+ * place of a cross at the card's corner (Zuri, 26.12.2026).
  */
-export function DismissOutcomeButton(props: { isAlreadyCancelled?: boolean; onDismiss: () => void }) {
+export function DismissOutcomeButton(props: { isExportCancelled?: boolean; onDismiss: () => void }) {
   return (
     <Button onClick={props.onDismiss}>
-      {props.isAlreadyCancelled ? (
+      {props.isExportCancelled ? (
         <Trans comment="Room “Ausgabe”, last button of the card of an export that was cancelled: closes the card, nothing is exported">
           Schließen
         </Trans>

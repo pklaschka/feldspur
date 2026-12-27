@@ -14,7 +14,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Knopf                       | `Button`, `IconButton`, `CommandButton`, `CommandIconButton` | Handlung auslösen. Je Ansicht höchstens ein `variant="primary"`                                                                                       |
 | Taste                       | `Kbd`                                                        | Tastenkürzel zeigen; den Text liefert `useCommandInfo().keys`                                                                                         |
 | Tooltip                     | `Tooltip`, `getTooltipProps`                                 | Kurze Klarstellung beim Überfahren oder Fokussieren                                                                                                   |
-| Tooltip an Feld oder Text   | `useFieldTooltipProps`                                       | Derselbe Tooltip an einem Element, das `interestfor` nicht kennt (Feld, Text)                                                                         |
+| Tooltip an Feld oder Text   | `useFieldTooltipHandlers`                                    | Derselbe Tooltip an einem Element, das `interestfor` nicht kennt (Feld, Text)                                                                         |
 | In der Mitte gekürzter Text | `MiddleTruncatedText`                                        | Name auf einer Zeile, der in der Mitte gekürzt wird: Anfang und Ende (mit Dateiendung) bleiben lesbar                                                 |
 | Popover-Knopf               | `getInvokerProps`                                            | Attribute für einen Knopf, der ein Popover oder einen Dialog ohne Skript öffnet                                                                       |
 | Marke                       | `Badge`                                                      | Zählung oder Zustand als Wort („3 zu prüfen“)                                                                                                         |
@@ -30,6 +30,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Zeichen                     | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                                                                                            |
 | Dialog                      | `Dialog`                                                     | Frage oder Formular, das unterbricht und eine Antwort will                                                                                            |
 | Groß ansehen                | `Lightbox`                                                   | Ein Bild oder Video fast fensterfüllend auf dunklem Grund, mit Titel und Kreuz                                                                        |
+| Knopf „Groß ansehen“        | `EnlargeButton`                                              | Öffnet die `Lightbox`: in der oberen rechten Ecke eines Bilds, sichtbar mit dem Zeiger über dem Bild oder mit dem Fokus                               |
 | Menü                        | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator` | Knopf mit einer kurzen Liste von Handlungen                                                                                                           |
 | Hinweis mit Rückgängig      | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, oben über der Seite                                                                                                |
 | Tabelle                     | `Table`                                                      | Gleichartige Zeilen zum Vergleichen; der Inhalt ist schlichtes `<thead>`/`<tbody>`                                                                    |
@@ -95,7 +96,7 @@ Wiederholt er nur den Namen (Knopf mit Zeichen allein), bleibt er für Screenrea
 (`describes`), ist er die Beschreibung des Bedienelements.
 
 `interestfor` kennt die Plattform nur an Knöpfen und Links. An einem Feld oder einem Stück Text zeigt
-`useFieldTooltipProps(tooltipId)` denselben `Tooltip`: beim Überfahren nach derselben Wartezeit und wenn die Tastatur
+`useFieldTooltipHandlers(tooltipId)` denselben `Tooltip`: beim Überfahren nach derselben Wartezeit und wenn die Tastatur
 den Fokus bringt; er geht mit dem Zeiger, dem Fokus und dem ersten getippten Zeichen. Ein `title` zeigt sich der
 Tastatur nie und steht darum nur noch dort, wo ein Element kein Bedienelement ist.
 
@@ -117,10 +118,12 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
 - **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`: Esc und Klick daneben schließen) für ein Bild oder
   Video in groß („Groß ansehen“, Zeichen `enlarge`). Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
-  Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Mit `isMagnifiable` (ein einzelnes `<img>` als
-  Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
+  Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Mit `isMagnifiable` (ein einzelnes `<img>`
+  oder `<canvas role="img">` als Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
   Proportionen und legt den `Magnifier` darüber; ohne Zeiger steht die Linse in der Mitte. Die Taste hört die
-  Lightbox selbst, denn solange ein Dialog offen ist, warten die Tasten der Befehle (`commands/binding.ts`).
+  Lightbox selbst, denn solange ein Dialog offen ist, warten die Tasten der Befehle (`commands/binding.ts`). Lässt sich
+  das Bild nicht zeigen, verschwindet die Linse. Geht das Element, das den Fokus hat („Erneut laden“), bekommt ihn die
+  Überschrift.
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für
   Befehle nehmen `CommandMenuItem`. Keine Untermenüs. `detail` zeigt am rechten Rand, was gerade gilt („TB“).

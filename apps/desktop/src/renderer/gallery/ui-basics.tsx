@@ -1,6 +1,6 @@
 /**
- * States of the basic building blocks from `ui`: button, key, tooltip, badge,
- * sheet, note and icons; switch and segmented choice are in `ui-choices.tsx`. Sample texts are made up, in the words of the design mock.
+ * States of the basic building blocks from `ui`: button, key, tooltip, badge, sheet, note and icons; switch and
+ * segmented choice are in `ui-choices.tsx`. Sample texts are made up, in the words of the design mock.
  */
 import { useEffect, useRef } from "react";
 import { defineCommands, useCommand } from "../commands/index.ts";

@@ -13,7 +13,7 @@ import {
   refuseUnsavedTranscriptLineEdit,
 } from "./unsavedTranscriptLineEdits.ts";
 import { useUnsavedTranscriptLineToast } from "./useUnsavedTranscriptLineToast.ts";
-import { useSavingEditedTranscriptLineInBackground } from "./useSavingEditedTranscriptLineInBackground.ts";
+import { useSavingEditedTranscriptLineWhenWindowLeaves } from "./useSavingEditedTranscriptLineWhenWindowLeaves.ts";
 
 /** What `useTranscriptLineDraft` gives the editor of a line. */
 export interface TranscriptLineDraft {
@@ -32,7 +32,8 @@ export interface TranscriptLineDraft {
  * line opens again with what stood in its fields and the reason; where it cannot (another recording is open, another
  * line is in work), a message leads back to it, and it opens with its recording. An imported line that was taken up
  * counts as read, also unchanged. While the line stays in work, what changed so far can be stored too
- * (`saveEditedTranscriptLineChangesSoFar`, as the window goes to the background); a failure then says so in a message.
+ * (`saveEditedTranscriptLineChangesSoFar`, as the window goes to the background or a dialog opens); a
+ * failure then says so in a message.
  *
  * @param sessionId The session of the recording.
  * @param source The recording of the line.
@@ -99,7 +100,7 @@ export function useTranscriptLineDraft(
       hasChanges: () => hasChanges(),
     });
   }, [transcriptLine.id]);
-  useSavingEditedTranscriptLineInBackground();
+  useSavingEditedTranscriptLineWhenWindowLeaves();
   // “Erneut versuchen” in the band stored the refused edit meanwhile: the project holds it, the reason no longer
   // applies.
   const isRefusedEditStored =

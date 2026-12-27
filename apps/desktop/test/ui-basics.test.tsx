@@ -46,12 +46,22 @@ describe("MiddleTruncatedText", () => {
     "splits “$text” into “$cutStart” that may be cut and “$keptEnd” that stays, and holds the whole text",
     async ({ text, cutStart, keptEnd }) => {
       const host = await show(<MiddleTruncatedText text={text} />);
-      const [cutStartPart, keptEndPart] = [...host.querySelectorAll("span > span")];
-      expect(cutStartPart!.textContent).toBe(cutStart);
-      expect(keptEndPart!.textContent).toBe(keptEnd);
+      const [cutStartPart, keptEndPart] = [...host.querySelectorAll<HTMLElement>("[aria-hidden]")];
+      expect(cutStartPart!.dataset.text).toBe(cutStart);
+      expect(keptEndPart!.dataset.text).toBe(keptEnd);
       expect(host.textContent).toBe(text);
     },
   );
+
+  it.each`
+    offersNativeTooltip | title
+    ${undefined}        | ${"V-2"}
+    ${true}             | ${"V-2"}
+    ${false}            | ${null}
+  `("offersNativeTooltip=$offersNativeTooltip gives the title $title", async ({ offersNativeTooltip, title }) => {
+    const host = await show(<MiddleTruncatedText text="V-2" offersNativeTooltip={offersNativeTooltip} />);
+    expect(host.querySelector("span")!.getAttribute("title")).toBe(title);
+  });
 });
 
 describe("Button", () => {

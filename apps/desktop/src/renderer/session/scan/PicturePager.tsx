@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { IconButton } from "../../ui/index.ts";
+import type { LargePictureStep } from "./largePictures.ts";
 import styles from "./PicturePager.module.css";
 
 /** Properties of `PicturePager`. */
@@ -7,8 +8,8 @@ export interface PicturePagerProps {
   /** Which picture is shown, from 0. */
   pictureIndex: number;
   pictureCount: number;
-  /** Called with -1 for the picture before, 1 for the one after; beyond either end the caller stays where it is. */
-  onPageBy: (step: number) => void;
+  /** Asks for the picture before or after the one shown; beyond either end the caller stays where it is. */
+  onShowPicture: (step: LargePictureStep) => void;
 }
 
 /**
@@ -17,7 +18,7 @@ export interface PicturePagerProps {
  */
 export function PicturePager(props: PicturePagerProps) {
   const { t } = useLingui();
-  const { pictureIndex, pictureCount, onPageBy } = props;
+  const { pictureIndex, pictureCount, onShowPicture } = props;
   const pictureNumber = pictureIndex + 1;
   return (
     <div className={styles.picturePager}>
@@ -31,7 +32,7 @@ export function PicturePager(props: PicturePagerProps) {
         })}
         keys={["←"]}
         aria-disabled={pictureIndex === 0 || undefined}
-        onClick={() => onPageBy(-1)}
+        onClick={() => onShowPicture("previous")}
       />
       <output className={styles.position}>
         <Trans comment="Between the buttons ‹ and › above a picture shown large: which of the pictures of the same diary page, photo stack or PDF scan is shown">
@@ -48,7 +49,7 @@ export function PicturePager(props: PicturePagerProps) {
         })}
         keys={["→"]}
         aria-disabled={pictureNumber === pictureCount || undefined}
-        onClick={() => onPageBy(1)}
+        onClick={() => onShowPicture("next")}
       />
     </div>
   );

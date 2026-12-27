@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useId } from "react";
-import { TextInput, Tooltip, useFieldTooltipProps } from "../../../ui/index.ts";
+import { TextInput, Tooltip, useFieldTooltipHandlers } from "../../../ui/index.ts";
 
 /** Properties of `TranscriptLineSpeakerInput`. */
 export interface TranscriptLineSpeakerInputProps {
@@ -19,7 +19,7 @@ export interface TranscriptLineSpeakerInputProps {
 export function TranscriptLineSpeakerInput(props: TranscriptLineSpeakerInputProps) {
   const { t } = useLingui();
   const tooltipId = useId();
-  const fieldTooltipProps = useFieldTooltipProps(tooltipId);
+  const fieldTooltipHandlers = useFieldTooltipHandlers(tooltipId);
   const speakerLabel = t({
     comment: "Name and tooltip of the field for who speaks, at a transcript line",
     message: "Sprecherkürzel",
@@ -33,7 +33,7 @@ export function TranscriptLineSpeakerInput(props: TranscriptLineSpeakerInputProp
         aria-label={speakerLabel}
         placeholder={props.placeholder}
         onChange={(event) => props.setSpeaker(event.target.value)}
-        {...fieldTooltipProps}
+        {...fieldTooltipHandlers}
       />
       {/* It repeats the field's name: hidden from screen readers. */}
       <Tooltip id={tooltipId}>{speakerLabel}</Tooltip>

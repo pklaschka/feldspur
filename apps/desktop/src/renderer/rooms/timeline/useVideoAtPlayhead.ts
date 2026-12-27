@@ -1,15 +1,13 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useEffect, type RefObject } from "react";
 import { onPosition, playback, usePlayback } from "../../platform/index.ts";
+import { keepSilentVideoInStep } from "../../session/index.ts";
 
 /** Where a recording lies on the time axis (`PlainDateTimeMs`). */
 interface RecordingRange {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
 }
-
-/** A picture further than this from the playhead is set anew; below it, the eye does not notice. */
-const MAX_DRIFT_SECONDS = 0.25;
 
 /**
  * Keeps a silent video in step with the playhead of the time axis (concept stage 5, §9): it shows the frame under the
@@ -49,15 +47,7 @@ function followPlayhead(video: HTMLVideoElement, range: RecordingRange | null, i
       positionPlainDateTimeMs >= range.startPlainDateTimeMs &&
       positionPlainDateTimeMs < range.endPlainDateTimeMs;
     const targetSeconds = isInside ? (positionPlainDateTimeMs - range.startPlainDateTimeMs) / SECOND_DURATION_MS : 0;
-    if (Math.abs(video.currentTime - targetSeconds) > MAX_DRIFT_SECONDS) video.currentTime = targetSeconds;
-    if (isInside && isPlaying) {
-      // A video that cannot play (missing original, unknown format) simply stays on its frame; the axis says why. One
-      // that ended (its file a little shorter than its place on the axis) stays on its last frame: `play()` would start
-      // it over from the beginning.
-      if (video.paused && !video.ended) video.play().catch(() => {});
-    } else if (!video.paused) {
-      video.pause();
-    }
+    keepSilentVideoInStep(video, { targetSeconds, isPlaying: isInside && isPlaying });
   };
   follow(playback.get().positionPlainDateTimeMs);
   const stopFollowing = onPosition(follow);

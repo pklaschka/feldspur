@@ -6,8 +6,8 @@
  */
 import { useEffect, useRef, type FocusEvent, type PointerEvent } from "react";
 
-/** The handlers `useFieldTooltipProps` gives, to spread on the element the tooltip belongs to. */
-export interface FieldTooltipProps {
+/** The handlers `useFieldTooltipHandlers` gives, to spread on the element the tooltip belongs to. */
+export interface FieldTooltipHandlers {
   onPointerEnter: (event: PointerEvent<HTMLElement>) => void;
   onPointerLeave: () => void;
   onPointerDown: () => void;
@@ -21,16 +21,16 @@ const INTEREST_DELAY_TOKEN = "--delay-interest";
 const LEAVE_DELAY_TOKEN = "--delay-leave";
 
 /**
- * Gives the handlers that show a `Tooltip` at a field or a piece of text: `<TextInput {...fieldTooltipProps} />` with
- * the `Tooltip` of this id right after it. The tooltip appears when the pointer rests on the element (after the same
- * delay as every tooltip) and when the keyboard brings the focus to it; it goes when the pointer or the focus leaves,
- * and with the first character typed, so it never covers what one is writing. A press with the pointer shows nothing:
- * whoever clicks into a field has seen it. The pointer may move onto the tooltip itself, which then stays until the
- * pointer leaves it.
+ * Gives the handlers that show a `Tooltip` at a field or a piece of text: `<TextInput {...fieldTooltipHandlers} />`
+ * with the `Tooltip` of this id right after it. The tooltip appears when the pointer rests on the element (after the
+ * same delay as every tooltip) and when the keyboard brings the focus to it; it goes when the pointer or the focus
+ * leaves, and with the first character typed, so it never covers what one is writing. A press with the pointer shows
+ * nothing: whoever clicks into a field has seen it. The pointer may move onto the tooltip itself, which then stays
+ * until the pointer leaves it.
  *
  * @param tooltipId The id of the `Tooltip`, which stands in the page next to the element.
  */
-export function useFieldTooltipProps(tooltipId: string): FieldTooltipProps {
+export function useFieldTooltipHandlers(tooltipId: string): FieldTooltipHandlers {
   const delayTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isPointerPressed = useRef(false);
   const hideTooltip = () => {
@@ -49,12 +49,16 @@ export function useFieldTooltipProps(tooltipId: string): FieldTooltipProps {
     onPointerEnter: (event) => {
       const field = event.currentTarget;
       clearTimeout(delayTimer.current);
-      delayTimer.current = setTimeout(() => showTooltip(tooltipId, field), getDelayMs(field, INTEREST_DELAY_TOKEN));
+      delayTimer.current = setTimeout(
+        () => showTooltip(tooltipId, field),
+        getTooltipDelayMs(field, INTEREST_DELAY_TOKEN),
+      );
     },
     onPointerLeave: () => {
       clearTimeout(delayTimer.current);
       const tooltip = document.getElementById(tooltipId);
-      if (tooltip) delayTimer.current = setTimeout(hideTooltipUnlessHovered, getDelayMs(tooltip, LEAVE_DELAY_TOKEN));
+      if (tooltip)
+        delayTimer.current = setTimeout(hideTooltipUnlessHovered, getTooltipDelayMs(tooltip, LEAVE_DELAY_TOKEN));
     },
     onPointerDown: () => {
       isPointerPressed.current = true;
@@ -85,8 +89,8 @@ function showTooltip(tooltipId: string, field: HTMLElement): void {
  *
  * @returns The delay in ms; 0 where the token is not set.
  */
-function getDelayMs(element: HTMLElement, delayToken: string): number {
-  const delay = getComputedStyle(element).getPropertyValue(delayToken).trim();
+function getTooltipDelayMs(element: HTMLElement, delayTokenName: string): number {
+  const delay = getComputedStyle(element).getPropertyValue(delayTokenName).trim();
   const delayNumber = Number.parseFloat(delay);
   if (!Number.isFinite(delayNumber)) return 0;
   return delay.endsWith("ms") ? delayNumber : Temporal.Duration.from({ seconds: delayNumber }).total("milliseconds");

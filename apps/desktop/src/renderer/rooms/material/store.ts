@@ -69,7 +69,7 @@ const FILE_DIALOG_KEYS = {
   /** Marking a recording as the continuation of another. */
   continuationDialog: "continuationDialog",
   /** The file's picture shown large. */
-  largePicture: "largePicture",
+  largePictureDialog: "largePictureDialog",
   /** Entering a time of day by hand. */
   timeEntryDialog: "timeEntryDialog",
   /** Moving the file into another session, or a new one. */

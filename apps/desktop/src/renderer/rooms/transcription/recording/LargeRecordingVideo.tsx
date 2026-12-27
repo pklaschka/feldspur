@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
+import { isPlaybackSpaceKeyDown, keepSilentVideoInStep, LargeFileTitle } from "../../../session/index.ts";
 import { Button, Lightbox } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
@@ -19,12 +20,6 @@ export interface LargeRecordingVideoProps {
   player: RecordingPlayer;
 }
 
-/** A control that Space presses; within the lightbox these are its buttons. */
-const SPACE_PRESSED_CONTROL_SELECTOR = "button";
-
-/** A picture further than this from the player's point is set anew; below it, the eye does not notice. */
-const MAX_DRIFT_SECONDS = 0.25;
-
 /**
  * The video of the open recording shown large (“Groß ansehen”), in the same `Lightbox` as on the time axis: the picture
  * as large as the window allows, in step with the room's player, with “Abspielen” or “Anhalten” in the heading and the
@@ -33,12 +28,8 @@ const MAX_DRIFT_SECONDS = 0.25;
  * beside the picture close it, and the playback goes on as it was.
  */
 export function LargeRecordingVideo({ open, onClose, source, player }: LargeRecordingVideoProps) {
-  const { label: fileLabel, fileName } = source;
   const togglePlaybackOnSpaceKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
-    if (event.key !== " " || hasModifier || event.repeat || event.defaultPrevented) return;
-    // A focused button keeps Space: the cross closes, “Abspielen” plays.
-    if ((event.target as HTMLElement).closest(SPACE_PRESSED_CONTROL_SELECTOR)) return;
+    if (!isPlaybackSpaceKeyDown(event)) return;
     event.preventDefault();
     player.togglePlayback();
   };
@@ -49,11 +40,7 @@ export function LargeRecordingVideo({ open, onClose, source, player }: LargeReco
       // Only while it is open: closed, the heading is still in the page, and its button would follow the player unseen.
       controls={open ? <LargeVideoPlaybackButton player={player} /> : undefined}
       onKeyDown={togglePlaybackOnSpaceKeyDown}
-      title={
-        <Trans comment="Heading of the video of the open recording shown large in the room “Transkription”: its short label like V-02 and its file name">
-          {fileLabel} · {fileName}
-        </Trans>
-      }
+      title={<LargeFileTitle source={source} />}
     >
       <VideoFollowingPlayer source={source} player={player} />
     </Lightbox>
@@ -93,16 +80,8 @@ function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps,
     if (!element) return;
     const followPlayer = () => {
       const { positionMediaMs, isPlaying, playbackRate } = player.getSnapshot();
-      const targetSeconds = positionMediaMs / SECOND_DURATION_MS;
       if (element.playbackRate !== playbackRate) element.playbackRate = playbackRate;
-      if (Math.abs(element.currentTime - targetSeconds) > MAX_DRIFT_SECONDS) element.currentTime = targetSeconds;
-      if (!isPlaying) {
-        if (!element.paused) element.pause();
-        return;
-      }
-      // A picture that cannot play stays on its frame; the playback column says why. One that ended stays on its last
-      // frame: `play()` would start it over.
-      if (element.paused && !element.ended) element.play().catch(() => {});
+      keepSilentVideoInStep(element, { targetSeconds: positionMediaMs / SECOND_DURATION_MS, isPlaying });
     };
     followPlayer();
     const stopFollowing = player.subscribe(followPlayer);

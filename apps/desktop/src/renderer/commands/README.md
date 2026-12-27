@@ -37,9 +37,9 @@ gemeint ist:
   Lage der US-Belegung. „Rückgängig“ liegt so auf Deutsch wie auf US auf dem Z.
 - **als Zeichen `+`, `-`, `=`, `?`**, nur ohne weitere Taste: das getippte Zeichen, ob mit Umschalt, an anderer Stelle
   (auf Deutsch liegt `+` neben dem Ü, `?` auf Umschalt ß) oder auf dem Ziffernblock. Tippt eine Belegung das Zeichen
-  auf einer Zifferntaste, gewinnt das Zeichen (`isDigitKeyHeldByCharacter`): Auf AZERTY liegt `-` auf der Taste 6 und
-  verkleinert in der „Vorschau“, Umschalt und die Taste tippen `6` und lassen nur Spur 6 hören. So halten es auch
-  Firefox und TanStack Hotkeys mit Strg.
+  auf einer Zifferntaste, gewinnt das Zeichen (`isDigitKeyOverriddenByTypedCharacter`): Auf AZERTY liegt `-` auf der
+  Taste 6 und verkleinert in der „Vorschau“, Umschalt und die Taste tippen `6` und lassen nur Spur 6 hören. So halten
+  es auch Firefox und TanStack Hotkeys mit Strg.
 - **als Lage** (`Mod+[Digit1]`, benannt nach `KeyboardEvent.code`): die Taste an dieser Stelle. Pflicht für
   Ziffern und alle anderen Satzzeichen, weil sie je nach Layout hinter Umschalt oder AltGr liegen.
 

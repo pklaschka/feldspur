@@ -89,7 +89,7 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
           />
         ))}
       </ul>
-      <TranscriptLineTooltips idPrefix={tooltipIdPrefix} />
+      <TranscriptLineTooltips tooltipIdPrefix={tooltipIdPrefix} />
       {isPlaying && !isFollowing && (
         <Button size="sm" className={styles.toHeardTranscriptLine} onClick={() => setIsFollowing(true)}>
           {t({

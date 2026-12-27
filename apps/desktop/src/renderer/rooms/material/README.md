@@ -31,10 +31,10 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
 leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
-abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, Ziehen (Beginn, über einem Gerät); Menü eines Geräts, Umbenennen, Person
-zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), Foto groß, anderes Gerät, Seite
-wählen, Fortsetzung wählen, in anderen Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da,
-Ergebnis einer Suche.
+abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, Ziehen (Beginn, über einem Gerät); Menü eines Geräts,
+Umbenennen, Person zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum,
+Zusammenlegen; Menü einer Datei (Foto, Aufnahme), Foto groß, anderes Gerät, Seite wählen, Fortsetzung wählen, in anderen
+Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebnis einer Suche.
 
 **Regeln im Raum:**
 

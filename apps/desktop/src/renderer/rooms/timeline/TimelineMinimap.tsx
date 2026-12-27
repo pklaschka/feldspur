@@ -22,8 +22,8 @@ export interface TimelineMinimapProps {
 /**
  * The minimap above the time axis: the strip with the whole session (`Minimap`), a thin bar per recording and a diamond
  * per photo, a stroke along the lower edge per episode, the hours as ticks and, in front, from when to when the session
- * reaches. A frame marks the part the tracks below show; dragging it, clicking beside it or the arrow keys on it scroll the tracks (it is their
- * scrollbar).
+ * reaches. A frame marks the part the tracks below show; dragging it, clicking beside it or the arrow keys on it scroll
+ * the tracks (it is their scrollbar).
  */
 export function TimelineMinimap(props: TimelineMinimapProps) {
   const { viewport } = props;
@@ -37,7 +37,7 @@ export function TimelineMinimap(props: TimelineMinimapProps) {
       toPlainDateTimeMs={props.contentRange.endPlainDateTimeMs}
       bars={bars}
       dots={dots}
-      episodes={props.episodes ?? undefined}
+      episodes={props.episodes}
       onLinePointerDown={onLinePointerDown}
     >
       <MinimapFrame axisRange={props.axisRange} viewport={viewport} timelineId={props.timelineId} />

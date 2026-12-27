@@ -1,7 +1,6 @@
-import { plural } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { Plural, useLingui } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { useId } from "react";
 import { getFileNameWithoutExtension } from "../../../files/index.ts";
 import type { SessionView } from "../../../../shared/api.ts";
@@ -17,6 +16,7 @@ import {
 } from "../../../ui/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
 import { isRecordingOrder, RECORDING_ORDERS, type RecordingOrder } from "../transcriptionSettings.ts";
+import { getKeys } from "../tableKeys.ts";
 import {
   countRecordingsWithoutTranscriptLines,
   filterRecordingListItems,
@@ -51,14 +51,15 @@ const RECORDING_ORDER_TEXT = {
 } as const satisfies Record<RecordingOrder, MessageDescriptor>;
 
 /** From how many recordings on the list offers to choose their order: one alone has none. */
-const LEAST_RECORDING_COUNT_TO_ORDER = 2;
+const MIN_RECORDING_COUNT_FOR_ORDER_CHOICE = 2;
 
 /**
  * The section “Aufnahmen” of the list on the left of the room “Transkription”: one row per sound or video recording
  * with the state of its lines (“360 Zeilen”, “14”, “noch nichts”, “Original fehlt”), and in the heading the switch
  * “2 noch ohne Zeilen”, which narrows the rows to recordings without lines (then “Alle zeigen”). Below the heading
  * “Reihenfolge” chooses whether the rows stand by time or by short label; the choice is kept on this machine. A
- * file name that does not fit is cut in its middle, and the whole name stands in the row's tooltip. Nothing for a session without recordings.
+ * file name that does not fit is cut in its middle, and the whole name stands in the row's tooltip. Nothing for a
+ * session without recordings.
  *
  * @param props.openSourceId Id of the recording the room shows; `null` while it shows something else.
  */
@@ -90,7 +91,7 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
           />
         )}
       </ListSectionHeader>
-      {recordingListItems.length >= LEAST_RECORDING_COUNT_TO_ORDER && (
+      {recordingListItems.length >= MIN_RECORDING_COUNT_FOR_ORDER_CHOICE && (
         <RecordingOrderChoice recordingOrder={recordingOrder} />
       )}
       {shownRecordingListItems.map((recordingListItem) => (
@@ -131,9 +132,9 @@ function RecordingOrderChoice(props: { recordingOrder: RecordingOrder }) {
             transcriptionSettings.send({ type: "setRecordingOrder", recordingOrder: chosenRecordingOrder });
         }}
       >
-        {Object.keys(RECORDING_ORDERS).map((offeredRecordingOrder) => (
+        {getKeys(RECORDING_ORDERS).map((offeredRecordingOrder) => (
           <option key={offeredRecordingOrder} value={offeredRecordingOrder}>
-            {t(RECORDING_ORDER_TEXT[offeredRecordingOrder as RecordingOrder])}
+            {t(RECORDING_ORDER_TEXT[offeredRecordingOrder])}
           </option>
         ))}
       </Select>
@@ -162,7 +163,11 @@ function RecordingRow(props: { sessionId: string; recordingListItem: RecordingLi
         <b className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </b>
-        <MiddleTruncatedText className={styles.name} text={getFileNameWithoutExtension(source.fileName)} />
+        <MiddleTruncatedText
+          className={styles.name}
+          text={getFileNameWithoutExtension(source.fileName)}
+          offersNativeTooltip={false}
+        />
         <RecordingState recordingListItem={props.recordingListItem} />
       </ListRowLink>
       {/* The row already names the file for screen readers; the tooltip adds only the extension. */}

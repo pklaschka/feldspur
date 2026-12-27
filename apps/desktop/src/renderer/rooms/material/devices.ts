@@ -6,6 +6,7 @@ import type { SourceKind } from "@feldspur/core";
 import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { FILTERS, type FilterId } from "./filter.ts";
 import { SOURCE_KINDS } from "../../i18n/index.ts";
+import { hasOpenConflict } from "../../session/index.ts";
 
 /** A device with the files the list shows for it. */
 export interface DeviceGroup {
@@ -129,6 +130,10 @@ function foldPhotos(files: readonly ListedFile[]): ListedFile[] {
  * place. Such a file is never folded away.
  */
 function needsLook(source: SourceView): boolean {
-  const conflict = source.conflict.state === "open" || source.conflict.state === "stale";
-  return FILTERS.untimed(source) || FILTERS.originalMissing(source) || FILTERS.originalChanged(source) || conflict;
+  return (
+    FILTERS.untimed(source) ||
+    FILTERS.originalMissing(source) ||
+    FILTERS.originalChanged(source) ||
+    hasOpenConflict(source)
+  );
 }

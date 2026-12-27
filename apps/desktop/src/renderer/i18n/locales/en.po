@@ -673,12 +673,8 @@ msgstr "Show {fileCountText}"
 msgid "{fileItemName}, Widerspruch zwischen Zeitbelegen"
 msgstr "{fileItemName}, conflict between pieces of time evidence"
 
-#. Heading of a file's picture shown large: its short label like V-02 and its file name
-#. Heading of a file's picture shown large: its short label like V-02 and its file name
-#. Heading of the video of the open recording shown large in the room “Transkription”: its short label like V-02 and its file name
-#: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
-#: apps/desktop/src/renderer/rooms/transcription/recording/LargeRecordingVideo.tsx
-#: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
+#. Heading of a file's picture or video shown large: its short label like V-02 and its file name
+#: apps/desktop/src/renderer/session/LargeFileTitle.tsx
 msgid "{fileLabel} · {fileName}"
 msgstr "{fileLabel} · {fileName}"
 
@@ -5903,14 +5899,10 @@ msgstr "Applies to the whole stack."
 msgid "gilt hier nicht"
 msgstr "does not apply here"
 
-#. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
-#. Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large
-#. Button in the corner of the video of the open recording in the room “Transkription”: shows the video large
+#. Button in the corner of a picture or video (a photo, a scan, a recording): shows it large
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
-#: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
-#: apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
+#: apps/desktop/src/renderer/ui/EnlargeButton.tsx
 msgid "Groß ansehen"
 msgstr "View large"
 

@@ -34,6 +34,9 @@ declare module "@tanstack/react-router" {
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
 const SHOWN_HIT_LIMIT = 60;
 
+/** The id of the key hint about Tab, by which the field names it as its description; the app has one search dialog. */
+const SEARCH_SCOPE_HINT_ID = "search-scope-hint";
+
 /** Where the search looks, with the label of the choice next to the field. */
 const SEARCH_SCOPES = {
   /** Only in the session that is open; chosen first inside a session. */
@@ -49,7 +52,8 @@ type SearchScope = keyof typeof SEARCH_SCOPES;
  * The search dialog (Ctrl+K): one field that searches transcript lines, notes, diary entries, sources and episodes, in
  * the open session or in all sessions, with the hits listed below it. ↑ ↓ choose a hit while focus stays in the field,
  * Enter leads to the jump target in the room where it is worked on, Alt+Enter shows it in the preview. Tab in the field
- * changes between “Dieser Einsatz” and “Alle Einsätze”. The caller holds `open`; the field starts empty every time the dialog opens.
+ * changes between “Dieser Einsatz” and “Alle Einsätze”. The caller holds `open`; the field starts empty every time the
+ * dialog opens.
  */
 export function Search(props: { project: ProjectInfo; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
@@ -75,6 +79,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
   const { t } = useLingui();
   const { sessionId: openSessionId } = useParams({ strict: false });
   const listId = useId();
+  const canSearchOpenSession = Boolean(openSessionId);
   const [typedQuery, setTypedQuery] = useState("");
   const [activeHitIndex, setActiveHitIndex] = useState(0);
   const [searchScope, setSearchScope] = useState<SearchScope>(openSessionId ? "session" : "all");
@@ -105,7 +110,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
         onTypedQueryChange={startOverWith(setTypedQuery)}
         searchScope={searchScope}
         onSearchScopeChange={startOverWith(setSearchScope)}
-        canSearchOpenSession={Boolean(openSessionId)}
+        canSearchOpenSession={canSearchOpenSession}
         onKeyDown={handleKeyDown}
       />
       <HitList
@@ -125,7 +130,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
         shownCount={listedHits.length}
         sessionCount={searchedSessions.length}
       />
-      <KeyHints withHits={listedHits.length > 0} withSearchScopes={Boolean(openSessionId)} />
+      <KeyHints hasHits={listedHits.length > 0} canSearchOpenSession={canSearchOpenSession} />
     </>
   );
 }
@@ -133,7 +138,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
 /**
  * The search field with the choice where to search and the key that closes the dialog. The field is a combobox that
  * controls the list of hits and names its active option. While a session is open, Tab in the field changes where to
- * search and says so to screen readers.
+ * search and says so to screen readers; the key hint at the foot of the dialog, which tells of it, describes the field.
  *
  * @param props.onKeyDown Called for every other key in the field.
  * @param props.activeOptionId The id of the active hit's option; `undefined` while there are no hits.
@@ -168,6 +173,7 @@ function SearchField(props: {
         aria-controls={props.listId}
         aria-autocomplete="list"
         aria-activedescendant={props.activeOptionId}
+        aria-describedby={props.canSearchOpenSession ? SEARCH_SCOPE_HINT_ID : undefined}
         placeholder={t({
           comment: "Placeholder of the search field: what can be found",
           message: "Wort, Name oder Uhrzeit",
@@ -196,11 +202,11 @@ function SearchField(props: {
  * What the keys do, at the foot of the dialog; the keys for hits only while there are some, the one for where to search
  * only while a session is open.
  */
-function KeyHints(props: { withHits: boolean; withSearchScopes: boolean }) {
+function KeyHints(props: { hasHits: boolean; canSearchOpenSession: boolean }) {
   const { t } = useLingui();
   return (
     <ul className={styles.keys}>
-      {props.withHits && (
+      {props.hasHits && (
         <>
           <li>
             <Kbd>↑</Kbd> <Kbd>↓</Kbd> <Trans comment="Search, key hint after the arrow keys">wählen</Trans>
@@ -220,8 +226,8 @@ function KeyHints(props: { withHits: boolean; withSearchScopes: boolean }) {
           </li>
         </>
       )}
-      {props.withSearchScopes && (
-        <li>
+      {props.canSearchOpenSession && (
+        <li id={SEARCH_SCOPE_HINT_ID}>
           <Kbd>{t({ comment: "Label of the Tab key, as printed on the keyboard", message: "Tab" })}</Kbd>{" "}
           <Trans comment="Search, key hint after “Tab”: changes between “Dieser Einsatz” and “Alle Einsätze”">
             wechselt, wo gesucht wird

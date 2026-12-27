@@ -32,8 +32,11 @@ export interface Sound {
   load: () => void;
 }
 
-/** A sound further than this from where the playhead puts it is set anew; below it, the ear does not notice. */
-const MAX_DRIFT_SECONDS = 0.25;
+/**
+ * A sound or picture further than this from where the playback puts it is set anew; below it, neither the ear nor the
+ * eye notices.
+ */
+export const MAX_DRIFT_SECONDS = 0.25;
 
 /** The session's recordings that can sound: audio and video with a start and an end on the axis. */
 export function getPlayableRecordings(sessionView: Pick<SessionView, "sources">): PlayableRecording[] {

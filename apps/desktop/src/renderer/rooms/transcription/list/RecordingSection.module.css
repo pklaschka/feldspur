@@ -1,6 +1,7 @@
 /*
  * The rows of the section “Aufnahmen” (`RecordingSection.tsx`): the short label in the colour of its kind, the file
- * name cut in its middle where it does not fit, and the state at the right end; under the heading the choice of their order.
+ * name cut in its middle where it does not fit, and the state at the right end; under the heading the choice of their
+ * order.
  */
 @layer app {
   .recordingSection {

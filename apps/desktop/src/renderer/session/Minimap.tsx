@@ -51,10 +51,10 @@ interface MinimapContentProps {
   /** One dot per thing at a single moment, such as a photo (`getMinimapMarks`). */
   dots: readonly MinimapDot[];
   /**
-   * The session's episodes, each drawn as a stroke along the lower edge of the strip, as in the design. Left out or
-   * empty for a strip without them (a session that forms no episodes).
+   * The session's episodes, each drawn as a stroke along the lower edge of the strip, as in the design; `null` for a
+   * session that forms none.
    */
-  episodes?: readonly MinimapEpisode[];
+  episodes: readonly MinimapEpisode[] | null;
   /**
    * Where the playhead stands, `null` for nowhere. Left out, the playhead follows the shared playback by itself,
    * without React drawing anew at every step; that is the way while something can play.
@@ -73,10 +73,10 @@ const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /**
  * The strip with the whole session in one narrow line: a thin bar per recording and a diamond per photo, a stroke along
- * the lower edge per episode (if `episodes` are given), the hours as ticks, the playhead and, in front, from when to when the session reaches (with the days, if it goes past midnight).
- * It spans the same stretch of time as the time axis (`getAxisRange`). With `onSeek` the strip is a slider: a click or
- * the arrow keys set the time. Without it, `children` lie over the marks and the caller handles the pointer, as the
- * frame on the minimap of the room “Zeitachse”.
+ * the lower edge per episode, the hours as ticks, the playhead and, in front, from when to when the session reaches
+ * (with the days, if it goes past midnight). It spans the same stretch of time as the time axis (`getAxisRange`). With
+ * `onSeek` the strip is a slider: a click or the arrow keys set the time. Without it, `children` lie over the marks and
+ * the caller handles the pointer, as the frame on the minimap of the room “Zeitachse”.
  */
 export function Minimap(props: MinimapProps) {
   const { i18n, t } = useLingui();
@@ -133,8 +133,8 @@ export function Minimap(props: MinimapProps) {
 }
 
 /**
- * What the strip draws of the session: the hours, one mark per file and one stroke per episode. Kept apart and in `memo`, so that nothing of it
- * is drawn anew while the playhead or what lies on the strip moves.
+ * What the strip draws of the session: the hours, one mark per file and one stroke per episode. Kept apart and in
+ * `memo`, so that nothing of it is drawn anew while the playhead or what lies on the strip moves.
  */
 const MinimapMarks = memo(function MinimapMarks({
   bars,

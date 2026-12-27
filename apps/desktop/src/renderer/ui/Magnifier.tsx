@@ -51,7 +51,7 @@ export function Magnifier(props: MagnifierProps) {
   const restingX = restingPoint?.x ?? null;
   const restingY = restingPoint?.y ?? null;
   // Syncs the lens with the pointer over the shown area: it follows the pointer, rests at `restingPoint` without it,
-  // and is drawn anew when the picture, its turn or the magnification changes.
+  // and is drawn anew when the picture (watched in the shown area), its turn or the magnification changes.
   useEffect(() => {
     const lensCanvas = lens.current!;
     const shownArea = lensCanvas.parentElement!;
@@ -63,7 +63,9 @@ export function Magnifier(props: MagnifierProps) {
       loadingPicture = null;
       showAt(pointWhileLoading);
     };
+    let shownPoint: MagnifierPoint | null = null;
     const showAt = (point: MagnifierPoint | null) => {
+      shownPoint = point;
       const element = getMagnifiedElement();
       if (!point || !element) {
         lensCanvas.hidden = true;
@@ -91,8 +93,16 @@ export function Magnifier(props: MagnifierProps) {
     const onPointerLeave = () => showAt(restingAt);
     shownArea.addEventListener("pointermove", onPointerMove);
     shownArea.addEventListener("pointerleave", onPointerLeave);
+    // Another picture in the place of the one before is shown at the same point, a PDF page as soon as it is drawn;
+    // where the picture goes (it could not be loaded), the lens goes with it. The lens's own size is no change of the
+    // picture.
+    const pictureObserver = new MutationObserver((mutations) => {
+      if (mutations.some((mutation) => mutation.target !== lensCanvas)) showAt(shownPoint);
+    });
+    pictureObserver.observe(shownArea, { childList: true, subtree: true, attributeFilter: ["width", "height"] });
     showAt(restingAt);
     return () => {
+      pictureObserver.disconnect();
       shownArea.removeEventListener("pointermove", onPointerMove);
       shownArea.removeEventListener("pointerleave", onPointerLeave);
       loadingPicture?.removeEventListener("load", onPictureLoad);

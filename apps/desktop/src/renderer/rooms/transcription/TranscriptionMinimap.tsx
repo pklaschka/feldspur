@@ -90,7 +90,7 @@ export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
         toPlainDateTimeMs={contentRange.endPlainDateTimeMs}
         bars={bars}
         dots={[...dots, ...diaryEntryDots]}
-        episodes={sessionView.episodes ?? undefined}
+        episodes={sessionView.episodes}
         {...getPlayheadProps(subject)}
         onSeek={seek}
       />

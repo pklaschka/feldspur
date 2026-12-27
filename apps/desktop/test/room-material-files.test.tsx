@@ -70,7 +70,7 @@ describe("the menu of a file", () => {
     // Given: F-003 lies below F-002
     await openRoom({ getSession: async () => VIEW_WITH_PHOTO_STACK });
     await act(async () => {
-      material.send({ type: "openFileDialog", dialog: { kind: "largePicture", sourceIds: ["f3"] } });
+      material.send({ type: "openFileDialog", dialog: { kind: "largePictureDialog", sourceIds: ["f3"] } });
       await settle();
     });
     const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;

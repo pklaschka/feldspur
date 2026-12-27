@@ -80,7 +80,8 @@ export function FileNameWithPicturePreview(props: {
 
 /**
  * Whether a file's name can show a larger preview: a photo or an image scan the browser can draw, whose original is
- * there. A PDF scan would need its page drawn first and a video a frame; the scan has “Groß ansehen” in its menu, both have it on the timeline.
+ * there. A PDF scan would need its page drawn first and a video a frame; the scan has “Groß ansehen” in its menu, both
+ * have it on the timeline.
  */
 export function canShowPicturePreview(source: SourceView) {
   return (

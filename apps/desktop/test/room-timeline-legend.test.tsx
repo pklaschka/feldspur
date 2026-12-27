@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the legend names the contradiction, the axis hangs its sign at the file concerned, and the foot of the legend
- * leads on to the handbook, through the help's command, without the room knowing the shell.
+ * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the legend names the contradiction, the axis hangs its
+ * sign at the file concerned, and the foot of the legend leads on to the handbook, through the help's command, without
+ * the room knowing the shell.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";

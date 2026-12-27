@@ -1,0 +1,20 @@
+/*
+ * “Groß ansehen” in the upper right corner of a picture (`EnlargeButton.tsx`), on the panel's colour, which keeps it
+ * legible on any picture.
+ */
+@layer ui {
+  .enlargeButton {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    opacity: 0;
+    background: var(--panel);
+    transition: opacity var(--motion-fast);
+
+    /* With the pointer anywhere over the element that holds the picture, or with the focus. */
+    :hover > &,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+}

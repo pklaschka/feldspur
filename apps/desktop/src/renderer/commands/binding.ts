@@ -14,7 +14,7 @@ import {
   type RegisterableHotkey,
 } from "@tanstack/hotkeys";
 import { isActive, runCommand } from "./active.ts";
-import { getBoundKeysOn, isSignKey, type Command, type KeyPlatform } from "./define.ts";
+import { getBoundKeysOn, isSignCharacter, type Command, type KeyPlatform } from "./define.ts";
 import { hideTooltipOnEscape, isOverlayOpen } from "./overlays.ts";
 
 /** Labels of the system layout (key by position to character), `null` while not loaded. */
@@ -36,6 +36,8 @@ const OWN_ARROW_KEYS_SELECTOR = "[data-own-arrow-keys]";
 const BARE_ARROW_KEY = /^(Shift\+)?Arrow/;
 /** A digit key by its position, alone or with Shift. */
 const DIGIT_KEY = /^(Shift\+)?\[Digit[0-9]\]$/;
+/** A digit as a key types it. */
+const DIGIT_CHARACTER = /^[0-9]$/;
 /** Where the focus lies when nothing of the page has it: `<main>` takes it when a page opens or is clicked. */
 const PAGE_SELECTOR = "html, body, main";
 
@@ -49,7 +51,7 @@ export function getCurrentPlatform(): KeyPlatform {
  * if it does not currently apply: then the binding does not fire and the key stays with the browser. Nor does it fire
  * while a dialog is open or a menu has the focus, for a command of a room while a popover is open, while the focused
  * element has a use for the key itself (`isKeyHeldByFocus`), or where a digit key types something else that counts
- * (`isDigitKeyHeldByCharacter`). Registration in `define.ts` rules out overlaps.
+ * (`isDigitKeyOverriddenByTypedCharacter`). Registration in `define.ts` rules out overlaps.
  */
 export function bindKeys(commands: readonly Command[], platform: KeyPlatform = getCurrentPlatform()): () => void {
   let isOverlayOpenAtKeyDown = false;
@@ -74,7 +76,7 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
           !isKeyHeldByOverlay() &&
           !isHeldByPopover(command) &&
           !isKeyHeldByFocus(key) &&
-          !isDigitKeyHeldByCharacter(key, typedCharacter),
+          !isDigitKeyOverriddenByTypedCharacter(key, typedCharacter),
         // Not the library's "auto": that lets every key with Ctrl or Cmd through, and Ctrl+Z in a text field would
         // then undo a step of the project instead of the typing.
         ignoreInputs: !command.inInputs,
@@ -146,13 +148,16 @@ function isKeyHeldByFocus(key: string): boolean {
 }
 
 /**
- * Whether a digit key without Mod or Alt means the character it types instead of its position. On AZERTY the key 6
- * types “-” and only with Shift “6”: then “-” zooms and Shift and the key are the digit, as in Firefox and as TanStack
- * Hotkeys itself reads `Mod+6`. Where the digit is typed without Shift, Shift and the key are not the digit.
+ * Whether the character a digit key types counts instead of the key's position, so a command on that position waits:
+ * without Shift where the key types a sign commands take (`isSignCharacter`), with Shift where it types no digit. On
+ * AZERTY the key 6 types “-” and only with Shift “6”: then “-” zooms and Shift and the key are the digit, as in Firefox
+ * and as TanStack Hotkeys itself reads `Mod+6`. Where the digit is typed without Shift, Shift and the key are not the
+ * digit.
  */
-function isDigitKeyHeldByCharacter(key: string, typedCharacter: string): boolean {
+function isDigitKeyOverriddenByTypedCharacter(key: string, typedCharacter: string): boolean {
   if (!DIGIT_KEY.test(key)) return false;
-  return key.startsWith("Shift+") ? !/^[0-9]$/.test(typedCharacter) : isSignKey(typedCharacter);
+  const isWithShift = key.startsWith("Shift+");
+  return isWithShift ? !DIGIT_CHARACTER.test(typedCharacter) : isSignCharacter(typedCharacter);
 }
 
 /**

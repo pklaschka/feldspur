@@ -6,7 +6,7 @@ import { saveEditedTranscriptLineChangesSoFar } from "./transcriptLineEdit.ts";
  * window or is hidden (minimised, another desktop). The line stays in work and keeps the focus, so one goes on typing
  * after coming back (Zuri, 26.12.2026); only its text is in the project meanwhile. For the editor of the line in work.
  */
-export function useSavingEditedTranscriptLineInBackground(): void {
+export function useSavingEditedTranscriptLineWhenWindowLeaves(): void {
   // Syncs the project with the fields of the edited line whenever the window loses the focus or is hidden.
   useEffect(() => {
     const saveWhenHidden = () => {

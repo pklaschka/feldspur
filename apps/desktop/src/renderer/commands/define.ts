@@ -97,17 +97,17 @@ const NAMED_KEYS =
  * and the number pad types `+` and `-` too. As positions they would sit on whatever the layout has there (`´` and `ß`
  * on a German keyboard; `?` is Shift and `ß` there, Shift and `/` on a US one).
  */
-const SIGN_KEY = /^[+=?-]$/;
+const SIGN_CHARACTER = /^[+=?-]$/;
 const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash|Minus|Equal|Backquote)\]$/;
 
 /**
  * Checks a key against the rules for keyboard layouts and returns the reason if it does not work. As characters only
- * letters, named keys and, without a modifier, the signs `+`, `-`, `=` and `?` are allowed: digits and other punctuation lie
- * behind Shift or AltGr depending on the layout (on AZERTY, for instance, all digits) and therefore must be given as a
- * position.
+ * letters, named keys and, without a modifier, the signs `+`, `-`, `=` and `?` are allowed: digits and other
+ * punctuation lie behind Shift or AltGr depending on the layout (on AZERTY, for instance, all digits) and therefore
+ * must be given as a position.
  */
 export function findKeyProblem(binding: string): string | null {
-  if (isSignKey(binding)) return null;
+  if (isSignCharacter(binding)) return null;
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
   const unknown = parts.find((part) => !MODIFIERS.has(part));
@@ -145,9 +145,9 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
   return commands as { readonly [K in keyof T & string]: Command };
 }
 
-/** Whether a key is one of the signs `+`, `-`, `=` and `?`, which commands take as a character. */
-export function isSignKey(key: string): boolean {
-  return SIGN_KEY.test(key);
+/** Whether a character is one of the signs `+`, `-`, `=` and `?`, which commands take as a character. */
+export function isSignCharacter(character: string): boolean {
+  return SIGN_CHARACTER.test(character);
 }
 
 /** The keys of a command on one system that button, menu and key sheet name, the one shown on a button first. */

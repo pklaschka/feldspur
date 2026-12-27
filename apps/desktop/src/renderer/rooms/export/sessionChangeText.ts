@@ -72,7 +72,7 @@ export function formatDeviceClockChange(
   { deviceLabel, beforeOffsetMs, nowOffsetMs }: StaleReasonOfKind<"deviceClockChanged">,
   i18n: I18n,
 ): string {
-  const clockChangeText = formatClockChange(beforeOffsetMs, nowOffsetMs, i18n);
+  const clockChangeText = formatManualClockOffsetChange(beforeOffsetMs, nowOffsetMs, i18n);
   return i18n._(
     msg({
       comment:
@@ -117,6 +117,15 @@ export function formatSessionPartChange(
   );
 }
 
+/**
+ * The counts of a line in one text, separated by commas: “2 neu, 1 geändert”.
+ *
+ * @param countTexts One text per count; `false` for a count of 0, which is left out.
+ */
+export function joinCountTexts(countTexts: readonly (MessageDescriptor | false)[], i18n: I18n): string {
+  return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+}
+
 /** How many lines of a transcript are new, changed and gone: “12 Zeilen neu, 1 Zeile geändert”. */
 function formatLineCounts(
   lineCounts: Pick<
@@ -143,7 +152,7 @@ function formatLineCounts(
         message: plural(removedLineCount, { one: "# Zeile gelöscht", other: "# Zeilen gelöscht" }),
       }),
   ];
-  return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+  return joinCountTexts(countTexts, i18n);
 }
 
 /** How many anchors of a device clock are new, changed and gone: “2 Anker neu, 1 Anker gelöscht”. */
@@ -172,7 +181,7 @@ function formatAnchorCounts(
         message: plural(removedAnchorCount, { one: "# Anker gelöscht", other: "# Anker gelöscht" }),
       }),
   ];
-  return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+  return joinCountTexts(countTexts, i18n);
 }
 
 /** How many rows of a part of the session are new, changed and gone: “2 neu, 1 geändert, 1 entfernt”. */
@@ -188,7 +197,7 @@ function formatRowCounts(
     removedRowCount > 0 && msg`${removedRowCount} entfernt`,
   ];
   // lingui-reset
-  return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+  return joinCountTexts(countTexts, i18n);
 }
 
 /** Whether the line of a part of the session is a whole sentence of its own, without counts. */
@@ -205,7 +214,7 @@ function isUncountedSessionPart(
  * @param beforeOffsetMs At the export; `null`: not set by hand then.
  * @param nowOffsetMs Now; `null`: not set by hand any more.
  */
-function formatClockChange(beforeOffsetMs: number | null, nowOffsetMs: number | null, i18n: I18n): string {
+function formatManualClockOffsetChange(beforeOffsetMs: number | null, nowOffsetMs: number | null, i18n: I18n): string {
   if (nowOffsetMs === null)
     return i18n._(
       msg({

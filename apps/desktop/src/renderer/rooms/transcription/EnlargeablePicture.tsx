@@ -1,6 +1,5 @@
-import { useLingui } from "@lingui/react/macro";
 import { useState, type MouseEvent, type ReactNode } from "react";
-import { cx, IconButton, Lightbox } from "../../ui/index.ts";
+import { cx, EnlargeButton, Lightbox } from "../../ui/index.ts";
 import styles from "./EnlargeablePicture.module.css";
 
 /** Properties of `EnlargeablePicture`. */
@@ -26,7 +25,6 @@ const OWN_CLICK_SELECTOR = "button";
  * corner for the keyboard. Large, it lies under the magnifier of the lightbox.
  */
 export function EnlargeablePicture(props: EnlargeablePictureProps) {
-  const { t } = useLingui();
   const [isLarge, setIsLarge] = useState(false);
   const showLargeOnPictureClick = (event: MouseEvent<HTMLDivElement>) => {
     if (!(event.target as HTMLElement).closest(OWN_CLICK_SELECTOR)) setIsLarge(true);
@@ -40,18 +38,7 @@ export function EnlargeablePicture(props: EnlargeablePictureProps) {
         onClick={showLargeOnPictureClick}
       >
         {props.children}
-        <IconButton
-          icon="enlarge"
-          size="sm"
-          className={styles.enlargeButton}
-          label={t({
-            comment:
-              "Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large",
-            message: "Groß ansehen",
-          })}
-          aria-haspopup="dialog"
-          onClick={() => setIsLarge(true)}
-        />
+        <EnlargeButton onClick={() => setIsLarge(true)} />
       </div>
       {/* Beside the picture, not in it: a click in the lightbox is none on the picture. */}
       <Lightbox

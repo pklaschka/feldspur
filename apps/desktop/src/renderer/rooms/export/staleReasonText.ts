@@ -6,15 +6,15 @@
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { StaleExportReason, ExportSettingChange, ExportSettings, LastSessionExport } from "../../../shared/api.ts";
-import { formatLabelList } from "../../i18n/index.ts";
+import { formatLabelList, formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
 import { EXPORT_FILE_ROWS } from "./exportFileRows.ts";
-import { formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
 import { formatMontageCut } from "./exportTexts.ts";
 import {
   formatDeviceClockAnchorsChange,
   formatDeviceClockChange,
   formatSessionPartChange,
   formatTranscriptLinesChange,
+  joinCountTexts,
   type StaleReasonOfKind,
 } from "./sessionChangeText.ts";
 
@@ -114,7 +114,7 @@ const REASON_TEXT = {
           message: plural(removedCount, { one: "# Datei entfernt", other: "# Dateien entfernt" }),
         }),
     ];
-    return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+    return joinCountTexts(countTexts, i18n);
   },
 } as const satisfies {
   [StaleReasonKind in StaleExportReason["staleReasonKind"]]: (

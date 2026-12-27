@@ -124,6 +124,24 @@ describe("what changed since the last export", () => {
     ]);
   });
 
+  it("counts an anchor between two recordings of the same device once", () => {
+    const secondSourceId = addSource(deviceId, "C0002.MP4");
+    const reasons = getReasonsAfter(() => {
+      record("Anker gesetzt", () =>
+        store.addAnchor({
+          sessionId,
+          kind: "manual",
+          a: { sourceId, atMediaMs: 1_000 },
+          b: { sourceId: secondSourceId, atMediaMs: 0 },
+          uncertaintyMs: 100,
+        }),
+      );
+    });
+    expect(reasons).toEqual([
+      expect.objectContaining({ staleReasonKind: "deviceClockAnchorsChanged", addedAnchorCount: 1 }),
+    ]);
+  });
+
   it("counts the rows of every other part of the session, however many steps it took", () => {
     const reasons = getReasonsAfter(() => {
       record("Ort geändert", () => store.updateSession(sessionId, { place: "Nordstadt" }));
@@ -152,6 +170,44 @@ describe("what changed since the last export", () => {
       });
     });
     expect(reasons).toEqual([]);
+  });
+
+  it("says of a recording's transcript nothing once the recording is gone from the session", () => {
+    // Given: a second recording, so that the device stays when the first one goes
+    addLine("Äpfel");
+    addSource(deviceId, "C0002.MP4");
+    const otherSessionId = store.addSession({ title: "Markthalle", date: "2026-09-15", extra: {} }).id;
+
+    // When: a line is reworded, then the recording is removed with its transcript
+    const removedSourceId = sourceId;
+    const reasonsAfterRemoving = getReasonsAfter(() => {
+      addLine("Birnen");
+      record("Datei entfernt", () => store.deleteSource(removedSourceId));
+    });
+    // Then: the count of files tells of it
+    expect(reasonsAfterRemoving).toEqual([]);
+
+    // When: another recording gets a line and is then put into another session
+    sourceId = addSource(deviceId, "C0003.MP4");
+    const reasonsAfterMoving = getReasonsAfter(() => {
+      addLine("Kirschen");
+      record("Datei verschoben", () => store.rehomeSource(sourceId, otherSessionId, null));
+    });
+    // Then
+    expect(reasonsAfterMoving).not.toContainEqual(
+      expect.objectContaining({ staleReasonKind: "transcriptLinesChanged" }),
+    );
+  });
+
+  it("counts the lines of a file that is new since the export", () => {
+    const reasons = getReasonsAfter(() => {
+      sourceId = record("Datei eingesammelt", () => addSource(deviceId, "C0002.MP4"));
+      addLine("Kirschen");
+    });
+    const sourceLabel = store.getSource(sourceId).label;
+    expect(reasons).toEqual([
+      expect.objectContaining({ staleReasonKind: "transcriptLinesChanged", sourceLabel, addedLineCount: 1 }),
+    ]);
   });
 
   it("says a step that changed several parts under each of them", () => {

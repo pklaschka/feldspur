@@ -8,8 +8,8 @@
  *
  * Bare letters and digits are bound as positions (`[KeyE]`), arrows and function keys are the same on every layout.
  * The signs `+`, `-` and `?` are bound as characters, wherever the layout types them: as positions they would sit on
- * `´` and `ß` of a German keyboard. On AZERTY the key that types `-` is the digit key 6, and its position wins
- * (“Nur Spur 6 hören”); zooming out is left to the number pad there.
+ * `´` and `ß` of a German keyboard. On AZERTY the key that types `-` is the digit key 6: there the sign wins and zooms
+ * out, and “Nur Spur 6 hören” is Shift and that key (`bindKeys`).
  *
  * `G`, `J`, `L` and `?` do here what they do in the exported HTML file (`ACTION_OF_KEY` in
  * `packages/media/src/viewer/runtime.ts`), so the keys learnt in one hold in the other.
@@ -22,7 +22,7 @@ import type { EmbeddedViewerActionName } from "./embeddedViewer/messages.ts";
  * The commands of the room: playing and moving through the montage, the session transcript and the time line of the
  * embedded viewer, the device tracks (solo, mute), the column “Kontext”, and the pencil at the current line.
  *
- * The digits also apply with Shift, for keyboards that type them that way (AZERTY); see `bindKeys`.
+ * The digits also apply with Shift, for keyboards that type them that way (AZERTY); see `getTrackDigitKeyOptions`.
  */
 export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   // lingui-set comment="Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer"
@@ -49,77 +49,18 @@ export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   focusSearch: { label: msg`Im Einsatztranskript suchen`, keys: ["Mod+F"], inInputs: true },
   toggleFullscreen: { label: msg`Vollbild an, aus`, keys: ["[KeyF]"], ignoresKeyRepeat: true },
   switchMontageMode: { label: msg`Zwischenzeiten überspringen`, keys: [] },
-  hearAllTracks: {
-    label: msg`Alle Spuren hören`,
-    keys: ["[Digit0]"],
-    unshownKeys: ["Shift+[Digit0]"],
-    isOneOfKeySeries: true,
-  },
+  hearAllTracks: { label: msg`Alle Spuren hören`, ...getTrackDigitKeyOptions(0) },
   // lingui-reset
   // lingui-set comment="Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard"
-  soloTrack1: {
-    label: msg`Nur Spur 1 hören`,
-    keys: ["[Digit1]"],
-    unshownKeys: ["Shift+[Digit1]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
-  soloTrack2: {
-    label: msg`Nur Spur 2 hören`,
-    keys: ["[Digit2]"],
-    unshownKeys: ["Shift+[Digit2]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
-  soloTrack3: {
-    label: msg`Nur Spur 3 hören`,
-    keys: ["[Digit3]"],
-    unshownKeys: ["Shift+[Digit3]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
-  soloTrack4: {
-    label: msg`Nur Spur 4 hören`,
-    keys: ["[Digit4]"],
-    unshownKeys: ["Shift+[Digit4]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
-  soloTrack5: {
-    label: msg`Nur Spur 5 hören`,
-    keys: ["[Digit5]"],
-    unshownKeys: ["Shift+[Digit5]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
-  soloTrack6: {
-    label: msg`Nur Spur 6 hören`,
-    keys: ["[Digit6]"],
-    unshownKeys: ["Shift+[Digit6]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
-  soloTrack7: {
-    label: msg`Nur Spur 7 hören`,
-    keys: ["[Digit7]"],
-    unshownKeys: ["Shift+[Digit7]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
-  soloTrack8: {
-    label: msg`Nur Spur 8 hören`,
-    keys: ["[Digit8]"],
-    unshownKeys: ["Shift+[Digit8]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
-  soloTrack9: {
-    label: msg`Nur Spur 9 hören`,
-    keys: ["[Digit9]"],
-    unshownKeys: ["Shift+[Digit9]"],
-    ignoresKeyRepeat: true,
-    isOneOfKeySeries: true,
-  },
+  soloTrack1: { label: msg`Nur Spur 1 hören`, ...getTrackDigitKeyOptions(1) },
+  soloTrack2: { label: msg`Nur Spur 2 hören`, ...getTrackDigitKeyOptions(2) },
+  soloTrack3: { label: msg`Nur Spur 3 hören`, ...getTrackDigitKeyOptions(3) },
+  soloTrack4: { label: msg`Nur Spur 4 hören`, ...getTrackDigitKeyOptions(4) },
+  soloTrack5: { label: msg`Nur Spur 5 hören`, ...getTrackDigitKeyOptions(5) },
+  soloTrack6: { label: msg`Nur Spur 6 hören`, ...getTrackDigitKeyOptions(6) },
+  soloTrack7: { label: msg`Nur Spur 7 hören`, ...getTrackDigitKeyOptions(7) },
+  soloTrack8: { label: msg`Nur Spur 8 hören`, ...getTrackDigitKeyOptions(8) },
+  soloTrack9: { label: msg`Nur Spur 9 hören`, ...getTrackDigitKeyOptions(9) },
   // lingui-reset
   showKeySheet: {
     label: msg({
@@ -177,3 +118,18 @@ export const SOLO_TRACK_COMMANDS: readonly Command[] = [
   PREVIEW_COMMANDS.soloTrack8,
   PREVIEW_COMMANDS.soloTrack9,
 ];
+
+/**
+ * What the commands on the digit keys have in common: the key by its position, alone and with Shift (AZERTY types the
+ * digits that way), once per press, and without a row of its own on the sheet “Alle Tasten”.
+ *
+ * @param digit 1 to 9 for the device track with that number, 0 for all of them.
+ */
+function getTrackDigitKeyOptions(digit: number) {
+  return {
+    keys: [`[Digit${digit}]`],
+    unshownKeys: [`Shift+[Digit${digit}]`],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  } satisfies Partial<Command>;
+}

@@ -34,8 +34,8 @@ interface FileChoiceDialogProps {
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
  * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln”, “Setzt
- * eine Aufnahme fort” and “Groß ansehen”. Place it once in the room. Each dialog acts as one undo step and closes; an error stays inside
- * it.
+ * eine Aufnahme fort” and “Groß ansehen”. Place it once in the room. Each dialog acts as one undo step and closes; an
+ * error stays inside it.
  */
 export function FileDialogs(props: { sessionView: SessionView }) {
   const { sessionView } = props;
@@ -76,8 +76,8 @@ export function FileDialogs(props: { sessionView: SessionView }) {
         onClose={closeDialog}
       />
       <FilePictureLightbox
-        open={dialogKind === "largePicture"}
-        source={dialogKind === "largePicture" ? source : undefined}
+        open={dialogKind === "largePictureDialog"}
+        source={dialogKind === "largePictureDialog" ? source : undefined}
         sessionView={sessionView}
         onClose={closeDialog}
       />
@@ -113,7 +113,9 @@ function PageImageDialog({ source, sessionView, onChange, ...dialogProps }: File
   );
 }
 
-/** “Auf ein anderes Foto stapeln”: the photo goes below the chosen one, with which it then shares time and description. */
+/**
+ * “Auf ein anderes Foto stapeln”: the photo goes below the chosen one, with which it then shares time and description.
+ */
 function PhotoStackDialog({ source, sessionView, onChange, ...dialogProps }: FileChoiceDialogProps) {
   const { t } = useLingui();
   const fileLabel = source?.label ?? "";

@@ -25,8 +25,8 @@ Bilder vergleichbar bleiben.
 
 Zur Ausgabe gehören `export-room.tsx` (die Bildschirme `ordner*` und was der Entwurf nicht zeigt),
 `export-ended.tsx` (wie eine Ausgabe enden kann), `export-stale.tsx` (was eine veraltete Ausgabe sonst noch
-sagt), `project-export.tsx` (Vorgaben und „Alle Einsätze ausgeben“) und `montage-overlay.tsx` (die Leisten des Montagevideos); ihre Beispieldaten stehen in
-`export-fixture.ts`.
+sagt), `project-export.tsx` (Vorgaben und „Alle Einsätze ausgeben“) und `montage-overlay.tsx` (die Leisten des
+Montagevideos); ihre Beispieldaten stehen in `export-fixture.ts`.
 
 Setzt ein Zustand einen Bildschirm des Entwurfs um, nennt `design` ihn (`docs/redesign/entwurf/mock.html?s=<design>`).
 Mit `FELDSPUR_DESIGN_COMPARE=<Ordner>` legt `vp run gallery` statt der Prüfung je solchem Zustand ein Bild „Entwurf |

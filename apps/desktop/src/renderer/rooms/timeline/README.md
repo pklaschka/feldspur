@@ -582,7 +582,8 @@ den Fokus an die Datei auf der Achse zurück. Ein ausgewählter Tagebucheintrag 
 
 `FilePreview`: Fotos und Scanseiten als Bild, ein Video als `<video>` an der Stelle unter dem Abspielkopf
 (`useVideoAtPlayhead`): Es läuft stumm mit, solange abgespielt wird und der Abspielkopf auf ihm liegt, sonst steht
-es (außerhalb auf dem ersten Bild). „Groß ansehen“ (Knopf unten rechts am Bild) zeigt dasselbe in `ui/Lightbox`.
+es (außerhalb auf dem ersten Bild). „Groß ansehen“ (`EnlargeButton` unten rechts am Bild) zeigt
+dasselbe in `ui/Lightbox`.
 
 `FileActions`: „Mitschreiben“ (nur Aufnahmen) öffnet die Datei in „Transkription“ an der Stelle unter dem Abspielkopf,
 wie ein Doppelklick auf der Achse (`getTranscriptionOpenTarget` in `open.ts`); liegt der Abspielkopf nicht auf ihr, am

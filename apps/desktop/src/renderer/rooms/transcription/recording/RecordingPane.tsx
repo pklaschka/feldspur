@@ -33,13 +33,13 @@ export interface RecordingPaneProps {
 }
 
 /**
- * The playback column of the open recording (left of the lines, 380 px wide in the design's window and wider in a larger one): head with label, file name and device (long names cut in the middle), the
- * picture with time and point, “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”,
- * “+ 5 s”, “Tempo”, “Ton hören von”, then the notes on the file (`SourceNotes`) and “Transkript importieren…”. While
- * the original is missing, a note stands in place of picture and waveform and nothing plays. It attaches the room's
- * playback commands, so it must be shown wherever a recording is open. In a wide column “Ton hören von” stands beside
- * the buttons and the import beside the notes, which leaves the video more height. The column scrolls as a whole when
- * the window is low.
+ * The playback column of the open recording (left of the lines, 380 px wide in the design's window and wider in a
+ * larger one): head with label, file name and device (long names cut in the middle), the picture with time and point,
+ * “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”, “+ 5 s”, “Tempo”, “Ton hören von”, then the
+ * notes on the file (`SourceNotes`) and “Transkript importieren…”. While the original is missing, a note stands in
+ * place of picture and waveform and nothing plays. It attaches the room's playback commands, so it must be shown
+ * wherever a recording is open. In a wide column “Ton hören von” stands beside the buttons and the import beside the
+ * notes, which leaves the video more height. The column scrolls as a whole when the window is low.
  */
 export function RecordingPane({ sessionView, source, player }: RecordingPaneProps): ReactNode {
   const { t } = useLingui();

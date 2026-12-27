@@ -2,6 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { getTooltipProps, Tooltip } from "../../../ui/index.ts";
+import { getKeys } from "../tableKeys.ts";
 
 /**
  * The tooltips of the controls every transcript line carries, each with its text and whether it says more than its
@@ -43,17 +44,18 @@ type TranscriptLineTooltipName = keyof typeof TRANSCRIPT_LINE_TOOLTIPS;
  * (`getTranscriptLineTooltipProps`); the browser places the one that opens at the control that showed interest. Set it
  * once beside the list, outside its `<ul>`.
  *
- * @param props.idPrefix What the ids of the three tooltips begin with: unique in the page, the same the rows get.
+ * @param props.tooltipIdPrefix What the ids of the three tooltips begin with: unique in the page, the same the rows
+ *   get.
  */
-export function TranscriptLineTooltips(props: { idPrefix: string }) {
+export function TranscriptLineTooltips(props: { tooltipIdPrefix: string }) {
   const { t } = useLingui();
-  return Object.entries(TRANSCRIPT_LINE_TOOLTIPS).map(([tooltipName, tooltip]) => (
+  return getKeys(TRANSCRIPT_LINE_TOOLTIPS).map((tooltipName) => (
     <Tooltip
       key={tooltipName}
-      id={getTranscriptLineTooltipId(props.idPrefix, tooltipName as TranscriptLineTooltipName)}
-      describes={tooltip.describes}
+      id={getTranscriptLineTooltipId(props.tooltipIdPrefix, tooltipName)}
+      describes={TRANSCRIPT_LINE_TOOLTIPS[tooltipName].describes}
     >
-      {t(tooltip.text)}
+      {t(TRANSCRIPT_LINE_TOOLTIPS[tooltipName].text)}
     </Tooltip>
   ));
 }
@@ -61,19 +63,19 @@ export function TranscriptLineTooltips(props: { idPrefix: string }) {
 /**
  * The attributes that tie a control of a transcript line to its shared tooltip: `<button {...props}>`.
  *
- * @param idPrefix The `idPrefix` of the list's `TranscriptLineTooltips`.
+ * @param tooltipIdPrefix The `tooltipIdPrefix` of the list's `TranscriptLineTooltips`.
  */
 export function getTranscriptLineTooltipProps(
-  idPrefix: string,
+  tooltipIdPrefix: string,
   tooltipName: TranscriptLineTooltipName,
 ): Record<string, string> {
   return getTooltipProps(
-    getTranscriptLineTooltipId(idPrefix, tooltipName),
+    getTranscriptLineTooltipId(tooltipIdPrefix, tooltipName),
     TRANSCRIPT_LINE_TOOLTIPS[tooltipName].describes,
   );
 }
 
 /** The id of one of the shared tooltips in the page. */
-function getTranscriptLineTooltipId(idPrefix: string, tooltipName: TranscriptLineTooltipName): string {
-  return `${idPrefix}-${tooltipName}`;
+function getTranscriptLineTooltipId(tooltipIdPrefix: string, tooltipName: TranscriptLineTooltipName): string {
+  return `${tooltipIdPrefix}-${tooltipName}`;
 }

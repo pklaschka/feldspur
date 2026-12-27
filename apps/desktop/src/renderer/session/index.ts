@@ -14,14 +14,17 @@ export {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
+export { LargeFileTitle } from "./LargeFileTitle.tsx";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment } from "./moment.ts";
 export { getMinimapMarks } from "./minimapMarks.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { findUnsyncedDeviceOf, hasOpenConflict, isPlacementUncertain } from "./placementCertainty.ts";
+export { isPlaybackSpaceKeyDown } from "./playbackSpaceKey.ts";
 export { Playhead } from "./Playhead.tsx";
 export { getPlayableRecordings, stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
+export { keepSilentVideoInStep } from "./silentVideo.ts";
 export { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";
 export { useAfterLeaving } from "./useAfterLeaving.ts";
 export { useDraft } from "./useDraft.ts";
