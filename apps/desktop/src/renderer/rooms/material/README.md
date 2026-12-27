@@ -57,7 +57,7 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
 
 - „Groß ansehen“ im Menü eines Fotos, Scans oder Videos öffnet dieselbe große Ansicht wie auf der Zeitachse
   (`FilePictureLightbox` und `LargeVideoLightbox` aus `session`); das Video spielt hier für sich (`LargeMaterialVideo`).
-  Ist genau eine solche Datei gewählt, tut die Taste F dasselbe (Befehl `showFileLarge`). Die kleine Vorschau am Dateinamen bleibt für den schnellen Blick.
+  Ist genau eine solche Datei gewählt, tut die Taste F dasselbe (Befehl `showFileLarge`, `useShowFileLargeCommand.ts`); geht es mit der Auswahl nicht (mehrere Dateien, eine Tonaufnahme, das Original fehlt), sagt eine Meldung, warum. Ohne Auswahl tut F nichts. Die kleine Vorschau am Dateinamen bleibt für den schnellen Blick.
 - Die Dialoge der Dateien zeichnet der Raum einmal (`FileDialogs`); welche Datei gemeint ist, steht im Store (`shownFileDialog`).
 - Mehrere Dateien: Die Auswahl steht im Store (`chosen`, `anchor`); ein Bereich (Umschalt) reicht über die Dateien, wie
   sie gezeigt sind, deshalb gibt die Seite die Reihenfolge mit. Was mit allen geschieht, steht in der Leiste

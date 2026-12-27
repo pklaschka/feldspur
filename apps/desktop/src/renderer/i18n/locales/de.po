@@ -97,6 +97,11 @@ msgstr "„{typedPosition}“ ist keine gültige Stelle (Sekunden über 59)."
 msgid "„{typedText}“ ist keine gültige Uhrzeit ({expectedNotation})."
 msgstr "„{typedText}“ ist keine gültige Uhrzeit ({expectedNotation})."
 
+#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
+#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
+msgid "„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."
+msgstr "„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."
+
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "„Originale suchen…“ durchsucht einen Ordner und erkennt jede Datei an ihrer Prüfsumme wieder, auch wenn sie anders heißt."
 msgstr "„Originale suchen…“ durchsucht einen Ordner und erkennt jede Datei an ihrer Prüfsumme wieder, auch wenn sie anders heißt."
@@ -3633,9 +3638,19 @@ msgstr "Das Original fehlt. Beschreiben kannst du das Foto trotzdem."
 msgid "Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist."
 msgstr "Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist."
 
+#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
+#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
+msgid "Das Original fehlt. Groß ansehen geht erst wieder, wenn die Datei da ist."
+msgstr "Das Original fehlt. Groß ansehen geht erst wieder, wenn die Datei da ist."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
 msgstr "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
+
+#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
+#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
+msgid "Das Original ist nicht lesbar. Groß ansehen geht erst wieder, wenn Feldspur die Datei lesen kann."
+msgstr "Das Original ist nicht lesbar. Groß ansehen geht erst wieder, wenn Feldspur die Datei lesen kann."
 
 #. Heading of the dialog shown when switching to another project failed
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
@@ -4505,6 +4520,11 @@ msgstr "Diese Ausgabe liegt in einem anderen Ordner"
 msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 
+#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
+#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
+msgid "Diese Datei lässt sich nicht groß ansehen."
+msgstr "Diese Datei lässt sich nicht groß ansehen."
+
 #. Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Diese DOI gilt für alle Versionen. Die DOI genau der Version {versionNumber} holt Feldspur auf Wunsch von Zenodo."
@@ -4740,6 +4760,11 @@ msgstr "Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zw
 msgid "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich noch einmal."
 msgstr "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich noch einmal."
 
+#. Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms
+#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+msgid "Ein anderes Tempo gibt es nur im Raum „Transkription“."
+msgstr "Ein anderes Tempo gibt es nur im Raum „Transkription“."
+
 #. Details of a file (sidebar on the time axis, dialog in “Material”), below its time: why the file lies there
 #: apps/desktop/src/renderer/files/FilePlacement.tsx
 msgid "Ein Anker legt die Datei an diese Stelle."
@@ -4760,11 +4785,6 @@ msgstr "Ein Bild vor"
 
 #. Name of a button below a recording that moves it one small step
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
-#. Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms
-#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
-msgid "Ein anderes Tempo gibt es nur im Raum „Transkription“."
-msgstr "Ein anderes Tempo gibt es nur im Raum „Transkription“."
-
 msgid "Ein Bild zurück"
 msgstr "Ein Bild zurück"
 
@@ -9901,6 +9921,11 @@ msgstr "Ton von {audioSourceLabel}"
 #: apps/desktop/src/renderer/i18n/kinds.ts
 msgid "Tonaufnahme"
 msgstr "Tonaufnahme"
+
+#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
+#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
+msgid "Tonaufnahmen lassen sich nicht groß ansehen."
+msgstr "Tonaufnahmen lassen sich nicht groß ansehen."
 
 #. While the audio tracks are compared; {trackNumber}: the audio track in hand, counted from 1; {totalCount}: all audio tracks of the session; {fileName}: the file in hand
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx

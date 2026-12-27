@@ -133,8 +133,8 @@ const COMMANDS_IN_LARGE_VIDEO = [
   zeigt F4, F8 und F9 auf den Knöpfen. Eine offene Auswahl (`<select>`) ist für die Bindung kein Popover; dort hält der
   Dialog die Tasten selbst zurück.
 - Geöffnet wird die Großansicht mit F, wo der Raum dafür einen Befehl hat: in der Zeitachse `showFileLarge` (die
-  ausgewählte Datei), im Material `showFileLarge` (die gewählte Datei, solange genau eine mit Bild oder Video gewählt
-  und ihr Original lesbar ist), in der Transkription `showPictureLarge` (Foto, Tagebuch-Scan, Kontextbild). Die Taste
+  ausgewählte Datei), im Material `showFileLarge` (die gewählte Datei, wenn genau eine mit Bild oder Video gewählt
+  und ihr Original lesbar ist; sonst sagt eine Meldung, warum nichts aufgeht, und ohne Auswahl ruht der Befehl), in der Transkription `showPictureLarge` (Foto, Tagebuch-Scan, Kontextbild). Die Taste
   ist eine Position (`[KeyF]`) und gilt nicht in Textfeldern. Neben einer Aufnahme der Transkription gibt es sie nicht: dort wird
   getippt („Einfach lostippen“). In der Vorschau ist F das Vollbild.
 

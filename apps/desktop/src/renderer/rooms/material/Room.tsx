@@ -7,7 +7,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
-import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
@@ -30,7 +30,8 @@ import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
 import { getFileRowId } from "./FileRow.tsx";
 import { useScrollToNewFile } from "./useScrollToNewFile.ts";
-import { getChosenSources, getLargeViewDialogOfChosenFile } from "./fileTasks.ts";
+import { useShowFileLargeCommand } from "./useShowFileLargeCommand.ts";
+import { getChosenSources } from "./fileTasks.ts";
 import { countFilterMatches } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
 import { useFileCheck } from "./file-check.ts";
@@ -190,16 +191,6 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
       ))}
       <FileDialogs sessionView={sessionView} />
     </>
-  );
-}
-
-/** Attaches the key F: it shows the chosen file large, while exactly one with a picture or video is chosen. */
-function useShowFileLargeCommand(chosenFiles: readonly SourceView[]) {
-  const largeViewDialog = getLargeViewDialogOfChosenFile(chosenFiles);
-  useCommand(
-    MATERIAL_COMMANDS.showFileLarge,
-    () => largeViewDialog && material.send({ type: "openFileDialog", dialog: largeViewDialog }),
-    largeViewDialog !== null,
   );
 }
 

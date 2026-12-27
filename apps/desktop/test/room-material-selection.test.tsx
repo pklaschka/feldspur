@@ -98,16 +98,49 @@ describe("choosing files in the list", () => {
   });
 
   it.each`
-    choice                                          | sourceIds
-    ${"two files"}                                  | ${["f14", "v2"]}
-    ${"a sound recording"}                          | ${["a1"]}
-    ${"a video whose original is not in its place"} | ${["v5"]}
-  `("does nothing on F for $choice", async ({ sourceIds }: { sourceIds: string[] }) => {
+    choice                                          | sourceIds        | reason
+    ${"two files"}                                  | ${["f14", "v2"]} | ${"„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."}
+    ${"a sound recording"}                          | ${["a1"]}        | ${"Tonaufnahmen lassen sich nicht groß ansehen."}
+    ${"a video whose original is not in its place"} | ${["v5"]}        | ${"Das Original fehlt. Groß ansehen geht erst wieder, wenn die Datei da ist."}
+  `(
+    "opens nothing on F for $choice, and says why in a message",
+    async ({ sourceIds, reason }: { sourceIds: string[]; reason: string }) => {
+      // Given
+      await openRoom();
+      for (const sourceId of sourceIds) await click(getCheckbox(sourceId));
+      const lastCheckbox = getCheckbox(sourceIds.at(-1)!);
+      lastCheckbox.focus();
+
+      // When
+      await pressF();
+
+      // Then: nothing opens, the files stay chosen, and the message takes no focus
+      expect(getLightboxHeading()).toBeUndefined();
+      expect(count()).toMatch(/gewählt$/);
+      expect(getToastTexts()).toEqual([reason]);
+      expect(document.activeElement).toBe(lastCheckbox);
+
+      // When: pressed once more, then the message is not there twice
+      await pressF();
+      expect(getToastTexts()).toEqual([reason]);
+    },
+  );
+
+  it("takes the message about F away when other files are chosen", async () => {
+    // Given: two files chosen, and F has said why nothing opens
     await openRoom();
-    for (const sourceId of sourceIds) await click(getCheckbox(sourceId));
+    await click(getCheckbox("f14"));
+    await click(getCheckbox("v2"));
     await pressF();
-    expect(count()).toMatch(/gewählt$/);
-    expect(getLightboxHeading()).toBeUndefined();
+    expect(getToastTexts()).toHaveLength(1);
+
+    // When: one of them is no longer chosen
+    await click(getCheckbox("f14"));
+
+    // Then: the message is gone, and F shows the remaining file large
+    expect(getToastTexts()).toEqual([]);
+    await pressF();
+    expect(getLightboxHeading()).toContain("V-02");
   });
 
   it("chooses a range with Shift, across what lies between", async () => {
@@ -503,6 +536,11 @@ function getDevice(position: number) {
 /** Presses F outside a text field. */
 function pressF() {
   return press({ key: "f", code: "KeyF" });
+}
+
+/** The sentences of the messages at the upper edge of the page. */
+function getToastTexts() {
+  return [...document.querySelectorAll("[data-toast] p")].map((sentence) => sentence.textContent);
 }
 
 /** The heading of the file shown large; `undefined` while none is. */

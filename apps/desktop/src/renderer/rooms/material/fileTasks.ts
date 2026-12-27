@@ -43,18 +43,6 @@ export function getLargeViewDialogKind(source: SourceView): FileDialogRequest["k
   return source.sourceKind === "video" ? "largeVideoDialog" : null;
 }
 
-/**
- * The dialog that shows the chosen file large (key F).
- *
- * @returns `null` unless exactly one file is chosen that has a large view and whose original can be read.
- */
-export function getLargeViewDialogOfChosenFile(chosenFiles: readonly SourceView[]): FileDialogRequest | null {
-  const [chosenFile] = chosenFiles;
-  if (!chosenFile || chosenFiles.length > 1 || !canReadOriginal(chosenFile)) return null;
-  const largeViewDialogKind = getLargeViewDialogKind(chosenFile);
-  return largeViewDialogKind && { kind: largeViewDialogKind, sourceIds: [chosenFile.id] };
-}
-
 /** The pages an image can be a further image of: other diary pages that are not themselves a further image. */
 export function getPages(source: SourceView, sessionView: SessionView): SourceView[] {
   return sessionView.sources.filter(
