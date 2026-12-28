@@ -38,6 +38,14 @@ type RoomName = keyof typeof SHOW_VIDEO_LARGE_BY_ROOM;
 
 const ROOM_NAMES = Object.keys(SHOW_VIDEO_LARGE_BY_ROOM) as RoomName[];
 
+/**
+ * H.264 encoder for the generated video: libx264 where ffmpeg has it; the LGPL build the CI and the package use has
+ * libopenh264 instead.
+ */
+const H264_ARGS = / libx264 /.test(execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }))
+  ? ["-c:v", "libx264", "-preset", "ultrafast"]
+  : ["-c:v", "libopenh264"];
+
 const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-large-video-"));
 const materialFolder = join(folder, "Material");
 const renamedMaterialFolder = join(folder, "Material umbenannt");
@@ -179,7 +187,7 @@ function createVideo(): string {
   });
   const path = join(materialFolder, VIDEO_FILE_NAME);
   const input = ["-f", "lavfi", "-i", "testsrc=size=640x360:rate=25", "-f", "lavfi", "-i", "sine=frequency=440"];
-  const codecs = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac"];
+  const codecs = [...H264_ARGS, "-pix_fmt", "yuv420p", "-c:a", "aac"];
   const metadata = ["-metadata", `creation_time=${start.toInstant().toString()}`];
   execFileSync("ffmpeg", [
     "-loglevel",
