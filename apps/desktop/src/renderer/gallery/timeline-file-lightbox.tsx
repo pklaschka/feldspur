@@ -194,6 +194,13 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-file-preview-video-missing",
+    group: "rooms/timeline",
+    title:
+      "Sidebar of a video whose original is missing: the place of its picture says that it cannot be shown, as for a photo; “Groß ansehen” stays",
+    render: withUnreadableMedia(showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_MISSING_VIDEO })),
+  },
+  {
     id: "timeline-file-lightbox-unplayable",
     group: "rooms/timeline",
     title:
