@@ -18,8 +18,13 @@
 
   .head {
     display: flex;
-    align-items: center;
+    /* The short label stands on the first line of a name that takes several. */
+    align-items: first baseline;
     gap: var(--space-2);
+
+    & > button {
+      align-self: start;
+    }
   }
 
   .label {
@@ -50,8 +55,8 @@
     font-family: var(--font-reading);
     font-size: var(--text-title);
     font-weight: var(--weight-strong);
-    /* Whole, on several lines if need be: here the name is what one looks up. */
-    overflow-wrap: anywhere;
+    /* Whole, on several lines if need be: here the name is what one looks up. The lines are about equally long. */
+    text-wrap: balance;
   }
 
   .summary {

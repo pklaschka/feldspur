@@ -4,7 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatBytes, formatDurationWithUnit } from "../../i18n/index.ts";
 import { useEscapeCommand } from "../../commands/index.ts";
-import { Caption, CommandIconButton, Disclosure } from "../../ui/index.ts";
+import { Caption, CommandIconButton, Disclosure, FileNameText } from "../../ui/index.ts";
 import { EvidenceList, FilePlacement } from "../../files/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { FileActions } from "./FileActions.tsx";
@@ -40,8 +40,9 @@ const ORIGINAL_STATE_TEXT = {
 } as const satisfies Record<SourceView["file"], MessageDescriptor>;
 
 /**
- * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
- * picture (`FilePreview`: a video at the playhead, “Groß ansehen”) and actions (`FileActions`), then “Lage”
+ * The sidebar of the file that is selected on the time axis: its short label and name (`FileNameText`: a long one
+ * breaks behind its separators, never before its ending), its device and length, its picture (`FilePreview`: a video
+ * at the playhead, “Groß ansehen”, on a stack of photos how many lie in it) and actions (`FileActions`), then “Lage”
  * (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time for it, each with its
  * switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the volume in the montage video
  * (`VolumeControl`) and the original file with its checksum. A region of its own beside the time axis; its close button
@@ -65,7 +66,9 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
         <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
-        <h2 className={styles.fileName}>{source.fileName}</h2>
+        <h2 className={styles.fileName}>
+          <FileNameText fileName={source.fileName} />
+        </h2>
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />

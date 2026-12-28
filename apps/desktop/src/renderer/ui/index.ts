@@ -35,6 +35,7 @@ export { useIsPictureStageShown } from "./pictureStage.ts";
 export { hasModifierKey } from "./modifierKey.ts";
 export { MessagePage } from "./MessagePage.tsx";
 export { MiddleTruncatedText } from "./MiddleTruncatedText.tsx";
+export { FileNameText } from "./FileNameText.tsx";
 export { PathText } from "./PathText.tsx";
 export { Placeholder } from "./Placeholder.tsx";
 export { Progress } from "./Progress.tsx";

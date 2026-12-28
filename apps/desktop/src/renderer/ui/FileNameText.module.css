@@ -1,0 +1,16 @@
+/* A file name that breaks behind its separators (`FileNameText.tsx`). */
+@layer ui {
+  /* A name, to find the file by hand. */
+  .fileNameText {
+    user-select: text;
+  }
+
+  /* A box of its own goes to the next line as a whole; a piece longer than the line breaks anywhere. */
+  .fileNamePart {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    /* Spaces at the end of a piece stay, as they are part of the name. */
+    white-space: pre-wrap;
+  }
+}
