@@ -86,9 +86,9 @@ const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
  * Esc and the cross close it; the focus then goes back to the control that opened it. The focus starts at the heading,
  * and returns there if the control that has it goes (“Erneut laden” in the place of a picture). With `isMagnifiable`,
  * “Lupe” in the top line (or the key L) lays a lens over the picture where the pointer stands; while the pointer is
- * not over the picture there is no lens. While the magnifier is on, Esc ends the lens first, and only the next Esc closes. While the picture cannot be shown
- * (`isMagnifierResting`), “Lupe” stays in its place and rests. What a video needs (buttons that play and
- * seek, the keys for them) the caller gives as `footer` and `commandsInLightbox`.
+ * not over the picture there is no lens. While the magnifier is on, Esc ends the lens first, and only the next Esc
+ * closes. While the picture cannot be shown (`isMagnifierResting`), “Lupe” stays in its place and rests. What a video
+ * needs (buttons that play and seek, the keys for them) the caller gives as `footer` and `commandsInLightbox`.
  */
 export function Lightbox(props: LightboxProps) {
   const { open, onClose, isMagnifiable } = props;
@@ -144,7 +144,7 @@ export function Lightbox(props: LightboxProps) {
       </header>
       {open && (
         <div className={styles.content}>
-          <LightboxPicture {...props} isMagnifiable={canMagnify} isMagnifierOn={isMagnifierOn} />
+          <LightboxPicture {...props} isMagnifierOn={isMagnifierShown} />
         </div>
       )}
       {open && props.footer !== undefined && (
@@ -158,11 +158,17 @@ export function Lightbox(props: LightboxProps) {
 
 /** What the lightbox shows: a picture under the magnifier (`isMagnifiable`), or the content as it is. */
 function LightboxPicture(
-  props: Pick<LightboxProps, "isMagnifiable" | "rotationDegrees" | "children"> & { isMagnifierOn: boolean },
+  props: Pick<LightboxProps, "isMagnifiable" | "isMagnifierResting" | "rotationDegrees" | "children"> & {
+    isMagnifierOn: boolean;
+  },
 ) {
-  if (!props.isMagnifiable) return props.children;
+  if (props.isMagnifiable !== true) return props.children;
   return (
-    <MagnifiedArea isMagnifierOn={props.isMagnifierOn} rotationDegrees={props.rotationDegrees ?? 0}>
+    <MagnifiedArea
+      isResting={props.isMagnifierResting === true}
+      isMagnifierOn={props.isMagnifierOn}
+      rotationDegrees={props.rotationDegrees ?? 0}
+    >
       {props.children}
     </MagnifiedArea>
   );
@@ -200,8 +206,15 @@ function LightboxTools(props: {
  * The picture under the magnifier, as large as the room allows in its own proportions: the area is exactly the
  * picture, so the lens lies over the picture and maps the pointer to the right spot of it (`Magnifier` relies on it).
  * The proportions are read from the picture once it has loaded (an image) or been drawn (a canvas).
+ * While the picture cannot be shown (`isResting`) the area stays in the page but lays nothing out: were it taken away
+ * and put back, a picture that has just been loaded once more would be mounted anew and loaded a second time.
  */
-function MagnifiedArea(props: { isMagnifierOn: boolean; rotationDegrees: number; children: ReactNode }) {
+function MagnifiedArea(props: {
+  isResting: boolean;
+  isMagnifierOn: boolean;
+  rotationDegrees: number;
+  children: ReactNode;
+}) {
   const magnifiedArea = useRef<HTMLDivElement>(null);
   const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
   const isSideways = props.rotationDegrees % 180 !== 0;
@@ -235,6 +248,7 @@ function MagnifiedArea(props: { isMagnifierOn: boolean; rotationDegrees: number;
     <div
       ref={magnifiedArea}
       className={styles.magnifiedArea}
+      data-resting={props.isResting || undefined}
       style={toCSSVars({
         "picture-aspect-ratio": shownAspectRatio === null ? undefined : String(shownAspectRatio),
       })}

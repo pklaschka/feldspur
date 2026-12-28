@@ -157,26 +157,27 @@ function PictureOnStage(props: {
 }) {
   const { source, scanPage } = props.largePicture;
   const { retriedPicture } = props;
-  const largeScanPage = (
-    <LargeScanPage
-      scan={source}
-      scanPage={scanPage}
-      onFailureChange={(isFailed) => isFailed && props.onFailed()}
-      onShown={props.onShown}
-    />
-  );
-  if (!props.isFailed) return largeScanPage;
+  // One element per place, so the picture that was loaded behind the sentence is the one that then stands there.
   return (
     <>
-      <PictureTrouble
-        source={source}
-        // While it is loaded once more, the sentence stays word for word, whatever the project finds meanwhile.
-        isOriginalMissing={retriedPicture?.wasOriginalMissing ?? source.file === "missing"}
-        isRetrying={retriedPicture !== null}
-        onRetry={props.onRetry}
-        onSearchOriginals={props.onSearchOriginals}
-      />
-      {retriedPicture !== null && largeScanPage}
+      {props.isFailed && (
+        <PictureTrouble
+          source={source}
+          // While it is loaded once more, the sentence stays word for word, whatever the project finds meanwhile.
+          isOriginalMissing={retriedPicture?.wasOriginalMissing ?? source.file === "missing"}
+          isRetrying={retriedPicture !== null}
+          onRetry={props.onRetry}
+          onSearchOriginals={props.onSearchOriginals}
+        />
+      )}
+      {(!props.isFailed || retriedPicture !== null) && (
+        <LargeScanPage
+          scan={source}
+          scanPage={scanPage}
+          onFailureChange={(isFailed) => isFailed && props.onFailed()}
+          onShown={props.onShown}
+        />
+      )}
     </>
   );
 }
@@ -283,10 +284,9 @@ function PictureTrouble(props: {
 /**
  * Which of the large pictures could not be shown, by their keys, while the lightbox is open: a picture that failed is
  * not loaded again by paging back to it (the stage would flicker), only by “Erneut laden”; it counts as failed until
- * that has shown it. A failure makes the project
- * look at its originals again (`invalidateSessionView`): whether they are at their place is known from when the session
- * was last read, and a folder renamed since then shows only now. With the fresh state the stage says why, and offers
- * “Originale suchen…”.
+ * that has shown it. A failure makes the project look at its originals again (`invalidateSessionView`): whether they are
+ * at their place is known from when the session was last read, and a folder renamed since then shows only now. With the
+ * fresh state the stage says why, and offers “Originale suchen…”.
  */
 function useFailedLargePictures(sessionId: string) {
   const queryClient = useQueryClient();

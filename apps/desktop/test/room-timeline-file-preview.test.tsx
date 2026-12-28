@@ -590,7 +590,8 @@ describe("the picture in a file's sidebar", () => {
     await settleAfter(() => image.dispatchEvent(new Event("load")));
     // Then
     expect(lightbox.querySelector('[role="alert"]')).toBeNull();
-    expect(lightbox.querySelector("img")).not.toBeNull();
+    // And: it is the very picture that was loaded behind the sentence, not one that loads a second time
+    expect(lightbox.querySelector("img")).toBe(image);
   });
 
   it("looks at the originals again when a video cannot be played, and then leads to where a vanished folder is looked for", async () => {
