@@ -3950,7 +3950,7 @@ msgid "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 msgstr "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 
 #. Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the rooms “Zeitachse” and “Transkription”, not a setting made there for all rooms
-#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+#: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "Den Ton einer anderen Aufnahme hörst du in den Räumen „Zeitachse“ und „Transkription“."
 msgstr "Den Ton einer anderen Aufnahme hörst du in den Räumen „Zeitachse“ und „Transkription“."
 
@@ -4685,7 +4685,7 @@ msgstr "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 #. Choice after “Ton hören von”: the sound of the recording whose picture is shown, alone
 #. Resting choice after “Ton hören von” below a video shown large in the room “Material”: the recording's own sound
 #: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
-#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+#: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "dieser Aufnahme"
 msgstr "dieser Aufnahme"
 
@@ -4853,7 +4853,7 @@ msgid "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich no
 msgstr "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich noch einmal."
 
 #. Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms
-#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+#: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "Ein anderes Tempo gibt es nur im Raum „Transkription“."
 msgstr "Ein anderes Tempo gibt es nur im Raum „Transkription“."
 
@@ -9941,7 +9941,7 @@ msgstr "Teilt die Zeile an der Schreibmarke"
 #. Resting button below a video shown large outside the room “Transkription”: the tempo of the playback, which cannot be changed here; {playbackRateText}: the tempo, always 1,0×
 #: apps/desktop/src/renderer/rooms/transcription/recording/playbackRate.ts
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackRateMenu.tsx
-#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+#: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "Tempo {playbackRateText}"
 msgstr "Tempo {playbackRateText}"
 
@@ -10037,7 +10037,7 @@ msgstr "Ton ändern"
 #. Label of the choice of whose sound runs with the picture of a recording; the choice follows, like “dieser Aufnahme”, “A-01 ZOOM0001” or “allen Aufnahmen”
 #. Label of the resting choice below a video shown large in the room “Material”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”
 #: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
-#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+#: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "Ton hören von"
 msgstr "Ton hören von"
 

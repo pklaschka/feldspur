@@ -6,7 +6,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { Button, getTooltipProps, Tooltip } from "../../ui/index.ts";
-import styles from "./TranscriptionOnlyControls.module.css";
+import styles from "./RestingVideoControls.module.css";
 
 /** The tempo every playback outside the room “Transkription” has: the recording's own. */
 const OWN_PLAYBACK_RATE = 1;
@@ -46,7 +46,7 @@ export function RestingAudioSourceChoice() {
   const buttonId = useId();
   const tooltipId = useId();
   return (
-    <div className={styles.transcriptionOnlyControls}>
+    <div className={styles.restingVideoControls}>
       <label id={labelId} htmlFor={buttonId}>
         <Trans comment="Label of the resting choice below a video shown large in the room “Material”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”">
           Ton hören von

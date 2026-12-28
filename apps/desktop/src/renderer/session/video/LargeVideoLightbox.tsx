@@ -16,7 +16,7 @@ import { useIsLargeVideoPlaying, useLargeVideoPositionSeconds, type LargeVideoPl
 import { useLargeVideoTrouble, type LargeVideoMediumState } from "./largeVideoTrouble.ts";
 import { RecordingStrip } from "./RecordingStrip.tsx";
 import { getTranscriptLinesOfRecording } from "./recordingStripTranscriptLines.ts";
-import { RestingAudioSourceChoice, RestingPlaybackRate } from "./TranscriptionOnlyControls.tsx";
+import { RestingAudioSourceChoice, RestingPlaybackRate } from "./RestingVideoControls.tsx";
 import styles from "./LargeVideoLightbox.module.css";
 
 /** Properties of `LargeVideoLightbox`. */
@@ -96,7 +96,7 @@ const OPEN_CHOICE_ENTRY_SELECTOR = "option";
  * also F3), “+ 5 s” (F9, also F5), the tempo, the time of day and the point in words (“10:41:34 Uhr · Stelle
  * 8:22 von 14:10”), the choice of sound, and the keys. The tempo is the room's own control in the room
  * “Transkription”, the choice of sound in “Transkription” and “Zeitachse”; where a room has none, they stand there
- * resting and say so (`TranscriptionOnlyControls.tsx`). Buttons and keys run the room's commands
+ * resting and say so (`RestingVideoControls.tsx`). Buttons and keys run the room's commands
  * (`playbackCommands`), whose keys go through although a dialog is open (`commandsInLightbox`); a focused control that
  * uses the space bar keeps it, and so do an open menu and an open choice with all keys. Esc closes. A video that cannot
  * be played says so on the stage instead (`mediumState`), with “Erneut laden” and, when its original is missing, why
