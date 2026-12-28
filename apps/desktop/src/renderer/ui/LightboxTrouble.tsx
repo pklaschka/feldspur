@@ -28,7 +28,7 @@ export function LightboxTrouble(props: LightboxTroubleProps) {
   return (
     <div className={styles.lightboxTrouble} role="alert" aria-busy={props.isRetrying === true || undefined}>
       <Icon name="warning" className={styles.sign} />
-      {/* The key puts the sentence in anew when a try ends: only what is new in the alert is said again. */}
+      {/* The key puts the sentence in anew when a try ends: an alert is said again only when something in it is new. */}
       <p key={props.isRetrying === true ? "retrying" : "failed"} className={styles.heading}>
         {props.heading}
       </p>

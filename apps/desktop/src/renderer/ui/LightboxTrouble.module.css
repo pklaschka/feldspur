@@ -4,6 +4,8 @@
     --sign-size: calc(7 * var(--grid));
     /* As wide as a short paragraph reads well. */
     --explanation-measure: 52ch;
+    /* How long a further try may take before the buttons fade. A wait, not a movement: it stays with less motion. */
+    --retry-fade-delay: 240ms;
 
     display: flex;
     flex-direction: column;
@@ -54,7 +56,7 @@
     /* Being tried once more: after a while only, so a try that fails at once does not flicker. */
     [aria-busy="true"] > & {
       opacity: 0.4;
-      transition: opacity var(--motion-fast) var(--motion-slow);
+      transition: opacity var(--motion-fast) var(--retry-fade-delay);
     }
   }
 }
