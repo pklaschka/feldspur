@@ -65,7 +65,8 @@ export interface TimelineState {
   justSyncedDeviceIds: readonly string[];
   /**
    * The one recording the axis lets sound, chosen under “Ton hören von” below a video shown large
-   * (`LargeTimelineVideo`); `null`: every recording under the playhead sounds. Only while that video is shown large.
+   * (`LargeTimelineVideo`); `null`: every recording under the playhead sounds. Only while that video is shown large and
+   * the recording can be heard.
    */
   onlyHeardSourceId: string | null;
 }

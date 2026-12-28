@@ -31,18 +31,29 @@ export function getAudioSourceCandidates(
 
 /**
  * The recordings of a session whose sound can be heard with the open one: those that run at the same time
- * (`getAudioSourceCandidates`) and whose original is at its place, since a missing file cannot sound.
+ * (`getAudioSourceCandidates`) and whose original can be read, since one that is missing or unreadable cannot sound.
  */
 export function getAudioSourceCandidatesOfSession(
   sessionView: Pick<SessionView, "sources">,
   source: Pick<SourceView, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
 ): PlayableRecording[] {
-  const missingOriginalSourceIds = new Set(
-    sessionView.sources.filter((candidate) => candidate.file === "missing").map((candidate) => candidate.id),
-  );
-  return getAudioSourceCandidates(source, getPlayableRecordings(sessionView)).filter(
-    (recording) => !missingOriginalSourceIds.has(recording.sourceId),
-  );
+  return getAudioSourceCandidates(source, getReadableRecordings(sessionView));
+}
+
+/**
+ * Whether a recording can (still) be heard with the picture of the open one: the open one itself while it has a place
+ * on the time axis and its original can be read, or another one the choice offers (`getAudioSourceCandidatesOfSession`).
+ */
+export function isAudioSourceAvailable(
+  sessionView: Pick<SessionView, "sources">,
+  source: Pick<SourceView, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+  audioSourceId: string,
+): boolean {
+  const recordings =
+    audioSourceId === source.id
+      ? getReadableRecordings(sessionView)
+      : getAudioSourceCandidatesOfSession(sessionView, source);
+  return recordings.some((recording) => recording.sourceId === audioSourceId);
 }
 
 /**
@@ -56,4 +67,11 @@ export function isRecordingCovering(recording: RecordingRange, plainDateTimeMs: 
     plainDateTimeMs >= recording.startPlainDateTimeMs &&
     plainDateTimeMs < recording.endPlainDateTimeMs
   );
+}
+
+/** The session's recordings that can sound and whose original is neither missing nor unreadable. */
+function getReadableRecordings(sessionView: Pick<SessionView, "sources">): PlayableRecording[] {
+  return getPlayableRecordings({
+    sources: sessionView.sources.filter(({ file }) => file !== "missing" && file !== "unreadable"),
+  });
 }

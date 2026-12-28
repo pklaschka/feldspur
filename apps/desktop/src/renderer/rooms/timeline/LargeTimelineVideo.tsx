@@ -7,6 +7,7 @@ import { playback, usePlayback, useUnreadMediaAddress } from "../../platform/ind
 import {
   AudioSourceSelect,
   clampToRange,
+  isAudioSourceAvailable,
   isRecordingCovering,
   LargeVideoLightbox,
   type LargeVideoMediumState,
@@ -55,8 +56,8 @@ const ARROW_KEY_COMMANDS = [
  * axis), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a second, with Shift ten, as in the room. A press in the strip moves the
  * playhead of the axis. The picture is silent; the sound comes from the axis, which plays every recording under the
  * playhead together. “Ton hören von” chooses that (“allen Aufnahmen”, as it opens), the video alone (“dieser Aufnahme”)
- * or another recording that runs at the same time alone; closed, the axis plays all of them again. The axis has one
- * tempo, so “Tempo” rests here and says that only the room “Transkription” offers another. A video the browser cannot
+ * or another recording that runs at the same time alone; closed, or once the chosen one can no longer be heard, the axis
+ * plays all of them again. The axis has one tempo, so “Tempo” rests here and says that only the room “Transkription” offers another. A video the browser cannot
  * play says so in the place of the picture. The strip marks the recording's transcript lines as there. A video without
  * a place on the axis stays on its first frame, and its buttons and its strip rest.
  */
@@ -68,6 +69,7 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
     startPlainDateTimeMs !== null && endPlainDateTimeMs !== null ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
   useSkipCommandsWithinRecording(recordingRange, props.open && mediumState !== "unplayable");
   useAllRecordingsHeardAfterwards(props.open);
+  useAllRecordingsHeardWithoutChosenOne(props.sessionView, source);
   return (
     <LargeVideoLightbox
       open={props.open}
@@ -177,6 +179,21 @@ function useAllRecordingsHeardAfterwards(isShownLarge: boolean): void {
     if (!isShownLarge) return;
     return () => timeline.send({ type: "setOnlyHeardSource", sourceId: null });
   }, [isShownLarge]);
+}
+
+/**
+ * Ends the choice under “Ton hören von” when the recording chosen there can no longer be heard: its original turns out
+ * to be missing or unreadable, or it left the session or the time of the video. The field then shows “allen Aufnahmen”,
+ * and the axis plays them, instead of staying silent for a recording that is not offered any more.
+ */
+function useAllRecordingsHeardWithoutChosenOne(sessionView: SessionView, source: SourceView): void {
+  const onlyHeardSourceId = timeline.useValue((state) => state.onlyHeardSourceId);
+  const isChosenOneGone = onlyHeardSourceId !== null && !isAudioSourceAvailable(sessionView, source, onlyHeardSourceId);
+  // Syncs the room's store, which the axis plays from, with the session as the main process last read it: a recording
+  // that can no longer be heard is forgotten there, so it does not come back by itself when its file does.
+  useEffect(() => {
+    if (isChosenOneGone) timeline.send({ type: "setOnlyHeardSource", sourceId: null });
+  }, [isChosenOneGone]);
 }
 
 /**

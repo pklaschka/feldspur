@@ -652,7 +652,8 @@ Das große Bild ist stumm, den Ton macht die Achse: alle Aufnahmen unter dem Abs
 (`AudioSourceSelect` von `session`) lässt stattdessen eine allein klingen, das Video selbst („dieser Aufnahme“) oder
 eine andere, die zur selben Zeit läuft; die Wahl steht im Store (`onlyHeardSourceId`), `useTimelinePlayback` gibt dem
 Player dann nur diese Aufnahme (`getHeardRecordings`), mit der Lautstärke, die für sie gilt. Sie gilt nur, solange das
-Video groß ist: Danach spielt die Achse wieder alle.
+Video groß ist und die gewählte Aufnahme zu hören ist: Danach, oder wenn ihr Original fehlt oder nicht lesbar ist,
+spielt die Achse wieder alle.
 Steht der Abspielkopf hinter der Aufnahme, zeigt das große Video sein letztes Bild, passend zur Abspielmarke am Ende des
 Streifens. Ohne Lage auf der Achse ruhen Knöpfe, Tasten und Streifen.
 „Originale suchen…“ an einem fehlenden Bild führt zur Seite „Originaldateien“.

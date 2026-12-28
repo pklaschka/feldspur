@@ -12,6 +12,7 @@ import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.t
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { timeline } from "../src/renderer/rooms/timeline/store.ts";
 import { getAudioSourceCandidatesOfSession } from "../src/renderer/session/index.ts";
+import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settleAfter, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
@@ -570,6 +571,36 @@ describe("the picture in a file's sidebar", () => {
       await click(getEnlargeButton());
       expect(getAudioSourceSelect().selectedOptions[0]!.textContent).toBe("allen Aufnahmen");
     });
+
+    it.each`
+      situation                           | getSourcesLater
+      ${"its original turns out missing"} | ${(sources: SourceView[], lostId: string) => sources.map((source) => (source.id === lostId ? { ...source, file: "missing" } : source))}
+      ${"it is no longer in the session"} | ${(sources: SourceView[], lostId: string) => sources.filter((source) => source.id !== lostId)}
+    `(
+      "goes back to all recordings when the chosen one can no longer be heard: $situation",
+      async ({ getSourcesLater }: { getSourcesLater: (sources: SourceView[], lostId: string) => SourceView[] }) => {
+        // Given: a video shown large while the session is read anew, one recording chosen meanwhile
+        const lostId = OVERLAPPING_RECORDINGS[0]!.id;
+        const laterSessionView = Promise.withResolvers<SessionView>();
+        let isShownLarge = false;
+        await openApp(`${ROOM}?source=${VIDEO.id}`, PROJECT, {
+          getSession: async () => (isShownLarge ? laterSessionView.promise : VIEW_WITH_EVIDENCE),
+        });
+        isShownLarge = true;
+        await click(getEnlargeButton());
+        await type(getAudioSourceSelect(), lostId);
+        expect(timeline.get().onlyHeardSourceId).toBe(lostId);
+
+        // When
+        const sources = getSourcesLater(VIEW_WITH_EVIDENCE.sources, lostId);
+        await settleAfter(() => laterSessionView.resolve({ ...VIEW_WITH_EVIDENCE, sources }));
+
+        // Then: the field and the axis agree
+        expect([...getAudioSourceSelect().options].map((option) => option.value)).not.toContain(lostId);
+        expect(getAudioSourceSelect().selectedOptions[0]!.textContent).toBe("allen Aufnahmen");
+        expect(timeline.get().onlyHeardSourceId).toBeNull();
+      },
+    );
 
     it("says below the choice while the chosen recording does not run where the playhead stands", async () => {
       // Given: a video shown large, another recording chosen, the playhead inside both

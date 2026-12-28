@@ -14,7 +14,7 @@ export {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
-export { getAudioSourceCandidatesOfSession, isRecordingCovering } from "./audioSources.ts";
+export { getAudioSourceCandidatesOfSession, isAudioSourceAvailable, isRecordingCovering } from "./audioSources.ts";
 export { getEnvelopePartShape, getEnvelopeShape, getLoudnessValueAt, type Envelope } from "./envelope.ts";
 export { AudioSourceSelect } from "./video/AudioSourceSelect.tsx";
 export { LargeVideoLightbox } from "./video/LargeVideoLightbox.tsx";
