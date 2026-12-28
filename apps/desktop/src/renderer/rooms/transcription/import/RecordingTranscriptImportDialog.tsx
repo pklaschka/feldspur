@@ -51,7 +51,7 @@ export function RecordingTranscriptImportDialog({
           message: "Transkript importieren",
         })}
         actions={<ImportDialogActions formId={formId} importDialog={importDialog} />}
-        footerStart={<RecordingTranscriptFormatsHelp />}
+        explanationLink={<RecordingTranscriptFormatsHelp />}
       >
         {preview && (
           <RecordingTranscriptImportForm id={formId} source={source} preview={preview} importDialog={importDialog} />

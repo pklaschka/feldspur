@@ -29,8 +29,9 @@ export interface DiaryEntryTextFieldsProps {
  * “Volltext” are two texts; switching shows the other one and loses nothing. With “Nur Scan” the field gives way to
  * “Kein Text. Der Scan steht für sich.” A context text without a scan has no choice: it is always its full text.
  * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
- * title. A search hit that lies in the form not chosen is shown in a note above the text, whose button chooses that form
- * and selects the words there (`SearchHitInOtherFormNote`). Whatever is typed saves itself after a pause and when the field is left.
+ * title. A search hit that lies in the form not chosen is shown in a note above the text, whose button chooses that
+ * form and selects the words there (`SearchHitInOtherFormNote`). Whatever is typed saves itself after a pause and when
+ * the field is left.
  */
 export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const { diaryEntry, draftHandle } = props;
@@ -174,13 +175,16 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
     text.focus();
     text.setSelectionRange(text.value.length, text.value.length);
   });
-  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened; only then, as it is mounted anew
-  // for every entry.
+  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened; only then, as it is mounted
+  // anew for every entry.
   useEffect(() => focusFieldToTypeIn(), []);
   return { titleRef, textRef };
 }
 
-/** Whether the title is the field to select the searched words in: more of them stand side by side there than in the text. */
+/**
+ * Whether the title is the field to select the searched words in: more of them stand side by side there than in the
+ * text.
+ */
 function isSearchedPlaceBetterInTitle(title: string, text: string | null, searchQuery: string | null): boolean {
   if (searchQuery === null) return false;
   return countSearchedWordsSideBySide(title, searchQuery) > countSearchedWordsSideBySide(text ?? "", searchQuery);

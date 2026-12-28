@@ -15,7 +15,7 @@ export interface AnchorPlaceLaneProps {
   /** The length of the file; `null` when not known. */
   durationMs: number | null;
   /** Whether this is the recording whose waveform is dragged: a line in the lower half, not a surface in the upper. */
-  isMoved: boolean;
+  isDraggable: boolean;
   /** The size of the strip the lane is one half of. */
   stripSize: DevicePixelSize;
 }
@@ -23,7 +23,7 @@ export interface AnchorPlaceLaneProps {
 /** What `paintLane` paints and how. */
 interface LanePainting {
   columnHeights: readonly (number | null)[];
-  isMoved: boolean;
+  isDraggable: boolean;
   laneHeightPx: number;
   pixelRatio: number;
 }
@@ -31,16 +31,18 @@ interface LanePainting {
 /** Width of the dragged recording's line, in CSS pixels. */
 const LINE_WIDTH_CSS_PX = 1;
 
-/** The loudest spot ends this far below the upper edge of the lane, and silence this far above the lower, in CSS pixels. */
+/**
+ * The loudest spot ends this far below the upper edge of the lane, and silence this far above the lower, in CSS pixels.
+ */
 const LANE_MARGIN_CSS_PX = 2;
 
 /**
- * One recording on the strip of the places (`AnchorPlaceStrip`): how loud it is over the whole stretch both share, drawn
- * as in the waveforms below, the one that stands still as a surface, the dragged one as a line; hatched where it is
- * not running. Not said to screen readers.
+ * One recording on the strip of the places (`AnchorPlaceStrip`): how loud it is over the whole stretch both share,
+ * drawn as in the waveforms below, the one that stands still as a surface, the dragged one as a line; hatched where it
+ * is not running. Not said to screen readers.
  */
 export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
-  const { envelope, fromMediaMs, toMediaMs, durationMs, isMoved, stripSize } = props;
+  const { envelope, fromMediaMs, toMediaMs, durationMs, isDraggable, stripSize } = props;
   const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
     (fromMediaMs + toMediaMs) / 2,
     toMediaMs - fromMediaMs,
@@ -52,10 +54,11 @@ export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
     ? getEnvelopePartShape(envelope, { fromMediaMs, toMediaMs, columnCount: widthPx })
     : null;
   const canvasRef = usePaintedCanvas((canvasElement, renderingContext) => {
-    if (columnHeights) paintLane(canvasElement, renderingContext, { columnHeights, isMoved, laneHeightPx, pixelRatio });
+    if (columnHeights)
+      paintLane(canvasElement, renderingContext, { columnHeights, isDraggable, laneHeightPx, pixelRatio });
   });
   return (
-    <span className={styles.anchorPlaceLane} data-moved={isMoved || undefined}>
+    <span className={styles.anchorPlaceLane} data-draggable={isDraggable || undefined}>
       <span
         className={styles.outsideRecording}
         style={toCSSVars({ "outside-strip-fraction": formatPercent(beforeStartAreaFraction) })}
@@ -74,18 +77,18 @@ export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
   );
 }
 
-/** Paints a lane in the canvas's text colour: a surface that stands on the lower edge, or a line. */
+/** Paints a lane in the canvas's text color: a surface that stands on the lower edge, or a line. */
 function paintLane(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,
-  { columnHeights, isMoved, laneHeightPx, pixelRatio }: LanePainting,
+  { columnHeights, isDraggable, laneHeightPx, pixelRatio }: LanePainting,
 ): void {
   const marginPx = LANE_MARGIN_CSS_PX * pixelRatio;
   const getTopPx = (columnHeight: number) =>
     laneHeightPx - marginPx - columnHeight * Math.max(0, laneHeightPx - 2 * marginPx);
   renderingContext.clearRect(0, 0, canvasElement.width, canvasElement.height);
   renderingContext.fillStyle = renderingContext.strokeStyle = getComputedStyle(canvasElement).color;
-  if (!isMoved) {
+  if (!isDraggable) {
     columnHeights.forEach((columnHeight, xPx) => {
       if (columnHeight !== null) renderingContext.fillRect(xPx, getTopPx(columnHeight), 1, laneHeightPx);
     });

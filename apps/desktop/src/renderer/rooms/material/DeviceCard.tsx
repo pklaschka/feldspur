@@ -68,9 +68,9 @@ interface FileTableProps extends FileChoiceProps {
  * (`DeviceClockStatus`) and what it holds; the button “⋯” opens the device's menu (`DeviceMenu`), whose “Umbenennen”
  * turns the name into a field. Below it a table lists the files (`FileRow`); a long row of photos is folded down to
  * those that need a look, and a link shows them all. The chosen files can be dropped on another device, whose head then
- * says what letting go does; while they are dragged, a device that holds none of them keeps only its first files in view
- * (`isFoldedWhileDragging`), whose names show whether the dragged ones belong to them. Files that belong to no device come as a group of their own (`group.device` is `null`),
- * without a menu.
+ * says what letting go does; while they are dragged, a device that holds none of them keeps only its first files in
+ * view (`isFoldedWhileDragging`), whose names show whether the dragged ones belong to them. Files that belong to no
+ * device come as a group of their own (`group.device` is `null`), without a menu.
  */
 export function DeviceCard(props: DeviceCardProps) {
   const { t } = useLingui();
@@ -132,8 +132,8 @@ export function DeviceCard(props: DeviceCardProps) {
 }
 
 /**
- * A device's table of files and the line that unfolds its photos. While `isFoldedWhileDragging`, all but the first files
- * fold away, a line below counts them, and nothing here can be pressed; all of it comes back when the drag ends
+ * A device's table of files and the line that unfolds its photos. While `isFoldedWhileDragging`, all but the first
+ * files fold away, a line below counts them, and nothing here can be pressed; all of it comes back when the drag ends
  * (`DeviceCard.module.css`). The rows stay in the document, so a dragged row never loses its place. A device with only
  * a few files stays as it is.
  */

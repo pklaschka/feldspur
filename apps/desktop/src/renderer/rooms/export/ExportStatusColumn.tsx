@@ -48,8 +48,8 @@ export interface ExportStatusColumnProps {
 /**
  * The right column of the room “Ausgabe”: the one card that says how the export of the session stands, chosen by the
  * room's state, and below it the small links to the folder of the last export (“Im Viewer ansehen”, “Ordner
- * zeigen”) and “Prüfsummen einer Ausgabe prüfen…”, which is always there. The column stays in view while the list of files scrolls;
- * where it is higher than the room, it scrolls along until its end is in view.
+ * zeigen”) and “Prüfsummen einer Ausgabe prüfen…”, which is always there. The column stays in view while the list of
+ * files scrolls; where it is higher than the room, it scrolls along until its end is in view.
  */
 export function ExportStatusColumn(props: ExportStatusColumnProps) {
   const columnRef = useRef<HTMLElement>(null);
@@ -194,7 +194,9 @@ function CommandLink(props: { command: Command; icon?: IconName }) {
   );
 }
 
-/** How high an element is right now, in CSS pixels: the stylesheet cannot know it for where the column comes to rest. */
+/**
+ * How high an element is right now, in CSS pixels: the stylesheet cannot know it for where the column comes to rest.
+ */
 function useHeightPx(elementRef: RefObject<HTMLElement | null>): number {
   const [heightPx, setHeightPx] = useState(0);
   // Syncs the height with the layout: with the card of another state, a wrapped line and the size of the window.

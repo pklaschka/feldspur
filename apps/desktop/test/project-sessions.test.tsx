@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /**
- * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one and naming it in the header, the dialog “Einsatzdaten”, renaming in the
- * header, deleting with the question before it, and the overview that lists them.
+ * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one and naming it in the header, the dialog
+ * “Einsatzdaten”, renaming in the header, deleting with the question before it, and the overview that lists them.
  */
+import type { FieldSession } from "@feldspur/core";
 import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -26,8 +27,8 @@ import {
 } from "../src/renderer/platform/index.ts";
 import { mount, interact } from "./ui-render.tsx";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
-import type { ProjectInfo, ProjectSession } from "../src/shared/api.ts";
-import { createProjectSession, SESSION_VIEW as GALLERY_SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
+import type { ProjectInfo } from "../src/shared/api.ts";
+import { createFieldSession, SESSION_VIEW as GALLERY_SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { click, closeApps, createSessionView, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
 
@@ -481,7 +482,7 @@ describe("session details", () => {
 
   it("leaves the date empty while it waits for the material, without complaining about it", async () => {
     // Given: created without a date, and nothing collected says yet what day it was
-    const session = { ...S1, isDateFollowingMaterial: true, isDateAwaitingMaterial: true };
+    const session = { ...S1, isDateFollowingMaterial: true, isDateUnknown: true };
     const updateSession = vi.fn();
     await openPage({
       getSession: async () => ({ ...createView(session), sources: GALLERY_SESSION_VIEW.sources }),
@@ -697,7 +698,7 @@ describe("the cache after a session is deleted", () => {
     ] as const) {
       setSessionView(client, sessionId, createView(of));
       client.setQueryData(getEnvelopesQuery(platform, sessionId, 1).queryKey, {});
-      setCollected(client, sessionId, { kind: "done", warnings: [], skipped: null, skippedPaths: [], otherDays: [] });
+      setCollected(client, sessionId, { kind: "done", warnings: [], skipped: null, skippedPaths: [], otherDates: [] });
       setAnalysisError(client, sessionId, new Error("Testfehler"));
       setFileCheckOutcome(client, sessionId, { kind: "checked" });
     }
@@ -731,15 +732,15 @@ describe("the cache after a session is deleted", () => {
 });
 
 /** A session of the sample project, at the given place (none unless given). */
-function createSessionAt(id: string, title: string, date: string, place = ""): ProjectSession {
+function createSessionAt(id: string, title: string, date: string, place = ""): FieldSession {
   return {
-    ...createProjectSession(id, title, date),
+    ...createFieldSession(id, title, date),
     place,
   };
 }
 
 /** What deleting a session answers: the project without it, its name and how many files it had. */
-function createSessionDeletion(deleted: ProjectSession, deletedSessionSourceCount: number, ...rest: ProjectSession[]) {
+function createSessionDeletion(deleted: FieldSession, deletedSessionSourceCount: number, ...rest: FieldSession[]) {
   return {
     project: createProjectWith(...rest),
     deletedSessionTitle: deleted.title,
@@ -747,7 +748,7 @@ function createSessionDeletion(deleted: ProjectSession, deletedSessionSourceCoun
   };
 }
 
-function createProjectWith(...sessions: ProjectSession[]): ProjectInfo {
+function createProjectWith(...sessions: FieldSession[]): ProjectInfo {
   return {
     path: "/tmp/zoo.feldspur",
     name: "Zoobesuche",
@@ -756,7 +757,7 @@ function createProjectWith(...sessions: ProjectSession[]): ProjectInfo {
 }
 
 /** The view of a session in which nothing has been collected, with these extra fields. */
-function createView(of: ProjectSession, extra: Record<string, string> = {}) {
+function createView(of: FieldSession, extra: Record<string, string> = {}) {
   return createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMinutes: 30 });
 }
 

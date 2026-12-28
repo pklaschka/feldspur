@@ -2,7 +2,7 @@
 export { getAnalysisErrorQuery, getAnalysisRunQuery, setAnalysisError } from "./analysis.ts";
 export { getVolumeLevelsMeasurementQuery, resetVolumeLevelsMeasurement } from "./volume-measurement.ts";
 export { getBridge } from "./bridge.ts";
-export { getCollectedQuery, getCollectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
+export { getCollectedQuery, getCollectingQuery, keepOtherDate, setCollected, type Collected } from "./collecting.ts";
 export {
   FILE_CHECK_MUTATION_KEY,
   getFileCheckOutcomeQuery,

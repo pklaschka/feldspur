@@ -22,7 +22,7 @@ export default defineConfig({
     // via Oxlint's JS plugins. The alias keeps them separate from the built-in react-hooks rules.
     jsPlugins: [
       { name: "react-compiler", specifier: "eslint-plugin-react-hooks" },
-      // Own rules for the UI (#251): module boundaries, bridge, Temporal, length, colours.
+      // Own rules for the UI (#251): module boundaries, bridge, Temporal, length, colors.
       { name: "feldspur", specifier: "./scripts/lint/feldspur.mjs" },
     ],
     rules: {
@@ -72,8 +72,8 @@ export default defineConfig({
         rules: { "feldspur/no-number-enum": "error" },
       },
       {
-        // Spans of time have a unit: `toMilliseconds({ seconds: 2 })` instead of `2000` (AGENTS.md, “Mit der Zeit rechnet
-        // Temporal, nicht die Hand”).
+        // Spans of time have a unit: `toMilliseconds({ seconds: 2 })` instead of `2000` (AGENTS.md, “Mit der Zeit
+        // rechnet Temporal, nicht die Hand”).
         files: ["packages/*/src/**", "apps/*/src/**"],
         rules: { "feldspur/duration-with-unit": "error", "feldspur/generic-names": "error" },
       },

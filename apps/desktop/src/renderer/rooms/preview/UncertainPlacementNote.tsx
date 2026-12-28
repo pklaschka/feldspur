@@ -1,6 +1,6 @@
 /**
  * The note in the lead of the room “Vorschau” on files whose place on the time axis is only assumed (“9 Fotos liegen
- * noch unsicher”), with the way to where that is settled. Calm on purpose: a badge in the warning colour and a link,
+ * noch unsicher”), with the way to where that is settled. Calm on purpose: a badge in the warning color and a link,
  * no band, no icon, nothing read out when the room opens.
  */
 import { Plural, Trans } from "@lingui/react/macro";

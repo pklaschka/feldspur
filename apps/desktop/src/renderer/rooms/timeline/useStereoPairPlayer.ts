@@ -3,6 +3,7 @@ import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { playback, usePlayback } from "../../platform/index.ts";
 import {
   connectToEars,
+  correctRightPlayerTempo,
   setEarVolumes,
   findPointsInStep,
   getPointsInStep,
@@ -107,10 +108,13 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     if (autoStart) playback.play();
     else playback.pause();
   });
-  // Starts both anew at points that lie together, once they have drifted apart.
-  const restartInStep = useEffectEvent(() => {
-    const points = leftPlayer && rightPlayer && findPointsInStep(leftPlayer, rightPlayer, pair);
+  // Keeps the two in step: by the tempo of the right one while they are a little apart, else both start anew at points
+  // that lie together.
+  const keepPairInStep = useEffectEvent(() => {
+    if (!leftPlayer || !rightPlayer) return;
+    const points = findPointsInStep(leftPlayer, rightPlayer, pair);
     if (points) startAt(points);
+    else correctRightPlayerTempo(leftPlayer, rightPlayer, pair);
   });
 
   // Each recording to its ear, once per pair of players; then the shared playback plays the pair.
@@ -147,7 +151,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     const follow = () => {
       if (startPlainDateTimeMs !== null)
         playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * SECOND_DURATION_MS);
-      restartInStep();
+      keepPairInStep();
       if (hasListenedEnough()) playback.pause();
       animationFrameId = requestAnimationFrame(follow);
     };

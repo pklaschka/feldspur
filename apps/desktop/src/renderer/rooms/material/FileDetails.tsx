@@ -1,10 +1,11 @@
 /**
  * The dialog “Details zu V-01” of the room “Material”: what Feldspur knows about one file, on one sheet.
  */
+import type { FieldSession } from "@feldspur/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainDateString } from "@feldspur/core/time";
 import type { ReactNode } from "react";
-import type { ProjectSession, SessionView, SourceView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { acceptsTimeEvidence, EvidenceList, FilePlacement, getFileFormatName } from "../../files/index.ts";
 import { formatBytes, formatDate, formatDurationWithUnit, SOURCE_KIND_NAME } from "../../i18n/index.ts";
 import { hasOpenConflict } from "../../session/index.ts";
@@ -132,12 +133,12 @@ function PlacementFacts({ source, sessionView }: FileDetailsPartProps) {
 
 /**
  * The day a file lies on, or both days of a recording that goes past midnight. Context counts for the session's day.
- * Without a time there is no day, and while nobody knows the session's day (`isDateAwaitingMaterial`), a time of day
+ * Without a time there is no day, and while nobody knows the session's date (`isDateUnknown`), a time of day
  * does not name one either: the line then says what would.
  */
-function FileDate({ source, session }: { source: SourceView; session: ProjectSession }) {
+function FileDate({ source, session }: { source: SourceView; session: FieldSession }) {
   const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
-  if (session.isDateAwaitingMaterial) {
+  if (session.isDateUnknown) {
     return (
       <p className={styles.openDate}>
         <Trans comment="Details of a file, line “Datum”: nobody knows yet what day the session was; “Einsatzdaten” is the dialog with the session's date">

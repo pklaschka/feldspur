@@ -7,7 +7,9 @@ import { ExplanationPopover, getInvokerProps, LinkButton } from "../../ui/index.
 import { NOT_SHOWN_MATERIAL_FORMATS, SHOWN_MATERIAL_FORMATS, SHOWN_VIDEO_CODEC_NAMES } from "./materialFormats.ts";
 import styles from "./MaterialFormatsHelp.module.css";
 
-/** Anchor of the handbook's section on the formats Feldspur reads and the app window shows, and how to convert others. */
+/**
+ * Anchor of the handbook's section on the formats Feldspur reads and the app window shows, and how to convert others.
+ */
 const FORMATS_HANDBOOK_ANCHOR = "sec-formate";
 
 /**

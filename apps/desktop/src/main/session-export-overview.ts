@@ -64,7 +64,7 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
     sessionExportFolder: sessionExportFolder
       ? {
           parentFolder: dirname(sessionExportFolder),
-          folderName: sessionTranscript.header.isDateAwaitingMaterial ? null : basename(sessionExportFolder),
+          folderName: sessionTranscript.header.isDateUnknown ? null : basename(sessionExportFolder),
         }
       : null,
     exportFolderReadiness: getExportFolderReadiness(sessionExportFolder ? dirname(sessionExportFolder) : null),
@@ -131,7 +131,7 @@ export function getNextSessionExport(
 /** Whether a session has something to export, and if not, why. */
 export function getSessionExportability(sessionTranscript: SessionTranscript): SessionExportability {
   if (sessionTranscript.plan.durationMs > 0)
-    return sessionTranscript.header.isDateAwaitingMaterial ? "dateMissing" : "exportable";
+    return sessionTranscript.header.isDateUnknown ? "dateMissing" : "exportable";
   if (sessionTranscript.resolvedTimeline.placements.size > 0) return "onlyPauses";
   return sessionTranscript.context.length ? "onlyContext" : "nothingTimed";
 }

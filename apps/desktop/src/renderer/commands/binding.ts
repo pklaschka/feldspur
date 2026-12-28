@@ -62,8 +62,8 @@ export function getCurrentPlatform(): KeyPlatform {
  * if it does not currently apply: then the binding does not fire and the key stays with the browser. Nor does it fire
  * while a dialog is open that does not name the command (`getDialogCommandsProps`) or a menu has the focus, for a
  * command of a room while a popover is open, while the focused element has a use for the key itself
- * (`isKeyHeldByFocus`), or where a digit key types something else that counts
- * (`isDigitKeyOverriddenByTypedCharacter`). Registration in `define.ts` rules out overlaps.
+ * (`isKeyBlockedByFocus`), or where a digit key types something else that counts
+ * (`isKeyBlockedByTypedCharacter`). Registration in `define.ts` rules out overlaps.
  *
  * The keys that play and skip (`PLAYBACK_KEYS`) never go on to the browser, even where nothing can be played.
  */
@@ -75,22 +75,21 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
     hideTooltipOnEscape(event);
     keyPress = { isPopoverOpen: isPopoverOpen(), openDialogs: getOpenDialogs(), typedCharacter: event.key };
   };
-  const isHeldByPopover = (command: Command) =>
+  const isCommandBlockedByPopover = (command: Command) =>
     keyPress.isPopoverOpen && command.scope !== "app" && !command.appliesOverPopover;
   // Also those open as the key went down: a dialog may close on that key before the command hears it.
-  const isHeldByDialog = (command: Command) =>
+  const isCommandBlockedByDialog = (command: Command) =>
     [...keyPress.openDialogs, ...getOpenDialogs()].some((dialog) => !hasDialogCommand(dialog, command));
-  const canKeyRun = (command: Command, key: string) =>
-    isActive(command) &&
-    !isMenuFocused() &&
-    !isHeldByDialog(command) &&
-    !isHeldByPopover(command) &&
-    !isKeyHeldByFocus(key) &&
-    !isDigitKeyOverriddenByTypedCharacter(key, keyPress.typedCharacter);
+  const isKeyBlocked = (command: Command, key: string) =>
+    isMenuFocused() ||
+    isCommandBlockedByDialog(command) ||
+    isCommandBlockedByPopover(command) ||
+    isKeyBlockedByFocus(key) ||
+    isKeyBlockedByTypedCharacter(key, keyPress.typedCharacter);
   // First, so it runs before the library's own listener on the window.
   window.addEventListener("keydown", hideTooltipAndNoteKeyPress, { capture: true });
   // On the window, so it comes after the commands, which the library binds to the document.
-  window.addEventListener("keydown", keepPlaybackKeyFromBrowser);
+  window.addEventListener("keydown", blockBrowserDefaultForPlaybackKey);
   const manager = getHotkeyManager();
   const registerKey = (command: Command, key: string, options: { enabled: () => boolean; ignoreInputs: boolean }) =>
     manager.register(key as RegisterableHotkey, () => void runCommand(command), {
@@ -106,7 +105,7 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
   const handles = commands.flatMap((command) => [
     ...getBoundKeysOn(command, platform).map((key) =>
       registerKey(command, key, {
-        enabled: () => canKeyRun(command, key),
+        enabled: () => isActive(command) && !isKeyBlocked(command, key),
         // Not the library's "auto": that lets every key with Ctrl or Cmd through, and Ctrl+Z in a text field would
         // then undo a step of the project instead of the typing.
         ignoreInputs: !isKeyInInputs(command, key),
@@ -114,14 +113,14 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
     ),
     ...(command.keysInDialog ?? []).map((key) =>
       registerKey(command, key, {
-        enabled: () => keyPress.openDialogs.length > 0 && canKeyRun(command, key),
+        enabled: () => keyPress.openDialogs.length > 0 && isActive(command) && !isKeyBlocked(command, key),
         ignoreInputs: true,
       }),
     ),
   ]);
   return () => {
     window.removeEventListener("keydown", hideTooltipAndNoteKeyPress, { capture: true });
-    window.removeEventListener("keydown", keepPlaybackKeyFromBrowser);
+    window.removeEventListener("keydown", blockBrowserDefaultForPlaybackKey);
     for (const handle of handles) handle.unregister();
   };
 }
@@ -159,8 +158,8 @@ export function getAriaKeys(key: string, platform: KeyPlatform, layout: LayoutMa
 }
 
 /**
- * Whether a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons and in the navigation of
- * menus the library leaves to the control already (`ignoreInputs`); Esc has `useEscapeCommand`.
+ * Whether a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons and in the navigation
+ * of menus the library leaves to the control already (`ignoreInputs`); Esc has `useEscapeCommand`.
  */
 function isMenuFocused(): boolean {
   return document.activeElement?.closest(MENU_SELECTOR) != null;
@@ -170,29 +169,30 @@ function isMenuFocused(): boolean {
  * Keeps the keys that play and skip from the browser where no command took them: F4 would open the list of a `<select>`
  * or the calendar of a date field in a room without anything to play, and play in the next.
  */
-function keepPlaybackKeyFromBrowser(event: KeyboardEvent): void {
+function blockBrowserDefaultForPlaybackKey(event: KeyboardEvent): void {
   if (isPlaybackKeyEvent(event)) event.preventDefault();
 }
 
 /**
- * Whether the focused element keeps this key: a bare arrow key where something moves by it (`OWN_ARROW_KEYS_PROPS`),
- * and a bare Enter anywhere but on the page itself. Whoever has a switch, a slider or a scrolling area in focus means
- * that by Enter, not a command that happens to apply; buttons and links the library leaves Enter to already.
+ * Whether the focused element blocks this key for the commands: a bare arrow key where something moves by it
+ * (`OWN_ARROW_KEYS_PROPS`), and a bare Enter anywhere but on the page itself. Whoever has a switch, a slider or a
+ * scrolling area in focus means that by Enter, not a command that happens to apply; buttons and links the library
+ * leaves Enter to already.
  */
-function isKeyHeldByFocus(key: string): boolean {
+function isKeyBlockedByFocus(key: string): boolean {
   const focusedElement = document.activeElement;
   if (key === "Enter") return focusedElement !== null && !focusedElement.matches(PAGE_SELECTOR);
   return BARE_ARROW_KEY_PATTERN.test(key) && focusedElement?.closest(OWN_ARROW_KEYS_SELECTOR) != null;
 }
 
 /**
- * Whether the character a digit key types counts instead of the key's position, so a command on that position waits:
- * without Shift where the key types a sign commands take (`isSignCharacter`), with Shift where it types no digit. On
- * AZERTY the key 6 types “-” and only with Shift “6”: then “-” zooms and Shift and the key are the digit, as in Firefox
- * and as TanStack Hotkeys itself reads `Mod+6`. Where the digit is typed without Shift, Shift and the key are not the
- * digit.
+ * Whether the character a digit key types counts instead of the key's position and so blocks a command on that
+ * position: without Shift where the key types a sign commands take (`isSignCharacter`), with Shift where it types no
+ * digit. On AZERTY the key 6 types “-” and only with Shift “6”: then “-” zooms and Shift and the key are the digit, as
+ * in Firefox and as TanStack Hotkeys itself reads `Mod+6`. Where the digit is typed without Shift, Shift and the key
+ * are not the digit.
  */
-function isDigitKeyOverriddenByTypedCharacter(key: string, typedCharacter: string): boolean {
+function isKeyBlockedByTypedCharacter(key: string, typedCharacter: string): boolean {
   if (!DIGIT_KEY_PATTERN.test(key)) return false;
   const isWithShift = key.startsWith("Shift+");
   return isWithShift ? !DIGIT_CHARACTER_PATTERN.test(typedCharacter) : isSignCharacter(typedCharacter);

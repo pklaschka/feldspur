@@ -56,6 +56,8 @@ release. Add a tool name to select part of the graph. For example, run
   `transcript_lines.is_unread_import`). Sie stehen in `WORK_STATE_COLUMNS` (`history.ts`) und werden mit
   `History.saveWorkState` gespeichert: kein Schritt, kein Eintrag im Änderungsprotokoll, der Verlauf bleibt, und
   Rückgängig lässt sie, wie sie sind. Was jemand festgehalten hat oder was die Ausgabe ändert, gehört nicht dazu.
+  Spalten, deren Wert aus anderen Zeilen folgt (`DERIVED_COLUMNS`, bisher `sessions.is_date_unknown`), gehen mit
+  Rückgängig mit, stehen aber nicht im Änderungsprotokoll.
 - ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `abortSignal` immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).

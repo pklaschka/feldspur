@@ -74,26 +74,34 @@ export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
           }
         />
       </div>
-      <footer className={styles.actions}>
-        <Button
-          variant="primary"
-          aria-disabled={!canAccept || undefined}
-          onClick={() => {
-            if (canAccept) props.onAccept();
-          }}
-        >
-          <Trans
-            context="fine alignment"
-            comment="Button in fine alignment: stores the anchor as the waveforms lie now"
-          >
-            Übernehmen
-          </Trans>
-        </Button>
-        <Button onClick={props.onCancel}>
-          <Trans comment="Button in fine alignment that leaves without changing the anchor">Abbrechen</Trans>
-        </Button>
-      </footer>
+      <ResultActions canAccept={canAccept} onAccept={props.onAccept} onCancel={props.onCancel} />
     </section>
+  );
+}
+
+/** “Übernehmen” and “Abbrechen”. While there is nothing to store, “Übernehmen” rests but keeps the focus. */
+function ResultActions({
+  canAccept,
+  onAccept,
+  onCancel,
+}: Pick<AnchorRefinementResultProps, "onAccept" | "onCancel"> & { canAccept: boolean }) {
+  return (
+    <footer className={styles.actions}>
+      <Button
+        variant="primary"
+        aria-disabled={!canAccept || undefined}
+        onClick={() => {
+          if (canAccept) onAccept();
+        }}
+      >
+        <Trans context="fine alignment" comment="Button in fine alignment: stores the anchor as the waveforms lie now">
+          Übernehmen
+        </Trans>
+      </Button>
+      <Button onClick={onCancel}>
+        <Trans comment="Button in fine alignment that leaves without changing the anchor">Abbrechen</Trans>
+      </Button>
+    </footer>
   );
 }
 

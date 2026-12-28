@@ -42,27 +42,27 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
  * video has “Groß ansehen” in its corner, which shows it large: a photo or a scan (image or PDF) in the
- * `FilePictureLightbox` with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading. The
- * keys that play and move the axis (Space, F4, F8 and F9, for a video also the arrows) apply there too. The picture itself is hidden from screen readers: the heading
- * names the file.
+ * `FilePictureLightbox` with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading.
+ * The keys that play and move the axis (Space, F4, F8 and F9, for a video also the arrows) apply there too. The picture
+ * itself is hidden from screen readers: the heading names the file.
  */
 export function FilePreview(props: { source: SourceView; sessionView: SessionView }) {
   const { source } = props;
   const [isLarge, setIsLarge] = useState(false);
-  const kind = getFileMediaKind(source);
+  const fileMediaKind = getFileMediaKind(source);
   return (
     <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
-        {kind !== null ? (
-          <FileMedia source={source} fileMediaKind={kind} />
+        {fileMediaKind !== null ? (
+          <FileMedia source={source} fileMediaKind={fileMediaKind} />
         ) : (
           <Icon name={source.sourceKind === "audio" ? "mic" : "file"} />
         )}
       </div>
-      {kind !== null && (
+      {fileMediaKind !== null && (
         <>
           <EnlargeButton className={styles.enlargeButton} onClick={() => setIsLarge(true)} />
-          {kind === "picture" ? (
+          {fileMediaKind === "picture" ? (
             <FilePictureLightbox
               open={isLarge}
               onClose={() => setIsLarge(false)}

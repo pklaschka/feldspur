@@ -1244,7 +1244,7 @@ function showViewer(
   const segments = SEGMENTS_BY_CUT[cut];
   const [sessionStartText, sessionEndText] = formatSessionEdges(
     segments.map(({ c0, c1 }) => ({ startPlainDateTimeMs: c0, endPlainDateTimeMs: c1 })),
-    { isDateAwaitingMaterial: false },
+    { isDateUnknown: false },
   );
   const viewerData: ViewerData = {
     v: 2,

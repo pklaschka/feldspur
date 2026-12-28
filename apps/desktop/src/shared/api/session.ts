@@ -11,11 +11,11 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ChangeStep, DatasetInfo } from "@feldspur/core";
+import type { ChangeStep, DatasetInfo, FieldSession } from "@feldspur/core";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ConflictGroupView, SourceView } from "./material.ts";
 import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
-import type { ProjectInfo, ProjectSession } from "./project.ts";
+import type { ProjectInfo } from "./project.ts";
 import type { EpisodeView, GapView } from "./timeline.ts";
 import type { ContextView, DiaryEntryView, ScanPageView, SourceNoteView, TranscriptLineView } from "./transcription.ts";
 
@@ -30,7 +30,7 @@ export interface PlacementBeforeChangeView {
  * (`getSessionView`, `apps/desktop/src/main/view.ts`); the UI replaces its state with it.
  */
 export interface SessionView {
-  session: ProjectSession;
+  session: FieldSession;
   /** All sources, sorted by position on the timeline (without time last). */
   sources: SourceView[];
   /** All devices, including those without a clock of their own (diary). */
@@ -125,7 +125,7 @@ export interface SessionMoved {
 }
 
 /** Newly collected files that lie on another day than their session. */
-export interface OtherDay {
+export interface OtherDate {
   /** The calendar day, “2026-09-15”. */
   plainDateString: string;
   /** The files of that day. */
@@ -196,6 +196,6 @@ interface ImportOutcome {
   /** Paths of the skipped files and folders, for “Erneut versuchen” (try again); empty if nothing was skipped. */
   skippedPaths: string[];
   /** New files that lie on another day than the session, by day; empty if all are from the session's day. */
-  otherDays: OtherDay[];
+  otherDates: OtherDate[];
   sessionView: SessionView;
 }

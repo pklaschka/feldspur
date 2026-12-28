@@ -36,8 +36,8 @@ export type GalleryStep =
   | { showPopover: string };
 
 /**
- * What the smallest window the app allows (`SMALLEST_WINDOW_SIZE` in `src/main/window-size.ts`, 1280 × 720) leaves with
- * the app enlarged to 125 % (Ctrl+Plus), in CSS pixels: the narrowest the app has to work in.
+ * What the smallest window the app allows (`SMALLEST_WINDOW_SIZE_PX` in `src/main/window-size.ts`, 1280 × 720) leaves
+ * with the app enlarged to 125 % (Ctrl+Plus), in CSS pixels: the narrowest the app has to work in.
  */
 const NARROW_WINDOW_SIZE = { width: 1024, height: 576 } as const;
 
@@ -136,8 +136,8 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
 }
 
 /**
- * A state of the whole app in the smallest window with the app enlarged, so that whatever does not fit there is seen. Not
- * for states with an open dialog or menu, which measure the real window (`WindowFrame`).
+ * A state of the whole app in the smallest window with the app enlarged, so that whatever does not fit there is seen.
+ * Not for states with an open dialog or menu, which measure the real window (`WindowFrame`).
  */
 export function showInNarrowWindow(render: () => ReactNode): () => ReactNode {
   return showInWindow(NARROW_WINDOW_SIZE, render);
@@ -148,7 +148,9 @@ export function showInWindow(windowSize: { width: number; height: number }, rend
   return () => <WindowFrame {...windowSize}>{render()}</WindowFrame>;
 }
 
-/** Presses and releases the main button of a pointer at a fraction of an element's width, in the middle of its height. */
+/**
+ * Presses and releases the main button of a pointer at a fraction of an element's width, in the middle of its height.
+ */
 function pressAtWidthFraction(target: HTMLElement, widthFraction: number): void {
   const box = target.getBoundingClientRect();
   const pointerInit = {

@@ -6,11 +6,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_UI_LOCALE } from "../apps/desktop/src/shared/ui-locale.ts";
-import { MAC_APP_LANGUAGES, macLanguageArguments, macLanguages } from "./mac-language.mjs";
+import { MAC_APP_LANGUAGES, getMacLanguageArguments, getMacLanguageEntries } from "./mac-language.mjs";
 
 describe("Language of the app on macOS", () => {
   it("the bundle is written in the language the UI starts in", () => {
-    expect(macLanguages()).toEqual({
+    expect(getMacLanguageEntries()).toEqual({
       CFBundleDevelopmentRegion: DEFAULT_UI_LOCALE,
       CFBundleLocalizations: [DEFAULT_UI_LOCALE],
     });
@@ -18,7 +18,7 @@ describe("Language of the app on macOS", () => {
 
   it("the package takes these entries and keeps only the folders of these languages", () => {
     const packaging = readFileSync(join(import.meta.dirname, "package-desktop.mjs"), "utf8");
-    expect(packaging).toContain("...macLanguages()");
+    expect(packaging).toContain("...getMacLanguageEntries()");
     expect(packaging).toContain("electronLanguages: MAC_APP_LANGUAGES");
     expect(MAC_APP_LANGUAGES).toEqual([DEFAULT_UI_LOCALE]);
   });
@@ -29,7 +29,7 @@ describe("Language of the app on macOS", () => {
     ${"linux"}  | ${[]}
     ${"win32"}  | ${[]}
   `("the start of the unpackaged app on $platform adds $startArguments", ({ platform, startArguments }) => {
-    expect(macLanguageArguments(platform)).toEqual(startArguments);
+    expect(getMacLanguageArguments(platform)).toEqual(startArguments);
   });
 
   it.each`

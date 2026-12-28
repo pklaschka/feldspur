@@ -117,7 +117,7 @@ function RecordingStartRow(props: {
   );
 }
 
-/** What stands in every such row: its time, the short label of where it comes from in that kind's colour, its text. */
+/** What stands in every such row: its time, the short label of where it comes from in that kind's color, its text. */
 function ExternalTranscriptItemCells(props: { time: ReactNode; label: string; sourceKind: SourceKind; text: string }) {
   return (
     <>
@@ -173,7 +173,10 @@ function DiaryEntryRow(props: {
   );
 }
 
-/** A photo taken while the recording runs: its time, label, and what it shows; a click opens it on the photo subject sheet. */
+/**
+ * A photo taken while the recording runs: its time, label, and what it shows; a click opens it on the photo subject
+ * sheet.
+ */
 function PhotoRow(props: { sessionId: string; source: SourceView; photo: SourceView; atMediaMs: number }) {
   const { t } = useLingui();
   const { photo } = props;

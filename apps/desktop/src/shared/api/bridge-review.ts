@@ -112,8 +112,8 @@ export interface TranscriptionApi {
   deleteTranscriptLine(transcriptLineId: string): Promise<SessionView>;
   /**
    * Split a line into two (= „Hier teilen“) in one undo step; both keep the speaker. Also returns the id of the second.
-   * Fails with `main/recording-transcript.splitOutsideTranscriptLine` if the second begins before the first or a half has no
-   * text.
+   * Fails with `main/recording-transcript.splitOutsideTranscriptLine` if the second begins before the first or a half
+   * has no text.
    */
   splitTranscriptLine(
     transcriptLineId: string,

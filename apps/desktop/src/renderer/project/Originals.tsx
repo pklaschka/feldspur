@@ -247,12 +247,8 @@ function RejectedFile(props: { file: OriginalsSearchResult["rejected"][number] }
   const { label: fileLabel, path: filePath, reason } = props.file;
   return (
     <li>
-      <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, <1/>: the file's path">
-        {fileLabel}:{" "}
-        <code>
-          <PathText path={filePath} />
-        </code>{" "}
-        nicht übernommen.
+      <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, <0/>: the file's path">
+        {fileLabel}: <PathText path={filePath} /> nicht übernommen.
       </Trans>{" "}
       {i18n._(getMismatchText(reason))}
     </li>

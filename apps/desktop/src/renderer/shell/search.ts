@@ -1,7 +1,8 @@
 /**
  * The search itself, without React: what of a session can be found (transcript, notes, diary, sources, episodes) and
  * which of it matches a query. Everything is already in the session's view, so nothing asks the main process.
- * Searching ignores case, accents, quotation marks and punctuation around the words typed; several words must all occur. The dialog is `Search.tsx`.
+ * Searching ignores case, accents, quotation marks and punctuation around the words typed; several words must all
+ * occur. The dialog is `Search.tsx`.
  */
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";

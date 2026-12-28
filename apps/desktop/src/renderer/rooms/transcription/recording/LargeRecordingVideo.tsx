@@ -17,7 +17,10 @@ export interface LargeRecordingVideoProps {
   onClose: () => void;
   /** The open recording, a video. */
   source: SourceView;
-  /** Its player, which the large picture follows and which the room's commands start, stop and move (`usePlaybackCommands`). */
+  /**
+   * Its player, which the large picture follows and which the room's commands start, stop and move
+   * (`usePlaybackCommands`).
+   */
   player: RecordingPlayer;
 }
 
@@ -33,9 +36,9 @@ const COMMANDS_IN_LARGE_VIDEO = [
 /**
  * The video of the open recording shown large (“Groß ansehen”), in the same `Lightbox` as on the time axis: the picture
  * as large as the window allows, in step with the room's player, with “Abspielen” or “Anhalten” in the heading and the
- * keys of the room for playing, skipping and the tempo, besides the space bar. The large picture is silent; the sound goes on coming
- * from the player of the playback column, at its tempo and with the sound chosen there. Esc, the cross or a click
- * beside the picture close it, and the playback goes on as it was.
+ * keys of the room for playing, skipping and the tempo, besides the space bar. The large picture is silent; the sound
+ * goes on coming from the player of the playback column, at its tempo and with the sound chosen there. Esc, the cross
+ * or a click beside the picture close it, and the playback goes on as it was.
  */
 export function LargeRecordingVideo({ open, onClose, source, player }: LargeRecordingVideoProps) {
   return (
@@ -84,8 +87,11 @@ function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps,
     if (!element) return;
     const followPlayer = () => {
       const { positionMediaMs, isPlaying, playbackRate } = player.getSnapshot();
-      if (element.playbackRate !== playbackRate) element.playbackRate = playbackRate;
-      keepSilentVideoInStep(element, { positionMediaSeconds: positionMediaMs / SECOND_DURATION_MS, isPlaying });
+      keepSilentVideoInStep(element, {
+        positionMediaSeconds: positionMediaMs / SECOND_DURATION_MS,
+        isPlaying,
+        playbackRate,
+      });
     };
     followPlayer();
     const stopFollowing = player.subscribe(followPlayer);

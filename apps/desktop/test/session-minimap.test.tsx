@@ -4,7 +4,7 @@
  * asks for a time (without `onSeek` it is the minimap, tested in `room-timeline.test.tsx`). Also the way from a point
  * of a file to the time axis.
  */
-import { MINUTE_DURATION_MS } from "@feldspur/core/time";
+import { MINUTE_DURATION_MS, toPlainDateTimeMs } from "@feldspur/core/time";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { playback } from "../src/renderer/platform/index.ts";
@@ -164,11 +164,33 @@ describe("strip with a session past midnight", () => {
     expect(tickTexts).not.toContain("00:00");
   });
 
+  it("names the days without a year while the content ends before New Year, though the axis reaches into it", async () => {
+    // Given: a session that ends on 31.12. a minute before midnight, and the margin of the axis in the new year
+    const startPlainDateTimeMs = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-12-30T12:00"));
+    const endPlainDateTimeMs = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-12-31T23:59"));
+    const mounted = await mount(
+      <Minimap
+        contentRange={{ startPlainDateTimeMs, endPlainDateTimeMs }}
+        bars={[]}
+        dots={[]}
+        episodes={null}
+        positionPlainDateTimeMs={startPlainDateTimeMs}
+        onSeek={() => {}}
+      />,
+    );
+    unmount = mounted.unmount;
+    // Then
+    const midnightTexts = [...mounted.host.querySelectorAll('[role="slider"] [aria-hidden] > time')]
+      .map((tick) => tick.textContent)
+      .filter((tickText) => tickText.includes("."));
+    expect(midnightTexts).toEqual(["31.12.", "01.01."]);
+  });
+
   it("names no day while nobody knows the session's", async () => {
     // Given: the same stretch of time, on a day that says nothing
     const mounted = await mount(
       <Minimap
-        contentRange={{ startPlainDateTimeMs: at(149), endPlainDateTimeMs: at(149 + 24 * 60), isDayOpen: true }}
+        contentRange={{ startPlainDateTimeMs: at(149), endPlainDateTimeMs: at(149 + 24 * 60), isDateUnknown: true }}
         bars={[]}
         dots={[]}
         episodes={null}

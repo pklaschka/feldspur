@@ -40,8 +40,9 @@ export interface NewTranscriptLineDraft {
 /**
  * A place in the room a jump can lead to and a search can find words in: a transcript line (`transcriptLine`), a note
  * on the file (`sourceNote`), the description of an image (`imageDescription`), the texts of a diary entry
- * (`diaryEntry`), or title and text of a file kept as context (`context`). Pointed out (`highlight`), it is tinted for a
- * moment (`HIGHLIGHT_DURATION_MS`); a line also rolls to the middle of the list, a note gets the focus on its checkbox.
+ * (`diaryEntry`), or title and text of a file kept as context (`context`). Pointed out (`highlight`), it is tinted for
+ * a moment (`HIGHLIGHT_DURATION_MS`); a line also rolls to the middle of the list, a note gets the focus on its
+ * checkbox.
  */
 export type TranscriptionPlace =
   | { kind: "transcriptLine"; transcriptLineId: string }

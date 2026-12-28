@@ -26,6 +26,9 @@ export interface AnchorRefinementOutcomeProps {
   hasPlacesOutOfView: boolean;
 }
 
+/** What the sentences on what a draft means for the anchor need. */
+type OutcomeConsequenceProps = Pick<AnchorRefinementOutcomeProps, "refinementAtPlace" | "draft">;
+
 /**
  * What fine alignment came to so far, as a headline by what was done last, what that means for the anchor, and, where
  * the place is a poor one, the way to another on the strip. A live region that is always there, so screen readers
@@ -73,15 +76,17 @@ function OutcomeHeadline({ draft }: { draft: RefinementDraft }) {
         </Trans>
       )}
       {lastRefinementStep === "clearMatchFound" && (
-        <Trans comment="Result of fine alignment, said as the dragged waveform is moved">Die Wellen decken sich.</Trans>
+        <Trans comment="Result of fine alignment after “Automatisch ausrichten”: one place fits clearly better than any other">
+          Die Wellen decken sich.
+        </Trans>
       )}
       {lastRefinementStep === "ambiguousMatchFound" && (
-        <Trans comment="Result of fine alignment, said as the dragged waveform is moved">
+        <Trans comment="Result of fine alignment after “Automatisch ausrichten”: several places fit about as well">
           Nicht eindeutig. Hör zur Kontrolle hinein.
         </Trans>
       )}
       {lastRefinementStep === "noMatchFound" && (
-        <Trans comment="Result of fine alignment, said as the dragged waveform is moved">
+        <Trans comment="Result of fine alignment after “Automatisch ausrichten”: nothing in the other recording fits nearby">
           Kein passender Ausschlag in der Nähe.
         </Trans>
       )}
@@ -90,57 +95,71 @@ function OutcomeHeadline({ draft }: { draft: RefinementDraft }) {
 }
 
 /** What the draft means for the anchor, or what to do next. */
-function OutcomeConsequence({
-  refinementAtPlace,
-  draft,
-}: Pick<AnchorRefinementOutcomeProps, "refinementAtPlace" | "draft">) {
-  const { i18n } = useLingui();
-  const moveSeconds = useMoveSeconds(draft);
-  const isMoved = isWaveformMoved(draft.refinementOffsetMs);
-  const anchorPlace = <AnchorPlaceText referencePoint={refinementAtPlace.referencePoint} isInSentence />;
+function OutcomeConsequence({ refinementAtPlace, draft }: OutcomeConsequenceProps) {
   if (draft.lastRefinementStep === "none") {
     return (
       <p className={styles.consequence}>
-        <Trans comment="Result of fine alignment, said as the dragged waveform is moved">
+        <Trans comment="In fine alignment before anything was moved: what to do first; “sie”: the outline">
           Noch nichts verschoben. Zieh die Umrisslinie oder lass sie automatisch ausrichten.
         </Trans>
       </p>
     );
   }
   if (draft.lastRefinementStep === "noMatchFound") return null;
-  if (draft.lastRefinementStep === "placeChosen") {
-    return (
-      <p className={styles.consequence}>
-        {isMoved ? (
-          <Trans comment="In fine alignment, after another place was chosen while the waveform is already moved; {moveSeconds}: seconds with two decimals">
-            Die Welle bleibt um {moveSeconds} s verschoben. Sieh nach, ob sich beide auch hier decken.
-          </Trans>
-        ) : (
-          <Trans comment="In fine alignment, after another place was chosen while the waveform is not moved; “sie”: the recordings; “hier”: at the chosen place">
-            Die Aufnahmen liegen zueinander wie bisher. Gleich sie hier ab oder übernimm nur die Stelle.
-          </Trans>
-        )}
-      </p>
-    );
-  }
-  if (REFINEMENT_OFFSET_BASES[draft.refinementOffsetBasis].isFinelyAligned) {
-    return (
-      <p className={styles.consequence}>
-        {isMoved ? (
-          <Trans comment="Below the result of fine alignment; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”; {moveSeconds}: seconds with two decimals">
-            Der Anker bei {anchorPlace} sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen{" "}
-            {moveSeconds} s auseinander.
-          </Trans>
-        ) : (
-          <Trans comment="Below the result of fine alignment when a match confirmed the anchor as it is; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”">
-            Der Anker bei {anchorPlace} sitzt schon richtig, auf zwei Hundertstelsekunden genau.
-          </Trans>
-        )}
-      </p>
-    );
-  }
-  // A match that is not clear and left the waveform where it was changes nothing.
-  if (!isMoved) return null;
+  if (draft.lastRefinementStep === "placeChosen") return <ChosenPlaceConsequence draft={draft} />;
+  return REFINEMENT_OFFSET_BASES[draft.refinementOffsetBasis].isFinelyAligned ? (
+    <FineAlignmentConsequence refinementAtPlace={refinementAtPlace} draft={draft} />
+  ) : (
+    <AmbiguousMatchConsequence refinementAtPlace={refinementAtPlace} draft={draft} />
+  );
+}
+
+/** After another place was chosen: how the recordings lie to each other there, and what to do with it. */
+function ChosenPlaceConsequence({ draft }: Pick<OutcomeConsequenceProps, "draft">) {
+  const moveSeconds = useMoveSeconds(draft);
+  return (
+    <p className={styles.consequence}>
+      {isWaveformMoved(draft.refinementOffsetMs) ? (
+        <Trans comment="In fine alignment, after another place was chosen while the waveform is already moved; {moveSeconds}: seconds with two decimals">
+          Die Welle bleibt um {moveSeconds} s verschoben. Sieh nach, ob sich beide auch hier decken.
+        </Trans>
+      ) : (
+        <Trans comment="In fine alignment, after another place was chosen while the waveform is not moved; “sie”: the recordings; “hier”: at the chosen place">
+          Die Aufnahmen liegen zueinander wie bisher. Gleich sie hier ab oder übernimm nur die Stelle.
+        </Trans>
+      )}
+    </p>
+  );
+}
+
+/** After a move by hand or a clear match: how exactly the anchor sits then, and how far off the waveforms lay. */
+function FineAlignmentConsequence({ refinementAtPlace, draft }: OutcomeConsequenceProps) {
+  const moveSeconds = useMoveSeconds(draft);
+  const anchorPlace = <AnchorPlaceText referencePoint={refinementAtPlace.referencePoint} isInSentence />;
+  return (
+    <p className={styles.consequence}>
+      {isWaveformMoved(draft.refinementOffsetMs) ? (
+        <Trans comment="Below the result of fine alignment; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”; {moveSeconds}: seconds with two decimals">
+          Der Anker bei {anchorPlace} sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen{" "}
+          {moveSeconds} s auseinander.
+        </Trans>
+      ) : (
+        <Trans comment="Below the result of fine alignment when a match confirmed the anchor as it is; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”">
+          Der Anker bei {anchorPlace} sitzt schon richtig, auf zwei Hundertstelsekunden genau.
+        </Trans>
+      )}
+    </p>
+  );
+}
+
+/**
+ * After a match that is not clear: how exactly the anchor sits until someone has listened. Nothing where the match left
+ * the waveform where it was, as it then changes nothing.
+ */
+function AmbiguousMatchConsequence({ refinementAtPlace, draft }: OutcomeConsequenceProps) {
+  const { i18n } = useLingui();
+  const moveSeconds = useMoveSeconds(draft);
+  if (!isWaveformMoved(draft.refinementOffsetMs)) return null;
   const anchorPrecision = formatUncertainty(getDraftUncertaintyMs(refinementAtPlace, draft), i18n);
   return (
     <p className={styles.consequence}>

@@ -95,8 +95,14 @@ const SAMPLES_PER_FRAME = DECODE_RATE / ENVELOPE_RATE;
 /** Lower bound in dB, so digital silence does not yield −∞. */
 export const DB_FLOOR = -100;
 
+/**
+ * The loudest value of a stored envelope (0 dB); 0 is `DB_FLOOR`. The time axis draws these values as they are
+ * (`MAX_LOUDNESS` in `rooms/timeline/envelope.ts`), a test compares both.
+ */
+const MAX_PACKED_LEVEL = 250;
+
 /** How many different loudness values a stored envelope can hold (0 … 250, see `packEnvelope`). */
-const PACKED_LEVEL_COUNT = 251;
+const PACKED_LEVEL_COUNT = MAX_PACKED_LEVEL + 1;
 
 /** Minimum rise from one envelope value to the next (dB) from which `getOnsetStrength` counts it. */
 const ONSET_GATE_DB = 4;
@@ -154,14 +160,15 @@ export async function computeEnvelope(path: string, options: { abortSignal?: Abo
 export function packEnvelope(envelope: Envelope): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(envelope.db.length);
   for (let index = 0; index < envelope.db.length; index++)
-    out[index] = Math.round(((envelope.db[index]! - DB_FLOOR) / -DB_FLOOR) * 250);
+    out[index] = Math.round(((envelope.db[index]! - DB_FLOOR) / -DB_FLOOR) * MAX_PACKED_LEVEL);
   return out;
 }
 
 /** Counterpart of `packEnvelope`: stored bytes (from `AudioAnalysis.envelope`) back into dBFS. */
 export function unpackEnvelope(bytes: Uint8Array, rate = ENVELOPE_RATE): Envelope {
   const db = new Float32Array(bytes.length);
-  for (let index = 0; index < bytes.length; index++) db[index] = (bytes[index]! / 250) * -DB_FLOOR + DB_FLOOR;
+  for (let index = 0; index < bytes.length; index++)
+    db[index] = (bytes[index]! / MAX_PACKED_LEVEL) * -DB_FLOOR + DB_FLOOR;
   return { rate, db };
 }
 

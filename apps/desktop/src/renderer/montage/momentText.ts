@@ -12,12 +12,12 @@ import type { OverlayFrame } from "@feldspur/media";
  * @param timeZone Time zone of the session (IANA name).
  * @param options.clockWord What stands behind the time of day, with its space: “ Uhr” in the preview. The montage video
  *   has nothing there: its pictures stay as they are in videos already cited.
- * @param options.isDayOpen Nobody knows the day of the session yet (`SessionTranscriptHeader.isDateAwaitingMaterial`).
+ * @param options.isDateUnknown Nobody knows the date of the session yet (`SessionTranscriptHeader.isDateUnknown`).
  *   Then only the time of day stands there: the day would be invented, and the zone's short form depends on it.
  */
 export function createMomentFormatter(
   timeZone: string,
-  { clockWord = "", isDayOpen = false }: { clockWord?: string; isDayOpen?: boolean } = {},
+  { clockWord = "", isDateUnknown = false }: { clockWord?: string; isDateUnknown?: boolean } = {},
 ): (overlayFrame: Pick<OverlayFrame, "kind" | "plainDateTimeMs">) => string {
   const dateTimeFormat = new Intl.DateTimeFormat("de", {
     timeZone,
@@ -34,7 +34,7 @@ export function createMomentFormatter(
       montageShotKind === "card"
         ? `≈ ${toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" })}`
         : toPlainTimeString(plainDateTimeMs);
-    if (isDayOpen) return `${plainTimeText}${clockWord}`;
+    if (isDateUnknown) return `${plainTimeText}${clockWord}`;
     return `${getPart("day")}.${getPart("month")}.${getPart("year")}, ${plainTimeText}${clockWord} ${getPart("timeZoneName")}`;
   };
 }

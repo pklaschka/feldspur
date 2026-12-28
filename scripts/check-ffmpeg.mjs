@@ -18,7 +18,7 @@ export const REQUIRED = {
   decoders: ["png", "mjpeg", "tiff", "webp", "bmp", "gif", "h264", "aac", "mp3", "pcm_s16le"],
   // mjpeg: stills for the session transcript; mpeg4: fallback if no H.264 encoder is there.
   encoders: ["mjpeg", "aac", "pcm_s16le", "mpeg4"],
-  // lavfi (colour fill, silence) is an input device: from ffmpeg 8 it is no longer in -demuxers, the test run checks
+  // lavfi (color fill, silence) is an input device: from ffmpeg 8 it is no longer in -demuxers, the test run checks
   // it.
   demuxers: ["image2", "concat", "mov", "wav", "mp3"],
   muxers: ["mp4", "f32le", "wav", "image2"],
@@ -57,7 +57,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
 /**
  * Checks ffmpeg in two stages: first the lists, then a real run as in the export
- * (PNG sequence as overlay over a colour fill, PNG as JPEG still).
+ * (PNG sequence as overlay over a color fill, PNG as JPEG still).
  */
 export function checkFFmpeg(ffmpeg) {
   const list = (flag) => parseList(execFileSync(ffmpeg, ["-hide_banner", flag], { encoding: "utf8" }));

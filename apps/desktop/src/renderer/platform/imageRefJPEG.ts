@@ -74,13 +74,15 @@ export function renderImageRefJPEG(imageRef: ImageRef, options: ImageRefJPEGOpti
       ...(options.timeLimitDurationMs === undefined ? [] : [AbortSignal.timeout(options.timeLimitDurationMs)]),
     ];
     const signal = AbortSignal.any(endSignals);
-    // Decoding a photo, writing the JPEG and opening a PDF do not listen to a signal: whoever waits is told at once, and
-    // the next picture gets its turn, even if one of them never came back.
+    // Decoding a photo, writing the JPEG and opening a PDF do not listen to a signal: whoever waits is told at once,
+    // and the next picture gets its turn, even if one of them never came back.
     return Promise.race([rejectWhenAborted(signal), drawImageRefJPEG(imageRef, options, signal)]);
   });
 }
 
-/** Runs `drawPicture` as soon as fewer than `MAX_PICTURES_AT_ONCE` are being drawn, in the order they were asked for. */
+/**
+ * Runs `drawPicture` as soon as fewer than `MAX_PICTURES_AT_ONCE` are being drawn, in the order they were asked for.
+ */
 async function runWhenItsTurn<Result>(drawPicture: () => Promise<Result>): Promise<Result> {
   if (runningPictureCount < MAX_PICTURES_AT_ONCE) runningPictureCount++;
   // Whoever is through hands its turn on, so the count stays as it is.
@@ -162,7 +164,7 @@ function copyImagePart(picture: LoadedPicture, imagePart: ImagePart, maxWidthPx:
   const scale = Math.min(1, maxWidthPx / partWidthPx);
   const canvas = new OffscreenCanvas(toEvenPx(partWidthPx * scale), toEvenPx(partHeightPx * scale));
   const context2D = canvas.getContext("2d")!;
-  // “white” by name: the ground of a sheet of paper in a file, not a colour of the app's scheme.
+  // “white” by name: the ground of a sheet of paper in a file, not a color of the app's scheme.
   context2D.fillStyle = "white";
   context2D.fillRect(0, 0, canvas.width, canvas.height);
   context2D.drawImage(

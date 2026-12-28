@@ -39,7 +39,9 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   #positionMediaMs: number;
   /** Where the playback was last sent to; `listeningStartMediaMs` of the snapshot. */
   #listeningStartMediaMs: number;
-  /** Where the playback stood before it stepped back on resuming; `null` once it is back there or was sent elsewhere. */
+  /**
+   * Where the playback stood before it stepped back on resuming; `null` once it is back there or was sent elsewhere.
+   */
   #resumedAtMediaMs: number | null = null;
   #isPlaying = false;
   #playbackRate: number;

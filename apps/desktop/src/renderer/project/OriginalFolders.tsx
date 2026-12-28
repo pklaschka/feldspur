@@ -77,9 +77,7 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
       <th scope="row" data-stacked="line" className={styles.folderCell}>
         <span className={styles.folderLabel}>
           <Icon name="folder" />
-          <code>
-            <PathText path={folder.path} />
-          </code>
+          <PathText path={folder.path} />
         </span>
       </th>
       <td className={styles.folderSessions}>
@@ -125,7 +123,7 @@ function FolderSessions(props: { sessionIds: string[] }) {
     <Fragment key={session.id}>
       {sessionIndex > 0 && ", "}
       {/* Without a day only the name tells which session it is. */}
-      {session.isDateAwaitingMaterial ? session.title : <SessionDate session={session} dayFormat="short" />}
+      {session.isDateUnknown ? session.title : <SessionDate session={session} isShort />}
     </Fragment>
   ));
 }

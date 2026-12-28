@@ -5,7 +5,9 @@ import { LinkButton, Note } from "../../../ui/index.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
 import styles from "./ExportElsewhereNote.module.css";
 
-/** That the last export lies in another folder and stays there: when it was, where, and a link that shows the folder. */
+/**
+ * That the last export lies in another folder and stays there: when it was, where, and a link that shows the folder.
+ */
 export function ExportElsewhereNote(props: { exportElsewhere: LastSessionExport; actions: ExportRoomActions }) {
   const { i18n } = useLingui();
   const { folder, exportedAt } = props.exportElsewhere;

@@ -20,7 +20,10 @@ interface FineAlignmentScene {
   cameraAnchorMediaMs: number;
   /** The length of that video, if not that of the session. */
   cameraDurationMs?: number;
-  /** Where in that video the invented sound has its moment 0, a click; by default a minute in (`SOUND_START_IN_CAMERA_MEDIA_MS`). */
+  /**
+   * Where in that video the invented sound has its moment 0, a click; by default a minute in
+   * (`SOUND_START_IN_CAMERA_MEDIA_MS`).
+   */
   soundStartInCameraMediaMs?: number;
   /** How far the match “Automatisch ausrichten” finds stands out (`AlignResult.distinctness`). */
   matchDistinctness?: number;
@@ -62,8 +65,8 @@ const SECONDS_SHARED: FineAlignmentScene = {
   soundStartInCameraMediaMs: 3_000 + ANCHOR_ERROR_MS,
 };
 
-/** The smallest window of the app (`SMALLEST_WINDOW_SIZE` in `src/main/window-size.ts`). */
-const SMALLEST_WINDOW_SIZE = { width: 1280, height: 720 } as const;
+/** The smallest window of the app (`SMALLEST_WINDOW_SIZE_PX` in `src/main/window-size.ts`). */
+const SMALLEST_WINDOW_SIZE_PX = { width: 1280, height: 720 } as const;
 
 /** The steps that open fine alignment of the tripod camera from the menu of its clock. */
 const OPEN_FINE_ALIGNMENT_STEPS: readonly GalleryStep[] = [
@@ -178,7 +181,7 @@ export const TIMELINE_FINE_ALIGNMENT_STATES: GalleryState[] = [
     id: "timeline-fine-alignment-smallest-window",
     group: "rooms/timeline",
     title: "Fine alignment at another place in the smallest window (1280 × 720)",
-    render: showInWindow(SMALLEST_WINDOW_SIZE, showFineAlignment([CHOOSE_PLACE_STEP], AT_VIDEO_START)),
+    render: showInWindow(SMALLEST_WINDOW_SIZE_PX, showFineAlignment([CHOOSE_PLACE_STEP], AT_VIDEO_START)),
   },
 ];
 

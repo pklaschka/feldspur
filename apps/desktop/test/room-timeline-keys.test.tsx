@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`), the keys of the design's sheet “Alle Tasten”: the
- * arrow keys, the function keys and `G` for the playhead, `+` and `−` for the zoom, and Enter, `H` and `A` in the task “Uhren”.
+ * arrow keys, the function keys and `G` for the playhead, `+` and `−` for the zoom, and Enter, `H` and `A` in the task
+ * “Uhren”.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";

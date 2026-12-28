@@ -11,7 +11,7 @@ import {
   getRecordingsPlainDateTimeRange,
   SECOND_DURATION_MS,
   toMilliseconds,
-  type PlacedFileWithDay,
+  type PlacedFileWithDateState,
   type PlainDateTimeMs,
   type PlainDateTimeRange,
 } from "@feldspur/core/time";
@@ -66,7 +66,10 @@ export function getSessionPlainDateTimeRange(store: ProjectStore, sessionId: Id)
 }
 
 /** The session's files with their current places, for the day of a typed time (`getPlainDateTimeRangeNearPoint`). */
-export function getSessionPlacedFiles(store: ProjectStore, sessionId: Id): (PlacedFileWithDay & { sourceId: Id })[] {
+export function getSessionPlacedFiles(
+  store: ProjectStore,
+  sessionId: Id,
+): (PlacedFileWithDateState & { sourceId: Id })[] {
   const timelineInput = store.loadResolveInput(sessionId);
   return getPlacedFiles(timelineInput.sources, resolveTimeline(timelineInput));
 }

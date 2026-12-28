@@ -10,8 +10,8 @@ import { timeline } from "./store.ts";
  * or the playing must not leave it out of view).
  *
  * @param axisRange `null` while nothing in the session has a position: then there is no viewport yet. It comes into
- *   being as soon as the axis gets something (a diary entry without a scan got its time), and stays should the axis empty
- *   again.
+ *   being as soon as the axis gets something (a diary entry without a scan got its time), and stays should the axis
+ *   empty again.
  * @param occupiedRange From the first to the last thing on the axis (`useOccupiedRange`); `null` together with
  *   `axisRange`.
  * @returns `null` until the axis first has a range.
@@ -28,8 +28,8 @@ export function useTimelineViewport(
   const endPlainDateTimeMs = axisRange?.endPlainDateTimeMs;
   const occupiedStartPlainDateTimeMs = occupiedRange?.startPlainDateTimeMs;
   const occupiedEndPlainDateTimeMs = occupiedRange?.endPlainDateTimeMs;
-  // Syncs the viewport (outside React, it owns zoom and scroll position) with the axis and what lies on it: a file placed
-  // or removed widens or narrows both without losing where the researcher looks.
+  // Syncs the viewport (outside React, it owns zoom and scroll position) with the axis and what lies on it: a file
+  // placed or removed widens or narrows both without losing where the researcher looks.
   useEffect(() => {
     if (!viewport || startPlainDateTimeMs === undefined || endPlainDateTimeMs === undefined) return;
     if (occupiedStartPlainDateTimeMs === undefined || occupiedEndPlainDateTimeMs === undefined) return;

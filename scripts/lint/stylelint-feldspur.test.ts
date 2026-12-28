@@ -27,8 +27,8 @@ describe("Rules for stylesheets", () => {
   it.each`
     scenario                                 | file                      | code                                                                                                      | rules
     ${"a module as it should be"}            | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: var(--ink); & .label { margin: 0; } } }"}                                    | ${[]}
-    ${"a colour written out"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: #a4441f; } }"}                                                               | ${["color-no-hex"]}
-    ${"a colour function"}                   | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: rgb(1 2 3); } }"}                                                            | ${["function-disallowed-list"]}
+    ${"a color written out"}                 | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: #a4441f; } }"}                                                               | ${["color-no-hex"]}
+    ${"a color function"}                    | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: rgb(1 2 3); } }"}                                                            | ${["function-disallowed-list"]}
     ${"mixing two tokens is fine"}           | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: color-mix(in oklab, var(--ink) 40%, transparent); } }"}                      | ${[]}
     ${"a font size written out"}             | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { font-size: 13px; } }"}                                                              | ${["declaration-property-value-disallowed-list", "feldspur/named-lengths"]}
     ${"a rounding written out"}              | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { border-radius: 6px; } }"}                                                           | ${["declaration-property-value-disallowed-list", "feldspur/named-lengths"]}

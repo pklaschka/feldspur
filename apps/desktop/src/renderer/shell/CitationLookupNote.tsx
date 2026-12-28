@@ -1,6 +1,6 @@
 /**
- * The note under the citation in “Feldspur zitieren” (`Citation.tsx`): which DOI the citation carries, and the lookup of
- * the DOI of this version on Zenodo with each of its outcomes.
+ * The note under the citation in “Feldspur zitieren” (`Citation.tsx`): which DOI the citation carries, and the lookup
+ * of the DOI of this version on Zenodo with each of its outcomes.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { UseMutationResult } from "@tanstack/react-query";
@@ -77,7 +77,7 @@ function VersionDoiNote(props: {
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())
     .toPlainDate()
     .toString();
-  const checkedDayText = formatDate(checkedPlainDateString, i18n.locale);
+  const checkedDateText = formatDate(checkedPlainDateString, i18n.locale);
   return (
     <Note
       tone="good"
@@ -95,8 +95,8 @@ function VersionDoiNote(props: {
         </Button>
       }
     >
-      <Trans comment="{checkedDayText}: a calendar day, already formatted">
-        Nachgeschlagen am <time dateTime={checkedPlainDateString}>{checkedDayText}</time>. Feldspur merkt sie sich und
+      <Trans comment="{checkedDateText}: a calendar day, already formatted">
+        Nachgeschlagen am <time dateTime={checkedPlainDateString}>{checkedDateText}</time>. Feldspur merkt sie sich und
         fragt Zenodo nicht noch einmal.
       </Trans>
     </Note>
@@ -152,7 +152,9 @@ function VersionMissingNote(props: { versionNumber: string; onLookUpAgain: () =>
   );
 }
 
-/** Before any lookup: the citation carries the DOI for all versions, and the offer to look up the one of this version. */
+/**
+ * Before any lookup: the citation carries the DOI for all versions, and the offer to look up the one of this version.
+ */
 function LookupOffer(props: { versionNumber: string; onLookUp: () => void }) {
   const { t } = useLingui();
   const { versionNumber } = props;

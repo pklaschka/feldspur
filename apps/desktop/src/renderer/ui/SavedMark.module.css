@@ -1,7 +1,9 @@
-/* The word “Gespeichert” with a tick (`SavedMark.tsx`); padded, so the colour of “settles” has a margin around it. */
+/* The word “Gespeichert” with a tick (`SavedMark.tsx`); padded, so the color of “settles” has a margin around it. */
 @layer ui {
   .savedMark {
-    /* The word often stands there already when the next save arrives: on the soft ground alone nobody sees it light up. */
+    /*
+     * The word often stands there already when the next save arrives: on the soft ground alone nobody sees it light up.
+     */
     --settle-ground-color: color-mix(in oklab, var(--good-soft), var(--good) 18%);
     --settle-ring-color: var(--good);
 

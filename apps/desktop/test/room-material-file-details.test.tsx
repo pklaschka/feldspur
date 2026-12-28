@@ -101,7 +101,7 @@ describe("what the details of a file say", () => {
     await openRoom({
       getSession: async () => ({
         ...SESSION_VIEW,
-        session: { ...SESSION_VIEW.session, isDateFollowingMaterial: true, isDateAwaitingMaterial: true },
+        session: { ...SESSION_VIEW.session, isDateFollowingMaterial: true, isDateUnknown: true },
       }),
     });
     await openDetails("v2");
@@ -176,7 +176,7 @@ describe("what can be done in the details of a file", () => {
     await openRoom({
       getSession: async () => setClockBasis(VIEW_WITH_ENTERED_TIMES, "manual"),
       removeEvidence: async () => {
-        undoStepLabel = `${NOTIFYING_STEP.timeDeleted}: V-02, 10:33:12, Uhr von Kamera Stativ`;
+        undoStepLabel = `${NOTIFYING_STEP.timeEvidenceDeleted}: V-02, 10:33:12, Uhr von Kamera Stativ`;
         return setClockBasis(VIEW_WITH_EVIDENCE, "unknown");
       },
       getHistoryState: async () => ({ undo: undoStepLabel, redo: null, serial: undoStepLabel ? 1 : 0 }),
@@ -188,7 +188,7 @@ describe("what can be done in the details of a file", () => {
     await settleAfter(() => (getOpenDialog() as HTMLDialogElement).close());
     // Then
     expect(getToasts()).toHaveLength(1);
-    expect(getToasts()[0]).toContain("Uhrzeit gelöscht: V-02, 10:33:12.");
+    expect(getToasts()[0]).toContain("Zeitbeleg gelöscht: V-02, 10:33:12.");
     expect(getToasts()[0]).toContain("Damit entfällt auch der Abgleich für die Uhr von Kamera Stativ.");
   });
 

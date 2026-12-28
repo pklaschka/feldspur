@@ -1,8 +1,8 @@
 /**
  * Walk through the room “Transkription” in the built desktop app, the part without the playback: work notes on a
  * recording, context items written and put in order by dragging their handle, the way from a diary entry to the time
- * axis and back, a photo described in words, the search over everything, the smallest window, and the place the project opens at after a restart. Needs ffmpeg on the
- * path. Run like `smoke.e2e.ts`: `vp run e2e` runs all of them.
+ * axis and back, a photo described in words, the search over everything, the smallest window, and the place the project
+ * opens at after a restart. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs all of them.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */

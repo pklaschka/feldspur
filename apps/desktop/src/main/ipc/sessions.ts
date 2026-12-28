@@ -12,7 +12,7 @@ import { applyImport, countMissingScanPages, ScanCache, scanPaths, type ScanProg
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { getCurrentCollecting, reportCollecting } from "../collecting.ts";
-import { findOtherDays, getCollectWarnings, getScanTally } from "../import-tally.ts";
+import { findOtherDates, getCollectWarnings, getScanTally } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
@@ -169,7 +169,7 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
     // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
     // has.
     found: getScanTally(sessionView.sources, addedIds),
-    otherDays: findOtherDays(sessionView.sources, addedIds, sessionView.session.date),
+    otherDates: findOtherDates(sessionView.sources, addedIds, sessionView.session.date),
     duplicates: importResult.duplicates.length - relinked,
     relinked,
     warnings: getCollectWarnings(sessionView.sources, plan),

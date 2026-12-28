@@ -12,8 +12,8 @@
  * out, and “Nur Spur 6 hören” is Shift and that key (`bindKeys`).
  *
  * `G`, `J`, `L` and `?` do here what they do in the exported HTML file (`ACTION_OF_KEY` in
- * `packages/media/src/viewer/runtime.ts`), so the keys learnt in one hold in the other. F4, F3 and F5 are the app's alone:
- * in a browser F3 and F5 are find and reload.
+ * `packages/media/src/viewer/runtime.ts`), so the keys learnt in one hold in the other. F4, F3 and F5 are the app's
+ * alone: in a browser F3 and F5 are find and reload.
  */
 import { msg } from "@lingui/core/macro";
 import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";

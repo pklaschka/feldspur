@@ -1,20 +1,20 @@
 /*
- * The strip with the whole session (`Minimap.tsx`): one narrow line on the second paper tone, with its marks.
+ * The minimap (`Minimap.tsx`): one narrow line on the second paper tone, with its marks.
  */
 @layer app {
   .minimap {
     /* Height of the line and of the marks in it. */
-    --strip-line-height: calc(10 * var(--grid));
+    --minimap-line-height: calc(10 * var(--grid));
     --bar-height: var(--grid);
     --dot-size: 5px;
     /* Where the rows of marks sit, from the top of the line: sound, then video, then the diamonds of photos. */
     --audio-row-top: calc(4 * var(--grid));
     --video-row-top: calc(6 * var(--grid));
     --dot-row-top: calc(8 * var(--grid));
-    /* The stroke of an episode along the lower edge, in the accent colour held back so the marks above it lead. */
+    /* The stroke of an episode along the lower edge, in the accent color held back so the marks above it lead. */
     --episode-stroke-height: 3px;
     --episode-stroke-color: color-mix(in oklab, var(--accent) 55%, transparent);
-    /* The times in front of the strip take the room of this many characters. */
+    /* The times in front of the minimap take the room of this many characters. */
     --session-times-width: 8.25rem;
 
     display: flex;
@@ -40,7 +40,7 @@
     position: relative;
     flex: 1;
     min-inline-size: 0;
-    block-size: var(--strip-line-height);
+    block-size: var(--minimap-line-height);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-row);
     background-color: var(--panel);
@@ -56,9 +56,9 @@
   }
 
   /*
-   * A time with its line; `--axis-fraction` is its fraction of the strip. It reaches to the end of the strip: a text
-   * with no room left there wraps below the item in front of it, which is as tall as the strip, and `.marks` clips it
-   * away. The line stays, without half a word next to it.
+   * A time with its line; `--axis-fraction` is its fraction of the minimap. It reaches to the end of the minimap: a
+   * text with no room left there wraps below the item in front of it, which is as tall as the minimap, and `.marks`
+   * clips it away. The line stays, without half a word next to it.
    */
   .tick {
     --axis-fraction: 0%;
@@ -83,7 +83,7 @@
     }
   }
 
-  /* A recording as a thin bar in the colour of its kind. */
+  /* A recording as a thin bar in the color of its kind. */
   .bar {
     --axis-fraction: 0%;
     --length-axis-fraction: 0%;
@@ -109,7 +109,7 @@
     }
   }
 
-  /* An episode as a stroke along the lower edge of the strip. */
+  /* An episode as a stroke along the lower edge of the minimap. */
   .episode {
     --axis-fraction: 0%;
     --length-axis-fraction: 0%;

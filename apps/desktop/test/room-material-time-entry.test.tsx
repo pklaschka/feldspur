@@ -69,7 +69,7 @@ describe("the dialog for a time by hand", () => {
     await openRoom({
       getSession: async () => ({
         ...sessionView,
-        session: { ...sessionView.session, isDateFollowingMaterial: true, isDateAwaitingMaterial: true },
+        session: { ...sessionView.session, isDateFollowingMaterial: true, isDateUnknown: true },
       }),
     });
     await click(getRowLink("f14", 0));
@@ -136,13 +136,12 @@ describe("the dialog for a time by hand", () => {
     const removeEvidence = vi.fn(async (_evidenceId: string) => VIEW_WITH_EVIDENCE);
     await openRoom({ getSession: async () => VIEW_WITH_ENTERED_TIMES, removeEvidence });
     await openTimeEntryFromMenu("v2");
-    const enteredTimes = [...getOpenDialog()!.querySelectorAll("fieldset li")];
-    expect(enteredTimes.map((enteredTime) => enteredTime.querySelector("time")!.textContent)).toEqual([
-      "10:33:12",
-      "10:21:12",
-    ]);
+    const enteredTimeEvidenceList = [...getOpenDialog()!.querySelectorAll("fieldset li")];
+    expect(
+      enteredTimeEvidenceList.map((enteredTimeEvidence) => enteredTimeEvidence.querySelector("time")!.textContent),
+    ).toEqual(["10:33:12", "10:21:12"]);
     // When
-    await click(enteredTimes[1]!.querySelector("button"));
+    await click(enteredTimeEvidenceList[1]!.querySelector("button"));
     await act(settle);
     // Then
     expect(removeEvidence).toHaveBeenCalledExactlyOnceWith("ev-v2-manual-first");

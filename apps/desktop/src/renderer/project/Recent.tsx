@@ -94,7 +94,7 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
  * @returns `isToday` with the time of day (“14:02”) if that was today, otherwise the calendar day; `null` if
  *   `instantString` cannot be read.
  */
-export function formatTimeOrDay(instantString: string, locale: string, timeZone = Temporal.Now.timeZoneId()) {
+export function formatTimeOrDate(instantString: string, locale: string, timeZone = Temporal.Now.timeZoneId()) {
   try {
     const zonedDateTime = Temporal.Instant.from(instantString).toZonedDateTimeISO(timeZone);
     if (!zonedDateTime.toPlainDate().equals(Temporal.Now.plainDateISO(timeZone))) {
@@ -129,18 +129,18 @@ function RecentProjectRow(props: {
           {projectName}
         </strong>
         {/* Cut on the left: projects of the same name differ at the end of their folder's path. */}
-        <span dir="rtl" className={styles.projectFolder}>
+        <code dir="rtl" className={styles.projectFolder}>
           <bdi dir="ltr">{folder}</bdi>
-        </span>
+        </code>
         {lastPlace && (
-          <span className={styles.lastPlace}>
+          <small className={styles.lastPlace}>
             <LastPlaceSentence lastPlace={lastPlace} findRoomPlaceLabel={props.findRoomPlaceLabel} />
-          </span>
+          </small>
         )}
       </span>
-      <span className={styles.openedWhen}>
+      <small className={styles.openedWhen}>
         <OpenedWhen openedAt={openedAt} isMissing={missing} />
-      </span>
+      </small>
     </>
   );
   return (
@@ -169,17 +169,17 @@ function RecentProjectRow(props: {
 }
 
 /**
- * When a recent project was last opened: the time of day if that was today (“heute, 14:02 Uhr”), otherwise the day; that
- * its file is gone instead, when it is.
+ * When a recent project was last opened: the time of day if that was today (“heute, 14:02 Uhr”), otherwise the day;
+ * that its file is gone instead, when it is.
  */
 function OpenedWhen(props: { openedAt: string; isMissing: boolean }) {
   const { i18n } = useLingui();
   if (props.isMissing)
     return <Trans comment="Recent projects: this project's file is no longer where it was">Datei nicht gefunden</Trans>;
-  const openedTimeOrDay = formatTimeOrDay(props.openedAt, i18n.locale);
-  if (!openedTimeOrDay) return null;
-  const openedText = openedTimeOrDay.text;
-  return openedTimeOrDay.isToday ? (
+  const openedTimeOrDate = formatTimeOrDate(props.openedAt, i18n.locale);
+  if (!openedTimeOrDate) return null;
+  const openedText = openedTimeOrDate.text;
+  return openedTimeOrDate.isToday ? (
     <Trans comment="Recent projects: opened today at {openedText} (time of day, hh:mm)">
       heute, <time dateTime={props.openedAt}>{openedText}</time> Uhr
     </Trans>

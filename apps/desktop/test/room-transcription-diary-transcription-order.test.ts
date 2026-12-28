@@ -9,7 +9,7 @@ import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixtur
 import {
   getDiaryEntryPlaceOnScan,
   getUntranscribedDiaryEntries,
-  getDiaryTranscriptionNeighbors,
+  getDiaryTranscriptionNeighbours,
   getDiaryTranscriptionOrder,
   isTranscriptionWorkDone,
 } from "../src/renderer/rooms/transcription/diary/diaryTranscriptionOrder.ts";
@@ -79,31 +79,31 @@ describe("order of typing up", () => {
 
   it("names the items around an entry and the two after it", () => {
     const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
-    const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, findDiaryEntry("T-02 · 2").id);
-    expect(neighbors.previousDiaryEntry?.label).toBe("T-02 · 1");
-    expect(neighbors.nextDiaryEntry?.label).toBe("T-02 · 3");
-    expect(neighbors.isNextDiaryEntryWrapped).toBe(false);
-    expect(getLabels(neighbors.upcomingDiaryEntries)).toEqual(["T-02 · 3", "K 2"]);
+    const neighbours = getDiaryTranscriptionNeighbours(diaryTranscriptionOrder, findDiaryEntry("T-02 · 2").id);
+    expect(neighbours.previousDiaryEntry?.label).toBe("T-02 · 1");
+    expect(neighbours.nextDiaryEntry?.label).toBe("T-02 · 3");
+    expect(neighbours.isNextDiaryEntryWrapped).toBe(false);
+    expect(getLabels(neighbours.upcomingDiaryEntries)).toEqual(["T-02 · 3", "K 2"]);
   });
 
   it("leads from the end of the order back to the first item that is not typed up", () => {
     // Given the last item of the order, with T-02 · 2 and K 2 still open
     const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
-    const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, diaryTranscriptionOrder.at(-1)!.id);
+    const neighbours = getDiaryTranscriptionNeighbours(diaryTranscriptionOrder, diaryTranscriptionOrder.at(-1)!.id);
     // Then “Nächster Eintrag” wraps to T-02 · 2, and nothing comes after
-    expect(neighbors.followingDiaryEntry).toBeNull();
-    expect(neighbors.nextDiaryEntry?.label).toBe("T-02 · 2");
-    expect(neighbors.isNextDiaryEntryWrapped).toBe(true);
-    expect(neighbors.upcomingDiaryEntries).toEqual([]);
+    expect(neighbours.followingDiaryEntry).toBeNull();
+    expect(neighbours.nextDiaryEntry?.label).toBe("T-02 · 2");
+    expect(neighbours.isNextDiaryEntryWrapped).toBe(true);
+    expect(neighbours.upcomingDiaryEntries).toEqual([]);
   });
 
   it("has no next item for the only item there is, and none before the first", () => {
     const sessionView = getViewWithDiaryEntries((diaryEntries) => diaryEntries.slice(0, 1));
-    const neighbors = getDiaryTranscriptionNeighbors(
+    const neighbours = getDiaryTranscriptionNeighbours(
       getDiaryTranscriptionOrder(sessionView),
       sessionView.diaryEntries[0]!.id,
     );
-    expect(neighbors).toMatchObject({
+    expect(neighbours).toMatchObject({
       previousDiaryEntry: null,
       nextDiaryEntry: null,
       isNextDiaryEntryWrapped: false,

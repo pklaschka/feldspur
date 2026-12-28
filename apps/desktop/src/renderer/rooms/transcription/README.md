@@ -19,9 +19,10 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 **Ein Suchtreffer** sieht überall gleich aus, ob er aus der Liste links oder aus der Suche über alles (Strg+K) kommt: Die
 gesuchten Worte sind hervorgehoben, wo sie gefunden wurden, und dorthin wird gerollt. In Text, der nur dasteht (Zeile,
 Notiz), sind sie ein `<mark>` (`SearchedText`); in einem Textfeld (Bildbeschreibung, Tagebuch, Kontext) sind sie
-markiert (`useSearchedPlaceSelection`), und das Feld ist kurz getönt (`useIsPlaceHighlighted`). Ein Feld kann nur eine Stelle markieren: die, an der
-die meisten gesuchten Wörter beisammenstehen (`findBestSearchedPlace` in `platform`). Beides bleibt, bis man die nächste
-Taste drückt oder irgendwo hinklickt (`useSearchMarkEnd`), statt nach einer Zeit zu verblassen, die man verpassen kann.
+markiert (`useSearchedPlaceSelection`), und das Feld ist kurz getönt (`useIsPlaceHighlighted`, 2 s). Ein Feld kann nur
+eine Stelle markieren: die, an der die meisten gesuchten Wörter beisammenstehen (`findBestSearchedPlace` in `platform`).
+Die Hervorhebung der Worte, `<mark>` wie Markierung im Feld, bleibt, bis man die nächste Taste drückt oder irgendwo
+hinklickt (`useSearchMarkEnd`), statt nach einer Zeit zu verblassen, die man verpassen kann.
 Ein Tagebucheintrag hat zwei Texte, und die Suche findet Worte in beiden. Steht der Treffer nur in der Form, die gerade
 nicht gewählt ist (auch bei „Nur Scan“), oder stehen dort mehr der gesuchten Wörter beisammen, sagt das ein Hinweis über
 dem Textfeld und zeigt die Stelle; sein Knopf („Volltext wählen“) wählt die Form und markiert die Stelle
@@ -36,25 +37,25 @@ dabei: Notiz zur Datei, Zeitfelder, Dialoge. „Zeile fertig“ hat seinen eigen
 
 ## Aufbau
 
-| Datei                                                                                     | Was sie tut                                                                                                                                                                            |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`, `EmptyRoomMessage.tsx`, `MissingSubjectMessage.tsx`                           | Tagesleiste oben, Liste links, rechts der Gegenstand; Einsatz ohne alles; Gegenstand, den es nicht mehr gibt                                                                           |
-| `subject.ts`, `useTranscriptionSubject.ts`                                                | reine Rechnung: Gegenstand aus der Adresse, Vorgabe ohne Suchwert; der Hook ersetzt die Adresse und merkt sich den Gegenstand                                                          |
-| `useArrival.ts`                                                                           | Ankunft: Wiedergabe an die Stelle der Adresse, Wünsche aus dem `state` des Routers, Ende der Hervorhebung nach 2 s                                                                     |
-| `store.ts`                                                                                | `transcription` (je Einsatz: Stellen, Filter, Suchtext, Entwürfe, Hervorhebung) und `transcriptionSettings` (bleibt über Neustarts)                                                    |
-| `TextFieldGroup.tsx`                                                                      | die Hälfte eines Blatts, in der man schreibt (Foto, Tagebuch, Kontext); Esc führt aus dem Textfeld auf sie                                                                             |
-| `SearchedText.tsx`, `scrollToFieldSelection.ts`                                           | gesuchte Worte im Text markieren (`<mark>`) oder im Feld auswählen und dorthin rollen; ob ein Ort gerade hervorgehoben ist                                                             |
-| `commands.ts`                                                                             | Befehle in drei Geltungsbereichen: Raum, Zeile in Arbeit, Liste (dieselbe Taste darf je Bereich nur einmal vorkommen)                                                                  |
-| `tableKeys.ts`                                                                            | die Schlüssel einer festen Tabelle mit ihrem Typ (`getTableKeys`), etwa für die Wahl „Reihenfolge“                                                                                     |
-| `TranscriptionMinimap.tsx`, `minimapSeek.ts`                                              | Tagesleiste aus `session`; ein Klick führt in die offene Aufnahme, sonst in eine, die zu der Uhrzeit läuft, sonst steht ein Hinweis; Episoden als Striche am unteren Rand (`episodes`) |
-| `JumpOriginBar.tsx`                                                                       | „Zurück zu A-01 bei 10:41:34“ nach einem Sprung aus einer Aufnahme; der Store merkt sich, woher (`jumpOriginSourceId`), bis man zurück ist oder die Zeile ausblendet                   |
-| `RecordingPointTime.tsx`                                                                  | der Text einer Stelle in einer Aufnahme: als `<time>`, wenn er eine Uhrzeit ist, sonst nur der Text (Stelle in der Datei)                                                              |
-| `focusTargets.ts`, `newTranscriptLineTyping.ts`                                           | Marken der Felder, in die Befehle den Fokus setzen; ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                                                                   |
-| `list/`                                                                                   | Liste links, siehe unten                                                                                                                                                               |
-| `transcriptionSettings.ts`                                                                | reine Rechnung zu `transcriptionSettings`: angebotene Ausschnitte und Tempi, Reihenfolge der Aufnahmen (`RECORDING_ORDERS`), Vorgaben, Lesen des Gespeicherten                         |
-| `serialQueue.ts`, `leaving.ts`, `useShowSubjectFunction.ts`                               | Änderungen der Reihe nach ausführen; ob ein Teil des Raums noch da ist; einen Gegenstand öffnen, auch aus einem anderen Raum                                                           |
-| `EnlargeablePicture.tsx`, `MissingOriginalNote.tsx`                                       | für Tagebuch, Kontext und Wiedergabe: ein Bild mit „Groß ansehen“; Original fehlt: Hinweis und „Im Material zeigen“                                                                    |
-| `recording/`, `notes/`, `diary/`, `photo/`, `context/`, `import/`, `recordingTranscript/` | Wiedergabe, Notizen, Abtippen, Fotos beschreiben, Kontext, Import, Zeilen: siehe unten                                                                                                 |
+| Datei                                                                                     | Was sie tut                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`, `EmptyRoomMessage.tsx`, `MissingSubjectMessage.tsx`                           | Minimap oben, Liste links, rechts der Gegenstand; Einsatz ohne alles; Gegenstand, den es nicht mehr gibt                                                                           |
+| `subject.ts`, `useTranscriptionSubject.ts`                                                | reine Rechnung: Gegenstand aus der Adresse, Vorgabe ohne Suchwert; der Hook ersetzt die Adresse und merkt sich den Gegenstand                                                      |
+| `useArrival.ts`                                                                           | Ankunft: Wiedergabe an die Stelle der Adresse, Wünsche aus dem `state` des Routers, Ende der Hervorhebung nach 2 s                                                                 |
+| `store.ts`                                                                                | `transcription` (je Einsatz: Stellen, Filter, Suchtext, Entwürfe, Hervorhebung) und `transcriptionSettings` (bleibt über Neustarts)                                                |
+| `TextFieldGroup.tsx`                                                                      | die Hälfte eines Blatts, in der man schreibt (Foto, Tagebuch, Kontext); Esc führt aus dem Textfeld auf sie                                                                         |
+| `SearchedText.tsx`, `scrollToFieldSelection.ts`                                           | gesuchte Worte im Text markieren (`<mark>`) oder im Feld auswählen und dorthin rollen; ob ein Ort gerade hervorgehoben ist                                                         |
+| `commands.ts`                                                                             | Befehle in fünf Geltungsbereichen: Raum, Zeile in Arbeit, Foto, Textfeld eines Blatts, Liste (dieselbe Taste darf je Bereich nur einmal vorkommen)                                 |
+| `tableKeys.ts`                                                                            | die Schlüssel einer festen Tabelle mit ihrem Typ (`getTableKeys`), etwa für die Wahl „Reihenfolge“                                                                                 |
+| `TranscriptionMinimap.tsx`, `minimapSeek.ts`                                              | Minimap aus `session`; ein Klick führt in die offene Aufnahme, sonst in eine, die zu der Uhrzeit läuft, sonst steht ein Hinweis; Episoden als Striche am unteren Rand (`episodes`) |
+| `JumpOriginBar.tsx`                                                                       | „Zurück zu A-01 bei 10:41:34“ nach einem Sprung aus einer Aufnahme; der Store merkt sich, woher (`jumpOriginSourceId`), bis man zurück ist oder die Zeile ausblendet               |
+| `RecordingPointTime.tsx`                                                                  | der Text einer Stelle in einer Aufnahme: als `<time>`, wenn er eine Uhrzeit ist, sonst nur der Text (Stelle in der Datei)                                                          |
+| `focusTargets.ts`, `newTranscriptLineTyping.ts`                                           | Marken der Felder, in die Befehle den Fokus setzen; ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                                                               |
+| `list/`                                                                                   | Liste links, siehe unten                                                                                                                                                           |
+| `transcriptionSettings.ts`                                                                | reine Rechnung zu `transcriptionSettings`: angebotene Ausschnitte und Tempi, Reihenfolge der Aufnahmen (`RECORDING_ORDERS`), Vorgaben, Lesen des Gespeicherten                     |
+| `serialQueue.ts`, `leaving.ts`, `useShowSubjectFunction.ts`                               | Änderungen der Reihe nach ausführen; ob ein Teil des Raums noch da ist; einen Gegenstand öffnen, auch aus einem anderen Raum                                                       |
+| `EnlargeablePicture.tsx`, `MissingOriginalNote.tsx`                                       | für Tagebuch, Kontext und Wiedergabe: ein Bild mit „Groß ansehen“; Original fehlt: Hinweis und „Im Material zeigen“                                                                |
+| `recording/`, `notes/`, `diary/`, `photo/`, `context/`, `import/`, `recordingTranscript/` | Wiedergabe, Notizen, Abtippen, Fotos beschreiben, Kontext, Import, Zeilen: siehe unten                                                                                             |
 
 ### Liste links (`list/`)
 
@@ -80,12 +81,12 @@ dabei: Notiz zur Datei, Zeitfelder, Dialoge. „Zeile fertig“ hat seinen eigen
 | `RecordingWaveform.tsx`, `useWaveformSeeking.ts`, `waveformWindow.ts` | Wellenform als Regler: Marke bei einem Viertel, der Ausschnitt wandert; Zeiger, ← → (1 s, mit Umschalt 5 s), Pos1, Ende                                                                                                  |
 | `WaveformTilePicture.tsx`, `WaveformOverview.tsx`, `waveformMarks.ts` | Kacheln von je einem Ausschnitt, Leiste über die ganze Aufnahme, Striche der Zeilen und Bänder der Notizen                                                                                                               |
 | `NewTranscriptLineMark.tsx`                                           | gestrichelte Marke in der Wellenform: wo die nächste Zeile beginnt; steht ab dem ersten Zeichen still                                                                                                                    |
-| `PlaybackControls.tsx`, `usePlaybackCommands.ts`, `playbackRate.ts`   | „Abspielen“, „− 5 s“, „+ 5 s“, „Tempo“ und ihre Tasten (F4, F8, F9, F7, Umschalt F7)                                                                                                                                     |
+| `PlaybackControls.tsx`, `usePlaybackCommands.ts`, `playbackRate.ts`   | „Abspielen“, „− 5 s“, „+ 5 s“, „Tempo“ und ihre Tasten (F4, F8 oder F3, F9 oder F5, F7, Umschalt F7)                                                                                                                     |
 | `AudioSourceChoice.tsx`, `audioSources.ts`                            | „Ton hören von“: Aufnahmen, die sich mit der offenen überschneiden; läuft die gewählte gerade nicht, sagt es eine Zeile                                                                                                  |
 | `QuietPartsSwitch.tsx`                                                | „Leises anheben“: der gespeicherte Kompressor der gehörten Aufnahme, die einzige Stelle, an der das entschieden ist                                                                                                      |
 
-Die Stelle meldet der Spieler dem gemeinsamen Abspielstand (`playback`), daher folgt die Marke der Tagesleiste. Auf
-einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der Richtung (`findNextRecordingPoint`).
+Die Stelle meldet der Spieler dem gemeinsamen Abspielstand (`playback`), daher folgt die Marke der Minimap. Auf
+einer Lücke springen ← und → der Minimap zur nächsten Aufnahme in der Richtung (`findNextRecordingPoint`).
 
 ### Notizen zur Datei (`notes/`)
 
@@ -154,15 +155,15 @@ Kontext mit einem Eintrag (umrahmt auf einem Scan, oder Text ohne Scan) öffnet 
 fragt sofort mit dem Systemdialog nach der Datei und bleibt unsichtbar, bis eine gewählt ist; wird der Systemdialog
 abgebrochen, ist er wieder weg. Gelesen wird die Datei zweimal: für die Vorschau und beim Import.
 
-| Datei                                                           | Was sie tut                                                                                                                                                               |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RecordingTranscriptImportDialog.tsx`, `useImportDialog.ts`     | der Dialog; sein Zustand: Datei, Wahl, Rückfrage, Import. Er schließt erst sein Element, damit der Fokus zurückgeht                                                       |
-| `useRecordingTranscriptFile.ts`                                 | Datei erfragen und ihre Vorschau lesen, auch „Andere Datei…“                                                                                                              |
-| `RecordingTranscriptImportForm.tsx`, `UnusableFileMessage.tsx`  | Inhalt mit einer brauchbaren Datei; warum eine Datei nichts zu importieren hat                                                                                            |
-| `ImportDialogActions.tsx`, `RecordingTranscriptFormatsHelp.tsx` | Fuß mit Hauptknopf; links darin der Link „Welche Formate gehen?“ (`footerStart` des `Dialog`), der am Link ein Blatt „Unterstützte Formate“ öffnet (`ExplanationPopover`) |
-| `ReplaceTranscriptLinesDialog.tsx`                              | Rückfrage vor dem Ersetzen, über dem Dialog                                                                                                                               |
-| `useRecordingTranscriptImportMutation.ts`, `importTexts.ts`     | der Import als ein Schritt; Texte aus Zahlen, auch die Meldung mit „Rückgängig“; hebt die erste neue Zeile hervor, die danach den Fokus bekommt                           |
-| `UnreadImportBar.tsx`, `unreadImport.ts`                        | Leiste über den Zeilen, solange importierte ungelesen sind: „Zur nächsten“, „Alle als gelesen markieren“                                                                  |
+| Datei                                                           | Was sie tut                                                                                                                                                                   |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RecordingTranscriptImportDialog.tsx`, `useImportDialog.ts`     | der Dialog; sein Zustand: Datei, Wahl, Rückfrage, Import. Er schließt erst sein Element, damit der Fokus zurückgeht                                                           |
+| `useRecordingTranscriptFile.ts`                                 | Datei erfragen und ihre Vorschau lesen, auch „Andere Datei…“                                                                                                                  |
+| `RecordingTranscriptImportForm.tsx`, `UnusableFileMessage.tsx`  | Inhalt mit einer brauchbaren Datei; warum eine Datei nichts zu importieren hat                                                                                                |
+| `ImportDialogActions.tsx`, `RecordingTranscriptFormatsHelp.tsx` | Fuß mit Hauptknopf; links darin der Link „Welche Formate gehen?“ (`explanationLink` des `Dialog`), der am Link ein Blatt „Unterstützte Formate“ öffnet (`ExplanationPopover`) |
+| `ReplaceTranscriptLinesDialog.tsx`                              | Rückfrage vor dem Ersetzen, über dem Dialog                                                                                                                                   |
+| `useRecordingTranscriptImportMutation.ts`, `importTexts.ts`     | der Import als ein Schritt; Texte aus Zahlen, auch die Meldung mit „Rückgängig“; hebt die erste neue Zeile hervor, die danach den Fokus bekommt                               |
+| `UnreadImportBar.tsx`, `unreadImport.ts`                        | Leiste über den Zeilen, solange importierte ungelesen sind: „Zur nächsten“, „Alle als gelesen markieren“                                                                      |
 
 ### Zeilen einer Aufnahme (`recordingTranscript/`)
 
@@ -215,7 +216,7 @@ virtuelles Rollen.
 ## Kleine Fenster
 
 Der Entwurf ist für 1440 × 900 gezeichnet. Darunter geben Liste und Wiedergabespalte nach, damit das Textfeld der
-Eingabezeile seinen Platz behält: `Room.module.css` macht den Bereich unter der Tagesleiste zum Container, die Liste
+Eingabezeile seinen Platz behält: `Room.module.css` macht den Bereich unter der Minimap zum Container, die Liste
 (232 bis 262 px) und die Wiedergabespalte (320 bis 380 px) messen sich mit `cqi` an ihm. Bei 1280 × 800 bleiben den
 Zeilen so 512 px. Die Spalte der Zeilen ist selbst ein Container (`recording-transcript`): unter 560 px rücken
 Eingabezeile und Tastenleiste enger, der Knopf „Zeile anlegen“ nennt seine Taste nicht mehr, und die Tastenleiste
@@ -257,10 +258,10 @@ Wiedergabespalte: `transcription-recording-video` (Entwurf `text-mitschreiben`),
 ## Tests
 
 `apps/desktop/test/room-transcription*.test.ts(x)`: Gegenstand und Vorgabe, Store, Zeilen der Liste, Suche,
-Tagesleiste, Notizen, und der Raum im Ganzen (Ankunft, ersetzte Adresse, Filter, Suche, Umordnen mit der Tastatur).
+Minimap, Notizen, und der Raum im Ganzen (Ankunft, ersetzte Adresse, Filter, Suche, Umordnen mit der Tastatur).
 Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersatzmedium),
 `-waveform-window`, `-audio-sources`, `-settings`, `-minimap-seek`, `-context-positions` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,
-Zeiger, Tonquelle, Zustände, Tagesleiste). Jeder Test, der eine Aufnahme im Raum öffnet, ruft vorher
+Zeiger, Tonquelle, Zustände, Minimap). Jeder Test, der eine Aufnahme im Raum öffnet, ruft vorher
 `standInForPlayersAndWebAudio()`: happy-dom hat kein Web Audio, und ohne `readyState` bliebe der Spieler bei „lädt“.
 
 `apps/desktop/test/transcription.e2e.ts` (läuft mit `vp run e2e`, braucht ffmpeg): die gebaute App mit echten

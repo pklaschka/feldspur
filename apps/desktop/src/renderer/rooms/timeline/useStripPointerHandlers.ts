@@ -47,8 +47,8 @@ export const PLACE_MARK_PROPS = { [PLACE_MARK_ATTRIBUTE]: true } as const;
 /**
  * Pointing at the strip. A press beside the frame chooses the loud spot nearest to it (`findLoudSpotNear`), a
  * press on the frame takes hold of it without a jump; dragging on moves the place with the pointer. A click on the
- * frame beside its line chooses as well: a loud spot just missed lies within the frame, and a frame as wide as the strip
- * would leave nothing to click.
+ * frame beside its line chooses as well: a loud spot just missed lies within the frame, and a frame as wide as the
+ * strip would leave nothing to click.
  *
  * @returns The handlers for the strip.
  */

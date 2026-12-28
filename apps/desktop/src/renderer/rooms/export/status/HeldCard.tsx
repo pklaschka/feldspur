@@ -18,7 +18,7 @@ type HeldOutcome = Extract<SessionExportOutcome, { outcomeKind: "held" }>;
 
 /**
  * The card of an export the check of the originals stopped before anything was written, with a border in the warning
- * colour and read out when it appears: “Die Ausgabe hält an.”, the originals without which it does not work, the ones
+ * color and read out when it appears: “Die Ausgabe hält an.”, the originals without which it does not work, the ones
  * that are merely conspicuous, and the ways on: “Originale suchen…” (to the page “Originaldateien”), “Trotzdem
  * ausgeben” (only while nothing required is missing) and “Abbrechen”, which closes the card.
  */

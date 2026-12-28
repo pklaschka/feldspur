@@ -54,8 +54,8 @@ export interface MethodsSessionSummary {
   title: string;
   /** Date of the session, “2026-09-14”. */
   date: string;
-  /** The date is not known yet (`isDateAwaitingMaterial`, `packages/core/src/time.ts`): no table names it. */
-  isDateAwaitingMaterial: boolean;
+  /** The date is not known yet (`isDateUnknown`, `packages/core/src/time.ts`): no table names it. */
+  isDateUnknown: boolean;
   material: MethodsMaterialRow[];
   /** Collected files (pages of a diary count individually, further images do not). */
   sources: number;
@@ -88,7 +88,9 @@ export interface MethodsSessionSummary {
   exported: "current" | "stale" | "missing" | "none";
   /** Time of the last export; null as for “none”. */
   exportedAt: string | null;
-  /** The people entered as present in the field (= „Forschende im Feld“), with their short label; empty: nobody entered. */
+  /**
+   * The people entered as present in the field (= „Forschende im Feld“), with their short label; empty: nobody entered.
+   */
   presentPersons: PresentPerson[];
   /** Marks for the field calendar (issue #205). */
   marks: CalendarMark[];
@@ -143,7 +145,7 @@ export function getMethodsNumbers(
   video: boolean,
 ): Pick<
   MethodsSessionSummary,
-  "title" | "date" | "isDateAwaitingMaterial" | "material" | "sources" | "unsynced" | "expectedExportOutput"
+  "title" | "date" | "isDateUnknown" | "material" | "sources" | "unsynced" | "expectedExportOutput"
 > {
   const { timelineInput, resolvedTimeline } = sessionTranscript;
   const devices = new Map(timelineInput.devices.map((device) => [device.id, device.label]));
@@ -180,8 +182,8 @@ export function getMethodsNumbers(
     if (placement?.deviceCorrectionMs && !row.correctionsMs.includes(placement.deviceCorrectionMs))
       row.correctionsMs.push(placement.deviceCorrectionMs);
   }
-  // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files. A context text typed in
-  // the app is stored as an entry too, but does not come from the diary.
+  // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files. A context text typed
+  // in the app is stored as an entry too, but does not come from the diary.
   const diaryEntries = timelineInput.diaryEntries.filter(
     (entry) => entry.role !== "context" || entry.frames.length > 0,
   );
@@ -207,7 +209,7 @@ export function getMethodsNumbers(
   return {
     title: sessionTranscript.timelineInput.session.title,
     date: sessionTranscript.timelineInput.session.date,
-    isDateAwaitingMaterial: sessionTranscript.header.isDateAwaitingMaterial,
+    isDateUnknown: sessionTranscript.header.isDateUnknown,
     material,
     sources: timelineInput.sources.filter((source) => !source.mainImageId).length,
     // As in the “Abgleichen” (sync) step: devices without their own clock (diary only, notes) and pure context devices

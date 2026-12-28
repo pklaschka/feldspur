@@ -124,7 +124,7 @@ function RecordingPaneHeader({ source }: { source: SourceView }) {
         {source.label}
       </strong>
       <h3 className={styles.fileName}>
-        <MiddleTruncatedText text={source.fileName} isReachableByKeyboard />
+        <MiddleTruncatedText text={source.fileName} isReachableByKeyboard isFileName />
       </h3>
       <small className={styles.device}>
         <MiddleTruncatedText text={source.deviceLabel} isReachableByKeyboard />

@@ -7,17 +7,17 @@ import { useCommand } from "../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import {
-  getPhotoSubjectNeighbors,
+  getPhotoSubjectNeighbours,
   getPhotoSubjects,
   hasImageDescription,
   type PhotoPlace,
-  type PhotoSubjectNeighbors,
+  type PhotoSubjectNeighbours,
 } from "./photoSubjectOrder.ts";
 import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
 
 /** What `usePhotoSubjectSteps` gives the sheet. */
 export interface PhotoSubjectSteps {
-  neighbors: PhotoSubjectNeighbors;
+  neighbours: PhotoSubjectNeighbours;
   /** “Zum nächsten ohne Beschreibung”; `null` while the open photo subject has none or no other lacks one. */
   showNextWithoutDescription: (() => void) | null;
   /** Saves and opens another photo. */
@@ -35,8 +35,8 @@ export function usePhotoSubjectSteps(
   draftHandle: ImageDescriptionDraftHandle,
 ): PhotoSubjectSteps {
   const showSubject = useShowSubjectFunction(sessionView.session.id);
-  const neighbors = getPhotoSubjectNeighbors(getPhotoSubjects(sessionView), openPlace.photoSubject.id);
-  const { previousPhotoSubject, nextPhotoSubject, nextPhotoSubjectWithoutDescription } = neighbors;
+  const neighbours = getPhotoSubjectNeighbours(getPhotoSubjects(sessionView), openPlace.photoSubject.id);
+  const { previousPhotoSubject, nextPhotoSubject, nextPhotoSubjectWithoutDescription } = neighbours;
   const openPhoto = async (photoId: string) => {
     if (await draftHandle.saveNow()) showSubject({ source: photoId });
   };
@@ -55,7 +55,7 @@ export function usePhotoSubjectSteps(
     previousPhotoSubject !== null,
   );
   return {
-    neighbors,
+    neighbours,
     showNextWithoutDescription:
       hasImageDescription(openPlace.photoSubject) && nextPhotoSubjectWithoutDescription
         ? () => void openPhoto(nextPhotoSubjectWithoutDescription.id)

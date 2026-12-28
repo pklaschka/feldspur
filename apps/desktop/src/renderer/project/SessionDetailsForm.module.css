@@ -17,7 +17,7 @@
     margin-block-start: var(--space-3);
   }
 
-  /* At the far left, away from “Fertig”, and in the colour of what cannot be taken back lightly. */
+  /* At the far left, away from “Fertig”, and in the color of what cannot be taken back lightly. */
   .deleteButton {
     margin-inline-end: auto;
     color: var(--bad);

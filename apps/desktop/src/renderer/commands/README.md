@@ -37,7 +37,7 @@ gemeint ist:
   Lage der US-Belegung. „Rückgängig“ liegt so auf Deutsch wie auf US auf dem Z.
 - **als Zeichen `+`, `-`, `=`, `?`**, nur ohne weitere Taste: das getippte Zeichen, ob mit Umschalt, an anderer Stelle
   (auf Deutsch liegt `+` neben dem Ü, `?` auf Umschalt ß) oder auf dem Ziffernblock. Tippt eine Belegung das Zeichen
-  auf einer Zifferntaste, gewinnt das Zeichen (`isDigitKeyOverriddenByTypedCharacter`): Auf AZERTY liegt `-` auf der
+  auf einer Zifferntaste, gewinnt das Zeichen (`isKeyBlockedByTypedCharacter`): Auf AZERTY liegt `-` auf der
   Taste 6 und verkleinert in der „Vorschau“, Umschalt und die Taste tippen `6` und lassen nur Spur 6 hören. So halten
   es auch Firefox und TanStack Hotkeys mit Strg.
 - **als Lage** (`Mod+[Digit1]`, benannt nach `KeyboardEvent.code`): die Taste an dieser Stelle. Pflicht für
@@ -50,7 +50,7 @@ auf US-Tastaturen beide auf derselben Taste liegen.
 `src/shared/playback-keys.ts`): F4 spielt ab und hält an, F8 und F9 springen 5 s zurück und vor. F3 und F5 tun dasselbe
 wie F8 und F9, für alle, die das Programm f4 gewohnt sind; sie stehen nur im Blatt „Alle Tasten“. Wer in einem Raum etwas
 abspielt, nimmt diese Listen in `keys` und dahinter nichts Eigenes für dieselben Tasten. Esc spielt nirgends ab. Wo gerade
-nichts abzuspielen ist, tun die Tasten nichts, auch nicht im Browser (`keepPlaybackKeyFromBrowser`): F4 klappte sonst eine
+nichts abzuspielen ist, tun die Tasten nichts, auch nicht im Browser (`blockBrowserDefaultForPlaybackKey`): F4 klappte sonst eine
 Auswahlliste oder den Kalender eines Datumsfelds auf. Mit Umschalt, Strg oder Alt gehören sie nicht dazu (Alt F4 schließt
 das Fenster). Die ausgegebene HTML-Datei belegt F3, F4 und F5 nicht, weil F3 und F5 dort dem Browser gehören.
 
@@ -75,16 +75,16 @@ eigenem Bereich und eigener Überschrift (`KeySheetSectionInput`, die Aufgaben d
 ohne Angabe bekommt jeder Befehl seines Bereichs eine eigene Zeile.
 
 Angezeigt wird, was auf der Tastatur der Person steht (`formatKeyLabel`): Namen wie „Strg“ in der Sprache der
-Oberfläche, das Zeichen aus dem Layout des Systems. Zwischen Tasten, die dasselbe tun, steht „oder“ („F8 oder F3“), zwischen den Tasten
-verschiedener Befehle einer Zeile ein Komma, damit sie nicht wie eine Kombination aussehen.
+Oberfläche, das Zeichen aus dem Layout des Systems. Zwischen Tasten, die dasselbe tun, steht „oder“ („F8 oder F3“),
+zwischen den Tasten verschiedener Befehle einer Zeile ein Komma, damit sie nicht wie eine Kombination aussehen.
 
 ## Wo Tasten nicht gelten
 
 Eine Taste gehört zuerst dem Bedienelement, in dem der Fokus steht: Getipptes und Enter dem Textfeld (außer bei
-Befehlen mit `inInputs`; als Liste gilt es nur für die genannten Tasten, etwa F4, aber nicht die Leertaste), Leertaste und Enter dem Knopf, die Pfeiltasten dem Menü, der Liste oder den Reitern (das
-erledigt TanStack Hotkeys mit `ignoreInputs`). Solange ein Dialog offen ist oder ein Menü den Fokus hat, warten die
-Tasten aller Befehle ganz (`binding.ts`): die Seite dahinter ist nicht erreichbar. Knöpfe und das Anwendungsmenü
-rufen den Befehl weiter direkt. Die Ausnahme sind die Befehle, die ein Dialog selbst nennt (nächster Abschnitt).
+Befehlen mit `inInputs`; als Liste gilt es nur für die genannten Tasten, etwa F4, aber nicht die Leertaste), Leertaste
+und Enter dem Knopf, die Pfeiltasten dem Menü, der Liste oder den Reitern (das erledigt TanStack Hotkeys mit
+`ignoreInputs`). Solange ein Dialog offen ist oder ein Menü den Fokus hat, warten die Tasten aller Befehle ganz
+(`binding.ts`): die Seite dahinter ist nicht erreichbar. Knöpfe und das Anwendungsmenü rufen den Befehl weiter direkt. Die Ausnahme sind die Befehle, die ein Dialog selbst nennt (nächster Abschnitt).
 
 Hinter einem offenen Popover (Zeichenerklärung, Liste „Offen“) warten die Befehle der Räume, nicht die für überall. Ein
 Befehl, der gerade zu einem Popover gehört (Entf an der Karte eines Ankers), setzt `appliesOverPopover`. Ein
@@ -94,7 +94,7 @@ Ein bloßes Enter löst einen Befehl nur aus, solange der Fokus auf der Seite se
 im Fokus hat, meint nicht den Befehl, der gerade gilt.
 
 Was sich selbst mit den Pfeiltasten bewegt, aber keine ARIA-Rolle hat, an der die Bibliothek das erkennt (die Kästen
-auf den Spuren der Zeitachse, der Rahmen auf der Tagesleiste, der Griff einer Leiste, die rollende Scanseite), trägt `OWN_ARROW_KEYS_PROPS`. Solange der Fokus darin
+auf den Spuren der Zeitachse, der Rahmen auf der Minimap, der Griff einer Leiste, die rollende Scanseite), trägt `OWN_ARROW_KEYS_PROPS`. Solange der Fokus darin
 steht, warten Befehle auf einer bloßen Pfeiltaste (auch mit Umschalt), so wie bei einem Regler.
 
 Eine gehaltene Taste wiederholt einen Befehl, wie der Browser es tut. Ein Befehl, der etwas festhält und weitergeht
@@ -147,8 +147,8 @@ Kontexts, „Begründung“), braucht nichts Eigenes: Das benannte Element um di
 `useLeaveTextFieldCommand(befehl)` liefert. Der Fokus geht auf dieses Element statt ins Leere, und der Befehl gilt nur,
 solange eines seiner Textfelder den Fokus hat; der nächste Druck auf Esc gehört wieder dem Raum.
 Ein Zustand, der über der Seite liegt und den man von überall verlassen will (die Lupe über dem Scan), hängt seinen
-Befehl mit `goesFirst` an: Er bekommt Esc vor allen anderen Befehlen und vor den Feldern, aber nach dem, was oben liegt.
-Wer Esc ohne Befehl hört („Weiteren Rahmen ziehen“), fragt vorher `isEscapeTaken()`.
+Befehl mit `hasPriority` an: Er bekommt Esc vor allen anderen Befehlen und vor den Feldern, aber nach dem, was oben liegt.
+Wer Esc ohne Befehl hört („Weiteren Rahmen ziehen“), fragt vorher `isEscapeBlocked()`.
 
 ## Dateien
 

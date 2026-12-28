@@ -19,10 +19,15 @@ export function createTimeEvidenceInput(
   observedPlainTimeString: string,
   precision: ObservedTimePrecision,
 ): TimeEvidenceInput {
-  const typedTime = { sourceId: source.id, plainTimeString: observedPlainTimeString.trim(), precision, note: "" };
+  const typedTimeEvidence = {
+    sourceId: source.id,
+    plainTimeString: observedPlainTimeString.trim(),
+    precision,
+    note: "",
+  };
   return isRecording(source)
-    ? { ...typedTime, evidenceKind: "spoken", atMediaPosition: toMediaPosition(atMediaMs) }
-    : { ...typedTime, evidenceKind: "manual", atMediaPosition: "", origin: "read", syncDevice: false };
+    ? { ...typedTimeEvidence, evidenceKind: "spoken", atMediaPosition: toMediaPosition(atMediaMs) }
+    : { ...typedTimeEvidence, evidenceKind: "manual", atMediaPosition: "", origin: "read", syncDevice: false };
 }
 
 /** Whether a file takes a time of day as evidence: not a diary page, whose time is the noted-at time of its entries. */

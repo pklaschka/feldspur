@@ -92,7 +92,7 @@ Seit sieben.
     ${"with a note and a named cue"}                     | ${"a.vtt"}  | ${"WEBVTT\n\nNOTE geprüft\n\nerster\n00:01.000 --> 00:02.000\nJa.\n\nzweiter\n00:03.000 --> 00:04.000\nDoch."} | ${["1000 : Ja.", "3000 : Doch."]}
     ${"with two voices in a cue"}                        | ${"a.vtt"}  | ${"WEBVTT\n\n00:01.000 --> 00:02.000\n<v Anna>Ja.</v>\n<v Ben>Nein.</v>"}                                      | ${["1000 Anna: Ja.", "1000 Ben: Nein."]}
     ${"with markup and entities"}                        | ${"a.vtt"}  | ${"WEBVTT\n\n00:01.000 --> 00:02.000\n<c.gelb>Obst</c> <00:01.500>&amp;&nbsp;Gemüse"}                          | ${["1000 : Obst & Gemüse"]}
-    ${"with a font colour"}                              | ${"a.srt"}  | ${'1\n00:00:01,000 --> 00:00:02,000\n<font color="#ff0000">Ja.</font>'}                                        | ${["1000 : Ja."]}
+    ${"with a font color"}                               | ${"a.srt"}  | ${'1\n00:00:01,000 --> 00:00:02,000\n<font color="#ff0000">Ja.</font>'}                                        | ${["1000 : Ja."]}
     ${"with a sound in brackets"}                        | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\n[Musik]\n\n2\n00:00:03,000 --> 00:00:04,000\n[lacht] Doch."}              | ${["1000 : [Musik]", "3000 : [lacht] Doch."]}
     ${"with other values between the segments"}          | ${"a.json"} | ${'[null,{"start":"1","text":"a"},{"start":-0.02,"text":"Ja.","speaker":null}]'}                               | ${["0 : Ja."]}
   `("reads a file $problem", ({ fileName, body, transcriptLineTexts }) => {

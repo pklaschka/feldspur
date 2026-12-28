@@ -122,7 +122,7 @@ describe("who was in the field (= „Forschende im Feld“), below the input", (
 });
 
 describe("a session whose date is not known yet", () => {
-  const awaitingSession = createSession(1, { isDateAwaitingMaterial: true });
+  const awaitingSession = createSession(1, { isDateUnknown: true });
 
   it("is counted in the caption without a day", () => {
     expect(getMaterialTable([awaitingSession]).caption).toBe("Eingang: Aufzeichnungen aus einem Einsatz");
@@ -251,7 +251,7 @@ function createSession(dayNumber: number, patch: Partial<MethodsSessionSummary> 
     sessionId: `s${dayNumber}`,
     title: `Testmarkt ${dayNumber}`,
     date: `2026-09-1${3 + dayNumber}`,
-    isDateAwaitingMaterial: false,
+    isDateUnknown: false,
     sources: 19,
     unsynced: 0,
     presentPersons: [],

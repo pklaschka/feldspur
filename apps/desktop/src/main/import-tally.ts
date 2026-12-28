@@ -6,7 +6,7 @@
  */
 import type { SourceKind } from "@feldspur/core/model";
 import { toPlainDateString } from "@feldspur/core/time";
-import type { CollectWarning, OtherDay, ScanTally, SourceView } from "../shared/api.ts";
+import type { CollectWarning, OtherDate, ScanTally, SourceView } from "../shared/api.ts";
 
 /** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
@@ -41,11 +41,11 @@ export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<st
  *
  * @param sessionPlainDateString The session's calendar day, “2026-09-14”.
  */
-export function findOtherDays(
+export function findOtherDates(
   sources: readonly SourceView[],
   ids: ReadonlySet<string>,
   sessionPlainDateString: string,
-): OtherDay[] {
+): OtherDate[] {
   const sourceIdsByPlainDateString = new Map<string, string[]>();
   for (const source of sources) {
     if (!ids.has(source.id) || source.startPlainDateTimeMs === null) continue;
@@ -63,7 +63,8 @@ export function findOtherDays(
 
 /**
  * What reading could not find out about the files that were taken over, each with the source its file became or already
- * was (same checksum), so that the UI can tell whether the finding still stands.
+ * was (same checksum), so that the UI can tell whether the finding still stands. Files with the same content are one
+ * file in the session, so each finding about it is said once, with the name of the first of them.
  *
  * @param plannedFiles What reading found, file by file.
  */
@@ -72,8 +73,14 @@ export function getCollectWarnings(
   plannedFiles: readonly { sha256: string; fileName: string; warnings: CollectWarning["warningKind"][] }[],
 ): CollectWarning[] {
   const sourceIdBySha256 = new Map(sources.map((source) => [source.sha256, source.id]));
-  return plannedFiles.flatMap(({ sha256, fileName, warnings }) => {
+  const warningByKey = new Map<string, CollectWarning>();
+  for (const { sha256, fileName, warnings } of plannedFiles) {
     const sourceId = sourceIdBySha256.get(sha256);
-    return sourceId === undefined ? [] : warnings.map((warningKind) => ({ sourceId, fileName, warningKind }));
-  });
+    if (sourceId === undefined) continue;
+    for (const warningKind of warnings) {
+      const warningKey = `${sourceId} ${warningKind}`;
+      if (!warningByKey.has(warningKey)) warningByKey.set(warningKey, { sourceId, fileName, warningKind });
+    }
+  }
+  return [...warningByKey.values()];
 }

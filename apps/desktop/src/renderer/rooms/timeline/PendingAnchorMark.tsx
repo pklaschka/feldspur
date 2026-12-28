@@ -7,13 +7,15 @@ import styles from "./PendingAnchorMark.module.css";
 /** Properties of `PendingAnchorMark`. */
 export interface PendingAnchorMarkProps {
   axisFraction: number;
-  /** The first point, in a file of the device whose clock is set, or the second, in the recording with the known time. */
+  /**
+   * The first point, in a file of the device whose clock is set, or the second, in the recording with the known time.
+   */
   anchorPointKind: AnchorPointKind;
 }
 
 /**
  * A point of the anchor that is being set, on the track of its file: a mark like a set anchor's, in the accent
- * colour with a soft ring. It follows the point as it is moved in the task panel.
+ * color with a soft ring. It follows the point as it is moved in the task panel.
  */
 export function PendingAnchorMark({ axisFraction, anchorPointKind }: PendingAnchorMarkProps) {
   const { t } = useLingui();

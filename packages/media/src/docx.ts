@@ -42,7 +42,7 @@ export interface DocxOptions {
 }
 
 /**
- * Heading colours per kind of entry (hex without #). The preview in the app uses the same values for the light theme
+ * Heading colors per kind of entry (hex without #). The preview in the app uses the same values for the light theme
  * (`apps/desktop/src/renderer/styles/tokens.css`, `--session-transcript-…-color`); no test ties them, so a change goes
  * into both by hand.
  */
@@ -55,16 +55,19 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
   sync: "107A5F",
 };
 /**
- * Colour of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color.
+ * Color of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color.
  */
 export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
-/** Colour of source and time of day behind the text, of a head that stands there once more, and of the heading lines. */
+/** Color of source and time of day behind the text, of a head that stands there once more, and of the heading lines. */
 export const SESSION_TRANSCRIPT_PLAIN_TIME_COLOR = "5F6B73";
 
 /** Greatest height of an image in px: with a line of text above and below it still fits on a page (A4, 930 px). */
 const MAX_IMAGE_HEIGHT = 800;
 
-/** The whole document as bytes: title, header details, how the time marks are to be read, section “Kontext” (if present), then “Chronologie”. */
+/**
+ * The whole document as bytes: title, header details, how the time marks are to be read, section “Kontext” (if
+ * present), then “Chronologie”.
+ */
 export async function createSessionTranscriptDocx(
   sessionTranscript: SessionTranscript,
   options: DocxOptions,
@@ -120,7 +123,9 @@ export async function createSessionTranscriptDocx(
   return Packer.toBuffer(document);
 }
 
-/** Section “Chronologie”: heading, the beginning of the montage, then its lines, each with the time mark of the next. */
+/**
+ * Section “Chronologie”: heading, the beginning of the montage, then its lines, each with the time mark of the next.
+ */
 function toChronologySection(entries: SessionTranscriptEntry[], options: DocxOptions, width: number): Paragraph[] {
   const speakerHeads = getF4SpeakerHeads(entries);
   return [
@@ -180,8 +185,8 @@ function toRepeatedHeadRun(head: string): TextRun {
 }
 
 /**
- * The lines of a text, with line breaks within the same paragraph: raw in <w:t> Word and MAXQDA read them as spaces, and
- * in MAXQDA a paragraph of its own would be a line without a time mark.
+ * The lines of a text, with line breaks within the same paragraph: raw in <w:t> Word and MAXQDA read them as spaces,
+ * and in MAXQDA a paragraph of its own would be a line without a time mark.
  */
 function toTextLineRuns(textLines: F4TextLine[], head: string, look: { italics?: boolean } = {}): TextRun[] {
   return textLines.flatMap(({ text, isHeadRepeated }, index) =>
@@ -192,8 +197,8 @@ function toTextLineRuns(textLines: F4TextLine[], head: string, look: { italics?:
 }
 
 /**
- * The line before the first one, built like the last (“Ende: Ende der Montage”): its time mark says where the first line
- * begins. Behind the heading, f4 would take “Chronologie #00” for a speaker.
+ * The line before the first one, built like the last (“Ende: Ende der Montage”): its time mark says where the first
+ * line begins. Behind the heading, f4 would take “Chronologie #00” for a speaker.
  */
 function toMontageStartParagraph(firstEntry: SessionTranscriptEntry): Paragraph {
   return new Paragraph({

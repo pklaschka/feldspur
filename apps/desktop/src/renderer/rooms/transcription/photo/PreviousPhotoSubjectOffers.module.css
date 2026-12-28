@@ -1,4 +1,6 @@
-/* The offers below a description (`PreviousPhotoSubjectOffers.tsx`): one below the other, a button and its text each. */
+/*
+ * The offers below a description (`PreviousPhotoSubjectOffers.tsx`): one below the other, a button and its text each.
+ */
 @layer app {
   .previousPhotoSubjectOffers {
     display: grid;

@@ -42,39 +42,28 @@ export function toIntlLocale(locale: string): string {
 }
 
 /**
- * A calendar day for display: “14.09.2026” in German, “14 Sept 2026” in English.
+ * A calendar date for display: “14.09.2026” in German, “14 Sept 2026” in English.
  *
- * @param plainDateString Calendar day as ISO text, “2026-09-14”.
+ * @param plainDateString Calendar date as ISO text, “2026-09-14”.
  * @param locale UI language (`i18n.locale`).
- * @returns The formatted day; the input unchanged if it is not a calendar day.
+ * @param options.isShort Leaves out the year, where it goes without saying (sessions of one project): “14.09.”,
+ *   “14 Sept”.
+ * @returns The formatted date; the input unchanged if it is not a calendar date.
  */
-export function formatDate(plainDateString: string, locale: string): string {
+export function formatDate(
+  plainDateString: string,
+  locale: string,
+  { isShort = false }: { isShort?: boolean } = {},
+): string {
+  const isGerman = locale === "de";
   try {
-    // In English the month as a word, so the order cannot be misread.
     return Temporal.PlainDate.from(plainDateString).toLocaleString(toIntlLocale(locale), {
-      day: "2-digit",
-      month: locale === "de" ? "2-digit" : "short",
-      year: "numeric",
+      // German writes both digits even without the year (“04.09.”, not “4.9.”).
+      day: isShort && !isGerman ? "numeric" : "2-digit",
+      // In English the month as a word, so the order cannot be misread.
+      month: isGerman ? "2-digit" : "short",
+      year: isShort ? undefined : "numeric",
     });
-  } catch {
-    return plainDateString;
-  }
-}
-
-/**
- * A calendar day without its year, where the year goes without saying (sessions of one project): “14.09.” in German,
- * “14 Sept” in English.
- *
- * @param plainDateString Calendar day as ISO text, “2026-09-14”.
- * @param locale UI language (`i18n.locale`).
- * @returns The formatted day; the input unchanged if it is not a calendar day.
- */
-export function formatDay(plainDateString: string, locale: string): string {
-  try {
-    const day = Temporal.PlainDate.from(plainDateString);
-    // The sessions list writes both digits in German (“14.09.”, not “14.9.”).
-    if (locale === "de") return day.toLocaleString(toIntlLocale(locale), { day: "2-digit", month: "2-digit" });
-    return day.toLocaleString(toIntlLocale(locale), { day: "numeric", month: "short" });
   } catch {
     return plainDateString;
   }

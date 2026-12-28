@@ -2,9 +2,9 @@
  * The question before a session is deleted: what goes and what stays. Deleting is one step of the history; afterwards
  * a message offers “Rückgängig” (`shell/History.tsx`).
  */
+import type { FieldSession } from "@feldspur/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { ProjectSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { Button, Dialog } from "../ui/index.ts";
 import { useSessionMutations } from "./useSessionMutations.ts";
@@ -18,7 +18,7 @@ import { useSessionMutations } from "./useSessionMutations.ts";
  * @param props.onDeleted Called with the session's id once it is gone.
  */
 export function DeleteSession(props: {
-  session: ProjectSession | undefined;
+  session: FieldSession | undefined;
   onClose: () => void;
   onDeleted: (sessionId: string) => void;
 }) {

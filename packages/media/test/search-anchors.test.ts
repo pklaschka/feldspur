@@ -112,6 +112,35 @@ describe("search for anchors", () => {
     },
   );
 
+  it.each`
+    estimatedOffsetMs | estimateUncertainty | isSuggested | reason
+    ${300_000}        | ${{ minutes: 5 }}   | ${true}     | ${"four minutes away lies within ± 5 min"}
+    ${300_000}        | ${{ minutes: 3 }}   | ${false}    | ${"four minutes away lies outside ± 3 min"}
+    ${100_000}        | ${{ seconds: 1 }}   | ${true}     | ${"a time is said to the minute, however exact it claims to be"}
+    ${110_000}        | ${{ seconds: 1 }}   | ${false}    | ${"beyond that minute the exact estimate counts"}
+    ${640_000}        | ${{ hours: 1 }}     | ${true}     | ${"just within the ten minutes that are searched"}
+    ${660_000}        | ${{ hours: 1 }}     | ${false}    | ${"further than ten minutes away nothing is searched"}
+  `(
+    "a single clap that says 47 s beside an estimate of $estimatedOffsetMs ms is suggested: $isSuggested ($reason)",
+    ({ estimatedOffsetMs, estimateUncertainty, isSuggested }) => {
+      // Given: tracks that share nothing but one clap, and an estimate that says how exact it is
+      const { camera, recording, clip } = addRecorderAndCamera();
+      envelopes.set(
+        recording.id,
+        createMurmurWithClaps(RECORDER_DURATION_MS, [CLIP_START_IN_RECORDER_MS + 20_000], 11),
+      );
+      envelopes.set(clip.id, createMurmurWithClaps(CLIP_DURATION_MS, [20_000], 23));
+      store.updateDevice(camera.id, {
+        offsetBasis: "manual",
+        clockOffsetMs: estimatedOffsetMs,
+        clockOffsetUncertaintyMs: toMilliseconds(estimateUncertainty),
+      });
+
+      // Then
+      expect(search().proposals).toHaveLength(isSuggested ? 1 : 0);
+    },
+  );
+
   it("does not suggest a vague likeness of the tracks far from the estimate, but close to it", () => {
     // Given: something much like the clip's sound comes a second time, a minute and a half later
     const { camera, recording, clip } = addRecorderAndCamera();

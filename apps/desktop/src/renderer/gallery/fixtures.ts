@@ -3,7 +3,8 @@
  * stay comparable. If a room is added that needs more (sources, transcript), the collection grows here, not in the
  * states.
  */
-import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
+import type { FieldSession } from "@feldspur/core";
+import type { CitationInfo, ProjectInfo, RecentProject, SessionView } from "../../shared/api.ts";
 import { ANCHORS, DEVICES, PROPOSALS } from "./material-devices-fixture.ts";
 import { getSessionPlainDateTimeMs, SOURCES } from "./material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -19,9 +20,9 @@ export const PROJECT: ProjectInfo = {
   path: "/Beispiel/Zoo.feldspur",
   name: "Zoobesuche",
   sessions: [
-    createProjectSession(SESSION_ID, "Zoo, erster Tag", "2026-09-14"),
-    createProjectSession("session-2", "Zoo, zweiter Tag", "2026-09-15"),
-    createProjectSession(
+    createFieldSession(SESSION_ID, "Zoo, erster Tag", "2026-09-14"),
+    createFieldSession("session-2", "Zoo, zweiter Tag", "2026-09-15"),
+    createFieldSession(
       "session-3",
       "Nachgespräch mit der Tierpflege im Elefantenhaus und anschließender Rundgang",
       "2026-09-21",
@@ -167,7 +168,7 @@ export const ENVELOPES = Object.fromEntries(
 );
 
 /** A session of the sample project, at the zoo in Berlin, without extra fields or dataset details of its own. */
-export function createProjectSession(id: string, title: string, date: string): ProjectSession {
+export function createFieldSession(id: string, title: string, date: string): FieldSession {
   return {
     id,
     title,
@@ -178,7 +179,7 @@ export function createProjectSession(id: string, title: string, date: string): P
     extra: {},
     episodes: false,
     isDateFollowingMaterial: false,
-    isDateAwaitingMaterial: false,
+    isDateUnknown: false,
     dataset: {},
   };
 }

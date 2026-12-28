@@ -17,7 +17,10 @@ export interface SearchedWordHit {
  * where the text has „ “ ” « » ‚ ‘ ’, and the soft hyphen, which nobody sees.
  */
 const IGNORED_CHARACTERS_PATTERN = /["'`´„“”‟«»‚‘’‛‹›\u00AD]/gu;
-/** Dashes of any length, compared as a hyphen. */
+/**
+ * Dashes of any length, compared as a hyphen: `\p{Pd}` is Unicode's category “punctuation, dash” (hyphens, en dash, em
+ * dash); the minus sign − is a math symbol and not in it.
+ */
 const DASH_PATTERN = /\p{Pd}/gu;
 /** Punctuation around a word of a query: it belongs to the sentence the word was typed or copied from. */
 const PUNCTUATION_AROUND_WORD_PATTERN = /^[([{.,;:!?…¿¡-]+|[)\]}.,;:!?…-]+$/gu;
@@ -88,8 +91,8 @@ export function splitNormalizedWords(query: string) {
 }
 
 /**
- * The form for comparing together with where each of its characters comes from: it can be longer than the text (ß as ss)
- * or shorter (an accent typed as a character of its own, a quotation mark).
+ * The form for comparing together with where each of its characters comes from: it can be longer than the text (ß as
+ * ss) or shorter (an accent typed as a character of its own, a quotation mark).
  *
  * @returns Per character of `normalizedText` the index in the text it starts at and the one behind it; an accent of its
  *   own belongs to the letter before it.
@@ -104,7 +107,8 @@ function normalizeWithIndices(text: string): {
   const endIndices: number[] = [];
   for (let charIndex = 0; charIndex < text.length; charIndex++) {
     const character = text[charIndex]!;
-    // Most letters are plain ones; to normalize each would take ten times as long, and the search asks this of every hit.
+    // Most letters are plain ones; to normalize each would take ten times as long, and the search asks this of every
+    // hit.
     const isPlainLetter = text.charCodeAt(charIndex) <= LAST_ASCII_CODE && !ASCII_QUOTATION_MARKS.includes(character);
     const normalizedCharacter = isPlainLetter ? character.toLowerCase() : normalizeForComparing(character);
     if (ACCENT_PATTERN.test(character) && endIndices.length > 0) endIndices[endIndices.length - 1] = charIndex + 1;

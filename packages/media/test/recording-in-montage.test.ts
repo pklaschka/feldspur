@@ -1,6 +1,7 @@
 /**
  * Recordings that the montage leaves out, wholly or at their beginning, because nothing can be heard there
- * (`src/recording-in-montage.ts`): the session transcript, the preview and the companion log still name them and say why.
+ * (`src/recording-in-montage.ts`): the session transcript, the preview and the companion log still name them and say
+ * why.
  */
 import { ProjectStore, type Source } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";

@@ -27,10 +27,11 @@ export interface DialogProps {
   /** Buttons at the lower right, in a foot with a surface of its own below a line; the one that goes on stands last. */
   actions?: ReactNode;
   /**
-   * What stands at the start of the foot, opposite the buttons: a link that helps with the dialog, such as “Welche
-   * Formate gehen?”. Only shown together with `actions`; what the link opens floats at it (`ExplanationPopover`) or stands in the content.
+   * A link that explains something about the dialog, at the start of the foot opposite the buttons, such as “Welche
+   * Formate gehen?”. Only shown together with `actions`; what the link opens floats at it (`ExplanationPopover`) or
+   * stands in the content.
    */
-  footerStart?: ReactNode;
+  explanationLink?: ReactNode;
   /**
    * `any` (default): Esc or a click beside the dialog. `esc`: Esc only, for forms a stray click should not lose.
    * `none`: only the buttons, for a step that must be answered.
@@ -121,7 +122,7 @@ const SIZES = {
  *   }
  *   …
  * >
- *   {props.open && <CorrectDayForm id={formId} onDone={props.onClose} />}
+ *   {props.open && <CorrectDateForm id={formId} onDone={props.onClose} />}
  * </Dialog>
  * ```
  *
@@ -237,9 +238,9 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
       </div>
       {props.actions && (
         <div className={styles.actions}>
-          {props.footerStart && (
-            // plain: only sets what the caller gives at the start of the footer; the content says what it is
-            <div className={styles.footerStart}>{props.footerStart}</div>
+          {props.explanationLink && (
+            // plain: only places the link the caller gives at the start of the foot; the link says what it is
+            <div className={styles.explanationLink}>{props.explanationLink}</div>
           )}
           {props.actions}
         </div>

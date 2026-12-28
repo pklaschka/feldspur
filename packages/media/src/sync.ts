@@ -17,7 +17,7 @@
  */
 import {
   getAnchorEvidenceId,
-  getEffectivePlainDateTimeMs,
+  getDeviceClockStartPlainDateTimeMs,
   type Device,
   type DeviceClock,
   type Id,
@@ -27,7 +27,7 @@ import {
   type SyncAnchor,
   type TimeEvidence,
 } from "@feldspur/core";
-import { detectTransients, estimateOffset, type Envelope, type Transient } from "./audio.ts";
+import { detectTransients, estimateOffset, type Envelope, type OffsetEstimate, type Transient } from "./audio.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 /** Proposal for an anchor: position `refAtMediaMs` in one recording is the same moment as `atMediaMs` in the other. */
@@ -51,8 +51,8 @@ export interface AnchorProposal {
 }
 
 /**
- * Why the search compared nothing, as values; the UI words it (`apps/desktop/src/renderer/rooms/timeline`). In the order
- * `findSearchObstacle` checks them, so that the first one that applies is the one to do something about.
+ * Why the search compared nothing, as values; the UI words it (`apps/desktop/src/renderer/rooms/timeline`). In the
+ * order `findSearchObstacle` checks them, so that the first one that applies is the one to do something about.
  */
 export type AnchorSearchObstacle =
   /** No recording has a readable sound track. */
@@ -106,16 +106,72 @@ interface ComparisonPlan {
   recordingsToMeasure: Source[];
   /** The placed recordings one of those is compared with. */
   getReferences: (clip: Source) => Source[];
-  /** The offset the clock of a recording to measure is estimated to have; `null` while nothing is known of it. */
-  getEstimatedOffsetMs: (clip: Source) => number | null;
+  /** What the clock of a recording to measure is estimated to be off; `null` while nothing is known of it. */
+  getEstimatedClock: (clip: Source) => EstimatedClock | null;
 }
 
+/** How far a clock is off as someone estimated it, and how exact that is. */
+interface EstimatedClock {
+  offsetMs: number;
+  /** ± uncertainty of the offset, as stored with the estimate. */
+  uncertaintyMs: number;
+}
+
+/** A clap in a reference recording. */
+interface ReferenceClap {
+  sourceId: Id;
+  clap: Transient;
+  /** When it sounded, by the place of the recording. */
+  clapPlainDateTimeMs: PlainDateTimeMs;
+}
+
+/** A clap of a clip and one of a reference recording that could be the same. */
+interface ClapPair {
+  clip: Source;
+  clap: Transient;
+  referenceClap: ReferenceClap;
+  /** What the pair votes for if they are the same: how far the device's clock is off, or, without one, where the clip
+   * starts (as `PlainDateTimeMs`). */
+  votedMs: number;
+}
+
+/** The pairs of claps that vote together. */
+interface ClapGroup {
+  /** They vote on the offset of a device clock; otherwise on the start of a single clip (`ClapPair.votedMs`). */
+  votesOnClockOffset: boolean;
+  clapPairs: ClapPair[];
+}
+
+/** The limits of the search where the caller sets none. */
+const DEFAULT_SEARCH_LIMITS: Required<ProposeOptions> = {
+  toleranceMs: toMilliseconds({ milliseconds: 150 }),
+  // Clocks can be far off (time zone forgotten, date never set); small offsets still win.
+  maxOffsetMs: toMilliseconds({ days: 400 }),
+  searchDurationMs: toMilliseconds({ minutes: 10 }),
+};
+
+/** From this quality of the correlation on (0 to 1) two sound tracks count as alike. */
+const MIN_CORRELATION_SCORE = 0.25;
+
+/** The best match has to stand out from the second best by this factor, or it is one of many. */
+const MIN_CORRELATION_DISTINCTNESS = 1.5;
+
+/** From this factor on a match of two sound tracks is unambiguous. */
+const HIGH_CONFIDENCE_DISTINCTNESS = 2;
+
+/** A single clap can match any other; from this many on that fit one offset, it is no chance any more. */
+const HIGH_CONFIDENCE_CLAP_COUNT = 2;
+
+/** Two claps that together rise by this much give a proposal its full score. */
+const FULL_SCORE_RISE_SUM_DB = 80;
+
 /**
- * Beside a clock that someone estimated, a weak match counts only this close to the estimate. Who reads a watch or
- * announces the time to the minute is off by a minute at most; a single clap or a vague likeness further away is
- * chance, as in ten minutes of a market almost any clap finds another one.
+ * Beside a clock that someone estimated, a weak match (a single clap, a vague likeness) counts only as close to the
+ * estimate as that is exact (“± 5 min”); further away it is chance, as in ten minutes of a market almost any clap finds
+ * another one. This is the least distance it may have: who reads a watch or announces the time says it to the minute,
+ * even where the estimate claims to be more exact. The most is the search window (`searchDurationMs`).
  */
-const MAX_WEAK_PROPOSAL_DISTANCE_MS = toMilliseconds({ minutes: 1 });
+const MIN_WEAK_PROPOSAL_DISTANCE_MS = toMilliseconds({ minutes: 1 });
 
 /**
  * Proposals for the clocks not yet measured by an anchor: those with no offset at all, and those whose offset is only
@@ -129,161 +185,269 @@ export function searchAnchors(input: ProposeInput, options: ProposeOptions = {})
   return { proposals: proposeAnchors(input, { ...plan, recordingsToMeasure: comparedClips }, options), obstacle: null };
 }
 
+/** All proposals: first those from comparing the sound, then those from claps for the recordings left over. */
 function proposeAnchors(input: ProposeInput, plan: ComparisonPlan, options: ProposeOptions): AnchorProposal[] {
-  const tol = options.toleranceMs ?? 150;
-  // Clocks can be far off (time zone forgotten, date never set); small offsets still win.
-  const maxOffset = options.maxOffsetMs ?? toMilliseconds({ days: 400 });
-  const searchDurationMs = options.searchDurationMs ?? toMilliseconds({ minutes: 10 });
-  const { resolvedTimeline } = input;
+  const searchLimits: Required<ProposeOptions> = { ...DEFAULT_SEARCH_LIMITS, ...options };
+  const correlationProposals = plan.recordingsToMeasure.flatMap(
+    (clip) => findCorrelationProposal(input, plan, clip, searchLimits) ?? [],
+  );
+  const matchedSourceIds = new Set(correlationProposals.map((proposal) => proposal.sourceId));
+  const clapGroups = getClapGroups(input, plan, matchedSourceIds, searchLimits);
+  return [
+    ...correlationProposals,
+    ...clapGroups.flatMap((clapGroup) => getClapProposals(input, plan, clapGroup, searchLimits)),
+  ];
+}
 
-  const { recordingsToMeasure, getReferences, getEstimatedOffsetMs } = plan;
-
-  // Sync signals of the reference side in real time.
-  const refEvents: { sourceId: Id; clap: Transient; referencePlainDateTimeMs: PlainDateTimeMs }[] = [];
-  for (const trustedSource of new Set(recordingsToMeasure.flatMap(getReferences))) {
-    const start = resolvedTimeline.placements.get(trustedSource.id)!.startPlainDateTimeMs;
-    for (const clap of detectTransients(input.envelopes.get(trustedSource.id)!))
-      refEvents.push({ sourceId: trustedSource.id, clap, referencePlainDateTimeMs: start + clap.atMediaMs });
+/** The strongest match of a clip's sound with one of its reference recordings; `null` if it sounds like none. */
+function findCorrelationProposal(
+  input: ProposeInput,
+  plan: ComparisonPlan,
+  clip: Source,
+  searchLimits: Required<ProposeOptions>,
+): AnchorProposal | null {
+  let bestProposal: AnchorProposal | null = null;
+  for (const reference of plan.getReferences(clip)) {
+    const lagEstimate = estimateClipLag(input, plan, clip, reference, searchLimits);
+    if (!isUsableCorrelation(lagEstimate)) continue;
+    const proposal = toCorrelationProposal(input, clip, reference, lagEstimate);
+    if (isChanceBesideEstimate(proposal, plan.getEstimatedClock(clip), searchLimits)) continue;
+    if (!bestProposal || proposal.score > bestProposal.score) bestProposal = proposal;
   }
+  return bestProposal;
+}
 
-  // The clip's start according to its device's own clock (`plainDateTimeMs`, before any correction).
-  const getDeviceClockStartPlainDateTimeMs = (source: Source): number | null => {
-    const evidence = findDeviceClockEvidence(input, source);
-    const device = input.devices.find((inputDevice) => inputDevice.id === source.deviceId);
-    return evidence ? getEffectivePlainDateTimeMs(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
+/** Compares the sound of a clip with that of a reference recording, around the clip's expected position first. */
+function estimateClipLag(
+  input: ProposeInput,
+  plan: ComparisonPlan,
+  clip: Source,
+  reference: Source,
+  { searchDurationMs }: Required<ProposeOptions>,
+): OffsetEstimate | null {
+  const { placements } = input.resolvedTimeline;
+  const clipEnvelope = input.envelopes.get(clip.id)!;
+  const referenceEnvelope = input.envelopes.get(reference.id)!;
+  const expectedStartPlainDateTimeMs = placements.get(clip.id)?.startPlainDateTimeMs;
+  if (expectedStartPlainDateTimeMs === undefined) return estimateOffset(referenceEnvelope, clipEnvelope);
+  const expectedLagMs = expectedStartPlainDateTimeMs - placements.get(reference.id)!.startPlainDateTimeMs;
+  const lagEstimate = estimateOffset(referenceEnvelope, clipEnvelope, { expectedLagMs, searchDurationMs });
+  // If the device clock is off by hours or days, the expected position is wrong: search the whole recording. Not
+  // where someone said how far the clock is off: a match hours away from that is chance.
+  if (isUsableCorrelation(lagEstimate) || plan.getEstimatedClock(clip) !== null) return lagEstimate;
+  return estimateOffset(referenceEnvelope, clipEnvelope);
+}
+
+/** Whether two sound tracks are alike enough, and in one place only, to propose an anchor. */
+function isUsableCorrelation(lagEstimate: OffsetEstimate | null): lagEstimate is OffsetEstimate {
+  return (
+    !!lagEstimate &&
+    lagEstimate.score >= MIN_CORRELATION_SCORE &&
+    lagEstimate.distinctness >= MIN_CORRELATION_DISTINCTNESS
+  );
+}
+
+function toCorrelationProposal(
+  input: ProposeInput,
+  clip: Source,
+  reference: Source,
+  { lagMs, score, distinctness }: OffsetEstimate,
+): AnchorProposal {
+  const startPlainDateTimeMs = input.resolvedTimeline.placements.get(reference.id)!.startPlainDateTimeMs + lagMs;
+  const deviceClockStartPlainDateTimeMs = findDeviceClockStartPlainDateTimeMs(input, clip);
+  return {
+    // The anchor's position is the start of the recording that begins later: both surely run there.
+    refSourceId: reference.id,
+    refAtMediaMs: Math.max(0, lagMs),
+    sourceId: clip.id,
+    atMediaMs: Math.max(0, -lagMs),
+    method: "audio-correlation",
+    votes: 1,
+    score,
+    confidence: distinctness >= HIGH_CONFIDENCE_DISTINCTNESS ? "high" : "low",
+    impliedDeviceOffsetMs:
+      deviceClockStartPlainDateTimeMs === null ? null : deviceClockStartPlainDateTimeMs - startPlainDateTimeMs,
   };
+}
 
-  const out: AnchorProposal[] = [];
-  const done = new Set<Id>();
+/** The clip's start according to its device's own clock, before any correction; `null` without such a time. */
+function findDeviceClockStartPlainDateTimeMs(input: ProposeInput, source: Source): PlainDateTimeMs | null {
+  const deviceClockEvidence = findDeviceClockEvidence(input, source);
+  const device = input.devices.find((inputDevice) => inputDevice.id === source.deviceId);
+  return deviceClockEvidence
+    ? getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, input.session.timeZone)
+    : null;
+}
 
-  // 1. Audio comparison per clip against every overlapping reference recording.
-  for (const clip of recordingsToMeasure) {
-    const envelope = input.envelopes.get(clip.id)!;
-    const guess = resolvedTimeline.placements.get(clip.id)?.startPlainDateTimeMs;
-    let best: AnchorProposal | null = null;
-    for (const reference of getReferences(clip)) {
-      const referencePlacement = resolvedTimeline.placements.get(reference.id)!;
-      const isGood = (estimate: ReturnType<typeof estimateOffset>) =>
-        !!estimate && estimate.score >= 0.25 && estimate.distinctness >= 1.5;
-      let offsetEstimate = estimateOffset(
-        input.envelopes.get(reference.id)!,
-        envelope,
-        guess !== undefined ? { expectedLagMs: guess - referencePlacement.startPlainDateTimeMs, searchDurationMs } : {},
-      );
-      // If the device clock is off by hours or days, the expected position is wrong: search the whole recording. Not
-      // where someone said how far the clock is off: a match hours away from that is chance.
-      if (!isGood(offsetEstimate) && guess !== undefined && getEstimatedOffsetMs(clip) === null)
-        offsetEstimate = estimateOffset(input.envelopes.get(reference.id)!, envelope);
-      if (!offsetEstimate || !isGood(offsetEstimate)) continue;
-      const referenceStartPlainDateTimeMs = referencePlacement.startPlainDateTimeMs + offsetEstimate.lagMs;
-      const deviceClockStartPlainDateTimeMs = getDeviceClockStartPlainDateTimeMs(clip);
-      // The anchor's position is the start of the recording that begins later: both surely run there.
-      const candidate: AnchorProposal = {
-        refSourceId: reference.id,
-        refAtMediaMs: Math.max(0, offsetEstimate.lagMs),
-        sourceId: clip.id,
-        atMediaMs: Math.max(0, -offsetEstimate.lagMs),
-        method: "audio-correlation",
-        votes: 1,
-        score: offsetEstimate.score,
-        confidence: offsetEstimate.distinctness >= 2 ? "high" : "low",
-        impliedDeviceOffsetMs:
+/**
+ * Pairs every clap of the clips with every clap of their references, grouped by whose claps vote together: all clips
+ * of a device, or a single clip without a device clock.
+ *
+ * @param matchedSourceIds Clips that already have a proposal; they do not vote.
+ */
+function getClapGroups(
+  input: ProposeInput,
+  plan: ComparisonPlan,
+  matchedSourceIds: ReadonlySet<Id>,
+  searchLimits: Required<ProposeOptions>,
+): ClapGroup[] {
+  const referenceClaps = getReferenceClaps(input, plan);
+  const clapGroupByKey = new Map<string, ClapGroup>();
+  for (const clip of plan.recordingsToMeasure) {
+    if (matchedSourceIds.has(clip.id)) continue;
+    const deviceClockStartPlainDateTimeMs = findDeviceClockStartPlainDateTimeMs(input, clip);
+    const votesOnClockOffset = deviceClockStartPlainDateTimeMs !== null && !!clip.deviceId;
+    const groupKey = votesOnClockOffset ? `device ${clip.deviceId}` : `source ${clip.id}`;
+    const clapGroup = clapGroupByKey.get(groupKey) ?? { votesOnClockOffset, clapPairs: [] };
+    clapGroup.clapPairs.push(
+      ...getClapPairs(input, plan, clip, deviceClockStartPlainDateTimeMs, referenceClaps, searchLimits),
+    );
+    clapGroupByKey.set(groupKey, clapGroup);
+  }
+  return [...clapGroupByKey.values()].filter((clapGroup) => clapGroup.clapPairs.length > 0);
+}
+
+/** The claps of all reference recordings, with the time at which each sounded. */
+function getReferenceClaps(input: ProposeInput, plan: ComparisonPlan): ReferenceClap[] {
+  const references = new Set(plan.recordingsToMeasure.flatMap(plan.getReferences));
+  return [...references].flatMap((reference) => {
+    const { startPlainDateTimeMs } = input.resolvedTimeline.placements.get(reference.id)!;
+    return detectTransients(input.envelopes.get(reference.id)!).map((clap) => ({
+      sourceId: reference.id,
+      clap,
+      clapPlainDateTimeMs: startPlainDateTimeMs + clap.atMediaMs,
+    }));
+  });
+}
+
+/** Every clap of a clip with every clap of its references, as far as the clock could be off by that much. */
+function getClapPairs(
+  input: ProposeInput,
+  plan: ComparisonPlan,
+  clip: Source,
+  deviceClockStartPlainDateTimeMs: PlainDateTimeMs | null,
+  referenceClaps: readonly ReferenceClap[],
+  { maxOffsetMs, searchDurationMs }: Required<ProposeOptions>,
+): ClapPair[] {
+  const referenceIds = new Set(plan.getReferences(clip).map((reference) => reference.id));
+  const referenceClapsOfClip = referenceClaps.filter(({ sourceId }) => referenceIds.has(sourceId));
+  const estimatedClock = plan.getEstimatedClock(clip);
+  const isWithinReach = ({ votedMs }: ClapPair) =>
+    (deviceClockStartPlainDateTimeMs === null || Math.abs(votedMs) <= maxOffsetMs) &&
+    (estimatedClock === null || Math.abs(votedMs - estimatedClock.offsetMs) <= searchDurationMs);
+  return detectTransients(input.envelopes.get(clip.id)!)
+    .flatMap((clap) =>
+      referenceClapsOfClip.map((referenceClap): ClapPair => {
+        const startPlainDateTimeMs = referenceClap.clapPlainDateTimeMs - clap.atMediaMs;
+        const votedMs =
           deviceClockStartPlainDateTimeMs === null
-            ? null
-            : deviceClockStartPlainDateTimeMs - referenceStartPlainDateTimeMs,
-      };
-      if (isChanceBesideEstimate(candidate, getEstimatedOffsetMs(clip))) continue;
-      if (!best || candidate.score > best.score) best = candidate;
-    }
-    if (best) {
-      out.push(best);
-      done.add(clip.id);
-    }
-  }
+            ? startPlainDateTimeMs
+            : deviceClockStartPlainDateTimeMs - startPlainDateTimeMs;
+        return { clip, clap, referenceClap, votedMs };
+      }),
+    )
+    .filter(isWithinReach);
+}
 
-  // 2. Claps: vote per device (or per clip without device clock) over all pairs.
-  type Pair = { clip: Source; clap: Transient; ref: (typeof refEvents)[number]; value: number };
-  const groups = new Map<string, Pair[]>();
-  for (const clip of recordingsToMeasure) {
-    if (done.has(clip.id)) continue;
-    const deviceClockStartPlainDateTimeMs = getDeviceClockStartPlainDateTimeMs(clip);
-    const key = deviceClockStartPlainDateTimeMs !== null && clip.deviceId ? `dev:${clip.deviceId}` : `src:${clip.id}`;
-    const list = groups.get(key) ?? [];
-    const referenceIds = new Set(getReferences(clip).map((reference) => reference.id));
-    const estimatedOffsetMs = getEstimatedOffsetMs(clip);
-    const refEventsOfClip = refEvents.filter((ref) => referenceIds.has(ref.sourceId));
-    for (const clap of detectTransients(input.envelopes.get(clip.id)!)) {
-      for (const ref of refEventsOfClip) {
-        const referenceStartPlainDateTimeMs = ref.referencePlainDateTimeMs - clap.atMediaMs;
-        // With a device clock the vote is over the offset, otherwise over the clip's position.
-        const value =
-          deviceClockStartPlainDateTimeMs !== null
-            ? deviceClockStartPlainDateTimeMs - referenceStartPlainDateTimeMs
-            : referenceStartPlainDateTimeMs;
-        if (deviceClockStartPlainDateTimeMs !== null && Math.abs(value) > maxOffset) continue;
-        if (estimatedOffsetMs !== null && Math.abs(value - estimatedOffsetMs) > searchDurationMs) continue;
-        list.push({ clip, clap, ref, value });
-      }
-    }
-    groups.set(key, list);
-  }
+/** What the claps of a group agree on: per clip its sharpest fitting clap as an anchor. */
+function getClapProposals(
+  input: ProposeInput,
+  plan: ComparisonPlan,
+  clapGroup: ClapGroup,
+  searchLimits: Required<ProposeOptions>,
+): AnchorProposal[] {
+  const cluster = findBestClapCluster(input, plan, clapGroup, searchLimits);
+  const votes = countClipClaps(cluster);
+  const impliedDeviceOffsetMs = clapGroup.votesOnClockOffset ? Math.round(getMedianVotedMs(cluster)) : null;
+  return getSharpestClapPairPerClip(cluster).flatMap((clapPair) => {
+    const proposal: AnchorProposal = {
+      refSourceId: clapPair.referenceClap.sourceId,
+      refAtMediaMs: clapPair.referenceClap.clap.atMediaMs,
+      sourceId: clapPair.clip.id,
+      atMediaMs: clapPair.clap.atMediaMs,
+      method: "clap",
+      votes,
+      score: Math.min(1, getRiseSumDb(clapPair) / FULL_SCORE_RISE_SUM_DB),
+      confidence: votes >= HIGH_CONFIDENCE_CLAP_COUNT ? "high" : "low",
+      impliedDeviceOffsetMs,
+    };
+    return isChanceBesideEstimate(proposal, plan.getEstimatedClock(clapPair.clip), searchLimits) ? [] : [proposal];
+  });
+}
 
-  for (const [key, pairs] of groups) {
-    if (!pairs.length) continue;
-    const byDevice = key.startsWith("dev:");
-    // Find clusters: for each pair count how many different clip claps fit it.
-    let bestCluster: Pair[] = [];
-    let bestPrior = Infinity;
-    for (const pair of pairs) {
-      const cluster = pairs.filter((other) => Math.abs(other.value - pair.value) <= tol);
-      const distinct = new Set(cluster.map((other) => `${other.clip.id}@${other.clap.atMediaMs}`)).size;
-      const bestDistinct = new Set(bestCluster.map((other) => `${other.clip.id}@${other.clap.atMediaMs}`)).size;
-      // Precedence: more votes, then smaller deviation from the estimate or from none (clocks are rarely far off).
-      const prior = byDevice
-        ? Math.abs(pair.value - (getEstimatedOffsetMs(pair.clip) ?? 0))
-        : Math.abs(pair.value - (resolvedTimeline.placements.get(pair.clip.id)?.startPlainDateTimeMs ?? pair.value));
-      if (distinct > bestDistinct || (distinct === bestDistinct && prior < bestPrior)) {
-        bestCluster = cluster;
-        bestPrior = prior;
-      }
-    }
-    const votes = new Set(bestCluster.map((pair) => `${pair.clip.id}@${pair.clap.atMediaMs}`)).size;
-    const median = bestCluster.map((pair) => pair.value).sort((a, b) => a - b)[Math.floor(bestCluster.length / 2)]!;
-    // Per clip propose the strongest fitting clap as anchor.
-    const perClip = new Map<Id, Pair>();
-    for (const pair of bestCluster) {
-      const previous = perClip.get(pair.clip.id);
-      if (!previous || pair.clap.riseDb + pair.ref.clap.riseDb > previous.clap.riseDb + previous.ref.clap.riseDb)
-        perClip.set(pair.clip.id, pair);
-    }
-    for (const pair of perClip.values()) {
-      const proposal: AnchorProposal = {
-        refSourceId: pair.ref.sourceId,
-        refAtMediaMs: pair.ref.clap.atMediaMs,
-        sourceId: pair.clip.id,
-        atMediaMs: pair.clap.atMediaMs,
-        method: "clap",
-        votes,
-        score: Math.min(1, (pair.clap.riseDb + pair.ref.clap.riseDb) / 80),
-        confidence: votes >= 2 ? "high" : "low",
-        impliedDeviceOffsetMs: byDevice ? Math.round(median) : null,
-      };
-      if (!isChanceBesideEstimate(proposal, getEstimatedOffsetMs(pair.clip))) out.push(proposal);
-    }
+/**
+ * The pairs that vote for the same value (`toleranceMs`) with the most claps of the clips; of equally many the ones
+ * closest to what was to be expected, as clocks are rarely far off.
+ */
+function findBestClapCluster(
+  input: ProposeInput,
+  plan: ComparisonPlan,
+  { votesOnClockOffset, clapPairs }: ClapGroup,
+  { toleranceMs }: Required<ProposeOptions>,
+): ClapPair[] {
+  /** How far a pair's vote is from the estimated offset (or none), or from where the clip lies now. */
+  const getDistanceMs = ({ clip, votedMs }: ClapPair) => {
+    const expectedMs = votesOnClockOffset
+      ? (plan.getEstimatedClock(clip)?.offsetMs ?? 0)
+      : (input.resolvedTimeline.placements.get(clip.id)?.startPlainDateTimeMs ?? votedMs);
+    return Math.abs(votedMs - expectedMs);
+  };
+  let bestCluster: ClapPair[] = [];
+  let bestClapCount = 0;
+  let bestDistanceMs = Infinity;
+  for (const clapPair of clapPairs) {
+    const cluster = clapPairs.filter((otherPair) => Math.abs(otherPair.votedMs - clapPair.votedMs) <= toleranceMs);
+    const clapCount = countClipClaps(cluster);
+    const distanceMs = getDistanceMs(clapPair);
+    if (clapCount < bestClapCount || (clapCount === bestClapCount && distanceMs >= bestDistanceMs)) continue;
+    bestCluster = cluster;
+    bestClapCount = clapCount;
+    bestDistanceMs = distanceMs;
   }
-  return out;
+  return bestCluster;
+}
+
+/** How many different claps of the clips are in the pairs; one clap can be paired with several reference claps. */
+function countClipClaps(clapPairs: readonly ClapPair[]): number {
+  return new Set(clapPairs.map(({ clip, clap }) => `${clip.id}@${clap.atMediaMs}`)).size;
+}
+
+function getMedianVotedMs(clapPairs: readonly ClapPair[]): number {
+  return clapPairs.map(({ votedMs }) => votedMs).toSorted((a, b) => a - b)[Math.floor(clapPairs.length / 2)]!;
+}
+
+/** Per clip the pair whose two claps rise most sharply. */
+function getSharpestClapPairPerClip(clapPairs: readonly ClapPair[]): ClapPair[] {
+  const sharpestPairByClipId = new Map<Id, ClapPair>();
+  for (const clapPair of clapPairs) {
+    const sharpestPair = sharpestPairByClipId.get(clapPair.clip.id);
+    if (!sharpestPair || getRiseSumDb(clapPair) > getRiseSumDb(sharpestPair))
+      sharpestPairByClipId.set(clapPair.clip.id, clapPair);
+  }
+  return [...sharpestPairByClipId.values()];
+}
+
+/** How sharply the two claps of a pair rise, added up. */
+function getRiseSumDb({ clap, referenceClap }: ClapPair): number {
+  return clap.riseDb + referenceClap.clap.riseDb;
 }
 
 /**
  * Whether a match says nothing against the offset someone estimated: a weak one (a single clap, a vague likeness of the
- * tracks) far from the estimate (`MAX_WEAK_PROPOSAL_DISTANCE_MS`). Without an estimate it stays, as the only clue.
+ * tracks) further from the estimate than the estimate itself may be off. Without an estimate it stays, as the only
+ * clue.
  */
 function isChanceBesideEstimate(
   { confidence, impliedDeviceOffsetMs }: AnchorProposal,
-  estimatedOffsetMs: number | null,
+  estimatedClock: EstimatedClock | null,
+  { searchDurationMs }: Required<ProposeOptions>,
 ): boolean {
-  if (confidence === "high" || impliedDeviceOffsetMs === null || estimatedOffsetMs === null) return false;
-  return Math.abs(impliedDeviceOffsetMs - estimatedOffsetMs) > MAX_WEAK_PROPOSAL_DISTANCE_MS;
+  if (confidence === "high" || impliedDeviceOffsetMs === null || estimatedClock === null) return false;
+  const maxDistanceMs = Math.min(
+    Math.max(estimatedClock.uncertaintyMs, MIN_WEAK_PROPOSAL_DISTANCE_MS),
+    searchDurationMs,
+  );
+  return Math.abs(impliedDeviceOffsetMs - estimatedClock.offsetMs) > maxDistanceMs;
 }
 
 /**
@@ -303,24 +467,28 @@ function getComparisonPlan(input: ProposeInput): ComparisonPlan {
   });
   const settledRecordings = placedRecordings.filter((source) => isSettled(input, source, new Set()));
   const placedRecordingIds = new Set(placedRecordings.map((source) => source.id));
-  const isEstimated = (source: Source) =>
-    isEstimate(getClock(source)?.basis) && findDeviceClockEvidence(input, source) !== undefined;
+  const hasEstimatedClock = (source: Source) =>
+    isEstimatedOffsetBasis(getClock(source)?.basis) && findDeviceClockEvidence(input, source) !== undefined;
   return {
     recordingsWithSound,
     recordingsToMeasure: recordingsWithSound.filter(
-      (source) => !placedRecordingIds.has(source.id) || isEstimated(source),
+      (source) => !placedRecordingIds.has(source.id) || hasEstimatedClock(source),
     ),
     getReferences: (clip) =>
-      (isEstimated(clip) ? settledRecordings : placedRecordings).filter(
+      (hasEstimatedClock(clip) ? settledRecordings : placedRecordings).filter(
         (reference) => reference.deviceId !== clip.deviceId || !clip.deviceId,
       ),
-    getEstimatedOffsetMs: (clip) => (isEstimated(clip) ? (getClock(clip)?.offsetMs ?? null) : null),
+    getEstimatedClock: (clip) => {
+      const clock = getClock(clip);
+      if (!clock || clock.offsetMs === null || !hasEstimatedClock(clip)) return null;
+      return { offsetMs: clock.offsetMs, uncertaintyMs: clock.uncertaintyMs };
+    },
   };
 }
 
 /**
- * Whether the place of a recording rests on the reference clock, a time typed for it or a chain of anchors that leads to
- * one of the two, and not on a clock that is only estimated.
+ * Whether the place of a recording rests on the reference clock, a time typed for it or a chain of anchors that leads
+ * to one of the two, and not on a clock that is only estimated.
  *
  * @param seenSourceIds Recordings already asked on the way here, so that anchors in a circle end.
  */
@@ -376,7 +544,7 @@ function isPlacedOnItsOwn(placementBasisKind: Placement["basis"]["kind"]): boole
 }
 
 /** Whether an offset is only an estimate that an anchor replaces: typed by hand, or from an announced time. */
-function isEstimate(offsetBasis: DeviceClock["basis"] | undefined): boolean {
+function isEstimatedOffsetBasis(offsetBasis: DeviceClock["basis"] | undefined): boolean {
   return offsetBasis === "manual" || offsetBasis === "spoken";
 }
 

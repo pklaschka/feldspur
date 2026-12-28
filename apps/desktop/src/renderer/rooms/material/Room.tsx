@@ -12,7 +12,7 @@ import { useCommand } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
   getCollectedQuery,
-  keepOtherDay,
+  keepOtherDate,
   getSessionViewQuery,
   setCollected,
   usePlatform,
@@ -86,12 +86,12 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             sessionPlainDateString={sessionView.session.date}
             sources={sessionView.sources}
             onClose={() => setCollected(queryClient, sessionId, null)}
-            onKeepDay={(otherDay) => keepOtherDay(queryClient, sessionId, otherDay.plainDateString)}
+            onKeepOtherDateFiles={(otherDate) => keepOtherDate(queryClient, sessionId, otherDate.plainDateString)}
             onRetry={(paths) => startCollecting(sessionId, paths)}
-            onMoveDay={(otherDay) =>
+            onMoveOtherDateFiles={(otherDate) =>
               material.send({
                 type: "openFileDialog",
-                dialog: { kind: "sessionMoveDialog", sourceIds: otherDay.sourceIds, startOnNew: true },
+                dialog: { kind: "sessionMoveDialog", sourceIds: otherDate.sourceIds, startOnNew: true },
               })
             }
           />

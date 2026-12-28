@@ -97,6 +97,39 @@ describe("work state (whether an imported line was read)", () => {
   });
 });
 
+describe("a derived value (whether a session's date is unknown)", () => {
+  it("goes along with undo and redo, but is not in the change log", () => {
+    // Given
+    const { store, source } = setup();
+    const { sessionId } = source;
+    const isDateUnknown = () => store.getSession(sessionId).isDateUnknown;
+    // When: a step changes it along with something else
+    store.history.record("Ort geändert", () =>
+      store.updateSession(sessionId, { place: "Nordstadt", isDateUnknown: true }),
+    );
+    // Then
+    const [step] = store.history.getChangeLog();
+    expect(step!.changes).toHaveLength(1);
+    expect(step!.changes[0]!.after).toMatchObject({ place: "Nordstadt" });
+    expect(step!.changes[0]!.after).not.toHaveProperty("is_date_unknown");
+    // When, Then
+    store.history.undo();
+    expect(isDateUnknown()).toBe(false);
+    store.history.redo();
+    expect(isDateUnknown()).toBe(true);
+  });
+
+  it("has no line in the change log when nothing else of the session changes", () => {
+    const { store, source } = setup();
+    store.history.record("Zeitbeleg abgeschaltet", () =>
+      store.updateSession(source.sessionId, { isDateUnknown: true }),
+    );
+    expect(store.history.getLoggedChanges("sessions").filter(({ op }) => op === "update")).toEqual([]);
+    store.history.undo();
+    expect(store.getSession(source.sessionId).isDateUnknown).toBe(false);
+  });
+});
+
 describe("undo and redo", () => {
   it("undoes a change and redoes it", () => {
     // Given: a project with the device “Rekorder”, no history yet

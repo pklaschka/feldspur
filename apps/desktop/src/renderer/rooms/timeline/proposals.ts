@@ -60,9 +60,9 @@ export function findDeviceWithWaitingProposal(
 
 /**
  * The device to look at now in the table of clocks: the first whose clock was synced a moment ago, as long as it is
- * still synced (not after undo), else the first whose suggestion waits for a decision, else the first for which the
- * search found nothing and an anchor is the way on. The reference clock comes first, as in the table, the others
- * keep their order.
+ * still synced (not after undo), else one whose suggestion waits for a decision (the first without an offset, before
+ * those with an estimated one), else the first for which the search found nothing and an anchor is the way on. The
+ * reference clock comes first, as in the table, the others keep their order.
  *
  * @param justSyncedDeviceIds The devices whose clocks were synced in this room a moment ago.
  * @returns `null` when no device is to be looked at in particular.

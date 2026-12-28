@@ -1,6 +1,6 @@
 /** The lines of the session transcript as HTML for the viewer's page (`html.ts`), one `<li>` per entry. */
 import type { Id } from "@feldspur/core";
-import { SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import { toLineTextWithClockWord, toTextWithClockWord } from "../clock-word.ts";
 import {
   type ImageRef,
@@ -22,7 +22,7 @@ import {
 } from "./html-parts.ts";
 import { formatImagesHtml } from "./images-html.ts";
 import { type ShortLine, getShortLine } from "./short-line.ts";
-import { formatDisplayDay, getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
+import { formatDisplayDate, getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
 
 /** What the lines of the page share. */
 export interface SessionTranscriptEntriesInput {
@@ -78,19 +78,20 @@ export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntri
 }
 
 /**
- * The day before the time of the first line of each day (as the strip with the whole session names the day at midnight),
+ * The day before the time of the first line of each day (as the minimap names the day at midnight),
  * by the entry. Empty for a session on a single day, where the time alone says enough, and while nobody knows the
  * session's day. The head of an episode carries none, the line below it does.
  */
 function getDayTextByEntry({ header, plan, entries }: SessionTranscript): ReadonlyMap<SessionTranscriptEntry, string> {
   const dayTextByEntry = new Map<SessionTranscriptEntry, string>();
-  if (header.isDateAwaitingMaterial) return dayTextByEntry;
+  if (header.isDateUnknown) return dayTextByEntry;
   let lastDayText = "";
   for (const entry of entries) {
     if (entry.kind === "episode") continue;
     // By the line's own time where it has one: in a skipped gap the montage stands still at the gap's start.
-    const dayText = formatDisplayDay(
-      entry.origin?.plainDateTimeMs ?? getPlainDateTimeMsAtMontage(plan, entry.montageMs),
+    const dayText = formatDisplayDate(
+      toPlainDateString(entry.origin?.plainDateTimeMs ?? getPlainDateTimeMsAtMontage(plan, entry.montageMs)),
+      { isShort: true },
     );
     if (dayText !== lastDayText) dayTextByEntry.set(entry, dayText);
     lastDayText = dayText;
@@ -269,7 +270,7 @@ function formatShortLineDetailsHtml(shortLine: ShortLine) {
 }
 
 /**
- * The front of a short line (only in the app): the short label in the colour of its kind, then the few words of the
+ * The front of a short line (only in the app): the short label in the color of its kind, then the few words of the
  * title. What the short form leaves out is the tooltip, and stands hidden behind it for screen readers. A transcript
  * line carries only the label (nothing of it is left out, the tooltip names recording, device and file); at a diary
  * entry the times stand small behind the label, as the design shows them.

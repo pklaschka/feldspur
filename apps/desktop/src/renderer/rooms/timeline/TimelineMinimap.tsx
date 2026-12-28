@@ -10,7 +10,7 @@ import type { Track } from "./tracks.ts";
 export interface TimelineMinimapProps {
   tracks: readonly Track[];
   axisRange: AxisRange;
-  /** From when to when the session's content reaches, for the times in front of the strip. */
+  /** From when to when the session's content reaches, for the times in front of the minimap. */
   contentRange: AxisRange;
   /** The session's episodes, each a stroke along the lower edge; `null`: the session forms none. */
   episodes: readonly EpisodeView[] | null;
@@ -20,7 +20,7 @@ export interface TimelineMinimapProps {
 }
 
 /**
- * The minimap above the time axis: the strip with the whole session (`Minimap`), a thin bar per recording and a diamond
+ * The minimap above the time axis (`Minimap`): a thin bar per recording and a diamond
  * per photo, a stroke along the lower edge per episode, the hours as ticks and, in front, from when to when the session
  * reaches. A frame marks the part the tracks below show; dragging it, clicking beside it or the arrow keys on it scroll
  * the tracks (it is their scrollbar).

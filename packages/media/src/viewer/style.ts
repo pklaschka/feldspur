@@ -51,31 +51,31 @@ export const VIEWER_CSS = compactCSS(
   `@layer skeleton, design;\n@layer skeleton {\n${SKELETON_CSS}\n}\n${DESIGN_CSS_FILES.join("\n")}`,
 );
 
-/** What the app's tokens call the dark colours: the body of this block is taken over. */
+/** What the app's tokens call the dark colors: the body of this block is taken over. */
 const DARK_TOKENS_PATTERN = /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\}\s*\}/;
 
-/** The first block of the app's tokens: every value, with the light colours. */
+/** The first block of the app's tokens: every value, with the light colors. */
 const LIGHT_TOKENS_PATTERN = /^:root \{([\s\S]*?)^\}/m;
 
 /** The tokens as the HTML file carries them, before `VIEWER_CSS`. */
 export const STANDALONE_VIEWER_TOKENS_CSS = formatStandaloneTokensCSS();
 
 /**
- * The tokens for the HTML file. Two things differ from the app: the dark colours also follow the choice in the menu
+ * The tokens for the HTML file. Two things differ from the app: the dark colors also follow the choice in the menu
  * “Ansicht” (`data-theme` at the root, set by the script), and the fonts are the fixed cuts the file embeds
  * (`fonts.ts`) instead of the app's variable ones.
  */
 function formatStandaloneTokensCSS(): string {
   const darkTokens = DARK_TOKENS_PATTERN.exec(TOKENS_CSS)?.[1];
-  if (darkTokens === undefined) throw new Error("tokens.css: no block for the dark colour scheme");
+  if (darkTokens === undefined) throw new Error("tokens.css: no block for the dark color scheme");
   const tokensFollowingChoice = TOKENS_CSS.replace(
     DARK_TOKENS_PATTERN,
     `@media (prefers-color-scheme: dark) {\n:root:not([data-theme="light"]) {${darkTokens}}\n}\n` +
       `:root[data-theme="dark"] {${darkTokens}}`,
   );
-  // On paper always the light colours, whatever the system or the menu says: dark ones would print pale on white.
+  // On paper always the light colors, whatever the system or the menu says: dark ones would print pale on white.
   const lightTokens = LIGHT_TOKENS_PATTERN.exec(TOKENS_CSS)?.[1];
-  if (lightTokens === undefined) throw new Error("tokens.css: no block for the light colour scheme");
+  if (lightTokens === undefined) throw new Error("tokens.css: no block for the light color scheme");
   const darkTokenNames = new Set(getDeclarations(darkTokens).map(getDeclaredName));
   const lightTokensForPaper = getDeclarations(lightTokens)
     .filter((declaration) => darkTokenNames.has(getDeclaredName(declaration)))

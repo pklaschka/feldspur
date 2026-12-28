@@ -17,6 +17,19 @@ describe("remarks after collecting", () => {
       { sourceId: "b", fileName: "b.wav", warningKind: "noTime" },
     ]);
   });
+
+  it("are said once for files with the same content, by the name of the first", () => {
+    const sources = [createSourceView({ id: "a", sha256: "aaa" })];
+    expect(
+      getCollectWarnings(sources, [
+        { sha256: "aaa", fileName: "a.wav", warnings: ["noTime"] },
+        { sha256: "aaa", fileName: "a-copy.wav", warnings: ["noTime", "durationUnreadable"] },
+      ]),
+    ).toEqual([
+      { sourceId: "a", fileName: "a.wav", warningKind: "noTime" },
+      { sourceId: "a", fileName: "a-copy.wav", warningKind: "durationUnreadable" },
+    ]);
+  });
 });
 
 describe("message after collecting", () => {

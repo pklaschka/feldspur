@@ -24,8 +24,9 @@ export const WARNING_TEXT = {
 } as const satisfies Record<ImportWarning, MessageDescriptor>;
 
 /**
- * Whether what reading could not find out about a file is still open: a time entered since, the file kept as context or
- * taken out of the session settles it. That the app cannot show a format, nothing settles.
+ * Whether what reading could not find out about a file of the session is still open: a length read since settles it, or
+ * a time entered since or the file kept as context. That the app cannot show a format, nothing about the file settles.
+ * For a file that was taken out of the session, no remark is open (`getOpenWarnings`).
  */
 const IS_WARNING_OPEN = {
   durationUnreadable: (source) => source.durationMs === null,

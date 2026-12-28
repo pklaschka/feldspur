@@ -23,7 +23,9 @@ export const PLAYBACK_KEY_SKIP_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 const ALL_PLAYBACK_KEYS: ReadonlySet<string> = new Set(Object.values(PLAYBACK_KEYS).flat());
 
-/** Whether a key event is one of `PLAYBACK_KEYS` alone: with Shift, Ctrl, Cmd or Alt (Alt F4) it means something else. */
+/**
+ * Whether a key event is one of `PLAYBACK_KEYS` alone: with Shift, Ctrl, Cmd or Alt (Alt F4) it means something else.
+ */
 export function isPlaybackKeyEvent(
   event: Pick<KeyboardEvent, "key" | "shiftKey" | "ctrlKey" | "metaKey" | "altKey">,
 ): boolean {

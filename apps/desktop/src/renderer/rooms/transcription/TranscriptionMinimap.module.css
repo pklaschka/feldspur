@@ -1,6 +1,6 @@
 /*
- * The minimap of the room “Transkription” (`TranscriptionMinimap.tsx`): the strip itself comes from `session`; here
- * only the hint that no recording runs at the time asked for, laid over the strip's right end.
+ * The minimap of the room “Transkription” (`TranscriptionMinimap.tsx`): the minimap itself comes from `session`; here
+ * only the hint that no recording runs at the time asked for, laid over the minimap's right end.
  */
 @layer app {
   .transcriptionMinimap {

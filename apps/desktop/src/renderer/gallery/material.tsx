@@ -17,7 +17,7 @@ import {
   UNFOLD_SELECTOR,
 } from "./material-selectors.ts";
 import { ORIGINALS_STATES } from "./material-originals.tsx";
-import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
+import { WITH_OTHER_DATE, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "./states.tsx";
 import { VIEW_WITH_ENTERED_TIMES } from "./timeline-inspector.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
@@ -267,7 +267,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     id: "material-collected-days",
     group: "rooms/material",
     title: "Material: collected, three of the new files are from the day after the session",
-    render: showAfterSteps([{ click: COLLECT_SELECTOR }], showApp(ROOM, getCollectedCalls(WITH_OTHER_DAY))),
+    render: showAfterSteps([{ click: COLLECT_SELECTOR }], showApp(ROOM, getCollectedCalls(WITH_OTHER_DATE))),
   },
   {
     id: "material-cancelled",

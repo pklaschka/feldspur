@@ -10,10 +10,11 @@
  * axis than that. Which part they hold is said by two more variables, which `--axis-place()` reads
  * (`styles/functions.css`); they inherit, so they change only when the zoom has left too much or too little room.
  *
- * An axis over months or years is, zoomed in, wider than the browser can lay out. The track lanes then hold only a stretch
- * around what is in sight (`getLaidOutPart`), and the scroll position counts from the start of that part. Before scrolling or zooming
- * reaches its end, the next part takes its place: the two variables move everything at once, and the scroll position jumps along, so that on screen nothing
- * moves. Everyone else hears only of fractions of the whole axis.
+ * An axis over months or years is, zoomed in, wider than the browser can lay out. The track lanes then hold only a
+ * stretch around what is in sight (`getLaidOutPart`), and the scroll position counts from the start of that part.
+ * Before scrolling or zooming reaches its end, the next part takes its place: the two variables move everything at
+ * once, and the scroll position jumps along, so that on screen nothing moves. Everyone else hears only of fractions of
+ * the whole axis.
  *
  * React hears only of what it draws differently (the step of the ruler); whoever follows the viewport
  * itself (the minimap, the slider) subscribes and writes to its own element.
@@ -68,7 +69,10 @@ interface TimelineViewportSnapshot {
   /** The visible part as fractions of the axis: where it starts and how long it is. */
   viewportStartAxisFraction: number;
   viewportLengthAxisFraction: number;
-  /** How far one has scrolled, from 0 at the first end one can scroll to until 1 at the last; 0 if there is nothing to scroll. */
+  /**
+   * How far one has scrolled, from 0 at the first end one can scroll to until 1 at the last; 0 if there is nothing to
+   * scroll.
+   */
   scrolledFraction: number;
 }
 
@@ -115,7 +119,8 @@ export class TimelineViewport {
   private laidOutPart: AxisPart = WHOLE_AXIS_PART;
   /**
    * Where the viewport last scrolled to by itself, and the scroll position the browser made of it. The browser rounds
-   * to whole pixels, and each may be a day while zoomed out: read back, a place would drift with every step of the zoom.
+   * to whole pixels, and each may be a day while zoomed out: read back, a place would drift with every step of the
+   * zoom.
    */
   private ownScroll = { scrollLeftPx: 0, startAxisFraction: 0 };
   private snapshot: TimelineViewportSnapshot;
@@ -167,8 +172,8 @@ export class TimelineViewport {
   }
 
   /**
-   * The axis or what lies on it spans another stretch of time (a file moved, a clock was synced); the moment at the left edge of the
-   * visible part stays where it is.
+   * The axis or what lies on it spans another stretch of time (a file moved, a clock was synced); the moment at the
+   * left edge of the visible part stays where it is.
    */
   setAxisRange(axisRange: AxisRange, occupiedRange: AxisRange): void {
     const leftEdgePlainDateTimeMs = getPlainDateTimeMsAtAxisFraction(
@@ -225,8 +230,9 @@ export class TimelineViewport {
   }
 
   /**
-   * Brings an element on the tracks into the visible part if it lies outside the part of the axis that is laid out, where
-   * the browser cannot scroll to it. One that is laid out, be it in part, is left to the browser. Bound, to be handed on.
+   * Brings an element on the tracks into the visible part if it lies outside the part of the axis that is laid out,
+   * where the browser cannot scroll to it. One that is laid out, be it in part, is left to the browser. Bound, to be
+   * handed on.
    */
   revealUnlessLaidOut = (element: Element): void => {
     const placedElement = element.closest<HTMLElement>(PLACED_ELEMENT_SELECTOR);
@@ -252,7 +258,10 @@ export class TimelineViewport {
     return atPx < 0 ? null : Math.min(1, Math.max(0, this.getAxisFractionAt(atPx)));
   }
 
-  /** Hears every change of zoom or scroll position; returns the function for unsubscribing. Bound, for `useSyncExternalStore`. */
+  /**
+   * Hears every change of zoom or scroll position; returns the function for unsubscribing. Bound, for
+   * `useSyncExternalStore`.
+   */
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -419,7 +428,10 @@ export class TimelineViewport {
     style.setProperty("--axis-per-laid-out-part", String(1 / laidOutPart.lengthAxisFraction));
   }
 
-  /** Follows the scrolling, and lays out the next part of the axis before it reaches the end of this one. Bound, as a listener. */
+  /**
+   * Follows the scrolling, and lays out the next part of the axis before it reaches the end of this one. Bound, as a
+   * listener.
+   */
   private onScroll = (): void => {
     const visiblePart = this.getVisiblePart();
     const laidOutPart = getLaidOutPart(this.laidOutPart, visiblePart, this.getShownAxisWidthPx(), this.scrollablePart);
@@ -432,7 +444,10 @@ export class TimelineViewport {
     if (event.target instanceof Element) this.revealUnlessLaidOut(event.target);
   };
 
-  /** Sideways travel and Shift scroll along the axis, as the browser does it; everything else zooms. Bound, as a listener. */
+  /**
+   * Sideways travel and Shift scroll along the axis, as the browser does it; everything else zooms. Bound, as a
+   * listener.
+   */
   private onWheel = (event: WheelEvent): void => {
     const scroller = this.scroller;
     if (!scroller || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;

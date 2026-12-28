@@ -1,5 +1,5 @@
 /*
- * The frame on the minimap (`MinimapFrame.tsx`) around the part the tracks show; the strip under it is `Minimap` of
+ * The frame on the minimap (`MinimapFrame.tsx`) around the part the tracks show; the minimap under it is `Minimap` of
  * `session`.
  */
 @layer app {

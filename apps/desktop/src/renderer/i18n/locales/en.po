@@ -661,10 +661,10 @@ msgstr "{fileCount, plural, one {One file moves {placementChangeDuration} later.
 msgid "{fileCount, plural, one {Eine Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
 msgstr "{fileCount, plural, one {One file moves with its time evidence, transcript and notes and gets a new label there.} other {# files move with their time evidence, transcripts and notes and get new labels there.}}"
 
-#. Note after collecting; #: how many files; {dayText}: a calendar day other than the session's
-#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
-msgid "{fileCount, plural, one {Eine der neuen Dateien stammt vom <0>{dayText}</0>.} other {# der neuen Dateien stammen vom <1>{dayText}</1>.}}"
-msgstr "{fileCount, plural, one {One of the new files is from <0>{dayText}</0>.} other {# of the new files are from <1>{dayText}</1>.}}"
+#. Note after collecting; #: how many files; {dateText}: a calendar day other than the session's
+#: apps/desktop/src/renderer/rooms/material/OtherDates.tsx
+msgid "{fileCount, plural, one {Eine der neuen Dateien stammt vom <0>{dateText}</0>.} other {# der neuen Dateien stammen vom <1>{dateText}</1>.}}"
+msgstr "{fileCount, plural, one {One of the new files is from <0>{dateText}</0>.} other {# of the new files are from <1>{dateText}</1>.}}"
 
 #. While collecting, second step: every file is read (kind, length, time of day, checksum)
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
@@ -728,15 +728,15 @@ msgstr "{fileLabel}, {fileName}, {startPlainTimeString}"
 msgid "{fileLabel}, {fileName}, {startPlainTimeString} bis {endPlainTimeString}"
 msgstr "{fileLabel}, {fileName}, {startPlainTimeString} to {endPlainTimeString}"
 
+#. After a search: a file of the same name that was not taken; {fileLabel}: short label, <0/>: the file's path
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "{fileLabel}: <0/> nicht übernommen."
+msgstr "{fileLabel}: <0/> not taken over."
+
 #. After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{fileLabel}: <0>{filePath}</0> nicht übernommen."
 msgstr "{fileLabel}: <0>{filePath}</0> not taken over."
-
-#. After a search: a file of the same name that was not taken; {fileLabel}: short label, <1/>: the file's path
-#: apps/desktop/src/renderer/project/Originals.tsx
-msgid "{fileLabel}: <0><1/></0> nicht übernommen."
-msgstr "{fileLabel}: <0><1/></0> not taken over."
 
 #. Name of the link “Datei wählen…” for screen readers; {fileLabel}: the file's short label. Keep the link's text in it
 #: apps/desktop/src/renderer/rooms/material/OriginalState.tsx
@@ -1662,8 +1662,8 @@ msgstr "<0>{fileLabel} · {fileName}</0>:"
 
 #. Range of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
 #: apps/desktop/src/renderer/project/SessionDateRange.tsx
-msgid "<0>{firstDayText}</0> bis <1>{lastDayText}</1>"
-msgstr "<0>{firstDayText}</0> to <1>{lastDayText}</1>"
+msgid "<0>{firstDateText}</0> bis <1>{lastDateText}</1>"
+msgstr "<0>{firstDateText}</0> to <1>{lastDateText}</1>"
 
 #. Room “Ausgabe”, note on the folder of an earlier export; {formerFolderName}: like “2026-09-14_Wochenmarkt”, set bold
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
@@ -1906,10 +1906,10 @@ msgstr "5 seconds forward"
 msgid "5 Sekunden zurück"
 msgstr "5 seconds back"
 
-#. In front of the ruler of the time axis, if the axis spans several days: the day at the left edge of what is in sight; {firstDay}: a date like 14.09.2026
+#. In front of the ruler of the time axis, if the axis spans several days: the day at the left edge of what is in sight; {firstDateText}: a date like 14.09.2026
 #: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
-msgid "ab <0>{firstDay}</0>"
-msgstr "from <0>{firstDay}</0>"
+msgid "ab <0>{firstDateText}</0>"
+msgstr "from <0>{firstDateText}</0>"
 
 #. Button below the fields of a new work note: closes them without storing anything
 #. Button in fine alignment that leaves without changing the anchor
@@ -2555,8 +2555,8 @@ msgstr "created"
 msgid "angesagt"
 msgstr "announced"
 
-#. Entering a time by hand, beside a time entered before: it was said or shown in the recording; {uncertainty}: like “1 s”
-#: apps/desktop/src/renderer/files/EnteredTimes.tsx
+#. Entering a time by hand, beside a time evidence entered before: it was said or shown in the recording; {uncertainty}: like “1 s”
+#: apps/desktop/src/renderer/files/EnteredTimeEvidenceList.tsx
 msgid "angesagt, ± {uncertainty}"
 msgstr "announced, ± {uncertainty}"
 
@@ -3471,8 +3471,8 @@ msgstr "Show CITATION.cff"
 msgid "da, noch nicht geprüft"
 msgstr "there, not checked yet"
 
-#. Second sentence of the message after a time entered by hand was deleted: the clock of a device had been set by that time; {deviceLabel}: name of the device
-#: apps/desktop/src/renderer/files/useDeleteTimeFunction.ts
+#. Second sentence of the message after a time evidence entered by hand was deleted: the clock of a device had been set by it; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/files/useDeleteTimeEvidenceFunction.ts
 msgid "Damit entfällt auch der Abgleich für die Uhr von {deviceLabel}."
 msgstr "The sync of the clock of {deviceLabel} goes with it."
 
@@ -3827,6 +3827,11 @@ msgstr "Date of the device's clock was wrong"
 msgid "Datum der Geräteuhr war falsch…"
 msgstr "Date of the device's clock was wrong…"
 
+#. Field in the change log: only the time of day of a piece of time evidence was typed, before anyone knew the date of the session
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
+msgid "Datum unbekannt"
+msgstr "Date unknown"
+
 #. Entry “Einsatzdaten…” in a session's menu, at its right edge: what the dialog it opens holds
 #: apps/desktop/src/renderer/project/SessionMenu.tsx
 msgid "Datum, Ort, Zeitzone"
@@ -3916,7 +3921,7 @@ msgstr "The export folder is now {shownExportFolder}."
 msgid "Der Datenträger ist voll."
 msgstr "The drive is full."
 
-#. Read out for the times in front of the strip with the whole session; {startMoment}, {endMoment}: times like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
+#. Read out for the times in front of the minimap; {startMoment}, {endMoment}: times like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
 #: apps/desktop/src/renderer/session/Minimap.tsx
 msgid "Der Einsatz reicht von {startMoment} bis {endMoment}"
 msgstr "The field session runs from {startMoment} to {endMoment}"
@@ -3925,7 +3930,7 @@ msgstr "The field session runs from {startMoment} to {endMoment}"
 msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 msgstr "The field session disappears from the project, with its sources, time evidence, anchors, diary entries, transcription and notes. The original files and earlier exports stay where they are. You can undo this until you collect or analyse new material."
 
-#. Tooltip of the times in front of the strip that shows the whole session in one line
+#. Tooltip of the times in front of the minimap, which shows the whole session in one line
 #: apps/desktop/src/renderer/session/Minimap.tsx
 msgid "Der ganze Einsatz. Ein Klick springt an die Uhrzeit."
 msgstr "The whole field session. A click jumps to that time."
@@ -4512,7 +4517,7 @@ msgstr "The wave stays moved by {moveSeconds} s. Check whether the two coincide 
 msgid "Die Welle ist jetzt um {moveSeconds} s verschoben. Solange das nicht sicher ist, gilt der Anker nur auf {anchorPrecision} genau."
 msgstr "The wave is now moved by {moveSeconds} s. As long as that is not certain, the anchor only counts as exact to {anchorPrecision}."
 
-#. Result of fine alignment, said as the dragged waveform is moved
+#. Result of fine alignment after “Automatisch ausrichten”: one place fits clearly better than any other
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Die Wellen decken sich."
 msgstr "The waves coincide."
@@ -4651,7 +4656,7 @@ msgid "Dieser Einsatz hat nur Kontext, nichts auf der Zeitachse."
 msgstr "This field session has only context, nothing on the timeline."
 
 #. Note about files of another day; {sessionDateText}: the session's calendar day
-#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
+#: apps/desktop/src/renderer/rooms/material/OtherDates.tsx
 msgid "Dieser Einsatz ist vom <0>{sessionDateText}</0>. Gehören sie in einen eigenen Einsatz?"
 msgstr "This field session is from <0>{sessionDateText}</0>. Do they belong in a field session of their own?"
 
@@ -6374,7 +6379,7 @@ msgid "Hier kommt alles zusammen."
 msgstr "Here everything comes together."
 
 #. Button in the note about files of another day: they stay, the note goes
-#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
+#: apps/desktop/src/renderer/rooms/material/OtherDates.tsx
 msgid "Hier lassen"
 msgstr "Leave here"
 
@@ -6710,7 +6715,7 @@ msgid "In einer Aufnahme"
 msgstr "In a recording"
 
 #. Button in the note about files of another day: opens the dialog that moves them
-#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
+#: apps/desktop/src/renderer/rooms/material/OtherDates.tsx
 msgid "In neuen Einsatz legen…"
 msgstr "Move to a new field session…"
 
@@ -6801,7 +6806,7 @@ msgstr "no entry with a time"
 msgid "kein Gerät zugeordnet"
 msgstr "no device assigned"
 
-#. Result of fine alignment, said as the dragged waveform is moved
+#. Result of fine alignment after “Automatisch ausrichten”: nothing in the other recording fits nearby
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Kein passender Ausschlag in der Nähe."
 msgstr "No matching peak nearby."
@@ -6871,7 +6876,7 @@ msgstr "No sources chosen."
 msgid "Keine Schreibrechte im Ordner „{folderPath}“."
 msgstr "No permission to write in the folder “{folderPath}”."
 
-#. Read out for the slider on the strip with the whole session while it stands at no time
+#. Read out for the slider on the minimap while it stands at no time
 #: apps/desktop/src/renderer/session/SeekableMinimapLine.tsx
 msgid "keine Uhrzeit"
 msgstr "no time"
@@ -7301,9 +7306,9 @@ msgstr "Licence"
 msgid "Lizenziert unter der EUPL-1.2"
 msgstr "Licensed under the EUPL-1.2"
 
-#. Button at a time of day entered before for the file: deletes it
+#. Button at a time evidence entered before for the file: deletes it
 #. Button of the question before a context text is deleted: deletes it
-#: apps/desktop/src/renderer/files/EnteredTimes.tsx
+#: apps/desktop/src/renderer/files/EnteredTimeEvidenceList.tsx
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
 msgid "Löschen"
 msgstr "Delete"
@@ -7605,10 +7610,10 @@ msgstr "After your adjustments on the timeline, nothing in this field session be
 msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
 msgstr "After a version is released, this takes a few minutes."
 
-#. Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file
+#. Wrong date of a device's clock; {clockDateText}: the day its clock shows for the earliest file
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "Nach der Geräteuhr beginnt die erste Datei am <0><1>{clockDayText}</1></0>."
-msgstr "By the device's clock, the first file begins on <0><1>{clockDayText}</1></0>."
+msgid "Nach der Geräteuhr beginnt die erste Datei am <0><1>{clockDateText}</1></0>."
+msgstr "By the device's clock, the first file begins on <0><1>{clockDateText}</1></0>."
 
 #. Room “Ausgabe”, video settings: the montage skips the time between episodes
 #: apps/desktop/src/renderer/rooms/export/exportTexts.ts
@@ -7645,10 +7650,10 @@ msgstr "Sort by page"
 msgid "nach Zeit"
 msgstr "by time"
 
-#. {checkedDayText}: a calendar day, already formatted
+#. {checkedDateText}: a calendar day, already formatted
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
-msgid "Nachgeschlagen am <0>{checkedDayText}</0>. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
-msgstr "Looked up on <0>{checkedDayText}</0>. Feldspur remembers it and does not ask Zenodo again."
+msgid "Nachgeschlagen am <0>{checkedDateText}</0>. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
+msgstr "Looked up on <0>{checkedDateText}</0>. Feldspur remembers it and does not ask Zenodo again."
 
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
@@ -7835,7 +7840,7 @@ msgstr "Not all field sessions were finished"
 msgid "Nicht alles Getippte ist gespeichert."
 msgstr "Not everything you typed is saved."
 
-#. Result of fine alignment, said as the dragged waveform is moved
+#. Result of fine alignment after “Automatisch ausrichten”: several places fit about as well
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Nicht eindeutig. Hör zur Kontrolle hinein."
 msgstr "Not clear. Listen to check."
@@ -8131,7 +8136,7 @@ msgstr "nothing yet"
 msgid "Noch nichts auf der Zeitachse"
 msgstr "Nothing on the timeline yet"
 
-#. Result of fine alignment, said as the dragged waveform is moved
+#. In fine alignment before anything was moved: what to do first; “sie”: the outline
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Noch nichts verschoben. Zieh die Umrisslinie oder lass sie automatisch ausrichten."
 msgstr "Nothing moved yet. Drag the outline or have it aligned automatically."
@@ -9210,9 +9215,9 @@ msgstr "Edit list"
 msgid "Schnittliste für DaVinci Resolve"
 msgstr "Edit list for DaVinci Resolve"
 
-#. Entering a time by hand: label of the line with the times of day entered for the file before
+#. Entering a time by hand: label of the line with the time evidence entered for the file before
 #. Screen reader: the tag just typed is already in the list
-#: apps/desktop/src/renderer/files/EnteredTimes.tsx
+#: apps/desktop/src/renderer/files/EnteredTimeEvidenceList.tsx
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "Schon eingetragen"
 msgstr "Already entered"
@@ -9733,11 +9738,6 @@ msgstr "Tab"
 msgid "Tabelle"
 msgstr "Table"
 
-#. Field in the change log: only the time of day of a time was typed, before anyone knew the day of the session
-#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
-msgid "Tag offen"
-msgstr "Day open"
-
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
 #. Heading in the list of the room “Transkription”
@@ -10150,9 +10150,9 @@ msgstr "Clocks of the devices"
 msgid "Uhrzeit"
 msgstr "Time of day"
 
-#. Button at a time of day someone entered for a file: deletes it at once, a message with “Rückgängig” follows; {enteredPlainTimeString}: the time, hh:mm:ss
-#. Button at a time of day someone entered for a file: deletes it at once, a message with “Rückgängig” follows; {enteredPlainTimeString}: the time, hh:mm:ss
-#: apps/desktop/src/renderer/files/EnteredTimes.tsx
+#. Button at a time evidence someone entered for a file: deletes it at once, a message with “Rückgängig” follows; {enteredPlainTimeString}: the time, hh:mm:ss
+#. Button at a time evidence someone entered for a file: deletes it at once, a message with “Rückgängig” follows; {enteredPlainTimeString}: the time, hh:mm:ss
+#: apps/desktop/src/renderer/files/EnteredTimeEvidenceList.tsx
 #: apps/desktop/src/renderer/files/EvidenceListItem.tsx
 msgid "Uhrzeit {enteredPlainTimeString} löschen"
 msgstr "Delete time {enteredPlainTimeString}"
@@ -10204,12 +10204,7 @@ msgstr "Time missing"
 msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Enter time of day for {fileLabel}"
 
-#. First sentence of the message after a time entered by hand was deleted; {sourceLabel}: short label of the file, like F-003; {enteredPlainTimeString}: the time, hh:mm:ss
-#: apps/desktop/src/renderer/files/useDeleteTimeFunction.ts
-msgid "Uhrzeit gelöscht: {sourceLabel}, {enteredPlainTimeString}."
-msgstr "Time deleted: {sourceLabel}, {enteredPlainTimeString}."
-
-#. Name of the slider on the strip with the whole session: the time of day one is at
+#. Name of the slider on the minimap: the time of day one is at
 #: apps/desktop/src/renderer/session/SeekableMinimapLine.tsx
 msgid "Uhrzeit im Einsatz"
 msgstr "Time in the field session"
@@ -10229,7 +10224,7 @@ msgstr "Enter time of day by hand"
 msgid "Uhrzeit von Hand eintragen oder Ansage markieren"
 msgstr "Enter time of day by hand or mark an announcement"
 
-#. Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {moment}: the time like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
+#. Room “Transkription”, shown for a moment at the minimap after a click on a time at which nothing was recorded; {moment}: the time like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
 #: apps/desktop/src/renderer/rooms/transcription/TranscriptionMinimap.tsx
 msgid "Um {moment} läuft keine Aufnahme."
 msgstr "No recording runs at {moment}."
@@ -10529,8 +10524,8 @@ msgstr "Entered by hand"
 msgid "Von Hand eingetragen."
 msgstr "Entered by hand."
 
-#. Entering a time by hand, beside a time entered before by hand; {uncertainty}: like “5 Min.”
-#: apps/desktop/src/renderer/files/EnteredTimes.tsx
+#. Entering a time by hand, beside a time evidence entered before by hand; {uncertainty}: like “5 Min.”
+#: apps/desktop/src/renderer/files/EnteredTimeEvidenceList.tsx
 msgid "von Hand, ± {uncertainty}"
 msgstr "by hand, ± {uncertainty}"
 
@@ -11265,6 +11260,11 @@ msgstr "Zoom timeline out"
 msgid "Zeitbeleg"
 msgstr "Time evidence"
 
+#. First sentence of the message after a time evidence entered by hand was deleted; {sourceLabel}: short label of the file, like F-003; {enteredPlainTimeString}: the time it names, hh:mm:ss
+#: apps/desktop/src/renderer/files/useDeleteTimeEvidenceFunction.ts
+msgid "Zeitbeleg gelöscht: {sourceLabel}, {enteredPlainTimeString}."
+msgstr "Time evidence deleted: {sourceLabel}, {enteredPlainTimeString}."
+
 #. Details of a file in the room “Material”: name of a line
 #. Heading in the sidebar of a file: everything that names a time for the file
 #. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
@@ -11516,15 +11516,15 @@ msgstr "last: {sessionTitle}"
 msgid "zuletzt: {sessionTitle} · {roomName}"
 msgstr "last: {sessionTitle} · {roomName}"
 
-#. Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.
+#. Recent projects: work last stopped in a session; {sessionDateText}: its day like 14.09.
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
-msgid "zuletzt: <0>{sessionDayText}</0> {sessionTitle}"
-msgstr "last: <0>{sessionDayText}</0> {sessionTitle}"
+msgid "zuletzt: <0>{sessionDateText}</0> {sessionTitle}"
+msgstr "last: <0>{sessionDateText}</0> {sessionTitle}"
 
-#. Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”
+#. Recent projects: work last stopped in a session; {sessionDateText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
-msgid "zuletzt: <0>{sessionDayText}</0> {sessionTitle} · {roomName}"
-msgstr "last: <0>{sessionDayText}</0> {sessionTitle} · {roomName}"
+msgid "zuletzt: <0>{sessionDateText}</0> {sessionTitle} · {roomName}"
+msgstr "last: <0>{sessionDateText}</0> {sessionTitle} · {roomName}"
 
 #. Recent projects: work last stopped in “Projekt und Datensatz”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx

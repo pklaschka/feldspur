@@ -10,8 +10,8 @@ import { usePlayer } from "./usePlayer.ts";
 /**
  * The playback of the room “Zeitachse”: the axis plays its recordings through the shared playback (`usePlayer`), and
  * the command `togglePlayback` (“Abspielen”, Space or F4) starts and pauses it while there is something to hear. The
- * arrow keys move the playhead by a second, with Shift by ten, F8 and F9 by five, within what the session holds; not while a flow of the task
- * panel has players of its own.
+ * arrow keys move the playhead by a second, with Shift by ten, F8 and F9 by five, within what the session holds; not
+ * while a flow of the task panel has players of its own.
  *
  * @param contentRange From when to when the session's content reaches; `null` while nothing has a position, and then
  *   the axis stays silent.

@@ -165,9 +165,9 @@ function HitGroupHeading(props: {
   const { session, groupHitCount } = props;
   return (
     <div className={styles.heading}>
-      <span id={props.headingId} className={styles.session}>
-        {session && <SessionDateAndTitle session={session} dayFormat="full" />}
-      </span>
+      <strong id={props.headingId} className={styles.session}>
+        {session && <SessionDateAndTitle session={session} isShort={false} />}
+      </strong>
       <small className={styles.count}>
         <Plural
           comment="Search: beside a session's name above its hits; #: how many hits it has"
@@ -182,7 +182,8 @@ function HitGroupHeading(props: {
 
 /**
  * One hit as an option of the list: its kind, its clock time (a dash without one) and its text with the query's words
- * marked, from where they stand if that lies further on. Moving the pointer over it makes it the active hit; a click picks it.
+ * marked, from where they stand if that lies further on. Moving the pointer over it makes it the active hit; a click
+ * picks it.
  */
 function HitRow(props: {
   id: string;

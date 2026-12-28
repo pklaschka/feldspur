@@ -126,7 +126,9 @@ export interface ViewerHandle {
 interface SeekOptions {
   /** Switches “läuft mit” (follows) back on. */
   shouldFollow?: boolean;
-  /** The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one. */
+  /**
+   * The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one.
+   */
   lineIndex?: number;
 }
 
@@ -371,9 +373,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   /**
    * A text as the search compares it: without case, accents and quotation marks, “ß” as “ss” (as the searches of the
-   * app do), the space that does not break before “Uhr” as the one people type. Unlike the app's search, which looks for
-   * the words one by one and leaves out the punctuation around them, the search here takes what is typed as one phrase.
-   * One letter can become two or none, so `starts` and `ends` say for each character where its letter stands in the text.
+   * app do), the space that does not break before “Uhr” as the one people type. Unlike the app's search, which looks
+   * for the words one by one and leaves out the punctuation around them, the search here takes what is typed as one
+   * phrase. One letter can become two or none, so `starts` and `ends` say for each character where its letter stands in
+   * the text.
    */
   interface SearchableText {
     folded: string;
@@ -404,7 +407,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return searchableText;
   }
   /**
-   * Where the search text stands in `text`, the text of `node`, as ranges that `highlight` colours.
+   * Where the search text stands in `text`, the text of `node`, as ranges that `highlight` colors.
    *
    * **Do not wrap the matches in `<mark>` elements, and never replace text nodes of a line once it is there.** That
    * crashed the whole window (December 2026, Electron 45.3.2, exit code 5), and only sometimes:
@@ -413,7 +416,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    *   replaced meanwhile, the laid-out text Chromium still keeps for them refers to nodes that are gone.
    * - If a program reads the page through the accessibility interface, Chromium describes every piece of text with its
    *   neighbours on the line, meets such a gap, and a check of its own ends the process:
-   *   `AXBlockFlowData::ComputeNeighborOnLine`, `ax_block_flow_iterator.cc:184`.
+   *   `AXBlockFlowData::ComputeNeighbourOnLine`, `ax_block_flow_iterator.cc:184`.
    * - Such a program need not be a screen reader. On the Mac where it was found, a grammar checker and a dictation
    *   program were running, and no VoiceOver.
    *
@@ -444,7 +447,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       matches.push(match);
     }
   }
-  /** Colours `matches` as `::highlight(name)` says. A browser without it still finds and counts, only uncoloured. */
+  /** Colors `matches` as `::highlight(name)` says. A browser without it still finds and counts, only uncolored. */
   function highlight(name: "search-match" | "current-search-match", matches: Range[]) {
     if (!("highlights" in CSS)) return;
     const highlighted = new Highlight(...matches);
@@ -1416,10 +1419,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * possible: for a session from 22:00 to 02:00, 21:00 lies before it and 03:00 after it.
    */
   function isNearerToStart(fromDayStartMs: number, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
-    const getPlainDateTimeMsOnDayOf = (plainDateTimeMs: number) =>
+    const getPlainDateTimeMsOnDateOf = (plainDateTimeMs: number) =>
       Math.floor(plainDateTimeMs / DAY_MS) * DAY_MS + fromDayStartMs;
-    const beforeStartDurationMs = startPlainDateTimeMs - getPlainDateTimeMsOnDayOf(startPlainDateTimeMs);
-    const afterEndDurationMs = getPlainDateTimeMsOnDayOf(endPlainDateTimeMs) - endPlainDateTimeMs;
+    const beforeStartDurationMs = startPlainDateTimeMs - getPlainDateTimeMsOnDateOf(startPlainDateTimeMs);
+    const afterEndDurationMs = getPlainDateTimeMsOnDateOf(endPlainDateTimeMs) - endPlainDateTimeMs;
     if (beforeStartDurationMs < 0) return false;
     return afterEndDurationMs < 0 || beforeStartDurationMs <= afterEndDurationMs;
   }
@@ -2236,8 +2239,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
 
   /**
-   * The montage ID (its two blocks for the video) a montage video names in its comment (`formatChapterFile`); null for a
-   * montage video from before it did, undefined for a file that says nothing about it (re-encoded elsewhere).
+   * The montage ID (its two blocks for the video) a montage video names in its comment (`formatChapterFile`); null for
+   * a montage video from before it did, undefined for a file that says nothing about it (re-encoded elsewhere).
    */
   function findMontageVideoId({ comment }: Mp4AudioInfo): string | null | undefined {
     const montageComment = /^Feldspur-Montage(?:, Montage-ID (FS-\w+-\w+))?/.exec(comment);

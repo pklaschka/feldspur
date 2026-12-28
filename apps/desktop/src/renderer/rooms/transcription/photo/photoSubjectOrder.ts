@@ -19,7 +19,7 @@ export interface PhotoPlace {
 }
 
 /** The photo subjects around the open one, each `null` where there is none. */
-export interface PhotoSubjectNeighbors {
+export interface PhotoSubjectNeighbours {
   previousPhotoSubject: SourceView | null;
   nextPhotoSubject: SourceView | null;
   /** The first one without a description after the open one; none after it: the first before it. */
@@ -79,10 +79,10 @@ export function findPhotoPlace(
 }
 
 /** What stands before and after a photo subject in the order of describing. */
-export function getPhotoSubjectNeighbors(
+export function getPhotoSubjectNeighbours(
   photoSubjects: readonly SourceView[],
   photoSubjectId: string,
-): PhotoSubjectNeighbors {
+): PhotoSubjectNeighbours {
   const openIndex = photoSubjects.findIndex((photoSubject) => photoSubject.id === photoSubjectId);
   const photoSubjectsFromOpen = [
     ...photoSubjects.slice(openIndex + 1),

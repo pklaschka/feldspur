@@ -1,7 +1,7 @@
 /**
  * The check of an export folder against its checksum list: starting one, from the room “Ausgabe” (“Prüfsummen
- * einer Ausgabe prüfen…”) as from anywhere else (help and menu “Datei”), and following it in the room. The run belongs to the main process
- * (`platform/exportFolderCheck.ts` mirrors it), so it survives a change of room or session.
+ * einer Ausgabe prüfen…”) as from anywhere else (help and menu “Datei”), and following it in the room. The run belongs
+ * to the main process (`platform/exportFolderCheck.ts` mirrors it), so it survives a change of room or session.
  */
 import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
@@ -42,10 +42,10 @@ export function useExportFolderCheck() {
 }
 
 /**
- * The function that starts the check of an export folder, for the room and for the command “Prüfsummen einer Ausgabe prüfen…”, which
- * applies everywhere. How the check ended opens as a dialog (`ExportFolderCheckOutcomeDialog`) where the person is
- * still at the place it was started from, or in a room “Ausgabe”. Whoever has gone on to other work gets a message
- * instead, whose “Ansehen” opens the dialog right there.
+ * The function that starts the check of an export folder, for the room and for the command “Prüfsummen einer Ausgabe
+ * prüfen…”, which applies everywhere. How the check ended opens as a dialog (`ExportFolderCheckOutcomeDialog`) where
+ * the person is still at the place it was started from, or in a room “Ausgabe”. Whoever has gone on to other work gets
+ * a message instead, whose “Ansehen” opens the dialog right there.
  *
  * @returns `startExportFolderCheck(suggestedFolder?)` opens the system's folder dialog, at `suggestedFolder` if given;
  *   it does nothing while `isExportFolderCheckBusy`, that is while a check runs or its folder is being asked for.

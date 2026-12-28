@@ -25,7 +25,7 @@ export interface TranscriptionMinimapProps {
   player: RecordingPlayer | null;
 }
 
-/** How long “Um 12:10 läuft keine Aufnahme.” stays at the strip. */
+/** How long “Um 12:10 läuft keine Aufnahme.” stays at the minimap. */
 const NO_RECORDING_HINT_DURATION_MS = toMilliseconds({ seconds: 4 });
 
 const NO_PLAYHEAD = { positionPlainDateTimeMs: null };
@@ -34,7 +34,7 @@ const NO_PLAYHEAD = { positionPlainDateTimeMs: null };
  * The minimap of the room “Transkription”: the whole session in one line, a bar per recording, a dot per photo and
  * per diary entry with a time, a stroke along the lower edge per episode (if the session forms episodes), and the
  * playhead. A click or the arrow keys on it set the time: the open recording goes
- * there if it runs then, otherwise the recording that does is opened at that point, and when none runs the strip says
+ * there if it runs then, otherwise the recording that does is opened at that point, and when none runs the minimap says
  * so for a moment; an arrow key that steps into a stretch without a recording goes on to the next recording that way.
  * The playhead of an open recording follows its player, which reports to the shared playback. While a diary entry is
  * open, the playhead marks the start of the time it refers to. Nothing is drawn for a session in which nothing has a
@@ -69,7 +69,7 @@ export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
       const moment = formatMoment(plainDateTimeMs, contentRange, i18n.locale);
       const hint = t({
         comment:
-          "Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {moment}: the time like 10:15, with the day in front (14.09. 10:15) if the session lies on several days",
+          "Room “Transkription”, shown for a moment at the minimap after a click on a time at which nothing was recorded; {moment}: the time like 10:15, with the day in front (14.09. 10:15) if the session lies on several days",
         message: `Um ${moment} läuft keine Aufnahme.`,
       });
       setNoRecordingHint(hint);
@@ -99,7 +99,7 @@ export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
 }
 
 /**
- * Where the playhead of the strip stands for a subject: for a recording on the time axis it follows the shared
+ * Where the playhead of the minimap stands for a subject: for a recording on the time axis it follows the shared
  * playback (no property), for a diary entry it marks the start of the time the entry refers to, for a photo
  * when it was taken, otherwise there is
  * none.

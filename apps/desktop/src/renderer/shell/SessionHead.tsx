@@ -3,11 +3,11 @@
  * that leads on to the next room. The tabs are links, not an ARIA tab list: each room is a place with its own address
  * (Modern Web Guidance, “tabs”: no tab pattern for navigation).
  */
+import type { FieldSession } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
-import type { ProjectSession } from "../../shared/api.ts";
 import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionName, useSessionActions } from "../project/index.ts";
@@ -26,7 +26,7 @@ import styles from "./SessionHead.module.css";
  *
  * @param props.room Id of the open room; an id that names no room marks no tab and offers no way on.
  */
-export function SessionHead(props: { session: ProjectSession; room: string }) {
+export function SessionHead(props: { session: FieldSession; room: string }) {
   const { t } = useLingui();
   const { session } = props;
   const nextRoom = findRoomAfter(props.room);

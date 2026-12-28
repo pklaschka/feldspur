@@ -50,7 +50,7 @@ export interface CommandInput {
   /**
    * Applies while a popover is open, though the keys of the rooms wait then: for a command that acts on what the
    * popover shows (“Anker löschen” on the card of the anchor). Without effect on a command that applies everywhere,
-   * which no popover holds back.
+   * which no popover blocks.
    */
   appliesOverPopover?: boolean;
   /**
@@ -77,7 +77,10 @@ export interface KeyConflict {
 /** Two commands that share a key on purpose, though their scopes overlap. */
 export interface IntendedKeySharing {
   commands: readonly [Command, Command];
-  /** What makes sure that only one of the two acts. */
+  /**
+   * For humans only, no code reads it: explains what makes sure that only one of the two commands acts. Required, so
+   * that whoever adds a pair has to think that through.
+   */
   reason: string;
 }
 

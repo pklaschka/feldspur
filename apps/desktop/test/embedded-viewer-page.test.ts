@@ -359,7 +359,8 @@ describe("page of the embedded viewer: originals that cannot be played", () => {
     // When: it fails, twice
     runningVideo.dispatchEvent(new Event("error"));
     runningVideo.dispatchEvent(new Event("error"));
-    // Then: the same live region says it once, and the room is told nothing, and no way to the material (the file is there)
+    // Then: the same live region says it once, and the room is told nothing, and no way to the material (the file is
+    // there)
     expect(messages).toEqual([]);
     const note = document.getElementById("warn")!;
     expect(note.hidden).toBe(false);
@@ -436,7 +437,10 @@ function createLoadMessage(given: Partial<LoadEmbeddedViewerMessage> = {}): Load
   };
 }
 
-/** The first line of the session transcript whose origin is of this kind, with its index in `sessionTranscriptEntryOrigins`. */
+/**
+ * The first line of the session transcript whose origin is of this kind, with its index in
+ * `sessionTranscriptEntryOrigins`.
+ */
 function findLine(
   kind: NonNullable<(typeof SESSION_PREVIEW.sessionTranscriptEntryOrigins)[number]>["kind"],
   afterIndex = -1,

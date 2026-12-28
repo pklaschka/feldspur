@@ -27,11 +27,11 @@ interface FileMenuItemsProps {
 }
 
 /**
- * The button “⋯” at the end of a file's row with its menu: show its picture large, see its details, enter a time of day by hand, put
- * the file under another device, join an image to a page or detach it, treat an image as diary page or photo, mark a
- * recording as the continuation of another, keep the file as context or bring it back, choose the file of an original
- * that is not at its place, and take it out of the session. Which entries appear depends on the kind of file. Entries
- * that act at once do not ask first; taking out is followed by a message with “Rückgängig”.
+ * The button “⋯” at the end of a file's row with its menu: show its picture large, see its details, enter a time of day
+ * by hand, put the file under another device, join an image to a page or detach it, treat an image as diary page or
+ * photo, mark a recording as the continuation of another, keep the file as context or bring it back, choose the file of
+ * an original that is not at its place, and take it out of the session. Which entries appear depends on the kind of
+ * file. Entries that act at once do not ask first; taking out is followed by a message with “Rückgängig”.
  *
  * @param props.linkedFileLabel Short label of the file this one continues or belongs to; empty when it hangs on none.
  */
@@ -40,7 +40,6 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
   const showErrorToast = useErrorToast();
   const { source, sessionView } = props;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const { relink, acceptNewVersion } = useRelink(sessionView.session.id);
   const itemsProps: FileMenuItemsProps = {
     ...props,
     onChange: (sessionChange) => sessionChangeMutation.mutate(sessionChange, { onError: showErrorToast }),
@@ -76,17 +75,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       {isImage(source) && <ImageMenuItems {...itemsProps} />}
       {isRecording(source) && <RecordingMenuItems {...itemsProps} />}
       <ContextMenuItem {...itemsProps} />
-      {needsRelink(source) && (
-        <>
-          <MenuSeparator />
-          {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-          <MenuItem onSelect={() => relink(source)}>{t`Originaldatei wählen…`}</MenuItem>
-          {FILTERS.originalChanged(source) && (
-            <MenuItem onSelect={() => acceptNewVersion(source)}>{t`Neue Fassung übernehmen`}</MenuItem>
-          )}
-          {/* lingui-reset */}
-        </>
-      )}
+      {needsRelink(source) && <OriginalMenuItems source={source} sessionId={sessionView.session.id} />}
       <MenuSeparator />
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
       {!source.mainImageId && (
@@ -191,5 +180,22 @@ function ContextMenuItem({ source, sessionView, onChange }: FileMenuItemsProps) 
         ? t({ comment: "Entry in a file's menu in the room “Material”", message: "Seite als Kontext führen" })
         : t({ comment: "Entry in a file's menu in the room “Material”", message: "Als Kontext führen" })}
     </MenuItem>
+  );
+}
+
+/** The entries for an original that is not at its place or has changed, set apart from those above. */
+function OriginalMenuItems({ source, sessionId }: { source: SourceView; sessionId: string }) {
+  const { t } = useLingui();
+  const { relink, acceptNewVersion } = useRelink(sessionId);
+  return (
+    <>
+      <MenuSeparator />
+      {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
+      <MenuItem onSelect={() => relink(source)}>{t`Originaldatei wählen…`}</MenuItem>
+      {FILTERS.originalChanged(source) && (
+        <MenuItem onSelect={() => acceptNewVersion(source)}>{t`Neue Fassung übernehmen`}</MenuItem>
+      )}
+      {/* lingui-reset */}
+    </>
   );
 }

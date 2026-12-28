@@ -2,6 +2,7 @@ import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useEffect, type RefObject } from "react";
 import { onPosition, playback, usePlayback } from "../../platform/index.ts";
 import { keepSilentVideoInStep } from "../../session/index.ts";
+import { AXIS_PLAYBACK_RATE } from "./axisSounds.ts";
 
 /** Where a recording lies on the time axis (`PlainDateTimeMs`). */
 interface RecordingRange {
@@ -19,7 +20,8 @@ interface RecordingRange {
  *   frame.
  */
 export function useVideoAtPlayhead(video: RefObject<HTMLVideoElement | null>, range: RecordingRange | null): void {
-  const isPlaying = usePlayback((state) => state.playing);
+  // While the sounds of the axis warm up, the playhead waits, and the picture with it.
+  const isPlaying = usePlayback((state) => state.playing && !state.isWarmingUp);
   const startPlainDateTimeMs = range?.startPlainDateTimeMs ?? null;
   const endPlainDateTimeMs = range?.endPlainDateTimeMs ?? null;
   // Syncs the video element with the axis's playhead and playback: it follows them while the range is known.
@@ -49,7 +51,11 @@ function followPlayhead(video: HTMLVideoElement, range: RecordingRange | null, i
     const positionMediaSeconds = isInside
       ? (positionPlainDateTimeMs - range.startPlainDateTimeMs) / SECOND_DURATION_MS
       : 0;
-    keepSilentVideoInStep(video, { positionMediaSeconds, isPlaying: isInside && isPlaying });
+    keepSilentVideoInStep(video, {
+      positionMediaSeconds,
+      isPlaying: isInside && isPlaying,
+      playbackRate: AXIS_PLAYBACK_RATE,
+    });
   };
   follow(playback.get().positionPlainDateTimeMs);
   const stopFollowing = onPosition(follow);

@@ -23,19 +23,19 @@ und `platform` einbinden; Räume, `shell` und die Galerie binden es über `index
 - `useDiaryEntryCreateMutation`: dasselbe für das Anlegen eines Tagebucheintrags; die Antwort nennt auch den neuen
   Eintrag. In der Zeitachse beim Ziehen eines Rahmens, im leeren Material für „Eintrag ohne Scan anlegen“.
 
-| Datei                                                                  | Aufgabe                                                                  |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `TimeEntry.tsx`, `TimeEntrySubject.tsx`                                | der Dialog und sein Kopf mit Bild, Name und den Nachbarn der Datei       |
-| `EnteredTimes.tsx`                                                     | „Schon eingetragen“ im Dialog: jede eingetragene Uhrzeit mit „Löschen“   |
-| `fileTasks.ts`                                                         | Kontext ja oder nein, Uhrzeit von Hand ja oder nein, Nachbarn            |
-| `FilePlacement.tsx`                                                    | „Lage“, in der Seitenleiste der Zeitachse und in den Details im Material |
-| `EvidenceList.tsx`, `EvidenceListItem.tsx`, `useDeleteTimeFunction.ts` | die Zeitbelege als Liste, an denselben Stellen                           |
-| `placementEvidence.ts`, `evidenceKindText.ts`                          | welcher Beleg die Datei legt, Reihenfolge, Uhrzeiten; Wörter der Arten   |
-| `fileName.ts`                                                          | Fragen an den Dateinamen, darunter das Format                            |
-| `useDiaryEntryCreateMutation.ts`                                       | legt einen Tagebucheintrag an (mit Rahmen oder ohne Scan)                |
-| `useSessionChangeMutation.ts`                                          | die Mutation; die Antwort geht direkt in den Zwischenspeicher            |
+| Datei                                                                          | Aufgabe                                                                  |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `TimeEntry.tsx`, `TimeEntrySubject.tsx`                                        | der Dialog und sein Kopf mit Bild, Name und den Nachbarn der Datei       |
+| `EnteredTimeEvidenceList.tsx`                                                  | „Schon eingetragen“ im Dialog: jede eingetragene Uhrzeit mit „Löschen“   |
+| `fileTasks.ts`                                                                 | Kontext ja oder nein, Uhrzeit von Hand ja oder nein, Nachbarn            |
+| `FilePlacement.tsx`                                                            | „Lage“, in der Seitenleiste der Zeitachse und in den Details im Material |
+| `EvidenceList.tsx`, `EvidenceListItem.tsx`, `useDeleteTimeEvidenceFunction.ts` | die Zeitbelege als Liste, an denselben Stellen                           |
+| `placementEvidence.ts`, `evidenceKindText.ts`                                  | welcher Beleg die Datei legt, Reihenfolge, Uhrzeiten; Wörter der Arten   |
+| `fileName.ts`                                                                  | Fragen an den Dateinamen, darunter das Format                            |
+| `useDiaryEntryCreateMutation.ts`                                               | legt einen Tagebucheintrag an (mit Rahmen oder ohne Scan)                |
+| `useSessionChangeMutation.ts`                                                  | die Mutation; die Antwort geht direkt in den Zwischenspeicher            |
 
-**Eingetragene Uhrzeiten** (`isEnteredTime`: von Hand oder angesagt) lassen sich löschen, Gelesenes nur abschalten.
+**Eingetragene Uhrzeiten** (`isEnteredTimeEvidence`: von Hand oder angesagt) lassen sich löschen, Gelesenes nur abschalten.
 Trägt jemand eine zweite von Hand ein, gilt die letzte, auch wenn die erste genauer war (`pickBest` in
 `packages/core/src/resolve.ts`). Was beim Löschen mitgeht (Bestätigung der Lage, die von ihr gestellte Geräteuhr, solange keine andere Uhrzeit dasselbe von ihr sagt, das
 Datum aus dem Material), steht an `removeEvidence` in `src/main/edits.ts`. Danach meldet sich der Schritt mit

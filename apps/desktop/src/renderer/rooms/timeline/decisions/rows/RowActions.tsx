@@ -1,5 +1,5 @@
 /**
- * The actions at the end of a row of the list of decision points, and their parts: the links in the accent colour, a
+ * The actions at the end of a row of the list of decision points, and their parts: the links in the accent color, a
  * small button for an action that is no link (“Uhr von … stimmt”), the link “Uhrzeit eintragen” that several kinds of
  * rows offer, and “gerade geöffnet” in place of the actions of the open row. Together because they exist only inside
  * `RowActions` and share its stylesheet.
@@ -14,7 +14,7 @@ export function RowActions({ children }: { children: ReactNode }) {
   return <span className={styles.rowActions}>{children}</span>;
 }
 
-/** An action of a row: a link in the accent colour, underlined only under the pointer. */
+/** An action of a row: a link in the accent color, underlined only under the pointer. */
 export function RowActionLink(props: Omit<ComponentProps<typeof LinkButton>, "className">) {
   return <LinkButton {...props} className={styles.actionLink} />;
 }

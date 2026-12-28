@@ -43,7 +43,9 @@ export interface ProjectFolderSession {
   exportedAt: string;
   /** Files in the subfolder, relative to it. */
   files: string[];
-  /** Size and time of these files as the export left them (`getFileStampText`), by name; the metadata names the size. */
+  /**
+   * Size and time of these files as the export left them (`getFileStampText`), by name; the metadata names the size.
+   */
   fileStamps: Readonly<Record<string, string>>;
   /** Format the montage video was exported in. */
   montageFormat: MontageFormat;
@@ -91,7 +93,7 @@ export function formatProjectReadmeHtml(folder: ProjectFolder): string {
   const calendar = createFieldCalendarSvg(
     sessions.map((session) => ({
       date: session.methodsNumbers.date,
-      isDateAwaitingMaterial: session.methodsNumbers.isDateAwaitingMaterial,
+      isDateUnknown: session.methodsNumbers.isDateUnknown,
       title: session.methodsNumbers.title,
       place: session.place,
       marks: session.marks,

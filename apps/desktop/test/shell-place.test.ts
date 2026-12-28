@@ -1,18 +1,18 @@
 // @vitest-environment happy-dom
 /**
- * Places in a project and what the frame remembers (`apps/desktop/src/renderer/shell/place.ts`) and how the UI writes a calendar day
- * (`apps/desktop/src/renderer/i18n/format.ts`).
+ * Places in a project and what the frame remembers (`apps/desktop/src/renderer/shell/place.ts`) and how the UI writes a
+ * calendar day (`apps/desktop/src/renderer/i18n/format.ts`).
  */
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { formatDate } from "../src/renderer/i18n/index.ts";
 import { findPlace, getStartPlace, getStoredRailWidth, toPlaceInProject } from "../src/renderer/shell/place.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import type { LastPlace, ProjectInfo, RecentProject } from "../src/shared/api.ts";
 
 const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
-  sessions: [createProjectSession("s1", "Zoo", "2026-09-14")],
+  sessions: [createFieldSession("s1", "Zoo", "2026-09-14")],
 };
 
 describe("place remembered per project", () => {

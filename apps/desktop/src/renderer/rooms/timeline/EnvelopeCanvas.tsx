@@ -12,9 +12,9 @@ const MAX_WIDTH_PX = 320;
 const HEIGHT_PX = 40;
 
 /**
- * The envelope of a recording, behind its label: how loud it is over its length, as a filled curve in the colour of
+ * The envelope of a recording, behind its label: how loud it is over its length, as a filled curve in the color of
  * its kind. Drawn once at a fixed size and stretched by the style sheet to the length of the bar, so zooming draws
- * nothing anew; a switch between light and dark paints it again in the new colour. Shows nothing for an empty
+ * nothing anew; a switch between light and dark paints it again in the new color. Shows nothing for an empty
  * envelope. The curve is a picture of the sound only; what it shows is not said to screen readers.
  */
 export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envelope: Envelope }) {
@@ -34,7 +34,7 @@ export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envel
   );
 });
 
-/** Paints one column per value of the shape, standing on the lower edge, in the canvas's text colour. */
+/** Paints one column per value of the shape, standing on the lower edge, in the canvas's text color. */
 function paintEnvelopeShape(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,

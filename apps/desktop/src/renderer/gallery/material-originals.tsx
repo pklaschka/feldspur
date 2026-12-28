@@ -18,7 +18,7 @@ const CHECKING: FileCheckRun = {
 };
 /** “Originale prüfen” above the list, and “Originale suchen…” in the note about originals not at their place. */
 const CHECK_SELECTOR = "[data-dropzone] span > button:nth-of-type(1)";
-const SEARCH_SELECTOR = "[data-dropzone] span + div + div > button";
+const SEARCH_SELECTOR = "[data-dropzone] svg + div + div > button";
 /** The session with every original back at its place and unchanged. */
 const ALL_THERE = {
   ...SESSION_VIEW,

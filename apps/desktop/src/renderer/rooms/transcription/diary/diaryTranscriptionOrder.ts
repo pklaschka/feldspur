@@ -7,7 +7,7 @@ import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
 
 /** The items before and after one, and where “Nächster Eintrag” leads from it. */
-export interface DiaryTranscriptionNeighbors {
+export interface DiaryTranscriptionNeighbours {
   previousDiaryEntry: DiaryEntryView | null;
   /** The item after it in the order; `null` at the end. */
   followingDiaryEntry: DiaryEntryView | null;
@@ -99,10 +99,10 @@ export function isTranscriptionWorkDone(sessionView: Pick<SessionView, "diaryEnt
 }
 
 /** The neighbours of an entry in the order; an entry that is not part of it has none. */
-export function getDiaryTranscriptionNeighbors(
+export function getDiaryTranscriptionNeighbours(
   diaryTranscriptionOrder: readonly DiaryEntryView[],
   diaryEntryId: string,
-): DiaryTranscriptionNeighbors {
+): DiaryTranscriptionNeighbours {
   const diaryEntryIndex = diaryTranscriptionOrder.findIndex((candidate) => candidate.id === diaryEntryId);
   const followingDiaryEntry = diaryTranscriptionOrder[diaryEntryIndex + 1] ?? null;
   const firstOtherUntranscribedDiaryEntry =

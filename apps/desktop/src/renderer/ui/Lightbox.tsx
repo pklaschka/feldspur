@@ -35,11 +35,13 @@ export interface LightboxProps {
   /** Controls for what is shown, in the heading before “Lupe” and the cross: such as the button that plays a video. */
   controls?: ReactNode;
   /**
-   * Commands of the room whose keys apply although the lightbox is open: those that play the video shown and move in it.
-   * All other commands' keys wait (`getDialogCommandsProps`).
+   * Commands of the room whose keys apply although the lightbox is open: those that play the video shown and move in
+   * it. All other commands' keys wait (`getDialogCommandsProps`).
    */
   commandsInLightbox?: readonly Command[];
-  /** Keys pressed anywhere within the lightbox, for a key of its content that is no command: ← and → between pictures. */
+  /**
+   * Keys pressed anywhere within the lightbox, for a key of its content that is no command: ← and → between pictures.
+   */
   onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
   /** The picture or video, which fills the room below the heading and keeps its proportions. */
   children: ReactNode;
@@ -66,8 +68,8 @@ const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
  * large as the window allows. Esc, a click beside it and the cross close it; the focus then goes back to the control
  * that opened it. The focus starts at the heading, and returns there if the control that has it goes (“Erneut laden” in
  * the place of a picture). With `isMagnifiable`, “Lupe” in the heading (or the key L) lays a lens over the picture;
- * without a pointer it stands in the middle. What a video needs (a button that plays, the keys for it) the caller gives as
- * `controls` and `commandsInLightbox`.
+ * without a pointer it stands in the middle. What a video needs (a button that plays, the keys for it) the caller gives
+ * as `controls` and `commandsInLightbox`.
  */
 export function Lightbox(props: LightboxProps) {
   const { open, onClose, isMagnifiable } = props;

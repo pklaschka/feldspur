@@ -1,6 +1,6 @@
 /*
- * One track of the time axis (`TimelineTrack.tsx`): header and track lane side by side, in the two columns of the time axis
- * (`Timeline.module.css`), which the row takes over as a subgrid.
+ * One track of the time axis (`TimelineTrack.tsx`): header and track lane side by side, in the two columns of the time
+ * axis (`Timeline.module.css`), which the row takes over as a subgrid.
  */
 @layer app {
   .timelineTrack {

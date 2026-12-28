@@ -352,6 +352,7 @@ describe("“Seitdem geändert”", () => {
   it.each`
     sessionPart             | addedRowCount | changedRowCount | removedRowCount | text
     ${"timeEvidence"}       | ${2}          | ${1}            | ${0}            | ${"Zeitbelege (2 neu, 1 geändert)"}
+    ${"timeEvidence"}       | ${0}          | ${0}            | ${1}            | ${"Zeitbelege (1 gelöscht)"}
     ${"diaryEntries"}       | ${0}          | ${3}            | ${1}            | ${"Tagebucheinträge (3 geändert, 1 gelöscht)"}
     ${"researchersInField"} | ${1}          | ${0}            | ${0}            | ${"Forschende im Feld (1 neu)"}
     ${"files"}              | ${0}          | ${2}            | ${1}            | ${"Dateien (2 geändert, 1 entfernt)"}

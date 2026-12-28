@@ -41,12 +41,12 @@ const DIARY_ENTRY_TEXT_GROUP_LABEL = msg({
 
 /**
  * The diary transcription sheet over the whole width right of the list. Above it the bar (“T-02 Eintrag 2 von 3”, when
- * it was noted, “Ganze Scanseite zeigen”) and the strip with a tile per entry of the scan; on the sheet the scan of the entry on the left and its text on the right
- * (“Nur Scan”, “Kurzform”, “Volltext”, the text field, “Verweist auf”, the state of saving, “Voriger” and “Nächster
- * Eintrag”); below it what comes after (“Danach:”) and the way to the time axis. The text saves itself; every step on
- * saves first. A context item shows its title above the text and “Erwähnt in” instead of “Verweist auf”; a context text
- * without a scan can be deleted here and vanishes when it is left empty. The room gives the sheet a `key` per entry, so
- * it starts fresh with each.
+ * it was noted, “Ganze Scanseite zeigen”) and the strip with a tile per entry of the scan; on the sheet the scan of the
+ * entry on the left and its text on the right (“Nur Scan”, “Kurzform”, “Volltext”, the text field, “Verweist auf”, the
+ * state of saving, “Voriger” and “Nächster Eintrag”); below it what comes after (“Danach:”) and the way to the time
+ * axis. The text saves itself; every step on saves first. A context item shows its title above the text and “Erwähnt
+ * in” instead of “Verweist auf”; a context text without a scan can be deleted here and vanishes when it is left empty.
+ * The room gives the sheet a `key` per entry, so it starts fresh with each.
  */
 export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTranscriptionSheetProps): ReactNode {
   const sessionId = sessionView.session.id;
@@ -85,7 +85,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
         </Sheet>
         <DiaryTranscriptionFooter
           sessionView={sessionView}
-          upcomingDiaryEntries={steps.neighbors.upcomingDiaryEntries}
+          upcomingDiaryEntries={steps.neighbours.upcomingDiaryEntries}
           isDoneShown={steps.isDoneShown}
           onEditOnTimeline={hasScan ? steps.editOnTimeline : undefined}
         />

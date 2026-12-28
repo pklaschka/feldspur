@@ -1,8 +1,8 @@
 /**
  * Tooltip: a short clarification that appears when someone hovers over a control or focuses it with the keyboard. Built
- * on the platform (Modern Web Guidance, “interest-triggered-tooltips”): the control names the tooltip with `interestfor`,
- * the tooltip is a `popover="hint"`. The browser then handles delay, Esc, hovering over the tooltip itself and the
- * position at the control (anchor positioning in `ui.css`).
+ * on the platform (Modern Web Guidance, “interest-triggered-tooltips”): the control names the tooltip with
+ * `interestfor`, the tooltip is a `popover="hint"`. The browser then handles delay, Esc, hovering over the tooltip
+ * itself and the position at the control (anchor positioning in `ui.css`).
  *
  * Only for what can be missed: a tooltip is no place for something a person needs in order to act.
  */

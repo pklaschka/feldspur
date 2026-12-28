@@ -17,7 +17,7 @@ import { escapeHtml } from "./xml.ts";
 /** What the tables need from a session (without the export state). */
 export type MethodsNumbers = Pick<
   MethodsSessionSummary,
-  "title" | "date" | "isDateAwaitingMaterial" | "material" | "expectedExportOutput" | "presentPersons"
+  "title" | "date" | "isDateUnknown" | "material" | "expectedExportOutput" | "presentPersons"
 >;
 
 /** A finished table as text: heading, header row, rows, lines below it. Markdown, HTML and text are made from it. */
@@ -154,10 +154,8 @@ export function filterSessionsWithExport<T extends MethodsNumbers>(sessions: T[]
 }
 
 /** Whether something can be exported from a session, by the same rule as `filterSessionsWithExport`. */
-export function hasSomethingToExport(
-  session: Pick<MethodsNumbers, "expectedExportOutput" | "isDateAwaitingMaterial">,
-): boolean {
-  return session.expectedExportOutput.durationMs > 0 && !session.isDateAwaitingMaterial;
+export function hasSomethingToExport(session: Pick<MethodsNumbers, "expectedExportOutput" | "isDateUnknown">): boolean {
+  return session.expectedExportOutput.durationMs > 0 && !session.isDateUnknown;
 }
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
@@ -264,7 +262,7 @@ function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
   if (sessions.length === 0) return "keinem Einsatz";
   const sessionCountText = sessions.length === 1 ? "einem Einsatz" : `${sessions.length} Einsätzen`;
   const dates = sessions
-    .filter((session) => !session.isDateAwaitingMaterial)
+    .filter((session) => !session.isDateUnknown)
     .map((session) => session.date)
     .sort();
   const first = dates[0];
@@ -275,8 +273,8 @@ function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
 }
 
 /**
- * Line below the input: who was in the field (= „Forschende im Feld“). One session names people in full, several list the
- * short labels per session; sessions without an entry are left out.
+ * Line below the input: who was in the field (= „Forschende im Feld“). One session names people in full, several list
+ * the short labels per session; sessions without an entry are left out.
  *
  * @returns No line if nobody is entered in any session.
  */
@@ -288,12 +286,12 @@ function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
   const allPresentPersons = sessions.flatMap((session) => session.presentPersons);
   const isInOneYear = new Set(sessions.map((session) => session.date.slice(0, 4))).size === 1;
   const formatSessionLabel = (session: MethodsNumbers) => {
-    if (session.isDateAwaitingMaterial) return session.title;
-    const day = formatGermanDate(session.date);
-    const isOnlySessionOfDay = sessions.filter((other) => other.date === session.date).length === 1;
+    if (session.isDateUnknown) return session.title;
+    const dateText = formatGermanDate(session.date);
+    const isOnlySessionOnDate = sessions.filter((other) => other.date === session.date).length === 1;
     // The caption of the table names the year already.
-    if (isOnlySessionOfDay) return isInOneYear ? day.replace(/\d{4}$/, "") : day;
-    return `${day} ${session.title}`;
+    if (isOnlySessionOnDate) return isInOneYear ? dateText.replace(/\d{4}$/, "") : dateText;
+    return `${dateText} ${session.title}`;
   };
   const presentShortsBySession = sessions
     .filter((session) => session.presentPersons.length)

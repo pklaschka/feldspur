@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /**
  * Room “Transkription”, the lines of a recording: the row for a new line (Enter, order, failure, the speaker label
- * in front), a line being edited (click, Enter, Esc, Alt + arrow, “Zeit hierher”, “Hier teilen”, delete), “Zeit hierher” on closed lines, the rows of
- * other tracks, the mark of imported lines, and a recording whose original is missing.
+ * in front), a line being edited (click, Enter, Esc, Alt + arrow, “Zeit hierher”, “Hier teilen”, delete), “Zeit
+ * hierher” on closed lines, the rows of other tracks, the mark of imported lines, and a recording whose original is
+ * missing.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -390,7 +391,8 @@ describe("room “Transkription”: the lines of a recording", () => {
     });
     // When Shift + Enter is pressed
     await pressKey({ key: "Enter", shiftKey: true });
-    // Then one call splits it, the time mark of the second half guessed from the 19 characters of the first, and nothing else is stored
+    // Then one call splits it, the time mark of the second half guessed from the 19 characters of the first, and
+    // nothing else is stored
     const secondTranscriptLine = TRANSCRIPT_LINES.find((transcriptLine) => transcriptLine.id === "second")!;
     expect(backend.splitTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
       firstText: "Das war kein Thema.",

@@ -325,7 +325,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
       searchText: "",
       visibleTimelineRange: null,
     });
-    expect(playback.get()).toEqual({ positionPlainDateTimeMs, playing: false });
+    expect(playback.get()).toEqual({ positionPlainDateTimeMs, playing: false, isWarmingUp: false });
     expect(getFrame().hasAttribute("data-loaded")).toBe(true);
   });
 

@@ -21,7 +21,8 @@ const EVIDENCE_KIND_TEXT = {
  * The name of a kind of time evidence in the language of the UI (“Metadaten”, “Dateiname”); “Zeitbeleg” for a kind
  * Feldspur has no name for.
  *
- * @param evidenceKind The kind as the view gives it (`EvidenceView.evidenceKind`, `ConflictGroupView.placementBasisKind`).
+ * @param evidenceKind The kind as the view gives it (`EvidenceView.evidenceKind`,
+ *   `ConflictGroupView.placementBasisKind`).
  */
 export function getEvidenceKindName(evidenceKind: string, i18n: I18n): string {
   return isNamedEvidenceKind(evidenceKind)

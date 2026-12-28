@@ -19,10 +19,10 @@ export interface EnvelopePart extends MediaRange {
 }
 
 /** The highest value of an envelope. */
-const MAX_LOUDNESS = 250;
+export const MAX_LOUDNESS = 250;
 
 /** One step of an envelope's values is so many decibels (`packEnvelope`). */
-const LOUDNESS_STEP_DB = 0.4;
+export const LOUDNESS_STEP_DB = 0.4;
 
 /**
  * The loudest spot of a drawn part reaches the full height, unless it is quieter than this value (−50 dB): what is
@@ -63,15 +63,16 @@ export function getEnvelopeShape(loudnessValues: Uint8Array, maxPixelWidth: numb
  */
 export function getEnvelopePartShape({ rate, loudnessValues }: Envelope, envelopePart: EnvelopePart) {
   const { fromMediaMs, toMediaMs, columnCount } = envelopePart;
-  const fromValues = (fromMediaMs / SECOND_DURATION_MS) * rate;
+  // Positions counted in values from the start of the recording, with fractions.
+  const fromValuePosition = (fromMediaMs / SECOND_DURATION_MS) * rate;
   const valuesPerColumn = (((toMediaMs - fromMediaMs) / SECOND_DURATION_MS) * rate) / columnCount;
   const columnLoudness = Array.from({ length: columnCount }, (_, column) => {
-    const startValues = fromValues + column * valuesPerColumn;
-    const middleValues = startValues + valuesPerColumn / 2;
-    if (middleValues < 0 || middleValues > loudnessValues.length) return null;
+    const startValuePosition = fromValuePosition + column * valuesPerColumn;
+    const middleValuePosition = startValuePosition + valuesPerColumn / 2;
+    if (middleValuePosition < 0 || middleValuePosition > loudnessValues.length) return null;
     return valuesPerColumn < 1
-      ? getInterpolatedLoudness(loudnessValues, middleValues)
-      : getLoudestValue(loudnessValues, startValues, startValues + valuesPerColumn);
+      ? getInterpolatedLoudness(loudnessValues, middleValuePosition)
+      : getLoudestValue(loudnessValues, startValuePosition, startValuePosition + valuesPerColumn);
   });
   const loudest = columnLoudness.reduce<number>(
     (loudestSoFar, loudness) => Math.max(loudestSoFar, loudness ?? 0),
@@ -87,21 +88,24 @@ export function getLoudnessValueAt(envelope: Envelope | null, atMediaMs: number)
   return envelope?.loudnessValues[Math.floor((atMediaMs / SECOND_DURATION_MS) * envelope.rate)] ?? 0;
 }
 
-/** The loudest of the values a stretch touches; the stretch is counted in values from the start. */
-function getLoudestValue(loudnessValues: Uint8Array, startValues: number, endValues: number): number {
+/** The loudest of the values a stretch touches; its start and end are positions counted in values, with fractions. */
+function getLoudestValue(loudnessValues: Uint8Array, startValuePosition: number, endValuePosition: number): number {
   let loudest = 0;
-  const endIndex = Math.min(loudnessValues.length, Math.max(Math.floor(startValues) + 1, Math.floor(endValues)));
-  for (let valueIndex = Math.max(0, Math.floor(startValues)); valueIndex < endIndex; valueIndex++)
+  const endIndex = Math.min(
+    loudnessValues.length,
+    Math.max(Math.floor(startValuePosition) + 1, Math.floor(endValuePosition)),
+  );
+  for (let valueIndex = Math.max(0, Math.floor(startValuePosition)); valueIndex < endIndex; valueIndex++)
     loudest = Math.max(loudest, loudnessValues[valueIndex]!);
   return loudest;
 }
 
 /** Between the middles of the two values next to a point, on the straight line from one to the other. */
-function getInterpolatedLoudness(loudnessValues: Uint8Array, atValues: number): number {
+function getInterpolatedLoudness(loudnessValues: Uint8Array, atValuePosition: number): number {
   const lastIndex = loudnessValues.length - 1;
-  const fromMiddles = Math.min(lastIndex, Math.max(0, atValues - 0.5));
-  const previousIndex = Math.floor(fromMiddles);
+  const positionFromFirstMiddle = Math.min(lastIndex, Math.max(0, atValuePosition - 0.5));
+  const previousIndex = Math.floor(positionFromFirstMiddle);
   const previousLoudness = loudnessValues[previousIndex] ?? 0;
   const nextLoudness = loudnessValues[Math.min(lastIndex, previousIndex + 1)] ?? 0;
-  return previousLoudness + (nextLoudness - previousLoudness) * (fromMiddles - previousIndex);
+  return previousLoudness + (nextLoudness - previousLoudness) * (positionFromFirstMiddle - previousIndex);
 }

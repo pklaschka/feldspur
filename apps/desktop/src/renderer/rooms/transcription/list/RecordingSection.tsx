@@ -30,7 +30,7 @@ import styles from "./RecordingSection.module.css";
 
 /** The small marks behind a recording's state, each with its class in `RecordingSection.module.css`. */
 const STATE_MARK_LOOKS = {
-  /** A dot in the accent colour: imported lines are not read yet. */
+  /** A dot in the accent color: imported lines are not read yet. */
   unreadImport: styles.unreadImport,
   /** A small pen: notes on the file are open. */
   openNote: styles.openNote,
@@ -161,7 +161,7 @@ function RecordingRow(props: { sessionId: string; recordingListItem: RecordingLi
       <b className={styles.label} data-kind={source.sourceKind}>
         {source.label}
       </b>
-      <MiddleTruncatedText className={styles.name} text={getFileNameWithoutExtension(source.fileName)} />
+      <MiddleTruncatedText className={styles.name} text={getFileNameWithoutExtension(source.fileName)} isFileName />
       <RecordingState recordingListItem={props.recordingListItem} />
     </ListRowLink>
   );
@@ -222,7 +222,7 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
       </Badge>
     );
   return (
-    <span className={styles.state}>
+    <small className={styles.state}>
       {transcriptLineCount === 0 ? (
         t({
           comment: "State of a recording in the list of the room “Transkription” that has no transcript line yet",
@@ -257,7 +257,7 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
           })}
         />
       )}
-    </span>
+    </small>
   );
 }
 
@@ -272,14 +272,19 @@ function TranscriptLineCount(props: { transcriptLineCount: number; hasTranscript
   });
   if (props.hasTranscriptLineWord)
     return (
-      // plain: only sets the digits; the row around it says what is counted
-      <span className={styles.transcriptLineCount}>{transcriptLineCountText}</span>
+      <data value={transcriptLineCount} className={styles.transcriptLineCount}>
+        {transcriptLineCountText}
+      </data>
     );
   return (
-    <span className={styles.transcriptLineCount} {...getSharedTooltipProps(transcriptLineCountText)}>
+    <data
+      value={transcriptLineCount}
+      className={styles.transcriptLineCount}
+      {...getSharedTooltipProps(transcriptLineCountText)}
+    >
       <span aria-hidden="true">{i18n.number(transcriptLineCount)}</span>
       <span data-visually-hidden>{transcriptLineCountText}</span>
-    </span>
+    </data>
   );
 }
 

@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { WaveformScale } from "@feldspur/core/waveform";
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import { OWN_ARROW_KEYS_PROPS } from "../../commands/index.ts";
+import { useState } from "react";
 import { formatSecondsDigits } from "../../i18n/index.ts";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../ui/index.ts";
 import { formatPercent, Playhead, type AxisRange } from "../../session/index.ts";
@@ -15,8 +14,9 @@ import {
 import type { AnchorPoint } from "./anchorPoints.ts";
 import { AnchorRefinementTicks } from "./AnchorRefinementTicks.tsx";
 import { observeDevicePixelSize, type DevicePixelSize } from "./devicePixelSize.ts";
+import { useWaveformDragHandlers } from "./useWaveformDragHandlers.ts";
 import { useIsWaveformMissing } from "./useWaveformTiles.ts";
-import { WaveformPicture } from "./WaveformPicture.tsx";
+import { FILL_OPACITY, WaveformPicture } from "./WaveformPicture.tsx";
 import styles from "./AnchorRefinementWaveforms.module.css";
 
 /** Properties of `AnchorRefinementWaveforms`. */
@@ -36,7 +36,8 @@ export interface AnchorRefinementWaveformsProps {
 interface WaveformPlaceProps {
   anchorPoint: AnchorPoint;
   visibleDurationMs: number;
-  isMoved: boolean;
+  /** Whether this is the waveform that is dragged, not the one that stands still. */
+  isDraggable: boolean;
 }
 
 /**
@@ -44,12 +45,6 @@ interface WaveformPlaceProps {
  * many pixels as a small task panel has.
  */
 const UNMEASURED_AREA_SIZE: DevicePixelSize = { widthPx: 600, heightPx: 160, pixelRatio: 1 };
-
-/** An arrow key moves the waveform by this fraction of what is visible: about two pixels. */
-const KEY_STEP_VISIBLE_DURATION_FRACTION = 1 / 500;
-
-/** With Shift an arrow key goes this many times as far. */
-const FAR_KEY_STEP_FACTOR = 10;
 
 /**
  * The two waveforms of fine alignment laid over each other in one area, with the line of the moment through its
@@ -62,7 +57,7 @@ const FAR_KEY_STEP_FACTOR = 10;
  * time it shows (`AnchorRefinementTicks`).
  */
 export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps) {
-  const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, isLoadingHeld, onMove } = props;
+  const { anchorRefinement, refinementOffsetMs, visibleDurationMs, onMove } = props;
   const { referencePoint, deviceClockPoint } = anchorRefinement;
   const sliderProps = useSliderProps(anchorRefinement, refinementOffsetMs);
   const waveformDrag = useWaveformDragHandlers(refinementOffsetMs, visibleDurationMs, onMove);
@@ -79,42 +74,25 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
         {/* An element with the role, not `<input type="range">`: the waveform itself is what is dragged, and the input
             would draw a track and a thumb of its own. */}
         <div {...waveformDrag} {...sliderProps} ref={observeAreaSize} className={styles.waveformArea}>
-          <OutsideRecordingHatches anchorPoint={referencePoint} visibleDurationMs={visibleDurationMs} isMoved={false} />
+          <OutsideRecordingHatches
+            anchorPoint={referencePoint}
+            visibleDurationMs={visibleDurationMs}
+            isDraggable={false}
+          />
           <OutsideRecordingHatches
             anchorPoint={refinedDeviceClockPoint}
             visibleDurationMs={visibleDurationMs}
-            isMoved
+            isDraggable
           />
-          {areaSize !== null && (
-            <>
-              <WaveformPicture
-                anchorPoint={referencePoint}
-                pointOffsetMs={0}
-                visibleDurationMs={visibleDurationMs}
-                scale={scale}
-                isMoved={false}
-                areaSize={pictureSize}
-                isLoadingHeld={isLoadingHeld}
-              />
-              <WaveformPicture
-                anchorPoint={deviceClockPoint}
-                pointOffsetMs={refinementOffsetMs}
-                visibleDurationMs={visibleDurationMs}
-                scale={scale}
-                isMoved
-                areaSize={pictureSize}
-                isLoadingHeld={isLoadingHeld}
-              />
-            </>
-          )}
+          {areaSize !== null && <WaveformPictures {...props} areaSize={pictureSize} />}
           <span className={styles.middleLine} />
           <PreviousAlignmentMark refinementOffsetMs={refinementOffsetMs} visibleDurationMs={visibleDurationMs} />
           <span className={styles.momentLine} />
           <ListenPlayhead referencePoint={referencePoint} visibleDurationMs={visibleDurationMs} />
         </div>
         {/* Beside the slider, not in it: what lies inside a slider is not read out. */}
-        <WaveformCaption anchorPoint={referencePoint} {...captionView} isMoved={false} />
-        <WaveformCaption anchorPoint={refinedDeviceClockPoint} {...captionView} isMoved />
+        <WaveformCaption anchorPoint={referencePoint} {...captionView} isDraggable={false} />
+        <WaveformCaption anchorPoint={refinedDeviceClockPoint} {...captionView} isDraggable />
       </div>
       <AnchorRefinementTicks
         referencePoint={referencePoint}
@@ -125,8 +103,25 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
   );
 }
 
+/** Both waveforms as they lie to each other now: the one that stands still, and over it the outline that is moved. */
+function WaveformPictures(props: Omit<AnchorRefinementWaveformsProps, "onMove"> & { areaSize: DevicePixelSize }) {
+  const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, isLoadingHeld, areaSize } = props;
+  const view = { visibleDurationMs, scale, isLoadingHeld, areaSize };
+  return (
+    <>
+      <WaveformPicture anchorPoint={anchorRefinement.referencePoint} pointOffsetMs={0} isDraggable={false} {...view} />
+      <WaveformPicture
+        anchorPoint={anchorRefinement.deviceClockPoint}
+        pointOffsetMs={refinementOffsetMs}
+        isDraggable
+        {...view}
+      />
+    </>
+  );
+}
+
 /** Hatches a waveform's half of the area where the view reaches beyond its recording. The caption says it in words. */
-function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isMoved }: WaveformPlaceProps) {
+function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isDraggable }: WaveformPlaceProps) {
   const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
     anchorPoint.atMediaMs,
     visibleDurationMs,
@@ -136,13 +131,13 @@ function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isMoved }: Wa
     <>
       <span
         className={styles.outsideRecording}
-        data-moved={isMoved || undefined}
+        data-draggable={isDraggable || undefined}
         style={toCSSVars({ "outside-area-fraction": formatPercent(beforeStartAreaFraction) })}
         hidden={beforeStartAreaFraction === 0}
       />
       <span
         className={styles.outsideRecording}
-        data-moved={isMoved || undefined}
+        data-draggable={isDraggable || undefined}
         data-after-end
         style={toCSSVars({ "outside-area-fraction": formatPercent(afterEndAreaFraction) })}
         hidden={afterEndAreaFraction === 0}
@@ -153,13 +148,13 @@ function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isMoved }: Wa
 
 /**
  * What stands in the corner of a waveform's half: a patch drawn like the waveform (filled or an outline), its recording
- * (in the colour of its kind, as on the time axis), the device, whether the waveform stands still or is dragged, and
+ * (in the color of its kind, as on the time axis), the device, whether the waveform stands still or is dragged, and
  * where the view reaches beyond the recording or, instead, that the waveform cannot be computed.
  *
  * @param props.visibleColumnCount How many device pixels wide the picture is, as `WaveformPicture` loads it.
  */
 function WaveformCaption(props: WaveformPlaceProps & { visibleColumnCount: number }) {
-  const { anchorPoint, visibleDurationMs, visibleColumnCount, isMoved } = props;
+  const { anchorPoint, visibleDurationMs, visibleColumnCount, isDraggable } = props;
   const deviceLabel = anchorPoint.source.deviceLabel;
   const isWaveformMissing = useIsWaveformMissing(anchorPoint.source, {
     pointMediaMs: anchorPoint.atMediaMs,
@@ -167,12 +162,16 @@ function WaveformCaption(props: WaveformPlaceProps & { visibleColumnCount: numbe
     visibleColumnCount,
   });
   return (
-    <p className={styles.caption} data-moved={isMoved || undefined}>
-      <span className={styles.captionPatch} aria-hidden="true" />
+    <p className={styles.caption} data-draggable={isDraggable || undefined}>
+      <span
+        className={styles.captionPatch}
+        style={toCSSVars({ "fill-opacity": formatPercent(FILL_OPACITY) })}
+        aria-hidden="true"
+      />
       <strong className={styles.recordingLabel} data-kind={anchorPoint.source.sourceKind}>
         {anchorPoint.source.label}
       </strong>
-      {isMoved ? (
+      {isDraggable ? (
         <Trans comment="On the dragged waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device">
           {deviceLabel} · ziehen
         </Trans>
@@ -190,13 +189,13 @@ function WaveformCaption(props: WaveformPlaceProps & { visibleColumnCount: numbe
       ) : (
         <OutsideRecordingNote anchorPoint={anchorPoint} visibleDurationMs={visibleDurationMs} />
       )}
-      {isMoved && <Icon name="grip" />}
+      {isDraggable && <Icon name="grip" />}
     </p>
   );
 }
 
 /** Says in the caption that nothing was recorded where the half of the waveform is hatched; nothing while it is not. */
-function OutsideRecordingNote({ anchorPoint, visibleDurationMs }: Omit<WaveformPlaceProps, "isMoved">) {
+function OutsideRecordingNote({ anchorPoint, visibleDurationMs }: Omit<WaveformPlaceProps, "isDraggable">) {
   const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
     anchorPoint.atMediaMs,
     visibleDurationMs,
@@ -288,9 +287,9 @@ function useAreaSize() {
 }
 
 /**
- * What makes the area the slider that moves the dragged waveform: its role, its name and what it says of its value. The value is how far the
- * waveform moved to the right, so → raises it, as on any slider; the waveform's move to the right is a move of the
- * point under the line to the left (`refinementOffsetMs` falls).
+ * What makes the area the slider that moves the dragged waveform: its role, its name and what it says of its value. The
+ * value is how far the waveform moved to the right, so → raises it, as on any slider; the waveform's move to the right
+ * is a move of the point under the line to the left (`refinementOffsetMs` falls).
  *
  * @returns The attributes for the slider's element: role and focus, its name, its value in ms and in words, and how
  *   far it goes.
@@ -325,44 +324,4 @@ function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: 
       message: `${moveSeconds} s`,
     }),
   } as const;
-}
-
-/**
- * Dragging the outline and moving it with the arrow keys. Dragging to the right brings an earlier point of the
- * recording under the middle line, so the offset falls; the keys move the waveform the way their arrows point.
- *
- * @returns The handlers for the element of the area.
- */
-function useWaveformDragHandlers(
-  refinementOffsetMs: number,
-  visibleDurationMs: number,
-  onMove: (refinementOffsetMs: number) => void,
-) {
-  const [dragStart, setDragStart] = useState<{ clientX: number; refinementOffsetMs: number } | null>(null);
-  return {
-    onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-      // Only the main button drags: after a right click the context menu may swallow the release, and the drag would hang.
-      if (event.button !== 0) return;
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-      setDragStart({ clientX: event.clientX, refinementOffsetMs });
-    },
-    onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-      if (!dragStart) return;
-      const areaWidthPx = event.currentTarget.getBoundingClientRect().width || 1;
-      const movedDurationMs = ((event.clientX - dragStart.clientX) / areaWidthPx) * visibleDurationMs;
-      onMove(dragStart.refinementOffsetMs - movedDurationMs);
-    },
-    onPointerUp: () => setDragStart(null),
-    onPointerCancel: () => setDragStart(null),
-    onLostPointerCapture: () => setDragStart(null),
-    // The arrow keys move the curve; the room's commands on them wait while the focus is here.
-    ...OWN_ARROW_KEYS_PROPS,
-    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      event.preventDefault();
-      const stepDurationMs =
-        visibleDurationMs * KEY_STEP_VISIBLE_DURATION_FRACTION * (event.shiftKey ? FAR_KEY_STEP_FACTOR : 1);
-      onMove(refinementOffsetMs + (event.key === "ArrowLeft" ? stepDurationMs : -stepDurationMs));
-    },
-  };
 }

@@ -41,7 +41,7 @@ export function WaveformOverview({ recordingDurationMs, waveformMarks }: Wavefor
   );
 }
 
-/** Paints the notes as paler bands and the lines as strokes over the whole file, in the canvas's text colour. */
+/** Paints the notes as paler bands and the lines as strokes over the whole file, in the canvas's text color. */
 function paintOverviewMarks(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,

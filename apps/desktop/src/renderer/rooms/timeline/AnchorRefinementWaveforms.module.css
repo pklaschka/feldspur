@@ -42,7 +42,7 @@
     );
     pointer-events: none;
 
-    &[data-moved] {
+    &[data-draggable] {
       inset-block: 50% 0;
     }
 
@@ -73,7 +73,7 @@
     pointer-events: none;
   }
 
-  /* Where the dragged waveform lay before: a dashed line down the lower half, in the colour of the waveform. */
+  /* Where the dragged waveform lay before: a dashed line down the lower half, in the color of the waveform. */
   .previousAlignmentMark {
     --mark-area-fraction: 50%;
     --mark-width: 1.5px;
@@ -100,7 +100,7 @@
     font-size: var(--text-label);
     pointer-events: none;
 
-    &[data-moved] {
+    &[data-draggable] {
       inset-block: auto var(--space-2);
     }
   }
@@ -109,14 +109,16 @@
   .captionPatch {
     --patch-width: var(--space-3);
     --patch-height: var(--space-2);
+    /* As opaque as the filled waveform itself (`FILL_OPACITY`). */
+    --fill-opacity: 100%;
 
     flex: none;
     inline-size: var(--patch-width);
     block-size: var(--patch-height);
     border-radius: var(--hairline);
-    background-color: color-mix(in oklch, var(--ink-2) 55%, transparent);
+    background-color: color-mix(in oklch, var(--ink-2) var(--fill-opacity), transparent);
 
-    [data-moved] > & {
+    [data-draggable] > & {
       --patch-outline-width: 1.5px;
 
       border: var(--patch-outline-width) solid var(--accent);
@@ -129,7 +131,7 @@
     color: var(--bad);
   }
 
-  /* The short name of the recording, in the colour of its kind as on the time axis. */
+  /* The short name of the recording, in the color of its kind as on the time axis. */
   .recordingLabel {
     color: var(--kind-audio);
 

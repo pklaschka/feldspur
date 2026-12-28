@@ -1,7 +1,7 @@
 /**
- * Which recordings sound at a moment of the time axis, and keeping their players in step with the playhead. The
- * playhead leads: it moves with the clock, and every recording under it is put at the matching point of its file.
- * So several devices play together as the axis lays them, which is how one hears whether the clocks fit.
+ * Which recordings sound at a moment of the time axis, and letting one of them sound along with another player
+ * (`syncSounds`). Several recordings that sound together are kept in step more closely: the time axis does so with
+ * `AxisSounds` (`rooms/timeline`), on top of `mediaSync`.
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
@@ -33,10 +33,11 @@ export interface Sound {
 }
 
 /**
- * A sound or picture further than this from where the playback puts it is set anew; below it, neither the ear nor the
- * eye notices.
+ * A borrowed sound (“Ton hören von” in the room “Transkription”) further than this from its point is set anew. Below
+ * that it stays off, which can be noticed: at a quarter of a second, lips and sound are visibly apart. No second sound
+ * is heard beside it; recordings that sound together have the much closer `MAX_SOUND_DRIFT_SECONDS`.
  */
-export const MAX_DRIFT_SECONDS = 0.25;
+const MAX_BORROWED_SOUND_DRIFT_SECONDS = 0.25;
 
 /** The session's recordings that can sound: audio and video with a start and an end on the axis. */
 export function getPlayableRecordings(sessionView: Pick<SessionView, "sources">): PlayableRecording[] {
@@ -69,8 +70,8 @@ export function findRecordingsAt(
 }
 
 /**
- * Brings the sounds in step with the playhead: starts one for every recording under it at the matching point of the
- * file, sets a sound anew that has drifted, and stops those the playhead has left. `sounds` is changed in place.
+ * Brings the sounds roughly in step with the playhead: starts one for every recording under it at the matching point
+ * of the file, sets a sound anew that has drifted, and stops those the playhead has left. `sounds` is changed in place.
  * A sound is started once: one that cannot play (missing original, unknown format) or has reached the end of its
  * file stays silent until the playhead leaves the recording, instead of being started anew at every frame.
  *
@@ -102,7 +103,7 @@ export function syncSounds<PlayerSound extends Sound>(
       newSound.currentTime = mediaSeconds;
       // A file that cannot play stays silent; the others go on.
       void newSound.play().catch(() => {});
-    } else if (!sound.paused && Math.abs(sound.currentTime - mediaSeconds) > MAX_DRIFT_SECONDS) {
+    } else if (!sound.paused && Math.abs(sound.currentTime - mediaSeconds) > MAX_BORROWED_SOUND_DRIFT_SECONDS) {
       sound.currentTime = mediaSeconds;
     }
   }
@@ -128,7 +129,7 @@ export function stopSounds<PlayerSound extends Sound>(
  * Stops a sound and lets go of its file. `pause()` alone keeps the media player in Chromium until the element is
  * collected, and a page may only hold a limited number of them: every start of playing makes new sounds.
  */
-function releaseSound(sound: Sound): void {
+export function releaseSound(sound: Sound): void {
   sound.pause();
   sound.removeAttribute("src");
   sound.load();

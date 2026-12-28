@@ -8,7 +8,7 @@
     font-size: var(--text-small);
   }
 
-  /* Padded and pulled out by the same amount, so the colour of “settles” has a margin around the text. */
+  /* Padded and pulled out by the same amount, so the color of “settles” has a margin around the text. */
   .datasetPreview {
     display: grid;
     gap: var(--space-1);

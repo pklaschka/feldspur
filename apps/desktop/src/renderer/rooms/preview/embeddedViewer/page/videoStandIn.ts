@@ -18,6 +18,8 @@ export interface VideoStandInInput {
   emitVideoEvent: (eventName: string) => void;
   /** Brings picture, sound and tags to the playhead and to the sound settings. */
   syncStage: () => void;
+  /** Jumps to a position of the montage, playing on from there or paused as before. */
+  seekTo: (montageMs: number) => void;
   play: () => void;
   pause: () => void;
   /** The time the playhead runs by, in ms (`performance.now()` of the frame). */
@@ -41,9 +43,8 @@ export function createVideoStandIn(input: VideoStandInInput): HTMLVideoElement {
       return montagePlayheadController.positionMontageMs / SECOND_DURATION_MS;
     },
     set currentTime(seconds: number) {
-      montagePlayheadController.seekTo(seconds * SECOND_DURATION_MS, getNowMs());
+      input.seekTo(seconds * SECOND_DURATION_MS);
       emitVideoEvent("seeking");
-      syncStage();
       emitVideoEvent("seeked");
       emitVideoEvent("timeupdate");
     },

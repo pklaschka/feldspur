@@ -225,7 +225,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     // Given: a recording that lies by a typed time only, in a session that follows its material
     const { store, ids, out } = await createProject();
     const [sessionId] = ids;
-    store.updateSession(sessionId!, { isDateFollowingMaterial: true });
+    store.updateSession(sessionId!, { isDateFollowingMaterial: true, isDateUnknown: true });
     const [source] = store.listSources(sessionId!);
     for (const { id } of store.listEvidence(sessionId!)) store.setEvidenceEnabled(id, false);
     store.addEvidence({
@@ -233,7 +233,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
       evidenceKind: "manual",
       clock: "reference",
       plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 15),
-      isDayOpen: true,
+      isDateUnknown: true,
       uncertaintyMs: 1000,
       detail: "",
     });

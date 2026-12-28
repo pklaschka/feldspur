@@ -43,10 +43,10 @@ export interface PlacedFile {
   endPlainDateTimeMs: PlainDateTimeMs | null;
 }
 
-/** A file with its place, and whether that place says the day too (`Placement.isDayOpen`, `resolve.ts`). */
-export interface PlacedFileWithDay extends PlacedFile {
-  /** The place rests on a time of day typed before the session's day was known. */
-  isDayOpen: boolean;
+/** A file with its place, and whether that place says the day too (`Placement.isDateUnknown`, `resolve.ts`). */
+export interface PlacedFileWithDateState extends PlacedFile {
+  /** The place rests on a time of day typed before the session's date was known. */
+  isDateUnknown: boolean;
 }
 
 const PLAIN_DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
@@ -121,20 +121,20 @@ export function getPlainDateTimeMsNear(
   plainTime: Temporal.PlainTimeLike,
   nearPlainDateTimeRange: PlainDateTimeRange | null,
 ): PlainDateTimeMs {
-  const sessionDayPlainDateTimeMs = toPlainDateTimeMs(
+  const onSessionDatePlainDateTimeMs = toPlainDateTimeMs(
     Temporal.PlainDate.from(sessionPlainDateString).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
   );
-  if (!nearPlainDateTimeRange) return sessionDayPlainDateTimeMs;
+  if (!nearPlainDateTimeRange) return onSessionDatePlainDateTimeMs;
   const { startPlainDateTimeMs, endPlainDateTimeMs } = nearPlainDateTimeRange;
   // Calendar days as "2026-09-14" compare in order as text.
   const firstPlainDateString = toPlainDateString(startPlainDateTimeMs - NEAR_DAY_MARGIN_DURATION_MS);
   const lastPlainDateString = toPlainDateString(endPlainDateTimeMs + NEAR_DAY_MARGIN_DURATION_MS);
   const getDistanceDurationMs = (candidatePlainDateTimeMs: PlainDateTimeMs) =>
     Math.max(startPlainDateTimeMs - candidatePlainDateTimeMs, candidatePlainDateTimeMs - endPlainDateTimeMs, 0);
-  let closestPlainDateTimeMs = sessionDayPlainDateTimeMs;
+  let closestPlainDateTimeMs = onSessionDatePlainDateTimeMs;
   for (const candidatePlainDateTimeMs of [
-    addDays(sessionDayPlainDateTimeMs, -1),
-    addDays(sessionDayPlainDateTimeMs, 1),
+    addDays(onSessionDatePlainDateTimeMs, -1),
+    addDays(onSessionDatePlainDateTimeMs, 1),
   ]) {
     const candidatePlainDateString = toPlainDateString(candidatePlainDateTimeMs);
     if (candidatePlainDateString < firstPlainDateString || candidatePlainDateString > lastPlainDateString) continue;
@@ -162,15 +162,14 @@ export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile
 
 /**
  * Whether a session's date still waits for its material: it follows the material, and none of the recordings says what
- * day it was. A recording that lies only by a time of day someone typed does not: “10:15” names no day. `FieldSession.date` then holds only the day the session was created on. Typed times are counted from it
- * until the date is known, but nobody may take it for the day in the field: whoever shows, prints or names something
- * by the date asks this first.
+ * day it was. A recording that lies only by a time of day someone typed does not: “10:15” names no day. Computes what
+ * `FieldSession.isDateUnknown` stores; whoever shows or prints a date reads it there.
  *
  * @param placedFiles The session's files with their places.
  */
-export function isDateAwaitingMaterial(
+export function isDateUnknown(
   session: { isDateFollowingMaterial: boolean },
-  placedFiles: Iterable<PlacedFileWithDay>,
+  placedFiles: Iterable<PlacedFileWithDateState>,
 ): boolean {
   return session.isDateFollowingMaterial && getDatedRecordingsPlainDateTimeRange(placedFiles) === null;
 }
@@ -181,15 +180,15 @@ export function isDateAwaitingMaterial(
  * @returns `null` as long as no recording says what day it was.
  */
 export function getDatedRecordingsPlainDateTimeRange(
-  placedFiles: Iterable<PlacedFileWithDay>,
+  placedFiles: Iterable<PlacedFileWithDateState>,
 ): PlainDateTimeRange | null {
-  return getRecordingsPlainDateTimeRange([...placedFiles].filter((placedFile) => !placedFile.isDayOpen));
+  return getRecordingsPlainDateTimeRange([...placedFiles].filter((placedFile) => !placedFile.isDateUnknown));
 }
 
 /**
  * What a time of day typed for a point in a file is near (`getPlainDateTimeMsNear`): the point itself, by where its
- * file lies now; for a file without a place, the time range of the session's recordings. Main process and UI both take a
- * typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
+ * file lies now; for a file without a place, the time range of the session's recordings. Main process and UI both take
+ * a typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
  *
  * @param pointPlainDateTimeMs Where the point lies now; `null` while its file has no place.
  * @param placedFiles The session's files with their places, for a point without one.

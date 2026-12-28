@@ -124,7 +124,7 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Überschrift, nicht am Kreuz: Dessen Tooltip „Schließen“ stünde sonst gleich offen da. `dismiss="none"` für einen Schritt, der
   beantwortet werden muss. `className` landet am `<dialog>`: die Klasse, die nach der Datei des Aufrufers heißt
   (`styles/README.md`). Die Knöpfe (`actions`) stehen in einem Fuß mit eigener Fläche und Linie, bei jedem Dialog
-  gleich; `footerStart` setzt dort etwas an den Anfang, das kein Knopf des Schritts ist (ein Link zu einer Erklärung).
+  gleich; `explanationLink` setzt dort etwas an den Anfang, das kein Knopf des Schritts ist (ein Link zu einer Erklärung).
 - **`Dialog` mit `isTextOnly`** für Inhalt ohne Bedienelement (Blatt „Alle Tasten“): der rollende Teil nimmt den
   Fokus, damit die Tastatur ihn rollen kann (axe `scrollable-region-focusable`).
 - **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare

@@ -1,5 +1,5 @@
 /*
- * The card of the selected diary entry (`DiaryEntryCard.tsx`): a sheet in the soft accent colour; its parts
+ * The card of the selected diary entry (`DiaryEntryCard.tsx`): a sheet in the soft accent color; its parts
  * (`DiaryEntryCardHeader`, `DiaryEntryTimeFields`, `DiaryEntryTitleField`, `DiaryEntryKindChoice`,
  * `ContinuationPrompt`) bring their own styles.
  */

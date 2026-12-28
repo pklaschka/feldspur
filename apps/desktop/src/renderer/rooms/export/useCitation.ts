@@ -29,7 +29,7 @@ export function useCitation(
   const { firstSessionTranscriptLinePlainDateTimeMs } = sessionExportOverview;
   const citation = formatMomentCitation({
     creators: session.dataset?.creators || projectOverview?.dataset?.creators,
-    sessionPlainDateString: session.isDateAwaitingMaterial ? null : session.date,
+    sessionPlainDateString: session.isDateUnknown ? null : session.date,
     sessionTitle: session.title,
     montageId: shownExport?.montageId || sessionExportOverview.montageId,
     plainDateTimeMs: lastViewedInPreviewPlainDateTimeMs ?? firstSessionTranscriptLinePlainDateTimeMs,

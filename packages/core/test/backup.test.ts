@@ -212,8 +212,9 @@ describe("backup before upgrading", () => {
   });
 
   it("keeps its old state and is closed again if it cannot be updated", () => {
-    // Given: an older project file in which a table the update changes is missing
-    createOldProject(SCHEMA_VERSION - 2);
+    // Given: a project file from before migration 36, in which the table that one changes is missing
+    const oldSchemaVersion = 35;
+    createOldProject(oldSchemaVersion);
     const damagedDb = new Database(project);
     damagedDb.exec("DROP TABLE export_records");
     damagedDb.close();
@@ -223,7 +224,7 @@ describe("backup before upgrading", () => {
     expect(closeDatabase).toHaveBeenCalledOnce();
     closeDatabase.mockRestore();
     const db = new Database(project, { readonly: true });
-    expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION - 2);
+    expect(db.pragma("user_version", { simple: true })).toBe(oldSchemaVersion);
     db.close();
   });
 });

@@ -20,6 +20,10 @@ export interface MiddleTruncatedTextProps {
    * every control; inside a link or button, the focus of that control shows the tooltip.
    */
   isReachableByKeyboard?: boolean;
+  /**
+   * Whether the text is the name of a file, with or without its extension: then it is a `<code>`. It looks the same.
+   */
+  isFileName?: boolean;
   className?: string;
 }
 
@@ -31,42 +35,40 @@ export interface MiddleTruncatedTextProps {
  * keyboard at the control around it, or at the text itself (`isReachableByKeyboard`).
  */
 export function MiddleTruncatedText(props: MiddleTruncatedTextProps) {
-  const { place, wholeText, ellipsis, seenText } = useSeenText(props.text);
+  const { place, wholeText, seenText } = useSeenText(props.text);
+  const NameElement = props.isFileName ? "code" : "span";
   return (
-    // plain: a part of a name on one line; the element around it says what the name is
-    <span
+    <NameElement
       ref={place}
       className={cx(styles.middleTruncatedText, props.className)}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- what is cut must be readable with the keyboard too (WCAG 1.4.13); a text that fits is no stop
       tabIndex={props.isReachableByKeyboard && seenText !== props.text ? 0 : undefined}
+      data-seen-text={seenText}
+      data-ellipsis={ELLIPSIS}
       {...getCutTextTooltipProps(props.text)}
     >
       {/* plain: the same text, measured and read out */}
       <span ref={wholeText} className={styles.wholeText}>
         {props.text}
       </span>
-      <span className={styles.seenText} data-text={seenText} aria-hidden="true" />
-      <span ref={ellipsis} className={styles.measuredEllipsis} data-text={ELLIPSIS} aria-hidden="true" />
-    </span>
+    </NameElement>
   );
 }
 
 /** What of the text is seen at the width its place has now, and the refs for the elements this is measured on. */
 function useSeenText(text: string) {
-  const place = useRef<HTMLSpanElement>(null);
+  const place = useRef<HTMLElement>(null);
   const wholeText = useRef<HTMLSpanElement>(null);
-  const ellipsis = useRef<HTMLSpanElement>(null);
   const [seenText, setSeenText] = useState(text);
   // Measures the text in the page before it is seen, and again when its place or its font changes the size.
   useLayoutEffect(() => {
     const placeElement = place.current!;
     const wholeTextElement = wholeText.current!;
-    const ellipsisElement = ellipsis.current!;
     const measure = () =>
       setSeenText(
         truncateMiddle(text, {
           availableWidthPx: placeElement.getBoundingClientRect().width,
-          ellipsisWidthPx: ellipsisElement.getBoundingClientRect().width,
+          ellipsisWidthPx: getEllipsisWidthPx(placeElement),
           getPartWidthPx: (startIndex, endIndex) => getTextPartWidthPx(wholeTextElement, startIndex, endIndex),
         }),
       );
@@ -76,10 +78,17 @@ function useSeenText(text: string) {
     resizeObserver.observe(wholeTextElement);
     return () => resizeObserver.disconnect();
   }, [text]);
-  return { place, wholeText, ellipsis, seenText };
+  return { place, wholeText, seenText };
 }
 
-/** How wide a part of an element's text is drawn; 0 for an empty text, for which React puts no text node into the page. */
+/** How wide “…” is drawn in the element, measured on its `::after` (`MiddleTruncatedText.module.css`). */
+function getEllipsisWidthPx(placeElement: HTMLElement): number {
+  return Number.parseFloat(getComputedStyle(placeElement, "::after").width);
+}
+
+/**
+ * How wide a part of an element's text is drawn; 0 for an empty text, for which React puts no text node into the page.
+ */
 function getTextPartWidthPx(element: HTMLElement, startIndex: number, endIndex: number): number {
   const textNode = element.firstChild;
   if (!textNode) return 0;

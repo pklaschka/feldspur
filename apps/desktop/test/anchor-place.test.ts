@@ -1,7 +1,8 @@
 /**
  * Room “Zeitachse”, the reckoning of the strip on which fine alignment lets one choose another place for an anchor
- * (`apps/desktop/src/renderer/rooms/timeline/anchorPlace.ts`), where a click lands (`loudSpot.ts`), what the strip draws (`envelope.ts`) and what is kept of
- * the changes (`refinementDraft.ts`). The strip in the task panel is tested in `room-timeline-anchor-place.test.tsx`.
+ * (`apps/desktop/src/renderer/rooms/timeline/anchorPlace.ts`), where a click lands (`loudSpot.ts`), what the strip
+ * draws (`envelope.ts`) and what is kept of the changes (`refinementDraft.ts`). The strip in the task panel is tested
+ * in `room-timeline-anchor-place.test.tsx`.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";

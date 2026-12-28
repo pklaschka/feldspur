@@ -7,6 +7,18 @@ import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
 import styles from "./Icon.module.css";
 
+/** Properties of `Icon`. */
+interface IconProps {
+  // generic: always read beside the element, `<Icon name="close" />`
+  name: IconName;
+  /**
+   * For an icon beside a text that may wrap, both in a flex row with `align-items: baseline`: the icon stands in the
+   * middle of the text's first line, whatever size the type has.
+   */
+  isCenteredOnFirstLine?: boolean;
+  className?: string;
+}
+
 const PATHS = {
   video: (
     <>
@@ -196,11 +208,10 @@ export type IconName = keyof typeof PATHS;
 export const ICON_NAMES = Object.keys(PATHS) as IconName[];
 
 /**
- * A line icon in the colour of the text around it. Decorative by design (`aria-hidden`): the word next to it or the name
+ * A line icon in the color of the text around it. Decorative by design (`aria-hidden`): the word next to it or the name
  * of the control says what is meant.
  */
-// generic: always read beside the element, `<Icon name="close" />`
-export function Icon(props: { name: IconName; className?: string }) {
+export function Icon(props: IconProps) {
   return (
     <svg
       aria-hidden="true"
@@ -211,6 +222,9 @@ export function Icon(props: { name: IconName; className?: string }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       className={cx(styles.icon, props.className)}
+      data-centered-on-first-line={props.isCenteredOnFirstLine || undefined}
+      // The box is then lower than wide: “slice” fits the drawing to the width instead of shrinking it to the height.
+      preserveAspectRatio={props.isCenteredOnFirstLine ? "xMidYMid slice" : undefined}
     >
       {PATHS[props.name]}
     </svg>

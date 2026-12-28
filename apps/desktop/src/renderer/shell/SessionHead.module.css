@@ -83,7 +83,7 @@
     display: flex;
     gap: var(--space-1);
 
-    /* The underline: a border, not a background, so forced colours keep it. */
+    /* The underline: a border, not a background, so forced colors keep it. */
     &::after {
       content: "";
       position: absolute;

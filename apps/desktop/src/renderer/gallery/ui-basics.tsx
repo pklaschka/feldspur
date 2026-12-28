@@ -271,13 +271,13 @@ function MiddleTruncatedTexts() {
     <Stage title="In der Mitte gekürzter Text">
       <StageRow label="Too narrow">
         <Column width="small">
-          <MiddleTruncatedText text={fileName} />
+          <MiddleTruncatedText text={fileName} isFileName />
           <MiddleTruncatedText text={deviceName} />
         </Column>
       </StageRow>
       <StageRow label="Wide enough">
         <Column>
-          <MiddleTruncatedText text={fileName} />
+          <MiddleTruncatedText text={fileName} isFileName />
           <MiddleTruncatedText text={deviceName} />
         </Column>
       </StageRow>

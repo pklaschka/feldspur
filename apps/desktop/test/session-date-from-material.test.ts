@@ -1,8 +1,8 @@
 /**
  * The date of a session that follows its material (`FieldSession.isDateFollowingMaterial`, `main/material-date.ts`):
  * a session created without a date takes the day of its earliest placed recording, moves when earlier material comes
- * in, and goes back with undo; once a date is set by hand it stays. A time of day typed on a recording names no day: the
- * date stays open, and once the day is known, the times typed before move along.
+ * in, and goes back with undo; once a date is set by hand it stays. A time of day typed on a recording names no day:
+ * the date stays open, and once the day is known, the times typed before move along.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -81,7 +81,7 @@ describe("a session created without a date", () => {
     expect(await getAwaitingMarks(sessionId)).toEqual({
       inProject: true,
       inSessionView: true,
-      isDayInLastPlace: false,
+      isDateInLastPlace: false,
       nothingToExportReason: "nothingTimed",
     });
 
@@ -91,7 +91,7 @@ describe("a session created without a date", () => {
     expect(await getAwaitingMarks(sessionId)).toEqual({
       inProject: true,
       inSessionView: true,
-      isDayInLastPlace: false,
+      isDateInLastPlace: false,
       nothingToExportReason: "dateMissing",
     });
 
@@ -101,7 +101,7 @@ describe("a session created without a date", () => {
     expect(await getAwaitingMarks(sessionId)).toEqual({
       inProject: false,
       inSessionView: false,
-      isDayInLastPlace: true,
+      isDateInLastPlace: true,
       nothingToExportReason: null,
     });
   });
@@ -186,7 +186,7 @@ describe("times typed before any recording is there", () => {
     await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 14, 10, 15)));
     const [readEvidence] = requireStore().listEvidence(sessionId);
     requireStore().setEvidenceEnabled(readEvidence!.id, false);
-    requireStore().updateSession(sessionId, { date: "2026-12-01" });
+    requireStore().updateSession(sessionId, { date: "2026-12-01", isDateUnknown: true });
     const diaryEntryId = await createDiaryEntryNotedAt(sessionId, "10:30");
 
     // When
@@ -198,12 +198,12 @@ describe("times typed before any recording is there", () => {
   });
 
   it("move when a time on the only file that states a day is deleted", async () => {
-    // Given: a time typed on a recording whose own time was switched off, and one in the diary, while the day is open
+    // Given: a time typed on a recording whose own time was switched off, and one in the diary, while the date is unknown
     const sessionId = await createSessionWithoutDate();
     await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 14, 10, 15)));
     const [readEvidence] = requireStore().listEvidence(sessionId);
     requireStore().setEvidenceEnabled(readEvidence!.id, false);
-    requireStore().updateSession(sessionId, { date: "2026-12-01" });
+    requireStore().updateSession(sessionId, { date: "2026-12-01", isDateUnknown: true });
     await typeTime(readEvidence!.sourceId, "11:05");
     const diaryEntryId = await createDiaryEntryNotedAt(sessionId, "10:30");
     requireStore().setEvidenceEnabled(readEvidence!.id, true);
@@ -228,7 +228,7 @@ describe("times typed before any recording is there", () => {
     await call(IPC.removeEvidence, findTypedEvidenceId(sessionId));
     // Then: the step says which time went, and the date follows the material that is left
     expect(getSession(sessionId).date).toBe("2026-09-14");
-    expect(requireStore().history.getState().undo).toMatch(/^Uhrzeit gelöscht: .+, 23:50$/);
+    expect(requireStore().history.getState().undo).toMatch(/^Zeitbeleg gelöscht: .+, 23:50$/);
 
     // When: undone, then the time and its day are back
     requireStore().history.undo();
@@ -280,7 +280,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
     expect(await getAwaitingMarks(sessionId)).toEqual({
       inProject: true,
       inSessionView: true,
-      isDayInLastPlace: false,
+      isDateInLastPlace: false,
       nothingToExportReason: "dateMissing",
     });
   });
@@ -296,7 +296,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
     await collect(sessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 10, 40)));
     // Then: everything lies on that day, and the typed time now counts like any other
     expect(getSession(sessionId).date).toBe("2026-09-14");
-    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDayOpen: false }]);
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDateUnknown: false }]);
     expect(getNotedAt(diaryEntryId)).toBe("2026-09-14 10:30");
     expect((await getAwaitingMarks(sessionId)).nothingToExportReason).toBeNull();
   });
@@ -310,24 +310,24 @@ describe("a time of day typed on a recording that carries no time of its own", (
       createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 10, 40)),
     );
     const readEvidence = requireStore().listEvidence(sessionId)[0]!;
-    requireStore().updateSession(sessionId, { date: "2026-12-01" });
+    requireStore().updateSession(sessionId, { date: "2026-12-01", isDateUnknown: true });
     requireStore().setEvidenceEnabled(readEvidence.id, false);
     await typeTime(getSourceOfDevice(sessionId, "Rekorder").id, "10:15");
-    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-12-01 10:15", isDayOpen: true }]);
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-12-01 10:15", isDateUnknown: true }]);
 
     // When
     await call(IPC.setEvidenceEnabled, readEvidence.id, true);
     // Then
     expect(getSession(sessionId).date).toBe("2026-09-14");
-    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDayOpen: false }]);
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDateUnknown: false }]);
 
     // When: undone, then redone
     await call<HistoryResult>(IPC.undo, sessionId);
-    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-12-01 10:15", isDayOpen: true }]);
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-12-01 10:15", isDateUnknown: true }]);
     expect((await getAwaitingMarks(sessionId)).inProject).toBe(true);
     await call<HistoryResult>(IPC.redo, sessionId);
     expect(getSession(sessionId).date).toBe("2026-09-14");
-    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDayOpen: false }]);
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDateUnknown: false }]);
   });
 
   it("counts on the day someone enters, and the date is open again when that is discarded", async () => {
@@ -370,7 +370,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
     await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 14, 10, 0)));
     await collect(sessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 11, 0)));
     const store = requireStore();
-    store.updateSession(sessionId, { date: "2026-12-01" });
+    store.updateSession(sessionId, { date: "2026-12-01", isDateUnknown: true });
     for (const evidence of store.listEvidence(sessionId)) store.setEvidenceEnabled(evidence.id, false);
     const phoneSource = getSourceOfDevice(sessionId, "Handy");
     await typeTime(phoneSource.id, "11:05", "spoken");
@@ -381,7 +381,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
 
     // Then: the phone runs five minutes slow, not eleven weeks fast
     expect(getSession(sessionId).date).toBe("2026-09-14");
-    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 11:05", isDayOpen: false }]);
+    expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 11:05", isDateUnknown: false }]);
   });
 
   it("takes the clock it had set along when it is deleted, also after its day became known", async () => {
@@ -390,7 +390,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
     await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 20, 10, 0)));
     await collect(sessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 11, 0)));
     const store = requireStore();
-    store.updateSession(sessionId, { date: "2026-12-01" });
+    store.updateSession(sessionId, { date: "2026-12-01", isDateUnknown: true });
     for (const evidence of store.listEvidence(sessionId)) store.setEvidenceEnabled(evidence.id, false);
     const phoneSource = getSourceOfDevice(sessionId, "Handy");
     const phoneEvidence = store.listEvidence(sessionId).find(({ sourceId }) => sourceId === phoneSource.id)!;
@@ -399,7 +399,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
     await call(IPC.setEvidenceEnabled, phoneEvidence.id, true);
     await typeTime(phoneSource.id, "11:05", "manual", { syncDevice: true });
     const settingEvidence = store.listEvidence(sessionId).find(({ raw }) => raw === "11:05")!;
-    expect(settingEvidence.isDayOpen).toBe(true);
+    expect(settingEvidence.isDateUnknown).toBe(true);
     const minutesOff = toMilliseconds({ minutes: -5 });
     expect(store.getDevice(phoneSource.deviceId!)).toMatchObject({ offsetBasis: "manual", clockOffsetMs: minutesOff });
 
@@ -408,7 +408,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
     const recorderEvidence = store.listEvidence(sessionId).find(({ sourceId }) => sourceId === recorderSource.id)!;
     await call(IPC.setEvidenceEnabled, recorderEvidence.id, true);
     // Then: the typed time lies on that day, the clock is still set
-    expect(getTypedTimes(sessionId)).toContainEqual({ typedAt: "2026-09-20 11:05", isDayOpen: false });
+    expect(getTypedTimes(sessionId)).toContainEqual({ typedAt: "2026-09-20 11:05", isDateUnknown: false });
     expect(store.getDevice(phoneSource.deviceId!)).toMatchObject({ offsetBasis: "manual", clockOffsetMs: minutesOff });
 
     // When
@@ -430,7 +430,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
 
     // Then
     expect(getSession(toSessionId).date).toBe("2026-09-14");
-    expect(getTypedTimes(toSessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDayOpen: false }]);
+    expect(getTypedTimes(toSessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDateUnknown: false }]);
   });
 
   it("stays open in a new session made for it, but keeps the day someone entered for the session it leaves", async () => {
@@ -450,8 +450,8 @@ describe("a time of day typed on a recording that carries no time of its own", (
     // Then
     const { sessions } = await call<ProjectInfo>(IPC.getCurrentProject);
     const getMoved = (title: string) => sessions.find((session) => session.title === title);
-    expect(getMoved("Zoo, zweiter Teil")).toMatchObject({ isDateAwaitingMaterial: true });
-    expect(getMoved("Markt, zweiter Teil")).toMatchObject({ isDateAwaitingMaterial: false, date: "2026-09-20" });
+    expect(getMoved("Zoo, zweiter Teil")).toMatchObject({ isDateUnknown: true });
+    expect(getMoved("Markt, zweiter Teil")).toMatchObject({ isDateUnknown: false, date: "2026-09-20" });
   });
 
   it("goes on giving the date in a project where it already did", async () => {
@@ -576,9 +576,9 @@ async function getAwaitingMarks(sessionId: string) {
   const lastPlace = recentProject!.lastPlace as Extract<LastPlace, { kind: "session" }>;
   const { exportability } = await call<SessionExportOverview>(IPC.getSessionExportOverview, sessionId);
   return {
-    inProject: project.sessions.find(({ id }) => id === sessionId)!.isDateAwaitingMaterial,
-    inSessionView: sessionView.session.isDateAwaitingMaterial,
-    isDayInLastPlace: lastPlace.sessionPlainDateString !== null,
+    inProject: project.sessions.find(({ id }) => id === sessionId)!.isDateUnknown,
+    inSessionView: sessionView.session.isDateUnknown,
+    isDateInLastPlace: lastPlace.sessionPlainDateString !== null,
     nothingToExportReason: exportability === "exportable" ? null : exportability,
   };
 }
@@ -629,7 +629,7 @@ function getTypedTimes(sessionId: string) {
   return requireStore()
     .listEvidence(sessionId)
     .filter(({ evidenceKind }) => evidenceKind === "manual" || evidenceKind === "spoken")
-    .map(({ plainDateTimeMs, isDayOpen }) => ({ typedAt: formatMinute(plainDateTimeMs), isDayOpen }));
+    .map(({ plainDateTimeMs, isDateUnknown }) => ({ typedAt: formatMinute(plainDateTimeMs), isDateUnknown }));
 }
 
 function getStartPlainDateTimeMsList(sessionView: SessionView) {

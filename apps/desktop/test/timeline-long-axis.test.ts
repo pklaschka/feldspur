@@ -76,9 +76,9 @@ describe("the ruler with the whole axis in sight", () => {
     expect(formatRulerTick(addDays(newYear, 31), monthStep, axisRange, "en")).toBe("Feb");
   });
 
-  it("names no day while nobody knows the session's day", () => {
+  it("names no day while nobody knows the session's date", () => {
     // Given
-    const axisRange = { ...AXIS_RANGES["1 day"], isDayOpen: true };
+    const axisRange = { ...AXIS_RANGES["1 day"], isDateUnknown: true };
     const midnight = toPlainDateTimeMs(Temporal.PlainDateTime.from("2024-03-06"));
 
     // Then

@@ -66,7 +66,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Der Hauptbereich hält Platz für seinen Rollbalken frei** (`scrollbar-gutter`), auch wenn der Inhalt kurz ist: Ein
   Filter, der eine Liste kürzt, verschiebt nichts seitlich. Der Platz zählt zum Rand am Ende (`--page-end-padding`), so
   steht der Inhalt links und rechts gleich weit vom Rand. Räume, die die Höhe füllen und in eigenen Bereichen rollen
-  (`doesFillHeight` in `rooms.ts`), halten keinen frei.
+  (`doesContentFillHeight` in `rooms.ts`), halten keinen frei.
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
 - **Die Werkzeuge im Kopf stehen überall in derselben Reihenfolge:** Rückgängig, Wiederholen, Suche, Hilfe
   (`HeaderTools`); ein Hauptknopf der Seite steht zwischen Suche und Hilfe. So wünschte es Zuri für den Kopf eines Einsatzes (Entwurf `zeitachse-uebernommen`); die Übersicht

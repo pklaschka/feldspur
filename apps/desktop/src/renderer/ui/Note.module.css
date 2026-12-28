@@ -1,6 +1,6 @@
 /*
  * Note (`Note.tsx`): a box inside the page with an icon, a text and, where it helps, the next step. The tone
- * (`.warn`, `.bad`, `.good` beside `.note`) colours ground, border and icon.
+ * (`.warn`, `.bad`, `.good` beside `.note`) colors ground, border and icon.
  */
 @layer ui {
   .note {
@@ -35,19 +35,8 @@
     }
   }
 
-  /*
-   * The icon, in the middle of the first line of the text: its box is one line high and carries an empty piece of text
-   * whose baseline it shares, so it needs no measure that fits one font size only.
-   */
   .icon {
-    display: flex;
-    flex: none;
-    align-items: center;
     color: var(--tone-color);
-
-    &::before {
-      content: "\200b";
-    }
   }
 
   .text {
@@ -59,7 +48,10 @@
     font-weight: var(--weight-strong);
   }
 
-  /* The buttons, their middle on the middle of the first line of the text, in the same way as the icon. */
+  /*
+   * The buttons, their middle on the middle of the first line of the text: the row carries an empty piece of text whose
+   * baseline it shares with it.
+   */
   .actions {
     display: flex;
     flex: none;
@@ -67,7 +59,7 @@
     gap: var(--space-2);
 
     &::before {
-      content: "\200b";
+      content: "\200b"; /* zero-width space */
       margin-inline-end: calc(-1 * var(--space-2));
     }
   }

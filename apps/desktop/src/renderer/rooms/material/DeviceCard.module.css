@@ -41,7 +41,7 @@
     margin-inline-start: auto;
   }
 
-  /* Icon and name of the device; the icon sits on a soft ground in the colour of the device's kind. */
+  /* Icon and name of the device; the icon sits on a soft ground in the color of the device's kind. */
   .deviceName {
     --kind-color: var(--kind-other);
     --kind-soft-color: var(--sunken);
@@ -102,8 +102,8 @@
 
   /*
    * The device's files. While chosen files are dragged and none is this device's, all but the first fold away and come
-   * back when the drag ends; `interpolate-size` lets the height run between `auto` and `--folded-height`, the lower edge
-   * of the last row in view, which the script measures (Modern Web Guidance, “animate-to-intrinsic-sizes”). With
+   * back when the drag ends; `interpolate-size` lets the height run between `auto` and `--folded-height`, the lower
+   * edge of the last row in view, which the script measures (Modern Web Guidance, “animate-to-intrinsic-sizes”). With
    * reduced motion the time is 0 (`tokens.css`).
    */
   .deviceFiles {

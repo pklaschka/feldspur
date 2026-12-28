@@ -11,9 +11,9 @@ import styles from "./StatusCard.module.css";
 const STATUS_CARD_TONES = {
   /** A sheet like any other. */
   plain: undefined,
-  /** The export waits for a decision: a border in the warning colour. */
+  /** The export waits for a decision: a border in the warning color. */
   warn: styles.warn,
-  /** The export failed: a border in the bad colour. */
+  /** The export failed: a border in the bad color. */
   bad: styles.bad,
 } as const satisfies Record<string, string | undefined>;
 

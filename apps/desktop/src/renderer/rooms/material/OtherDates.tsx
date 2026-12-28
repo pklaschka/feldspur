@@ -3,7 +3,7 @@
  * holds two days, and they were probably two sessions.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { OtherDay } from "../../../shared/api.ts";
+import type { OtherDate } from "../../../shared/api.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Button, Note } from "../../ui/index.ts";
 
@@ -12,50 +12,50 @@ import { Button, Note } from "../../ui/index.ts";
  * “In neuen Einsatz legen” opens the dialog that moves them (with a new session chosen); “Hier lassen” takes the
  * question away for good.
  *
- * @param props.otherDays The days to ask about, each with the files that are still in the session.
+ * @param props.otherDates The days to ask about, each with the files that are still in the session.
  * @param props.sessionPlainDateString The session's calendar day, “2026-09-14”.
- * @param props.onMoveDay Called with the day whose files are to go into a session of their own.
- * @param props.onKeepDay Called with the day whose files stay.
+ * @param props.onMoveOtherDateFiles Called with the day whose files are to go into a session of their own.
+ * @param props.onKeepOtherDateFiles Called with the day whose files stay.
  */
-export function OtherDays(props: {
-  otherDays: readonly OtherDay[];
+export function OtherDates(props: {
+  otherDates: readonly OtherDate[];
   sessionPlainDateString: string;
-  onMoveDay: (otherDay: OtherDay) => void;
-  onKeepDay: (otherDay: OtherDay) => void;
+  onMoveOtherDateFiles: (otherDate: OtherDate) => void;
+  onKeepOtherDateFiles: (otherDate: OtherDate) => void;
 }) {
   const { i18n } = useLingui();
   const sessionDateText = formatDate(props.sessionPlainDateString, i18n.locale);
-  return props.otherDays.map((otherDay) => {
-    const fileCount = otherDay.sourceIds.length;
-    const dayText = formatDate(otherDay.plainDateString, i18n.locale);
+  return props.otherDates.map((otherDate) => {
+    const fileCount = otherDate.sourceIds.length;
+    const dateText = formatDate(otherDate.plainDateString, i18n.locale);
     return (
       <Note
-        key={otherDay.plainDateString}
+        key={otherDate.plainDateString}
         role="status"
         title={
           <Plural
-            comment="Note after collecting; #: how many files; {dayText}: a calendar day other than the session's"
+            comment="Note after collecting; #: how many files; {dateText}: a calendar day other than the session's"
             value={fileCount}
             one={
               <Trans>
-                Eine der neuen Dateien stammt vom <time dateTime={otherDay.plainDateString}>{dayText}</time>.
+                Eine der neuen Dateien stammt vom <time dateTime={otherDate.plainDateString}>{dateText}</time>.
               </Trans>
             }
             other={
               <Trans>
-                # der neuen Dateien stammen vom <time dateTime={otherDay.plainDateString}>{dayText}</time>.
+                # der neuen Dateien stammen vom <time dateTime={otherDate.plainDateString}>{dateText}</time>.
               </Trans>
             }
           />
         }
         actions={
           <>
-            <Button size="sm" onClick={() => props.onMoveDay(otherDay)}>
+            <Button size="sm" onClick={() => props.onMoveOtherDateFiles(otherDate)}>
               <Trans comment="Button in the note about files of another day: opens the dialog that moves them">
                 In neuen Einsatz legen…
               </Trans>
             </Button>
-            <Button size="sm" onClick={() => props.onKeepDay(otherDay)}>
+            <Button size="sm" onClick={() => props.onKeepOtherDateFiles(otherDate)}>
               <Trans comment="Button in the note about files of another day: they stay, the note goes">
                 Hier lassen
               </Trans>

@@ -22,7 +22,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `collect.ts`, `collectText.ts`                                               | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu                                        |
 | `DropZone.tsx`, `Empty.tsx`, `MaterialFormatsHelp.tsx`, `materialFormats.ts` | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz; „Welche Formate gehen?“ als kleines Blatt |
 | `Collecting.tsx`, `Collected.tsx`                                            | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                                          |
-| `OtherDays.tsx`                                                              | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz?                          |
+| `OtherDates.tsx`                                                             | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz?                          |
 | `SessionMove.tsx`, `useSessionMoveMutation.ts`                               | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                                         |
 | `CollectingCard.tsx`                                                         | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar                                        |
 | `file-check.ts`                                                              | Originale prüfen und suchen (`useFileCheck`)                                                                   |

@@ -1,6 +1,6 @@
 /**
  * The stretch of time a session's axis spans and where a moment lies on it, as every place needs it that draws the
- * session along the time: the time axis of the room “Zeitachse” and the strip with the whole session (`Minimap`). Pure
+ * session along the time: the time axis of the room “Zeitachse” and the minimap (`Minimap`). Pure
  * functions without React or DOM. Moments are `PlainDateTimeMs` (date and time at the session's place).
  */
 import { MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
@@ -11,26 +11,26 @@ export interface AxisRange {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
   /**
-   * Nobody knows the session's day yet (`ProjectSession.isDateAwaitingMaterial`): the times lie on the day the session
+   * Nobody knows the session's date yet (`FieldSession.isDateUnknown`): the times lie on the day the session
    * was created on, which no text may name (`formatMoment`).
    */
-  isDayOpen?: boolean;
+  isDateUnknown?: boolean;
 }
 
 /** Room before the first and after the last file, so nothing sticks to the edge. */
 const RANGE_MARGIN_DURATION_MS = toMilliseconds({ minutes: 2 });
 /**
- * An axis longer than this gets a share of its length as room instead: drawn as a whole, two minutes of it are less than
- * a pixel, and what lies at its two ends would be cut off.
+ * An axis longer than this gets a share of its length as room instead: drawn as a whole, two minutes of it are less
+ * than a pixel, and what lies at its two ends would be cut off.
  */
 const LONG_RANGE_DURATION_MS = toMilliseconds({ days: 2 });
 const LONG_RANGE_MARGIN_FRACTION = 0.01;
 /** The axis starts and ends on a multiple of this, so the ruler begins with a round time. */
 const RANGE_STEP_DURATION_MS = toMilliseconds({ minutes: 5 });
 
-/** The strip with the whole session names at most this many times, however long the session is. */
+/** The minimap names at most this many times, however long the session is. */
 const OVERVIEW_TICK_COUNT = 8;
-/** The distances between two times on the strip, up to a day; a longer session gets steps of whole days. */
+/** The distances between two times on the minimap, up to a day; a longer session gets steps of whole days. */
 const OVERVIEW_TICK_STEPS_MINUTES = [15, 30, 60, 120, 240, 480, 1440] as const;
 const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
@@ -73,7 +73,7 @@ export function getContentRange(
       includeStretch(diaryEntry.lookbackRange.startPlainDateTimeMs, diaryEntry.lookbackRange.endPlainDateTimeMs);
   }
   return Number.isFinite(startPlainDateTimeMs)
-    ? { startPlainDateTimeMs, endPlainDateTimeMs, isDayOpen: sessionView.session.isDateAwaitingMaterial }
+    ? { startPlainDateTimeMs, endPlainDateTimeMs, isDateUnknown: sessionView.session.isDateUnknown }
     : null;
 }
 
@@ -126,7 +126,7 @@ export function formatPercent(axisFraction: number) {
 }
 
 /**
- * The distance between two times on the strip with the whole session (`Minimap`), which always shows the whole axis:
+ * The distance between two times on the minimap (`Minimap`), which always shows the whole axis:
  * the smallest round step that names no more than a handful of times.
  */
 export function getOverviewTickStepDurationMs(axisRange: AxisRange): number {
@@ -151,7 +151,7 @@ export function getTickPlainDateTimeMsList(axisRange: AxisRange, tickStepDuratio
   return tickPlainDateTimeMsList;
 }
 
-/** Hours and minutes of a moment, as the ruler and the strip with the whole session write it: “10:00”. */
+/** Hours and minutes of a moment, as the ruler and the minimap write it: “10:00”. */
 export function toHourMinutePlainTimeString(plainDateTimeMs: number) {
   return toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
 }

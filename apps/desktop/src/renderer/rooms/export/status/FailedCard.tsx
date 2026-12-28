@@ -20,7 +20,7 @@ import {
 type FailedOutcome = Extract<SessionExportOutcome, { outcomeKind: "failed" }>;
 
 /**
- * The card of a failed export (design `ordner-fehler`), with a border in the bad colour and read out when it appears:
+ * The card of a failed export (design `ordner-fehler`), with a border in the bad color and read out when it appears:
  * “Die Ausgabe ist nicht fertig geworden.”, the reason in the words of the error (for lack of space only the sentence,
  * otherwise also its details), how many files already lie in the folder, and the ways out one below the other, which
  * depend on the reason. Last of them is “Abbrechen”, which closes the card.

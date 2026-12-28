@@ -58,9 +58,9 @@ export function Empty({ sessionId }: { sessionId: string }) {
 }
 
 /**
- * Below the invitation: the link to the supported formats (`MaterialFormatsHelp`), and for a diary that was not scanned the link
- * “Eintrag ohne Scan anlegen”, which creates a diary entry in the session and opens it in the task “Tagebuch” of the
- * time axis, where its time and text are noted.
+ * Below the invitation: the link to the supported formats (`MaterialFormatsHelp`), and for a diary that was not scanned
+ * the link “Eintrag ohne Scan anlegen”, which creates a diary entry in the session and opens it in the task “Tagebuch”
+ * of the time axis, where its time and text are noted.
  */
 function LinksBelowInvitation({ sessionId }: { sessionId: string }) {
   const showErrorToast = useErrorToast();

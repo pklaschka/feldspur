@@ -67,7 +67,7 @@ export interface RoomEntry {
    */
   keySheet?: RoomKeySheetInput;
   /** Whether the room is as high as the window leaves and scrolls in areas of its own (`AppPage`). */
-  doesFillHeight?: boolean;
+  doesContentFillHeight?: boolean;
   /**
    * The room's page, below the session's header; it loads the session's view itself. What is open in the other rooms
    * it reads with `useSessionOpenWork` (`platform`).
@@ -122,7 +122,7 @@ export const ROOMS = [
     isWorkDone: isTimelineWorkDone,
     keySheet: TIMELINE_KEY_SHEET,
     getOpenWorkGroups: getTimelineOpenWorkGroups,
-    doesFillHeight: true,
+    doesContentFillHeight: true,
     Component: TimelineRoom,
   },
   {
@@ -146,7 +146,7 @@ export const ROOMS = [
     }),
     isWorkDone: isTranscriptionWorkDone,
     keySheet: TRANSCRIPTION_KEY_SHEET,
-    doesFillHeight: true,
+    doesContentFillHeight: true,
     Component: TranscriptionRoom,
   },
   {
@@ -178,7 +178,7 @@ export const ROOMS = [
         }),
       },
     },
-    doesFillHeight: true,
+    doesContentFillHeight: true,
     Component: PreviewRoom,
   },
   {
@@ -196,7 +196,7 @@ export const ROOMS = [
       message: "Einsatztranskript und Montagevideo erstellen",
     }),
     getOpenWorkGroups: getExportOpenWorkGroups,
-    doesFillHeight: true,
+    doesContentFillHeight: true,
     Component: ExportRoom,
   },
   // lingui-reset

@@ -5,7 +5,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
-import { isEscapeTaken } from "../../../commands/index.ts";
+import { isEscapeBlocked } from "../../../commands/index.ts";
 import { announce } from "../../../ui/index.ts";
 import type { DiaryPlace } from "./scanPages.ts";
 
@@ -19,7 +19,7 @@ export interface ExtraFrame {
   stopExtraFrame: () => void;
 }
 
-/** Fields keep Esc for themselves: there it puts back what was saved. */
+/** Fields keep Esc for themselves: there it puts back what was saved, or leaves the field and keeps the text. */
 const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]";
 
 /**
@@ -48,7 +48,7 @@ export function useExtraFrame(place: DiaryPlace, diaryEntries: readonly DiaryEnt
   const stopExtraFrame = () => setExtraFrameRequest(null);
   // Stops drawing the further frame on Esc, unless something open or a text field takes the key.
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape" || isEscapeTaken()) return;
+    if (event.key !== "Escape" || isEscapeBlocked()) return;
     if (event.target instanceof Element && event.target.closest(TEXT_FIELD_SELECTOR)) return;
     // Only this: the sidebar of a file, which also hears Esc, stays open.
     event.stopPropagation();

@@ -57,6 +57,7 @@ export const sessions = sqliteTable("sessions", {
     .notNull()
     .default(sql`'{}'`),
   isDateFollowingMaterial: bool("is_date_following_material").notNull().default(false),
+  isDateUnknown: bool("is_date_unknown").notNull().default(false),
 });
 
 export const persons = sqliteTable("persons", {
@@ -171,7 +172,7 @@ export const evidence = sqliteTable(
     clock: text("clock", { enum: ["device", "reference"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
     plainDateTimeMs: integer("plain_date_time_ms").notNull(),
-    isDayOpen: bool("is_day_open").notNull().default(false),
+    isDateUnknown: bool("is_date_unknown").notNull().default(false),
     epochMs: integer("epoch_ms"),
     uncertaintyMs: integer("uncertainty_ms").notNull(),
     detail: text("detail").notNull(),
@@ -326,8 +327,8 @@ export const episodeEdits = sqliteTable(
 
 /**
  * Permanent change log. Written only by triggers (see history.ts); one row per changed row, with the columns before and
- * after as JSON. `stepNumber` groups the rows of one action, `label` is its label (empty for changes without a label, such as
- * collecting).
+ * after as JSON. `stepNumber` groups the rows of one action, `label` is its label (empty for changes without a label,
+ * such as collecting).
  */
 export const changeLog = sqliteTable(
   "change_log",

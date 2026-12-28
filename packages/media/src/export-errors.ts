@@ -9,7 +9,7 @@ import type { ExportSpaceNeed } from "./export-files.ts";
 export const EXPORT_ERRORS = defineErrors("media/export", {
   onlyContext: defineStateError(),
   nothingTimed: defineStateError(),
-  /** Nobody knows the session's day yet; folder, documents and metadata would carry an invented one. */
+  /** Nobody knows the session's date yet; folder, documents and metadata would carry an invented one. */
   dateMissing: defineStateError(),
   projectFileInFolder: defineStateError(),
   originalInFolder: defineStateError<{ fileName: string }>(),

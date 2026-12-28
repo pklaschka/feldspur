@@ -24,7 +24,10 @@ export interface ViewerData {
   montageId: string;
   mediaFile: string;
   durationMs: number;
-  /** Montage in real time (`MontagePlan.montageMode === "realtime"`): the time of day keeps running between recordings too. */
+  /**
+   * Montage in real time (`MontagePlan.montageMode === "realtime"`): the time of day keeps running between recordings
+   * too.
+   */
   realtime: boolean;
   /**
    * Sections of the montage (`MontagePlan.segments`, `packages/core/src/montage.ts`).
@@ -82,7 +85,7 @@ export function getViewerData(
   return {
     v: VIEWER_DATA_VERSION,
     title: header.title,
-    date: formatSessionDay(header),
+    date: formatSessionDate(header),
     montageId: header.montageId,
     mediaFile: options.mediaFileName,
     durationMs: Math.round(plan.durationMs),
@@ -134,20 +137,19 @@ export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number
     : segment.startPlainDateTimeMs;
 }
 
-/** “2026-09-14” → “14.09.2026”; everything else stays as it is. */
-export function formatDisplayDate(plainDateString: string): string {
+/**
+ * “2026-09-14” → “14.09.2026”; everything else stays as it is.
+ *
+ * @param options.isShort Leaves out the year, as before a time of day: “14.09.”.
+ */
+export function formatDisplayDate(plainDateString: string, { isShort = false }: { isShort?: boolean } = {}): string {
   const [year, month, day] = plainDateString.split("-");
-  return year && month && day ? `${day}.${month}.${year}` : plainDateString;
+  return year && month && day ? `${day}.${month}.${isShort ? "" : year}` : plainDateString;
 }
 
 /** The session's day as the viewer names it, “14.09.2026”; empty while it is not known yet. */
-export function formatSessionDay(header: Pick<SessionTranscriptHeader, "date" | "isDateAwaitingMaterial">): string {
-  return header.isDateAwaitingMaterial ? "" : formatDisplayDate(header.date);
-}
-
-/** The day of a moment without its year, as it stands before a time of day: “14.09.”. */
-export function formatDisplayDay(plainDateTimeMs: number): string {
-  return formatDisplayDate(toPlainDateString(plainDateTimeMs)).slice(0, "14.09.".length);
+export function formatSessionDate(header: Pick<SessionTranscriptHeader, "date" | "isDateUnknown">): string {
+  return header.isDateUnknown ? "" : formatDisplayDate(header.date);
 }
 
 /**
@@ -159,17 +161,17 @@ export function formatDisplayDay(plainDateTimeMs: number): string {
  */
 export function formatSessionEdges(
   segments: readonly Pick<MontagePlan["segments"][number], "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
-  { isDateAwaitingMaterial }: Pick<SessionTranscriptHeader, "isDateAwaitingMaterial">,
+  { isDateUnknown }: Pick<SessionTranscriptHeader, "isDateUnknown">,
 ): [string, string] {
   const [firstSegment, lastSegment] = [segments[0], segments.at(-1)];
   if (!firstSegment || !lastSegment) return ["", ""];
   const { startPlainDateTimeMs } = firstSegment;
   const { endPlainDateTimeMs } = lastSegment;
   const isDayNamed =
-    !isDateAwaitingMaterial && toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
+    !isDateUnknown && toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
   const formatEdges = (smallestUnit: "minute" | "second"): [string, string] => {
     const formatEdge = (plainDateTimeMs: number) =>
-      `${isDayNamed ? `${formatDisplayDay(plainDateTimeMs)}\u00a0` : ""}${toPlainTimeString(plainDateTimeMs, { smallestUnit })}`;
+      `${isDayNamed ? `${formatDisplayDate(toPlainDateString(plainDateTimeMs), { isShort: true })}\u00a0` : ""}${toPlainTimeString(plainDateTimeMs, { smallestUnit })}`;
     return [formatEdge(startPlainDateTimeMs), formatEdge(endPlainDateTimeMs)];
   };
   const [startText, endText] = formatEdges("minute");

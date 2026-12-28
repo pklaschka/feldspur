@@ -17,10 +17,10 @@ export const FOCUS_PLAYBACK_TIME_KEY_CODE = "KeyG";
 
 /**
  * What applies in the whole room: playing what lies under the playhead (Space; F4 also in a text field), moving the
- * playhead by a second (← →, with Shift by ten), by five (F8 and F9) or to a time of day (`G`), zooming the axis (as characters, so
- * that `+` and `−` work wherever the layout or the number pad has them), the legend of the axis, deleting the anchor
- * whose card is open, closing the sidebar of the selected file, and going to one of the room's tasks (`1`, `2`, `3`, in
- * the order of the tabs; as positions, since digits lie behind Shift on some layouts).
+ * playhead by a second (← →, with Shift by ten), by five (F8 and F9) or to a time of day (`G`), zooming the axis (as
+ * characters, so that `+` and `−` work wherever the layout or the number pad has them), the legend of the axis,
+ * deleting the anchor whose card is open, closing the sidebar of the selected file, and going to one of the room's
+ * tasks (`1`, `2`, `3`, in the order of the tabs; as positions, since digits lie behind Shift on some layouts).
  */
 const ROOM_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {

@@ -40,7 +40,7 @@ describe("MiddleTruncatedText", () => {
     const host = await show(<MiddleTruncatedText text="C0003.MP4" />);
     expect(host.textContent).toBe("C0003.MP4");
     // happy-dom measures no text, so everything fits; where it is cut stands in truncate-middle.test.ts.
-    expect(host.querySelector<HTMLElement>("[aria-hidden]")!.dataset.text).toBe("C0003.MP4");
+    expect(host.querySelector<HTMLElement>("[data-seen-text]")!.dataset.seenText).toBe("C0003.MP4");
   });
 
   it("stays empty for an empty text, such as a device without a name", async () => {
@@ -196,11 +196,11 @@ describe("Sheet, note and badge", () => {
   });
 
   it("a note centres its icon on the first line, whatever stands beside it", async () => {
-    // The icon has a box of its own, one line high: the note's flex row aligns by it, not by the bare graphic.
+    // The icon itself stands in the note's flex row and says so; its style sheet does the rest (the gallery shows it).
     const host = await show(<Note tone="good">Alle Originale sind da.</Note>);
     const icon = host.querySelector("svg")!;
-    expect(icon.parentElement?.tagName).toBe("SPAN");
-    expect(icon.parentElement?.parentElement).toBe(host.firstElementChild);
+    expect(icon.parentElement).toBe(host.firstElementChild);
+    expect(icon.hasAttribute("data-centered-on-first-line")).toBe(true);
   });
 
   it("a badge says its state in words; its icon is decoration", async () => {

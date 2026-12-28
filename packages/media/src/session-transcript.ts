@@ -12,10 +12,9 @@
  * The montage ID is also created here (`montage-id.ts`).
  */
 import { getMontageId, getTextBlock, toFrameAsInMontageId } from "./montage-id.ts";
-import { isDateAwaitingMaterial, type PlainDateTimeMs, type PlainDateTimeRange } from "@feldspur/core/time";
+import { type PlainDateTimeMs, type PlainDateTimeRange } from "@feldspur/core/time";
 import {
   planMontage,
-  getPlacedFiles,
   resolveTimeline,
   type Id,
   MONTAGE_MODES,
@@ -114,7 +113,9 @@ export interface SessionTranscriptEntry {
    * draws it as a bar in its timeline; goes into no document and not into the montage ID.
    */
   referredRangeMontageMs?: { from: number; to: number };
-  /** Diary: the same period as session time, uncut also where the montage skips a part; there exactly if the other is. */
+  /**
+   * Diary: the same period as session time, uncut also where the montage skips a part; there exactly if the other is.
+   */
   referredPlainDateTimeRange?: PlainDateTimeRange;
   /** Origin of the line; missing for cards and at the end. */
   origin?: SessionTranscriptEntryOrigin;
@@ -125,8 +126,8 @@ export interface SessionTranscriptHeader {
   title: string;
   /** Date of the session, “2026-09-14”. */
   date: string;
-  /** The date is not known yet (`isDateAwaitingMaterial`): `date` is no day in the field, and nothing may show it. */
-  isDateAwaitingMaterial: boolean;
+  /** The date is not known yet (`isDateUnknown`): `date` is no day in the field, and nothing may show it. */
+  isDateUnknown: boolean;
   place: string;
   /** Names of the people assigned a device in the session. */
   researchers: string[];
@@ -168,8 +169,9 @@ export interface SessionTranscriptContext {
   /** 1 … n in the order of the context items. */
   contextPosition: number;
   /**
-   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed: it goes into the montage ID.
-   * The document writes “Kontext: Karte 2: Standplan”, as the diary entries that refer to it do (`f4-transcript.ts`).
+   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed: it goes into the montage
+   * ID. The document writes “Kontext: Karte 2: Standplan”, as the diary entries that refer to it do
+   * (`f4-transcript.ts`).
    */
   head: string;
   /** Grey after it: location, person, created, noted, mentioned at. */
@@ -396,10 +398,7 @@ export function createSessionTranscript(
     header: {
       ...stated,
       // Not part of the montage ID: it says nothing about the content.
-      isDateAwaitingMaterial: isDateAwaitingMaterial(
-        timelineInput.session,
-        getPlacedFiles(timelineInput.sources, resolvedTimeline),
-      ),
+      isDateUnknown: timelineInput.session.isDateUnknown,
       montageId: `${montageVideoId}-${textBlock}`,
       montageVideoId,
       montageModeLabel: MONTAGE_MODES[plan.montageMode],
