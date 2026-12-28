@@ -626,6 +626,26 @@ describe("the picture in a file's sidebar", () => {
     expect(history.location.pathname).toBe("/project/originals");
   });
 
+  it("looks at the originals once per event: when a video is shown large, when it fails and on “Erneut laden”", async () => {
+    // Given: a video in the sidebar, the session read once
+    const getSession = vi.fn(async () => VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=${VIDEO.id}`, PROJECT, { getSession });
+    getSession.mockClear();
+
+    // When: shown large, then
+    await click(getEnlargeButton());
+    expect(getSession).toHaveBeenCalledTimes(1);
+
+    // When: it fails, then
+    const lightbox = getOpenLightbox();
+    await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
+    expect(getSession).toHaveBeenCalledTimes(2);
+
+    // When: “Erneut laden”, then
+    await click(findButton(lightbox, "Erneut laden"));
+    expect(getSession).toHaveBeenCalledTimes(3);
+  });
+
   it("tries a video that could not be played once more when it is shown large again", async () => {
     // Given: a video shown large that cannot be played, closed again
     await openSidebarOf(VIDEO.id);

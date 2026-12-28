@@ -353,10 +353,15 @@ function UnplayableVideoTrouble(props: {
 function useOriginalStatesReadAnew(sessionId: string, isShownLarge: boolean, isUnplayable: boolean): () => void {
   const queryClient = useQueryClient();
   // Syncs the cached view of the session (read from the main process, outside React) with the disk: asked for again
-  // once when the video is shown large, and each time it fails.
+  // when the video is shown large.
   useEffect(() => {
     if (isShownLarge) invalidateSessionView(queryClient, sessionId);
-  }, [queryClient, sessionId, isShownLarge, isUnplayable]);
+  }, [queryClient, sessionId, isShownLarge]);
+  const isShownUnplayable = isShownLarge && isUnplayable;
+  // Syncs the same view with the disk each time the video fails while it is shown large.
+  useEffect(() => {
+    if (isShownUnplayable) invalidateSessionView(queryClient, sessionId);
+  }, [queryClient, sessionId, isShownUnplayable]);
   return () => invalidateSessionView(queryClient, sessionId);
 }
 
