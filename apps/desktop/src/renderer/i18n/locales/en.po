@@ -3711,19 +3711,9 @@ msgstr "The original is missing. You can still describe the photo."
 msgid "Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist."
 msgstr "The original is missing. You can read and change the lines; playing works again once the file is back."
 
-#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
-#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
-msgid "Das Original fehlt. Groß ansehen geht erst wieder, wenn die Datei da ist."
-msgstr "The original is missing. Viewing large works again once the file is there."
-
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
 msgstr "The original has changed or the drive has an error. Please check the originals and export again."
-
-#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
-#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
-msgid "Das Original ist nicht lesbar. Groß ansehen geht erst wieder, wenn Feldspur die Datei lesen kann."
-msgstr "The original is unreadable. Viewing large works again once Feldspur can read the file."
 
 #. Heading of the dialog shown when switching to another project failed
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
