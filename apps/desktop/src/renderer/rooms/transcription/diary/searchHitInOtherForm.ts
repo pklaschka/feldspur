@@ -4,7 +4,12 @@
  * `apps/desktop/test/room-transcription-diary-search-hit.test.ts`.
  */
 import type { DiaryEntryMode } from "../../../../shared/api.ts";
-import { countSearchedWordsSideBySide, findBestSearchedPlace, type SearchedPlace } from "../../../platform/index.ts";
+import {
+  countSearchedWordsSideBySide,
+  findBestSearchedPlace,
+  shortenTextBefore,
+  type SearchedPlace,
+} from "../../../platform/index.ts";
 import { getTableKeys } from "../tableKeys.ts";
 import { TEXT_FIELD_BY_DIARY_ENTRY_MODE, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 
@@ -75,12 +80,8 @@ function toSearchHitInOtherForm(formText: FoundFormText, searchedText: string): 
 
 /** The text around a place, cut at spaces and in one line. */
 function getExcerpt(text: string, { startIndex, endIndex }: SearchedPlace): string {
-  const textBefore = text.slice(0, startIndex);
   const textAfter = text.slice(endIndex);
-  const excerptBefore =
-    textBefore.length > EXCERPT_SIDE_CHARACTER_COUNT
-      ? `… ${textBefore.slice(-EXCERPT_SIDE_CHARACTER_COUNT).replace(/^\S*\s+/, "")}`
-      : textBefore;
+  const excerptBefore = shortenTextBefore(text.slice(0, startIndex), EXCERPT_SIDE_CHARACTER_COUNT);
   const excerptAfter =
     textAfter.length > EXCERPT_SIDE_CHARACTER_COUNT
       ? `${textAfter.slice(0, EXCERPT_SIDE_CHARACTER_COUNT).replace(/\s+\S*$/, "")} …`

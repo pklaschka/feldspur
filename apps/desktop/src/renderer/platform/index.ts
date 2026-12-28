@@ -82,7 +82,13 @@ export {
   invalidateOtherSessionViews,
   removeSessionQueries,
 } from "./queries.ts";
-export { countSearchedWordsSideBySide, findBestSearchedPlace, type SearchedPlace } from "./searchedPlace.ts";
+export {
+  countSearchedWordsSideBySide,
+  findBestSearchedPlace,
+  getTextFromSearchedPlace,
+  shortenTextBefore,
+  type SearchedPlace,
+} from "./searchedPlace.ts";
 export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";

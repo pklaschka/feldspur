@@ -1,15 +1,14 @@
 /**
  * The place at which an anchor ties its two recordings (“Stelle”), as fine alignment lets one choose another: how far
- * it can go, what the strip above the waveforms shows, and where a click on the strip lands. Changing the place moves
- * the points in both recordings alike, so the recordings lie to each other as before.
+ * it can go and what the strip above the waveforms shows. Where a click on the strip lands says `loudSpot.ts`. Changing
+ * the place moves the points in both recordings alike, so the recordings lie to each other as before.
  *
  * A place is counted as `anchorPlaceOffsetMs`: how far it lies after the place the anchor ties now, in whole ms, the
  * same in both recordings.
  */
-import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { AnchorRefinement } from "./anchorRefinement.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
-import { getLoudnessValueAt, type Envelope } from "./envelope.ts";
+import type { Envelope } from "./envelope.ts";
 import type { MediaRange } from "./waveformTiles.ts";
 
 /** A stretch of places: from the first to the last, counted as `anchorPlaceOffsetMs`. */
@@ -35,15 +34,6 @@ const STRIP_MARGIN_FRACTION = 0.025;
 
 /** The frame is at least this wide, so it can be seen and grabbed on a strip that stands for hours. */
 const SMALLEST_FRAME_WIDTH_PX = 16;
-
-/** A click looks for a loud spot this far to each side of the pointer: as far as half the smallest frame reaches. */
-const LOUD_SPOT_SEARCH_WIDTH_PX = 8;
-
-/** On the strip of a long recording a few pixels are minutes: the search never goes further than this to each side. */
-const LONGEST_LOUD_SPOT_SEARCH_DURATION_MS = toMilliseconds({ seconds: 30 });
-
-/** A spot counts as loud when both recordings together rise this many envelope steps above the quietest (8 dB). */
-const SMALLEST_LOUDNESS_RISE = 20;
 
 /**
  * The places the anchor can have: where both recordings run, as they lie to each other now.
@@ -130,56 +120,6 @@ export function getMediaRangeOfPlaces(point: AnchorPoint, placeRange: AnchorPlac
     fromMediaMs: point.atMediaMs + placeRange.startPlaceOffsetMs,
     toMediaMs: point.atMediaMs + placeRange.endPlaceOffsetMs,
   };
-}
-
-/**
- * Where a click on the strip lands: a pixel can stand for many seconds, so the loudest spot of both recordings within a
- * few pixels of the pointer is taken, the nearest one if several are as loud. Where nothing stands out, where no
- * envelope is there, and on a strip so short that one can aim closer than the envelope tells spots apart, the pointed
- * place itself.
- *
- * @param pointedPlaceOffsetMs The place under the pointer.
- * @param pxDurationMs How much time a pixel of the strip stands for.
- */
-export function getLoudPlaceOffsetMsNear(
-  { referencePoint, deviceClockPoint }: Pick<AnchorRefinement, "referencePoint" | "deviceClockPoint">,
-  refinementOffsetMs: number,
-  envelopes: AnchorPlaceEnvelopes,
-  { pointedPlaceOffsetMs, pxDurationMs }: { pointedPlaceOffsetMs: number; pxDurationMs: number },
-): number {
-  const anchorPlaceLimits = findAnchorPlaceLimits({ referencePoint, deviceClockPoint }, refinementOffsetMs);
-  const steppedEnvelope = envelopes.reference ?? envelopes.deviceClock;
-  if (!anchorPlaceLimits || !steppedEnvelope) return pointedPlaceOffsetMs;
-  const searchDurationMs = Math.min(LONGEST_LOUD_SPOT_SEARCH_DURATION_MS, LOUD_SPOT_SEARCH_WIDTH_PX * pxDurationMs);
-  const valueDurationMs = SECOND_DURATION_MS / steppedEnvelope.rate;
-  const isAimedCloserThanValues = searchDurationMs < valueDurationMs;
-  if (isAimedCloserThanValues) return pointedPlaceOffsetMs;
-
-  const deviceClockMediaMs = deviceClockPoint.atMediaMs + refinementOffsetMs;
-  const steppedMediaMs = envelopes.reference ? referencePoint.atMediaMs : deviceClockMediaMs;
-  const getLoudness = (placeOffsetMs: number) =>
-    getLoudnessValueAt(envelopes.reference, referencePoint.atMediaMs + placeOffsetMs) +
-    getLoudnessValueAt(envelopes.deviceClock, deviceClockMediaMs + placeOffsetMs);
-  // The middles of the envelope's values within reach: which moment of its stretch was loud, a value does not say.
-  const firstValueIndex = Math.ceil((steppedMediaMs + pointedPlaceOffsetMs - searchDurationMs) / valueDurationMs - 0.5);
-  const lastValueIndex = Math.floor((steppedMediaMs + pointedPlaceOffsetMs + searchDurationMs) / valueDurationMs - 0.5);
-  const spots = Array.from({ length: Math.max(0, lastValueIndex - firstValueIndex + 1) }, (_, spotIndex) =>
-    Math.round((firstValueIndex + spotIndex + 0.5) * valueDurationMs - steppedMediaMs),
-  )
-    .filter(
-      (placeOffsetMs) =>
-        placeOffsetMs >= anchorPlaceLimits.startPlaceOffsetMs && placeOffsetMs <= anchorPlaceLimits.endPlaceOffsetMs,
-    )
-    .map((placeOffsetMs) => ({
-      placeOffsetMs,
-      loudness: getLoudness(placeOffsetMs),
-      distanceMs: Math.abs(placeOffsetMs - pointedPlaceOffsetMs),
-    }))
-    .toSorted((a, b) => b.loudness - a.loudness || a.distanceMs - b.distanceMs);
-  const [loudestSpot, quietestSpot] = [spots[0], spots.at(-1)];
-  if (!loudestSpot || !quietestSpot) return pointedPlaceOffsetMs;
-  const standsOut = loudestSpot.loudness - quietestSpot.loudness >= SMALLEST_LOUDNESS_RISE;
-  return standsOut ? loudestSpot.placeOffsetMs : pointedPlaceOffsetMs;
 }
 
 /** How much time a stretch of places covers. */

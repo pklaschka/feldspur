@@ -20,6 +20,7 @@ import { AnchorRefinementWaveforms } from "./AnchorRefinementWaveforms.tsx";
 import type { Envelope } from "./envelope.ts";
 import { getDraftUncertaintyMs, type RefinementDraft } from "./refinementDraft.ts";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
+import { useLoudSpotChoice } from "./useLoudSpotChoice.ts";
 import { useRefinementDraft } from "./useRefinementDraft.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorRefinementFlow.module.css";
@@ -63,6 +64,7 @@ export function AnchorRefinementFlow({ sessionView, anchorRefinement, onClose }:
             visibleDurationMs={visibleDurationMs}
             envelopes={useAnchorPlaceEnvelopes(sessionView, anchorRefinement)}
             onChoosePlace={choosePlace}
+            onChooseLoudSpot={useLoudSpotChoice(refinement)}
           />
           <AnchorRefinementWaveforms
             anchorRefinement={refinementAtPlace}

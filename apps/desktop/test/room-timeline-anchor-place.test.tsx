@@ -437,26 +437,85 @@ describe("another place for the anchor in fine alignment", () => {
       fire(getStrip(), new PointerEvent(type, { button, clientX, bubbles: true }));
     const getPlaceMs = () => Number(getStrip().getAttribute("aria-valuenow"));
 
-    it("chooses the loud spot next to the pointer", async () => {
-      // Given: V-01 has a bang 300 s after its start, a few seconds beside the pointer
+    /** V-01 has a bang a little after 300 s, which its envelope knows to a quarter of a second. */
+    const BANG_MS = 300_080;
+    const createBangEnvelope = () => {
       const loudnessValues = new Uint8Array((VIDEO_DURATION_MS / 1_000) * 4).fill(30);
       loudnessValues[300 * 4] = 240;
-      await openRefinement({ getEnvelopes: async () => ({ [ANCHOR.b.sourceId]: { rate: 4, loudnessValues } }) });
+      return { rate: 4, loudnessValues };
+    };
+    const getBangPeaks = async (_sourceId: string, fromMediaMs: number, toMediaMs: number, bucketCount: number) =>
+      createBangPeaks(BANG_MS, { fromMediaMs, toMediaMs, bucketCount });
+
+    it("chooses the peak of the loud spot next to the pointer", async () => {
+      // Given: the bang is a few seconds beside the pointer
+      await openRefinement({
+        getEnvelopes: async () => ({ [ANCHOR.b.sourceId]: createBangEnvelope() }),
+        getWaveformPeaks: getBangPeaks,
+      });
 
       // When
       await point("pointerdown", getStripPx(302_000));
       await point("pointermove", getStripPx(302_000) + 2);
       await point("pointerup", getStripPx(302_000) + 2);
 
-      // Then: in the middle of its quarter of a second
+      // Then
+      expect(getPlaceMs()).toBe(BANG_MS);
+    });
+
+    it("leaves the place where a search already looks, so its match is not dropped when the peak comes late", async () => {
+      // Given: the file is slow to read
+      let finishReading = () => {};
+      const reading = new Promise<void>((resolve) => (finishReading = resolve));
+      const alignRefine = vi.fn(() => new Promise<AlignResult | null>(() => {}));
+      await openRefinement({
+        alignRefine,
+        getEnvelopes: async () => ({ [ANCHOR.b.sourceId]: createBangEnvelope() }),
+        getWaveformPeaks: async (...peakRequest) => {
+          await reading;
+          return getBangPeaks(...peakRequest);
+        },
+      });
+      await point("pointerdown", getStripPx(302_000));
+      await point("pointerup", getStripPx(302_000));
+
+      // When
+      await click(getButton("Automatisch ausrichten"));
+      await settleAfter(finishReading);
+
+      // Then: in the middle of the envelope's quarter of a second, where the search looks
       expect(getPlaceMs()).toBe(300_125);
+      expect(alignRefine).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ positionInBMediaMs: 300_125 }));
+    });
+
+    it("stays at the place chosen since, however late the peak comes", async () => {
+      // Given
+      let finishReading = () => {};
+      const reading = new Promise<void>((resolve) => (finishReading = resolve));
+      await openRefinement({
+        getEnvelopes: async () => ({ [ANCHOR.b.sourceId]: createBangEnvelope() }),
+        getWaveformPeaks: async (...peakRequest) => {
+          await reading;
+          return getBangPeaks(...peakRequest);
+        },
+      });
+      await point("pointerdown", getStripPx(302_000));
+      await point("pointerup", getStripPx(302_000));
+
+      // When
+      await pressOnStrip("Home");
+      await settleAfter(finishReading);
+
+      // Then
+      expect(getPlaceMs()).toBe(0);
     });
 
     it("chooses a loud spot just missed with a second click, though it lies within the frame", async () => {
       // Given: the first click lands 10 pixels before the bang at 300 s, too far for it
-      const loudnessValues = new Uint8Array((VIDEO_DURATION_MS / 1_000) * 4).fill(30);
-      loudnessValues[300 * 4] = 240;
-      await openRefinement({ getEnvelopes: async () => ({ [ANCHOR.b.sourceId]: { rate: 4, loudnessValues } }) });
+      await openRefinement({
+        getEnvelopes: async () => ({ [ANCHOR.b.sourceId]: createBangEnvelope() }),
+        getWaveformPeaks: getBangPeaks,
+      });
       await point("pointerdown", getStripPx(300_000) - 10);
       await point("pointerup", getStripPx(300_000) - 10);
       expect(getPlaceMs()).toBeLessThan(299_000);
@@ -466,26 +525,25 @@ describe("another place for the anchor in fine alignment", () => {
       await point("pointerup", getStripPx(300_000) - 4);
 
       // Then
-      expect(getPlaceMs()).toBe(300_125);
+      expect(getPlaceMs()).toBe(BANG_MS);
     });
 
     it("reads the sound of a recording that was not analysed from its file, and only that", async () => {
       // Given: only the reference is analysed; V-01 has a bang 300 s after its start
       const referenceValues = new Uint8Array(100).fill(30);
-      const loudnessValues = new Uint8Array((VIDEO_DURATION_MS / 1_000) * 4).fill(30);
-      loudnessValues[300 * 4] = 240;
-      const readEnvelope = vi.fn(async () => ({ rate: 4, loudnessValues }));
+      const readEnvelope = vi.fn(async () => createBangEnvelope());
       await openRefinement({
         getSession: async () => ({ ...VIEW, analyzedCount: 1 }),
         getEnvelopes: async () => ({ [ANCHOR.a.sourceId]: { rate: 4, loudnessValues: referenceValues } }),
         readEnvelope,
+        getWaveformPeaks: getBangPeaks,
       });
 
       // When
       await point("pointerdown", getStripPx(302_000));
 
       // Then
-      expect(getPlaceMs()).toBe(300_125);
+      expect(getPlaceMs()).toBe(BANG_MS);
       expect(readEnvelope).toHaveBeenCalledExactlyOnceWith(ANCHOR.b.sourceId);
     });
 
@@ -581,4 +639,15 @@ function withSources(view: SessionView, changeSource: (source: SourceView) => So
 function createPeaks(fromMediaMs: number, toMediaMs: number) {
   const levels = Float32Array.from([0.1, 0.2]);
   return { fromMediaMs, toMediaMs, bucketMs: (toMediaMs - fromMediaMs) / 2, min: levels, max: levels, rms: levels };
+}
+
+/** The peaks of a part of a recording that is quiet but for one bang, which fades within a tenth of a second. */
+function createBangPeaks(bangMediaMs: number, part: { fromMediaMs: number; toMediaMs: number; bucketCount: number }) {
+  const { fromMediaMs, toMediaMs, bucketCount } = part;
+  const bucketMs = (toMediaMs - fromMediaMs) / bucketCount;
+  const max = Float32Array.from({ length: bucketCount }, (_, peakIndex) => {
+    const sinceBangMs = fromMediaMs + (peakIndex + 1) * bucketMs - bangMediaMs;
+    return sinceBangMs < 0 ? 0.01 : 0.8 * Math.exp(-sinceBangMs / 30);
+  });
+  return { fromMediaMs, toMediaMs, bucketMs, min: max.map((amplitude) => -amplitude), max, rms: max };
 }

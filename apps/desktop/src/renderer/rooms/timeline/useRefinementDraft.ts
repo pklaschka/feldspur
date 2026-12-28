@@ -1,6 +1,7 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { AlignResult } from "../../../shared/api.ts";
 import { playback, usePlatform, type Platform } from "../../platform/index.ts";
 import {
   clampRefinementOffsetMs,
@@ -19,6 +20,9 @@ import {
 
 /** What “Automatisch ausrichten” asks the main process: both points, and how far to look around the moved one. */
 type AlignRequest = Parameters<Platform["alignRefine"]>[0];
+
+/** By this key others can ask whether “Automatisch ausrichten” is looking at the moment. */
+export const ALIGN_MUTATION_KEY = ["alignRefine"];
 
 /** “Automatisch ausrichten” looks at least this far to both sides of where the waveform lies. */
 const SMALLEST_SEARCH_DURATION_MS = toMilliseconds({ milliseconds: 250 });
@@ -39,14 +43,14 @@ const PLACE_SETTLING_DURATION_MS = toMilliseconds({ milliseconds: 200 });
  *
  * @returns `draft`: the changes so far; `refinementAtPlace`: the anchor at the chosen place, the outline unmoved;
  *   `isPlaceSettled`: whether the place has stayed the same for a moment; `choosePlace`, `moveWaveform`: changes by
- *   hand; `isAligning`, `alignAutomatically`: “Automatisch ausrichten”, which does nothing while it is already looking.
+ *   hand; `correctPlace`: puts a chosen place exactly where it was meant, unless another was chosen meanwhile;
+ *   `isAligning`, `alignAutomatically`: “Automatisch ausrichten”, which does nothing while it is already looking.
  */
 export function useRefinementDraft(
   anchorRefinement: AnchorRefinement,
   visibleDurationMs: number,
   onError: (error: unknown) => void,
 ) {
-  const platform = usePlatform();
   const [draft, setDraft] = useState<RefinementDraft>(UNCHANGED_REFINEMENT_DRAFT);
   // The changes count from the anchor as it is stored: once “Rückgängig” moves that, they would mean something else.
   const storedPointsKey = `${anchorRefinement.referencePoint.atMediaMs} ${anchorRefinement.deviceClockPoint.atMediaMs}`;
@@ -57,9 +61,6 @@ export function useRefinementDraft(
   }
   const { anchorPlaceOffsetMs, refinementOffsetMs } = draft;
   const refinementAtPlace = getRefinementAtPlace(anchorRefinement, anchorPlaceOffsetMs);
-  const { referencePoint, deviceClockPoint } = refinementAtPlace;
-  // Whole ms, as the main process compares the recordings on a grid of them.
-  const refinedDeviceClockMediaMs = Math.round(getRefinedDeviceClockMediaMs(refinementAtPlace, refinementOffsetMs));
 
   const choosePlace = (nextPlaceOffsetMs: number) => {
     const anchorPlaceLimits = findAnchorPlaceLimits(anchorRefinement, refinementOffsetMs);
@@ -69,21 +70,62 @@ export function useRefinementDraft(
     playback.pause();
     setDraft(getDraftWithPlace(draft, clampedPlaceOffsetMs));
   };
+  // With the draft as it is by then: the exact place comes later than the event that asked for it.
+  const correctPlace = (chosenPlaceOffsetMs: number, exactPlaceOffsetMs: number) =>
+    setDraft((currentDraft) => {
+      const anchorPlaceLimits = findAnchorPlaceLimits(anchorRefinement, currentDraft.refinementOffsetMs);
+      if (!anchorPlaceLimits || currentDraft.anchorPlaceOffsetMs !== chosenPlaceOffsetMs) return currentDraft;
+      return getDraftWithPlace(currentDraft, clampAnchorPlaceOffsetMs(anchorPlaceLimits, exactPlaceOffsetMs));
+    });
   const moveWaveform = (nextRefinementOffsetMs: number) => {
     const clampedRefinementOffsetMs = clampRefinementOffsetMs(refinementAtPlace, nextRefinementOffsetMs);
     if (clampedRefinementOffsetMs === refinementOffsetMs) return;
     setDraft(getDraftMovedByHand(draft, clampedRefinementOffsetMs));
   };
 
+  const alignment = useAutomaticAlignment(refinementAtPlace, refinementOffsetMs, visibleDurationMs, {
+    onAligned: (alignResult) => setDraft(getDraftWithMatch(draft, refinementAtPlace, alignResult)),
+    onError,
+  });
+
+  return {
+    draft,
+    refinementAtPlace,
+    isPlaceSettled: useIsSettled(anchorPlaceOffsetMs),
+    choosePlace,
+    correctPlace,
+    moveWaveform,
+    ...alignment,
+  };
+}
+
+/**
+ * “Automatisch ausrichten”: asks the main process for the nearest match around where the waveform lies.
+ *
+ * @param refinementAtPlace The anchor at the chosen place, the outline unmoved.
+ * @param handlers.onAligned Called with the match, or `null` when there is none; not when the place or the outline has
+ *   changed in the meantime.
+ */
+function useAutomaticAlignment(
+  refinementAtPlace: AnchorRefinement,
+  refinementOffsetMs: number,
+  visibleDurationMs: number,
+  handlers: { onAligned: (alignResult: AlignResult | null) => void; onError: (error: unknown) => void },
+) {
+  const platform = usePlatform();
+  const { referencePoint, deviceClockPoint } = refinementAtPlace;
+  // Whole ms, as the main process compares the recordings on a grid of them.
+  const refinedDeviceClockMediaMs = Math.round(getRefinedDeviceClockMediaMs(refinementAtPlace, refinementOffsetMs));
   const alignMutation = useMutation({
+    mutationKey: ALIGN_MUTATION_KEY,
     mutationFn: (alignRequest: AlignRequest) => platform.alignRefine(alignRequest),
     onSuccess: (alignResult, alignRequest) => {
       const isStillThere =
         alignRequest.positionInAMediaMs === referencePoint.atMediaMs &&
         alignRequest.positionInBMediaMs === refinedDeviceClockMediaMs;
-      if (isStillThere) setDraft(getDraftWithMatch(draft, refinementAtPlace, alignResult));
+      if (isStillThere) handlers.onAligned(alignResult);
     },
-    onError,
+    onError: handlers.onError,
   });
   const alignAutomatically = () => {
     if (alignMutation.isPending) return;
@@ -95,16 +137,7 @@ export function useRefinementDraft(
       searchDurationMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),
     });
   };
-
-  return {
-    draft,
-    refinementAtPlace,
-    isPlaceSettled: useIsSettled(anchorPlaceOffsetMs),
-    choosePlace,
-    moveWaveform,
-    isAligning: alignMutation.isPending,
-    alignAutomatically,
-  };
+  return { isAligning: alignMutation.isPending, alignAutomatically };
 }
 
 /** Whether the place has stayed the same for a moment (`PLACE_SETTLING_DURATION_MS`); true at the start. */

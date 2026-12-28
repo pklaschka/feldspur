@@ -112,7 +112,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Die Suche** durchsucht, was in den Ansichten der Einsätze schon steht (Transkription, Notizen, Tagebuch, Quellen,
   Episoden), ohne Rücksicht auf Groß und Klein und Akzente; eine Uhrzeit findet alles aus dieser Minute. „Alle
   Einsätze“ lädt die Ansichten der übrigen Einsätze erst dann. Der Fokus bleibt im Feld (`combobox` mit
-  `aria-activedescendant`), das Ergebnis wird als Status angesagt. Enter führt an die Stelle im Raum, in dem man
+  `aria-activedescendant`), das Ergebnis wird als Status angesagt. Ein Treffer zeigt zwei Zeilen Text; steht die
+  Fundstelle weiter hinten, beginnen sie kurz davor (`getTextFromSearchedPlace`). Enter führt an die Stelle im Raum, in dem man
   daran arbeitet (`jumpTarget.ts`), Alt+Enter in die Vorschau, dort an seine Uhrzeit.
   Ein Tagebucheintrag öffnet sich dabei in der Transkription, wo sein Text steht; „Zeigen“ nach Rückgängig führt
   weiter zur Zeitachse, wo Rahmen und Uhrzeit stehen. Im Raum „Transkription“ sind die gesuchten Worte am Ziel

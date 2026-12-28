@@ -1,6 +1,6 @@
 /**
  * Room “Zeitachse”, the reckoning of the strip on which fine alignment lets one choose another place for an anchor
- * (`apps/desktop/src/renderer/rooms/timeline/anchorPlace.ts`), what the strip draws (`envelope.ts`) and what is kept of
+ * (`apps/desktop/src/renderer/rooms/timeline/anchorPlace.ts`), where a click lands (`loudSpot.ts`), what the strip draws (`envelope.ts`) and what is kept of
  * the changes (`refinementDraft.ts`). The strip in the task panel is tested in `room-timeline-anchor-place.test.tsx`.
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -10,12 +10,12 @@ import {
   findAnchorPlaceLimits,
   getAnchorPlaceFrame,
   getAnchorPlaceStripRange,
-  getLoudPlaceOffsetMsNear,
   getPlaceOffsetMsAtStripFraction,
   getStripFraction,
 } from "../src/renderer/rooms/timeline/anchorPlace.ts";
 import { findAnchorRefinement, type AnchorRefinement } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
 import { getEnvelopePartShape, type Envelope } from "../src/renderer/rooms/timeline/envelope.ts";
+import { findLoudSpotNear, getLoudSpotPeakPlaceOffsetMs } from "../src/renderer/rooms/timeline/loudSpot.ts";
 import {
   changesAnchor,
   getDraftMovedByHand,
@@ -105,12 +105,12 @@ describe("a click on the strip", () => {
       deviceClock: createEnvelope(600, { 100: 240 }),
     };
     const click = (pointedPlaceOffsetMs: number) =>
-      getLoudPlaceOffsetMsNear(REFINEMENT, 0, envelopes, { pointedPlaceOffsetMs, pxDurationMs: 1_000 });
+      findLoudSpotNear(REFINEMENT, 0, envelopes, { pointedPlaceOffsetMs, pxDurationMs: 1_000 })?.placeOffsetMs;
 
-    // Then: in the middle of its quarter of a second; further away nothing stands out
+    // Then: in the middle of its quarter of a second; further away nothing stands out and the pointer counts
     expect(click(102_600)).toBe(100_125);
     expect(click(97_000)).toBe(100_125);
-    expect(click(109_000)).toBe(109_000);
+    expect(click(109_000)).toBeUndefined();
   });
 
   it("prefers the spot that is loud in both recordings to the one only one of them heard", () => {
@@ -122,8 +122,54 @@ describe("a click on the strip", () => {
 
     // Then
     expect(
-      getLoudPlaceOffsetMsNear(REFINEMENT, 0, envelopes, { pointedPlaceOffsetMs: 99_000, pxDurationMs: 1_000 }),
+      findLoudSpotNear(REFINEMENT, 0, envelopes, { pointedPlaceOffsetMs: 99_000, pxDurationMs: 1_000 })?.placeOffsetMs,
     ).toBe(101_125);
+  });
+
+  it("lands on the bang of one recording while they are not aligned, never where both fade", () => {
+    // Given: the same bang, half a second later in the device's recording; it fades over a second and more
+    const envelopes = {
+      reference: createEnvelope(900, { 400: 240, 400.25: 215, 400.5: 190, 400.75: 165, 401: 140 }),
+      deviceClock: createEnvelope(600, { 100.5: 240, 100.75: 215, 101: 190, 101.25: 165, 101.5: 140 }),
+    };
+    const pointed = { pointedPlaceOffsetMs: 102_000, pxDurationMs: 1_000 };
+
+    // Then: where the reference has it, and in the device's recording where only that one can be read
+    expect(findLoudSpotNear(REFINEMENT, 0, envelopes, pointed)).toMatchObject({
+      sourceId: REFINEMENT.referencePoint.source.id,
+      placeOffsetMs: 100_125,
+    });
+    expect(findLoudSpotNear(REFINEMENT, 0, { ...envelopes, reference: null }, pointed)).toMatchObject({
+      sourceId: REFINEMENT.deviceClockPoint.source.id,
+      placeOffsetMs: 100_625,
+    });
+  });
+
+  it("does not land on the slope of a bang whose peak is out of reach", () => {
+    const envelopes = { reference: createEnvelope(900, { 400: 240, 400.25: 215, 400.5: 190 }), deviceClock: null };
+    const pointed = { pointedPlaceOffsetMs: 108_300, pxDurationMs: 1_000 };
+    expect(findLoudSpotNear(REFINEMENT, 0, envelopes, pointed)).toBeNull();
+  });
+
+  it("moves on to the first moment that is as loud as the loudest one", () => {
+    // Given: the peaks of 400 ms from 399.9 s on, the bang starts 120 ms in, is even louder 3 ms later, and fades
+    const loudSpot = findLoudSpotNear(
+      REFINEMENT,
+      0,
+      { reference: createEnvelope(900, { 400: 240 }), deviceClock: null },
+      { pointedPlaceOffsetMs: 102_000, pxDurationMs: 1_000 },
+    )!;
+    const max = Float32Array.from({ length: 400 }, (_, index) =>
+      index < 120 ? 0.01 : 0.76 * Math.exp(-(index - 120) / 50),
+    );
+    const min = max.map((amplitude) => -amplitude);
+    min[123] = -0.8;
+    const peaks = { fromMediaMs: 399_900, toMediaMs: 400_300, bucketMs: 1, min, max, rms: max };
+
+    // Then
+    expect(getLoudSpotPeakPlaceOffsetMs(loudSpot, peaks)).toBe(100_021);
+    const silence = new Float32Array(400);
+    expect(getLoudSpotPeakPlaceOffsetMs(loudSpot, { ...peaks, min: silence, max: silence })).toBe(100_125);
   });
 
   it("looks where the moved outline lies", () => {
@@ -132,7 +178,8 @@ describe("a click on the strip", () => {
 
     // Then
     expect(
-      getLoudPlaceOffsetMsNear(REFINEMENT, 2_000, envelopes, { pointedPlaceOffsetMs: 99_000, pxDurationMs: 1_000 }),
+      findLoudSpotNear(REFINEMENT, 2_000, envelopes, { pointedPlaceOffsetMs: 99_000, pxDurationMs: 1_000 })
+        ?.placeOffsetMs,
     ).toBe(98_125);
   });
 
@@ -142,8 +189,9 @@ describe("a click on the strip", () => {
 
     // Then
     expect(
-      getLoudPlaceOffsetMsNear(REFINEMENT, 0, envelopes, { pointedPlaceOffsetMs: 300_000, pxDurationMs: 60_000 }),
-    ).toBe(300_000);
+      findLoudSpotNear(REFINEMENT, 0, envelopes, { pointedPlaceOffsetMs: 300_000, pxDurationMs: 60_000 })
+        ?.placeOffsetMs,
+    ).toBeUndefined();
   });
 
   it("never lands outside the stretch both share, however loud it is there", () => {
@@ -151,14 +199,14 @@ describe("a click on the strip", () => {
     const envelopes = { reference: createEnvelope(900, { 299: 250 }), deviceClock: createEnvelope(600, { 2: 150 }) };
 
     // When
-    const chosenPlaceOffsetMs = getLoudPlaceOffsetMsNear(REFINEMENT, 0, envelopes, {
+    const { placeOffsetMs } = findLoudSpotNear(REFINEMENT, 0, envelopes, {
       pointedPlaceOffsetMs: 500,
       pxDurationMs: 1_000,
-    });
+    })!;
 
     // Then
-    expect(chosenPlaceOffsetMs).toBe(2_125);
-    expect(clampAnchorPlaceOffsetMs(LIMITS, chosenPlaceOffsetMs)).toBe(chosenPlaceOffsetMs);
+    expect(placeOffsetMs).toBe(2_125);
+    expect(clampAnchorPlaceOffsetMs(LIMITS, placeOffsetMs)).toBe(placeOffsetMs);
   });
 
   it.each`
@@ -166,10 +214,10 @@ describe("a click on the strip", () => {
     ${"without an envelope"}                             | ${null}         | ${1_000}
     ${"where the sound is even"}                         | ${{}}           | ${1_000}
     ${"where one aims closer than the envelope can say"} | ${{ 100: 240 }} | ${20}
-  `("takes the pointed place itself $situation", ({ loudSpots, pxDurationMs }) => {
+  `("means the pointed place itself $situation", ({ loudSpots, pxDurationMs }) => {
     const envelopes = { reference: null, deviceClock: loudSpots && createEnvelope(600, loudSpots) };
     const pointed = { pointedPlaceOffsetMs: 100_500, pxDurationMs };
-    expect(getLoudPlaceOffsetMsNear(REFINEMENT, 0, envelopes, pointed)).toBe(100_500);
+    expect(findLoudSpotNear(REFINEMENT, 0, envelopes, pointed)).toBeNull();
   });
 });
 

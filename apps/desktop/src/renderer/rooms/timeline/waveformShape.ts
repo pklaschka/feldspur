@@ -73,6 +73,11 @@ export function getWaveformShape(
   };
 }
 
+/** The magnitude of the loudest sample of a peak, 0 … 1. */
+export function getPeakAmplitude(peaks: Peaks, peakIndex: number): number {
+  return Math.max(-peaks.min[peakIndex]!, peaks.max[peakIndex]!);
+}
+
 /**
  * Raises each column to the loudest sample (as its magnitude) of the peaks that fall into it. A peak counts for the one
  * column its middle lies in, so no value spreads to its neighbours. Only a peak that is wider than a column, from a
@@ -114,9 +119,4 @@ function getLoudestAmplitude(tiles: Peaks[], mediaRange: MediaRange): number {
     }
   }
   return loudestAmplitude;
-}
-
-/** The magnitude of the loudest sample of a peak, 0 … 1. */
-function getPeakAmplitude(peaks: Peaks, peakIndex: number): number {
-  return Math.max(-peaks.min[peakIndex]!, peaks.max[peakIndex]!);
 }
