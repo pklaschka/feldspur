@@ -150,4 +150,9 @@ export interface TimelineApi {
   resetEpisodes(sessionId: string): Promise<SessionView>;
   /** Envelopes of the analysed audio tracks, four values per second (0–250, logarithmic). */
   getEnvelopes(sessionId: string): Promise<Record<string, { rate: number; loudnessValues: Uint8Array }>>;
+  /**
+   * The envelope of one recording as in `getEnvelopes`, read from the file itself for a sound track nobody analysed
+   * yet. Takes some seconds for a long recording and stores nothing: the track does not count as analysed after it.
+   */
+  readEnvelope(sourceId: string): Promise<{ rate: number; loudnessValues: Uint8Array }>;
 }

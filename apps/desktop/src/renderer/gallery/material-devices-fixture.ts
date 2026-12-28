@@ -67,6 +67,7 @@ export const PROPOSALS: ProposalView[] = [
     note: "",
     confidence: 0.8,
     anchorOffsetMs: 12_000,
+    uncertaintyMs: 50,
     deviceId: "phone",
     deviceLabel: "Handy Testperson A",
     a: { sourceId: "a1", atMediaMs: 1_340_000 },

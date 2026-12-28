@@ -14,6 +14,7 @@ import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
+import { TIMELINE_FINE_ALIGNMENT_STATES } from "./timeline-fine-alignment.tsx";
 import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
 import { DIARY_ENTRY_WITHOUT_SCAN } from "./timeline-diary-fixture.ts";
 import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
@@ -196,6 +197,7 @@ export const TIMELINE_STATES: GalleryState[] = [
   },
   ...TIMELINE_CLOCK_STATES,
   ...TIMELINE_ANCHOR_STATES,
+  ...TIMELINE_FINE_ALIGNMENT_STATES,
   ...TIMELINE_INSPECTOR_STATES,
   ...TIMELINE_FILE_LIGHTBOX_STATES,
   ...TIMELINE_DIARY_STATES,
@@ -296,6 +298,15 @@ export const TIMELINE_STATES: GalleryState[] = [
     title: "Time axis over three years at the closest zoom, at its last file",
     render: showAfterSteps(
       [{ type: "100", into: ZOOM_SLIDER_SELECTOR }, { focus: `[data-item-id="${getLaterDayId(1095)}"]` }],
+      showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
+    ),
+  },
+  {
+    id: "timeline-over-years-end",
+    group: "rooms/timeline",
+    title: "Time axis over three years, zoomed in and scrolled to its end: little empty axis after the last file",
+    render: showAfterSteps(
+      [{ type: "55", into: ZOOM_SLIDER_SELECTOR }, { focus: `[data-item-id="${getLaterDayId(1095)}"]` }],
       showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
     ),
   },

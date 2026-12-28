@@ -10,7 +10,6 @@ import type { AnchorView } from "../src/shared/api.ts";
 import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits } from "../src/renderer/i18n/index.ts";
 import {
-  changesAnchor,
   clampRefinementOffsetMs,
   findAnchorRefinement,
   getRefinedAnchorOffsetMs,
@@ -18,6 +17,8 @@ import {
   getStretchesOutsideRecording,
   VISIBLE_DURATIONS_MS,
   isRefinedPointInFile,
+  isWaveformMoved,
+  getRefinementAtPlace,
   toRefinedAnchorInput,
 } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
 import { getRefinementTicks } from "../src/renderer/rooms/timeline/anchorRefinementTicks.ts";
@@ -79,9 +80,9 @@ describe("an anchor as fine alignment sees it", () => {
     },
   );
 
-  it("hands on the same two files in the same order, the device's point moved, exact to 20 ms", () => {
+  it("hands on the same two files in the same order, the device's point moved, as exact as it is told", () => {
     // When
-    const anchorInput = toRefinedAnchorInput(INNER_REFINEMENT, 347);
+    const anchorInput = toRefinedAnchorInput(INNER_REFINEMENT, 347, 20);
     const turnedRound = findAnchorRefinement(
       createAnchor({ a: INNER_ANCHOR.b, b: INNER_ANCHOR.a }),
       SESSION_VIEW,
@@ -98,12 +99,25 @@ describe("an anchor as fine alignment sees it", () => {
       uncertaintyMs: 20,
       note: "",
     });
-    expect(toRefinedAnchorInput(turnedRound, -347)).toMatchObject({
+    expect(toRefinedAnchorInput(turnedRound, -347, 20)).toMatchObject({
       aSourceId: ANCHOR.b.sourceId,
       aAtMediaPosition: "59.653",
       bSourceId: ANCHOR.a.sourceId,
       bAtMediaPosition: "370.000",
     });
+  });
+
+  it("ties both recordings later at another place, so they lie to each other as before", () => {
+    // When
+    const refinementAtPlace = getRefinementAtPlace(INNER_REFINEMENT, 251_000);
+
+    // Then
+    expect(toRefinedAnchorInput(refinementAtPlace, 347, 1_000)).toMatchObject({
+      aAtMediaPosition: "621.000",
+      bAtMediaPosition: "311.347",
+      uncertaintyMs: 1_000,
+    });
+    expect(refinementAtPlace.previousAnchorOffsetMs).toBe(167_000);
   });
 
   it("calls a point before the start or after the end of the device's recording outside the file", () => {
@@ -280,8 +294,12 @@ describe("the picture of a waveform", () => {
   it("moves by fractions of a millisecond, and keeps the anchor until a whole one is reached", () => {
     expect(clampRefinementOffsetMs(INNER_REFINEMENT, 0.3)).toBe(0.3);
     expect(clampRefinementOffsetMs(INNER_REFINEMENT, -60_000.4)).toBe(-60_000);
-    expect(changesAnchor(-0.3)).toBe(false);
-    expect(changesAnchor(-0.6)).toBe(true);
+    expect(isWaveformMoved(-0.3)).toBe(false);
+    expect(isWaveformMoved(-0.6)).toBe(true);
+    // Half a millisecond counts as it is stored: 59 999.5 becomes 60 000 again, 60 000.5 does not.
+    expect(isWaveformMoved(-0.5)).toBe(false);
+    expect(toRefinedAnchorInput(INNER_REFINEMENT, -0.5, 20).bAtMediaPosition).toBe("60.000");
+    expect(isWaveformMoved(0.5)).toBe(true);
   });
 
   it.each`

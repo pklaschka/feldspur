@@ -33,6 +33,21 @@ describe("a search hit in the form of a diary entry that is not chosen", () => {
     },
   );
 
+  it.each`
+    diaryEntryMode | shortText                   | fullText                    | foundIn
+    ${"short"}     | ${"Tür, Kiosk"}             | ${"Am Kiosk stand die Tür"} | ${null}
+    ${"full"}      | ${"Tür, Kiosk"}             | ${"Am Kiosk stand die Tür"} | ${"short"}
+    ${"scan"}      | ${"Am Kiosk stand die Tür"} | ${"Kiosk, Tür"}             | ${"full"}
+    ${"scan"}      | ${"Tür, Kiosk"}             | ${"Kiosk, Tür"}             | ${"short"}
+  `(
+    "points from “$diaryEntryMode” to the form where the words stand side by side: $foundIn",
+    ({ diaryEntryMode, shortText, fullText, foundIn }) => {
+      const searchHit = findSearchHitInOtherForm({ ...DRAFT, diaryEntryMode, shortText, fullText }, "kiosk tür");
+      expect(searchHit?.diaryEntryTextMode ?? null).toBe(foundIn);
+      expect(searchHit?.searchedText ?? "kiosk tür").toBe("kiosk tür");
+    },
+  );
+
   it("cuts a long text at whole words around the word found, in one line", () => {
     const fullText = `${"davor steht viel\n".repeat(20)}Brunnen${" danach noch mehr".repeat(20)}`;
     const { excerpt } = findSearchHitInOtherForm({ ...DRAFT, fullText }, "brunnen")!;

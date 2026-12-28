@@ -282,6 +282,19 @@ export function getEnvelopesQuery(platform: Platform, sessionId: string, analyze
 }
 
 /**
+ * The envelope of one recording whose sound track is not analysed, read from the file. Never stale: a file's sound does
+ * not change. Not asked for again on its own when it fails: a file that cannot be read stays so.
+ */
+export function getReadEnvelopeQuery(platform: Platform, sourceId: string) {
+  return queryOptions({
+    queryKey: ["readEnvelope", sourceId],
+    queryFn: () => platform.readEnvelope(sourceId),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+/**
  * Marks a session's envelopes as out of date, after an audio analysis: it may have analysed a track anew (a newer kind
  * of analysis) without the number of analysed tracks changing.
  */

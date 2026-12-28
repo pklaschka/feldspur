@@ -21,7 +21,7 @@ import {
   type TimeEvidenceInput,
   type VolumeLevelsMeasurement,
 } from "../../shared/api.ts";
-import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } from "../edits.ts";
+import { addTimeEvidence, findDeviceSyncedByTime, removeEvidence, setVolumeSetting, toggleEvidence } from "../edits.ts";
 import { confirmPlacement, decideMany, decidePlacement } from "../decisions.ts";
 import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
@@ -196,28 +196,30 @@ function registerPlacementIpc(): void {
     (store, evidenceId: string, enabled: boolean) => toggleEvidence(store, evidenceId, enabled),
   );
 
-  handleSessionChange(
-    IPC.removeEvidence,
-    (store, evidenceId: string) => {
-      const evidenceLabels = getEvidenceLabel(store, evidenceId);
-      return evidenceLabels.checked
-        ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
-        : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.evidenceKindName}`;
-    },
-    (store, evidenceId: string) => removeEvidence(store, evidenceId),
+  handleSessionChange(IPC.removeEvidence, getEvidenceRemovedLabel, (store, evidenceId: string) =>
+    removeEvidence(store, evidenceId),
   );
 }
 
+/**
+ * The label of the step that deletes a time (“Uhrzeit gelöscht: F-003, 11:05”) or withdraws a decision. It names the
+ * device whose clock had been set by the time, since other files can move with it; an anchor may still sync that clock.
+ */
+function getEvidenceRemovedLabel(store: ProjectStore, evidenceId: string): string {
+  const evidence = store.getEvidence(evidenceId);
+  const sourceLabel = store.getSource(evidence.sourceId).label;
+  if (evidence.evidenceKind === "checked") return `${NOTIFYING_STEP.decisionWithdrawn}: ${sourceLabel}`;
+  const syncedDevice = findDeviceSyncedByTime(store, evidence);
+  const clockConsequence = syncedDevice ? `. Ihr Abgleich für die Uhr von ${syncedDevice.label} entfällt` : "";
+  return `${NOTIFYING_STEP.timeDeleted}: ${sourceLabel}, ${evidence.raw}${clockConsequence}`;
+}
+
 /** “F-003, file name” for labels in the history. */
-function getEvidenceLabel(
-  store: ProjectStore,
-  evidenceId: string,
-): { source: string; evidenceKindName: string; checked: boolean } {
+function getEvidenceLabel(store: ProjectStore, evidenceId: string): { source: string; evidenceKindName: string } {
   const evidence = store.getEvidence(evidenceId);
   return {
     source: store.getSource(evidence.sourceId).label,
     evidenceKindName: getEvidenceKindName(evidence.evidenceKind),
-    checked: evidence.evidenceKind === "checked",
   };
 }
 

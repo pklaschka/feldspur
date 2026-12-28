@@ -742,17 +742,19 @@ describe("room “Zeitachse”", () => {
     await fire(scroller, new Event("scroll"));
     await type(document.querySelector<HTMLInputElement>('main input[aria-label="Zeitachse vergrößern"]')!, "100");
     const frame = document.querySelector<HTMLElement>('main [role="scrollbar"]')!;
-    const axisRange = getAxisRange(sessionView)!;
+    const contentRange = getContentRange(sessionView)!;
+    // At this zoom the room beyond the first and the last file is some ten seconds.
+    const endRoomDurationMs = 10_000;
 
     // When
     await fire(frame, new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     await fire(scroller, new Event("scroll"));
 
-    // Then: the tracks show the end of the axis, and the frame says so
+    // Then: the tracks show the last file and a little beyond, and the frame says so
     expect(scroller.scrollLeft).toBeGreaterThan(0);
     expect(frame.getAttribute("aria-valuenow")).toBe("100");
     expect(frame.getAttribute("aria-valuetext")).toMatch(
-      new RegExp(`bis ${toHourMinutePlainTimeString(axisRange.endPlainDateTimeMs)}$`),
+      new RegExp(`bis ${toHourMinutePlainTimeString(contentRange.endPlainDateTimeMs + endRoomDurationMs)}$`),
     );
 
     // When
@@ -763,7 +765,9 @@ describe("room “Zeitachse”", () => {
     expect(scroller.scrollLeft).toBe(0);
     expect(frame.getAttribute("aria-valuenow")).toBe("0");
     expect(frame.getAttribute("aria-valuetext")).toMatch(
-      new RegExp(`^Sichtbar von ${toHourMinutePlainTimeString(axisRange.startPlainDateTimeMs)} bis`),
+      new RegExp(
+        `^Sichtbar von ${toHourMinutePlainTimeString(contentRange.startPlainDateTimeMs - endRoomDurationMs)} bis`,
+      ),
     );
   });
 

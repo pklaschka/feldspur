@@ -50,42 +50,20 @@ export function confirmAnchors(store: ProjectStore, sessionId: Id, anchorIds: Id
 
 /** “This point in A is the same moment as this point in B.” */
 export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
-  if (input.aSourceId === input.bSourceId) throw E.anchorSameSource();
-  const sourceA = store.getSource(input.aSourceId);
-  const sourceB = store.getSource(input.bSourceId);
-  if (sourceA.sessionId !== sourceB.sessionId) throw E.anchorOtherSession();
-  const aAtMediaMs = parseMediaPosition(input.aAtMediaPosition);
-  const bAtMediaMs = parseMediaPosition(input.bAtMediaPosition);
-  for (const [source, atMediaMs] of [
-    [sourceA, aAtMediaMs],
-    [sourceB, bAtMediaMs],
-  ] as const) {
-    if (source.sourceKind === "diary") throw E.diaryTimeFromNote();
-    if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
-  }
-  store.addAnchor({
-    sessionId: sourceA.sessionId,
-    kind: "manual",
-    a: { sourceId: sourceA.id, atMediaMs: aAtMediaMs },
-    b: { sourceId: sourceB.id, atMediaMs: bAtMediaMs },
-    uncertaintyMs:
-      input.uncertaintyMs !== undefined
-        ? Math.max(1, Math.round(input.uncertaintyMs))
-        : PRECISION_UNCERTAINTY_MS[input.precision],
-    note: input.note.trim(),
-  });
-  return sourceA.sessionId;
+  return store.addAnchor(toManualAnchor(store, input)).sessionId;
 }
 
 /**
  * Replace an anchor or suggestion with a finely adjusted one. If it was a suggestion, the remaining suggestions for the
- * same device are settled, as when accepting.
+ * same device are settled, as when accepting. The anchor stays the same one in the same place among the others
+ * (`ProjectStore.updateAnchor`), so a clock that followed it still does.
  */
 export function replaceAnchor(store: ProjectStore, anchorId: Id, input: AnchorInput): Id {
   const replacedAnchor = store.getAnchor(anchorId);
   return store.transaction(() => {
-    store.deleteAnchor(anchorId);
-    const sessionId = addManualAnchor(store, input);
+    const manualAnchor = toManualAnchor(store, input);
+    store.updateAnchor({ ...manualAnchor, id: anchorId });
+    const { sessionId } = manualAnchor;
     if (replacedAnchor.proposed) {
       const deviceId = store.getSource(replacedAnchor.b.sourceId).deviceId;
       for (const otherAnchor of store.listAnchors(sessionId)) {
@@ -124,4 +102,32 @@ export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, ancho
       confidence: anchor.confidence,
     })),
   );
+}
+
+/** An anchor set by hand as it is stored, once both points are found to lie in files of the same session. */
+function toManualAnchor(store: ProjectStore, input: AnchorInput) {
+  if (input.aSourceId === input.bSourceId) throw E.anchorSameSource();
+  const sourceA = store.getSource(input.aSourceId);
+  const sourceB = store.getSource(input.bSourceId);
+  if (sourceA.sessionId !== sourceB.sessionId) throw E.anchorOtherSession();
+  const aAtMediaMs = parseMediaPosition(input.aAtMediaPosition);
+  const bAtMediaMs = parseMediaPosition(input.bAtMediaPosition);
+  for (const [source, atMediaMs] of [
+    [sourceA, aAtMediaMs],
+    [sourceB, bAtMediaMs],
+  ] as const) {
+    if (source.sourceKind === "diary") throw E.diaryTimeFromNote();
+    if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
+  }
+  return {
+    sessionId: sourceA.sessionId,
+    kind: "manual",
+    a: { sourceId: sourceA.id, atMediaMs: aAtMediaMs },
+    b: { sourceId: sourceB.id, atMediaMs: bAtMediaMs },
+    uncertaintyMs:
+      input.uncertaintyMs !== undefined
+        ? Math.max(1, Math.round(input.uncertaintyMs))
+        : PRECISION_UNCERTAINTY_MS[input.precision],
+    note: input.note.trim(),
+  } as const;
 }

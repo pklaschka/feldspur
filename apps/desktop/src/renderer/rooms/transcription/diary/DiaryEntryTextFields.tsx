@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextArea, TextInput } from "../../../ui/index.ts";
 import { useIsPlaceHighlighted, useSearchedText, useSearchedTextSelection } from "../SearchedText.tsx";
+import { countSearchedWordsSideBySide } from "../../../platform/index.ts";
 import { SearchHitInOtherFormNote } from "./SearchHitInOtherFormNote.tsx";
 import { useSearchHitInOtherForm } from "./useSearchHitInOtherForm.ts";
 import { TEXT_FIELD_BY_DIARY_ENTRY_MODE } from "./diaryEntryDraft.ts";
@@ -29,7 +30,7 @@ export interface DiaryEntryTextFieldsProps {
  * “Kein Text. Der Scan steht für sich.” A context text without a scan has no choice: it is always its full text.
  * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
  * title. A search hit that lies in the form not chosen is shown in a note above the text, whose button chooses that form
- * and selects the word there (`SearchHitInOtherFormNote`). Whatever is typed saves itself after a pause and when the field is left.
+ * and selects the words there (`SearchHitInOtherFormNote`). Whatever is typed saves itself after a pause and when the field is left.
  */
 export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const { diaryEntry, draftHandle } = props;
@@ -41,9 +42,9 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const place = { kind: "diaryEntry", diaryEntryId: diaryEntry.id } as const;
   const isHighlighted = useIsPlaceHighlighted(place);
   const searchedText = useSearchedText(place);
-  // The text last: with the word in both, it is the text that keeps the focus.
-  useSearchedTextSelection(titleRef, searchedText);
-  useSearchedTextSelection(textRef, searchedText);
+  const isInTitle = isContext && isSearchedPlaceBetterInTitle(draft.title, textField && draft[textField], searchedText);
+  useSearchedTextSelection(titleRef, isInTitle ? searchedText : null);
+  useSearchedTextSelection(textRef, isInTitle ? null : searchedText);
   const { searchHitInOtherForm, changeText, chooseDiaryEntryMode, chooseFormOfSearchHit } = useSearchHitInOtherForm(
     draftHandle,
     searchedText,
@@ -176,4 +177,10 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
   // for every entry.
   useEffect(() => focusFieldToTypeIn(), []);
   return { titleRef, textRef };
+}
+
+/** Whether the title is the field to select the searched words in: more of them stand side by side there than in the text. */
+function isSearchedPlaceBetterInTitle(title: string, text: string | null, searchedText: string | null): boolean {
+  if (searchedText === null) return false;
+  return countSearchedWordsSideBySide(title, searchedText) > countSearchedWordsSideBySide(text ?? "", searchedText);
 }

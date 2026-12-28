@@ -5,16 +5,21 @@
  * variable is registered as not inheriting (`Timeline.module.css`), so a step costs layout only, not the style of
  * every item.
  *
- * An axis over months or years is, zoomed in, wider than the browser can lay out. The track lanes then hold only a part
- * of it (`getLaidOutPart`), and the scroll position counts from the start of that part. Before scrolling or zooming
- * reaches its end, the next part takes its place: two more variables, which `--axis-place()` reads
- * (`styles/functions.css`), move everything at once, and the scroll position jumps along, so that on screen nothing
+ * One can scroll a little past the first and the last thing on the axis, by a share of what is in sight
+ * (`getScrollablePart`). The browser itself stops there, whatever scrolls, because the track lanes hold no more of the
+ * axis than that. Which part they hold is said by two more variables, which `--axis-place()` reads
+ * (`styles/functions.css`); they inherit, so they change only when the zoom has left too much or too little room.
+ *
+ * An axis over months or years is, zoomed in, wider than the browser can lay out. The track lanes then hold only a stretch
+ * around what is in sight (`getLaidOutPart`), and the scroll position counts from the start of that part. Before scrolling or zooming
+ * reaches its end, the next part takes its place: the two variables move everything at once, and the scroll position jumps along, so that on screen nothing
  * moves. Everyone else hears only of fractions of the whole axis.
  *
  * React hears only of what it draws differently (the step of the ruler); whoever follows the viewport
  * itself (the minimap, the slider) subscribes and writes to its own element.
  */
 import {
+  clampToRange,
   formatPercent,
   getAxisFraction,
   getPlainDateTimeMsAtAxisFraction,
@@ -23,10 +28,13 @@ import {
 import { attachMiddleButtonPan } from "./middleButtonPan.ts";
 import {
   clampPxPerMinute,
+  findMiddleOfAllInSight,
   getAxisFractionAtScrollLeft,
   getAxisWidthPx,
   getLaidOutPart,
   getPxPerMinuteAtSliderFraction,
+  getScrollablePart,
+  getScrolledFraction,
   getScrollLeftPx,
   getViewportStartAxisFraction,
   getWheelZoomFactor,
@@ -34,6 +42,7 @@ import {
   toSliderFraction,
   WHOLE_AXIS_PART,
   type AxisPart,
+  type KeptAxisFraction,
   type ZoomRange,
 } from "./axis.ts";
 import { getTickStep, type TickStep } from "./ruler.ts";
@@ -58,12 +67,8 @@ interface TimelineViewportSnapshot {
   /** The visible part as fractions of the axis: where it starts and how long it is. */
   viewportStartAxisFraction: number;
   viewportLengthAxisFraction: number;
-}
-
-/** A fraction of the axis to keep in place while zooming, and how far from the left edge of the visible part. */
-interface KeptAxisFraction {
-  axisFraction: number;
-  atPx: number;
+  /** How far one has scrolled, from 0 at the first end one can scroll to until 1 at the last; 0 if there is nothing to scroll. */
+  scrolledFraction: number;
 }
 
 /** Marks the header of a track inside the scrolling element; the viewport reads the width of the headers from it. */
@@ -84,17 +89,27 @@ const WHOLE_AXIS: TimelineViewportSnapshot = {
   sliderFraction: 0,
   viewportStartAxisFraction: 0,
   viewportLengthAxisFraction: 1,
+  scrolledFraction: 0,
 };
 
 /** Zoom and scroll position of one time axis. */
 export class TimelineViewport {
   private axisRange: AxisRange;
+  /** From the first to the last thing on the axis; one can scroll a little past both. */
+  private occupiedRange: AxisRange;
+  /**
+   * Where the playhead was brought into view outside of `occupiedRange` (a typed time): one can scroll there as long as
+   * it stands out there. `null` otherwise, also when it was put there by a click in the empty end of the axis.
+   */
+  private revealedPlayheadPlainDateTimeMs: number | null = null;
   private readonly listeners = new Set<() => void>();
   private scroller: HTMLElement | null = null;
   /** `null`: not zoomed, the axis fills the visible width and keeps doing so when the window changes. */
   private chosenPxPerMinute: number | null;
   /** Scrolled to once, at the first `attach`; a later one (the element mounted anew) keeps what was in sight. */
   private pendingStartPlainDateTimeMs: number | null;
+  /** The part of the axis one can scroll to. */
+  private scrollablePart: AxisPart = WHOLE_AXIS_PART;
   /** The part of the axis the track lanes hold; the scroll position counts from its start. */
   private laidOutPart: AxisPart = WHOLE_AXIS_PART;
   /**
@@ -106,10 +121,12 @@ export class TimelineViewport {
 
   /**
    * @param axisRange The stretch of time the axis spans; `setAxisRange` changes it.
+   * @param occupiedRange From the first to the last thing on the axis (`getOccupiedRange`).
    * @param rememberedViewport Where the axis stood when the room was last open; without it the whole axis fits.
    */
-  constructor(axisRange: AxisRange, rememberedViewport?: RememberedViewport) {
+  constructor(axisRange: AxisRange, occupiedRange: AxisRange, rememberedViewport?: RememberedViewport) {
     this.axisRange = axisRange;
+    this.occupiedRange = occupiedRange;
     this.chosenPxPerMinute = rememberedViewport?.pxPerMinute ?? null;
     this.pendingStartPlainDateTimeMs = rememberedViewport?.startPlainDateTimeMs ?? null;
     this.snapshot = WHOLE_AXIS;
@@ -149,15 +166,16 @@ export class TimelineViewport {
   }
 
   /**
-   * The axis spans another stretch of time (a file moved, a clock was synced); the moment at the left edge of the
+   * The axis or what lies on it spans another stretch of time (a file moved, a clock was synced); the moment at the left edge of the
    * visible part stays where it is.
    */
-  setAxisRange(axisRange: AxisRange): void {
+  setAxisRange(axisRange: AxisRange, occupiedRange: AxisRange): void {
     const leftEdgePlainDateTimeMs = getPlainDateTimeMsAtAxisFraction(
       this.axisRange,
       this.snapshot.viewportStartAxisFraction,
     );
     this.axisRange = axisRange;
+    this.occupiedRange = occupiedRange;
     this.applyZoom(this.chosenPxPerMinute, {
       axisFraction: getAxisFraction(axisRange, leftEdgePlainDateTimeMs),
       atPx: 0,
@@ -180,17 +198,27 @@ export class TimelineViewport {
   }
 
   /**
+   * Keeps the playhead in sight wherever it is put, also outside of everything on the axis: one can then scroll as far
+   * as it stands.
+   */
+  followPlayhead(playheadPlainDateTimeMs: number): void {
+    const axisFraction = getAxisFraction(this.axisRange, playheadPlainDateTimeMs);
+    const isOutside = clampToRange(this.occupiedRange, playheadPlainDateTimeMs) !== playheadPlainDateTimeMs;
+    const wasRevealed = this.revealedPlayheadPlainDateTimeMs !== null;
+    const isRevealed = isOutside && (wasRevealed || !this.isAxisFractionVisible(axisFraction));
+    this.revealedPlayheadPlainDateTimeMs = isRevealed ? playheadPlainDateTimeMs : null;
+    this.revealAxisFraction(axisFraction);
+  }
+
+  /**
    * Brings a fraction of the axis into the visible part if it is outside: it then stands a quarter in from the left
    * edge, so there is room to see what comes. Does nothing while the fraction is visible.
    */
   revealAxisFraction(axisFraction: number): void {
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = this.snapshot;
-    const isVisible =
-      axisFraction >= viewportStartAxisFraction &&
-      axisFraction <= viewportStartAxisFraction + viewportLengthAxisFraction;
     const visibleWidthPx = this.getVisibleWidthPx();
     // Not on screen yet, the tracks have no width and no part of the axis that could be brought into sight.
-    if (isVisible || visibleWidthPx === 0) return;
+    if (this.isAxisFractionVisible(axisFraction) || visibleWidthPx === 0) return;
+    this.updateScrollablePart();
     this.scrollTo({ axisFraction, atPx: visibleWidthPx * REVEAL_AT_VISIBLE_AXIS_FRACTION });
     this.publishSnapshot();
   }
@@ -240,6 +268,14 @@ export class TimelineViewport {
       pxPerMinute: this.chosenPxPerMinute,
       startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(this.axisRange, this.snapshot.viewportStartAxisFraction),
     };
+  }
+
+  private isAxisFractionVisible(axisFraction: number): boolean {
+    const { viewportStartAxisFraction, viewportLengthAxisFraction } = this.snapshot;
+    return (
+      axisFraction >= viewportStartAxisFraction &&
+      axisFraction <= viewportStartAxisFraction + viewportLengthAxisFraction
+    );
   }
 
   private getHeaderWidthPx(): number {
@@ -295,6 +331,7 @@ export class TimelineViewport {
       sliderFraction: toSliderFraction(this.getPxPerMinute(), this.getZoomRange()),
       viewportStartAxisFraction: visiblePart.startAxisFraction,
       viewportLengthAxisFraction: visiblePart.lengthAxisFraction,
+      scrolledFraction: getScrolledFraction(visiblePart, this.scrollablePart),
     };
     const hasChanged = (Object.keys(nextSnapshot) as (keyof TimelineViewportSnapshot)[]).some(
       (key) => nextSnapshot[key] !== this.snapshot[key],
@@ -316,8 +353,34 @@ export class TimelineViewport {
     const { fitPxPerMinute } = this.getZoomRange();
     // At (almost) “everything fits” the zoom lets go again, so the axis follows the window.
     this.chosenPxPerMinute = pxPerMinute !== null && pxPerMinute > fitPxPerMinute * FIT_TOLERANCE ? pxPerMinute : null;
-    this.scrollTo(keptAxisFraction);
+    this.updateScrollablePart();
+    this.scrollTo(
+      findMiddleOfAllInSight(this.getOccupiedPart(), this.getShownAxisWidthPx(), this.getVisibleWidthPx()) ??
+        keptAxisFraction,
+    );
     this.publishSnapshot();
+  }
+
+  /**
+   * Works out how far one can scroll at this zoom. Not while scrolling: what one has in sight must not be taken away
+   * under the hand once the playhead is back among the files.
+   */
+  private updateScrollablePart(): void {
+    this.scrollablePart = getScrollablePart(
+      this.scrollablePart,
+      this.getOccupiedPart(),
+      this.getShownAxisWidthPx(),
+      this.getVisibleWidthPx(),
+    );
+  }
+
+  /** From the first to the last thing on the axis, with a playhead brought into view beyond them. */
+  private getOccupiedPart(): AxisPart {
+    const { startPlainDateTimeMs, endPlainDateTimeMs } = this.occupiedRange;
+    const playheadPlainDateTimeMs = this.revealedPlayheadPlainDateTimeMs ?? startPlainDateTimeMs;
+    const startAxisFraction = getAxisFraction(this.axisRange, Math.min(startPlainDateTimeMs, playheadPlainDateTimeMs));
+    const endAxisFraction = getAxisFraction(this.axisRange, Math.max(endPlainDateTimeMs, playheadPlainDateTimeMs));
+    return { startAxisFraction, lengthAxisFraction: endAxisFraction - startAxisFraction };
   }
 
   /**
@@ -329,9 +392,20 @@ export class TimelineViewport {
     if (!scroller) return;
     const axisWidthPx = this.getShownAxisWidthPx();
     const visibleWidthPx = this.getVisibleWidthPx();
-    const startAxisFraction = getViewportStartAxisFraction(axisFraction, atPx, axisWidthPx, visibleWidthPx);
+    const startAxisFraction = getViewportStartAxisFraction(
+      axisFraction,
+      atPx,
+      axisWidthPx,
+      visibleWidthPx,
+      this.scrollablePart,
+    );
     const lengthAxisFraction = axisWidthPx === 0 ? 1 : visibleWidthPx / axisWidthPx;
-    const laidOutPart = getLaidOutPart(this.laidOutPart, { startAxisFraction, lengthAxisFraction }, axisWidthPx);
+    const laidOutPart = getLaidOutPart(
+      this.laidOutPart,
+      { startAxisFraction, lengthAxisFraction },
+      axisWidthPx,
+      this.scrollablePart,
+    );
     if (laidOutPart !== this.laidOutPart) this.writeLaidOutPart(laidOutPart);
     scroller.style.setProperty("--laid-out-width", `${laidOutPart.lengthAxisFraction * axisWidthPx}px`);
     scroller.scrollLeft = getScrollLeftPx(startAxisFraction, laidOutPart, axisWidthPx);
@@ -349,8 +423,8 @@ export class TimelineViewport {
   /** Follows the scrolling, and lays out the next part of the axis before it reaches the end of this one. Bound, as a listener. */
   private onScroll = (): void => {
     const visiblePart = this.getVisiblePart();
-    if (getLaidOutPart(this.laidOutPart, visiblePart, this.getShownAxisWidthPx()) !== this.laidOutPart)
-      this.scrollTo({ axisFraction: visiblePart.startAxisFraction, atPx: 0 });
+    const laidOutPart = getLaidOutPart(this.laidOutPart, visiblePart, this.getShownAxisWidthPx(), this.scrollablePart);
+    if (laidOutPart !== this.laidOutPart) this.scrollTo({ axisFraction: visiblePart.startAxisFraction, atPx: 0 });
     this.publishSnapshot();
   };
 

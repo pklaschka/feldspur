@@ -19,13 +19,20 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 **Ein Suchtreffer** sieht überall gleich aus, ob er aus der Liste links oder aus der Suche über alles (Strg+K) kommt: Die
 gesuchten Worte sind hervorgehoben, wo sie gefunden wurden, und dorthin wird gerollt. In Text, der nur dasteht (Zeile,
 Notiz), sind sie ein `<mark>` (`SearchedText`); in einem Textfeld (Bildbeschreibung, Tagebuch, Kontext) sind sie
-markiert, und das Feld ist kurz getönt (`useSearchedTextSelection`). Beides bleibt, bis man die nächste
+markiert, und das Feld ist kurz getönt (`useSearchedTextSelection`). Ein Feld kann nur eine Stelle markieren: die, an der
+die meisten gesuchten Wörter beisammenstehen (`findBestSearchedPlace` in `platform`). Beides bleibt, bis man die nächste
 Taste drückt oder irgendwo hinklickt (`useSearchMarkEnd`), statt nach einer Zeit zu verblassen, die man verpassen kann.
-Ein Tagebucheintrag hat zwei Texte, und die Suche findet Worte in beiden. Steht der Treffer in der Form, die gerade nicht
-gewählt ist (auch bei „Nur Scan“), sagt das ein Hinweis über dem Textfeld und zeigt die Stelle; sein Knopf („Volltext
-wählen“) wählt die Form und markiert das Wort (`SearchHitInOtherFormNote`, `useSearchHitInOtherForm`). Von selbst wechselt
+Ein Tagebucheintrag hat zwei Texte, und die Suche findet Worte in beiden. Steht der Treffer nur in der Form, die gerade
+nicht gewählt ist (auch bei „Nur Scan“), oder stehen dort mehr der gesuchten Wörter beisammen, sagt das ein Hinweis über
+dem Textfeld und zeigt die Stelle; sein Knopf („Volltext wählen“) wählt die Form und markiert die Stelle
+(`SearchHitInOtherFormNote`, `useSearchHitInOtherForm`). Von selbst wechselt
 das Blatt die Form nicht, denn sie bestimmt, was im Einsatztranskript steht. Der Hinweis bleibt, bis man tippt oder eine
 Form wählt.
+
+**Esc in einem Textfeld eines Blatts** (Bildbeschreibung, Titel und Text eines Eintrags, „Titel“ und „Entstanden“ eines
+Kontexts) verlässt das Feld und behält, was getippt ist; gespeichert wird wie bei jedem Verlassen (`leaveTextField`,
+`TextFieldGroup`). Danach gelten die Buchstabentasten, und Tab führt zurück in die Felder. Wo Esc verwirft, bleibt es
+dabei: Notiz zur Datei, Zeitfelder, Dialoge. „Zeile fertig“ hat seinen eigenen Befehl.
 
 ## Aufbau
 
@@ -35,6 +42,7 @@ Form wählt.
 | `subject.ts`, `useTranscriptionSubject.ts`                                                | reine Rechnung: Gegenstand aus der Adresse, Vorgabe ohne Suchwert; der Hook ersetzt die Adresse und merkt sich den Gegenstand                                                          |
 | `useArrival.ts`                                                                           | Ankunft: Wiedergabe an die Stelle der Adresse, Wünsche aus dem `state` des Routers, Ende der Hervorhebung nach 2 s                                                                     |
 | `store.ts`                                                                                | `transcription` (je Einsatz: Stellen, Filter, Suchtext, Entwürfe, Hervorhebung) und `transcriptionSettings` (bleibt über Neustarts)                                                    |
+| `TextFieldGroup.tsx`                                                                      | die Hälfte eines Blatts, in der man schreibt (Foto, Tagebuch, Kontext); Esc führt aus dem Textfeld auf sie                                                                             |
 | `commands.ts`                                                                             | Befehle in drei Geltungsbereichen: Raum, Zeile in Arbeit, Liste (dieselbe Taste darf je Bereich nur einmal vorkommen)                                                                  |
 | `tableKeys.ts`                                                                            | die Schlüssel einer festen Tabelle mit ihrem Typ (`getTableKeys`), etwa für die Wahl „Reihenfolge“                                                                                     |
 | `TranscriptionMinimap.tsx`, `minimapSeek.ts`                                              | Tagesleiste aus `session`; ein Klick führt in die offene Aufnahme, sonst in eine, die zu der Uhrzeit läuft, sonst steht ein Hinweis; Episoden als Striche am unteren Rand (`episodes`) |

@@ -15,12 +15,13 @@ import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { preventPressOnSpaceKeyUp, togglePlaybackOnSpaceKeyDown } from "./spaceKey.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
 import { Timeline } from "./Timeline.tsx";
-import { getTracks } from "./tracks.ts";
+import { getTracks, type Track } from "./tracks.ts";
 import { TaskPanel } from "./TaskPanel.tsx";
 import { useTimelinePlayback } from "./useTimelinePlayback.ts";
 import { useTimelineViewport } from "./useTimelineViewport.ts";
 import { FileInspector } from "./FileInspector.tsx";
 import { useInspectedFile } from "./useInspectedFile.ts";
+import { useOccupiedRange } from "./useOccupiedRange.ts";
 import { useOpenTask } from "./useOpenTask.ts";
 import { ConflictInspector } from "./decisions/ConflictInspector.tsx";
 import { findInspectedDecisionPoint } from "./decisions/decisionPoints.ts";
@@ -28,6 +29,8 @@ import styles from "./Room.module.css";
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
 const NO_ENVELOPES = {};
+/** While nothing in the session has a position. */
+const NO_TRACKS: readonly Track[] = [];
 
 /**
  * The room “Zeitachse” of a session: at the top the minimap with the whole day and a frame around the part one sees,
@@ -54,7 +57,8 @@ export function TimelineRoom({ sessionId }: { sessionId: string }) {
  */
 function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
   const axisRange = getAxisRange(sessionView);
-  const viewport = useTimelineViewport(axisRange);
+  const tracks = axisRange ? getTracks(sessionView, axisRange) : NO_TRACKS;
+  const viewport = useTimelineViewport(axisRange, useOccupiedRange(sessionView, axisRange, tracks));
   const platform = usePlatform();
   // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,
   // the bars stay without them; nothing the room needs is lost.
@@ -66,7 +70,7 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
   // While the diary is put in place, the axis shrinks to what the task needs, so the scan has the height.
   const isDiaryTaskOpen = useOpenTask() === "diary";
   // Both or neither: the viewport comes into being with the first range of the axis.
-  const axis = axisRange && viewport ? { axisRange, viewport, tracks: getTracks(sessionView, axisRange) } : null;
+  const axis = axisRange && viewport ? { axisRange, viewport, tracks } : null;
   // The children keep their places with or without an axis (an empty place where a part is missing), so the task
   // panel is never mounted anew.
   return (

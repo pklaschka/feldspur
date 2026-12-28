@@ -22,3 +22,4 @@ export type { KeySheetRow, KeySheetSectionInput, RoomKeySheetInput } from "./she
 export { useCommand, useActiveIds, useCommandInfo, useKeyLabelParts, useKeyLabels } from "./useCommand.ts";
 export { isEscapeTaken, isOverlayOpen, OWN_ESCAPE_PROPS } from "./overlays.ts";
 export { useEscapeCommand } from "./useEscapeCommand.ts";
+export { useLeaveTextFieldCommand } from "./useLeaveTextFieldCommand.ts";

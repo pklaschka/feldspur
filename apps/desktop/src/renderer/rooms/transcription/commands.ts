@@ -2,7 +2,7 @@
  * Commands of the room “Transkription”. They are registered here and listed in `shell/commands.ts`; the room's parts
  * attach what they do while they are open (`useCommand`, for Esc `useEscapeCommand`).
  *
- * Four scopes: a part that does not always apply (the line being edited, a photo, the list) has one of its own and with
+ * Five scopes: a part that does not always apply (the line being edited, a photo, a text field of a sheet, the list) has one of its own and with
  * it a heading on the sheet “Alle Tasten”, and one scope allows a key once. Alt + arrow steps through the lines and, on
  * a context item of the list, moves it: the two handlers each look where the focus is and do nothing when it is not in
  * their part. Mod + Enter steps through diary entries on one sheet and through photos on another, and only one sheet is
@@ -203,6 +203,18 @@ const PHOTO_COMMANDS = defineCommands("rooms/transcription/photo", {
   },
 });
 
+const TEXT_FIELD_COMMANDS = defineCommands("rooms/transcription/textField", {
+  leaveTextField: {
+    label: msg({
+      comment:
+        "Command in the room “Transkription”, on the key Esc: the text cursor leaves the field for the description of a picture, the text of a diary entry or the title of a context item; what was typed stays and is saved, and the letter keys work again",
+      message: "Textfeld verlassen, der Text bleibt",
+    }),
+    keys: ["Escape"],
+    inInputs: true,
+  },
+});
+
 const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
   moveContextUp: {
     label: msg({
@@ -227,11 +239,12 @@ const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
  * transcription sheet (Mod + Enter, Page Up and Page Down), the search (Mod + F), import and note; for the line being
  * edited “fertig” (Esc), “Hier teilen” (Shift + Enter) and, without a key, “Zeit hierher”; for a context item of the
  * list moving it (Alt + arrow). On the photo subject sheet the keys of the diary transcription sheet lead from photo to
- * photo. Why they are registered in four scopes: see the head of the file.
+ * photo. Esc leaves a text field of a sheet and keeps its text. Why they are registered in five scopes: see the head of the file.
  */
 export const TRANSCRIPTION_COMMANDS = {
   ...ROOM_COMMANDS,
   ...TRANSCRIPT_LINE_EDIT_COMMANDS,
   ...PHOTO_COMMANDS,
+  ...TEXT_FIELD_COMMANDS,
   ...LIST_COMMANDS,
 };

@@ -143,6 +143,16 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     ),
   },
   {
+    id: "transcription-diary-search-hit-several-words",
+    group: "rooms/transcription",
+    title:
+      "Diary transcription sheet after a search hit for several words that stand side by side: all of them selected in the text",
+    render: showAfterSteps(
+      [{ type: "blumenstand früher der", into: LIST_SEARCH_FIELD_SELECTOR }, { click: DIARY_SEARCH_HIT_SELECTOR }],
+      showSheet(),
+    ),
+  },
+  {
     id: "transcription-diary-search-hit-in-other-form",
     group: "rooms/transcription",
     title:

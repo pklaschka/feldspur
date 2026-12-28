@@ -34,6 +34,14 @@ export const TRANSCRIPTION_KEY_SHEET: RoomKeySheetInput = {
       }),
     },
     {
+      scope: "rooms/transcription/textField",
+      heading: msg({
+        comment:
+          "Heading on the sheet “Alle Tasten”, room “Transkription”: keys while the text cursor is in the description of a picture, the text of a diary entry or the title of a context item",
+        message: "Beim Beschreiben und Abtippen",
+      }),
+    },
+    {
       scope: "rooms/transcription/list",
       heading: msg({
         comment:

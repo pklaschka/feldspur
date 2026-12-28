@@ -1,7 +1,7 @@
 /**
  * Walk along a time axis over two and a half years in the built desktop app: three sound recordings, the first and the
  * last 30 months apart. At the start, in the middle and at the end of the zoom slider the ruler, its lines and the
- * heads of the tracks have to be in sight, and both ends of the axis in reach. Only a real browser shows this: it lays
+ * heads of the tracks have to be in sight, and both ends of the axis in reach, but no more than a little beyond. Only a real browser shows this: it lays
  * out nothing beyond 33.5 million pixels of the screen, and the axis is far longer at the closest zoom. Needs ffmpeg on the
  * path. Run like `smoke.e2e.ts`: `vp run e2e` runs all walks.
  *
@@ -35,6 +35,10 @@ const CLOSEST_PX_PER_MINUTE = 240;
 
 /** How far something on screen may be from where it should be: rounding to whole pixels while zooming. */
 const MAX_OFFSET_PX = 3;
+
+/** How much of what is in sight may be empty beyond the first or the last recording, and how much has to be. */
+const LARGEST_END_ROOM_VISIBLE_FRACTION = 0.09;
+const SMALLEST_END_ROOM_PX = 10;
 
 const ZOOM_SLIDER_NAME = "Zeitachse vergrößern";
 const MINIMAP_FRAME_NAME = "Sichtbarer Ausschnitt der Zeitachse";
@@ -94,10 +98,39 @@ try {
       await page.getByRole("scrollbar", { name: MINIMAP_FRAME_NAME }).press("Home");
       await assertAxisIsDrawn(`zoom ${zoomSliderPosition}, start`);
       assert.equal(await readFrameValue(), 0);
+      if (zoomSliderPosition !== "0") await assertLittleRoomBeyond("ZOOM0001.m4a", `zoom ${zoomSliderPosition}, start`);
       if (zoomSliderPosition !== "0") await dragFrameToTheEnd(page);
       await assertAxisIsDrawn(`zoom ${zoomSliderPosition}, end`);
       assert.equal(await readFrameValue(), zoomSliderPosition === "0" ? 0 : 100);
+      if (zoomSliderPosition !== "0") await assertLittleRoomBeyond("ZOOM0003.m4a", `zoom ${zoomSliderPosition}, end`);
     }
+  });
+
+  await step("Scrolling, the wheel and the keys go no further beyond the recordings either", async () => {
+    await scrollAxisBy(page, 10_000_000);
+    await assertLittleRoomBeyond("ZOOM0003.m4a", "scrolled to the end");
+    await page.getByRole("scrollbar", { name: MINIMAP_FRAME_NAME }).press("End");
+    await assertLittleRoomBeyond("ZOOM0003.m4a", "End on the minimap");
+    // Zoomed out, the pointer in the empty end of the axis, and in again around it
+    await page.getByRole("slider", { name: ZOOM_SLIDER_NAME }).fill("0");
+    const lanesBox = (await page.locator('section[aria-label="Zeitachse"] > div').boundingBox())!;
+    await page.mouse.move(lanesBox.x + lanesBox.width - 2, lanesBox.y + lanesBox.height / 2);
+    for (let notchIndex = 0; notchIndex < 120; notchIndex++) await page.mouse.wheel(0, -100);
+    await page.waitForTimeout(200);
+    assert.equal(await page.getByRole("slider", { name: ZOOM_SLIDER_NAME }).inputValue(), "100");
+    await assertLittleRoomBeyond("ZOOM0003.m4a", "zoomed in at the right edge");
+  });
+
+  await step("A time typed long after the last recording is brought into view, and the way back is short", async () => {
+    const timeField = page.getByRole("textbox", { name: "Uhrzeit an der Abspielmarke" });
+    await getItem("ZOOM0003.m4a").click();
+    await timeField.fill("20:00:00");
+    await timeField.press("Enter");
+    assert.ok(await isPlayheadInSight(), "the playhead at the typed time is in sight");
+    await timeField.fill("16:00:30");
+    await timeField.press("Enter");
+    await page.getByRole("scrollbar", { name: MINIMAP_FRAME_NAME }).press("End");
+    await assertLittleRoomBeyond("ZOOM0003.m4a", "after the playhead came back");
   });
 
   await step("The keyboard leads to the last recording, however far away, and zooming keeps it in place", async () => {
@@ -108,12 +141,15 @@ try {
     await assertInSight("ZOOM0001.m4a");
     await getItem("ZOOM0001.m4a").press("End");
     await assertInSight("ZOOM0003.m4a");
-    const boxBefore = (await getItem("ZOOM0003.m4a").boundingBox())!;
+    // Not at an end: there the view stops, and the pointer comes to stand elsewhere.
+    await getItem("ZOOM0002.m4a").focus();
+    await assertInSight("ZOOM0002.m4a");
+    const boxBefore = (await getItem("ZOOM0002.m4a").boundingBox())!;
     await page.mouse.move(boxBefore.x, boxBefore.y + boxBefore.height / 2);
     for (const wheelDirection of [1, -1])
       for (let notchIndex = 0; notchIndex < 10; notchIndex++) await page.mouse.wheel(0, wheelDirection * 100);
     await page.waitForTimeout(200);
-    const boxAfter = (await getItem("ZOOM0003.m4a").boundingBox())!;
+    const boxAfter = (await getItem("ZOOM0002.m4a").boundingBox())!;
     assert.ok(
       Math.abs(boxAfter.x - boxBefore.x) <= MAX_OFFSET_PX,
       `the recording stays under the pointer: ${boxBefore.x} → ${boxAfter.x}`,
@@ -121,6 +157,8 @@ try {
   });
 
   await step("At the closest zoom, a click on the axis puts the playhead under the pointer", async () => {
+    await getItem("ZOOM0003.m4a").focus();
+    await assertInSight("ZOOM0003.m4a");
     const lanesBox = (await page.locator('section[aria-label="Zeitachse"] > div').boundingBox())!;
     const itemBox = (await getItem("ZOOM0003.m4a").boundingBox())!;
     const clickedPx = lanesBox.x + lanesBox.width - 40;
@@ -225,6 +263,29 @@ async function dragFrameToTheEnd(window: Page): Promise<void> {
   await window.mouse.move(700, lineY);
   await window.mouse.move(1279, lineY);
   await window.mouse.up();
+}
+
+/** Fails unless the first or last recording is in sight at its end, with a little empty axis beyond it. */
+async function assertLittleRoomBeyond(fileName: "ZOOM0001.m4a" | "ZOOM0003.m4a", where: string): Promise<void> {
+  const lanesBox = (await page.locator('section[aria-label="Zeitachse"] > div').boundingBox())!;
+  const headBox = (await page.locator('section[aria-label="Zeitachse"] [data-track-header]').first().boundingBox())!;
+  const itemBox = (await getItem(fileName).boundingBox())!;
+  const lanesLeftPx = headBox.x + headBox.width;
+  const lanesRightPx = lanesBox.x + lanesBox.width;
+  const endRoomPx = fileName === "ZOOM0001.m4a" ? itemBox.x - lanesLeftPx : lanesRightPx - (itemBox.x + itemBox.width);
+  const largestEndRoomPx = (lanesRightPx - lanesLeftPx) * LARGEST_END_ROOM_VISIBLE_FRACTION;
+  assert.ok(
+    endRoomPx >= SMALLEST_END_ROOM_PX && endRoomPx <= largestEndRoomPx,
+    `${where}: ${endRoomPx} px beyond ${fileName}, not ${SMALLEST_END_ROOM_PX} to ${largestEndRoomPx}`,
+  );
+}
+
+async function isPlayheadInSight(): Promise<boolean> {
+  const playheadBox = await page
+    .locator('section[aria-label="Zeitachse"] > div [data-playhead]:not([hidden])')
+    .first()
+    .boundingBox();
+  return playheadBox !== null && playheadBox.x > 400 && playheadBox.x < 1280;
 }
 
 async function assertInSight(fileName: string): Promise<void> {

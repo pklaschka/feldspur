@@ -1,5 +1,5 @@
 /**
- * Changes researchers make by hand: entering times of day, marking announced times, switching evidence off, setting
+ * Changes researchers make by hand: entering and deleting times of day, marking announced times, switching evidence off, setting
  * and volume. Without Electron, so it can be tested directly.
  *
  * `ipc/sync.ts` and `ipc/review.ts` register these functions as undo steps. Reading typed times and positions lives in
@@ -14,8 +14,10 @@ import {
   getClockOffsetMs,
   getDeviceClockStartPlainDateTimeMs,
   VOLUME_MANUAL_RANGE_DB,
+  type Device,
   type Id,
   type ProjectStore,
+  type Source,
   type TimeEvidence,
   type VolumeSetting,
 } from "@feldspur/core";
@@ -23,8 +25,11 @@ import { changeWithDateFromMaterial, toProjectSession } from "./material-date.ts
 import { getSessionPlacedFiles, parseMediaPosition, parsePlainTimeStringNear } from "./typed-times.ts";
 import { dropChecks } from "./decisions.ts";
 import { PRECISION_UNCERTAINTY_MS, type TimeEvidenceInput, type TimeOrigin } from "../shared/api.ts";
-import { getPlainDateTimeRangeNearPoint } from "@feldspur/core/time";
+import { getPlainDateTimeRangeNearPoint, toMilliseconds } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
+
+/** A time that applied at a point in a file, and how exactly it is known. */
+type TimeInMedia = Pick<TimeEvidence, "atMediaMs" | "plainDateTimeMs" | "isDayOpen" | "uncertaintyMs">;
 
 const E = defineErrors("main/edits", {
   fileWithoutDevice: defineStateError(),
@@ -38,6 +43,9 @@ const E = defineErrors("main/edits", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type EditsErrors = ErrorsOf<typeof E>;
+
+/** A clock can be off by whole days on top of its time of day. */
+const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /** How the accompanying log names where a time of day entered by hand comes from. */
 const TIME_ORIGIN_IN_LOG = {
@@ -70,7 +78,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
   const whereInMedia = atMediaMs ? ` bei ${input.atMediaPosition.trim()}` : "";
   const uncertaintyMs = PRECISION_UNCERTAINTY_MS[input.precision];
   if (input.syncDevice && input.evidenceKind === "manual")
-    syncDeviceClock(store, source.id, atMediaMs, { plainDateTimeMs, isDayOpen, uncertaintyMs });
+    syncDeviceClock(store, source.id, { atMediaMs, plainDateTimeMs, isDayOpen, uncertaintyMs });
   // A new time replaces an earlier confirmation: what was confirmed was the old position.
   if (input.evidenceKind === "manual") dropChecks(store, source.sessionId, source.id);
   store.addEvidence({
@@ -87,13 +95,52 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
   return session.id;
 }
 
-/** Only evidence entered by hand may be deleted; evidence read from files can only be switched off. */
+/**
+ * Deletes a time entered by hand or announced, or withdraws a confirmation; evidence read from files can only be
+ * switched off. Nothing that rested on the time stays behind: a confirmation of the place it gave goes with it, and a
+ * device's clock it had set (`findDeviceSyncedByTime`) counts as not synced again. The file then lies by its next best
+ * evidence, or has no time.
+ */
 export function removeEvidence(store: ProjectStore, evidenceId: Id): Id {
   const evidence = store.getEvidence(evidenceId);
   if (evidence.evidenceKind !== "manual" && evidence.evidenceKind !== "spoken" && evidence.evidenceKind !== "checked")
     throw E.readEvidenceOnlyDisable();
-  store.deleteEvidence(evidenceId);
-  return store.getSource(evidence.sourceId).sessionId;
+  const { sessionId } = store.getSource(evidence.sourceId);
+  // Without the typed time, the file's own time can be the first to say what day it was.
+  changeWithDateFromMaterial(store, sessionId, () => {
+    const syncedDevice = findDeviceSyncedByTime(store, evidence);
+    if (syncedDevice)
+      store.updateDevice(syncedDevice.id, { offsetBasis: "unknown", clockOffsetMs: 0, clockOffsetUncertaintyMs: 0 });
+    for (const { id, decision } of store.listEvidence(sessionId))
+      if (decision?.placementBasisId === evidenceId) store.deleteEvidence(id);
+    store.deleteEvidence(evidenceId);
+  });
+  return sessionId;
+}
+
+/**
+ * The device whose clock was set by this time (“Anker setzen” with a time seen in the picture, `syncDevice`) and rests on
+ * it alone. The project file does not store the link, so it is recognised by the offset the time yields: a clock that has
+ * been set another way since does not match. Where another time by hand on a file of the device yields the same offset,
+ * either of them may have set the clock, and the one that stays still bears it out.
+ *
+ * @returns `null` if deleting the time leaves every clock as it is.
+ */
+export function findDeviceSyncedByTime(store: ProjectStore, evidence: TimeEvidence): Device | null {
+  if (evidence.evidenceKind !== "manual") return null;
+  const { deviceId, sessionId } = store.getSource(evidence.sourceId);
+  const device = deviceId ? store.getDevice(deviceId) : null;
+  if (device?.offsetBasis !== "manual" || !yieldsClockOffsetOfDevice(store, device, evidence)) return null;
+  const isBorneOutByOtherTime = store
+    .listEvidence(sessionId)
+    .some(
+      (otherEvidence) =>
+        otherEvidence.id !== evidence.id &&
+        otherEvidence.evidenceKind === "manual" &&
+        store.getSource(otherEvidence.sourceId).deviceId === device.id &&
+        yieldsClockOffsetOfDevice(store, device, otherEvidence),
+    );
+  return isBorneOutByOtherTime ? null : device;
 }
 
 /** Switch time evidence on or off: switched-off evidence does not count for the position but stays visible. */
@@ -122,28 +169,46 @@ export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSettin
  * Derive the clock offset of the whole device from a time set by hand in one file: the device clock showed X at this
  * point, the real time was Y. All other files of the device follow.
  */
-function syncDeviceClock(
-  store: ProjectStore,
-  sourceId: Id,
-  atMediaMs: number,
-  { plainDateTimeMs, isDayOpen, uncertaintyMs }: Pick<TimeEvidence, "plainDateTimeMs" | "isDayOpen" | "uncertaintyMs">,
-): void {
+function syncDeviceClock(store: ProjectStore, sourceId: Id, timeInMedia: TimeInMedia): void {
   const source = store.getSource(sourceId);
   const device = source.deviceId ? store.getDevice(source.deviceId) : undefined;
   if (!device) throw E.fileWithoutDevice();
   if (device.isReference) throw E.referenceHasNoOffset();
-  const timeZone = store.getSession(source.sessionId).timeZone;
+  const clockOffset = findClockOffsetFromTime(store, source, device, timeInMedia);
+  if (!clockOffset) throw E.noDeviceTime();
+  store.updateDevice(device.id, { offsetBasis: "manual", ...clockOffset });
+}
+
+/**
+ * How far the device's clock is off if the time applied at its point in the file, as the device stores it.
+ *
+ * @returns `null` if the file carries no time of its device's clock.
+ */
+function findClockOffsetFromTime(
+  store: ProjectStore,
+  source: Source,
+  device: Device,
+  { atMediaMs, plainDateTimeMs, isDayOpen, uncertaintyMs }: TimeInMedia,
+): Pick<Device, "clockOffsetMs" | "clockOffsetUncertaintyMs"> | null {
+  const { timeZone } = store.getSession(source.sessionId);
   const deviceClockEvidence = findDeviceClockEvidence(
-    store.listEvidence(source.sessionId).filter((evidence) => evidence.sourceId === sourceId),
+    store.listEvidence(source.sessionId).filter((evidence) => evidence.sourceId === source.id),
   );
-  if (!deviceClockEvidence) throw E.noDeviceTime();
+  if (!deviceClockEvidence) return null;
   const deviceClockPlainDateTimeMs =
     getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
-  store.updateDevice(device.id, {
-    offsetBasis: "manual",
+  return {
     clockOffsetMs: Math.round(getClockOffsetMs(deviceClockPlainDateTimeMs, plainDateTimeMs, isDayOpen)),
     clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, deviceClockEvidence.uncertaintyMs),
-  });
+  };
+}
+
+/** Whether syncing the device's clock by a time on one of its files gives the offset the device has. */
+function yieldsClockOffsetOfDevice(store: ProjectStore, device: Device, evidence: TimeEvidence): boolean {
+  const yieldedClockOffset = findClockOffsetFromTime(store, store.getSource(evidence.sourceId), device, evidence);
+  if (yieldedClockOffset?.clockOffsetUncertaintyMs !== device.clockOffsetUncertaintyMs) return false;
+  // Whole days may lie between: a time typed while the day was open has moved to the day of the material since.
+  return (yieldedClockOffset.clockOffsetMs - device.clockOffsetMs) % DAY_DURATION_MS === 0;
 }
 
 /** The words the evidence carries into the accompanying log: how the time was given, where from, and the note. */

@@ -22,7 +22,7 @@ describe("focus on a long axis", () => {
     // Given: the closest zoom in the middle of two years, so the part laid out begins well after the axis does
     scroller = document.body.appendChild(document.createElement("div"));
     Object.defineProperty(scroller, "clientWidth", { value: VISIBLE_WIDTH_PX });
-    viewport = new TimelineViewport(TWO_YEARS);
+    viewport = new TimelineViewport(TWO_YEARS, TWO_YEARS);
     detach = viewport.attach(scroller);
     viewport.zoomToSliderFraction(1);
     viewport.scrollToAxisFraction(0.5);

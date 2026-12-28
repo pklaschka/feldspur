@@ -2,6 +2,7 @@
  * What a file's place on the timeline rests on, as values: which file it hangs on, and what each piece of its time
  * evidence states. Pure functions over the file's `SourceView`; `FilePlacement` and `EvidenceList` write the words.
  */
+import { toPlainTimeString } from "@feldspur/core/time";
 import type { EvidenceView, SourceView } from "../../shared/api.ts";
 
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
@@ -28,6 +29,21 @@ export function getEvidenceTimes(evidence: EvidenceView) {
     /** How far the device's clock runs ahead (positive) of the true time; 0 for a time that is true already. */
     deviceClockOffsetMs: 0 - compare.correctionMs,
   };
+}
+
+/**
+ * Whether a piece of evidence is a time someone entered, by hand or as said or shown in a recording: only that can be
+ * deleted, while evidence read from the file can be switched off. A check (= „geprüft“) is taken back in “Zu
+ * entscheiden”.
+ */
+export function isEnteredTime({ evidenceKind }: EvidenceView): boolean {
+  return evidenceKind === "manual" || evidenceKind === "spoken";
+}
+
+/** The time of day a piece of entered evidence names, “11:05:00”; as it was typed where the view compares nothing. */
+export function getEnteredPlainTimeString(evidence: EvidenceView): string {
+  const evidenceTimes = getEvidenceTimes(evidence);
+  return evidenceTimes ? toPlainTimeString(evidenceTimes.observedPlainDateTimeMs) : evidence.raw;
 }
 
 /**

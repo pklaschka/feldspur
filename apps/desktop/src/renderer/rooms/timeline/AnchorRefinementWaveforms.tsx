@@ -6,7 +6,7 @@ import { formatSecondsDigits } from "../../i18n/index.ts";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../ui/index.ts";
 import { formatPercent, Playhead, type AxisRange } from "../../session/index.ts";
 import {
-  changesAnchor,
+  isWaveformMoved,
   getRefinedDeviceClockMediaMs,
   getRefinementOffsetLimits,
   getStretchesOutsideRecording,
@@ -20,10 +20,13 @@ import styles from "./AnchorRefinementWaveforms.module.css";
 
 /** Properties of `AnchorRefinementWaveforms`. */
 export interface AnchorRefinementWaveformsProps {
+  /** The anchor at the chosen place (`getRefinementAtPlace`). */
   anchorRefinement: AnchorRefinement;
   refinementOffsetMs: number;
   visibleDurationMs: number;
   scale: WaveformScale;
+  /** While the place still changes, the pictures load nothing new (`WaveformPicture`). */
+  isLoadingHeld: boolean;
   /** Moves the outline to a new offset. */
   onMove: (refinementOffsetMs: number) => void;
 }
@@ -57,7 +60,7 @@ const FAR_KEY_STEP_FACTOR = 10;
  * the playhead runs across both. Time marks below the area say how much time it shows (`AnchorRefinementTicks`).
  */
 export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps) {
-  const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, onMove } = props;
+  const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, isLoadingHeld, onMove } = props;
   const { referencePoint, deviceClockPoint } = anchorRefinement;
   const sliderProps = useSliderProps(anchorRefinement, refinementOffsetMs);
   const waveformDrag = useWaveformDragHandlers(refinementOffsetMs, visibleDurationMs, onMove);
@@ -88,6 +91,7 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
                 scale={scale}
                 isMoved={false}
                 areaSize={pictureSize}
+                isLoadingHeld={isLoadingHeld}
               />
               <WaveformPicture
                 anchorPoint={deviceClockPoint}
@@ -96,6 +100,7 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
                 scale={scale}
                 isMoved
                 areaSize={pictureSize}
+                isLoadingHeld={isLoadingHeld}
               />
             </>
           )}
@@ -224,7 +229,7 @@ function ListenPlayhead(props: { referencePoint: AnchorPoint; visibleDurationMs:
  */
 function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurationMs: number }) {
   const { t } = useLingui();
-  if (!changesAnchor(props.refinementOffsetMs)) return null;
+  if (!isWaveformMoved(props.refinementOffsetMs)) return null;
   const areaFraction = 0.5 - props.refinementOffsetMs / props.visibleDurationMs;
   if (areaFraction < 0 || areaFraction > 1) return null;
   const markName = t({

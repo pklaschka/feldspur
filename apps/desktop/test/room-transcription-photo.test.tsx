@@ -29,6 +29,7 @@ import {
   click,
   closeApps,
   closeToasts,
+  fire,
   getToasts,
   leave,
   openApp,
@@ -80,6 +81,41 @@ describe("room “Transkription”: photo subject sheet", () => {
     // The blank at the end stays in the field while one types on
     expect(getField().value).toBe("Zwei Kinder am Zaun ");
     expect(getPhotoTally().textContent).toBe("14 Motive, 3 beschrieben");
+  });
+
+  it("Esc leaves the description, keeps and saves what was typed", async () => {
+    // Given
+    const { setImageDescription } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await type(getField(), "Zwei Kinder am Zaun");
+    // When
+    await fire(
+      getField(),
+      new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+    );
+    // Then
+    expect(setImageDescription).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, "Zwei Kinder am Zaun");
+    expect(getField().value).toBe("Zwei Kinder am Zaun");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Beschreibung des Motivs");
+  });
+
+  it("Esc that ends the choice of an input method (IME) stays with the description", async () => {
+    // Given
+    const { setImageDescription } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await type(getField(), "Zwei Kinder");
+    // When
+    await fire(
+      getField(),
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        code: "Escape",
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    // Then
+    expect(document.activeElement).toBe(getField());
+    expect(setImageDescription).not.toHaveBeenCalled();
   });
 
   it("removes a description that is emptied", async () => {
@@ -281,8 +317,26 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(document.querySelector("dialog[open]")).toBeNull();
 
     // When: F outside a field
-    getField().blur();
+    await settleAfter(() => getField().blur());
     await press({ key: "f", code: "KeyF" });
+    // Then
+    expect(document.querySelector("dialog[open] h1")!.textContent).toContain("F-0");
+  });
+
+  it("shows the photo large with the key F after Esc has left the field of the description", async () => {
+    // Given: a photo's sheet, the caret in the description
+    await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
+    getField().focus();
+
+    // When: Esc leaves the field, then F
+    await settleAfter(() =>
+      getField().dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+      ),
+    );
+    expect(document.activeElement).not.toBe(getField());
+    await press({ key: "f", code: "KeyF" });
+
     // Then
     expect(document.querySelector("dialog[open] h1")!.textContent).toContain("F-0");
   });

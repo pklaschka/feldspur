@@ -23,6 +23,7 @@ export function getProposalViews(basis: SessionViewBasis): ProposalView[] {
         note: anchor.note,
         confidence: anchor.confidence,
         anchorOffsetMs: findAnchorOffsetMs(basis, anchor),
+        uncertaintyMs: anchor.uncertaintyMs,
         deviceId: device?.id ?? null,
         deviceLabel: device?.label ?? "",
       };

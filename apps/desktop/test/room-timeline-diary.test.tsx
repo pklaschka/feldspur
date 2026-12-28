@@ -203,6 +203,24 @@ describe("task “Tagebuch”", () => {
     expect(patchDiaryEntry).not.toHaveBeenCalled();
   });
 
+  it("Esc leaves “Titel” of a context item for the card and saves what was typed", async () => {
+    // Given
+    const patchDiaryEntry = createViewCall();
+    const diaryEntry = CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD;
+    await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${diaryEntry.id}`, { patchDiaryEntry });
+    await type(getFieldOfCard("Titel"), "Skizze");
+
+    // When
+    await fire(
+      getFieldOfCard("Titel"),
+      new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+    );
+
+    // Then
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(diaryEntry.id, { title: "Skizze" });
+    expect(document.activeElement).toBe(getDiaryEntryCard());
+  });
+
   it("saves a lookback of its own, and none when it is the session's", async () => {
     // Given
     const patchDiaryEntry = createViewCall();

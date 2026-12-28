@@ -29,6 +29,11 @@ export interface WaveformPictureProps {
   isMoved: boolean;
   /** The size of the area the picture fills. */
   areaSize: DevicePixelSize;
+  /**
+   * Nothing new is loaded for now, because the place still changes with every move of the pointer: what is loaded stays
+   * in view as far as it reaches.
+   */
+  isLoadingHeld: boolean;
 }
 
 /** What `paintWaveformShape` paints and how. */
@@ -61,7 +66,7 @@ const EDGE_MARGIN_CSS_PX = 4;
  * in, which must be positioned. Not said to screen readers; the captions and the slider's value are.
  */
 export function WaveformPicture(props: WaveformPictureProps) {
-  const { anchorPoint, pointOffsetMs, visibleDurationMs, scale, isMoved, areaSize } = props;
+  const { anchorPoint, pointOffsetMs, visibleDurationMs, scale, isMoved, areaSize, isLoadingHeld } = props;
   const pointMediaMs = anchorPoint.atMediaMs + pointOffsetMs;
   const columnDurationMs = visibleDurationMs / areaSize.widthPx;
   const waveformShape = useWaveformShape(anchorPoint, {
@@ -70,6 +75,7 @@ export function WaveformPicture(props: WaveformPictureProps) {
     visibleDurationMs,
     visibleColumnCount: areaSize.widthPx,
     scale,
+    isLoadingHeld,
   });
   const canvasRef = usePaintedCanvas((canvasElement, renderingContext) =>
     paintWaveformShape(canvasElement, renderingContext, {
@@ -113,10 +119,16 @@ function useWaveformShape(
     visibleDurationMs: number;
     visibleColumnCount: number;
     scale: WaveformScale;
+    isLoadingHeld: boolean;
   },
 ): WaveformShape {
   const { pointMediaMs, centerMediaMs, visibleDurationMs, visibleColumnCount, scale } = view;
-  const tiles = useWaveformTiles(anchorPoint.source, pointMediaMs, visibleDurationMs, visibleColumnCount);
+  const tiles = useWaveformTiles(anchorPoint.source, {
+    pointMediaMs,
+    visibleDurationMs,
+    visibleColumnCount,
+    isLoadingHeld: view.isLoadingHeld,
+  });
   const originMediaMs = anchorPoint.atMediaMs - visibleDurationMs / 2;
   return getWaveformShape(
     tiles,
@@ -135,10 +147,9 @@ function useWaveformShape(
  */
 function useWaveformTiles(
   source: AnchorPoint["source"],
-  pointMediaMs: number,
-  visibleDurationMs: number,
-  visibleColumnCount: number,
+  view: { pointMediaMs: number; visibleDurationMs: number; visibleColumnCount: number; isLoadingHeld: boolean },
 ): Peaks[] {
+  const { pointMediaMs, visibleDurationMs, visibleColumnCount, isLoadingHeld } = view;
   const platform = usePlatform();
   const [shownTiles, setShownTiles] = useState<Peaks[]>([]);
   const visibleMediaRange: MediaRange = {
@@ -149,14 +160,20 @@ function useWaveformTiles(
   const getTileQuery = (tileRange: MediaRange) =>
     getWaveformPeaksQuery(platform, source.id, { ...tileRange, bucketCount: getTilePeakCount(visibleColumnCount) });
   const isViewLoaded = useQueries({
-    queries: tileRanges.filter((tileRange) => overlapsMediaRange(tileRange, visibleMediaRange)).map(getTileQuery),
+    queries: tileRanges
+      .filter((tileRange) => overlapsMediaRange(tileRange, visibleMediaRange))
+      .map((tileRange) => ({
+        ...getTileQuery(tileRange),
+        // What is loaded already still counts.
+        enabled: !isLoadingHeld,
+      })),
     combine: (tileQueries) => tileQueries.every((tileQuery) => !tileQuery.isPending),
   });
   const loadedTiles = useQueries({
     // What is out of sight waits for what is in view: every tile is a run of ffmpeg, and both waveforms load at once.
     queries: tileRanges.map((tileRange) => ({
       ...getTileQuery(tileRange),
-      enabled: isViewLoaded || overlapsMediaRange(tileRange, visibleMediaRange),
+      enabled: !isLoadingHeld && (isViewLoaded || overlapsMediaRange(tileRange, visibleMediaRange)),
     })),
     // React Query keeps the result the same as long as the tiles in it are.
     combine: (tileQueries) => tileQueries.flatMap((tileQuery) => tileQuery.data ?? []),

@@ -1052,7 +1052,10 @@ function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
       : "von dir geprüft";
   const others = candidates.filter((candidate) => candidate !== best);
   if (!others.length) return "einziger Zeitbeleg";
-  if (best.evidence.evidenceKind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
+  if (best.evidence.evidenceKind === "manual")
+    return others.some((candidate) => candidate.evidence.evidenceKind === "manual")
+      ? "zuletzt von Hand eingetragen"
+      : "von Hand eingetragen, das geht vor gelesenen Zeiten";
   const next = pickBest(others)!;
   if (best.trusted && !next.trusted) return "einzige Angabe, die nicht an einer unabgeglichenen Uhr hängt";
   if (best.uncertaintyMs < next.uncertaintyMs) {
@@ -1068,7 +1071,10 @@ function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
 
 /**
  * Choose the evidence that applies: confirmed, then by hand, then trustworthy before unsynced, then the most precise,
- * finally by kind (`EVIDENCE_KIND_RANK`).
+ * finally by kind (`EVIDENCE_KIND_RANK`). Of several times by hand the one entered last applies, however precise the
+ * others are: whoever enters another one corrects the one before.
+ *
+ * @param candidates In the order the evidence was entered (`ProjectStore.listEvidence`).
  */
 function pickBest(candidates: Candidate[]): Candidate | undefined {
   return candidates.toSorted((candidateA, candidateB) => {
@@ -1076,6 +1082,8 @@ function pickBest(candidates: Candidate[]): Candidate | undefined {
     for (const evidenceKind of ["checked", "manual"] as const)
       if ((candidateA.evidence.evidenceKind === evidenceKind) !== (candidateB.evidence.evidenceKind === evidenceKind))
         return candidateA.evidence.evidenceKind === evidenceKind ? -1 : 1;
+    if (candidateA.evidence.evidenceKind === "manual" && candidateB.evidence.evidenceKind === "manual")
+      return candidates.indexOf(candidateB) - candidates.indexOf(candidateA);
     if (candidateA.trusted !== candidateB.trusted) return candidateA.trusted ? -1 : 1;
     if (candidateA.uncertaintyMs !== candidateB.uncertaintyMs)
       return candidateA.uncertaintyMs - candidateB.uncertaintyMs;

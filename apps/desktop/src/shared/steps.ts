@@ -25,7 +25,7 @@ export const NOTIFYING_STEP = {
   proposalConfirmed: "Vorschlag übernommen",
   proposalsConfirmed: "Vorschläge übernommen",
   placementConfirmed: "Lage bestätigt",
-  evidenceDeleted: "Zeitbeleg gelöscht",
+  timeDeleted: "Uhrzeit gelöscht",
   diaryEntryDeleted: "Tagebucheintrag gelöscht",
   contextDeleted: "Kontext gelöscht",
   noteDeleted: "Notiz gelöscht",

@@ -296,6 +296,19 @@ const DECISIONS_COMMANDS = defineCommands("rooms/timeline/decisions", {
   },
 });
 
+/** For the text fields in which Esc keeps what was typed: the title of a context item and the reason for a decision. */
+const TEXT_FIELD_COMMANDS = defineCommands("rooms/timeline/textField", {
+  leaveTextField: {
+    label: msg({
+      comment:
+        "Command in the room “Zeitachse”, on the key Esc: the text cursor leaves the field for the title of a context item or for the reason of a decision; what was typed stays, and the letter keys work again",
+      message: "Textfeld verlassen, der Text bleibt",
+    }),
+    keys: ["Escape"],
+    inInputs: true,
+  },
+});
+
 /**
  * All commands of the room. Those of a task are registered in a scope of their own (`rooms/timeline/<task>`): the
  * sheet “Alle Tasten” lists them under the task's name, and `+` and `−` may zoom the scan in “Tagebuch” and the axis
@@ -306,4 +319,5 @@ export const TIMELINE_COMMANDS = {
   ...CLOCKS_COMMANDS,
   ...DIARY_COMMANDS,
   ...DECISIONS_COMMANDS,
+  ...TEXT_FIELD_COMMANDS,
 };

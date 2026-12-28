@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
-import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
+import { VIEW_WITH_ENTERED_TIMES, VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { toMilliseconds } from "@feldspur/core/time";
 import { getFileFormatName } from "../src/renderer/files/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -166,6 +166,22 @@ describe("what can be done in the details of a file", () => {
     expect(setEvidenceEnabled).toHaveBeenCalledExactlyOnceWith("ev-v2-metadata", false);
   });
 
+  it("deletes a time entered by hand at once, and offers it for nothing read from the file", async () => {
+    // Given: a video with two times by hand and its metadata
+    const removeEvidence = vi.fn(async (_evidenceId: string) => VIEW_WITH_EVIDENCE);
+    await openRoom({ getSession: async () => VIEW_WITH_ENTERED_TIMES, removeEvidence });
+    await openDetails("v2");
+    expect(getDeleteButtonNames()).toEqual(["Uhrzeit 10:33:12 löschen", "Uhrzeit 10:21:12 löschen"]);
+    // When
+    const deleteButton = getOpenDialog().querySelector<HTMLElement>('button[aria-label="Uhrzeit 10:33:12 löschen"]')!;
+    deleteButton.focus();
+    await click(deleteButton);
+    // Then: the details stay open and say what holds now, and the focus is still in the list
+    expect(removeEvidence).toHaveBeenCalledExactlyOnceWith("ev-v2-manual-last");
+    expect(getFacts().Uhrzeit).toContain("Die Uhrzeit steht in den Metadaten der Datei.");
+    expect(document.activeElement!.querySelectorAll("li")).toHaveLength(2);
+  });
+
   it("lets the file of a missing original be chosen", async () => {
     const relinkOriginal = vi.fn(async (_sourceId: string) => null);
     await openRoom({ relinkOriginal });
@@ -174,6 +190,12 @@ describe("what can be done in the details of a file", () => {
     expect(relinkOriginal).toHaveBeenCalledExactlyOnceWith("v4");
   });
 });
+
+function getDeleteButtonNames() {
+  return [...getOpenDialog().querySelectorAll('button[aria-label^="Uhrzeit "]')].map((button) =>
+    button.getAttribute("aria-label"),
+  );
+}
 
 function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
   return openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, ...calls });

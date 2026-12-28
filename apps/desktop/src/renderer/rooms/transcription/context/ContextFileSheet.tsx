@@ -2,6 +2,7 @@
  * The sheet of a file kept as context in the room “Transkription”: a photo, a PDF or a scan that stands in the
  * session transcript without a time. The design shows no screen for it; it follows the diary transcription sheet.
  */
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { ContextView, SessionView, SourceView } from "../../../../shared/api.ts";
@@ -12,6 +13,7 @@ import { SavedMark, Sheet } from "../../../ui/index.ts";
 import { SheetBar } from "../diary/SheetBar.tsx";
 import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { useIsMountedRef } from "../leaving.ts";
+import { TextFieldGroup } from "../TextFieldGroup.tsx";
 import { MentionedBy } from "../diary/ReferenceLine.tsx";
 import { ImageDescriptionField } from "../photo/ImageDescriptionField.tsx";
 import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
@@ -27,6 +29,12 @@ export interface ContextFileSheetProps {
   /** The open context item, which is a file (`sourceId` is set). */
   context: ContextView;
 }
+
+const CONTEXT_DETAILS_GROUP_LABEL = msg({
+  comment:
+    "Name of the right half of the sheet of a file kept as context, read out only: title, origin and description of the item",
+  message: "Angaben zum Kontext",
+});
 
 /** How many device pixels wide the first page of a PDF is drawn: enough for the lightbox on a large screen. */
 const PDF_RESOLUTION_WIDTH_PX = 1800;
@@ -67,7 +75,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
       />
       <Sheet className={styles.sheet}>
         <div className={styles.picture}>{source && <ContextFilePicture source={source} />}</div>
-        <div className={styles.details}>
+        <TextFieldGroup label={CONTEXT_DETAILS_GROUP_LABEL} className={styles.details}>
           <ContextDetailField
             label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}
             savedText={context.title}
@@ -93,7 +101,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
             <SavedMark savedAt={sessionChangeMutation.submittedAt} isShown={sessionChangeMutation.isSuccess} />
           </div>
           {sessionChangeMutation.error !== null && <ErrorNote error={sessionChangeMutation.error} />}
-        </div>
+        </TextFieldGroup>
       </Sheet>
     </div>
   );

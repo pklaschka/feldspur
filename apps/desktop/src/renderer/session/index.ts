@@ -14,7 +14,7 @@ export {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
-export { getEnvelopeShape, type Envelope } from "./envelope.ts";
+export { getEnvelopePartShape, getEnvelopeShape, getLoudnessValueAt, type Envelope } from "./envelope.ts";
 export { LargeVideoLightbox } from "./video/LargeVideoLightbox.tsx";
 export type { LargeVideoPlayback } from "./video/largeVideoPlayback.ts";
 export type { LargeVideoMediumState } from "./video/largeVideoTrouble.ts";

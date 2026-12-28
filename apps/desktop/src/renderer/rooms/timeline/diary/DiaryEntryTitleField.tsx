@@ -17,7 +17,8 @@ export interface DiaryEntryTitleFieldProps {
 
 /**
  * “Titel” of a context entry (“Lageplan”), as it heads the entry in the session transcript. Saves when it is left or on
- * Enter, and only what changed; Esc puts back what is saved and stays with the field (no command of the room hears it).
+ * Enter, and only what changed; Esc leaves it like that too (`leaveTextField`, attached by `DiaryEntryCard`), as in the
+ * room “Transkription”.
  */
 export function DiaryEntryTitleField(props: DiaryEntryTitleFieldProps) {
   const { diaryEntry, onChange } = props;
@@ -43,9 +44,6 @@ export function DiaryEntryTitleField(props: DiaryEntryTitleFieldProps) {
         onChange={(event) => setTitleDraft(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.nativeEvent.isComposing) saveTitle();
-          if (event.key !== "Escape") return;
-          event.stopPropagation();
-          discardTitleDraft();
         }}
         onBlur={saveTitle}
       />

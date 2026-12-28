@@ -7,16 +7,24 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { toPlainTimeString, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { toPlainTimeString, ProjectStore, resolveTimeline, type TimeEvidence } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } from "../src/main/edits.ts";
+import {
+  addTimeEvidence,
+  findDeviceSyncedByTime,
+  removeEvidence,
+  setVolumeSetting,
+  toggleEvidence,
+} from "../src/main/edits.ts";
 import { clearDeviceChecks, confirmPlacement, decideMany, decidePlacement } from "../src/main/decisions.ts";
 import { parseMediaPosition, parsePlainTimeString, parsePlainTimeStringNear } from "../src/main/typed-times.ts";
 import { addManualAnchor, confirmAnchors, pickBestPerDevice, replaceAnchor } from "../src/main/anchors.ts";
 import { createDiaryEntry, patchDiaryEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
+import { setDeviceOffsetByHand } from "../src/main/device-clock.ts";
 import { getSessionView } from "../src/main/view.ts";
 import { findHistoryTarget } from "../src/main/history-target.ts";
+import type { Precision, TimeEvidenceInput } from "../src/shared/api.ts";
 import { addDays } from "@feldspur/core/time";
 import {
   createObservedTimeEvidenceInput,
@@ -336,6 +344,163 @@ describe("Times by hand", () => {
     expect(getSourceView(session.id, photo.id).placementStatus).toBe("unplaced");
   });
 
+  it("deleting a time by hand lets the file's own time hold again, with no check left at the wrong place", () => {
+    // Given: a video whose metadata name a time, a wrong time by hand on top, and that place confirmed
+    const { session, video } = seed();
+    const before = getSourceView(session.id, video.id);
+    const wrongTime = addTimeByHand(video.id, "11:30");
+    confirmPlacement(store, video.id, getSourceView(session.id, video.id).startPlainDateTimeMs!);
+    // When
+    removeEvidence(store, wrongTime.id);
+    // Then: everything is as before the time by hand
+    expect(getSourceView(session.id, video.id)).toEqual(before);
+  });
+
+  it("deleting a time by hand keeps the decision that another piece of evidence holds", () => {
+    // Given: metadata and a time by hand contradict each other, and the metadata were chosen
+    const { session, video } = seed();
+    const [metadata] = getSourceView(session.id, video.id).evidence;
+    const wrongTime = addTimeByHand(video.id, "11:30");
+    decidePlacement(store, {
+      sourceId: video.id,
+      evidenceId: metadata!.id,
+      expectedStartPlainDateTimeMs: getSourceView(session.id, video.id).startPlainDateTimeMs!,
+      reason: "",
+    });
+    // When
+    removeEvidence(store, wrongTime.id);
+    // Then: the decision stands, and nothing contradicts it any more
+    expect(getSourceView(session.id, video.id)).toMatchObject({
+      placementBasisKind: "checked",
+      decision: { placementBasisId: metadata!.id },
+      conflict: { state: "none" },
+    });
+  });
+
+  it("deleting the time that set the device's clock leaves the clock unsynced, and undo brings both back", () => {
+    // Given: a time seen in the video that set the camera's clock
+    const { session, cam, video } = seed();
+    const devicesBefore = getSessionView(store, session.id).devices;
+    const seenTime = addTimeByHand(video.id, "10:16:20", { syncDevice: true });
+    const synced = getSessionView(store, session.id);
+    expect(store.getDevice(cam.id).offsetBasis).toBe("manual");
+    expect(findDeviceSyncedByTime(store, seenTime)?.id).toBe(cam.id);
+    // When
+    store.history.record("Uhrzeit gelöscht", () => removeEvidence(store, seenTime.id));
+    // Then
+    expect(getSessionView(store, session.id).devices).toEqual(devicesBefore);
+    // When: undone, then everything is as before
+    store.history.undo();
+    expect(getSessionView(store, session.id)).toEqual(synced);
+  });
+
+  it("deleting the time that set the device's clock is recognised after the session moved to another day", () => {
+    // Given: a time seen in the video set the camera's clock; then the date is corrected, and the time moves along
+    const { session, cam, video } = seed();
+    const seenTime = addTimeByHand(video.id, "10:16:20", { syncDevice: true });
+    updateSessionDetails(store, session.id, { plainDateString: "2026-09-16" });
+    expect(store.getEvidence(seenTime.id).plainDateTimeMs).toBe(addDays(seenTime.plainDateTimeMs, 2));
+    // When
+    removeEvidence(store, seenTime.id);
+    // Then
+    expect(store.getDevice(cam.id)).toMatchObject({ offsetBasis: "unknown", clockOffsetMs: 0 });
+  });
+
+  it("deleting a time leaves alone a clock that was set another way since", () => {
+    // Given: a time that set the camera's clock, which was then set by hand
+    const { cam, video } = seed();
+    const seenTime = addTimeByHand(video.id, "10:16:20", { syncDevice: true });
+    setDeviceOffsetByHand(store, cam.id, 60_000);
+    // When
+    removeEvidence(store, seenTime.id);
+    // Then
+    expect(store.getDevice(cam.id)).toMatchObject({ offsetBasis: "manual", clockOffsetMs: 60_000 });
+  });
+
+  it("deleting a time leaves alone the clock another file's time had set to the same offset", () => {
+    // Given: a time seen in the first video set the camera's clock, and one in the second says the same to the second
+    const { session, cam, video } = seed();
+    const secondVideo = store.addSource({
+      sessionId: session.id,
+      deviceId: cam.id,
+      sourceKind: "video",
+      fileName: "C2.MP4",
+      sha256: fakeSha256(4),
+      durationMs: 60_000,
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+    });
+    const [firstMetadata] = store.listEvidence(session.id).filter((evidence) => evidence.sourceId === video.id);
+    store.addEvidence({
+      sourceId: secondVideo.id,
+      evidenceKind: "metadata",
+      clock: "device",
+      plainDateTimeMs: firstMetadata!.plainDateTimeMs + 300_000,
+      uncertaintyMs: firstMetadata!.uncertaintyMs,
+      detail: "Metadaten",
+    });
+    const settingTime = addTimeByHand(video.id, "10:16:20", { precision: "exact", syncDevice: true });
+    const agreeingTime = addTimeByHand(secondVideo.id, "10:21:20", { precision: "exact" });
+    const syncedCamera = store.getDevice(cam.id);
+
+    // When
+    removeEvidence(store, agreeingTime.id);
+    // Then: the first video's time still holds, and so does the clock
+    expect(store.getDevice(cam.id)).toEqual(syncedCamera);
+
+    // When: that one goes as well
+    removeEvidence(store, settingTime.id);
+    // Then
+    expect(store.getDevice(cam.id).offsetBasis).toBe("unknown");
+  });
+
+  it("the time entered last holds, and deleting it brings the one before back", () => {
+    // Given: a photo with a time by hand
+    const { session, photo } = seed();
+    const getPlainTimeString = () => toPlainTimeString(getSourceView(session.id, photo.id).startPlainDateTimeMs!);
+    addTimeByHand(photo.id, "10:40");
+    // When: another one is entered, less precise than the first
+    const lastTime = addTimeByHand(photo.id, "11:05", { precision: "rough" });
+    expect(getPlainTimeString()).toBe("11:05:00");
+    // When: it is deleted
+    removeEvidence(store, lastTime.id);
+    expect(getPlainTimeString()).toBe("10:40:00");
+  });
+
+  it("the time entered last still holds after undo and redo, and in a backup of the project", () => {
+    // Given: three times by hand, the most precise first, and the middle one deleted and brought back
+    const { session, photo } = seed();
+    const enterTime = (plainTimeString: string, precision: Precision) =>
+      store.history.record(plainTimeString, () => addTimeByHand(photo.id, plainTimeString, { precision }));
+    const getPlainTimeString = (projectStore: ProjectStore) =>
+      toPlainTimeString(
+        getSessionView(projectStore, session.id).sources.find((source) => source.id === photo.id)!
+          .startPlainDateTimeMs!,
+      );
+    enterTime("10:40", "exact");
+    const middleTime = enterTime("11:05", "rough");
+    enterTime("11:20", "near");
+    store.history.record("gelöscht", () => removeEvidence(store, middleTime.id));
+    store.history.undo();
+    expect(getPlainTimeString(store)).toBe("11:20:00");
+
+    // When: the last one is undone and redone
+    store.history.undo();
+    expect(getPlainTimeString(store)).toBe("11:05:00");
+    store.history.redo();
+    // Then
+    expect(getPlainTimeString(store)).toBe("11:20:00");
+
+    // When: the project is copied like for a backup, which writes every row anew
+    const copyPath = join(folder, "Sicherung.feldspur");
+    store.backupTo(copyPath);
+    const copiedStore = ProjectStore.open(copyPath);
+    // Then
+    expect(getPlainTimeString(copiedStore)).toBe("11:20:00");
+    copiedStore.close();
+  });
+
   it("says for each anchor how far the clock is off by it alone, when a device has two", () => {
     const { session, audio, video, cam } = seed();
     // Given: two anchors for the camera that disagree by half a second
@@ -436,6 +601,53 @@ describe("Fine alignment", () => {
     expect(sessionView.anchors[0]!.b.atMediaMs).toBe(20_347);
     expect(store.listAnchors(session.id)[0]!.uncertaintyMs).toBe(20);
     expect(sessionView.devices.find((device) => device.id === cam.id)!.offsetMs).toBe(167_000 + 347);
+  });
+
+  it("leaves the clock with the anchor it follows when a device has several and one only gets another place", () => {
+    const { session, cam, audio, video } = seed();
+    // Given: a camera whose clock drifts; the first anchor sets it, the second disagrees by 40 ms
+    const setAnchor = (aAtMediaPosition: string, bAtMediaPosition: string) =>
+      addManualAnchor(store, {
+        aSourceId: audio.id,
+        aAtMediaPosition,
+        bSourceId: video.id,
+        bAtMediaPosition,
+        precision: "exact",
+        uncertaintyMs: 20,
+        note: "",
+      });
+    setAnchor("70.000", "10.000");
+    setAnchor("110.000", "50.040");
+    const getCameraOffsetMs = () =>
+      getSessionView(store, session.id).devices.find((device) => device.id === cam.id)!.offsetMs;
+    const offsetMs = getCameraOffsetMs();
+    const firstAnchor = getSessionView(store, session.id).anchors[0]!;
+
+    // When: the first anchor ties both recordings five seconds later
+    store.history.record("Anker geändert", () =>
+      replaceAnchor(store, firstAnchor.id, {
+        aSourceId: audio.id,
+        aAtMediaPosition: "75.000",
+        bSourceId: video.id,
+        bAtMediaPosition: "15.000",
+        precision: "exact",
+        uncertaintyMs: 20,
+        note: "",
+      }),
+    );
+
+    // Then: the clock is off by the very same, and the anchor is the same one
+    expect(getCameraOffsetMs()).toBe(offsetMs);
+    expect(getSessionView(store, session.id).anchors[0]).toMatchObject({
+      id: firstAnchor.id,
+      a: { atMediaMs: 75_000 },
+      b: { atMediaMs: 15_000 },
+      anchorOffsetMs: offsetMs,
+    });
+
+    // When: undone, then everything is as before
+    store.history.undo();
+    expect(getSessionView(store, session.id).anchors[0]).toEqual(firstAnchor);
   });
 
   it("an adjusted suggestion settles the device's other suggestions", () => {
@@ -1155,4 +1367,17 @@ function fakeSha256(seedNumber: number) {
 
 function getSourceView(sessionId: string, id: string) {
   return getSessionView(store, sessionId).sources.find((source) => source.id === id)!;
+}
+
+/** Enters a time by hand at the start of a file and gives the evidence it became. */
+function addTimeByHand(
+  sourceId: string,
+  plainTimeString: string,
+  choices: Partial<Pick<TimeEvidenceInput, "precision" | "syncDevice">> = {},
+): TimeEvidence {
+  const timeByHand = { evidenceKind: "manual", atMediaPosition: "", precision: "approx", note: "" } as const;
+  addTimeEvidence(store, { ...timeByHand, ...choices, sourceId, plainTimeString });
+  return store
+    .listEvidence(store.getSource(sourceId).sessionId)
+    .findLast((evidence) => evidence.sourceId === sourceId)!;
 }

@@ -3,7 +3,7 @@
  * a field one types in (a field cannot hold marks). Both stay until the next key or press (`useSearchMarkEnd`).
  */
 import { useEffect, type RefObject } from "react";
-import { findFirstHighlightedRange, getHighlightedParts } from "../../platform/index.ts";
+import { findBestSearchedPlace, getHighlightedParts } from "../../platform/index.ts";
 import { scrollToFieldSelection } from "./scrollToFieldSelection.ts";
 import { transcription, type TranscriptionHighlight } from "./store.ts";
 
@@ -45,13 +45,13 @@ export function useSearchedTextSelection(
 }
 
 /**
- * Selects the first place in a field where the searched words stand, brings it into view and focuses the field. A field
- * without them stays as it is.
+ * Selects the place in a field where the most searched words stand side by side (`findBestSearchedPlace`), brings it into
+ * view and focuses the field. A field without them stays as it is.
  */
 export function selectSearchedText(field: HTMLInputElement | HTMLTextAreaElement, searchedText: string): void {
-  const foundRange = findFirstHighlightedRange(field.value, searchedText);
-  if (!foundRange) return;
-  field.setSelectionRange(foundRange.startIndex, foundRange.endIndex);
+  const searchedPlace = findBestSearchedPlace(field.value, searchedText);
+  if (!searchedPlace) return;
+  field.setSelectionRange(searchedPlace.startIndex, searchedPlace.endIndex);
   field.focus({ preventScroll: true });
   scrollToFieldSelection(field);
 }

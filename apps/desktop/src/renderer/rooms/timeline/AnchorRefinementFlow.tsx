@@ -1,25 +1,26 @@
 import { Trans } from "@lingui/react/macro";
-import { toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
 import type { WaveformScale } from "@feldspur/core/waveform";
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { usePlatform, type Platform } from "../../platform/index.ts";
+import { getEnvelopesQuery, getReadEnvelopeQuery, usePlatform } from "../../platform/index.ts";
+import type { AnchorPlaceEnvelopes } from "./anchorPlace.ts";
+import { AnchorPlaceStrip } from "./AnchorPlaceStrip.tsx";
 import {
-  clampRefinementOffsetMs,
-  getRefinedDeviceClockMediaMs,
-  getRefinedAnchorOffsetMs,
-  isRefinedPointInFile,
+  getRefinementAtPlace,
   toRefinedAnchorInput,
   VISIBLE_DURATIONS_MS,
   type AnchorRefinement,
   type VisibleDuration,
 } from "./anchorRefinement.ts";
 import { AnchorRefinementControls } from "./AnchorRefinementControls.tsx";
-import { AnchorRefinementResult, type AutomaticAlignmentResult } from "./AnchorRefinementResult.tsx";
+import { AnchorRefinementResult } from "./AnchorRefinementResult.tsx";
 import { AnchorRefinementWaveforms } from "./AnchorRefinementWaveforms.tsx";
+import type { Envelope } from "../../session/index.ts";
+import { getDraftUncertaintyMs, type RefinementDraft } from "./refinementDraft.ts";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
+import { useRefinementDraft } from "./useRefinementDraft.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorRefinementFlow.module.css";
 
@@ -31,73 +32,68 @@ export interface AnchorRefinementFlowProps {
   onClose: (isRefined: boolean) => void;
 }
 
-/** What “Automatisch ausrichten” asks the main process: both points, and how far to look around the moved one. */
-type AlignRequest = Parameters<Platform["alignRefine"]>[0];
-
-/** “Automatisch ausrichten” looks at least this far to both sides of where the waveform lies. */
-const SMALLEST_SEARCH_DURATION_MS = toMilliseconds({ milliseconds: 250 });
-
 /**
  * Fine alignment in the task panel (“Feinabgleich”): the two recordings of an anchor as waveforms over each other, the
  * moment under a line in the middle. The filled waveform (the recording whose time is known) stands still, the outline
  * (the device's) is dragged, or moved with ← and →, until the peaks coincide; “Automatisch ausrichten” lets the main
- * process find the nearest match, “Anhören” plays a short stretch around the moment, one recording in each ear. The
- * last column says what the move comes to; “Übernehmen” replaces the anchor with the refined one, which the message
+ * process find the nearest match, “Anhören” plays a short stretch around the moment, one recording in each ear. On the
+ * strip above (`AnchorPlaceStrip`) another place of both recordings is chosen where this one is hard to align. The
+ * last column says what the changes come to; “Übernehmen” replaces the anchor with the refined one, which the message
  * that follows can undo. Give it `key` by the anchor: every anchor starts unmoved.
  */
 export function AnchorRefinementFlow({ sessionView, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
-  const { referencePoint, previousAnchorOffsetMs } = anchorRefinement;
   const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("oneSecond");
   const [scale, setScale] = useState<WaveformScale>("log");
   const visibleDurationMs = VISIBLE_DURATIONS_MS[visibleDuration];
-  const showErrorToast = useErrorToast();
-  const refinement = useRefinementOffset(anchorRefinement, visibleDurationMs, showErrorToast);
-  const { refinementOffsetMs, automaticAlignment, moveWaveform, alignMutation, alignAutomatically } = refinement;
-  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const acceptRefinement = () => {
-    const anchorInput = toRefinedAnchorInput(anchorRefinement, refinementOffsetMs);
-    sessionChangeMutation.mutate((platform) => platform.replaceAnchor(anchorRefinement.anchorId, anchorInput), {
-      onSuccess: () => onClose(true),
-      onError: showErrorToast,
-    });
-  };
-  const anchorPlainDateTimeMs = (referencePoint.source.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
+  const refinement = useRefinementDraft(anchorRefinement, visibleDurationMs, useErrorToast());
+  const { draft, refinementAtPlace, choosePlace } = refinement;
+  const { refinementOffsetMs } = draft;
+  const placeSliderId = useId();
+  const acceptance = useRefinementAcceptance(sessionView.session.id, anchorRefinement, () => onClose(true));
   return (
     <>
       <AnchorRefinementFlowHeader anchorRefinement={anchorRefinement} onBack={() => onClose(false)} />
-      <div className={styles.anchorRefinementFlow}>
+      <div ref={useScrolledIntoView()} className={styles.anchorRefinementFlow}>
         <div className={styles.waveforms}>
-          <AnchorRefinementWaveforms
+          <AnchorPlaceStrip
+            sliderId={placeSliderId}
             anchorRefinement={anchorRefinement}
+            anchorPlaceOffsetMs={draft.anchorPlaceOffsetMs}
+            refinementOffsetMs={refinementOffsetMs}
+            visibleDurationMs={visibleDurationMs}
+            envelopes={useAnchorPlaceEnvelopes(sessionView, anchorRefinement)}
+            onChoosePlace={choosePlace}
+          />
+          <AnchorRefinementWaveforms
+            anchorRefinement={refinementAtPlace}
             refinementOffsetMs={refinementOffsetMs}
             visibleDurationMs={visibleDurationMs}
             scale={scale}
-            onMove={moveWaveform}
+            isLoadingHeld={!refinement.isPlaceSettled}
+            onMove={refinement.moveWaveform}
           />
           <AnchorRefinementControls
-            anchorRefinement={anchorRefinement}
+            anchorRefinement={refinementAtPlace}
             refinementOffsetMs={refinementOffsetMs}
             visibleDuration={visibleDuration}
             onVisibleDurationChange={setVisibleDuration}
             scale={scale}
             onScaleChange={setScale}
-            isAligning={alignMutation.isPending}
-            onAlignAutomatically={alignAutomatically}
+            isAligning={refinement.isAligning}
+            onAlignAutomatically={refinement.alignAutomatically}
           />
         </div>
         <AnchorRefinementResult
-          refinementOffsetMs={refinementOffsetMs}
-          automaticAlignment={automaticAlignment}
-          isOutsideFile={!isRefinedPointInFile(anchorRefinement, refinementOffsetMs)}
-          anchorPlainTimeString={toPlainTimeString(anchorPlainDateTimeMs)}
-          previousAnchorOffsetMs={previousAnchorOffsetMs}
-          refinedAnchorOffsetMs={
-            previousAnchorOffsetMs === null
-              ? null
-              : getRefinedAnchorOffsetMs(previousAnchorOffsetMs, refinementOffsetMs)
-          }
-          isPending={sessionChangeMutation.isPending}
-          onAccept={acceptRefinement}
+          anchorRefinement={anchorRefinement}
+          draft={draft}
+          visibleDurationMs={visibleDurationMs}
+          isBusy={refinement.isAligning || acceptance.isPending}
+          onReturnToPreviousPlace={() => {
+            choosePlace(0);
+            // The link goes with the other place; the focus stays with the place.
+            document.getElementById(placeSliderId)?.focus();
+          }}
+          onAccept={() => acceptance.acceptRefinement(draft)}
           onCancel={() => onClose(false)}
         />
       </div>
@@ -127,51 +123,67 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
 }
 
 /**
- * How far the outline is moved, by hand or by “Automatisch ausrichten”, which asks the main process for the
- * nearest match around where the waveform lies, at least a quarter of a second and at most half the view to each side.
- * A move by hand keeps the waveform inside its recording; a match that comes back after the waveform was moved by hand
- * in the meantime is dropped, as it was looked for elsewhere.
+ * Brings the flow into view as it opens: the task panel lies below the tracks, and in a low window the waveforms and
+ * their controls would be out of sight while the title already has the focus.
  *
- * @returns `refinementOffsetMs`: the move, in ms and fractions of them; `automaticAlignment`: what was last found, forgotten with the
- *   next move by hand; `moveWaveform`: a move by hand; `alignMutation`, `alignAutomatically`: “Automatisch ausrichten”,
- *   which does nothing while it is already looking.
+ * @returns The ref for the element that is to be seen.
  */
-function useRefinementOffset(
-  anchorRefinement: AnchorRefinement,
-  visibleDurationMs: number,
-  onError: (error: unknown) => void,
-) {
-  const platform = usePlatform();
-  const { referencePoint, deviceClockPoint } = anchorRefinement;
-  const [refinementOffsetMs, setRefinementOffsetMs] = useState(0);
-  const [automaticAlignment, setAutomaticAlignment] = useState<AutomaticAlignmentResult>(null);
-  // Whole ms, as the main process compares the recordings on a grid of them.
-  const refinedDeviceClockMediaMs = Math.round(getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs));
-  const moveWaveform = (nextRefinementOffsetMs: number) => {
-    const clampedRefinementOffsetMs = clampRefinementOffsetMs(anchorRefinement, nextRefinementOffsetMs);
-    if (clampedRefinementOffsetMs === refinementOffsetMs) return;
-    setRefinementOffsetMs(clampedRefinementOffsetMs);
-    // What was found held for the place the waveform lay at.
-    setAutomaticAlignment(null);
-  };
-  const alignMutation = useMutation({
-    mutationFn: (alignRequest: AlignRequest) => platform.alignRefine(alignRequest),
-    onSuccess: (alignResult, alignRequest) => {
-      if (alignRequest.positionInBMediaMs !== refinedDeviceClockMediaMs) return;
-      if (alignResult) setRefinementOffsetMs(Math.round(alignResult.positionInBMediaMs - deviceClockPoint.atMediaMs));
-      setAutomaticAlignment(alignResult ?? "none");
-    },
-    onError,
-  });
-  const alignAutomatically = () => {
-    if (alignMutation.isPending) return;
-    alignMutation.mutate({
-      aSourceId: referencePoint.source.id,
-      positionInAMediaMs: referencePoint.atMediaMs,
-      bSourceId: deviceClockPoint.source.id,
-      positionInBMediaMs: refinedDeviceClockMediaMs,
-      searchDurationMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),
+function useScrolledIntoView(): RefObject<HTMLDivElement | null> {
+  const flowRef = useRef<HTMLDivElement>(null);
+  // Syncs the scroll position of the room's column with the flow that has just opened.
+  useEffect(() => {
+    // In braces: Chromium returns a promise, which React would call to clean up as the flow closes.
+    flowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+  return flowRef;
+}
+
+/**
+ * “Übernehmen”: replaces the anchor with the one the draft makes of it.
+ *
+ * @param onAccepted Called once the main process has stored it; what goes wrong is said as a message.
+ * @returns `isPending`: it is being stored; `acceptRefinement`: takes the draft to store.
+ */
+function useRefinementAcceptance(sessionId: string, anchorRefinement: AnchorRefinement, onAccepted: () => void) {
+  const showErrorToast = useErrorToast();
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const acceptRefinement = (draft: RefinementDraft) => {
+    const anchorInput = toRefinedAnchorInput(
+      getRefinementAtPlace(anchorRefinement, draft.anchorPlaceOffsetMs),
+      draft.refinementOffsetMs,
+      getDraftUncertaintyMs(anchorRefinement, draft),
+    );
+    sessionChangeMutation.mutate((platform) => platform.replaceAnchor(anchorRefinement.anchorId, anchorInput), {
+      onSuccess: onAccepted,
+      onError: showErrorToast,
     });
   };
-  return { refinementOffsetMs, automaticAlignment, moveWaveform, alignMutation, alignAutomatically };
+  return { isPending: sessionChangeMutation.isPending, acceptRefinement };
+}
+
+/**
+ * How loud both recordings are over their whole length, for the strip. What the search in the audio tracks has not
+ * analysed is read from the file now. Not through Suspense: the strip can be used before the envelopes are there and
+ * without them.
+ */
+function useAnchorPlaceEnvelopes(
+  { session, analyzedCount }: SessionView,
+  { referencePoint, deviceClockPoint }: AnchorRefinement,
+): AnchorPlaceEnvelopes {
+  const platform = usePlatform();
+  const { data: envelopes, isLoading } = useQuery(getEnvelopesQuery(platform, session.id, analyzedCount ?? 0));
+  const analyzedReference = envelopes?.[referencePoint.source.id];
+  const analyzedDeviceClock = envelopes?.[deviceClockPoint.source.id];
+  const readReference = useReadEnvelope(referencePoint.source.id, !isLoading && !analyzedReference);
+  const readDeviceClock = useReadEnvelope(deviceClockPoint.source.id, !isLoading && !analyzedDeviceClock);
+  return {
+    reference: analyzedReference ?? readReference,
+    deviceClock: analyzedDeviceClock ?? readDeviceClock,
+  };
+}
+
+/** The envelope of a recording read from its file, if `isNeeded`; `null` until it is there. */
+function useReadEnvelope(sourceId: string, isNeeded: boolean): Envelope | null {
+  const { data: envelope } = useQuery({ ...getReadEnvelopeQuery(usePlatform(), sourceId), enabled: isNeeded });
+  return envelope ?? null;
 }

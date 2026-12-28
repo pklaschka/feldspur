@@ -1,13 +1,11 @@
 /**
  * States of the gallery for the room “Zeitachse” that are about anchors: the card of a set anchor on the axis, the
- * flow that sets one by hand, listening to a set anchor, and fine alignment. Listed by `timeline.tsx` among the room's
- * states.
+ * flow that sets one by hand, and listening to a set anchor. Listed by `timeline.tsx` among the room's states; those of
+ * fine alignment are in `timeline-fine-alignment.tsx`.
  */
-import type { Platform } from "../platform/index.ts";
 import type { DeviceView, SessionView } from "../../shared/api.ts";
-import { showAfterSteps, showApp, type GalleryStep } from "./acting.tsx";
+import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
-import { createSpeechPeaks } from "./speech-sound.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPicturesAndPlayableRecordings, withPlayableRecordings } from "./timeline-media.tsx";
 import { getViewWithCameraAnchored } from "./timeline-views.ts";
@@ -70,36 +68,6 @@ const READ_TIME_IN_PHOTO_STEPS = [
   { type: "10:20:47", into: 'main h3 + div + div input[inputmode="numeric"]' },
 ];
 
-/** How far into the tripod camera's first video the anchor for fine alignment lies. */
-const CAMERA_ANCHOR_MEDIA_MS = 60_000;
-
-/** How far that anchor misses the moment: well visible at a second, out of view at a fifth of one. */
-const ANCHOR_ERROR_MS = 137;
-
-/** The session with the anchor of the tripod camera inside its video, so the waveforms fill the widest view. */
-const VIEW_WITH_ANCHOR_INSIDE_VIDEO: SessionView = {
-  ...SESSION_VIEW,
-  anchors: SESSION_VIEW.anchors.map((anchor) => ({
-    ...anchor,
-    b: { ...anchor.b, atMediaMs: CAMERA_ANCHOR_MEDIA_MS },
-  })),
-};
-
-/** The steps that open fine alignment of the tripod camera from the menu of its clock. */
-const OPEN_FINE_ALIGNMENT_STEPS: readonly GalleryStep[] = [
-  { click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-  { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(2)` },
-];
-
-/** The row below the waveforms: it holds the two players. */
-const CONTROLS_ROW_SELECTOR = "main div:has(> audio)";
-
-/** “Automatisch ausrichten”, the first button of that row. */
-const ALIGN_AUTOMATICALLY_STEP: GalleryStep = { click: `${CONTROLS_ROW_SELECTOR} > button:first-of-type` };
-
-/** Where the groups of choices stand in that row, counted from 1. */
-const CHOICE_GROUP_POSITIONS = { visibleDuration: 1, scale: 2 } as const;
-
 /** The states about anchors, in the order one meets them. */
 export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
   {
@@ -156,49 +124,6 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
         showApp(ROOM),
       ),
     ),
-  },
-  {
-    id: "timeline-fine-alignment",
-    design: "zeitachse-fein",
-    group: "rooms/timeline",
-    title: "Work area with the fine alignment of the tripod camera's anchor, aligned automatically",
-    render: showFineAlignment([ALIGN_AUTOMATICALLY_STEP]),
-  },
-  {
-    id: "timeline-fine-alignment-before",
-    group: "rooms/timeline",
-    title: "Fine alignment before any move: the peaks of the outline lie beside those of the surface",
-    render: showFineAlignment([]),
-  },
-  {
-    id: "timeline-fine-alignment-linear",
-    group: "rooms/timeline",
-    title: "Fine alignment aligned automatically, the heights as measured (“linear”)",
-    render: showFineAlignment([ALIGN_AUTOMATICALLY_STEP, getChoiceStep("scale", 2)]),
-  },
-  {
-    id: "timeline-fine-alignment-closest",
-    group: "rooms/timeline",
-    title: "Fine alignment aligned automatically at the closest view, a fifth of a second",
-    render: showFineAlignment([ALIGN_AUTOMATICALLY_STEP, getChoiceStep("visibleDuration", 1)]),
-  },
-  {
-    id: "timeline-fine-alignment-five-seconds",
-    group: "rooms/timeline",
-    title: "Fine alignment aligned automatically over five seconds: syllables, pauses and clicks stay apart",
-    render: showFineAlignment([ALIGN_AUTOMATICALLY_STEP, getChoiceStep("visibleDuration", 3)]),
-  },
-  {
-    id: "timeline-fine-alignment-widest",
-    group: "rooms/timeline",
-    title: "Fine alignment aligned automatically at the widest view, half a minute",
-    render: showFineAlignment([ALIGN_AUTOMATICALLY_STEP, getChoiceStep("visibleDuration", 4)]),
-  },
-  {
-    id: "timeline-fine-alignment-unplayable",
-    group: "rooms/timeline",
-    title: "Fine alignment whose recordings cannot be played (missing originals): it says so, and “Anhören” rests",
-    render: showAfterSteps(OPEN_FINE_ALIGNMENT_STEPS, showApp(ROOM, getFineAlignmentCalls())),
   },
   {
     id: "timeline-anchor-visible-time",
@@ -261,38 +186,4 @@ function getAnchorSettingCalls() {
 /** The photos with their clock 1:03 behind, as the time read in the photo says. */
 function withPhotoClockSetFromObservedTime(device: DeviceView): DeviceView {
   return device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device;
-}
-
-/** Fine alignment of the tripod camera's anchor, whose moment lies a minute into both recordings, after some steps. */
-function showFineAlignment(steps: readonly GalleryStep[]) {
-  return withPlayableRecordings(
-    showAfterSteps([...OPEN_FINE_ALIGNMENT_STEPS, ...steps], showApp(ROOM, getFineAlignmentCalls())),
-  );
-}
-
-/**
- * The calls of a session whose anchor is off by `ANCHOR_ERROR_MS`: both recordings hold the same speech, the recorder
- * much quieter and with more hiss, and “Automatisch ausrichten” finds where it matches.
- */
-function getFineAlignmentCalls(): Partial<Platform> {
-  const soundStartInCameraMediaMs = CAMERA_ANCHOR_MEDIA_MS + ANCHOR_ERROR_MS;
-  return {
-    getSession: async () => VIEW_WITH_ANCHOR_INSIDE_VIDEO,
-    getWaveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
-      createSpeechPeaks(
-        fromMediaMs,
-        toMediaMs,
-        bucketCount,
-        sourceId === SESSION_VIEW.anchors[0]!.a.sourceId
-          ? { soundStartMediaMs: SESSION_VIEW.anchors[0]!.a.atMediaMs, loudness: 0.06, noiseLevel: 0.012 }
-          : { soundStartMediaMs: soundStartInCameraMediaMs, loudness: 0.9, noiseLevel: 0.004 },
-      ),
-    alignRefine: async () => ({ positionInBMediaMs: soundStartInCameraMediaMs, score: 0.9, distinctness: 2.4 }),
-  };
-}
-
-/** Picks a choice of the row below the waveforms by its place: the group in the row, and the choice in the group. */
-function getChoiceStep(choiceGroup: keyof typeof CHOICE_GROUP_POSITIONS, choicePosition: number): GalleryStep {
-  const groupSelector = `${CONTROLS_ROW_SELECTOR} > :nth-child(${CHOICE_GROUP_POSITIONS[choiceGroup]})`;
-  return { click: `${groupSelector} label:nth-of-type(${choicePosition}) input` };
 }

@@ -75,6 +75,18 @@ describe("search of the room “Transkription”", () => {
     },
   );
 
+  it("shows of a diary entry the text where the words stand side by side, not the chosen form", () => {
+    // Given
+    const texts = { shortText: "Regen, das Tor zu", fullText: "Vor dem Tor Regen" };
+    const diaryEntries = TRANSCRIPTION_VIEW.diaryEntries.map((diaryEntry) =>
+      diaryEntry.id === "e1" ? { ...diaryEntry, ...texts, diaryEntryMode: "short" as const } : diaryEntry,
+    );
+    // When
+    const { hits } = searchTranscription({ ...TRANSCRIPTION_VIEW, diaryEntries }, "regen tor");
+    // Then
+    expect(hits.find((hit) => hit.label === "T-01 · 1")!.text).toBe(texts.fullText);
+  });
+
   it("finds diary entries, context items and notes, those without a time last", () => {
     // Given a typed-up entry, the context item “Zwischenstand” and a note on V-02
     // When each is searched for
@@ -122,5 +134,26 @@ describe("search of the room “Transkription”", () => {
     // Then the one line is found well within a frame or two (generous, for slow test machines)
     expect(hitCount).toBe(1);
     expect(durationMs).toBeLessThan(100);
+  });
+
+  it("stays fast with 500 long diary entries that the search does not find", () => {
+    // Given entries with 2 000 characters in each of their two forms
+    const diaryEntry = TRANSCRIPTION_VIEW.diaryEntries.find(({ diaryEntryKind }) => diaryEntryKind !== "context")!;
+    const longText = "Die Hände schichten Körbe. ".repeat(75);
+    const diaryEntries = Array.from({ length: 500 }, (_, diaryEntryIndex) => ({
+      ...diaryEntry,
+      id: `many-${diaryEntryIndex}`,
+      shortText: longText,
+      fullText: `${longText} Nummer ${diaryEntryIndex}`,
+    }));
+    const sessionView = { ...TRANSCRIPTION_VIEW, diaryEntries };
+    searchTranscription(sessionView, "warm up");
+    // When they are searched
+    const startedAt = performance.now();
+    const { hitCount } = searchTranscription(sessionView, "nummer 499");
+    const durationMs = performance.now() - startedAt;
+    // Then only the entry found is looked at closely (generous, for slow test machines)
+    expect(hitCount).toBe(1);
+    expect(durationMs).toBeLessThan(300);
   });
 });

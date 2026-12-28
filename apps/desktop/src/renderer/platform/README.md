@@ -85,6 +85,10 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   gelten die Vorgaben und Gemerktes hält bis zum Neustart.
 - `normalizeForComparing()`, `splitNormalizedWords()`, `getHighlightedParts()`: Texte vergleichen wie die Suche (ohne
   Akzente und Groß- und Kleinschreibung) und Treffer markieren.
+- `findBestSearchedPlace()`, `countSearchedWordsSideBySide()`: die eine Stelle für einen Treffer, wo sich nur eine zeigen
+  lässt (Auswahl in einem Feld, Ausschnitt in einem Hinweis): dort, wo die meisten gesuchten Wörter beisammenstehen, nur
+  durch Leer- oder Satzzeichen getrennt, in beliebiger Reihenfolge. Stehen sie nirgends beisammen, ist es ein Wort. Bei
+  Gleichstand gewinnt die Stelle, an der sie Wörter beginnen („der“ vor „wieder“), dann die erste.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein. `useUnreadMediaAddress()` gibt je Einhängen eine eigene Adresse

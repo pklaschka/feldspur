@@ -29,6 +29,7 @@ import {
   Note,
   Segmented,
 } from "../ui/index.ts";
+import { EnteredTimes } from "./EnteredTimes.tsx";
 import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
@@ -50,7 +51,8 @@ const PRECISIONS = ["approx", "near", "rough"] as const satisfies readonly Preci
  * The dialog “Uhrzeit eintragen”: shows the file with what is known about when it was made, and asks for a time of
  * day, where it comes from and how precise it is. “Eintragen” saves as one undo step and closes; the file then lies
  * at that time on the timeline, marked as entered by hand. A file that may leave the chronology can be kept as
- * context instead. Open while `source` is given; the form starts fresh every time.
+ * context instead. Times entered before stand above the fields, each with a button that deletes it and closes the
+ * dialog. Open while `source` is given; the form starts fresh every time.
  *
  * @param props.source The file to give a time; `undefined` keeps the dialog closed.
  */
@@ -146,10 +148,16 @@ function TimeEntryForm(props: {
     } as const;
     sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(manualTime), { onSuccess: props.onDone });
   };
+  // Like “Lieber als Kontext führen” it acts at once and closes: the message with “Rückgängig” waits for that.
+  const deleteTime = (evidenceId: string) => {
+    if (sessionChangeMutation.isPending) return;
+    sessionChangeMutation.mutate((platform) => platform.removeEvidence(evidenceId), { onSuccess: props.onDone });
+  };
   return (
     <form id={props.id} noValidate onSubmit={submitForm}>
       <TimeEntrySubject source={source} sessionView={sessionView} />
       <div className={styles.entryFields}>
+        <EnteredTimes source={source} onDelete={deleteTime} />
         <Field
           layout="row"
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}

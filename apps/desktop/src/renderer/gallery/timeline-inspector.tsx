@@ -2,6 +2,7 @@
  * States of the gallery for the sidebar of a file in the room “Zeitachse” (`FileInspector`). Listed by `timeline.tsx`
  * among the room's states.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import type { EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
@@ -41,6 +42,47 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
         }
       : source,
   ),
+};
+
+/** How long before the time that holds the first, mistaken time of `VIEW_WITH_ENTERED_TIMES` lies. */
+const MISTAKEN_TIME_DISTANCE_MS = toMilliseconds({ minutes: 12 });
+
+/**
+ * The same session, with two times entered by hand for its second video: the later one holds, the mistaken one from
+ * before contradicts it.
+ */
+export const VIEW_WITH_ENTERED_TIMES: SessionView = {
+  ...VIEW_WITH_EVIDENCE,
+  sources: VIEW_WITH_EVIDENCE.sources.map((source) => {
+    if (source.id !== "v2") return source;
+    const mistakenTime = createEvidence(source, {
+      id: "ev-v2-manual-first",
+      evidenceKind: "manual",
+      chosen: false,
+      enabled: true,
+    });
+    const mistakenPlainDateTimeMs = source.startPlainDateTimeMs! - MISTAKEN_TIME_DISTANCE_MS;
+    return {
+      ...source,
+      placementBasisKind: "manual",
+      placementStatus: "check",
+      uncertaintyMs: mistakenTime.uncertaintyMs,
+      evidence: [
+        createEvidence(source, { id: "ev-v2-manual-last", evidenceKind: "manual", chosen: true, enabled: true }),
+        createEvidence(source, { id: "ev-v2-metadata", evidenceKind: "metadata", chosen: false, enabled: true }),
+        {
+          ...mistakenTime,
+          compare: {
+            ...mistakenTime.compare!,
+            startPlainDateTimeMs: mistakenPlainDateTimeMs,
+            evidencePlainDateTimeMs: mistakenPlainDateTimeMs,
+            differenceMs: -MISTAKEN_TIME_DISTANCE_MS,
+            verdict: "conflict",
+          },
+        },
+      ],
+    };
+  }),
 };
 
 /** The same session before the audio analysis: the volume level of its second video is not measured yet. */
@@ -115,11 +157,19 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR_SELECTOR} ul + button` },
+          { click: `${INSPECTOR_SELECTOR} div:has(> ul) + button` },
           { type: "10:35:20", into: `${INSPECTOR_SELECTOR} form input[inputmode="numeric"]` },
         ],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
+    ),
+  },
+  {
+    id: "timeline-file-entered-times",
+    group: "rooms/timeline",
+    title: "Sidebar of a video with two times entered by hand, each with a button that deletes it",
+    render: withPicturesAndPlayableRecordings(
+      showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_ENTERED_TIMES }),
     ),
   },
   {
@@ -228,7 +278,7 @@ function createEvidence(
   return {
     ...given,
     raw: "",
-    own: given.evidenceKind === "spoken",
+    own: given.evidenceKind !== "metadata",
     derived: false,
     uncertaintyMs,
     compare: {

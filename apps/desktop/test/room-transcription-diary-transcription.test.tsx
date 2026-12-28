@@ -168,6 +168,81 @@ describe("room “Transkription”: typing up a diary entry", () => {
     },
   );
 
+  it("selects the whole phrase of a search, and points to the form where it stands together", async () => {
+    // Given: the words stand apart in “Volltext”, which is chosen, and side by side in “Kurzform”
+    const { history } = await openSheet(
+      OPEN_DIARY_ENTRY_ID,
+      getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+        [OPEN_DIARY_ENTRY_ID]: {
+          diaryEntryMode: "full",
+          shortText: "Skizze: Farben der Tür",
+          fullText: "Die Farben sind blass, auch an der Tür.",
+          isTranscribed: true,
+        },
+      }),
+    );
+
+    // When
+    await settleAfter(() => history.push(history.location.href, createDiarySearchHitState("tür farben der")));
+
+    // Then: the field selects what stands together there, the note shows the better place
+    expect(getSelectedText()).toBe("der Tür");
+    expect(getSheet().textContent).toContain("Der Treffer steht in der Kurzform:Skizze: Farben der Tür");
+
+    // When
+    await click(findButton("Kurzform wählen"));
+
+    // Then
+    expect(getSelectedText()).toBe("Farben der Tür");
+  });
+
+  it.each(["short", "full"] as const)(
+    "Esc leaves the text of the form “%s”, saves what was typed and stays on the sheet",
+    async (diaryEntryMode) => {
+      // Given
+      const { patchDiaryEntry, history } = await openSheet(
+        OPEN_DIARY_ENTRY_ID,
+        getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+          [OPEN_DIARY_ENTRY_ID]: { diaryEntryMode, isTranscribed: true },
+        }),
+      );
+      const address = history.location.href;
+      await type(getTextField()!, "Neuer Text");
+
+      // When
+      await pressEscapeIn(getTextField()!);
+
+      // Then
+      expect(getTextField()!.value).toBe("Neuer Text");
+      expect(patchDiaryEntry).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(getSheet().querySelector('[role="group"][aria-label="Text und Verweise"]'));
+      expect(history.location.href).toBe(address);
+    },
+  );
+
+  it("Esc that ends a composed character (Japanese, Chinese) stays in the text", async () => {
+    await openSheet();
+    await pressEscapeIn(getTextField()!, { isComposing: true });
+    expect(document.activeElement).toBe(getTextField());
+  });
+
+  it("Esc belongs to what lies open on top and leaves the text field only with the next press", async () => {
+    // Given: something lies open on top while the text has the focus
+    await openSheet();
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("open", "");
+    document.body.append(dialog);
+
+    // When, then
+    await pressEscapeIn(getTextField()!);
+    expect(document.activeElement).toBe(getTextField());
+
+    // When, then
+    dialog.remove();
+    await pressEscapeIn(getTextField()!);
+    expect(document.activeElement).not.toBe(getTextField());
+  });
+
   it("selects one search hit after the other in an entry that is open", async () => {
     const { history } = await openSheet();
     for (const searchedText of ["standplan", "brunnen", "brunnen"]) {
@@ -531,6 +606,14 @@ async function openSheet(
 /** What the search over everything gives the navigation to a word it found in the open entry. */
 function createDiarySearchHitState(searchedText: string) {
   return { searchMark: { foundIn: { kind: "diaryEntry", diaryEntryId: OPEN_DIARY_ENTRY_ID }, searchedText } } as const;
+}
+
+/** Presses Esc in a field, as the browser hands it out: to the field first, then to the key binding of the window. */
+function pressEscapeIn(field: HTMLElement, init: KeyboardEventInit = {}) {
+  return fire(
+    field,
+    new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true, ...init }),
+  );
 }
 
 function getSelectedText() {

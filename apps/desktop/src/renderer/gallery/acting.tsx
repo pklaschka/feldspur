@@ -25,6 +25,8 @@ export type GalleryStep =
   | { click: string }
   | { type: string; into: string }
   | { leave: string }
+  /** Presses with the pointer at a fraction of the element's width, as on a slider. */
+  | { press: string; atWidthFraction: number }
   /** Puts the focus on something the keyboard reaches, which may lie out of sight. */
   | { focus: string }
   | { dragStart: string }
@@ -107,6 +109,7 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
         nextStepIndex += 1;
         markWaitingStep();
         if ("click" in step) return target.click();
+        if ("press" in step) return pressAtWidthFraction(target, step.atWidthFraction);
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
         if ("focus" in step) return target.focus();
         if ("dragStart" in step) {
@@ -151,12 +154,32 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
  * for states with an open dialog or menu, which measure the real window (`WindowFrame`).
  */
 export function showInNarrowWindow(render: () => ReactNode): () => ReactNode {
-  return () => <WindowFrame {...NARROW_WINDOW_SIZE}>{render()}</WindowFrame>;
+  return showInWindow(NARROW_WINDOW_SIZE, render);
+}
+
+/** A state of the whole app in a window of this size; with the same limits as `showInNarrowWindow`. */
+export function showInWindow(windowSize: { width: number; height: number }, render: () => ReactNode): () => ReactNode {
+  return () => <WindowFrame {...windowSize}>{render()}</WindowFrame>;
+}
+
+/** Presses and releases the main button of a pointer at a fraction of an element's width, in the middle of its height. */
+function pressAtWidthFraction(target: HTMLElement, widthFraction: number): void {
+  const box = target.getBoundingClientRect();
+  const pointerInit = {
+    bubbles: true,
+    clientX: box.left + box.width * widthFraction,
+    clientY: box.top + box.height / 2,
+  };
+  // The browser knows no pointer behind a made-up event and would refuse to capture it.
+  target.setPointerCapture = () => {};
+  target.dispatchEvent(new PointerEvent("pointerdown", pointerInit));
+  target.dispatchEvent(new PointerEvent("pointerup", pointerInit));
 }
 
 /** The element a step acts on, by its selector. */
 function getStepSelector(step: GalleryStep) {
   if ("click" in step) return step.click;
+  if ("press" in step) return step.press;
   if ("leave" in step) return step.leave;
   if ("focus" in step) return step.focus;
   if ("dragStart" in step) return step.dragStart;
