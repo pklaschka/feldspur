@@ -3,7 +3,6 @@
   .audioSourceSelect {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
     font-size: var(--text-small);
 
     & .choice {
@@ -25,8 +24,9 @@
       margin: 0;
       color: var(--ink-2);
 
-      &:empty {
-        display: none;
+      /* Empty it takes no room, but stays there: a live region that comes only with its text is often not read out. */
+      &:not(:empty) {
+        margin-block-start: var(--space-1);
       }
     }
   }
