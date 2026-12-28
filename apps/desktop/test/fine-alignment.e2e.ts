@@ -38,8 +38,11 @@ const FIRST_ANCHOR_UNCERTAINTY_MS = 1000;
 const REFINED_UNCERTAINTY_MS = 20;
 /** How far the automatic alignment may be off: the encoder of the video moves the sound by less than this. */
 const MAX_ALIGNMENT_ERROR_MS = 5;
-/** Half of what is in sight at first: a clap closer to the place than this can be seen in the waveforms. */
-const HALF_VISIBLE_DURATION_MS = 500;
+/** How far beside the start of a clap the place may land: a clap is noise, its loudest moment comes a little later. */
+const MAX_PLACE_ERROR_MS = 15;
+/** The peak of a clap is read from the file within this. */
+const PLACE_TIMEOUT_MS = 10_000;
+const PLACE_POLLING_INTERVAL_MS = 50;
 /** The strip shows this fraction of the overlap more on each side (`getAnchorPlaceStripRange`). */
 const STRIP_MARGIN_FRACTION = 1 / 40;
 /** The click goes a little beside the clap, as by hand. */
@@ -79,6 +82,8 @@ try {
     // Nobody searched the audio tracks: the strip reads both files itself, and only then a click finds the clap.
     await placeSlider.locator("canvas").nth(1).waitFor();
     await clickOnStrip(CHOSEN_CLAP_MS);
+    // The recordings are not aligned yet, and still the place is the tip of the clap, once that is read from the file.
+    await waitForPlace(CHOSEN_CLAP_MS);
     await panel.getByRole("button", { name: "Automatisch ausrichten" }).click();
     await acceptAlignment();
     // Then: the anchor sits at the clap, and holds the offset the files were made with
@@ -91,7 +96,7 @@ try {
       `The recordings are ${differenceMs} ms apart`,
     );
     expectThat(
-      Math.abs(soundPlaceMs - CHOSEN_CLAP_MS) < HALF_VISIBLE_DURATION_MS,
+      Math.abs(soundPlaceMs - CHOSEN_CLAP_MS) < MAX_PLACE_ERROR_MS,
       `The anchor sits at ${soundPlaceMs} ms, the clap at ${CHOSEN_CLAP_MS} ms`,
     );
     expectThat(uncertaintyMs === REFINED_UNCERTAINTY_MS, `The anchor holds to ±${uncertaintyMs} ms`);
@@ -204,6 +209,17 @@ async function clickOnStrip(soundPlaceMs: number) {
   const { width, height } = (await placeSlider.boundingBox())!;
   const clapPx = ((overlapFraction + STRIP_MARGIN_FRACTION) / (1 + 2 * STRIP_MARGIN_FRACTION)) * width;
   await placeSlider.click({ position: { x: clapPx + CLICK_BESIDE_PX, y: height / 2 } });
+}
+
+/** Waits until the strip stands at a clap of the sound recording. */
+async function waitForPlace(clapMs: number) {
+  const readPlaceMs = async () => FIRST_ANCHOR_DIFFERENCE_MS + Number(await placeSlider.getAttribute("aria-valuenow"));
+  const deadlineMs = performance.now() + PLACE_TIMEOUT_MS;
+  while (Math.abs((await readPlaceMs()) - clapMs) > MAX_PLACE_ERROR_MS) {
+    expectThat(performance.now() < deadlineMs, `The click landed at ${await readPlaceMs()} ms, not at ${clapMs} ms`);
+    await page.waitForTimeout(PLACE_POLLING_INTERVAL_MS);
+  }
+  console.log(`   Klick landet bei ${await readPlaceMs()} ms (Klatscher ${clapMs} ms)`);
 }
 
 async function acceptAlignment() {

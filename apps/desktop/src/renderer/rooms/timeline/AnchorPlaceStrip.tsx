@@ -10,6 +10,7 @@ import {
 import { AnchorPlaceSlider } from "./AnchorPlaceSlider.tsx";
 import type { AnchorRefinement } from "./anchorRefinement.ts";
 import { observeDevicePixelSize, type DevicePixelSize } from "./devicePixelSize.ts";
+import type { LoudSpot } from "./loudSpot.ts";
 import styles from "./AnchorPlaceStrip.module.css";
 
 /** Properties of `AnchorPlaceStrip`. */
@@ -24,6 +25,8 @@ export interface AnchorPlaceStripProps {
   envelopes: AnchorPlaceEnvelopes;
   /** Takes the wanted place; whoever takes it keeps it where both recordings run. */
   onChoosePlace: (anchorPlaceOffsetMs: number) => void;
+  /** Takes the loud spot a click landed at; its exact peak is still to be read from the file. */
+  onChooseLoudSpot: (loudSpot: LoudSpot) => void;
 }
 
 /** How large the strip is and where it stands in its row; the pixels are CSS pixels, the size is in device pixels. */

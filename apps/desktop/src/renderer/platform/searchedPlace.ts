@@ -1,6 +1,6 @@
 /**
  * The one place of a text a search hit stands for, where only one can be shown: the selection of a field, the excerpt in
- * a note. Which characters match is up to `text.ts`, the same for the search, its marks and this.
+ * a note, the few lines of a hit in the list. Which characters match is up to `text.ts`, the same for the search, its marks and this.
  */
 import { findSearchedWordHits, splitNormalizedWords, type SearchedWordHit } from "./text.ts";
 
@@ -24,6 +24,10 @@ interface SearchedPlaceCandidate extends SearchedPlace {
  * “Bewegungen”), blanks and punctuation, and the start of the next word.
  */
 const NEIGHBOR_GAP_PATTERN = /^[\p{L}\p{N}\p{M}]*[^\p{L}\p{N}\p{M}]*[\p{L}\p{N}\p{M}]*$/u;
+/** So many characters from the start of a text are seen wherever its first two lines are shown. */
+const SURELY_SEEN_CHARACTER_COUNT = 80;
+/** A text that starts at a searched place keeps so many characters before it: the place stands in the first line. */
+const LEAD_IN_CHARACTER_COUNT = 40;
 /** A character that belongs to a word. */
 const WORD_CHARACTER_PATTERN = /[\p{L}\p{N}\p{M}]/u;
 
@@ -48,6 +52,25 @@ export function findBestSearchedPlace(text: string, query: string): SearchedPlac
     if (bestPlace === null || isBetterPlace(place, bestPlace)) bestPlace = place;
   }
   return bestPlace;
+}
+
+/**
+ * A text for where only its first lines are seen, such as a hit in the list of the search: it starts a little before the
+ * best searched place, at a word and with “…”, where that place lies too far on to be seen otherwise.
+ *
+ * @returns The whole text when the place lies near its start, or when it holds none of the words.
+ */
+export function getTextFromSearchedPlace(text: string, query: string): string {
+  const searchedPlace = findBestSearchedPlace(text, query);
+  if (!searchedPlace || searchedPlace.endIndex <= SURELY_SEEN_CHARACTER_COUNT) return text;
+  const { startIndex } = searchedPlace;
+  return `${shortenTextBefore(text.slice(0, startIndex), LEAD_IN_CHARACTER_COUNT)}${text.slice(startIndex)}`;
+}
+
+/** The end of a text that stands before a searched place, cut at a word, with “…” where it was cut. */
+export function shortenTextBefore(textBefore: string, characterCount: number): string {
+  if (textBefore.length <= characterCount) return textBefore;
+  return `… ${textBefore.slice(-characterCount).replace(/^\S*\s+/, "")}`;
 }
 
 /** The place that starts with a hit and takes in the neighbors behind it that add a word typed. */

@@ -269,9 +269,9 @@ describe("search dialog", () => {
     const getOptions = () => [...dialog.querySelectorAll('[role="option"]')];
     return { dialog, field, type, key: pressKey, options: getOptions };
   };
-  const openSearch = async (at: string) => {
+  const openSearch = async (at: string, openSessionView = sessionView) => {
     const app = await openApp(at, project, {
-      getSession: async (id) => (id === "s2" ? sessionView : otherSessionView),
+      getSession: async (id) => (id === "s2" ? openSessionView : otherSessionView),
     });
     return { ...app, ...(await openDialog(app.host)) };
   };
@@ -299,6 +299,23 @@ describe("search dialog", () => {
     // Then: the field names the first hit as the active one
     expect(field.getAttribute("aria-activedescendant")).toBe(options()[0]!.id);
     expect(field.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("shows a long text from shortly before the words found, so they are seen in its two lines", async () => {
+    // Given
+    const text = `${"Wir gehen weiter. ".repeat(12)}Hier steht der Brunnen, und er läuft.`;
+    const { dialog, type, options } = await openSearch("/session/s2/material", {
+      ...sessionView,
+      transcriptLines: [{ ...sessionView.transcriptLines[0]!, text }],
+      diaryEntries: [],
+    });
+
+    // When
+    await type("brunnen");
+
+    // Then
+    expect(options()[0]!.textContent).toBe("A-0110:00:05S1… Wir gehen weiter. Hier steht der Brunnen, und er läuft.");
+    expect(dialog.querySelector("mark")?.textContent).toBe("Brunnen");
   });
 
   it("searches all sessions when asked to, the open one first, each under its own heading", async () => {

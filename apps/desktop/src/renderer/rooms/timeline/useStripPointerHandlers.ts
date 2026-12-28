@@ -1,12 +1,12 @@
 import { useState, type PointerEvent } from "react";
 import {
-  getLoudPlaceOffsetMsNear,
   getPlaceOffsetMsAtStripFraction,
   getStripFraction,
   type AnchorPlaceFrame,
   type AnchorPlaceRange,
 } from "./anchorPlace.ts";
 import type { AnchorPlaceStripProps } from "./AnchorPlaceStrip.tsx";
+import { findLoudSpotNear } from "./loudSpot.ts";
 
 /** What the strip looks like at the moment, for reading a place off the pointer. */
 export interface StripView {
@@ -42,7 +42,7 @@ const PLACE_LINE_RADIUS_PX = 2;
 export const PLACE_MARK_PROPS = { "data-place-mark": "" } as const;
 
 /**
- * Pointing at the strip. A press beside the frame chooses the loud spot nearest to it (`getLoudPlaceOffsetMsNear`), a
+ * Pointing at the strip. A press beside the frame chooses the loud spot nearest to it (`findLoudSpotNear`), a
  * press on the frame takes hold of it without a jump; dragging on moves the place with the pointer. A click on the
  * frame beside its line chooses as well: a loud spot just missed lies within the frame, and a frame as wide as the strip
  * would leave nothing to click.
@@ -54,17 +54,14 @@ export function useStripPointerHandlers(props: AnchorPlaceStripProps, stripView:
   const [stripDrag, setStripDrag] = useState<StripDrag | null>(null);
   const pxDurationMs = (stripRange.endPlaceOffsetMs - stripRange.startPlaceOffsetMs) / stripWidthPx;
   const chooseLoudPlace = (pointerPx: number) => {
-    const loudPlaceOffsetMs = getLoudPlaceOffsetMsNear(
-      props.anchorRefinement,
-      props.refinementOffsetMs,
-      props.envelopes,
-      {
-        pointedPlaceOffsetMs: getPlaceOffsetMsAtStripFraction(stripRange, pointerPx / stripWidthPx),
-        pxDurationMs,
-      },
-    );
-    props.onChoosePlace(loudPlaceOffsetMs);
-    return loudPlaceOffsetMs;
+    const pointedPlaceOffsetMs = getPlaceOffsetMsAtStripFraction(stripRange, pointerPx / stripWidthPx);
+    const loudSpot = findLoudSpotNear(props.anchorRefinement, props.refinementOffsetMs, props.envelopes, {
+      pointedPlaceOffsetMs,
+      pxDurationMs,
+    });
+    if (loudSpot) props.onChooseLoudSpot(loudSpot);
+    else props.onChoosePlace(pointedPlaceOffsetMs);
+    return loudSpot?.placeOffsetMs ?? pointedPlaceOffsetMs;
   };
   const endDrag = () => setStripDrag(null);
   return {

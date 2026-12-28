@@ -6,7 +6,7 @@ import { Plural, Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
-import { getHighlightedParts } from "../platform/index.ts";
+import { getHighlightedParts, getTextFromSearchedPlace } from "../platform/index.ts";
 import { NoValue, SessionDateAndTitle, useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
 import { isPlainTimeStringQuery } from "./searchQuery.ts";
@@ -182,7 +182,7 @@ function HitGroupHeading(props: {
 
 /**
  * One hit as an option of the list: its kind, its clock time (a dash without one) and its text with the query's words
- * marked. Moving the pointer over it makes it the active hit; a click picks it.
+ * marked, from where they stand if that lies further on. Moving the pointer over it makes it the active hit; a click picks it.
  */
 function HitRow(props: {
   id: string;
@@ -218,12 +218,13 @@ function HitRow(props: {
       </span>
       <span className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
-        {getHighlightedParts(hit.text, props.searchedQuery).map((textPart, partIndex) =>
-          textPart.hit ? (
-            <mark key={partIndex}>{textPart.text}</mark>
-          ) : (
-            <Fragment key={partIndex}>{textPart.text}</Fragment>
-          ),
+        {getHighlightedParts(getTextFromSearchedPlace(hit.text, props.searchedQuery), props.searchedQuery).map(
+          (textPart, partIndex) =>
+            textPart.hit ? (
+              <mark key={partIndex}>{textPart.text}</mark>
+            ) : (
+              <Fragment key={partIndex}>{textPart.text}</Fragment>
+            ),
         )}
       </span>
     </div>
