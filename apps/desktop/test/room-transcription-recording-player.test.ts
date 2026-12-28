@@ -251,6 +251,26 @@ describe("player of the open recording", () => {
       expect(player.getSnapshot().isPlaying).toBe(false);
     });
 
+    it("plays on when it hears of the last pause only after it was started again", async () => {
+      // Given: a start cut short by a pause, which the medium reports late, both as an event and at the start itself
+      const { player, medium } = createReadyPlayer();
+      medium.play.mockImplementationOnce(() => {
+        medium.paused = false;
+        return Promise.reject(
+          new DOMException("The play() request was interrupted by a call to pause().", "AbortError"),
+        );
+      });
+      player.play();
+      player.pause();
+      // When
+      player.play();
+      medium.dispatchEvent(new Event("pause"));
+      await Promise.resolve();
+      // Then
+      expect(player.getSnapshot().isPlaying).toBe(true);
+      expect(medium.paused).toBe(false);
+    });
+
     it("stays paused when the medium refuses to play", async () => {
       const { player, medium } = createReadyPlayer();
       medium.play.mockRejectedValueOnce(new DOMException("gone"));

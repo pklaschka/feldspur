@@ -96,9 +96,11 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     if (this.#positionMediaMs >= this.#getRecordingDurationMs())
       this.#moveTo(this.#getRecordingDurationMs() - RESUME_BACK_DURATION_MS);
     this.#isPlaying = true;
-    // A medium that refuses to play (the file went away meanwhile) leaves the playback paused.
-    void mediaElement.play().catch(() => {
-      if (this.#mediaElement === mediaElement) this.pause();
+    // A medium that refuses to play (the file went away meanwhile) leaves the playback paused. A start cut short by a
+    // pause is no refusal: by the time it is reported, the medium may play again.
+    void mediaElement.play().catch((error: unknown) => {
+      const wasCutShort = error instanceof DOMException && error.name === "AbortError";
+      if (!wasCutShort && this.#mediaElement === mediaElement) this.pause();
     });
     cancelAnimationFrame(this.#animationFrameId);
     this.#animationFrameId = requestAnimationFrame(this.#followMedium);
@@ -273,9 +275,16 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     const { signal } = this.#mediaListening;
     mediaElement.addEventListener("loadedmetadata", () => this.#takeUpMedium(mediaElement), { signal });
     mediaElement.addEventListener("error", this.#giveUpMedium, { signal });
-    // Paused from outside (a media key, the system): the player follows. Its own pause has cleared `#isPlaying`.
-    mediaElement.addEventListener("pause", this.pause, { signal });
+    mediaElement.addEventListener("pause", () => this.#followOutsidePause(mediaElement), { signal });
     mediaElement.addEventListener("ended", this.#standAtEnd, { signal });
+  }
+
+  /**
+   * Paused from outside (a media key, the system): the player follows. Its own pause has cleared `#isPlaying`. The
+   * medium reports a pause a moment late: where it plays again by then, the report is out of date.
+   */
+  #followOutsidePause(mediaElement: HTMLMediaElement): void {
+    if (mediaElement.paused) this.pause();
   }
 
   /** The medium is ready: it goes to the point kept for it, with the tempo chosen. */
