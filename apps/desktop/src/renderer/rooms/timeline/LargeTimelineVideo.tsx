@@ -14,7 +14,7 @@ import {
   type LargeVideoPlayback,
 } from "../../session/index.ts";
 import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
-import { timeline } from "./store.ts";
+import { hasNoRecordingToPlay, timeline } from "./store.ts";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 
 /** Properties of `LargeTimelineVideo`. */
@@ -53,7 +53,7 @@ const ARROW_KEY_COMMANDS = [
  * The selected video of the time axis shown large (“Groß ansehen” in its sidebar), in the same `LargeVideoLightbox` as
  * in the room “Transkription”: the picture in step with the playhead, below it the recording's own stretch of the
  * axis with its mark at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on the
- * axis), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a second, with Shift ten, as in the room. A press in the strip moves the
+ * axis, from the start of the video while the playhead is outside it), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a second, with Shift ten, as in the room. A press in the strip moves the
  * playhead of the axis. The picture is silent; the sound comes from the axis, which plays every recording under the
  * playhead together. “Ton hören von” chooses that (“allen Aufnahmen”, as it opens), the video alone (“dieser Aufnahme”)
  * or another recording that runs at the same time alone; closed, or once the chosen one can no longer be heard, the axis
@@ -67,7 +67,9 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
   const recordingRange =
     startPlainDateTimeMs !== null && endPlainDateTimeMs !== null ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
-  useSkipCommandsWithinRecording(recordingRange, props.open && mediumState !== "unplayable");
+  const isRecordingShownLarge = props.open && mediumState !== "unplayable";
+  useSkipCommandsWithinRecording(recordingRange, isRecordingShownLarge);
+  usePlaybackFromWithinRecording(recordingRange, isRecordingShownLarge);
   useAllRecordingsHeardAfterwards(props.open);
   useAllRecordingsHeardWithoutChosenOne(props.sessionView, source);
   return (
@@ -214,6 +216,32 @@ function useSkipCommandsWithinRecording(recordingRange: RecordingRange | null, i
   useCommand(TIMELINE_COMMANDS.skipForward, () => skipBy(SKIP_DURATION_MS), canSkip);
   useCommand(TIMELINE_COMMANDS.skipFarBack, () => skipBy(-FAR_SKIP_DURATION_MS), canSkip);
   useCommand(TIMELINE_COMMANDS.skipFarForward, () => skipBy(FAR_SKIP_DURATION_MS), canSkip);
+}
+
+/**
+ * Lets “Abspielen” of the room begin inside the recording while it is shown large: with the playhead before the
+ * recording or at or past its end, it plays from the recording's start, as the strip, which then stands at one of its
+ * ends, suggests. The room's own command (`useTimelinePlayback`) would play from the playhead, and the axis would sound
+ * while neither the picture nor the mark in the strip moved.
+ */
+function usePlaybackFromWithinRecording(recordingRange: RecordingRange | null, isShownLarge: boolean): void {
+  const hasRecordingToPlay = !timeline.useValue(hasNoRecordingToPlay);
+  useCommand(
+    TIMELINE_COMMANDS.togglePlayback,
+    () => {
+      if (!recordingRange) return;
+      const { playing, positionPlainDateTimeMs } = playback.get();
+      if (playing) {
+        playback.pause();
+        return;
+      }
+      if (positionPlainDateTimeMs === null || !isRecordingCovering(recordingRange, positionPlainDateTimeMs)) {
+        playback.seek(recordingRange.startPlainDateTimeMs);
+      }
+      playback.play();
+    },
+    recordingRange !== null && isShownLarge && hasRecordingToPlay,
+  );
 }
 
 /**
