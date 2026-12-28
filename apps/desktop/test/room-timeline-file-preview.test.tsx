@@ -384,6 +384,71 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().positionPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs! + 5000);
   });
 
+  it.each`
+    where                 | offsetFromStartMs
+    ${"before its start"} | ${-3_600_000}
+    ${"past its end"}     | ${VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs! + 60_000}
+  `(
+    "plays a video shown large from its start while the playhead is $where (finding 2 of round 5)",
+    async ({ offsetFromStartMs }) => {
+      // Given: a video shown large, the playhead outside it, so the strip stands at one of its ends
+      await openSidebarOf(VIDEO.id);
+      await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + offsetFromStartMs));
+      await click(getEnlargeButton());
+      // When
+      await pressInLightbox("F4");
+      // Then: picture and strip run along from the first moment
+      expect(playback.get().playing).toBe(true);
+      const movedMs = playback.get().positionPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
+      expect(movedMs).toBeGreaterThanOrEqual(0);
+      expect(movedMs).toBeLessThan(1000);
+    },
+  );
+
+  it("plays a video shown large from the playhead while that is inside it, and pauses where it stands", async () => {
+    // Given
+    const insidePlainDateTimeMs = VIDEO.startPlainDateTimeMs! + 60_000;
+    await openSidebarOf(VIDEO.id);
+    await settleAfter(() => playback.seek(insidePlainDateTimeMs));
+    await click(getEnlargeButton());
+    // When
+    await click(findButton(getOpenLightbox(), "Abspielen")!);
+    // Then
+    expect(playback.get().playing).toBe(true);
+    expect(playback.get().positionPlainDateTimeMs).toBeGreaterThanOrEqual(insidePlainDateTimeMs);
+    // When
+    await pressInLightbox("F4");
+    // Then
+    expect(playback.get().playing).toBe(false);
+    expect(playback.get().positionPlainDateTimeMs).toBeGreaterThanOrEqual(insidePlainDateTimeMs);
+  });
+
+  it("plays from the playhead again, also before the video, once the large video is closed", async () => {
+    // Given: a video shown large and closed again, the playhead an hour before it
+    const beforePlainDateTimeMs = VIDEO.startPlainDateTimeMs! - 3_600_000;
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    await settleAfter(() => getOpenLightbox().close());
+    await settleAfter(() => playback.seek(beforePlainDateTimeMs));
+    // When
+    await settleAfter(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "F4", bubbles: true })));
+    // Then
+    expect(playback.get().playing).toBe(true);
+    expect(playback.get().positionPlainDateTimeMs).toBeLessThan(VIDEO.startPlainDateTimeMs!);
+  });
+
+  it("says in the place of a video in the sidebar that it cannot be shown, as for a photo (finding 3 of round 5)", async () => {
+    // Given
+    await openSidebarOf(VIDEO.id);
+    // When: its original cannot be read
+    await settleAfter(() => getSidebar().querySelector("video")!.dispatchEvent(new Event("error")));
+    // Then
+    expect(getSidebar().querySelector("video")).toBeNull();
+    expect(getSidebar().textContent).toContain(`${VIDEO.fileName} lässt sich nicht anzeigen.`);
+    // And: “Groß ansehen” stays, where the reason and “Erneut laden” are
+    expect(getEnlargeButton()).toBeTruthy();
+  });
+
   it("leaves the skips to the whole axis again once the large video is closed", async () => {
     // Given: a video shown large and closed again, the playhead at its start
     await openSidebarOf(VIDEO.id);

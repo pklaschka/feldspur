@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
@@ -87,14 +88,15 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
 
 /**
  * The photo or scan as an image, a PDF scan's first page drawn into a canvas, or the video in step with the playhead.
- * A picture that cannot be shown offers no second try here, as this one is hidden from screen readers; the lightbox
- * does.
+ * A picture or video that cannot be shown says so in its place and offers no second try here, as this one is hidden
+ * from screen readers; the lightbox does.
  */
 function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKind: FileMediaKind }) {
   const getMediaAddress = useMediaAddress();
   const mediaAddress = getMediaAddress(source.id);
   const video = useRef<HTMLVideoElement>(null);
-  const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
+  const [hasVideoFailed, setHasVideoFailed] = useState(false);
+  const { fileName, startPlainDateTimeMs, endPlainDateTimeMs } = source;
   useVideoAtPlayhead(
     video,
     fileMediaKind === "video" && startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
@@ -113,8 +115,26 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
       />
     );
   }
+  if (hasVideoFailed) {
+    return (
+      <p className={styles.mediaFailure}>
+        <Trans comment="In the place of the picture of a video in the sidebar of a file on the time axis: its original is missing or cannot be read, so no frame of it can be shown; {fileName}: its file name">
+          {fileName} lässt sich nicht anzeigen.
+        </Trans>
+      </p>
+    );
+  }
   // Without `autoplay` and `controls`: the playhead leads, the video follows (`useVideoAtPlayhead`).
-  return <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />;
+  return (
+    <video
+      ref={video}
+      src={mediaAddress}
+      preload="metadata"
+      muted
+      playsInline
+      onError={() => setHasVideoFailed(true)}
+    />
+  );
 }
 
 /** How the picture of a file is shown in its sidebar; `null` when it has none. */

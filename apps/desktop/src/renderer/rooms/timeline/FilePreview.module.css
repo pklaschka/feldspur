@@ -27,6 +27,16 @@
     }
   }
 
+  /* In the place of a video that cannot be shown: the sentence in the middle, as for a photo (`ScanPagePicture`). */
+  .mediaFailure {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    padding: var(--space-4);
+    font-size: var(--text-small);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
   /* Always there (`EnlargeButton` otherwise waits for the pointer), and in the lower corner. */
   .enlargeButton {
     inset-block: auto var(--space-2);

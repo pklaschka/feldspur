@@ -790,6 +790,8 @@ msgstr "{fileName} hat keine lesbare Uhrzeit"
 
 #. In the place of a picture (scan or photo) that could not be loaded; {fileName}: its file name
 #. In the place of a picture (scan or photo) that could not be loaded; {fileName}: its file name
+#. In the place of the picture of a video in the sidebar of a file on the time axis: its original is missing or cannot be read, so no frame of it can be shown; {fileName}: its file name
+#: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
 msgid "{fileName} lässt sich nicht anzeigen."
