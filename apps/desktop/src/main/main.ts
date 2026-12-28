@@ -32,6 +32,7 @@ import {
   setWindow,
 } from "./state.ts";
 import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
+import { getStartWindowBackgroundColor } from "./window-background-color.ts";
 import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
 import { recoverWindow } from "./window-recovery.ts";
 import { getStartWindowSizes, keepMinimumSizeWithinDisplay } from "./window-size.ts";
@@ -144,7 +145,7 @@ function createWindow(): void {
     ...getStartWindowSizes(),
     title: "Feldspur",
     icon: findAppIcon(),
-    backgroundColor: "#f6f8f7",
+    backgroundColor: getStartWindowBackgroundColor(),
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
       contextIsolation: true,

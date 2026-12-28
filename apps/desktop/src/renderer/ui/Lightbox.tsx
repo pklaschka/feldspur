@@ -15,6 +15,7 @@ import { Kbd } from "./Kbd.tsx";
 import { LightboxMagnifierContext } from "./lightboxMagnifier.ts";
 import { hasModifierKey } from "./modifierKey.ts";
 import { Magnifier } from "./Magnifier.tsx";
+import { notePictureStageShown } from "./pictureStage.ts";
 import styles from "./Lightbox.module.css";
 
 /** Properties of `Lightbox`. */
@@ -291,6 +292,8 @@ function useShownAsModal(open: boolean, lightbox: RefObject<HTMLDialogElement | 
     if (open && !element.open) element.showModal();
     else if (!open && element.open) element.close();
   }, [open, lightbox]);
+  // Syncs what the app knows about the stage (`useIsPictureStageShown`) with it filling the window.
+  useEffect(() => (open ? notePictureStageShown() : undefined), [open]);
 }
 
 /**

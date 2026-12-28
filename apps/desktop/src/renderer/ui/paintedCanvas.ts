@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 
-/** Matches when the window is dark; the colours of a painting differ between light and dark. */
-const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
+/** Matches when the window is dark: for what takes its colours from the tokens but is not drawn by CSS. */
+export const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
 /**
  * Paints a `<canvas>`, and paints it again when `paint` changes or the window turns dark or light: a canvas keeps the

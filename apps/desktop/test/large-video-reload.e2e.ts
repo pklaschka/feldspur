@@ -157,12 +157,17 @@ try {
       await page.keyboard.press("Escape");
     });
 
-  await step("The page's ground, which shows at the edge while the window is resized, is the stage's", async () => {
+  await step("The page's and the window's ground, which show at the edge while resizing, are the stage's", async () => {
     const getGroundColors = () =>
       page.evaluate(() => ({
         page: getComputedStyle(document.documentElement).backgroundColor,
         stage: getComputedStyle(document.querySelector("dialog[data-picture-stage]")!).backgroundColor,
       }));
+    // Given: nothing is shown large
+    await page.emulateMedia({ colorScheme: "light" });
+    await waitForWindowBackgroundColor("var(--background)");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await waitForWindowBackgroundColor("var(--background)");
     await SHOW_VIDEO_LARGE_BY_ROOM.Transkription(page);
     await assertLargeVideoPlays();
     for (const colorScheme of ["dark", "light"] as const) {
@@ -170,11 +175,13 @@ try {
       const groundColors = await getGroundColors();
       if (groundColors.page !== groundColors.stage)
         throw new Error(`Grounds (${colorScheme}): ${JSON.stringify(groundColors)}`);
+      await waitForWindowBackgroundColor("var(--picture-ground)");
     }
     await page.keyboard.press("Escape");
     await getLargeView().waitFor({ state: "detached" });
     // `html` has no ground of its own otherwise; that of `body` counts.
     if ((await getGroundColors()).page !== "rgba(0, 0, 0, 0)") throw new Error("The dark ground stays after closing");
+    await waitForWindowBackgroundColor("var(--background)");
   });
   console.log("Großes Video nach dem Umbenennen ok");
 } catch (error) {
@@ -259,6 +266,30 @@ async function assertRetriesFailCalmly(): Promise<void> {
   }
   const shownTexts = await page.evaluate(() => [...(globalThis as unknown as { shownTexts: Set<string> }).shownTexts]);
   if (shownTexts.length !== 1) throw new Error(`The large view changed: ${JSON.stringify(shownTexts)}`);
+}
+
+/**
+ * Waits until the window behind the page has the colour `cssColor` has in the page: the page says it to the main
+ * process, so it arrives a moment later. Fails when it does not.
+ */
+async function waitForWindowBackgroundColor(cssColor: string): Promise<void> {
+  const pageHexColor = await page.evaluate((backgroundColor) => {
+    const probe = Object.assign(document.createElement("i"), { style: `background-color: ${backgroundColor}` });
+    document.body.append(probe);
+    const renderingContext = document.createElement("canvas").getContext("2d")!;
+    renderingContext.fillStyle = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    renderingContext.fillRect(0, 0, 1, 1);
+    const channels = [...renderingContext.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+  }, cssColor);
+  let windowHexColor = "";
+  for (let attemptNumber = 1; attemptNumber <= 20; attemptNumber++) {
+    windowHexColor = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor());
+    if (windowHexColor.toLowerCase() === pageHexColor) return;
+    await page.waitForTimeout(100);
+  }
+  throw new Error(`The window is ${windowHexColor}, ${cssColor} in the page ${pageHexColor}`);
 }
 
 /** The video shown large, or what stands in its place. */

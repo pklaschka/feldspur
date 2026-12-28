@@ -29,8 +29,8 @@ type CallMethod<C extends CallChannel> = Extract<FeldspurApi[CallKeyOf<C>], (...
  * (`apps/desktop/src/preload/preload.ts`) sends on the channel, the main process answers. The part before the colon
  * says where the handler is (files under `apps/desktop/src/main/ipc/`) and which step it belongs to:
  *
- * - `project.ts` (project, overview, history, dialogs, menu): `project:`, `citation:`, `clipboard:`, `history:`,
- *   `menu:`, `shell:`
+ * - `project.ts` (project, overview, history, dialogs, menu, window): `project:`, `app:`, `citation:`, `clipboard:`,
+ *   `history:`, `menu:`, `shell:`
  * - `researchers.ts` (researchers of the project and who was present at a session): `researchers:`
  * - `backups.ts` (listing and writing backups, opening one as a copy): `backup:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
@@ -76,6 +76,7 @@ export const IPC = {
   setMenu: "menu:set",
   setNativeTexts: "menu:set-native-texts",
   rememberUILocale: "app:remember-ui-locale",
+  setWindowBackgroundColor: "app:set-window-background-color",
   menuCommand: "menu:command",
   externalOpenFailed: "project:open-failed",
   windowClosing: "window:closing",

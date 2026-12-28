@@ -13,12 +13,13 @@ import { Devtools } from "./Devtools.tsx";
 import { NativeMenu } from "./NativeMenu.tsx";
 import { createAppRouter } from "./router.tsx";
 import { keepSelectAllInFields } from "./selectAll.ts";
+import { WindowBackgroundColor } from "./WindowBackgroundColor.tsx";
 
 /**
  * The whole UI of the app as one component. It provides what everything below needs (the interface to the main
  * process, the query cache, the texts in the chosen language), binds the keys of all commands to the window, keeps
  * “Alles auswählen” to text fields (`selectAll.ts`), keeps
- * the application menu in step and hands over to the router, which draws the page for the address.
+ * the application menu and the colour of the window behind the page in step and hands over to the router, which draws the page for the address.
  */
 export function App(props: { platform: Platform; history?: RouterHistory }) {
   const [queryClient] = useState(createQueryClient);
@@ -32,6 +33,7 @@ export function App(props: { platform: Platform; history?: RouterHistory }) {
     <I18nRoot>
       <PlatformProvider platform={props.platform} queryClient={queryClient}>
         <NativeMenu />
+        <WindowBackgroundColor />
         <MontageVideoImageRenderer renderMontageOverlayPNGs={renderMontageOverlayPNGs} />
         <RouterProvider router={router} />
         <Devtools router={router} />
