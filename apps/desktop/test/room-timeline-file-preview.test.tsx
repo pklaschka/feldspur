@@ -581,10 +581,11 @@ describe("the picture in a file's sidebar", () => {
       async ({ getSourcesLater }: { getSourcesLater: (sources: SourceView[], lostId: string) => SourceView[] }) => {
         // Given: a video shown large while the session is read anew, one recording chosen meanwhile
         const lostId = OVERLAPPING_RECORDINGS[0]!.id;
-        const laterSessionView = Promise.withResolvers<SessionView>();
+        let answerWithSessionView: (sessionView: SessionView) => void = () => {};
+        const laterSessionView = new Promise<SessionView>((resolve) => (answerWithSessionView = resolve));
         let isShownLarge = false;
         await openApp(`${ROOM}?source=${VIDEO.id}`, PROJECT, {
-          getSession: async () => (isShownLarge ? laterSessionView.promise : VIEW_WITH_EVIDENCE),
+          getSession: async () => (isShownLarge ? laterSessionView : VIEW_WITH_EVIDENCE),
         });
         isShownLarge = true;
         await click(getEnlargeButton());
@@ -593,7 +594,7 @@ describe("the picture in a file's sidebar", () => {
 
         // When
         const sources = getSourcesLater(VIEW_WITH_EVIDENCE.sources, lostId);
-        await settleAfter(() => laterSessionView.resolve({ ...VIEW_WITH_EVIDENCE, sources }));
+        await settleAfter(() => answerWithSessionView({ ...VIEW_WITH_EVIDENCE, sources }));
 
         // Then: the field and the axis agree
         expect([...getAudioSourceSelect().options].map((option) => option.value)).not.toContain(lostId);
