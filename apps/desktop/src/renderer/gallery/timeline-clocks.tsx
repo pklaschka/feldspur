@@ -115,7 +115,7 @@ export const TIMELINE_CLOCK_STATES: GalleryState[] = [
           sessionView: SESSION_VIEW,
           analyzed: 0,
           failed: null,
-          obstacle: { kind: "referenceUntimed", sourceIds: ["a1"] },
+          obstacle: { obstacleKind: "referenceUntimed", sourceIds: ["a1"] },
         }),
       }),
     ),

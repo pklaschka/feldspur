@@ -1,19 +1,11 @@
 import { roundToMultiple } from "@feldspur/core/round";
-import type { Peaks, WaveformScale } from "@feldspur/core/waveform";
-import { useQueries } from "@tanstack/react-query";
-import { useState } from "react";
-import { getWaveformPeaksQuery, usePlatform } from "../../platform/index.ts";
+import type { WaveformScale } from "@feldspur/core/waveform";
 import { toCSSVars, usePaintedCanvas } from "../../ui/index.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
 import type { DevicePixelSize } from "./devicePixelSize.ts";
 import { getWaveformShape, type WaveformShape } from "./waveformShape.ts";
-import {
-  getReachableMediaRange,
-  getTilePeakCount,
-  getWaveformTileRanges,
-  overlapsMediaRange,
-  type MediaRange,
-} from "./waveformTiles.ts";
+import { useWaveformTiles } from "./useWaveformTiles.ts";
+import { getReachableMediaRange } from "./waveformTiles.ts";
 import styles from "./WaveformPicture.module.css";
 
 /** Properties of `WaveformPicture`. */
@@ -136,50 +128,6 @@ function useWaveformShape(
     getReachableMediaRange(centerMediaMs, visibleDurationMs),
     scale,
   );
-}
-
-/**
- * Loads the peaks around a point, fine enough for a column per device pixel.
- *
- * @returns The loaded tiles in the order of the file. While a tile that is in view still loads (another view was
- *   chosen, or the waveform was dragged far), what was shown last, so the waveform does not blink away: peaks say
- *   where they lie, whatever view they were loaded for.
- */
-function useWaveformTiles(
-  source: AnchorPoint["source"],
-  view: { pointMediaMs: number; visibleDurationMs: number; visibleColumnCount: number; isLoadingHeld: boolean },
-): Peaks[] {
-  const { pointMediaMs, visibleDurationMs, visibleColumnCount, isLoadingHeld } = view;
-  const platform = usePlatform();
-  const [shownTiles, setShownTiles] = useState<Peaks[]>([]);
-  const visibleMediaRange: MediaRange = {
-    fromMediaMs: pointMediaMs - visibleDurationMs / 2,
-    toMediaMs: pointMediaMs + visibleDurationMs / 2,
-  };
-  const tileRanges = getWaveformTileRanges(pointMediaMs, visibleDurationMs, source.durationMs);
-  const getTileQuery = (tileRange: MediaRange) =>
-    getWaveformPeaksQuery(platform, source.id, { ...tileRange, bucketCount: getTilePeakCount(visibleColumnCount) });
-  const isViewLoaded = useQueries({
-    queries: tileRanges
-      .filter((tileRange) => overlapsMediaRange(tileRange, visibleMediaRange))
-      .map((tileRange) => ({
-        ...getTileQuery(tileRange),
-        // What is loaded already still counts.
-        enabled: !isLoadingHeld,
-      })),
-    combine: (tileQueries) => tileQueries.every((tileQuery) => !tileQuery.isPending),
-  });
-  const loadedTiles = useQueries({
-    // What is out of sight waits for what is in view: every tile is a run of ffmpeg, and both waveforms load at once.
-    queries: tileRanges.map((tileRange) => ({
-      ...getTileQuery(tileRange),
-      enabled: !isLoadingHeld && (isViewLoaded || overlapsMediaRange(tileRange, visibleMediaRange)),
-    })),
-    // React Query keeps the result the same as long as the tiles in it are.
-    combine: (tileQueries) => tileQueries.flatMap((tileQuery) => tileQuery.data ?? []),
-  });
-  if (isViewLoaded && loadedTiles !== shownTiles) setShownTiles(loadedTiles);
-  return isViewLoaded ? loadedTiles : shownTiles;
 }
 
 /**

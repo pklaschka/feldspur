@@ -20,18 +20,18 @@ export function scrollToFieldSelection(field: HTMLTextAreaElement | HTMLInputEle
 
 /** How high a text stands in a field, from the field's upper edge to the end of the text's last line, in CSS pixels. */
 function measureTextHeightPx(field: HTMLTextAreaElement, text: string): number {
-  const copy = field.cloneNode() as HTMLTextAreaElement;
-  copy.removeAttribute("id");
-  copy.value = text;
-  Object.assign(copy.style, {
+  const fieldCopy = field.cloneNode() as HTMLTextAreaElement;
+  fieldCopy.removeAttribute("id");
+  fieldCopy.value = text;
+  Object.assign(fieldCopy.style, {
     position: "absolute",
     visibility: "hidden",
     inlineSize: `${field.offsetWidth}px`,
     blockSize: "0",
     minBlockSize: "0",
   });
-  field.after(copy);
-  const heightPx = copy.scrollHeight;
-  copy.remove();
+  field.after(fieldCopy);
+  const heightPx = fieldCopy.scrollHeight;
+  fieldCopy.remove();
   return heightPx;
 }

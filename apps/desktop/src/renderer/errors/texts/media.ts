@@ -57,6 +57,10 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     hint: msg`Kontext allein ergibt kein Einsatztranskript.`,
   },
   "media/export.nothingTimed": { title: msg`Nichts auszugeben: Kein Stück dieses Einsatzes hat eine Uhrzeit.` },
+  "media/export.dateMissing": {
+    title: msg`Nichts auszugeben: Feldspur weiß noch nicht, von welchem Tag dieser Einsatz ist.`,
+    hint: msg`Trag das Datum in den Einsatzdaten ein.`,
+  },
   "media/export.projectFileInFolder": {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,

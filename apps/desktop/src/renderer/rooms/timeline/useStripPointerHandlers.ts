@@ -39,7 +39,10 @@ const CLICK_TOLERANCE_PX = 3;
 const PLACE_LINE_RADIUS_PX = 2;
 
 /** The attribute by which a press on the round mark is told from one on the strip below it. */
-export const PLACE_MARK_PROPS = { "data-place-mark": "" } as const;
+const PLACE_MARK_ATTRIBUTE = "data-place-mark";
+
+/** Attributes for the round mark above the strip (`PLACE_MARK_ATTRIBUTE`). */
+export const PLACE_MARK_PROPS = { [PLACE_MARK_ATTRIBUTE]: true } as const;
 
 /**
  * Pointing at the strip. A press beside the frame chooses the loud spot nearest to it (`findLoudSpotNear`), a
@@ -75,7 +78,8 @@ export function useStripPointerHandlers(props: AnchorPlaceStripProps, stripView:
         pointerPx >= placeFrame.leftPx - FRAME_GRAB_MARGIN_PX &&
         pointerPx <= placeFrame.leftPx + placeFrame.widthPx + FRAME_GRAB_MARGIN_PX;
       const startPlaceOffsetMs = startedOnFrame ? anchorPlaceOffsetMs : chooseLoudPlace(pointerPx);
-      const startedOnMark = event.target instanceof Element && event.target.closest("[data-place-mark]") !== null;
+      const startedOnMark =
+        event.target instanceof Element && event.target.closest(`[${PLACE_MARK_ATTRIBUTE}]`) !== null;
       setStripDrag({
         startClientX: event.clientX,
         startPlaceOffsetMs,

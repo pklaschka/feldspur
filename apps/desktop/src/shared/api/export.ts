@@ -360,7 +360,7 @@ const SESSION_EXPORTABILITIES = {
    */
   onlyPauses: true,
   /**
-   * Only diary entries have a time: the date follows the material, and no recording says what day it was
+   * Something has a time of day, but the date follows the material, and nothing in the session says the day yet
    * (`ProjectSession.isDateAwaitingMaterial`). Folder, documents and metadata would carry an invented day.
    */
   dateMissing: true,

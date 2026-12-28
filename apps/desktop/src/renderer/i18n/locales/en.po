@@ -935,9 +935,7 @@ msgid "{matchingClapCount, plural, one {Ein Klatscher passt zusammen} other {# K
 msgstr "{matchingClapCount, plural, one {One clap matches} other {# claps match}}"
 
 #. The place an anchor ties, for a recording whose time of day is not known; {mediaPlaceDigits}: how far into the recording, like 6:10; {referenceLabel}: short label of the recording
-#. The place an anchor ties, for a recording whose time of day is not known; {mediaPlaceDigits}: how far into the recording, like 6:10; {referenceLabel}: short label of the recording
-#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceSlider.tsx
-#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceText.tsx
+#: apps/desktop/src/renderer/rooms/timeline/mediaPlaceText.ts
 msgid "{mediaPlaceDigits} in {referenceLabel}"
 msgstr "{mediaPlaceDigits} in {referenceLabel}"
 
@@ -3473,6 +3471,11 @@ msgstr "Show CITATION.cff"
 msgid "da, noch nicht geprüft"
 msgstr "there, not checked yet"
 
+#. Second sentence of the message after a time entered by hand was deleted: the clock of a device had been set by that time; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/files/useDeleteTimeFunction.ts
+msgid "Damit entfällt auch der Abgleich für die Uhr von {deviceLabel}."
+msgstr "The sync of the clock of {deviceLabel} goes with it."
+
 #: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Danach führen fünf Räume durch den Einsatz"
 msgstr "Then five rooms lead through the field session"
@@ -4515,6 +4518,8 @@ msgid "Die Wellen decken sich."
 msgstr "The waves coincide."
 
 #. Below the waveform of the recording open in the room “Transkription”, when the waveform cannot be computed; the playback still works. The error's own sentence follows.
+#. On a waveform of fine alignment, after “A-01 Recorder · stays put”: the waveform is not there, for example because the file was moved
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
 msgid "Die Wellenform lässt sich nicht berechnen."
 msgstr "The waveform cannot be computed."
@@ -7895,6 +7900,10 @@ msgid "Nichts auszugeben: Dieser Einsatz hat nur Kontext, nichts auf der Zeitach
 msgstr "Nothing to export: this field session has only context, nothing on the timeline."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Nichts auszugeben: Feldspur weiß noch nicht, von welchem Tag dieser Einsatz ist."
+msgstr "Nothing to export: Feldspur does not know yet what day this field session is from."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Nichts auszugeben: Kein Stück dieses Einsatzes hat eine Uhrzeit."
 msgstr "Nothing to export: no item of this field session has a time of day."
 
@@ -7902,10 +7911,10 @@ msgstr "Nothing to export: no item of this field session has a time of day."
 msgid "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 msgstr "Nothing to export: no source lies on the timeline."
 
-#. Room “Transkription”, below the search field of the list when nothing matched; {searchText}: what was typed
+#. Room “Transkription”, below the search field of the list when nothing matched; {searchQuery}: what was typed
 #: apps/desktop/src/renderer/rooms/transcription/list/SearchHitList.tsx
-msgid "Nichts gefunden für „{searchText}“."
-msgstr "Nothing found for “{searchText}”."
+msgid "Nichts gefunden für „{searchQuery}“."
+msgstr "Nothing found for “{searchQuery}”."
 
 #. Search found nothing; {shownQuery} is what was typed, cut off after 40 characters
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -9940,6 +9949,10 @@ msgstr "Comparing audio tracks"
 msgid "Tonspuren werden verglichen."
 msgstr "Comparing the audio tracks."
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Trag das Datum in den Einsatzdaten ein."
+msgstr "Enter the date in the field session details."
+
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Trag den Tag ein, an dem du im Feld warst."
 msgstr "Enter the day you were in the field."
@@ -10190,6 +10203,11 @@ msgstr "Time missing"
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Enter time of day for {fileLabel}"
+
+#. First sentence of the message after a time entered by hand was deleted; {sourceLabel}: short label of the file, like F-003; {enteredPlainTimeString}: the time, hh:mm:ss
+#: apps/desktop/src/renderer/files/useDeleteTimeFunction.ts
+msgid "Uhrzeit gelöscht: {sourceLabel}, {enteredPlainTimeString}."
+msgstr "Time deleted: {sourceLabel}, {enteredPlainTimeString}."
 
 #. Name of the slider on the strip with the whole session: the time of day one is at
 #: apps/desktop/src/renderer/session/SeekableMinimapLine.tsx

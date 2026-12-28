@@ -30,16 +30,13 @@ const FILTER_TONE: Partial<Record<FilterId, FilterChipTone>> = {
 };
 
 /** The filters that show one kind of file, each with the kind whose icon and colours its chip carries. */
-const FILTER_SOURCE_KIND = {
+const FILTER_SOURCE_KIND: Partial<Record<FilterId, SourceKind>> = {
   video: "video",
   audio: "audio",
   photo: "photo",
   diary: "diary",
   other: "other",
-} as const satisfies Partial<Record<FilterId, SourceKind>>;
-
-/** A filter that shows one kind of file. */
-type KindFilterId = keyof typeof FILTER_SOURCE_KIND;
+};
 
 /**
  * The filters above the list of files in the room “Material”, as a row of chips (design: `material`): all files, one
@@ -61,7 +58,7 @@ export function Filters(props: { counts: Record<FilterId, number> }) {
       value={chosenFilterId}
       onChange={(filter) => material.send({ type: "setFilter", filter })}
       chips={getOfferedFilters(props.counts, chosenFilterId).map((filterId) => {
-        const sourceKind = filterId in FILTER_SOURCE_KIND ? FILTER_SOURCE_KIND[filterId as KindFilterId] : undefined;
+        const sourceKind = FILTER_SOURCE_KIND[filterId];
         return {
           value: filterId,
           label: `${i18n._(FILTER_LABEL[filterId])} ${props.counts[filterId]}`,

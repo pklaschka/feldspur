@@ -9,6 +9,7 @@ import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtu
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { getDeviceListWhileDragging } from "../src/renderer/rooms/material/devices.ts";
 import { click, closeApps, fire, openApp, settle, getToasts, type } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
@@ -70,6 +71,28 @@ describe("the menu of a device", () => {
     const last = [...document.querySelectorAll("main section")].at(-1)!;
     expect(last.querySelector("h2")?.textContent).toBe("Ohne Gerät");
     expect(last.querySelector('header button[aria-haspopup="menu"]')).toBeNull();
+  });
+});
+
+describe("the files of a device while files of other devices are dragged", () => {
+  it.each`
+    files        | shownFiles | listed     | outOfView | situation
+    ${"abc"}     | ${"abc"}   | ${"abc"}   | ${""}     | ${"three files stay whole"}
+    ${"abcde"}   | ${"abcde"} | ${"abcde"} | ${"de"}   | ${"the first three stay in view, the rest folds away"}
+    ${"abcdefg"} | ${"d"}     | ${"abd"}   | ${"cefg"} | ${"folded photos fill the list up to three, in the order of all files"}
+    ${"abcdefg"} | ${"cdef"}  | ${"cdef"}  | ${"abfg"} | ${"a longer list folds beside photos that had no row"}
+    ${""}        | ${""}      | ${""}      | ${""}     | ${"a device without files has none"}
+  `("$situation", ({ files, shownFiles, listed, outOfView }) => {
+    const allFiles = [...files].map((sourceId) => ({
+      source: { ...sessionView.sources[0]!, id: sourceId },
+      isNested: false,
+    }));
+    const { listedFiles, filesOutOfView } = getDeviceListWhileDragging({
+      files: allFiles,
+      shownFiles: allFiles.filter((file) => shownFiles.includes(file.source.id)),
+    });
+    expect(listedFiles.map((file) => file.source.id).join("")).toBe(listed);
+    expect(filesOutOfView.map((file) => file.source.id).join("")).toBe(outOfView);
   });
 });
 

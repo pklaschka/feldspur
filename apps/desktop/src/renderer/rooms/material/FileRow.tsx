@@ -8,7 +8,14 @@ import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { hasOpenConflict } from "../../session/index.ts";
-import { Badge, Checkbox, NoValue, getCutTextTooltipProps, getSharedTooltipProps } from "../../ui/index.ts";
+import {
+  Badge,
+  Checkbox,
+  NoValue,
+  getCutTextTooltipProps,
+  getDescriptionProps,
+  getSharedTooltipProps,
+} from "../../ui/index.ts";
 import { ConflictBadge } from "./ConflictBadge.tsx";
 import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
@@ -157,8 +164,7 @@ function FileDetailsButton({ sourceId, fileLabel }: { sourceId: string; fileLabe
       type="button"
       className={styles.fileDetailsButton}
       aria-haspopup="dialog"
-      // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- `aria-description` is a global attribute (ARIA 1.3), allowed on every role; the rule's table does not know it yet
-      aria-description={hint}
+      {...getDescriptionProps(hint)}
       {...getSharedTooltipProps(hint)}
       onClick={() =>
         material.send({ type: "openFileDialog", dialog: { kind: "fileDetailsDialog", sourceIds: [sourceId] } })

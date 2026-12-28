@@ -56,7 +56,7 @@ export function SearchHitInOtherFormNote(props: { searchHit: SearchHitInOtherFor
   return (
     <Note className={styles.searchHitInOtherFormNote} title={t(noteTexts.sentence)}>
       <p className={styles.excerpt}>
-        <SearchedText text={searchHit.excerpt} searchedText={searchHit.searchedText} />
+        <SearchedText text={searchHit.excerpt} searchQuery={searchHit.searchQuery} />
       </p>
       <Button size="sm" onClick={props.onChoose}>
         {t(noteTexts.chooseLabel)}

@@ -21,7 +21,7 @@ export interface SearchHitInOtherForm {
   /** The form whose text holds them. */
   diaryEntryTextMode: DiaryEntryTextMode;
   /** The searched words to mark there: all of them, or those that only this text has. */
-  searchedText: string;
+  searchQuery: string;
   /** The text around the place where the most of them stand side by side, cut at whole words, with “…” where it was cut. */
   excerpt: string;
 }
@@ -41,17 +41,17 @@ const EXCERPT_SIDE_CHARACTER_COUNT = 40;
  * words stand side by side there, or it holds words that title and text shown lack.
  *
  * @param draft The texts as they stand in the sheet, with the form chosen.
- * @param searchedText What was typed into the search.
+ * @param searchQuery What was typed into the search.
  * @returns `null` when the sheet shows the hit as well as any other form would.
  */
-export function findSearchHitInOtherForm(draft: DiaryEntryDraft, searchedText: string): SearchHitInOtherForm | null {
+export function findSearchHitInOtherForm(draft: DiaryEntryDraft, searchQuery: string): SearchHitInOtherForm | null {
   const shownTextField = TEXT_FIELD_BY_DIARY_ENTRY_MODE[draft.diaryEntryMode];
   const shownTexts = [draft.title, shownTextField === null ? "" : draft[shownTextField]];
-  const shownWordCount = Math.max(...shownTexts.map((text) => countSearchedWordsSideBySide(text, searchedText)));
-  const bestFormText = findBestTextOfOtherForms(draft, searchedText);
+  const shownWordCount = Math.max(...shownTexts.map((text) => countSearchedWordsSideBySide(text, searchQuery)));
+  const bestFormText = findBestTextOfOtherForms(draft, searchQuery);
   if (bestFormText && bestFormText.searchedPlace.searchedWordCount > shownWordCount)
-    return toSearchHitInOtherForm(bestFormText, searchedText);
-  const missingWords = searchedText
+    return toSearchHitInOtherForm(bestFormText, searchQuery);
+  const missingWords = searchQuery
     .split(/\s+/)
     .filter((word) => shownTexts.every((shownText) => countSearchedWordsSideBySide(shownText, word) === 0))
     .join(" ");
@@ -60,12 +60,12 @@ export function findSearchHitInOtherForm(draft: DiaryEntryDraft, searchedText: s
 }
 
 /** The best place of the searched words among the texts of the forms not chosen; between equals “Kurzform” goes first. */
-function findBestTextOfOtherForms(draft: DiaryEntryDraft, searchedText: string): FoundFormText | null {
+function findBestTextOfOtherForms(draft: DiaryEntryDraft, searchQuery: string): FoundFormText | null {
   let bestFormText: FoundFormText | null = null;
   for (const diaryEntryMode of getTableKeys(TEXT_FIELD_BY_DIARY_ENTRY_MODE)) {
     if (diaryEntryMode === "scan" || diaryEntryMode === draft.diaryEntryMode) continue;
     const text = draft[TEXT_FIELD_BY_DIARY_ENTRY_MODE[diaryEntryMode]];
-    const searchedPlace = findBestSearchedPlace(text, searchedText);
+    const searchedPlace = findBestSearchedPlace(text, searchQuery);
     if (searchedPlace && searchedPlace.searchedWordCount > (bestFormText?.searchedPlace.searchedWordCount ?? 0))
       bestFormText = { diaryEntryTextMode: diaryEntryMode, text, searchedPlace };
   }
@@ -73,9 +73,9 @@ function findBestTextOfOtherForms(draft: DiaryEntryDraft, searchedText: string):
 }
 
 /** What the note shows of a text found. */
-function toSearchHitInOtherForm(formText: FoundFormText, searchedText: string): SearchHitInOtherForm {
+function toSearchHitInOtherForm(formText: FoundFormText, searchQuery: string): SearchHitInOtherForm {
   const { diaryEntryTextMode, text, searchedPlace } = formText;
-  return { diaryEntryTextMode, searchedText, excerpt: getExcerpt(text, searchedPlace) };
+  return { diaryEntryTextMode, searchQuery, excerpt: getExcerpt(text, searchedPlace) };
 }
 
 /** The text around a place, cut at spaces and in one line. */

@@ -42,7 +42,7 @@ export { SAVED, SavedMark } from "./SavedMark.tsx";
 export { ScrollList } from "./ScrollList.tsx";
 export { Segmented, SegmentedLink, SegmentedNav } from "./Segmented.tsx";
 export { useSettle } from "./settle.ts";
-export { getCutTextTooltipProps, getSharedTooltipProps, SharedTooltip } from "./SharedTooltip.tsx";
+export { getCutTextTooltipProps, getDescriptionProps, getSharedTooltipProps, SharedTooltip } from "./SharedTooltip.tsx";
 export { Sheet } from "./Sheet.tsx";
 export { Slider } from "./Slider.tsx";
 export { Switch } from "./Switch.tsx";

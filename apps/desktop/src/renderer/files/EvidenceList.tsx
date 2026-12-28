@@ -4,6 +4,7 @@ import type { SourceView } from "../../shared/api.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { EvidenceListItem } from "./EvidenceListItem.tsx";
 import { getEvidenceInListOrder } from "./placementEvidence.ts";
+import { useDeleteTimeFunction } from "./useDeleteTimeFunction.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./EvidenceList.module.css";
 
@@ -16,6 +17,7 @@ import styles from "./EvidenceList.module.css";
 export function EvidenceList({ source, sessionId }: { source: SourceView; sessionId: string }) {
   const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const deleteTime = useDeleteTimeFunction(sessionId, sessionChangeMutation);
   const evidenceAreaRef = useRef<HTMLDivElement>(null);
   const changeEnabled = (evidenceId: string, isEnabled: boolean) => {
     if (sessionChangeMutation.isPending) return;
@@ -23,12 +25,8 @@ export function EvidenceList({ source, sessionId }: { source: SourceView; sessio
       onError: showErrorToast,
     });
   };
-  const deleteTime = (evidenceId: string) => {
-    if (sessionChangeMutation.isPending) return;
-    sessionChangeMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
-      onSuccess: () => evidenceAreaRef.current?.focus(),
-      onError: showErrorToast,
-    });
+  const deleteTimeAndFocusList = (evidenceId: string) => {
+    deleteTime(evidenceId, { onSuccess: () => evidenceAreaRef.current?.focus(), onError: showErrorToast });
   };
   return (
     <div ref={evidenceAreaRef} tabIndex={-1}>
@@ -41,7 +39,7 @@ export function EvidenceList({ source, sessionId }: { source: SourceView; sessio
               key={evidence.id}
               evidence={evidence}
               onEnabledChange={changeEnabled}
-              onDelete={deleteTime}
+              onDelete={deleteTimeAndFocusList}
             />
           ))}
         </ul>

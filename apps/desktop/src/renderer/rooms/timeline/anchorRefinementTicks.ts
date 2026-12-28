@@ -16,7 +16,7 @@ export interface RefinementTick {
 }
 
 /** The distances two marks can have, in ms, from the closest view to the widest. */
-const TICK_STEPS_MS = [10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000].map((milliseconds) =>
+const TICK_STEP_DURATIONS_MS = [10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000].map((milliseconds) =>
   toMilliseconds({ milliseconds }),
 );
 
@@ -27,7 +27,7 @@ const TICK_MIN_DISTANCE_PX = 64;
 const LABEL_EDGE_DISTANCE_PX = 28;
 
 /** From this step on a tenth of a second says every mark exactly. */
-const SMALLEST_STEP_IN_TENTHS_MS = toMilliseconds({ milliseconds: 100 });
+const SMALLEST_STEP_IN_TENTHS_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
 /**
  * The marks for the visible stretch, on round times: as close as their times can be read. Before the start of the file
@@ -43,18 +43,19 @@ export function getRefinementTicks(
   areaWidthPx: number,
 ): { ticks: RefinementTick[]; fractionDigits: number } {
   const { pointMediaMs, visibleDurationMs, durationMs } = stretch;
-  const stepMs =
-    TICK_STEPS_MS.find((step) => (step / visibleDurationMs) * areaWidthPx >= TICK_MIN_DISTANCE_PX) ??
-    TICK_STEPS_MS.at(-1)!;
+  const stepDurationMs =
+    TICK_STEP_DURATIONS_MS.find(
+      (tickStepDurationMs) => (tickStepDurationMs / visibleDurationMs) * areaWidthPx >= TICK_MIN_DISTANCE_PX,
+    ) ?? TICK_STEP_DURATIONS_MS.at(-1)!;
   const startMediaMs = pointMediaMs - visibleDurationMs / 2;
-  const firstTickMediaMs = Math.ceil(Math.max(0, startMediaMs) / stepMs) * stepMs;
+  const firstTickMediaMs = Math.ceil(Math.max(0, startMediaMs) / stepDurationMs) * stepDurationMs;
   const lastMediaMs = Math.min(startMediaMs + visibleDurationMs, durationMs ?? Infinity);
   const ticks: RefinementTick[] = [];
-  for (let atMediaMs = firstTickMediaMs; atMediaMs <= lastMediaMs; atMediaMs += stepMs) {
+  for (let atMediaMs = firstTickMediaMs; atMediaMs <= lastMediaMs; atMediaMs += stepDurationMs) {
     const areaFraction = (atMediaMs - startMediaMs) / visibleDurationMs;
     const edgeDistancePx = Math.min(areaFraction, 1 - areaFraction) * areaWidthPx;
     ticks.push({ atMediaMs, areaFraction, hasLabel: edgeDistancePx >= LABEL_EDGE_DISTANCE_PX });
   }
   // At least a tenth: “6:10” would read as a time of day.
-  return { ticks, fractionDigits: stepMs >= SMALLEST_STEP_IN_TENTHS_MS ? 1 : 2 };
+  return { ticks, fractionDigits: stepDurationMs >= SMALLEST_STEP_IN_TENTHS_DURATION_MS ? 1 : 2 };
 }

@@ -6,7 +6,7 @@
 import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../../shared/api.ts";
 import { readStored, writeStored } from "../platform/index.ts";
 import { isProjectPart, type ProjectPart } from "../project/index.ts";
-import { TIMELINE_TASKS, type TimelineTaskId } from "../rooms/timeline/index.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "../rooms/timeline/index.ts";
 import { findRoom } from "./rooms.ts";
 
 /**
@@ -131,7 +131,7 @@ function isTimelineTaskId(taskId: string): taskId is TimelineTaskId {
 
 /** The task of the room “Zeitachse” whose address a place has, or `undefined` for a place elsewhere. */
 function findTimelineTaskOfPath(path: string): TimelineTaskId | undefined {
-  return (Object.keys(TIMELINE_TASKS) as TimelineTaskId[]).find((taskId) => TIMELINE_TASKS[taskId].to === path);
+  return TIMELINE_TASK_IDS.find((taskId) => TIMELINE_TASKS[taskId].to === path);
 }
 
 /** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */

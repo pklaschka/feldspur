@@ -4,7 +4,7 @@ import { findBestSearchedPlace, getTextFromSearchedPlace } from "../src/renderer
 
 describe("the place of a text with the most searched words side by side", () => {
   it.each`
-    searchedText            | text                                               | selectedText
+    query                   | text                                               | selectedText
     ${"farben der tür"}     | ${"Die Tür. Dann die Farben der Tür im Hof."}      | ${"Farben der Tür"}
     ${"tür der farben"}     | ${"Die Tür. Dann die Farben der Tür im Hof."}      | ${"Farben der Tür"}
     ${"FARBEN TUR"}         | ${"Farben, Tür"}                                   | ${"Farben, Tür"}
@@ -28,8 +28,8 @@ describe("the place of a text with the most searched words side by side", () => 
     ${"ton-bild"}           | ${"Der Ton–Bild\u00ADabgleich"}                    | ${"Ton–Bild"}
     ${"brunnen – tür"}      | ${"Brunnen, Tür"}                                  | ${"Brunnen, Tür"}
     ${"gros"}               | ${"Der große Hof"}                                 | ${"groß"}
-  `("“$searchedText” in “$text” is “$selectedText”", ({ searchedText, text, selectedText }) => {
-    const { startIndex, endIndex } = findBestSearchedPlace(text, searchedText)!;
+  `("“$query” in “$text” is “$selectedText”", ({ query, text, selectedText }) => {
+    const { startIndex, endIndex } = findBestSearchedPlace(text, query)!;
     expect(text.slice(startIndex, endIndex)).toBe(selectedText);
   });
 
@@ -37,8 +37,8 @@ describe("the place of a text with the most searched words side by side", () => 
     expect(findBestSearchedPlace("Tür auf, Tür zu", "tür")).toMatchObject({ startIndex: 0, searchedWordCount: 1 });
   });
 
-  it.each(["brunnen", "  ", ""])("is none for “%s”, which the text does not hold", (searchedText) => {
-    expect(findBestSearchedPlace("Farben der Tür", searchedText)).toBeNull();
+  it.each(["brunnen", "  ", ""])("is none for “%s”, which the text does not hold", (query) => {
+    expect(findBestSearchedPlace("Farben der Tür", query)).toBeNull();
   });
 });
 
@@ -59,11 +59,11 @@ describe("a text of which only the first lines are seen", () => {
   });
 
   it.each`
-    situation                                   | searchedText
+    situation                                   | query
     ${"the place is seen anyway"}               | ${"platz"}
     ${"the text does not hold what was sought"} | ${"10:15"}
-  `("stays whole when $situation", ({ searchedText }) => {
+  `("stays whole when $situation", ({ query }) => {
     const text = `${LEAD}${LEAD}`;
-    expect(getTextFromSearchedPlace(text, searchedText)).toBe(text);
+    expect(getTextFromSearchedPlace(text, query)).toBe(text);
   });
 });

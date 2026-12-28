@@ -6,7 +6,7 @@
 import { msg } from "@lingui/core/macro";
 import type { KeySheetRow, KeySheetSectionInput, RoomKeySheetInput } from "../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASKS } from "./tasks.ts";
 
 /** The rows that tell of several of the room's commands at once, or of one in other words than its name. */
 const SHARED_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
@@ -72,12 +72,10 @@ const SHARED_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
 ];
 
 /** The three tasks in the order of their tabs, each with the scope of its commands and its tab's name as heading. */
-const TASK_SECTION_INPUTS: readonly KeySheetSectionInput[] = (Object.keys(TIMELINE_TASKS) as TimelineTaskId[]).map(
-  (taskId) => ({
-    scope: `rooms/timeline/${taskId}`,
-    heading: TIMELINE_TASKS[taskId].label,
-  }),
-);
+const TASK_SECTION_INPUTS: readonly KeySheetSectionInput[] = TIMELINE_TASK_IDS.map((taskId) => ({
+  scope: `rooms/timeline/${taskId}`,
+  heading: TIMELINE_TASKS[taskId].label,
+}));
 
 /** What the room “Zeitachse” says about its commands for the sheet “Alle Tasten”. */
 export const TIMELINE_KEY_SHEET: RoomKeySheetInput = {

@@ -5,6 +5,7 @@
  */
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { Peaks } from "@feldspur/core/waveform";
+import { TIMELINE_ENVELOPE_RATE } from "../../../shared/api.ts";
 import { findAnchorPlaceLimits, type AnchorPlaceEnvelopes, type AnchorPlaceRange } from "./anchorPlace.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
 import type { AnchorRefinement } from "./anchorRefinement.ts";
@@ -28,9 +29,6 @@ interface SearchedRecording {
   envelope: Envelope | null;
 }
 
-/** The peaks around a loud spot are read in so many buckets, about one per ms at four envelope values a second. */
-export const PEAK_BUCKET_COUNT = 375;
-
 /** A click looks for a loud spot this far to each side of the pointer: as far as half the smallest frame reaches. */
 const SEARCH_WIDTH_PX = 8;
 
@@ -38,10 +36,18 @@ const SEARCH_WIDTH_PX = 8;
 const LONGEST_SEARCH_DURATION_MS = toMilliseconds({ seconds: 30 });
 
 /** A recording has a loud spot when it rises this many envelope steps above its quietest value within reach (8 dB). */
-const SMALLEST_LOUDNESS_RISE = 20;
+const SMALLEST_LOUDNESS_RISE_ENVELOPE_STEPS = 20;
 
 /** The peak is read from this fraction of an envelope value more on each side: a bang may start right at its edge. */
 const PEAK_MARGIN_VALUE_FRACTION = 0.25;
+
+/** The peak is found this exactly: so much time one of the peaks read around a loud spot stands for. */
+const PEAK_BUCKET_DURATION_MS = toMilliseconds({ milliseconds: 1 });
+
+/** Into so many peaks the range of a loud spot is read: one envelope value with the margin on both sides. */
+export const PEAK_BUCKET_COUNT = Math.round(
+  ((1 + 2 * PEAK_MARGIN_VALUE_FRACTION) * SECOND_DURATION_MS) / TIMELINE_ENVELOPE_RATE / PEAK_BUCKET_DURATION_MS,
+);
 
 /** What reaches this fraction of the loudest sample (−1 dB) is as loud: the first such moment is the peak. */
 const PEAK_AMPLITUDE_FRACTION = 0.9;
@@ -78,13 +84,13 @@ export function findLoudSpotNear(
     mediaMsAtAnchor: deviceClockPoint.atMediaMs + refinementOffsetMs,
     envelope: envelopes.deviceClock,
   };
-  const search = {
+  const spotSearch = {
     anchorPlaceLimits,
     pointedPlaceOffsetMs: pointed.pointedPlaceOffsetMs,
     searchDurationMs,
-    toleranceMs: Math.min(LONGEST_SEARCH_DURATION_MS, previousUncertaintyMs),
+    toleranceDurationMs: Math.min(LONGEST_SEARCH_DURATION_MS, previousUncertaintyMs),
   };
-  return findLoudSpotOf(reference, deviceClock, search) ?? findLoudSpotOf(deviceClock, reference, search);
+  return findLoudSpotOf(reference, deviceClock, spotSearch) ?? findLoudSpotOf(deviceClock, reference, spotSearch);
 }
 
 /**
@@ -108,17 +114,17 @@ export function getLoudSpotPeakPlaceOffsetMs({ mediaMsAtAnchor, placeOffsetMs }:
 function findLoudSpotOf(
   recording: SearchedRecording,
   otherRecording: SearchedRecording,
-  search: {
+  spotSearch: {
     anchorPlaceLimits: AnchorPlaceRange;
     pointedPlaceOffsetMs: number;
     searchDurationMs: number;
     /** How far off the same bang may lie in the other recording. */
-    toleranceMs: number;
+    toleranceDurationMs: number;
   },
 ): LoudSpot | null {
   const { envelope, mediaMsAtAnchor } = recording;
   if (!envelope) return null;
-  const { anchorPlaceLimits, pointedPlaceOffsetMs, searchDurationMs, toleranceMs } = search;
+  const { anchorPlaceLimits, pointedPlaceOffsetMs, searchDurationMs, toleranceDurationMs } = spotSearch;
   const valueDurationMs = SECOND_DURATION_MS / envelope.rate;
   const isAimedCloserThanValues = searchDurationMs < valueDurationMs;
   if (isAimedCloserThanValues) return null;
@@ -127,7 +133,7 @@ function findLoudSpotOf(
   const firstValueIndex = Math.ceil((pointedMediaMs - searchDurationMs) / valueDurationMs - 0.5);
   const lastValueIndex = Math.floor((pointedMediaMs + searchDurationMs) / valueDurationMs - 0.5);
   const getLoudness = (valueIndex: number) => envelope.loudnessValues[valueIndex] ?? 0;
-  const values = Array.from({ length: Math.max(0, lastValueIndex - firstValueIndex + 1) }, (_, index) => {
+  const reachedValues = Array.from({ length: Math.max(0, lastValueIndex - firstValueIndex + 1) }, (_, index) => {
     const valueIndex = firstValueIndex + index;
     const placeOffsetMs = Math.round((valueIndex + 0.5) * valueDurationMs - mediaMsAtAnchor);
     return { valueIndex, placeOffsetMs, loudness: getLoudness(valueIndex) };
@@ -135,17 +141,17 @@ function findLoudSpotOf(
     ({ placeOffsetMs }) =>
       placeOffsetMs >= anchorPlaceLimits.startPlaceOffsetMs && placeOffsetMs <= anchorPlaceLimits.endPlaceOffsetMs,
   );
-  const quietestLoudness = values.reduce((quietest, { loudness }) => Math.min(quietest, loudness), Infinity);
-  const [bestSpot] = values
+  const quietestLoudness = reachedValues.reduce((quietest, { loudness }) => Math.min(quietest, loudness), Infinity);
+  const [bestSpot] = reachedValues
     .filter(
       ({ valueIndex, loudness }) =>
-        loudness - quietestLoudness >= SMALLEST_LOUDNESS_RISE &&
+        loudness - quietestLoudness >= SMALLEST_LOUDNESS_RISE_ENVELOPE_STEPS &&
         loudness >= getLoudness(valueIndex - 1) &&
         loudness >= getLoudness(valueIndex + 1),
     )
     .map((spot) => ({
       ...spot,
-      loudnessInBoth: spot.loudness + getLoudestValueNear(otherRecording, spot.placeOffsetMs, toleranceMs),
+      loudnessInBoth: spot.loudness + getLoudestValueNear(otherRecording, spot.placeOffsetMs, toleranceDurationMs),
       distanceMs: Math.abs(spot.placeOffsetMs - pointedPlaceOffsetMs),
     }))
     .toSorted((a, b) => b.loudnessInBoth - a.loudnessInBoth || a.distanceMs - b.distanceMs);
@@ -160,11 +166,11 @@ function findLoudSpotOf(
 }
 
 /** The loudest value of a recording's envelope around a place; 0 without an envelope. */
-function getLoudestValueNear(recording: SearchedRecording, placeOffsetMs: number, toleranceMs: number): number {
+function getLoudestValueNear(recording: SearchedRecording, placeOffsetMs: number, toleranceDurationMs: number): number {
   const { envelope, mediaMsAtAnchor } = recording;
   if (!envelope) return 0;
   const valueDurationMs = SECOND_DURATION_MS / envelope.rate;
-  const stepCount = Math.ceil(toleranceMs / valueDurationMs);
+  const stepCount = Math.ceil(toleranceDurationMs / valueDurationMs);
   return Array.from({ length: 2 * stepCount + 1 }, (_, index) =>
     getLoudnessValueAt(envelope, mediaMsAtAnchor + placeOffsetMs + (index - stepCount) * valueDurationMs),
   ).reduce((loudest, loudness) => Math.max(loudest, loudness), 0);

@@ -46,25 +46,21 @@ export function useArrival(player: RecordingPlayer | null, atMediaMs: number | u
       positionMediaMs: atMediaMs,
     });
   }, [player, atMediaMs, arrivalKey]);
-  // Syncs the room's store with what the navigation asked for besides the address, once per navigation.
+  // Syncs the room's store with what the navigation asked for besides the address, once per navigation. What concerns a
+  // recording waits for its player; a search hit does not, as it may lie in a photo, which has none.
   useEffect(() => {
-    if (!player || handledArrivalKeys.has(arrivalKey)) return;
-    if (!opensNewNote && highlightedSourceNoteId === undefined) return;
+    const concernsRecording = opensNewNote || highlightedSourceNoteId !== undefined;
+    if ((!concernsRecording && !searchMark) || handledArrivalKeys.has(arrivalKey)) return;
+    if (concernsRecording && !player) return;
     handledArrivalKeys.add(arrivalKey);
-    if (opensNewNote) transcription.send({ type: "requestNewNote", sourceId: player.getSnapshot().sourceId });
+    if (opensNewNote && player) transcription.send({ type: "requestNewNote", sourceId: player.getSnapshot().sourceId });
     if (highlightedSourceNoteId !== undefined)
       transcription.send({
         type: "showHighlight",
         highlight: { kind: "sourceNote", sourceNoteId: highlightedSourceNoteId },
       });
-  }, [player, arrivalKey, opensNewNote, highlightedSourceNoteId]);
-  // Syncs the room's store with the search hit that led here, once per navigation; it may lie in a photo, which has no
-  // player.
-  useEffect(() => {
-    if (!searchMark || handledArrivalKeys.has(arrivalKey)) return;
-    handledArrivalKeys.add(arrivalKey);
-    transcription.send({ type: "showSearchHit", searchMark });
-  }, [arrivalKey, searchMark]);
+    if (searchMark) transcription.send({ type: "showSearchHit", searchMark });
+  }, [player, arrivalKey, opensNewNote, highlightedSourceNoteId, searchMark]);
 }
 
 /**

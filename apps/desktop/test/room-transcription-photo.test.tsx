@@ -321,7 +321,7 @@ describe("room “Transkription”: a description elsewhere", () => {
       history.push(`${ROOM}?source=${DESCRIBED_PHOTO_ID}`, {
         searchMark: {
           foundIn: { kind: "imageDescription", imageSourceId: DESCRIBED_PHOTO_ID },
-          searchedText: "drehkreuz",
+          searchQuery: "drehkreuz",
         },
       }),
     );
@@ -353,6 +353,16 @@ describe("room “Transkription”: a description elsewhere", () => {
     // Then the word is selected in the field
     expect(getField().hasAttribute("data-highlighted")).toBe(true);
     expect(getSelectedText(getField())).toBe("Zettel");
+    // When a word of its title is searched
+    await type(getSearchField(), "aushang");
+    await act(settle);
+    await click(getList().querySelector<HTMLAnchorElement>(`a[href*="source=${CONTEXT_PHOTO_ID}"]`)!);
+    await act(settle);
+    // Then the title is tinted, with the word selected
+    const titleField = document.activeElement as HTMLInputElement;
+    expect(titleField.value).toBe("Aushang");
+    expect(titleField.hasAttribute("data-highlighted")).toBe(true);
+    expect(getSelectedText(titleField)).toBe("Aushang");
   });
 
   it("is not pointed out on a sheet opened from the list", async () => {
@@ -361,8 +371,8 @@ describe("room “Transkription”: a description elsewhere", () => {
   });
 });
 
-function getSelectedText(field: HTMLTextAreaElement) {
-  return field.value.slice(field.selectionStart, field.selectionEnd);
+function getSelectedText(field: HTMLTextAreaElement | HTMLInputElement) {
+  return field.value.slice(field.selectionStart!, field.selectionEnd!);
 }
 
 function getField() {

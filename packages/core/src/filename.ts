@@ -152,8 +152,12 @@ export function parseYearlessTimeFromFilename(
   fileName: string,
   metadataPlainDateTimeMs: PlainDateTimeMs,
 ): FilenameTime | null {
+  // Without the extension: “.3gp” begins with a digit, like seconds; “.07” of a time of day is none.
   // macOS can store “ä” as two characters.
-  const base = fileName.replace(/^.*[\\/]/, "").normalize("NFC");
+  const base = fileName
+    .replace(/^.*[\\/]/, "")
+    .replace(/\.\d*[a-z]\w*$/i, "")
+    .normalize("NFC");
   const metadataYear = Temporal.Instant.fromEpochMilliseconds(metadataPlainDateTimeMs).toZonedDateTimeISO("UTC").year;
   for (const pattern of YEARLESS_PATTERNS) {
     const match = pattern.exec(base);

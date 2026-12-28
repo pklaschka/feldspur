@@ -10,7 +10,7 @@
 import type { ContextView, SessionView } from "../../../../shared/api.ts";
 import { countSearchedWordsSideBySide, normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
 import { getPhotoSubjects, hasImageDescription } from "../photo/photoSubjectOrder.ts";
-import type { TranscriptionHighlight } from "../store.ts";
+import type { TranscriptionPlace } from "../store.ts";
 import type { TranscriptionSubjectSearch } from "../subject.ts";
 import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 
@@ -34,7 +34,7 @@ export interface TranscriptionSearchHit {
   /** Where the hit opens, as values of the room's address. */
   subjectSearch: TranscriptionSubjectSearch;
   /** What the room points out after the jump. */
-  foundIn: TranscriptionHighlight;
+  foundIn: TranscriptionPlace;
 }
 
 /** What a search came to. */
@@ -48,7 +48,7 @@ export interface TranscriptionSearchResult {
 /** Something that can be found. */
 interface SearchCandidate {
   /** The text the words are looked for in. */
-  searchedText: string;
+  textToSearch: string;
   /** The hit it is, once the words are found: which of its texts shows them best is worth finding out only then. */
   createHit: () => TranscriptionSearchHit;
 }
@@ -59,7 +59,7 @@ type SearchedSessionView = Pick<
 >;
 
 /** From how many characters on the field searches; below, the list shows its sections. */
-const MIN_SEARCH_TEXT_LENGTH = 2;
+const MIN_SEARCH_QUERY_LENGTH = 2;
 
 /** How many hits the list shows at most; beyond that it asks to type more exactly. */
 export const MAX_SEARCH_HIT_COUNT = 200;
@@ -69,17 +69,14 @@ export const MAX_SEARCH_HIT_COUNT = 200;
  * short form or full text of an entry, in title or text of a context item, in a note); accents and case do not count,
  * as in the search of the header.
  *
- * @param listSearchText What stands in the field; shorter than `MIN_SEARCH_TEXT_LENGTH` finds nothing.
+ * @param searchQuery What stands in the field; shorter than `MIN_SEARCH_QUERY_LENGTH` finds nothing.
  */
-export function searchTranscription(
-  sessionView: SearchedSessionView,
-  listSearchText: string,
-): TranscriptionSearchResult {
-  const searchedWords = splitNormalizedWords(listSearchText);
-  if (!isSearching(listSearchText) || searchedWords.length === 0) return { hits: [], hitCount: 0 };
+export function searchTranscription(sessionView: SearchedSessionView, searchQuery: string): TranscriptionSearchResult {
+  const searchedWords = splitNormalizedWords(searchQuery);
+  if (!isSearching(searchQuery) || searchedWords.length === 0) return { hits: [], hitCount: 0 };
   const matchingHits = getSearchCandidates(sessionView, searchedWords)
-    .filter(({ searchedText }) => {
-      const normalizedText = normalizeForComparing(searchedText);
+    .filter(({ textToSearch }) => {
+      const normalizedText = normalizeForComparing(textToSearch);
       return searchedWords.every((searchedWord) => normalizedText.includes(searchedWord));
     })
     .map(({ createHit }) => createHit());
@@ -91,8 +88,8 @@ export function searchTranscription(
 }
 
 /** Whether a text of the field is long enough to search for. */
-export function isSearching(listSearchText: string) {
-  return listSearchText.trim().length >= MIN_SEARCH_TEXT_LENGTH;
+export function isSearching(searchQuery: string) {
+  return searchQuery.trim().length >= MIN_SEARCH_QUERY_LENGTH;
 }
 
 /** Everything of the session that can be found: lines, notes, diary entries, photos, context items, in this order. */
@@ -123,7 +120,7 @@ function getTranscriptLineCandidates(
       subjectSearch: { source: transcriptLine.sourceId, at: transcriptLine.atMediaMs },
       foundIn: { kind: "transcriptLine", transcriptLineId: transcriptLine.id },
     }),
-    searchedText: `${transcriptLine.speaker} ${transcriptLine.text}`,
+    textToSearch: `${transcriptLine.speaker} ${transcriptLine.text}`,
   }));
 }
 
@@ -152,7 +149,7 @@ function getSourceNoteCandidates(
         },
         foundIn: { kind: "sourceNote", sourceNoteId: sourceNote.id },
       }),
-      searchedText: sourceNote.text,
+      textToSearch: sourceNote.text,
     };
   });
 }
@@ -178,7 +175,7 @@ function getDiaryEntryCandidates(
         subjectSearch: { diaryEntry: diaryEntry.id },
         foundIn: { kind: "diaryEntry", diaryEntryId: diaryEntry.id },
       }),
-      searchedText: `${diaryEntry.shortText} ${diaryEntry.fullText}`,
+      textToSearch: `${diaryEntry.shortText} ${diaryEntry.fullText}`,
     }));
 }
 
@@ -209,7 +206,7 @@ function getPhotoCandidates(sessionView: SearchedSessionView): SearchCandidate[]
         subjectSearch: { source: photoSubject.id },
         foundIn: { kind: "imageDescription", imageSourceId: photoSubject.id },
       }),
-      searchedText: photoSubject.imageDescription,
+      textToSearch: photoSubject.imageDescription,
     }));
 }
 
@@ -226,7 +223,7 @@ function getContextCandidates(sessionView: SearchedSessionView, searchedWords: r
       subjectSearch: getContextSubjectSearch(context),
       foundIn: getContextFoundIn(context, sessionView, searchedWords),
     }),
-    searchedText: `${context.title} ${context.text}`,
+    textToSearch: `${context.title} ${context.text}`,
   }));
 }
 
@@ -239,7 +236,7 @@ function getContextFoundIn(
   context: ContextView,
   sessionView: SearchedSessionView,
   searchedWords: readonly string[],
-): TranscriptionHighlight {
+): TranscriptionPlace {
   if (context.diaryEntryId !== null) return { kind: "diaryEntry", diaryEntryId: context.diaryEntryId };
   const imageDescription = sessionView.sources.find((source) => source.id === context.sourceId)?.imageDescription ?? "";
   const descriptionWordCount = countSearchedWordsSideBySide(imageDescription, searchedWords.join(" "));

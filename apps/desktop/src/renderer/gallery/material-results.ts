@@ -20,8 +20,8 @@ export const WITH_REMARKS: ImportResult = {
     durationMs: 448_000,
   },
   warnings: [
-    { sourceId: "f14", fileName: "IMG_0234.jpg", kind: "noTime" },
-    { sourceId: "f9", fileName: "IMG_0418.HEIC", kind: "notShownInApp" },
+    { sourceId: "f14", fileName: "IMG_0234.jpg", warningKind: "noTime" },
+    { sourceId: "f9", fileName: "IMG_0418.HEIC", warningKind: "notShownInApp" },
   ],
   skipped: {
     code: "main/ipc/sessions.filesSkipped",

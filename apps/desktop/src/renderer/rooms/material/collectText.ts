@@ -40,7 +40,7 @@ const IS_WARNING_OPEN = {
 export function getOpenWarnings(warnings: readonly CollectWarning[], sources: readonly SourceView[]): CollectWarning[] {
   return warnings.filter((warning) => {
     const source = sources.find((candidate) => candidate.id === warning.sourceId);
-    return source !== undefined && IS_WARNING_OPEN[warning.kind](source);
+    return source !== undefined && IS_WARNING_OPEN[warning.warningKind](source);
   });
 }
 

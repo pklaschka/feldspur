@@ -122,12 +122,12 @@ describe("searching the audio tracks for suggestions", () => {
   });
 
   it.each`
-    obstacle                                           | message
-    ${{ kind: "referenceUntimed", sourceIds: ["a1"] }} | ${"A-01 hat noch keine Uhrzeit. Trag eine ungefähre ein, dann kann Feldspur vergleichen."}
-    ${{ kind: "everyClockAnchored" }}                  | ${"Nichts zu vergleichen: Jede Uhr mit Ton hat schon einen Anker. Lösch einen Anker, um seine Uhr neu zu suchen."}
-    ${{ kind: "oneDeviceWithSound" }}                  | ${"Nichts zu vergleichen: Nur ein Gerät hat Aufnahmen mit Ton. Setz für andere Uhren Anker von Hand."}
+    obstacle                                                   | message
+    ${{ obstacleKind: "referenceUntimed", sourceIds: ["a1"] }} | ${"A-01 hat noch keine Uhrzeit. Trag eine ungefähre ein, dann kann Feldspur vergleichen."}
+    ${{ obstacleKind: "everyClockAnchored" }}                  | ${"Nichts zu vergleichen: Jede Uhr mit Ton hat schon einen Anker. Lösch einen Anker, um seine Uhr neu zu suchen."}
+    ${{ obstacleKind: "oneDeviceWithSound" }}                  | ${"Nichts zu vergleichen: Nur ein Gerät hat Aufnahmen mit Ton. Setz für andere Uhren Anker von Hand."}
   `(
-    "says why nothing was compared and what helps, not that the audio tracks were compared ($obstacle.kind)",
+    "says why nothing was compared and what helps, not that the audio tracks were compared ($obstacle.obstacleKind)",
     async ({ obstacle, message }) => {
       // Given
       const app = await openSearchingApp();

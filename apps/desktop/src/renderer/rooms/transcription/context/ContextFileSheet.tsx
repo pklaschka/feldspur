@@ -9,6 +9,7 @@ import type { ContextView, SessionView, SourceView } from "../../../../shared/ap
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
+import { countSearchedWordsSideBySide } from "../../../platform/index.ts";
 import { SavedMark, Sheet } from "../../../ui/index.ts";
 import { SheetBar } from "../diary/SheetBar.tsx";
 import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
@@ -18,7 +19,7 @@ import { MentionedBy } from "../diary/ReferenceLine.tsx";
 import { ImageDescriptionField } from "../photo/ImageDescriptionField.tsx";
 import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { useImageDescriptionDraft } from "../photo/useImageDescriptionDraft.ts";
-import { SearchedText, useSearchedText } from "../SearchedText.tsx";
+import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../SearchedText.tsx";
 import { getContextLabel } from "../subject.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import styles from "./ContextFileSheet.module.css";
@@ -50,7 +51,6 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
   const { t } = useLingui();
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const source = sessionView.sources.find((candidate) => candidate.id === context.sourceId);
-  const searchedText = useSearchedText({ kind: "context", contextKey: context.key });
   const showErrorAfterLeaving = useShowErrorAfterLeavingFunction();
   const saveDetails = async (details: { title?: string; made?: string }) => {
     try {
@@ -76,12 +76,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
       <Sheet className={styles.sheet}>
         <div className={styles.picture}>{source && <ContextFilePicture source={source} />}</div>
         <TextFieldGroup label={CONTEXT_DETAILS_GROUP_LABEL} className={styles.details}>
-          <ContextDetailField
-            label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}
-            savedText={context.title}
-            searchedText={searchedText}
-            onSave={(title) => saveDetails({ title })}
-          />
+          <ContextTitleField context={context} onSave={(title) => saveDetails({ title })} />
           <ContextDetailField
             label={t({
               comment:
@@ -107,15 +102,32 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
   );
 }
 
+/** “Titel”: after a search hit in it, the words found are selected and the field is tinted for a moment. */
+function ContextTitleField({ context, onSave }: { context: ContextView; onSave: (title: string) => Promise<unknown> }) {
+  const { t } = useLingui();
+  const place = { kind: "context", contextKey: context.key } as const;
+  const searchQuery = useSearchQueryAt(place);
+  const isHighlighted = useIsPlaceHighlighted(place) && holdsSearchedWord(context.title, searchQuery);
+  return (
+    <ContextDetailField
+      label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}
+      savedText={context.title}
+      searchQuery={searchQuery}
+      isHighlighted={isHighlighted}
+      onSave={onSave}
+    />
+  );
+}
+
 /** What the file says in words: “Bildbeschreibung” for an image, for a text file its content (read only). */
 function ContextFileText(props: { sessionId: string; source: SourceView | undefined; context: ContextView }) {
   const { source } = props;
   const { key: contextKey, text } = props.context;
-  const searchedText = useSearchedText({ kind: "context", contextKey });
+  const searchQuery = useSearchQueryAt({ kind: "context", contextKey });
   if (source && isImage(source)) return <ContextImageDescription sessionId={props.sessionId} image={source} />;
   return text === "" ? null : (
     <p className={styles.text}>
-      <SearchedText text={text} searchedText={searchedText} />
+      <SearchedText text={text} searchQuery={searchQuery} />
     </p>
   );
 }
@@ -185,6 +197,11 @@ function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
 
 /** The lightbox and the sheet read the picture's proportions from the picture itself. */
 function onMeasuredNoOp() {}
+
+/** Whether the title is where the search found something; the words may stand only in the text the file holds. */
+function holdsSearchedWord(title: string, searchQuery: string | null) {
+  return searchQuery !== null && countSearchedWordsSideBySide(title, searchQuery) > 0;
+}
 
 /** Whether a file is an image that can be described in words; a PDF is a document. */
 function isImage(source: SourceView) {

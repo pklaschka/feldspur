@@ -54,8 +54,11 @@
       color: var(--muted);
       font-size: var(--text-label);
       font-weight: var(--weight-normal);
-      font-variant-numeric: tabular-nums;
       white-space: nowrap;
+    }
+
+    & .transcriptLineCount {
+      font-variant-numeric: tabular-nums;
     }
 
     & .stateMark {

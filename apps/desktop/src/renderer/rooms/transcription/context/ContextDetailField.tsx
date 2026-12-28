@@ -4,7 +4,8 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { useDraft } from "../../../session/index.ts";
 import { Field, TextInput } from "../../../ui/index.ts";
-import { useSearchedTextSelection } from "../SearchedText.tsx";
+import { useSearchedPlaceSelection } from "../SearchedText.tsx";
+import styles from "./ContextDetailField.module.css";
 
 /** Properties of `ContextDetailField`. */
 export interface ContextDetailFieldProps {
@@ -13,8 +14,13 @@ export interface ContextDetailFieldProps {
   hint?: ReactNode;
   /** The value as the project holds it. */
   savedText: string;
-  /** What a search found in the item, to be selected in the field where it stands; `null` or left out: nothing. */
-  searchedText?: string | null;
+  /**
+   * What was typed into the search that found the item: its words are selected in the field if it holds them; `null` or
+   * left out: nothing is.
+   */
+  searchQuery?: string | null;
+  /** A jump has just led to this field: it is tinted for a moment. Left out: it never is. */
+  isHighlighted?: boolean;
   /** Called with the trimmed text once it differs from the saved one; the promise is rejected when saving fails. */
   onSave: (text: string) => Promise<unknown>;
 }
@@ -36,11 +42,13 @@ export function ContextDetailField(props: ContextDetailFieldProps) {
   // Syncs the project with the field as its sheet goes away: a field that is taken out of the page tells of no blur.
   useEffect(() => () => saveOnLeaving(), []);
   const fieldRef = useRef<HTMLInputElement>(null);
-  useSearchedTextSelection(fieldRef, props.searchedText ?? null);
+  useSearchedPlaceSelection(fieldRef, props.searchQuery ?? null);
   return (
     <Field label={props.label} hint={props.hint}>
       <TextInput
         ref={fieldRef}
+        className={styles.contextDetailField}
+        data-highlighted={props.isHighlighted || undefined}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={save}

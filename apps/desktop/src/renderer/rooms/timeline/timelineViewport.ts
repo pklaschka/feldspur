@@ -27,6 +27,7 @@ import {
 } from "../../session/index.ts";
 import { attachMiddleButtonPan } from "./middleButtonPan.ts";
 import {
+  areAxisPartsTouching,
   clampPxPerMinute,
   findMiddleOfAllInSight,
   getAxisFractionAtScrollLeft,
@@ -82,7 +83,7 @@ const PLACE_PROPERTIES = ["--start-axis-fraction", "--axis-fraction"] as const;
 const PLACED_ELEMENT_SELECTOR = PLACE_PROPERTIES.map((property) => `[style*="${property}:"]`).join(", ");
 
 /** A zoom this close to “everything fits” counts as fitting. */
-const FIT_TOLERANCE = 1.001;
+const FIT_TOLERANCE_FACTOR = 1.001;
 
 const WHOLE_AXIS: TimelineViewportSnapshot = {
   tickStep: null,
@@ -231,15 +232,13 @@ export class TimelineViewport {
     const placedElement = element.closest<HTMLElement>(PLACED_ELEMENT_SELECTOR);
     if (!placedElement || !this.scroller?.contains(placedElement)) return;
     const [place] = PLACE_PROPERTIES.flatMap((property) => placedElement.style.getPropertyValue(property) || []);
-    const axisFraction = Number.parseFloat(place!) / 100;
+    if (place === undefined) return;
+    const startAxisFraction = Number.parseFloat(place) / 100;
     // A mark has no length of its own.
-    const elementLengthAxisFraction =
+    const lengthAxisFraction =
       (Number.parseFloat(placedElement.style.getPropertyValue("--length-axis-fraction")) || 0) / 100;
-    const { startAxisFraction, lengthAxisFraction } = this.laidOutPart;
-    const isLaidOut =
-      axisFraction + elementLengthAxisFraction >= startAxisFraction &&
-      axisFraction <= startAxisFraction + lengthAxisFraction;
-    if (!isLaidOut) this.revealAxisFraction(axisFraction);
+    if (!areAxisPartsTouching({ startAxisFraction, lengthAxisFraction }, this.laidOutPart))
+      this.revealAxisFraction(startAxisFraction);
   };
 
   /**
@@ -350,9 +349,9 @@ export class TimelineViewport {
     keptAxisFraction: KeptAxisFraction = { axisFraction: this.snapshot.viewportStartAxisFraction, atPx: 0 },
   ): void {
     if (!this.scroller) return;
-    const { fitPxPerMinute } = this.getZoomRange();
     // At (almost) “everything fits” the zoom lets go again, so the axis follows the window.
-    this.chosenPxPerMinute = pxPerMinute !== null && pxPerMinute > fitPxPerMinute * FIT_TOLERANCE ? pxPerMinute : null;
+    const fittingPxPerMinute = this.getZoomRange().fitPxPerMinute * FIT_TOLERANCE_FACTOR;
+    this.chosenPxPerMinute = pxPerMinute !== null && pxPerMinute > fittingPxPerMinute ? pxPerMinute : null;
     this.updateScrollablePart();
     this.scrollTo(
       findMiddleOfAllInSight(this.getOccupiedPart(), this.getShownAxisWidthPx(), this.getVisibleWidthPx()) ??
@@ -429,7 +428,9 @@ export class TimelineViewport {
   };
 
   /** The keyboard reaches every item on the axis, also one outside the part that is laid out. Bound, as a listener. */
-  private onFocusIn = (event: FocusEvent): void => this.revealUnlessLaidOut(event.target as Element);
+  private onFocusIn = (event: FocusEvent): void => {
+    if (event.target instanceof Element) this.revealUnlessLaidOut(event.target);
+  };
 
   /** Sideways travel and Shift scroll along the axis, as the browser does it; everything else zooms. Bound, as a listener. */
   private onWheel = (event: WheelEvent): void => {

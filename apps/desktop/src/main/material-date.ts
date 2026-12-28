@@ -46,7 +46,8 @@ export function changeWithDateFromMaterial<T>(store: ProjectStore, sessionId: Id
 export function toProjectSession(store: ProjectStore, session: FieldSession): ProjectSession {
   return {
     ...session,
-    // The places cost a look at the whole session; a date set by hand needs none.
+    // The places cost a look at the whole session; a date set by hand needs none. A narrow query cannot answer it:
+    // whether a place says its day depends on clocks and anchors too, so on the whole resolution.
     isDateAwaitingMaterial:
       session.isDateFollowingMaterial && isDateAwaitingMaterial(session, getSessionPlacedFiles(store, session.id)),
   };

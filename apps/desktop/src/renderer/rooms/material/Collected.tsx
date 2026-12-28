@@ -109,8 +109,8 @@ function CollectWarnings(props: { warnings: readonly CollectWarning[] }) {
   const { i18n } = useLingui();
   const warnedFileCount = new Set(props.warnings.map((warning) => warning.sourceId)).size;
   // A format the window cannot show is worth a remark, but nothing the file lacks.
-  const isSomethingMissing = props.warnings.some((warning) => warning.kind !== "notShownInApp");
-  const hasFormatWarning = props.warnings.some((warning) => warning.kind === "notShownInApp");
+  const isSomethingMissing = props.warnings.some((warning) => warning.warningKind !== "notShownInApp");
+  const hasFormatWarning = props.warnings.some((warning) => warning.warningKind === "notShownInApp");
   return (
     <Note
       tone="warn"
@@ -136,8 +136,8 @@ function CollectWarnings(props: { warnings: readonly CollectWarning[] }) {
     >
       <ul className={styles.warnedFiles}>
         {props.warnings.map((warning) => (
-          <li key={`${warning.sourceId} ${warning.kind}`}>
-            <strong>{warning.fileName}</strong> {i18n._(WARNING_TEXT[warning.kind])}
+          <li key={`${warning.sourceId} ${warning.warningKind}`}>
+            <strong>{warning.fileName}</strong> {i18n._(WARNING_TEXT[warning.warningKind])}
           </li>
         ))}
       </ul>

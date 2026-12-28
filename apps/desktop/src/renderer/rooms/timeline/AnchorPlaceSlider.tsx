@@ -2,14 +2,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import type { KeyboardEvent } from "react";
 import { OWN_ARROW_KEYS_PROPS } from "../../commands/index.ts";
-import { formatDurationDigits } from "../../i18n/index.ts";
-import { formatPercent } from "../../session/index.ts";
+import { formatPercent, getPlainDateTimeMsAtMediaMs } from "../../session/index.ts";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../ui/index.ts";
 import { AnchorPlaceLane } from "./AnchorPlaceLane.tsx";
 import { getMediaRangeOfPlaces, getStripFraction, type AnchorPlaceRange } from "./anchorPlace.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
 import type { AnchorPlaceStripProps } from "./AnchorPlaceStrip.tsx";
 import type { DevicePixelSize } from "./devicePixelSize.ts";
+import { formatMediaPlace } from "./mediaPlaceText.ts";
 import { PLACE_MARK_PROPS, useStripPointerHandlers, type StripView } from "./useStripPointerHandlers.ts";
 import styles from "./AnchorPlaceSlider.module.css";
 
@@ -148,18 +148,12 @@ function useSliderProps(props: AnchorPlaceSliderProps) {
   const { t, i18n } = useLingui();
   const { anchorPlaceOffsetMs, anchorPlaceLimits, visibleDurationMs, onChoosePlace } = props;
   const { source, atMediaMs } = props.anchorRefinement.referencePoint;
-  const placeMediaMs = atMediaMs + anchorPlaceOffsetMs;
+  const chosenReferencePoint: AnchorPoint = { source, atMediaMs: atMediaMs + anchorPlaceOffsetMs };
   // Fine enough that every step of the arrow keys is heard.
   const fractionDigits = visibleDurationMs < SECOND_DURATION_MS ? 2 : 1;
-  const mediaPlaceDigits = formatDurationDigits(placeMediaMs, { fractionDigits, locale: i18n.locale });
-  const referenceLabel = source.label;
-  const mediaPlaceText = t({
-    comment:
-      "The place an anchor ties, for a recording whose time of day is not known; {mediaPlaceDigits}: how far into the recording, like 6:10; {referenceLabel}: short label of the recording",
-    message: `${mediaPlaceDigits} in ${referenceLabel}`,
-  });
-  const plainTimeString =
-    source.startPlainDateTimeMs === null ? null : toPlainTimeString(source.startPlainDateTimeMs + placeMediaMs);
+  const mediaPlaceText = formatMediaPlace(chosenReferencePoint, i18n, fractionDigits);
+  const placePlainDateTimeMs = getPlainDateTimeMsAtMediaMs(source, chosenReferencePoint.atMediaMs);
+  const plainTimeString = placePlainDateTimeMs === null ? null : toPlainTimeString(placePlainDateTimeMs);
   return {
     ...OWN_ARROW_KEYS_PROPS,
     id: props.sliderId,

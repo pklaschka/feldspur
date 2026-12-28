@@ -1,0 +1,9 @@
+/* A one-line detail of a file kept as context (`ContextDetailField.tsx`). */
+@layer app {
+  .contextDetailField {
+    /* Pointed out after a jump (a search hit), like a line or a note. */
+    &[data-highlighted] {
+      background-color: var(--warn-soft);
+    }
+  }
+}

@@ -22,6 +22,15 @@ import { hideTooltipOnEscape, isPopoverOpen } from "./overlays.ts";
 /** Labels of the system layout (key by position to character), `null` while not loaded. */
 export type LayoutMap = ReadonlyMap<string, string> | null;
 
+/** What a press of a key finds as it goes down, before anything on the page reacts to it. */
+interface KeyPress {
+  /** Whether a menu or popover is open that someone opened. */
+  isPopoverOpen: boolean;
+  openDialogs: readonly HTMLDialogElement[];
+  /** `KeyboardEvent.key`: what the key types on the system's layout. */
+  typedCharacter: string;
+}
+
 /** A menu has keys of its own while the focus is in it. */
 const MENU_SELECTOR = "[role='menu']";
 
@@ -59,30 +68,27 @@ export function getCurrentPlatform(): KeyPlatform {
  * The keys that play and skip (`PLAYBACK_KEYS`) never go on to the browser, even where nothing can be played.
  */
 export function bindKeys(commands: readonly Command[], platform: KeyPlatform = getCurrentPlatform()): () => void {
-  let isPopoverOpenAtKeyDown = false;
-  let dialogsAtKeyDown: readonly HTMLDialogElement[] = [];
-  let typedCharacter = "";
+  // Replaced as a whole with every press.
+  let keyPress: KeyPress = { isPopoverOpen: false, openDialogs: [], typedCharacter: "" };
   // Asked once per press and not once per bound key, because the question walks the whole page (`isPopoverOpen`).
-  const readOverlayOnKeyDown = (event: KeyboardEvent) => {
+  const hideTooltipAndNoteKeyPress = (event: KeyboardEvent) => {
     hideTooltipOnEscape(event);
-    isPopoverOpenAtKeyDown = isPopoverOpen();
-    dialogsAtKeyDown = getOpenDialogs();
-    typedCharacter = event.key;
+    keyPress = { isPopoverOpen: isPopoverOpen(), openDialogs: getOpenDialogs(), typedCharacter: event.key };
   };
   const isHeldByPopover = (command: Command) =>
-    isPopoverOpenAtKeyDown && command.scope !== "app" && !command.appliesOverPopover;
+    keyPress.isPopoverOpen && command.scope !== "app" && !command.appliesOverPopover;
   // Also those open as the key went down: a dialog may close on that key before the command hears it.
   const isHeldByDialog = (command: Command) =>
-    [...dialogsAtKeyDown, ...getOpenDialogs()].some((dialog) => !hasDialogCommand(dialog, command));
+    [...keyPress.openDialogs, ...getOpenDialogs()].some((dialog) => !hasDialogCommand(dialog, command));
   const canKeyRun = (command: Command, key: string) =>
     isActive(command) &&
     !isMenuFocused() &&
     !isHeldByDialog(command) &&
     !isHeldByPopover(command) &&
     !isKeyHeldByFocus(key) &&
-    !isDigitKeyOverriddenByTypedCharacter(key, typedCharacter);
+    !isDigitKeyOverriddenByTypedCharacter(key, keyPress.typedCharacter);
   // First, so it runs before the library's own listener on the window.
-  window.addEventListener("keydown", readOverlayOnKeyDown, { capture: true });
+  window.addEventListener("keydown", hideTooltipAndNoteKeyPress, { capture: true });
   // On the window, so it comes after the commands, which the library binds to the document.
   window.addEventListener("keydown", keepPlaybackKeyFromBrowser);
   const manager = getHotkeyManager();
@@ -108,13 +114,13 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
     ),
     ...(command.keysInDialog ?? []).map((key) =>
       registerKey(command, key, {
-        enabled: () => dialogsAtKeyDown.length > 0 && canKeyRun(command, key),
+        enabled: () => keyPress.openDialogs.length > 0 && canKeyRun(command, key),
         ignoreInputs: true,
       }),
     ),
   ]);
   return () => {
-    window.removeEventListener("keydown", readOverlayOnKeyDown, { capture: true });
+    window.removeEventListener("keydown", hideTooltipAndNoteKeyPress, { capture: true });
     window.removeEventListener("keydown", keepPlaybackKeyFromBrowser);
     for (const handle of handles) handle.unregister();
   };

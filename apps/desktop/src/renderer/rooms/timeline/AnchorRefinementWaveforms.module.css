@@ -124,6 +124,11 @@
     }
   }
 
+  /* In place of what else the caption says of the recording: its waveform could not be computed. */
+  .missingWaveform {
+    color: var(--bad);
+  }
+
   /* The short name of the recording, in the colour of its kind as on the time axis. */
   .recordingLabel {
     color: var(--kind-audio);

@@ -46,7 +46,7 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
     <figure className={styles.recordingPicture} data-kind={source.sourceKind}>
       <div className={styles.screen}>
         {source.sourceKind === "video" ? (
-          // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions (the lines beside it are being written); click and double click are shortcuts for the pointer, the keyboard has “Abspielen” below, Esc and “Groß ansehen” in the corner
+          // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions (the lines beside it are being written); click and double click are shortcuts for the pointer, the keyboard has “Abspielen” below, F4 and “Groß ansehen” in the corner
           <video
             key={source.id}
             {...mediaProps}

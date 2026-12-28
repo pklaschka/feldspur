@@ -28,9 +28,9 @@ const ROW_STEP_BY_KEY = { ArrowUp: -1, ArrowDown: 1 } as const satisfies Record<
 export function TranscriptionList(props: { sessionView: SessionView; subject: TranscriptionSubject }) {
   const { t } = useLingui();
   const { sessionView, subject } = props;
-  const listSearchText = transcription.useValue((state) => state.listSearchText);
+  const listSearchQuery = transcription.useValue((state) => state.listSearchQuery);
   // The search walks every line of the session; deferred, a key press in the field never waits for it.
-  const deferredSearchText = useDeferredValue(listSearchText);
+  const deferredSearchQuery = useDeferredValue(listSearchQuery);
   const headingId = useId();
   // Here, because the list is there as long as the room is.
   useUnopenedContextTextRemoval(sessionView.session.id);
@@ -45,8 +45,8 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
         })}
       </h2>
       <ListSearchField />
-      {isSearching(deferredSearchText) ? (
-        <SearchHitList sessionView={sessionView} searchText={deferredSearchText} />
+      {isSearching(deferredSearchQuery) ? (
+        <SearchHitList sessionView={sessionView} searchQuery={deferredSearchQuery} />
       ) : (
         <>
           <RecordingSection

@@ -1,7 +1,8 @@
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import { formatDurationDigits } from "../../i18n/index.ts";
+import { getPlainDateTimeMsAtMediaMs } from "../../session/index.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
+import { formatMediaPlace } from "./mediaPlaceText.ts";
 
 /** Properties of `AnchorPlaceText`. */
 export interface AnchorPlaceTextProps {
@@ -16,17 +17,10 @@ export interface AnchorPlaceTextProps {
  * A-01”) while the recording has no place on the time axis.
  */
 export function AnchorPlaceText({ referencePoint, isInSentence }: AnchorPlaceTextProps) {
-  const { source, atMediaMs } = referencePoint;
-  if (source.startPlainDateTimeMs === null) {
-    const mediaPlaceDigits = formatDurationDigits(atMediaMs);
-    const referenceLabel = source.label;
-    return (
-      <Trans comment="The place an anchor ties, for a recording whose time of day is not known; {mediaPlaceDigits}: how far into the recording, like 6:10; {referenceLabel}: short label of the recording">
-        {mediaPlaceDigits} in {referenceLabel}
-      </Trans>
-    );
-  }
-  const plainTimeString = toPlainTimeString(source.startPlainDateTimeMs + atMediaMs);
+  const { i18n } = useLingui();
+  const placePlainDateTimeMs = getPlainDateTimeMsAtMediaMs(referencePoint.source, referencePoint.atMediaMs);
+  if (placePlainDateTimeMs === null) return formatMediaPlace(referencePoint, i18n);
+  const plainTimeString = toPlainTimeString(placePlainDateTimeMs);
   const plainTime = <time dateTime={plainTimeString}>{plainTimeString}</time>;
   if (!isInSentence) return plainTime;
   return (

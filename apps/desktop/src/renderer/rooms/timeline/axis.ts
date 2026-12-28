@@ -175,6 +175,14 @@ export function findMiddleOfAllInSight(
   return { axisFraction: middleAxisFraction, atPx: visibleWidthPx / 2 };
 }
 
+/** Whether two parts of the axis share a stretch or at least a point; a part can have no length. */
+export function areAxisPartsTouching(axisPart: AxisPart, otherAxisPart: AxisPart): boolean {
+  return (
+    getPartEndAxisFraction(axisPart) >= otherAxisPart.startAxisFraction &&
+    axisPart.startAxisFraction <= getPartEndAxisFraction(otherAxisPart)
+  );
+}
+
 /**
  * Which part of the axis the track lanes lay out: all one can scroll to as long as it is no wider than
  * `MAX_LAID_OUT_WIDTH_PX`, else a stretch of it around what is in sight. The browser scrolls to the ends of what is laid

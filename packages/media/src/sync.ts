@@ -16,6 +16,7 @@
  * Computation happens only on the envelopes (`Envelope` from `packages/media/src/audio.ts`), no file is read.
  */
 import {
+  getAnchorEvidenceId,
   getEffectivePlainDateTimeMs,
   type Device,
   type DeviceClock,
@@ -50,22 +51,22 @@ export interface AnchorProposal {
 }
 
 /**
- * Why the search compared nothing, as values; the UI words it (`apps/desktop/src/renderer/rooms/timeline`). Checked in
- * this order, so that the first one named is the one to do something about.
+ * Why the search compared nothing, as values; the UI words it (`apps/desktop/src/renderer/rooms/timeline`). In the order
+ * `findSearchObstacle` checks them, so that the first one that applies is the one to do something about.
  */
 export type AnchorSearchObstacle =
   /** No recording has a readable sound track. */
-  | { kind: "noSound" }
+  | { obstacleKind: "noSound" }
   /** All recordings with sound come from one device, so there is nothing to compare them with. */
-  | { kind: "oneDeviceWithSound" }
-  /** Recordings with sound of the reference clock have no time of day, so nothing can be measured against them. */
-  | { kind: "referenceUntimed"; sourceIds: Id[] }
-  | { kind: "noReferenceClock" }
-  | { kind: "referenceWithoutSound"; deviceId: Id }
-  /** What is left lies where the researcher typed its time; only an anchor by hand places it more exactly. */
-  | { kind: "placedByHand"; sourceIds: Id[] }
+  | { obstacleKind: "oneDeviceWithSound" }
   /** Every clock is measured by an anchor already. */
-  | { kind: "everyClockAnchored" };
+  | { obstacleKind: "everyClockAnchored" }
+  /** What is left lies where the researcher typed its time; only an anchor by hand places it more exactly. */
+  | { obstacleKind: "placedByHand"; sourceIds: Id[] }
+  | { obstacleKind: "noReferenceClock" }
+  | { obstacleKind: "referenceWithoutSound"; deviceId: Id }
+  /** Recordings with sound of the reference clock have no time of day, so nothing can be measured against them. */
+  | { obstacleKind: "referenceUntimed"; sourceIds: Id[] };
 
 /** What the search for anchors came to. */
 export interface AnchorSearch {
@@ -332,7 +333,7 @@ function isSettled(input: ProposeInput, source: Source, seenSourceIds: Set<Id>):
   const clock = source.deviceId ? deviceClocks.get(source.deviceId) : undefined;
   if (clock?.basis === "reference") return true;
   const anchor = input.anchors.find(({ id }) =>
-    basis?.kind === "anchor" ? basis.evidenceId === `anchor:${id}:${source.id}` : id === clock?.viaAnchorId,
+    basis?.kind === "anchor" ? basis.evidenceId === getAnchorEvidenceId(id, source.id) : id === clock?.viaAnchorId,
   );
   if (!anchor) return false;
   const endpoints = [anchor.a, anchor.b].map((point) => input.sources.find(({ id }) => id === point.sourceId));
@@ -350,23 +351,23 @@ function findSearchObstacle(
   input: ProposeInput,
   { recordingsWithSound, recordingsToMeasure }: ComparisonPlan,
 ): AnchorSearchObstacle {
-  if (recordingsWithSound.length === 0) return { kind: "noSound" };
+  if (recordingsWithSound.length === 0) return { obstacleKind: "noSound" };
   if (new Set(recordingsWithSound.map((source) => source.deviceId ?? source.id)).size === 1)
-    return { kind: "oneDeviceWithSound" };
+    return { obstacleKind: "oneDeviceWithSound" };
   const { deviceClocks, placements } = input.resolvedTimeline;
   if (recordingsToMeasure.length === 0) {
     const recordingsPlacedByHand = recordingsWithSound.filter(
       (source) => source.deviceId && deviceClocks.get(source.deviceId)?.offsetMs == null,
     );
-    if (recordingsPlacedByHand.length === 0) return { kind: "everyClockAnchored" };
-    return { kind: "placedByHand", sourceIds: recordingsPlacedByHand.map((source) => source.id) };
+    if (recordingsPlacedByHand.length === 0) return { obstacleKind: "everyClockAnchored" };
+    return { obstacleKind: "placedByHand", sourceIds: recordingsPlacedByHand.map((source) => source.id) };
   }
   const referenceDevice = input.devices.find((device) => device.isReference);
-  if (!referenceDevice) return { kind: "noReferenceClock" };
+  if (!referenceDevice) return { obstacleKind: "noReferenceClock" };
   const referenceRecordings = recordingsWithSound.filter((source) => source.deviceId === referenceDevice.id);
   const untimedRecordings = referenceRecordings.filter((source) => !placements.has(source.id));
-  if (untimedRecordings.length === 0) return { kind: "referenceWithoutSound", deviceId: referenceDevice.id };
-  return { kind: "referenceUntimed", sourceIds: untimedRecordings.map((source) => source.id) };
+  if (untimedRecordings.length === 0) return { obstacleKind: "referenceWithoutSound", deviceId: referenceDevice.id };
+  return { obstacleKind: "referenceUntimed", sourceIds: untimedRecordings.map((source) => source.id) };
 }
 
 /** Whether a place comes from the recording itself, whatever its device's clock says. */

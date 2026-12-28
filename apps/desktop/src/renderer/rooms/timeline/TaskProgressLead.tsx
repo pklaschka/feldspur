@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { TaskLead } from "./TaskLead.tsx";
-import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
 import { getTimelineDoneCounts, isTaskDone, isTimelineWorkDone, type TimelineDoneCounts } from "./timelineProgress.ts";
 
 /**
@@ -72,9 +72,10 @@ function TaskDoneHeadline({ taskId }: { taskId: TimelineTaskId }) {
 
 /** “Offen sind noch 15 Scanseiten im Tagebuch und 2 Punkte zu entscheiden.”, each with a link to its task. */
 function OpenWorkSentence({ sessionView }: { sessionView: SessionView }) {
-  const openTasks = (Object.keys(TIMELINE_TASKS) as TimelineTaskId[])
-    .map((taskId) => ({ taskId, openCount: TIMELINE_TASKS[taskId].countOpen(sessionView) }))
-    .filter(({ openCount }) => openCount > 0);
+  const openTasks = TIMELINE_TASK_IDS.map((taskId) => ({
+    taskId,
+    openCount: TIMELINE_TASKS[taskId].countOpen(sessionView),
+  })).filter(({ openCount }) => openCount > 0);
   const [firstTask, secondTask] = openTasks;
   if (!firstTask) return null;
   const sessionId = sessionView.session.id;
