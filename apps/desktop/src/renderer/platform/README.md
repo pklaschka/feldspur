@@ -84,7 +84,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben und Gemerktes hält bis zum Neustart.
 - `normalizeForComparing()`, `splitNormalizedWords()`, `getHighlightedParts()`: Texte vergleichen wie die Suche (ohne
-  Akzente und Groß- und Kleinschreibung) und Treffer markieren.
+  Akzente, Anführungszeichen und Groß- und Kleinschreibung; Satzzeichen um ein gesuchtes Wort zählen nicht) und Treffer
+  markieren.
 - `findBestSearchedPlace()`, `countSearchedWordsSideBySide()`: die eine Stelle für einen Treffer, wo sich nur eine zeigen
   lässt (Auswahl in einem Feld, Ausschnitt in einem Hinweis): dort, wo die meisten gesuchten Wörter beisammenstehen, nur
   durch Leer- oder Satzzeichen getrennt, in beliebiger Reihenfolge. Stehen sie nirgends beisammen, ist es ein Wort. Bei

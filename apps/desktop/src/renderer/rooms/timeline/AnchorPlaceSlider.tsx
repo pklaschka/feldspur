@@ -10,7 +10,7 @@ import { getMediaRangeOfPlaces, getStripFraction, type AnchorPlaceRange } from "
 import type { AnchorPoint } from "./anchorPoints.ts";
 import type { AnchorPlaceStripProps } from "./AnchorPlaceStrip.tsx";
 import type { DevicePixelSize } from "./devicePixelSize.ts";
-import { useStripPointerHandlers, type StripView } from "./useStripPointerHandlers.ts";
+import { PLACE_MARK_PROPS, useStripPointerHandlers, type StripView } from "./useStripPointerHandlers.ts";
 import styles from "./AnchorPlaceSlider.module.css";
 
 /** Properties of `AnchorPlaceSlider`. */
@@ -111,7 +111,11 @@ function PlaceMarks({ stripView }: { stripView: StripView }) {
         style={toCSSVars({ "part-left": `${placeFrame.leftPx}px`, "part-width": `${placeFrame.widthPx}px` })}
       />
       <span className={styles.placeLine} style={toCSSVars({ "strip-fraction": formatPercent(placeStripFraction) })} />
-      <span className={styles.placeMark} style={toCSSVars({ "strip-fraction": formatPercent(placeStripFraction) })}>
+      <span
+        {...PLACE_MARK_PROPS}
+        className={styles.placeMark}
+        style={toCSSVars({ "strip-fraction": formatPercent(placeStripFraction) })}
+      >
         <Icon name="anchor" className={styles.placeMarkIcon} />
       </span>
     </>

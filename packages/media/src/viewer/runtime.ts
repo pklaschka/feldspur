@@ -370,7 +370,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   );
 
   /**
-   * A text as the search compares it: without case and accents, “ß” as “ss” (as the searches of the app do), the space
+   * A text as the search compares it: without case, accents and quotation marks, “ß” as “ss” (as the searches of the app do), the space
    * that does not break before “Uhr” as the one people type. One letter can become two or none, so `starts` and `ends`
    * say for each character where its letter stands in the text.
    */
@@ -388,7 +388,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     for (const { 0: letter, index } of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
       const foldedLetter = letter
         .normalize("NFD")
-        .replace(/\p{M}/gu, "")
+        .replace(/\p{M}|["'`´„“”‟«»‚‘’‛‹›\u00ad]/gu, "")
+        .replace(/\p{Pd}/gu, "-")
         .toLowerCase()
         .replace(/ß/g, "ss")
         .replace(/\u00a0/g, " ");

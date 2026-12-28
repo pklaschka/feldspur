@@ -20,6 +20,13 @@ describe("the place of a text with the most searched words side by side", () => 
     ${"weiter ging er"}     | ${"Er blieb. Weiter ging er dann"}                 | ${"Weiter ging er"}
     ${"er ging weiter"}     | ${"dann ging er weiter"}                           | ${"ging er weiter"}
     ${"menü"}               | ${"Das Menu\u0308 liegt aus"}                      | ${"Menu\u0308"}
+    ${'sagte "hallo"'}      | ${"Er sagte „Hallo“ und ging"}                     | ${"sagte „Hallo"}
+    ${"sagte „hallo“"}      | ${'Er sagte "Hallo" und ging'}                     | ${'sagte "Hallo'}
+    ${"hallo und"}          | ${"Er sagte „Hallo“ und ging"}                     | ${"Hallo“ und"}
+    ${"(farben der tür),"}  | ${"Die Farben der Tür"}                            | ${"Farben der Tür"}
+    ${"geht's"}             | ${"Wie geht’s dir"}                                | ${"geht’s"}
+    ${"ton-bild"}           | ${"Der Ton–Bild\u00ADabgleich"}                    | ${"Ton–Bild"}
+    ${"brunnen – tür"}      | ${"Brunnen, Tür"}                                  | ${"Brunnen, Tür"}
     ${"gros"}               | ${"Der große Hof"}                                 | ${"groß"}
   `("“$searchedText” in “$text” is “$selectedText”", ({ searchedText, text, selectedText }) => {
     const { startIndex, endIndex } = findBestSearchedPlace(text, searchedText)!;

@@ -3950,10 +3950,10 @@ msgstr "The pattern “{fileNamePattern}” is missing {missingPlaceholder}."
 msgid "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 msgstr "You can pass the folder on as it is – it explains itself."
 
-#. Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the room “Transkription”, not a setting made there for all rooms
+#. Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the rooms “Zeitachse” and “Transkription”, not a setting made there for all rooms
 #: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
-msgid "Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“."
-msgstr "You hear the sound of another recording only in the room “Transcription”."
+msgid "Den Ton einer anderen Aufnahme hörst du in den Räumen „Zeitachse“ und „Transkription“."
+msgstr "You hear the sound of another recording in the rooms “Timeline” and “Transcription”."
 
 #. Below the result of fine alignment; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx

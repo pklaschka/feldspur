@@ -452,6 +452,23 @@ describe("another place for the anchor in fine alignment", () => {
       expect(getPlaceMs()).toBe(300_125);
     });
 
+    it("chooses a loud spot just missed with a second click, though it lies within the frame", async () => {
+      // Given: the first click lands 10 pixels before the bang at 300 s, too far for it
+      const loudnessValues = new Uint8Array((VIDEO_DURATION_MS / 1_000) * 4).fill(30);
+      loudnessValues[300 * 4] = 240;
+      await openRefinement({ getEnvelopes: async () => ({ [ANCHOR.b.sourceId]: { rate: 4, loudnessValues } }) });
+      await point("pointerdown", getStripPx(300_000) - 10);
+      await point("pointerup", getStripPx(300_000) - 10);
+      expect(getPlaceMs()).toBeLessThan(299_000);
+
+      // When
+      await point("pointerdown", getStripPx(300_000) - 4);
+      await point("pointerup", getStripPx(300_000) - 4);
+
+      // Then
+      expect(getPlaceMs()).toBe(300_125);
+    });
+
     it("reads the sound of a recording that was not analysed from its file, and only that", async () => {
       // Given: only the reference is analysed; V-01 has a bang 300 s after its start
       const referenceValues = new Uint8Array(100).fill(30);

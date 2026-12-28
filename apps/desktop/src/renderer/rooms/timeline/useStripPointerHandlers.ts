@@ -23,6 +23,8 @@ interface StripDrag {
   startPlaceOffsetMs: number;
   /** Pressed on the frame, which is taken hold of; elsewhere the press itself chose a place. */
   startedOnFrame: boolean;
+  /** Pressed on the round mark above the strip: a click on it means the place it stands at. */
+  startedOnMark: boolean;
   /** The pointer went further than a hand trembles. */
   hasMoved: boolean;
 }
@@ -33,13 +35,17 @@ const FRAME_GRAB_MARGIN_PX = 4;
 /** A press that moves no further than this is a click. */
 const CLICK_TOLERANCE_PX = 3;
 
-/** Within this distance of the place, a click on the frame means the mark itself and chooses nothing. */
-const MARK_RADIUS_PX = 11;
+/** Within this distance of the line at the place, a click means the place itself and chooses nothing. */
+const PLACE_LINE_RADIUS_PX = 2;
+
+/** The attribute by which a press on the round mark is told from one on the strip below it. */
+export const PLACE_MARK_PROPS = { "data-place-mark": "" } as const;
 
 /**
  * Pointing at the strip. A press beside the frame chooses the loud spot nearest to it (`getLoudPlaceOffsetMsNear`), a
  * press on the frame takes hold of it without a jump; dragging on moves the place with the pointer. A click on the
- * frame beside its mark chooses as well, or a frame as wide as the strip would leave nothing to click.
+ * frame beside its line chooses as well: a loud spot just missed lies within the frame, and a frame as wide as the strip
+ * would leave nothing to click.
  *
  * @returns The handlers for the strip.
  */
@@ -72,7 +78,14 @@ export function useStripPointerHandlers(props: AnchorPlaceStripProps, stripView:
         pointerPx >= placeFrame.leftPx - FRAME_GRAB_MARGIN_PX &&
         pointerPx <= placeFrame.leftPx + placeFrame.widthPx + FRAME_GRAB_MARGIN_PX;
       const startPlaceOffsetMs = startedOnFrame ? anchorPlaceOffsetMs : chooseLoudPlace(pointerPx);
-      setStripDrag({ startClientX: event.clientX, startPlaceOffsetMs, startedOnFrame, hasMoved: false });
+      const startedOnMark = event.target instanceof Element && event.target.closest("[data-place-mark]") !== null;
+      setStripDrag({
+        startClientX: event.clientX,
+        startPlaceOffsetMs,
+        startedOnFrame,
+        startedOnMark,
+        hasMoved: false,
+      });
     },
     onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
       if (!stripDrag) return;
@@ -84,8 +97,8 @@ export function useStripPointerHandlers(props: AnchorPlaceStripProps, stripView:
     onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
       const pointerPx = getPointerPx(event);
       const placePx = getStripFraction(stripRange, anchorPlaceOffsetMs) * stripWidthPx;
-      const isClickOnFrame = stripDrag !== null && stripDrag.startedOnFrame && !stripDrag.hasMoved;
-      if (isClickOnFrame && Math.abs(pointerPx - placePx) > MARK_RADIUS_PX) chooseLoudPlace(pointerPx);
+      const isClickOnFrame = stripDrag?.startedOnFrame && !stripDrag.startedOnMark && !stripDrag.hasMoved;
+      if (isClickOnFrame && Math.abs(pointerPx - placePx) > PLACE_LINE_RADIUS_PX) chooseLoudPlace(pointerPx);
       endDrag();
     },
     onPointerCancel: endDrag,

@@ -120,13 +120,16 @@ describe("what a search finds", () => {
   });
 
   it.each`
-    query                 | count | scenario
-    ${"STRASSE gesperrt"} | ${1}  | ${"ß as ss, both words in one line"}
-    ${"strasse brunnen"}  | ${0}  | ${"words in different lines"}
-    ${"gespräch"}         | ${1}  | ${"with umlaut"}
-    ${"gesprach"}         | ${1}  | ${"umlaut without dots"}
-    ${"s2"}               | ${1}  | ${"the speaker"}
-    ${"  "}               | ${0}  | ${"only white space"}
+    query                   | count | scenario
+    ${"STRASSE gesperrt"}   | ${1}  | ${"ß as ss, both words in one line"}
+    ${"strasse brunnen"}    | ${0}  | ${"words in different lines"}
+    ${"gespräch"}           | ${1}  | ${"with umlaut"}
+    ${"gesprach"}           | ${1}  | ${"umlaut without dots"}
+    ${"s2"}                 | ${1}  | ${"the speaker"}
+    ${'"strasse"'}          | ${1}  | ${"a word in straight quotation marks"}
+    ${"„Straße“ gesperrt!"} | ${1}  | ${"quotation marks and punctuation the text does not have"}
+    ${"„"}                  | ${0}  | ${"only a quotation mark"}
+    ${"  "}                 | ${0}  | ${"only white space"}
   `("“$query” gives $count hits: $scenario", ({ query, count }) => {
     expect(search(items, query, 60).hits).toHaveLength(count);
   });
@@ -206,6 +209,14 @@ describe("what a search finds", () => {
     expect(getHighlightedParts("Am Brunnen", "brunnen")).toEqual([
       { text: "Am ", hit: false },
       { text: "Brunnen", hit: true },
+    ]);
+  });
+
+  it("marks a word without the quotation marks around it, however they were typed", () => {
+    expect(getHighlightedParts("Der „Brunnen“ dort", '"brunnen"')).toEqual([
+      { text: "Der „", hit: false },
+      { text: "Brunnen", hit: true },
+      { text: "“ dort", hit: false },
     ]);
   });
 

@@ -65,8 +65,8 @@ export function RestingAudioSourceChoice() {
         </Trans>
       </Button>
       <Tooltip id={tooltipId} describes>
-        <Trans comment="Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the room “Transkription”, not a setting made there for all rooms">
-          Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“.
+        <Trans comment="Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the rooms “Zeitachse” and “Transkription”, not a setting made there for all rooms">
+          Den Ton einer anderen Aufnahme hörst du in den Räumen „Zeitachse“ und „Transkription“.
         </Trans>
       </Tooltip>
     </div>
