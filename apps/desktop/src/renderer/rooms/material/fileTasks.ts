@@ -10,6 +10,10 @@ import { isRecording } from "../../files/index.ts";
 import { hasLargePicture } from "../../session/index.ts";
 import type { FileDialogRequest } from "./store.ts";
 
+/** The keys of the two dialogs that show a file large: its picture, or a video with its playback. */
+// union: picks two of the dialog keys of `FileDialogRequest`
+type LargeViewDialogKey = Extract<FileDialogRequest["kind"], "largePictureDialog" | "largeVideoDialog">;
+
 /**
  * The kinds of images, each with the kind several chosen images can be switched to together (`getKindToSwitchAllTo`).
  */
@@ -34,11 +38,12 @@ export function canReadOriginal({ file }: SourceView) {
 }
 
 /**
- * Which dialog shows a file large (“Groß ansehen”): that of its picture, or that of a video with its playback.
+ * The key of the dialog that shows a file large (“Groß ansehen”): that of its picture, or that of a video with its
+ * playback.
  *
  * @returns `null` for a file with neither, such as a sound recording.
  */
-export function getLargeViewDialogKind(source: SourceView): FileDialogRequest["kind"] | null {
+export function findLargeViewDialogKey(source: SourceView): LargeViewDialogKey | null {
   if (hasLargePicture(source)) return "largePictureDialog";
   return source.sourceKind === "video" ? "largeVideoDialog" : null;
 }

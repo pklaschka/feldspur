@@ -4,7 +4,7 @@
  */
 import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useState, type KeyboardEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import type { Command } from "../../commands/index.ts";
 import { invalidateSessionView } from "../../platform/index.ts";
@@ -13,6 +13,7 @@ import { FileLightbox } from "../FileLightbox.tsx";
 import {
   arePagesOfOnePDF,
   getImageDescriptionOfLargePictures,
+  getLargePictureKey,
   getLargePictures,
   LARGE_PICTURE_STEPS,
   type LargePicture,
@@ -60,7 +61,7 @@ const PICTURE_STEP_BY_KEY: Partial<Record<string, LargePictureStep>> = { ArrowLe
 const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
   {
     keyLabels: ["←", "→"],
-    action: (
+    actionText: (
       <Trans comment="In the line of keys below a picture shown large, after the keys ← →: they show the picture before and after">
         Blättern
       </Trans>
@@ -80,9 +81,11 @@ const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
  */
 export function FilePictureLightbox(props: FilePictureLightboxProps) {
   const { source, sessionView, onClose } = props;
-  // Which picture was chosen in the strip; `null` until then: the file it was opened for.
-  const [chosenPictureIndex, setChosenPictureIndex] = useState<number | null>(null);
-  const failedPictures = useFailedLargePictures(sessionView.session.id);
+  // What was chosen and what failed belongs to one opening of one file: however that ends (the person closes, the
+  // caller does, another file comes), the next opening begins anew.
+  const openedSourceId = props.open ? source?.id : undefined;
+  const [chosenPictureIndex, setChosenPictureIndex] = useChosenPictureIndex(openedSourceId);
+  const failedPictures = useFailedLargePictures(sessionView.session.id, openedSourceId);
   const largePictures = source ? getLargePictures(sessionView, source) : [];
   const openedPictureIndex = source ? findOpenedPictureIndex(largePictures, source, props.openedScanPageIndex) : -1;
   const shownPictureIndex = chosenPictureIndex ?? openedPictureIndex;
@@ -90,7 +93,6 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
   const shownPictureKey = shownPicture && getLargePictureKey(shownPicture);
   const isShownPictureFailed = shownPictureKey !== undefined && failedPictures.keys.has(shownPictureKey);
   const isShownOriginalMissing = shownPicture?.source.file === "missing";
-  const countsPages = arePagesOfOnePDF(largePictures);
   const showPicture = (pictureIndex: number) => {
     if (largePictures[pictureIndex]) setChosenPictureIndex(pictureIndex);
   };
@@ -100,14 +102,11 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
     event.preventDefault();
     showPicture(shownPictureIndex + LARGE_PICTURE_STEPS[step]);
   };
+  useClosedWithoutPicture(props.open && shownPicture === undefined, onClose);
   return (
     <FileLightbox
       open={props.open && shownPicture !== undefined}
-      onClose={() => {
-        setChosenPictureIndex(null);
-        failedPictures.forgetAll();
-        onClose();
-      }}
+      onClose={onClose}
       source={shownPicture?.source}
       isMagnifiable
       // Also for a picture whose original the project knows to be missing: it fails in a moment, and “Lupe” would
@@ -120,7 +119,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
         <PictureFooter
           largePictures={largePictures}
           shownPictureIndex={shownPictureIndex}
-          arePagesOfOnePDF={countsPages}
+          arePagesOfOnePDF={arePagesOfOnePDF(largePictures)}
           onShowPicture={showPicture}
         />
       }
@@ -197,7 +196,7 @@ function PictureFooter(props: {
   return (
     <div className={styles.filePictureLightbox}>
       <PictureDescription imageDescription={getImageDescriptionOfLargePictures(largePictures)} />
-      {hasSeveralPictures ? <PictureStrip {...props} /> : <span />}
+      {hasSeveralPictures && <PictureStrip {...props} />}
       <div className={styles.footerEnd}>
         {hasSeveralPictures && (
           <PicturePosition
@@ -215,10 +214,10 @@ function PictureFooter(props: {
 
 /**
  * What a photo or a stack of photos shows, in words (“Beschreibung”), left of the strip: at most three lines, the rest
- * is cut. Empty for a picture without a description; it keeps its place, so the strip stays in the middle.
+ * is cut. Nothing for a picture without a description; its column stays, so the strip stays in the middle.
  */
 function PictureDescription({ imageDescription }: { imageDescription: string }) {
-  if (imageDescription === "") return <span />;
+  if (imageDescription === "") return null;
   return (
     <p className={styles.description}>
       <small className={styles.descriptionLabel}>
@@ -287,11 +286,20 @@ function PictureTrouble(props: {
  * that has shown it. A failure makes the project look at its originals again (`invalidateSessionView`): whether they are
  * at their place is known from when the session was last read, and a folder renamed since then shows only now. With the
  * fresh state the stage says why, and offers “Originale suchen…”.
+ *
+ * @param openedSourceId The file the lightbox is open for, `undefined` while it is closed: when it changes, nothing
+ *   counts as failed any more.
  */
-function useFailedLargePictures(sessionId: string) {
+function useFailedLargePictures(sessionId: string, openedSourceId: string | undefined) {
   const queryClient = useQueryClient();
   const [failedPictureKeys, setFailedPictureKeys] = useState(NO_FAILED_PICTURE_KEYS);
   const [retriedPicture, setRetriedPicture] = useState<RetriedPicture | null>(null);
+  const [stateSourceId, setStateSourceId] = useState(openedSourceId);
+  if (stateSourceId !== openedSourceId) {
+    setStateSourceId(openedSourceId);
+    setFailedPictureKeys(NO_FAILED_PICTURE_KEYS);
+    setRetriedPicture(null);
+  }
   const refreshOriginalStates = () => invalidateSessionView(queryClient, sessionId);
   return {
     keys: failedPictureKeys,
@@ -314,11 +322,36 @@ function useFailedLargePictures(sessionId: string) {
       setRetriedPicture({ pictureKey, wasOriginalMissing });
       refreshOriginalStates();
     },
-    forgetAll: () => {
-      setFailedPictureKeys(NO_FAILED_PICTURE_KEYS);
-      setRetriedPicture(null);
-    },
   };
+}
+
+/**
+ * Which picture was chosen in the strip, as state with its setter; `null` until one is chosen: the lightbox then shows
+ * the file it was opened for.
+ *
+ * @param openedSourceId The file the lightbox is open for, `undefined` while it is closed: when it changes, the choice
+ *   is forgotten.
+ */
+function useChosenPictureIndex(openedSourceId: string | undefined) {
+  const [chosenPictureIndex, setChosenPictureIndex] = useState<number | null>(null);
+  const [stateSourceId, setStateSourceId] = useState(openedSourceId);
+  if (stateSourceId !== openedSourceId) {
+    setStateSourceId(openedSourceId);
+    setChosenPictureIndex(null);
+  }
+  return [chosenPictureIndex, setChosenPictureIndex] as const;
+}
+
+/**
+ * Tells the caller that the large view is closed when the file it holds open has no picture to show (any more), such
+ * as after its import was undone: the lightbox is closed then, and the caller would otherwise go on taking it for open.
+ */
+function useClosedWithoutPicture(isOpenWithoutPicture: boolean, onClose: () => void): void {
+  const reportClosed = useEffectEvent(onClose);
+  // Syncs the caller's `open`, which lives outside this component, with the lightbox that cannot be shown.
+  useEffect(() => {
+    if (isOpenWithoutPicture) reportClosed();
+  }, [isOpenWithoutPicture]);
 }
 
 /**
@@ -337,9 +370,4 @@ function findOpenedPictureIndex(
   );
   if (openedPageIndex !== -1) return openedPageIndex;
   return largePictures.findIndex((largePicture) => largePicture.source.id === source.id);
-}
-
-/** What tells one large picture from every other: its file and its page. */
-function getLargePictureKey(largePicture: LargePicture): string {
-  return `${largePicture.source.id}#${largePicture.scanPage.scanPageIndex}`;
 }

@@ -158,17 +158,14 @@ function ContextFilePicture({ source }: { source: SourceView }) {
         </Trans>
       </p>
     );
-  const picture = (
-    <ScanPagePicture
-      scan={source}
-      scanPageIndex={0}
-      resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX}
-      onMeasured={onMeasuredNoOp}
-    />
-  );
   return (
     <EnlargeablePicture className={styles.framedPicture} largePicture={{ sourceId: source.id, scanPageIndex: 0 }}>
-      {picture}
+      <ScanPagePicture
+        scan={source}
+        scanPageIndex={0}
+        resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX}
+        onMeasured={onMeasuredNoOp}
+      />
     </EnlargeablePicture>
   );
 }

@@ -17,7 +17,7 @@
     user-select: none;
 
     /* On the dark stage of the large view: nothing shows until the picture is there. */
-    &[data-groundless] {
+    &[data-without-page-ground] {
       background: none;
     }
   }

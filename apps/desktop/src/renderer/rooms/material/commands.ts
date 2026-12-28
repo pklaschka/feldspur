@@ -9,8 +9,9 @@ import { defineCommands } from "../../commands/index.ts";
 /**
  * Collecting (the system's dialog for files, and the one for folders), clearing the selection, the originals
  * (checking all of them again, searching a folder for those that are not at their place), showing the chosen file
- * large (F, only while exactly one with a picture or video is chosen), and the playback of a video
- * shown large (“Groß ansehen” in its menu), which apply only while one is shown.
+ * large (F, while files are chosen: it opens for exactly one with a picture or video, and otherwise a message says
+ * why nothing opens), and the playback of a video shown large (“Groß ansehen” in its menu), which apply only while
+ * one is shown.
  */
 export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
   collectFiles: {

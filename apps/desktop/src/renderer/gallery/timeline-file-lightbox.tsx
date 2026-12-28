@@ -3,18 +3,24 @@
  * the `LargeVideoLightbox`, a photo or scan in the `FilePictureLightbox`. Listed by `timeline.tsx` among the room's
  * states.
  */
-import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../shared/api.ts";
-import { MediaAddressProvider } from "../platform/index.ts";
 import { MAGNIFIED_AREA_SELECTOR, showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW_WITH_PHOTO_STACK } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { DIARY_VIEW, PDF_SCAN_ID } from "./timeline-diary-fixture.ts";
 import { withScanPictures } from "./timeline-diary.tsx";
 import { VIEW_WITH_EVIDENCE } from "./timeline-inspector.tsx";
-import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
+import { withPicturesAndPlayableRecordings, withUnreadableMedia } from "./timeline-media.tsx";
 
+/** The path of the room “Zeitachse” in the session of the gallery. */
 const ROOM = `/session/${SESSION_ID}/timeline`;
+
+/** The video that is shown large. */
+const VIDEO_ID = "v2";
+/** The single photo that is shown large. */
+const PHOTO_ID = "f9";
+/** The photo on top of a stack of two (`VIEW_WITH_PHOTO_STACK`). */
+const STACKED_PHOTO_ID = "f2";
 
 /** How many pages the long PDF scan has: more than the strip of small pictures holds. */
 const LONG_PDF_PAGE_COUNT = 40;
@@ -33,19 +39,19 @@ const VIEW_WITH_LONG_PDF: SessionView = {
 };
 
 /** The session with a photo that has a description, long enough to be cut below the picture. */
-const VIEW_WITH_DESCRIBED_PHOTO: SessionView = getViewWithChangedSource("f9", {
+const VIEW_WITH_DESCRIBED_PHOTO: SessionView = getViewWithChangedSource(PHOTO_ID, {
   imageDescription:
     "Stand der Händlerin am Brunnen, von der Straße aus gesehen. Vorn die Kisten mit Äpfeln und Birnen, dahinter die Waage und die Kasse; rechts im Bild wartet eine Kundin mit einem Korb, links steht der Wagen des Nachbarstands.",
 });
 
 /** The session with a photo whose original is not at its place. */
-const VIEW_WITH_MISSING_PHOTO: SessionView = getViewWithChangedSource("f9", { file: "missing" });
+const VIEW_WITH_MISSING_PHOTO: SessionView = getViewWithChangedSource(PHOTO_ID, { file: "missing" });
 
 /** The session with a video whose original is not at its place. */
-const VIEW_WITH_MISSING_VIDEO: SessionView = getViewWithChangedSource("v2", { file: "missing" });
+const VIEW_WITH_MISSING_VIDEO: SessionView = getViewWithChangedSource(VIDEO_ID, { file: "missing" });
 
 /** The session with a video whose file and device have long names. */
-const VIEW_WITH_LONG_NAMES: SessionView = getViewWithChangedSource("v2", {
+const VIEW_WITH_LONG_NAMES: SessionView = getViewWithChangedSource(VIDEO_ID, {
   fileName: "2026-09-14_Wochenmarkt_zweiter_Besuch_Kamera_Stativ_Gesamtaufnahme_Teil_2_final.MP4",
   deviceLabel: "Kamera auf dem Stativ am Brunnen, geliehen vom Institut",
 });
@@ -54,12 +60,12 @@ const VIEW_WITH_LONG_NAMES: SessionView = getViewWithChangedSource("v2", {
 const VIEW_WITH_LONG_NAMED_PHOTO_STACK: SessionView = {
   ...VIEW_WITH_PHOTO_STACK,
   sources: VIEW_WITH_PHOTO_STACK.sources.map((source) =>
-    source.id === "f2" ? { ...source, fileName: "PXL_20260912_103246390.MP.jpg" } : source,
+    source.id === STACKED_PHOTO_ID ? { ...source, fileName: "PXL_20260912_103246390.MP.jpg" } : source,
   ),
 };
 
 /** Where the first transcript line of the video stands in its strip, as a fraction of the recording. */
-const POINTED_LINE_FRACTION = getFirstTranscriptLineFraction("v2");
+const POINTED_LINE_FRACTION = getFirstTranscriptLineFraction(VIDEO_ID);
 
 /** Where the pointer stands on a photo under the magnifier, as a fraction of the photo's width. */
 const POINTED_PICTURE_FRACTION = 0.62;
@@ -78,11 +84,8 @@ const PLAYHEAD_PAST_RECORDER_FRACTION = 0.75;
 
 /** The session with the recorder's recording ending in the middle of the video. */
 const VIEW_WITH_SHORT_RECORDER: SessionView = getViewWithChangedSource(RECORDER_ID, {
-  endPlainDateTimeMs: getMiddlePlainDateTimeMs("v2"),
+  endPlainDateTimeMs: getMiddlePlainDateTimeMs(VIDEO_ID),
 });
-
-/** An address that holds neither a picture nor a recording. */
-const UNREADABLE_MEDIA_ADDRESS = "data:application/octet-stream;base64,AAAA";
 
 /** A small picture in the strip below a picture shown large. */
 const STRIP_PAGE_SELECTOR = "dialog[open] nav li";
@@ -97,7 +100,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
-        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+        showApp(`${ROOM}?source=${VIDEO_ID}`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),
   },
@@ -112,7 +115,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
           { click: ENLARGE_BUTTON_SELECTOR },
           { pointAt: 'dialog[open] [role="slider"]', inlineFraction: POINTED_LINE_FRACTION },
         ],
-        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+        showApp(`${ROOM}?source=${VIDEO_ID}`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),
   },
@@ -124,7 +127,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }, { showPopover: `${AUDIO_SOURCE_SELECT_SELECTOR} + [popover]` }],
-        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+        showApp(`${ROOM}?source=${VIDEO_ID}`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),
   },
@@ -140,7 +143,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
           { press: 'dialog[open] [role="slider"]', atWidthFraction: PLAYHEAD_PAST_RECORDER_FRACTION },
           { type: RECORDER_ID, into: AUDIO_SOURCE_SELECT_SELECTOR },
         ],
-        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_SHORT_RECORDER }),
+        showApp(`${ROOM}?source=${VIDEO_ID}`, { getSession: async () => VIEW_WITH_SHORT_RECORDER }),
       ),
     ),
   },
@@ -156,7 +159,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
           { click: "dialog[open] button[aria-pressed]" },
           { pointAt: `dialog[open] ${MAGNIFIED_AREA_SELECTOR}`, inlineFraction: POINTED_PICTURE_FRACTION },
         ],
-        showApp(`${ROOM}?source=f9`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+        showApp(`${ROOM}?source=${PHOTO_ID}`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),
   },
@@ -168,7 +171,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
-        showApp(`${ROOM}?source=f9`, { getSession: async () => VIEW_WITH_DESCRIBED_PHOTO }),
+        showApp(`${ROOM}?source=${PHOTO_ID}`, { getSession: async () => VIEW_WITH_DESCRIBED_PHOTO }),
       ),
     ),
   },
@@ -180,7 +183,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
-        showApp(`${ROOM}?source=f9`, { getSession: async () => VIEW_WITH_MISSING_PHOTO }),
+        showApp(`${ROOM}?source=${PHOTO_ID}`, { getSession: async () => VIEW_WITH_MISSING_PHOTO }),
       ),
     ),
   },
@@ -207,7 +210,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     title:
       "Sidebar of a photo with another stacked below it and a long file name: the name breaks behind a separator and keeps its ending whole; the picture says how many photos the stack holds",
     render: withScanPictures(
-      showApp(`${ROOM}?source=f2`, { getSession: async () => VIEW_WITH_LONG_NAMED_PHOTO_STACK }),
+      showApp(`${ROOM}?source=${STACKED_PHOTO_ID}`, { getSession: async () => VIEW_WITH_LONG_NAMED_PHOTO_STACK }),
     ),
   },
   {
@@ -215,7 +218,9 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title:
       "Sidebar of a video whose original is missing: the place of its picture says that it cannot be shown, as for a photo; “Groß ansehen” stays",
-    render: withUnreadableMedia(showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_MISSING_VIDEO })),
+    render: withUnreadableMedia(
+      showApp(`${ROOM}?source=${VIDEO_ID}`, { getSession: async () => VIEW_WITH_MISSING_VIDEO }),
+    ),
   },
   {
     id: "timeline-file-lightbox-unplayable",
@@ -225,7 +230,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
-        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+        showApp(`${ROOM}?source=${VIDEO_ID}`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),
   },
@@ -237,7 +242,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
-        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_MISSING_VIDEO }),
+        showApp(`${ROOM}?source=${VIDEO_ID}`, { getSession: async () => VIEW_WITH_MISSING_VIDEO }),
       ),
     ),
   },
@@ -249,16 +254,11 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
-        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_LONG_NAMES }),
+        showApp(`${ROOM}?source=${VIDEO_ID}`, { getSession: async () => VIEW_WITH_LONG_NAMES }),
       ),
     ),
   },
 ];
-
-/** Shows the state with media no element can read: every picture and video reports an error. */
-function withUnreadableMedia(render: () => ReactNode): () => ReactNode {
-  return () => <MediaAddressProvider value={() => UNREADABLE_MEDIA_ADDRESS}>{render()}</MediaAddressProvider>;
-}
 
 /** The session of the sidebar with one file changed. */
 function getViewWithChangedSource(sourceId: string, changes: Partial<SourceView>): SessionView {

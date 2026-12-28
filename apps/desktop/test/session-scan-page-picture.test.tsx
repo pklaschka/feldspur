@@ -3,6 +3,7 @@
  * The picture of a scan page (`session/scan`): what stands in the place of one that cannot be shown and how it is
  * tried again, and the page shown large as it is turned (`ui/Lightbox`).
  */
+import { getKeyboardLayoutStore } from "@tanstack/hotkeys";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PDFPagePainterProvider, type PaintPDFPage } from "../src/renderer/platform/index.ts";
@@ -106,6 +107,29 @@ describe("a picture shown large", () => {
 
     // Then: under the pointer again, which has not moved
     expect(getLens().hidden).toBe(false);
+  });
+
+  it("prints the key of the magnifier as the person's keyboard has it at that place", async () => {
+    // Given: a keyboard that prints “N” where the US layout has its L
+    const keyboardLayoutStore = getKeyboardLayoutStore();
+    const layoutBefore = keyboardLayoutStore.state;
+    keyboardLayoutStore.setState(() => new Map([["KeyL", "n"]]));
+    try {
+      // When
+      const { lightbox } = await mountLargePicture();
+
+      // Then: the button names that key, on itself and for screen readers
+      const magnifierButton = [...lightbox.querySelectorAll("button")].find((button) =>
+        button.textContent.includes("Lupe"),
+      )!;
+      expect(magnifierButton.querySelector("kbd")!.textContent).toBe("N");
+      expect(magnifierButton.getAttribute("aria-keyshortcuts")).toBe("N");
+    } finally {
+      // After the lightbox has gone, so the layout does not change under a mounted component.
+      unmount();
+      unmount = () => {};
+      keyboardLayoutStore.setState(() => layoutBefore);
+    }
   });
 
   it("moves the focus to the heading when the control with the focus goes, so its keys go on working", async () => {

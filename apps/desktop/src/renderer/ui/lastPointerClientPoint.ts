@@ -16,8 +16,8 @@ let lastPointerClientPoint: PointerClientPoint | null = null;
 if (typeof document !== "undefined") {
   // Before anything on the page hears the event, so whoever asks in its own handler gets this very move.
   const listenerOptions = { capture: true, passive: true };
-  document.addEventListener("pointermove", keepPointerClientPoint, listenerOptions);
-  document.addEventListener("pointerdown", keepPointerClientPoint, listenerOptions);
+  document.addEventListener("pointermove", setLastPointerClientPoint, listenerOptions);
+  document.addEventListener("pointerdown", setLastPointerClientPoint, listenerOptions);
   document.addEventListener("pointerout", forgetPointerOutsideWindow, listenerOptions);
 }
 
@@ -30,7 +30,7 @@ export function getLastPointerClientPoint(): PointerClientPoint | null {
   return lastPointerClientPoint;
 }
 
-function keepPointerClientPoint(event: PointerEvent): void {
+function setLastPointerClientPoint(event: PointerEvent): void {
   lastPointerClientPoint = { clientX: event.clientX, clientY: event.clientY };
 }
 

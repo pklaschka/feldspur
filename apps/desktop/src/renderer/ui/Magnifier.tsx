@@ -34,6 +34,9 @@ interface MagnifierPoint {
 /** What the lens can copy from: a picture, a drawn canvas or a video frame. */
 type MagnifiedElement = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
 
+/** How many times larger the lens shows where the caller names no `magnification`. */
+const DEFAULT_MAGNIFICATION = 2;
+
 /** Clockwise, as CSS turns a picture: one degree. */
 const DEGREE_RADIANS = Math.PI / 180;
 
@@ -50,7 +53,7 @@ const DEGREE_RADIANS = Math.PI / 180;
 export function Magnifier(props: MagnifierProps) {
   const { getMagnifiedElement } = props;
   const rotationDegrees = props.rotationDegrees ?? 0;
-  const magnification = props.magnification ?? 2;
+  const magnification = props.magnification ?? DEFAULT_MAGNIFICATION;
   const lens = useRef<HTMLCanvasElement>(null);
   const keyboardX = props.keyboardPoint?.x ?? null;
   const keyboardY = props.keyboardPoint?.y ?? null;
@@ -65,26 +68,26 @@ export function Magnifier(props: MagnifierProps) {
     const shownArea = lensCanvas.parentElement!;
     const lensPainter = createLensPainter(lensCanvas, getMagnifiedElement, rotationDegrees, magnification);
     const showAt = lensPainter.showAt;
-    const keyboardAt = keyboardX === null || keyboardY === null ? null : { x: keyboardX, y: keyboardY };
-    const keyboardPointKey = keyboardAt && `${keyboardAt.x} ${keyboardAt.y}`;
+    const keyboardPoint = keyboardX === null || keyboardY === null ? null : { x: keyboardX, y: keyboardY };
+    const keyboardPointKey = keyboardPoint && `${keyboardPoint.x} ${keyboardPoint.y}`;
     if (keyboardPointKey !== knownKeyboardPointKey.current) {
       knownKeyboardPointKey.current = keyboardPointKey;
-      isLensAtKeyboardPoint.current = keyboardAt !== null;
+      isLensAtKeyboardPoint.current = keyboardPoint !== null;
     }
     // Where the lens belongs without a new move: at the keyboard's spot if that moved last, else under the pointer as
     // it stands, which may have come over the picture or left it without moving (the page scrolled, the picture
     // changed its size).
     const showWhereItBelongs = () => {
-      const pointerAt = isLensAtKeyboardPoint.current ? null : getStandingPointerPoint(shownArea);
-      showAt(pointerAt ?? keyboardAt);
+      const standingPointerPoint = isLensAtKeyboardPoint.current ? null : getStandingPointerPoint(shownArea);
+      showAt(standingPointerPoint ?? keyboardPoint);
     };
     const followPointer = (event: PointerEvent) => {
       isLensAtKeyboardPoint.current = false;
       showAt(getPointOnShownArea(shownArea, event));
     };
     const leaveWithPointer = () => {
-      isLensAtKeyboardPoint.current = keyboardAt !== null;
-      showAt(keyboardAt);
+      isLensAtKeyboardPoint.current = keyboardPoint !== null;
+      showAt(keyboardPoint);
     };
     shownArea.addEventListener("pointermove", followPointer);
     shownArea.addEventListener("pointerleave", leaveWithPointer);

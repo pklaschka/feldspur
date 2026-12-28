@@ -11,11 +11,19 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright-core";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { step } from "./step.ts";
 
 const VIDEO_FILE_NAME = "MVI_0001.mov";
 const SOUND_FILE_NAME = "ZOOM0001.m4a";
 const RECORDING_DURATION_SECONDS = 30;
+const WINDOW_SIZE_PX = { width: 1280, height: 800 };
+/** How long collecting the two generated recordings may take. */
+const COLLECTING_TIMEOUT_MS = 30_000;
+/** How long the players are watched to tell which of them move on in their file. */
+const SOUNDING_PROBE_DURATION_MS = 400;
+/** How often the players are watched before the walk gives up: the axis starts and stops them a moment after a choice. */
+const SOUNDING_TRY_COUNT = 20;
 
 /**
  * H.264 encoder for the generated video: libx264 where ffmpeg has it; the LGPL build the CI and the package use has
@@ -39,7 +47,7 @@ const app = await electron.launch({
   env,
 });
 const page = await app.firstWindow();
-await page.setViewportSize({ width: 1280, height: 800 });
+await page.setViewportSize(WINDOW_SIZE_PX);
 
 try {
   const { videoId, soundId } = await step("A video and a sound recording of the same time are collected", async () => {
@@ -58,7 +66,7 @@ try {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths });
     }, originalPaths);
     await page.getByRole("button", { name: "Dateien einsammeln…" }).click();
-    await page.getByText(SOUND_FILE_NAME).first().waitFor({ timeout: 30_000 });
+    await page.getByText(SOUND_FILE_NAME).first().waitFor({ timeout: COLLECTING_TIMEOUT_MS });
     await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: "Zeitachse" }).click();
     const getItemId = (fileName: string) =>
       page.locator(`[data-item-id][aria-label*="${fileName}"]`).getAttribute("data-item-id");
@@ -70,28 +78,28 @@ try {
     await notePlayersOfAxis();
     await page.locator(`[data-item-id][aria-label*="${VIDEO_FILE_NAME}"]`).click();
     await page.getByRole("button", { name: "Groß ansehen" }).click();
-    await assertChoiceIs("allen Aufnahmen");
+    await assertAudioSourceChoiceIs("allen Aufnahmen");
     await getLargeView().getByRole("button", { name: "Abspielen" }).click();
     await assertSounding(bothIds);
   });
 
   await step("“dieser Aufnahme” lets the video sound alone, the sound recording's entry that one alone", async () => {
-    await getChoice().selectOption({ label: "dieser Aufnahme" });
+    await getAudioSourceSelect().selectOption({ label: "dieser Aufnahme" });
     await assertSounding([videoId]);
-    await getChoice().selectOption({ value: soundId });
+    await getAudioSourceSelect().selectOption({ value: soundId });
     await assertSounding([soundId]);
-    await getChoice().selectOption({ label: "dieser Aufnahme" });
+    await getAudioSourceSelect().selectOption({ label: "dieser Aufnahme" });
     await assertSounding([videoId]);
   });
 
   await step("Esc closes the large video from the choice, and the axis plays both again", async () => {
-    await getChoice().focus();
+    await getAudioSourceSelect().focus();
     await page.keyboard.press("Escape");
     await getLargeView().waitFor({ state: "detached" });
     await assertSounding(bothIds);
     // And: shown large again, the choice starts on all recordings
     await page.getByRole("button", { name: "Groß ansehen" }).click();
-    await assertChoiceIs("allen Aufnahmen");
+    await assertAudioSourceChoiceIs("allen Aufnahmen");
     await assertSounding(bothIds);
     await page.keyboard.press("Escape");
   });
@@ -131,7 +139,7 @@ function createRecording(fileName: string, pictureInput: string[], pictureCodec:
     ...metadata,
     path,
   ]);
-  const endEpochSeconds = start.epochMilliseconds / 1000 + RECORDING_DURATION_SECONDS;
+  const endEpochSeconds = start.epochMilliseconds / SECOND_DURATION_MS + RECORDING_DURATION_SECONDS;
   utimesSync(path, endEpochSeconds, endEpochSeconds);
   return path;
 }
@@ -152,32 +160,35 @@ async function notePlayersOfAxis(): Promise<void> {
 /** Waits until exactly the players of these recordings run, each moving on in its file. */
 async function assertSounding(sourceIds: readonly string[]): Promise<void> {
   const getSoundingAddresses = () =>
-    page.evaluate(async () => {
+    page.evaluate(async (probeDurationMs) => {
       const players = [...(globalThis as unknown as { startedPlayers: Set<HTMLAudioElement> }).startedPlayers];
       const pointsBefore = players.map((player) => player.currentTime);
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise((resolve) => setTimeout(resolve, probeDurationMs));
       return players
-        .filter((player, position) => !player.paused && player.currentTime > pointsBefore[position]!)
+        .filter((player, playerIndex) => !player.paused && player.currentTime > pointsBefore[playerIndex]!)
         .map((player) => decodeURIComponent(player.src));
-    });
+    }, SOUNDING_PROBE_DURATION_MS);
   const isExpected = (addresses: string[]) =>
     addresses.length === sourceIds.length &&
     sourceIds.every((sourceId) => addresses.some((address) => address.includes(sourceId)));
   let soundingAddresses: string[] = [];
-  for (let tryNumber = 1; tryNumber <= 20; tryNumber++) {
+  for (let tryNumber = 1; tryNumber <= SOUNDING_TRY_COUNT; tryNumber++) {
     soundingAddresses = await getSoundingAddresses();
     if (isExpected(soundingAddresses)) return;
   }
   throw new Error(`Expected to sound: ${sourceIds.join(", ")}; sounding: ${JSON.stringify(soundingAddresses)}`);
 }
 
-async function assertChoiceIs(choiceText: string): Promise<void> {
-  const shownText = await getChoice().evaluate((select: HTMLSelectElement) => select.selectedOptions[0]!.textContent);
+/** Fails unless “Ton hören von” shows the entry with this text as the chosen one. */
+async function assertAudioSourceChoiceIs(choiceText: string): Promise<void> {
+  const shownText = await getAudioSourceSelect().evaluate(
+    (select: HTMLSelectElement) => select.selectedOptions[0]!.textContent,
+  );
   if (shownText !== choiceText) throw new Error(`“Ton hören von” shows “${shownText}”, expected “${choiceText}”`);
 }
 
 /** The choice “Ton hören von” below the large video, found by its label. */
-function getChoice() {
+function getAudioSourceSelect() {
   return getLargeView().getByRole("combobox", { name: "Ton hören von" });
 }
 

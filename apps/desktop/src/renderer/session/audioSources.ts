@@ -5,8 +5,11 @@
 import type { SessionView, SourceView } from "../../shared/api.ts";
 import { getPlayableRecordings, type PlayableRecording } from "./sounds.ts";
 
-/** Where a recording lies on the time axis, as far as the choice needs it. */
-type RecordingRange = Pick<PlayableRecording, "startPlainDateTimeMs" | "endPlainDateTimeMs">;
+/** Where a recording lies on the time axis: from its start up to, but not at, its end (`PlainDateTimeMs`). */
+export interface RecordingRange {
+  startPlainDateTimeMs: number;
+  endPlainDateTimeMs: number;
+}
 
 /**
  * The recordings whose sound can be heard with the open one: every other recording with a place on the time axis
@@ -54,6 +57,20 @@ export function isAudioSourceAvailable(
       ? getReadableRecordings(sessionView)
       : getAudioSourceCandidatesOfSession(sessionView, source);
   return recordings.some((recording) => recording.sourceId === audioSourceId);
+}
+
+/**
+ * Where a file lies on the time axis, as one value that is there or not.
+ *
+ * @returns `null` for a file without a place on the time axis: its start or its end is not known.
+ */
+export function findRecordingRange(
+  source: Pick<SourceView, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+): RecordingRange | null {
+  const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
+  return startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
+    ? { startPlainDateTimeMs, endPlainDateTimeMs }
+    : null;
 }
 
 /**

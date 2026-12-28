@@ -19,7 +19,7 @@ import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 /**
  * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a
  * list), leaving one, the start of a drag that is never dropped, that drag hovering over an element, a hint
- * shown as if the pointer rested on its control, or the pointer moved over an element.
+ * shown as if the pointer rested on its control, the pointer moved over an element, or a key pressed.
  */
 export type GalleryStep =
   | { click: string }
@@ -35,7 +35,12 @@ export type GalleryStep =
   /** Opens a popover that otherwise only the pointer resting on its control opens (a hint). */
   | { showPopover: string }
   /** Moves the pointer over an element, to `inlineFraction` of its width from its start (0 to 1). */
-  | { pointAt: string; inlineFraction: number };
+  | { pointAt: string; inlineFraction: number }
+  /**
+   * Presses a key on an element, as the key of a command: `pressKey` is the character it types (“f”), `atKeyPosition`
+   * where it lies on the keyboard (“KeyF”).
+   */
+  | { pressKey: string; atKeyPosition: string; on: string };
 
 /**
  * What the smallest window the app allows (`SMALLEST_WINDOW_SIZE` in `src/main/window-size.ts`, 1280 × 720) leaves with
@@ -128,6 +133,7 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
           const clientY = box.top + box.height / 2;
           return void target.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX, clientY }));
         }
+        if ("pressKey" in step) return pressKey(target, step.pressKey, step.atKeyPosition);
         if ("dragOver" in step)
           return void target.dispatchEvent(new DragEvent("dragover", { bubbles: true, dataTransfer: draggedData }));
         // React only notices a value that was set the way typing sets it, or choosing from a list.
@@ -177,6 +183,11 @@ function pressAtWidthFraction(target: HTMLElement, widthFraction: number): void 
   target.dispatchEvent(new PointerEvent("pointerup", pointerInit));
 }
 
+/** Presses a key on an element: `key` is the character it types, `keyPosition` where it lies on the keyboard. */
+function pressKey(target: HTMLElement, key: string, keyPosition: string): void {
+  target.dispatchEvent(new KeyboardEvent("keydown", { key, code: keyPosition, bubbles: true, cancelable: true }));
+}
+
 /** The element a step acts on, by its selector. */
 function getStepSelector(step: GalleryStep) {
   if ("click" in step) return step.click;
@@ -186,5 +197,6 @@ function getStepSelector(step: GalleryStep) {
   if ("dragStart" in step) return step.dragStart;
   if ("dragOver" in step) return step.dragOver;
   if ("pointAt" in step) return step.pointAt;
+  if ("pressKey" in step) return step.on;
   return "showPopover" in step ? step.showPopover : step.into;
 }

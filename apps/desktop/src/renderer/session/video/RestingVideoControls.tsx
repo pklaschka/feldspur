@@ -9,7 +9,7 @@ import { Button, getTooltipProps, Tooltip } from "../../ui/index.ts";
 import styles from "./RestingVideoControls.module.css";
 
 /** The tempo every playback outside the room “Transkription” has: the recording's own. */
-const OWN_PLAYBACK_RATE = 1;
+const UNCHANGED_PLAYBACK_RATE = 1;
 
 /**
  * “Tempo 1,0×”, resting: the button keeps its place after “+ 5 s” and takes the focus, but opens nothing
@@ -18,7 +18,7 @@ const OWN_PLAYBACK_RATE = 1;
 export function RestingPlaybackRate({ className }: { className?: string }) {
   const { i18n } = useLingui();
   const tooltipId = useId();
-  const playbackRateText = `${i18n.number(OWN_PLAYBACK_RATE, { minimumFractionDigits: 1 })}×`;
+  const playbackRateText = `${i18n.number(UNCHANGED_PLAYBACK_RATE, { minimumFractionDigits: 1 })}×`;
   return (
     <>
       <Button className={className} iconEnd="chevron" aria-disabled="true" {...getTooltipProps(tooltipId, true)}>

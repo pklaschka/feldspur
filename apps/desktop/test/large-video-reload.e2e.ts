@@ -11,10 +11,22 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, utimesSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright-core";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { step } from "./step.ts";
 
 const VIDEO_FILE_NAME = "MVI_0001.mov";
 const VIDEO_DURATION_SECONDS = 20;
+const WINDOW_SIZE_PX = { width: 1280, height: 800 };
+/** How long collecting the generated video and photo may take. */
+const COLLECTING_TIMEOUT_MS = 30_000;
+/** How long the large view is watched after “Erneut laden”: a file that is still missing fails within this. */
+const FAILED_RETRY_SETTLE_DURATION_MS = 700;
+/** How far the large video must have moved on to count as playing, in seconds of the file. */
+const PLAYING_PROOF_SECONDS = 0.3;
+/** How often the window's colour is asked for: the page reports it to the main process a moment later. */
+const WINDOW_COLOR_TRY_COUNT = 20;
+/** How long to wait between two of these tries. */
+const WINDOW_COLOR_TRY_PAUSE_MS = 100;
 /** Its name puts the photo on the time axis, two minutes after the video begins. */
 const PHOTO_FILE_NAME = `IMG_${Temporal.Now.plainDateISO().toString().replaceAll("-", "")}_103200.jpg`;
 
@@ -67,19 +79,21 @@ try {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths });
     }, originalPaths);
     await page.getByRole("button", { name: "Dateien einsammeln…" }).click();
-    await page.getByText(VIDEO_FILE_NAME).first().waitFor({ timeout: 30_000 });
+    await page.getByText(VIDEO_FILE_NAME).first().waitFor({ timeout: COLLECTING_TIMEOUT_MS });
   });
 
   await step("A video whose folder was renamed before the start plays once the folder is back", async () => {
-    // Given
+    // Given: the app starts while the folder is renamed, and the video is shown large on the time axis
     await app.close();
     renameSync(materialFolder, renamedMaterialFolder);
     ({ app, page } = await launch());
     await openRoom("Zeitachse");
     await SHOW_VIDEO_LARGE_BY_ROOM.Zeitachse(page);
-    // When, Then
+    // Then: “Erneut laden” finds nothing and leaves the stage as it is
     await assertRetriesFailCalmly();
+    // When: the folder gets its name back
     renameSync(renamedMaterialFolder, materialFolder);
+    // Then: “Erneut laden” plays the video
     await assertRetryPlays();
     await page.keyboard.press("Escape");
     // And: the small picture in the sidebar is there again as well
@@ -122,17 +136,19 @@ try {
   );
 
   await step("A photo whose folder was renamed before the start is shown once the folder is back", async () => {
-    // Given
+    // Given: the app starts while the folder is renamed, and the photo is shown large on the time axis
     await app.close();
     renameSync(materialFolder, renamedMaterialFolder);
     ({ app, page } = await launch());
     await openRoom("Zeitachse");
     await page.locator(`[data-item-id][aria-label*="${PHOTO_FILE_NAME}"]`).click();
     await page.getByRole("button", { name: "Groß ansehen" }).click();
-    // When, Then
+    // Then: “Erneut laden” finds nothing and leaves the stage as it is
     await assertRetriesFailCalmly();
+    // When: the folder gets its name back, then “Erneut laden”
     renameSync(renamedMaterialFolder, materialFolder);
     await getLargeView().getByRole("button", { name: "Erneut laden" }).click();
+    // Then: the photo takes the place of the sentence
     await getLargeView().getByRole("img", { name: PHOTO_FILE_NAME }).waitFor();
     await getLargeView().getByRole("alert").waitFor({ state: "detached" });
     await page.keyboard.press("Escape");
@@ -202,7 +218,7 @@ async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
     env,
   });
   const window = await startedApp.firstWindow();
-  await window.setViewportSize({ width: 1280, height: 800 });
+  await window.setViewportSize(WINDOW_SIZE_PX);
   return { app: startedApp, page: window };
 }
 
@@ -234,11 +250,12 @@ function createVideo(): string {
     ...metadata,
     path,
   ]);
-  const endEpochSeconds = start.epochMilliseconds / 1000 + VIDEO_DURATION_SECONDS;
+  const endEpochSeconds = start.epochMilliseconds / SECOND_DURATION_MS + VIDEO_DURATION_SECONDS;
   utimesSync(path, endEpochSeconds, endEpochSeconds);
   return path;
 }
 
+/** Opens a room of the session by its link in the head of the window. */
 async function openRoom(roomName: RoomName): Promise<void> {
   await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: roomName }).click();
 }
@@ -262,7 +279,7 @@ async function assertRetriesFailCalmly(): Promise<void> {
   });
   for (let retryNumber = 1; retryNumber <= 2; retryNumber++) {
     await trouble.getByRole("button", { name: "Erneut laden" }).click();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(FAILED_RETRY_SETTLE_DURATION_MS);
   }
   const shownTexts = await page.evaluate(() => [...(globalThis as unknown as { shownTexts: Set<string> }).shownTexts]);
   if (shownTexts.length !== 1) throw new Error(`The large view changed: ${JSON.stringify(shownTexts)}`);
@@ -284,10 +301,10 @@ async function waitForWindowBackgroundColor(cssColor: string): Promise<void> {
     return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
   }, cssColor);
   let windowHexColor = "";
-  for (let attemptNumber = 1; attemptNumber <= 20; attemptNumber++) {
+  for (let attemptNumber = 1; attemptNumber <= WINDOW_COLOR_TRY_COUNT; attemptNumber++) {
     windowHexColor = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor());
     if (windowHexColor.toLowerCase() === pageHexColor) return;
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(WINDOW_COLOR_TRY_PAUSE_MS);
   }
   throw new Error(`The window is ${windowHexColor}, ${cssColor} in the page ${pageHexColor}`);
 }
@@ -306,9 +323,14 @@ async function assertRetryPlays(): Promise<void> {
 /** Plays the video shown large for a moment and pauses it: its picture must move on. */
 async function assertLargeVideoPlays(): Promise<void> {
   await getLargeView().getByRole("button", { name: "Abspielen" }).click();
-  await page.waitForFunction(() => {
+  await page.waitForFunction((playingProofSeconds) => {
     const largeVideo = document.querySelector<HTMLVideoElement>("dialog[open] video");
-    return largeVideo !== null && largeVideo.checkVisibility() && !largeVideo.paused && largeVideo.currentTime > 0.3;
-  });
+    return (
+      largeVideo !== null &&
+      largeVideo.checkVisibility() &&
+      !largeVideo.paused &&
+      largeVideo.currentTime > playingProofSeconds
+    );
+  }, PLAYING_PROOF_SECONDS);
   await getLargeView().getByRole("button", { name: "Anhalten" }).click();
 }

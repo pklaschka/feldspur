@@ -16,7 +16,7 @@ export interface VideoElementPlayback extends LargeVideoPlayback {
   /** Plays, or pauses while it plays; a video that has ended starts over. */
   togglePlayback(): void;
   /** Goes on (or, negative, back) by a stretch in ms, within the video. */
-  skipBy(durationMs: number): void;
+  skip(deltaDurationMs: number): void;
 }
 
 /** What the element reports when its point or its playing changes. */
@@ -42,11 +42,11 @@ export function createVideoElementPlayback(): VideoElementPlayback {
   const seek = (positionMediaMs: number) => {
     if (!attachedElement) return;
     const { duration: durationSeconds } = attachedElement;
-    const positionSeconds = Math.max(0, positionMediaMs / SECOND_DURATION_MS);
+    const positionMediaSeconds = Math.max(0, positionMediaMs / SECOND_DURATION_MS);
     // A file that reports no length (a stream without an end) has no end to keep to; the browser goes as far as it can.
     attachedElement.currentTime = Number.isFinite(durationSeconds)
-      ? Math.min(durationSeconds, positionSeconds)
-      : positionSeconds;
+      ? Math.min(durationSeconds, positionMediaSeconds)
+      : positionMediaSeconds;
     report();
   };
   return {
@@ -81,8 +81,8 @@ export function createVideoElementPlayback(): VideoElementPlayback {
       // A video that cannot play stays on its frame; the large view says why (`onError` of the element).
       attachedElement.play().catch(() => {});
     },
-    skipBy(durationMs) {
-      if (attachedElement) seek(attachedElement.currentTime * SECOND_DURATION_MS + durationMs);
+    skip(deltaDurationMs) {
+      if (attachedElement) seek(attachedElement.currentTime * SECOND_DURATION_MS + deltaDurationMs);
     },
   };
 }

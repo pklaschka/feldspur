@@ -30,7 +30,7 @@ export function LargeScanPage(props: LargeScanPageProps) {
         setPictureAspectRatio(pictureAspectRatio);
         props.onShown?.();
       }}
-      isGroundless
+      isWithoutPageGround
       resolutionWidthPx={LARGE_PDF_RESOLUTION_WIDTH_PX}
     />
   );

@@ -26,6 +26,13 @@ export interface LargeRecordingVideoProps {
   player: RecordingPlayer;
 }
 
+/** The room's commands behind the buttons of the large video. */
+const TRANSCRIPTION_LARGE_VIDEO_PLAYBACK_COMMANDS = {
+  togglePlayback: TRANSCRIPTION_COMMANDS.togglePlayback,
+  skipBack: TRANSCRIPTION_COMMANDS.skipBack,
+  skipForward: TRANSCRIPTION_COMMANDS.skipForward,
+};
+
 /** The room's commands for the tempo (F7, Shift + F7), whose keys apply in the large video too. */
 const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_COMMANDS.speedUp];
 
@@ -40,7 +47,9 @@ const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_C
  */
 export function LargeRecordingVideo({ open, onClose, sessionView, source, player }: LargeRecordingVideoProps) {
   // A missing original counts as unplayable: the room learns of it while the video is large (the view is read anew).
-  const mediumState = useRecordingPlayerValue(player, ({ status }) => (status === "missing" ? "unplayable" : status));
+  const videoLoadState = useRecordingPlayerValue(player, ({ status }) =>
+    status === "missing" ? "unplayable" : status,
+  );
   const navigate = useNavigate();
   const recordingDurationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.recordingDurationMs);
   return (
@@ -50,16 +59,16 @@ export function LargeRecordingVideo({ open, onClose, sessionView, source, player
       source={source}
       sessionView={sessionView}
       playback={player}
-      playbackCommands={TRANSCRIPTION_COMMANDS}
+      playbackCommands={TRANSCRIPTION_LARGE_VIDEO_PLAYBACK_COMMANDS}
       furtherCommands={PLAYBACK_RATE_COMMANDS}
       recordingDurationMs={recordingDurationMs}
-      canPlay={mediumState === "ready"}
-      mediumState={mediumState}
+      canPlay={videoLoadState === "ready"}
+      videoLoadState={videoLoadState}
       onRetry={player.reload}
       onSearchOriginals={() => void navigate({ to: "/project/originals" })}
       // Only while it is open: closed, the footer is not shown, and its controls would follow the player unseen.
       playbackRateControl={open ? <PlaybackRateMenu className={styles.control} player={player} /> : null}
-      audioSourceChoice={open ? <AudioSourceChoice sessionView={sessionView} source={source} player={player} /> : null}
+      audioSourceControl={open ? <AudioSourceChoice sessionView={sessionView} source={source} player={player} /> : null}
     >
       <VideoFollowingPlayer source={source} player={player} />
     </LargeVideoLightbox>

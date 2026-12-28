@@ -14,13 +14,20 @@ export {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
-export { getAudioSourceCandidatesOfSession, isAudioSourceAvailable, isRecordingCovering } from "./audioSources.ts";
+export {
+  findRecordingRange,
+  getAudioSourceCandidatesOfSession,
+  isAudioSourceAvailable,
+  isRecordingCovering,
+  type RecordingRange,
+} from "./audioSources.ts";
 export { getEnvelopePartShape, getEnvelopeShape, getLoudnessValueAt, type Envelope } from "./envelope.ts";
 export { AudioSourceSelect } from "./video/AudioSourceSelect.tsx";
 export { LargeVideoLightbox } from "./video/LargeVideoLightbox.tsx";
 export type { LargeVideoPlayback } from "./video/largeVideoPlayback.ts";
-export type { LargeVideoMediumState } from "./video/largeVideoTrouble.ts";
+export type { LargeVideoLoadState } from "./video/largeVideoTrouble.ts";
 export { createVideoElementPlayback, type VideoElementPlayback } from "./video/videoElementPlayback.ts";
+export { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "./video/recordingSeekKeys.ts";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment, isAcrossDays } from "./moment.ts";

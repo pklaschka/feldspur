@@ -24,6 +24,7 @@ import {
 } from "../src/renderer/gallery/transcription-photo-fixture.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { searchTranscription } from "../src/renderer/rooms/transcription/list/transcriptionSearch.ts";
+import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import {
   click,
@@ -376,6 +377,31 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     // Then: the photo's sheet is open, nothing is shown large any more
     expect(getSheet().textContent).toContain("Das Original fehlt.");
     expect(document.querySelector("dialog[open]")).toBeNull();
+  });
+
+  it("forgets the large view of a photo that leaves the session, so it does not open by itself when the photo is back", async () => {
+    // Given: a photo shown large; it has been taken out of the session elsewhere since the session was read
+    let isPhotoGone = false;
+    await openApp(`${ROOM}?source=${DESCRIBED_PHOTO_ID}`, PROJECT, {
+      ...createDiaryStandIns(PHOTO_VIEW),
+      getSession: async () =>
+        isPhotoGone
+          ? { ...PHOTO_VIEW, sources: PHOTO_VIEW.sources.filter((source) => source.id !== DESCRIBED_PHOTO_ID) }
+          : PHOTO_VIEW,
+    });
+    await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
+    const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
+    expect(transcription.get().largePicture).toEqual({ sourceId: DESCRIBED_PHOTO_ID, scanPageIndex: 0 });
+    isPhotoGone = true;
+
+    // When: the picture cannot be loaded, and the session has been read anew
+    const largeImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
+    await settleAfter(() => largeImage.dispatchEvent(new Event("error")));
+    await settleAfter(() => undefined);
+
+    // Then: nothing is shown large, and the room no longer remembers the picture
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    expect(transcription.get().largePicture).toBeNull();
   });
 
   it("puts another photo on top, which then has no buttons any more", async () => {

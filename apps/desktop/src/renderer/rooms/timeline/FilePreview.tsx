@@ -5,7 +5,7 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Badge, EnlargeButton, Icon } from "../../ui/index.ts";
-import { FilePictureLightbox, hasLargePicture, ScanPagePicture } from "../../session/index.ts";
+import { FilePictureLightbox, hasLargePicture, ScanPagePicture, findRecordingRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { LargeTimelineVideo } from "./LargeTimelineVideo.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
@@ -18,7 +18,7 @@ const COMMANDS_IN_LARGE_PICTURE = [
   TIMELINE_COMMANDS.skipFiveSecondsForward,
 ];
 
-/** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */
+/** How a file's picture is shown in its sidebar. */
 const FILE_MEDIA_KINDS = {
   /** A photo or an image scan, or a PDF scan of the diary: the image itself, or its first scan page. */
   picture: "picture",
@@ -48,23 +48,27 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
   const [isLarge, setIsLarge] = useState(false);
   const navigate = useNavigate();
   const searchOriginals = () => void navigate({ to: "/project/originals" });
-  const kind = getFileMediaKind(source);
-  useCommand(TIMELINE_COMMANDS.showFileLarge, () => setIsLarge(true), kind !== null);
+  const fileMediaKind = getFileMediaKind(source);
+  useCommand(TIMELINE_COMMANDS.showFileLarge, () => setIsLarge(true), fileMediaKind !== null);
   return (
     <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
-        {kind !== null ? (
+        {fileMediaKind !== null ? (
           // Mounted anew once a missing original is back, so it is loaded once more.
-          <FileMedia key={source.file === "missing" ? "missing" : "there"} source={source} fileMediaKind={kind} />
+          <FileMedia
+            key={source.file === "missing" ? "missing" : "there"}
+            source={source}
+            fileMediaKind={fileMediaKind}
+          />
         ) : (
           <Icon name={source.sourceKind === "audio" ? "mic" : "file"} />
         )}
       </div>
       <PictureCountBadge source={source} />
-      {kind !== null && (
+      {fileMediaKind !== null && (
         <>
           <EnlargeButton className={styles.enlargeButton} command={TIMELINE_COMMANDS.showFileLarge} />
-          {kind === "picture" ? (
+          {fileMediaKind === "picture" ? (
             <FilePictureLightbox
               open={isLarge}
               onClose={() => setIsLarge(false)}
@@ -127,14 +131,8 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
   const mediaAddress = getMediaAddress(source.id);
   const video = useRef<HTMLVideoElement>(null);
   const [hasVideoFailed, setHasVideoFailed] = useState(false);
-  const { fileName, startPlainDateTimeMs, endPlainDateTimeMs } = source;
-  useVideoAtPlayhead(
-    video,
-    fileMediaKind === "video" && startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
-      ? { startPlainDateTimeMs, endPlainDateTimeMs }
-      : null,
-    "firstFrame",
-  );
+  const { fileName } = source;
+  useVideoAtPlayhead(video, fileMediaKind === "video" ? findRecordingRange(source) : null, "firstFrame");
   if (fileMediaKind === "picture") {
     return (
       <ScanPagePicture
@@ -168,7 +166,7 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
   );
 }
 
-/** How the picture of a file is shown in its sidebar; `null` when it has none. */
+/** How the picture of a file is shown in its sidebar; `null` for a file without one (sound, a document). */
 function getFileMediaKind(source: SourceView): FileMediaKind | null {
   if (hasLargePicture(source)) return "picture";
   return source.sourceKind === "video" ? "video" : null;

@@ -24,7 +24,7 @@ export function useFocusedDiaryEntryFrame(
   onRemoveDiaryEntryFrame: (diaryEntryId: string, frameIndex: number) => void,
 ) {
   const [focusedFrameKey, setFocusedFrameKey] = useState<string | null>(null);
-  const [isFocusFromKeyboard, setFocusFromKeyboard] = useState(false);
+  const [isFocusFromKeyboard, setIsFocusFromKeyboard] = useState(false);
   const focusedFrame = findDiaryEntryFrameByKey(frames, focusedFrameKey);
   const removeDiaryEntryFrame = (frame: DiaryEntryFrameOnScanPage) => {
     // The flag goes with its frame: the scrolling area takes the focus, so it does not fall to the start of the page.
@@ -40,7 +40,7 @@ export function useFocusedDiaryEntryFrame(
     onFocus: (event: FocusEvent<HTMLElement>) => {
       setFocusedFrameKey(event.target.getAttribute(DIARY_ENTRY_FRAME_KEY_ATTRIBUTE));
       // As the browser judges it at this moment: a flag that was clicked has the focus too, but does not show it.
-      setFocusFromKeyboard(event.target.matches(":focus-visible"));
+      setIsFocusFromKeyboard(event.target.matches(":focus-visible"));
     },
     onBlur: () => setFocusedFrameKey(null),
   };

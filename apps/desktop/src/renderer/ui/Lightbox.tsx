@@ -8,11 +8,11 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { getDialogCommandsProps, type Command } from "../commands/index.ts";
+import { getDialogCommandsProps, useKeyLabelParts, type Command } from "../commands/index.ts";
 import { toCSSVars } from "./cssVars.ts";
 import { Button, IconButton } from "./Button.tsx";
 import { Kbd } from "./Kbd.tsx";
-import { LightboxMagnifierContext } from "./lightboxMagnifier.ts";
+import { IsLightboxMagnifierOnContext } from "./lightboxMagnifier.ts";
 import { hasModifierKey } from "./modifierKey.ts";
 import { Magnifier } from "./Magnifier.tsx";
 import { notePictureStageShown } from "./pictureStage.ts";
@@ -25,7 +25,7 @@ export interface LightboxProps {
   /** Called when it was left: Esc or the cross. */
   onClose: () => void;
   /** A sign in front of the heading that says what kind of file is shown; only for the eye. */
-  sign?: ReactNode;
+  fileKindSign?: ReactNode;
   /** What is shown, such as the file's short label and name; the heading and the name for screen readers. */
   title: ReactNode;
   /** Where and when the file is from, in one quiet line after the heading; cut off at its end where room is short. */
@@ -70,8 +70,8 @@ export interface LightboxProps {
  * the lightbox the commands' keys wait (an open dialog holds them, `commands/binding.ts`), so it listens itself.
  */
 const MAGNIFIER_KEY_CODE = "KeyL";
-/** The key as printed, on the button “Lupe”. */
-const MAGNIFIER_KEY_LABEL = "L";
+/** The same key as a command would register it: the button “Lupe” prints what stands on it on the person's keyboard. */
+const MAGNIFIER_KEY = `[${MAGNIFIER_KEY_CODE}]`;
 /** The key that ends the magnifier first and closes the lightbox after that. */
 const ESCAPE_KEY = "Escape";
 
@@ -126,7 +126,7 @@ export function Lightbox(props: LightboxProps) {
       }}
     >
       <header className={styles.header}>
-        {props.sign}
+        {props.fileKindSign}
         {/* plain: heading and facts as one line of text, so the smaller facts stand on the heading's baseline */}
         <div className={styles.nameLine}>
           {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}
@@ -149,9 +149,9 @@ export function Lightbox(props: LightboxProps) {
         </div>
       )}
       {open && props.footer !== undefined && (
-        <LightboxMagnifierContext value={isMagnifierShown}>
+        <IsLightboxMagnifierOnContext value={isMagnifierShown}>
           <footer className={styles.footer}>{props.footer}</footer>
-        </LightboxMagnifierContext>
+        </IsLightboxMagnifierOnContext>
       )}
     </dialog>
   );
@@ -263,22 +263,24 @@ function MagnifiedArea(props: {
 }
 
 /**
- * “Lupe” in the top line of the lightbox, pressed while the magnifier is on; it names its key L on itself. While it
+ * “Lupe” in the top line of the lightbox, pressed while the magnifier is on; it names its key on itself (L, or what
+ * the person's keyboard prints at that place). While it
  * rests it keeps its place and the focus (`aria-disabled`) and does nothing.
  */
 function MagnifierButton(props: { isMagnifierOn: boolean; isResting: boolean; onToggle: () => void }) {
+  const magnifierKeyLabelParts = useKeyLabelParts(MAGNIFIER_KEY);
   return (
     <Button
       icon="zoom"
       pressed={props.isMagnifierOn}
       aria-disabled={props.isResting || undefined}
-      aria-keyshortcuts={MAGNIFIER_KEY_LABEL}
+      aria-keyshortcuts={magnifierKeyLabelParts.join("+")}
       onClick={props.isResting ? undefined : props.onToggle}
     >
       <Trans comment="Button above a picture shown large: switches a magnifier on that shows the spot under the pointer twice as large">
         Lupe
       </Trans>
-      <Kbd keys={[MAGNIFIER_KEY_LABEL]} />
+      <Kbd keys={magnifierKeyLabelParts} />
     </Button>
   );
 }

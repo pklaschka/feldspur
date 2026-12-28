@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { use, type ReactNode } from "react";
 import { useKeyLabelParts } from "../commands/index.ts";
 import { Kbd } from "./Kbd.tsx";
-import { LightboxMagnifierContext } from "./lightboxMagnifier.ts";
+import { IsLightboxMagnifierOnContext } from "./lightboxMagnifier.ts";
 import styles from "./LightboxKeyHints.module.css";
 
 /** A key of the large view and what it does there. */
@@ -10,7 +10,7 @@ export interface LightboxKeyHint {
   /** The keys as printed, each in its own box: `["←", "→"]`. */
   keyLabels: readonly string[];
   /** What the keys do, in a word or two: “Blättern”. */
-  action: ReactNode;
+  actionText: ReactNode;
 }
 
 /**
@@ -19,14 +19,14 @@ export interface LightboxKeyHint {
  * (“Schließen”). Only inside the `footer` of a `Lightbox`.
  */
 export function LightboxKeyHints(props: { keyHints?: readonly LightboxKeyHint[] }) {
-  const isMagnifierOn = use(LightboxMagnifierContext);
+  const isMagnifierOn = use(IsLightboxMagnifierOnContext);
   const escapeKeyLabels = useKeyLabelParts("Escape");
   return (
     <ul className={styles.lightboxKeyHints}>
       {props.keyHints?.map((keyHint) => (
         <li key={keyHint.keyLabels.join(" ")} className={styles.keyHint}>
           <Kbd keys={keyHint.keyLabels} />
-          {keyHint.action}
+          {keyHint.actionText}
         </li>
       ))}
       <li className={styles.keyHint}>

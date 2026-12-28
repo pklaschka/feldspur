@@ -1,6 +1,6 @@
 /**
- * States of the gallery for the room “Material” while files are chosen: the bar of chosen files, its menu, and a drag
- * (as it starts, and over a device).
+ * States of the gallery for the room “Material” while files are chosen: the bar of chosen files, its menu, a drag
+ * (as it starts, and over a device), and the message after the key F when nothing can be shown large.
  */
 import { showAfterSteps, showApp, showInNarrowWindow } from "./acting.tsx";
 import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
@@ -10,6 +10,11 @@ import type { GalleryState } from "./states.tsx";
 const CAMERA_UNFOLD_SELECTOR = 'main section:nth-of-type(4) p button[aria-expanded="false"]';
 /** The third device (the phone), as a place to drop files on. */
 const PHONE_SELECTOR = "main section:nth-of-type(3)";
+
+/** The list of the room, where the keys of the room are pressed. */
+const ROOM_SELECTOR = "main";
+/** The key F (“Gewählte Datei groß ansehen”), pressed in the room. */
+const SHOW_FILE_LARGE_KEY_STEP = { pressKey: "f", atKeyPosition: "KeyF", on: ROOM_SELECTOR } as const;
 
 /** The room with three files of two devices chosen. */
 const SHOW_THREE_CHOSEN = showAfterSteps(
@@ -58,6 +63,27 @@ export const CHOSEN_STATES: readonly GalleryState[] = [
       ],
       showApp(ROOM),
     ),
+  },
+  {
+    id: "material-chosen-large-view-several",
+    group: "rooms/material",
+    title:
+      "Material: the key F with three files chosen: nothing opens, a message says that “Groß ansehen” takes exactly one file",
+    render: showAfterSteps(
+      [
+        { click: getFileCheckboxSelector("v1") },
+        { click: getFileCheckboxSelector("v2") },
+        { click: getFileCheckboxSelector("f14") },
+        SHOW_FILE_LARGE_KEY_STEP,
+      ],
+      showApp(ROOM),
+    ),
+  },
+  {
+    id: "material-chosen-large-view-sound-recording",
+    group: "rooms/material",
+    title: "Material: the key F with one sound recording chosen: nothing opens, a message says that it has no picture",
+    render: showAfterSteps([{ click: getFileCheckboxSelector("a1") }, SHOW_FILE_LARGE_KEY_STEP], showApp(ROOM)),
   },
   {
     id: "material-chosen-photos",

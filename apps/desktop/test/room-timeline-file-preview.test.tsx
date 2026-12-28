@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, the picture in the sidebar of a file (`rooms/timeline/FilePreview.tsx`, findings 12 and 13 of the
- * test on 20.12.2026): a video shows the frame under the playhead, and “Groß ansehen” shows a picture or video large
- * (`ui/Lightbox`).
+ * Room “Zeitachse”, the picture in the sidebar of a file (`rooms/timeline/FilePreview.tsx`) and what “Groß ansehen”
+ * or the key F opens from it: a video in `LargeTimelineVideo` (in step with the playhead, its strip, the keys that play
+ * and skip, “Ton hören von”, a video that cannot be played and “Erneut laden”), a photo or scan in the
+ * `FilePictureLightbox` (magnifier, paging through a stack or the pages of a PDF, a missing original).
  */
 import { formatDuration, toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -329,6 +330,31 @@ describe("the picture in a file's sidebar", () => {
     expect(getPositionMediaMs()).toBe(85_000);
   });
 
+  it("leaves playing and skipping to a flow of the task panel that has players of its own", async () => {
+    // Given: an anchor is being set, the playhead stands 90 s into the video, and the video is shown large
+    await openSidebarOf(VIDEO.id);
+    const startPlainDateTimeMs = VIDEO.startPlainDateTimeMs! + 90_000;
+    await settleAfter(() => playback.seek(startPlainDateTimeMs));
+    await settleAfter(() => timeline.send({ type: "startFlow", flow: { kind: "anchor", deviceId: VIDEO.deviceId! } }));
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+
+    // When: the keys that play and skip in the large video
+    for (const key of ["F4", " ", "F8", "F9", "ArrowLeft", "ArrowRight"]) await pressInLightbox(key);
+
+    // Then: the playhead stays, nothing plays, and the buttons rest
+    expect(playback.get()).toEqual({ positionPlainDateTimeMs: startPlainDateTimeMs, playing: false });
+    for (const buttonText of ["Abspielen", "− 5 s", "+ 5 s"])
+      expect(findButton(lightbox, buttonText)!.disabled).toBe(true);
+
+    // When: the flow ends
+    await settleAfter(() => timeline.send({ type: "endFlow" }));
+    await pressInLightbox("F9");
+
+    // Then: the large video skips again
+    expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs + 5000);
+  });
+
   it("skips with F3 and F5 too and plays and pauses with F4 while a video is shown large", async () => {
     // Given: a video shown large, the playhead 90 s into it
     await openSidebarOf(VIDEO.id);
@@ -388,22 +414,19 @@ describe("the picture in a file's sidebar", () => {
     where                 | offsetFromStartMs
     ${"before its start"} | ${-3_600_000}
     ${"past its end"}     | ${VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs! + 60_000}
-  `(
-    "plays a video shown large from its start while the playhead is $where (finding 2 of round 5)",
-    async ({ offsetFromStartMs }) => {
-      // Given: a video shown large, the playhead outside it, so the strip stands at one of its ends
-      await openSidebarOf(VIDEO.id);
-      await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + offsetFromStartMs));
-      await click(getEnlargeButton());
-      // When
-      await pressInLightbox("F4");
-      // Then: picture and strip run along from the first moment
-      expect(playback.get().playing).toBe(true);
-      const movedMs = playback.get().positionPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
-      expect(movedMs).toBeGreaterThanOrEqual(0);
-      expect(movedMs).toBeLessThan(1000);
-    },
-  );
+  `("plays a video shown large from its start while the playhead is $where", async ({ offsetFromStartMs }) => {
+    // Given: a video shown large, the playhead outside it, so the strip stands at one of its ends
+    await openSidebarOf(VIDEO.id);
+    await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + offsetFromStartMs));
+    await click(getEnlargeButton());
+    // When
+    await pressInLightbox("F4");
+    // Then: picture and strip run along from the first moment
+    expect(playback.get().playing).toBe(true);
+    const movedMs = playback.get().positionPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
+    expect(movedMs).toBeGreaterThanOrEqual(0);
+    expect(movedMs).toBeLessThan(1000);
+  });
 
   it("plays a video shown large from the playhead while that is inside it, and pauses where it stands", async () => {
     // Given
@@ -437,7 +460,7 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().positionPlainDateTimeMs).toBeLessThan(VIDEO.startPlainDateTimeMs!);
   });
 
-  it("says in the place of a video in the sidebar that it cannot be shown, as for a photo (finding 3 of round 5)", async () => {
+  it("says in the place of a video in the sidebar that it cannot be shown, as for a photo", async () => {
     // Given
     await openSidebarOf(VIDEO.id);
     // When: its original cannot be read
@@ -449,7 +472,7 @@ describe("the picture in a file's sidebar", () => {
     expect(getEnlargeButton()).toBeTruthy();
   });
 
-  it("says on the picture of a photo how many photos lie in its stack, and nothing on one that stands for itself (finding 2 of round 6)", async () => {
+  it("says on the picture of a photo how many photos lie in its stack, and nothing on one that stands for itself", async () => {
     // Given: the photo F-002 with F-003 stacked below it
     await openApp(`${ROOM}?source=f2`, PROJECT, { getSession: async () => VIEW_WITH_PHOTO_STACK });
     // Then
@@ -462,7 +485,7 @@ describe("the picture in a file's sidebar", () => {
     expect(getSidebar().textContent).not.toContain("im Stapel");
   });
 
-  it("keeps the whole file name in the heading of the sidebar (finding 1 of round 6)", async () => {
+  it("keeps the whole file name in the heading of the sidebar", async () => {
     // Given
     await openSidebarOf(VIDEO.id);
     // Then: its pieces read as one name
@@ -1074,7 +1097,7 @@ describe("the picture in a file's sidebar", () => {
     // Then: “Lupe” rests from the start instead of coming and going, and the page shows no sheet of its own
     expect(lightbox.querySelector("h1")!.textContent).toMatch(/^F-003/);
     expect(getMagnifierButton(lightbox)!.getAttribute("aria-disabled")).toBe("true");
-    expect(lightbox.querySelector("[data-groundless]")).not.toBeNull();
+    expect(lightbox.querySelector("[data-without-page-ground]")).not.toBeNull();
     expect(lightbox.querySelector('[role="alert"]')).toBeNull();
 
     // When: it fails as well, and ‹ leads back to the first

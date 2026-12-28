@@ -12,8 +12,13 @@ import { useCommandInfo, useKeyLabelParts, type Command } from "../../commands/i
 import { getEnvelopesQuery, invalidateSessionView, usePlatform } from "../../platform/index.ts";
 import { Button, Kbd, LightboxKeyHints, LightboxTrouble } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
-import { useIsLargeVideoPlaying, useLargeVideoPositionSeconds, type LargeVideoPlayback } from "./largeVideoPlayback.ts";
-import { useLargeVideoTrouble, type LargeVideoMediumState } from "./largeVideoTrouble.ts";
+import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
+import {
+  useIsLargeVideoPlaying,
+  useLargeVideoPositionMediaSeconds,
+  type LargeVideoPlayback,
+} from "./largeVideoPlayback.ts";
+import { useLargeVideoTrouble, type LargeVideoLoadState } from "./largeVideoTrouble.ts";
 import { RecordingStrip } from "./RecordingStrip.tsx";
 import { getTranscriptLinesOfRecording } from "./recordingStripTranscriptLines.ts";
 import { RestingAudioSourceChoice, RestingPlaybackRate } from "./RestingVideoControls.tsx";
@@ -49,7 +54,7 @@ export interface LargeVideoLightboxProps {
    * and, for a missing original, “Originale suchen…”; strip and buttons are gone. They come back once it is “ready”: a
    * video loaded once more stays behind the sentence until then.
    */
-  mediumState: LargeVideoMediumState;
+  videoLoadState: LargeVideoLoadState;
   /**
    * Tries a video that cannot be played once more (“Erneut laden”): the room sets the medium to “loading”, which mounts
    * `children` anew.
@@ -66,7 +71,7 @@ export interface LargeVideoLightboxProps {
    * `AudioSourceSelect`; `null` while the room draws none, as for a closed lightbox). Left out, the choice stands
    * there resting, like the tempo: for a room whose video plays its own sound and nothing else.
    */
-  audioSourceChoice?: ReactNode;
+  audioSourceControl?: ReactNode;
   /** Leads to where missing originals are looked for; with it, a video whose original is missing offers the way. */
   onSearchOriginals?: () => void;
   /** The `<video>` itself, which the caller keeps in step with its playback; not mounted while it cannot be played. */
@@ -99,19 +104,19 @@ const OPEN_CHOICE_ENTRY_SELECTOR = "option";
  * resting and say so (`RestingVideoControls.tsx`). Buttons and keys run the room's commands
  * (`playbackCommands`), whose keys go through although a dialog is open (`commandsInLightbox`); a focused control that
  * uses the space bar keeps it, and so do an open menu and an open choice with all keys. Esc closes. A video that cannot
- * be played says so on the stage instead (`mediumState`), with “Erneut laden” and, when its original is missing, why
+ * be played says so on the stage instead (`videoLoadState`), with “Erneut laden” and, when its original is missing, why
  * and “Originale suchen…”; its keys rest. Whether the originals are at their place is read anew whenever it opens.
  */
 export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
   const { source, playbackCommands, furtherCommands } = props;
-  const trouble = useLargeVideoTrouble(props.open, props.mediumState, source.file === "missing");
-  const readOriginalStatesAnew = useOriginalStatesReadAnew(
+  const trouble = useLargeVideoTrouble(props.open, props.videoLoadState, source.file === "missing");
+  const refreshOriginalStates = useRefreshOriginalStates(
     props.sessionView.session.id,
     props.open,
-    props.mediumState === "unplayable",
+    props.videoLoadState === "unplayable",
   );
   const retry = () => {
-    readOriginalStatesAnew();
+    refreshOriginalStates();
     props.onRetry();
   };
   const commandsInLightbox =
@@ -140,7 +145,7 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
           onSearchOriginals={props.onSearchOriginals}
         />
       )}
-      {props.mediumState !== "unplayable" && props.children}
+      {props.videoLoadState !== "unplayable" && props.children}
     </FileLightbox>
   );
 }
@@ -160,7 +165,7 @@ function LargeVideoFooter(props: LargeVideoLightboxProps & { isInTrouble: boolea
       <SessionRecordingStrip {...props} />
       {/* plain: the row of the controls; what the room adds to it is a control of its own, not text */}
       <div className={styles.controls}>
-        <PlaybackButton playback={playback} command={playbackCommands.togglePlayback} canPlay={canPlay} />
+        <LargeVideoPlaybackButton playback={playback} command={playbackCommands.togglePlayback} canPlay={canPlay} />
         <PlaybackCommandButton command={playbackCommands.skipBack} keys={PLAYBACK_KEYS.skipBack} canPlay={canPlay}>
           <Trans comment="Button below a video shown large: moves the playback five seconds back">− 5 s</Trans>
         </PlaybackCommandButton>
@@ -183,7 +188,7 @@ function LargeVideoFooter(props: LargeVideoLightboxProps & { isInTrouble: boolea
         />
         {/* plain: the end of the row; the room's choice of sound is a control of its own, not text */}
         <div className={styles.controlsEnd}>
-          {props.audioSourceChoice === undefined ? <RestingAudioSourceChoice /> : props.audioSourceChoice}
+          {props.audioSourceControl === undefined ? <RestingAudioSourceChoice /> : props.audioSourceControl}
           <LightboxKeyHints />
         </div>
       </div>
@@ -210,7 +215,7 @@ function SessionRecordingStrip(props: LargeVideoLightboxProps) {
 }
 
 /** “Abspielen”, the main button of the large video, “Anhalten” while it plays; the space bar does the same. */
-function PlaybackButton(props: { playback: LargeVideoPlayback; command: Command; canPlay: boolean }) {
+function LargeVideoPlaybackButton(props: { playback: LargeVideoPlayback; command: Command; canPlay: boolean }) {
   const isPlaying = useIsLargeVideoPlaying(props.playback);
   return (
     <PlaybackCommandButton
@@ -245,15 +250,15 @@ function PlaybackCommandButton(
   },
 ) {
   const { command, keys, canPlay, children, ...buttonProps } = props;
-  const info = useCommandInfo(command);
+  const commandInfo = useCommandInfo(command);
   const keyLabelParts = useKeyLabelParts(keys[0]);
   return (
     <Button
       {...buttonProps}
       className={styles.control}
-      disabled={!canPlay || !info.active}
+      disabled={!canPlay || !commandInfo.active}
       aria-keyshortcuts={keys.join(" ")}
-      onClick={info.run}
+      onClick={commandInfo.run}
     >
       {children}
       <Kbd className={props.variant === "primary" ? styles.keyOnAccent : undefined} keys={keyLabelParts} />
@@ -271,14 +276,12 @@ function PlaybackReadout(props: {
   playback: LargeVideoPlayback;
   recordingDurationMs: number;
 }) {
-  const positionSeconds = useLargeVideoPositionSeconds(props.playback);
-  const positionText = formatDuration(positionSeconds * SECOND_DURATION_MS);
+  const positionMediaSeconds = useLargeVideoPositionMediaSeconds(props.playback);
+  const positionMediaMs = positionMediaSeconds * SECOND_DURATION_MS;
+  const positionText = formatDuration(positionMediaMs);
   const durationText = formatDuration(props.recordingDurationMs);
-  const { startPlainDateTimeMs } = props.source;
-  const plainTimeString =
-    startPlainDateTimeMs === null
-      ? null
-      : toPlainTimeString(startPlainDateTimeMs + positionSeconds * SECOND_DURATION_MS);
+  const plainDateTimeMs = getPlainDateTimeMsAtMediaMs(props.source, positionMediaMs);
+  const plainTimeString = plainDateTimeMs === null ? null : toPlainTimeString(plainDateTimeMs);
   return (
     <p className={styles.readout}>
       {plainTimeString !== null && (
@@ -352,7 +355,7 @@ function UnplayableVideoTrouble(props: {
  *
  * @returns The function that has it look once more, for “Erneut laden”: the drive may be back by then.
  */
-function useOriginalStatesReadAnew(sessionId: string, isShownLarge: boolean, isUnplayable: boolean): () => void {
+function useRefreshOriginalStates(sessionId: string, isShownLarge: boolean, isUnplayable: boolean): () => void {
   const queryClient = useQueryClient();
   // Syncs the cached view of the session (read from the main process, outside React) with the disk: asked for again
   // when the video is shown large.

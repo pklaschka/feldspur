@@ -8,7 +8,7 @@ import type { TranscriptLineView } from "../../../shared/api.ts";
 export type StripTranscriptLine = Pick<TranscriptLineView, "atMediaMs" | "speaker" | "text">;
 
 /** The mark at the pointer names at most this many characters of a line's text; the rest is cut (“…”). */
-const LINE_START_MAX_CHARACTER_COUNT = 60;
+const TRANSCRIPT_LINE_BEGINNING_MAX_CHARACTER_COUNT = 60;
 
 /** The transcript lines of one recording, in the order of their points. */
 export function getTranscriptLinesOfRecording(
@@ -24,16 +24,16 @@ export function getTranscriptLinesOfRecording(
  * The transcript line whose stroke a point of the strip lies on: the nearest one within reach.
  *
  * @param pointedMediaMs The point, in ms from the start of the file.
- * @param reachMs How far from the point a line's stroke may stand, in ms.
+ * @param reachDurationMs How far from the point a line's stroke may stand, in ms.
  * @returns `null` where no stroke is within reach.
  */
 export function findTranscriptLineNear(
   transcriptLines: readonly StripTranscriptLine[],
   pointedMediaMs: number,
-  reachMs: number,
+  reachDurationMs: number,
 ): StripTranscriptLine | null {
   let nearestTranscriptLine: StripTranscriptLine | null = null;
-  let nearestDistanceMs = reachMs;
+  let nearestDistanceMs = reachDurationMs;
   for (const transcriptLine of transcriptLines) {
     const distanceMs = Math.abs(transcriptLine.atMediaMs - pointedMediaMs);
     if (distanceMs > nearestDistanceMs) continue;
@@ -47,9 +47,11 @@ export function findTranscriptLineNear(
  * How a transcript line begins, for the mark at the pointer: who speaks, where that is written down, and the first
  * words (“IV: Und wie lange stehen Sie schon hier …”).
  */
-export function toTranscriptLineStart(transcriptLine: Pick<StripTranscriptLine, "speaker" | "text">): string {
+export function formatTranscriptLineBeginning(transcriptLine: Pick<StripTranscriptLine, "speaker" | "text">): string {
   const text = transcriptLine.text.trim().replaceAll(/\s+/g, " ");
   const textStart =
-    text.length > LINE_START_MAX_CHARACTER_COUNT ? `${text.slice(0, LINE_START_MAX_CHARACTER_COUNT).trimEnd()}…` : text;
+    text.length > TRANSCRIPT_LINE_BEGINNING_MAX_CHARACTER_COUNT
+      ? `${text.slice(0, TRANSCRIPT_LINE_BEGINNING_MAX_CHARACTER_COUNT).trimEnd()}…`
+      : text;
   return transcriptLine.speaker ? `${transcriptLine.speaker}: ${textStart}` : textStart;
 }

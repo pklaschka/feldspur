@@ -39,6 +39,12 @@ const QUIETEST_FULL_HEIGHT_LOUDNESS = 125;
  */
 const COLUMN_HEIGHT_EXPONENT = 0.5;
 
+/** An amplitude ten times as high is this many decibels more. */
+const DECIBELS_PER_TENFOLD_AMPLITUDE = 20;
+
+/** The middle of a value lies this far behind its start, counted in values. */
+const VALUE_MIDDLE_OFFSET = 0.5;
+
 /**
  * Reduces an envelope to the shape of a drawing at most `maxPixelWidth` pixels wide: one number per vertical pixel
  * line, the loudest value of its stretch as a fraction of the highest possible loudness (0 … 1). The loudest and not
@@ -81,7 +87,9 @@ export function getEnvelopePartShape({ rate, loudnessValues }: Envelope, envelop
     QUIETEST_FULL_HEIGHT_LOUDNESS,
   );
   return columnLoudness.map((loudness) =>
-    loudness === null ? null : 10 ** (((loudness - loudest) * LOUDNESS_STEP_DB * COLUMN_HEIGHT_EXPONENT) / 20),
+    loudness === null
+      ? null
+      : 10 ** (((loudness - loudest) * LOUDNESS_STEP_DB * COLUMN_HEIGHT_EXPONENT) / DECIBELS_PER_TENFOLD_AMPLITUDE),
   );
 }
 
@@ -102,7 +110,7 @@ function getLoudestValue(loudnessValues: Uint8Array, startValues: number, endVal
 /** Between the middles of the two values next to a point, on the straight line from one to the other. */
 function getInterpolatedLoudness(loudnessValues: Uint8Array, atValues: number): number {
   const lastIndex = loudnessValues.length - 1;
-  const fromMiddles = Math.min(lastIndex, Math.max(0, atValues - 0.5));
+  const fromMiddles = Math.min(lastIndex, Math.max(0, atValues - VALUE_MIDDLE_OFFSET));
   const previousIndex = Math.floor(fromMiddles);
   const previousLoudness = loudnessValues[previousIndex] ?? 0;
   const nextLoudness = loudnessValues[Math.min(lastIndex, previousIndex + 1)] ?? 0;

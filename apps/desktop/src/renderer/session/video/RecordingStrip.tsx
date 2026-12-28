@@ -3,16 +3,23 @@
  * exactly this recording.
  */
 import type { SourceKind } from "@feldspur/core";
-import { formatDuration, SECOND_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
+import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { toCSSVars, usePaintedCanvas } from "../../ui/index.ts";
 import { formatPercent } from "../axisRange.ts";
 import { getEnvelopeShape } from "../envelope.ts";
-import { useLargeVideoPositionSeconds, type LargeVideoPlayback } from "./largeVideoPlayback.ts";
+import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
+import { useLargeVideoPositionMediaSeconds, type LargeVideoPlayback } from "./largeVideoPlayback.ts";
+import { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "./recordingSeekKeys.ts";
 import { getRecordingStripTicks } from "./recordingStripTicks.ts";
 import type { StripTranscriptLine } from "./recordingStripTranscriptLines.ts";
-import { StripPointedMark, usePointedPoint } from "./StripPointedMark.tsx";
+import {
+  clampToRecording,
+  findStripPointerPlace,
+  StripPointerTooltip,
+  usePointedStripPosition,
+} from "./StripPointerTooltip.tsx";
 import styles from "./RecordingStrip.module.css";
 
 /** Properties of `RecordingStrip`. */
@@ -32,59 +39,45 @@ export interface RecordingStripProps {
    */
   loudnessValues: Uint8Array | null;
   /**
-   * The recording's transcript lines, in the order of their points: a stroke each at the lower edge of the bar, with
-   * the legend below, and the start of the line in the mark at the pointer. Empty for a recording without lines.
+   * The recording's transcript lines, in the order of their points: a mark each at the lower edge of the bar, with
+   * the legend below, and the beginning of the line in the tooltip at the pointer. Empty for a recording without lines.
    */
   transcriptLines: readonly StripTranscriptLine[];
 }
 
-/** Width of the bar's drawings in canvas pixels; the style sheet stretches them to the window. */
-const DRAWING_WIDTH_PX = 1440;
+/** Width of the bar's drawings (waveform and marks) in canvas pixels; the style sheet stretches them to the window. */
+const BAR_DRAWING_WIDTH_PX = 1440;
 /** Height of the waveform's drawing in canvas pixels: twice the bar, for screens with two device pixels. */
 const WAVEFORM_HEIGHT_PX = 56;
 /** The waveform is drawn in at most this many columns. */
 const MAX_WAVEFORM_COLUMN_COUNT = 480;
 /** The quietest column is still this high, in canvas pixels, so the waveform is one band. */
 const MIN_WAVEFORM_COLUMN_HEIGHT_PX = 2;
-/** Height of the strokes' drawing and width of one stroke, in canvas pixels. */
-const MARKS_HEIGHT_PX = 8;
-const MARK_WIDTH_PX = 2;
-
-/** How far ← and → move the playback, in ms; with Shift the larger step. */
-const KEY_STEP_DURATION_MS = toMilliseconds({ seconds: 1 });
-const LARGE_KEY_STEP_DURATION_MS = toMilliseconds({ seconds: 5 });
-
-/** The keys on the strip and the point each asks for, from the point the playback stands at and the step. */
-const SEEK_KEY_TARGETS = {
-  ArrowLeft: ({ positionMediaMs }, stepDurationMs) => positionMediaMs - stepDurationMs,
-  ArrowDown: ({ positionMediaMs }, stepDurationMs) => positionMediaMs - stepDurationMs,
-  ArrowRight: ({ positionMediaMs }, stepDurationMs) => positionMediaMs + stepDurationMs,
-  ArrowUp: ({ positionMediaMs }, stepDurationMs) => positionMediaMs + stepDurationMs,
-  Home: () => 0,
-  End: ({ recordingDurationMs }) => recordingDurationMs,
-} as const satisfies Record<
-  string,
-  (strip: { positionMediaMs: number; recordingDurationMs: number }, stepDurationMs: number) => number
->;
+/** A column is drawn this much wider than its share, in canvas pixels, so no gap shows between two columns. */
+const WAVEFORM_COLUMN_OVERLAP_PX = 1;
+/** Height of the drawing with the marks of the transcript lines, in canvas pixels. */
+const TRANSCRIPT_LINE_MARKS_HEIGHT_PX = 8;
+/** Width of the mark of one transcript line, in canvas pixels. */
+const TRANSCRIPT_LINE_MARK_WIDTH_PX = 2;
 
 /**
  * The recording as on the time axis: times of day above, the bar in the colour of its kind with its sound drawn in
- * (where the audio analysis has measured it), a stroke per transcript line, and the playhead where the playback stands,
+ * (where the audio analysis has measured it), a mark per transcript line, and the playhead where the playback stands,
  * with a grip at its top. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a
  * drag in the strip goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the
  * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows the
- * playback without React drawing anew. While the pointer is over the strip, a mark above it names the point under it
- * (“10:41:34 Uhr · Stelle 4:26”) and, on a stroke, how that transcript line begins (`StripPointedMark`); for the
- * keyboard the mark stands at the playhead while the strip has the focus.
+ * playback without React drawing anew. While the pointer is over the strip, a tooltip above it names the point under it
+ * (“10:41:34 Uhr · Stelle 4:26”) and, on a mark, how that transcript line begins (`StripPointerTooltip`); for the
+ * keyboard the tooltip stands at the playhead while the strip has the focus.
  */
 export function RecordingStrip(props: RecordingStripProps) {
   const { t } = useLingui();
   const { playback, canSeek, recordingDurationMs, startPlainDateTimeMs, transcriptLines } = props;
   const strip = useRef<HTMLDivElement>(null);
-  const positionSeconds = useLargeVideoPositionSeconds(playback);
+  const positionMediaSeconds = useLargeVideoPositionMediaSeconds(playback);
   usePlayheadFollowingPlayback(strip, playback, recordingDurationMs);
   const dragHandlers = useSeekByDrag(playback, canSeek, recordingDurationMs);
-  const pointing = usePointedPoint(playback, recordingDurationMs);
+  const pointing = usePointedStripPosition(playback, recordingDurationMs);
   const seekOnKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!canSeek) return;
     const targetMediaMs = getKeySeekTargetMediaMs(event, playback.getSnapshot().positionMediaMs, recordingDurationMs);
@@ -93,9 +86,12 @@ export function RecordingStrip(props: RecordingStripProps) {
     playback.seek(targetMediaMs);
     pointing.pointAtPlayhead();
   };
-  const valueText = useStripValueText(positionSeconds, startPlainDateTimeMs, recordingDurationMs);
+  const valueText = useStripValueText(positionMediaSeconds, startPlainDateTimeMs, recordingDurationMs);
   return (
     <div className={styles.recordingStrip} data-kind={props.sourceKind}>
+      {/* An element with the role, not `<input type="range">`: the bar with its sound, the marks of the transcript
+          lines and the playhead are themselves what is pressed and dragged, and the tooltip follows the pointer over
+          them. */}
       <div
         ref={strip}
         className={styles.slider}
@@ -107,7 +103,7 @@ export function RecordingStrip(props: RecordingStripProps) {
         })}
         aria-valuemin={0}
         aria-valuemax={Math.floor(recordingDurationMs / SECOND_DURATION_MS)}
-        aria-valuenow={positionSeconds}
+        aria-valuenow={positionMediaSeconds}
         aria-valuetext={valueText}
         aria-disabled={!canSeek || undefined}
         {...dragHandlers}
@@ -124,9 +120,8 @@ export function RecordingStrip(props: RecordingStripProps) {
           <i className={styles.grip} />
         </div>
       </div>
-      <StripPointedMark
-        pointedPoint={pointing.pointedPoint}
-        isPointing={pointing.isPointing}
+      <StripPointerTooltip
+        {...pointing.stripPointing}
         startPlainDateTimeMs={startPlainDateTimeMs}
         recordingDurationMs={recordingDurationMs}
         transcriptLines={transcriptLines}
@@ -136,7 +131,7 @@ export function RecordingStrip(props: RecordingStripProps) {
   );
 }
 
-/** The legend below the strip: what the strokes at the lower edge of the bar stand for. */
+/** The legend below the strip: what the marks at the lower edge of the bar stand for. */
 function StripLegend() {
   return (
     <p className={styles.legend}>
@@ -147,7 +142,7 @@ function StripLegend() {
   );
 }
 
-/** The bar of the recording: its sound drawn in, where it was measured, and a stroke per transcript line. */
+/** The bar of the recording: its sound drawn in, where it was measured, and a mark per transcript line. */
 function StripBar(props: RecordingStripProps) {
   const { recordingDurationMs, transcriptLines } = props;
   return (
@@ -188,14 +183,14 @@ function RecordingWaveformDrawing({ loudnessValues }: { loudnessValues: Uint8Arr
     <canvas
       ref={canvasRef}
       className={styles.waveform}
-      width={DRAWING_WIDTH_PX}
+      width={BAR_DRAWING_WIDTH_PX}
       height={WAVEFORM_HEIGHT_PX}
       aria-hidden="true"
     />
   );
 }
 
-/** A stroke per transcript line at the lower edge of the bar, in the ink of the stage. Only for the eye. */
+/** A mark per transcript line at the lower edge of the bar, in the ink of the stage. Only for the eye. */
 function TranscriptLineMarksDrawing(props: {
   recordingDurationMs: number;
   transcriptLines: readonly StripTranscriptLine[];
@@ -208,8 +203,8 @@ function TranscriptLineMarksDrawing(props: {
     <canvas
       ref={canvasRef}
       className={styles.transcriptLineMarks}
-      width={DRAWING_WIDTH_PX}
-      height={MARKS_HEIGHT_PX}
+      width={BAR_DRAWING_WIDTH_PX}
+      height={TRANSCRIPT_LINE_MARKS_HEIGHT_PX}
       aria-hidden="true"
     />
   );
@@ -219,10 +214,8 @@ function TranscriptLineMarksDrawing(props: {
 function useSeekByDrag(playback: LargeVideoPlayback, canSeek: boolean, recordingDurationMs: number) {
   const isDragging = useRef(false);
   const seekToPointer = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    if (box.width === 0) return;
-    const recordingFraction = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    playback.seek(recordingFraction * recordingDurationMs);
+    const stripPointerPlace = findStripPointerPlace(event);
+    if (stripPointerPlace !== null) playback.seek(stripPointerPlace.recordingFraction * recordingDurationMs);
   };
   const endDrag = () => {
     isDragging.current = false;
@@ -257,7 +250,7 @@ function usePlayheadFollowingPlayback(
     const writePosition = () => {
       const recordingFraction =
         recordingDurationMs > 0 ? playback.getSnapshot().positionMediaMs / recordingDurationMs : 0;
-      element.style.setProperty("--position-fraction", formatPercent(Math.min(1, Math.max(0, recordingFraction))));
+      element.style.setProperty("--position-fraction", formatPercent(clampToRecording(recordingFraction)));
     };
     writePosition();
     return playback.subscribe(writePosition);
@@ -266,21 +259,23 @@ function usePlayheadFollowingPlayback(
 
 /** The slider's value as it is read out: the time of day, where the recording has one, and the point in the file. */
 function useStripValueText(
-  positionSeconds: number,
+  positionMediaSeconds: number,
   startPlainDateTimeMs: number | null,
   recordingDurationMs: number,
 ): string {
   const { t } = useLingui();
-  const positionText = formatDuration(positionSeconds * SECOND_DURATION_MS);
+  const positionMediaMs = positionMediaSeconds * SECOND_DURATION_MS;
+  const positionText = formatDuration(positionMediaMs);
   const durationText = formatDuration(recordingDurationMs);
-  if (startPlainDateTimeMs === null) {
+  const plainDateTimeMs = getPlainDateTimeMsAtMediaMs({ startPlainDateTimeMs }, positionMediaMs);
+  if (plainDateTimeMs === null) {
     return t({
       comment:
         "Value of the slider below a video shown large, read out; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10",
       message: `Stelle ${positionText} von ${durationText}`,
     });
   }
-  const plainTimeString = toPlainTimeString(startPlainDateTimeMs + positionSeconds * SECOND_DURATION_MS);
+  const plainTimeString = toPlainTimeString(plainDateTimeMs);
   return t({
     comment:
       "Value of the slider below a video shown large, read out; {plainTimeString}: the time of day at the point, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10",
@@ -301,17 +296,16 @@ function paintWaveform(
   const columnWidthPx = widthPx / envelopeShape.length;
   envelopeShape.forEach((loudnessFraction, columnIndex) => {
     const columnHeightPx = Math.max(MIN_WAVEFORM_COLUMN_HEIGHT_PX, loudnessFraction * heightPx);
-    // A hair wider than its share, so no gap shows between two columns.
     renderingContext.fillRect(
       columnIndex * columnWidthPx,
       (heightPx - columnHeightPx) / 2,
-      columnWidthPx + 1,
+      columnWidthPx + WAVEFORM_COLUMN_OVERLAP_PX,
       columnHeightPx,
     );
   });
 }
 
-/** Paints a stroke at each line's point of the recording, in the canvas's text colour. */
+/** Paints a mark at each line's point of the recording, in the canvas's text colour. */
 function paintTranscriptLineMarks(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,
@@ -323,7 +317,7 @@ function paintTranscriptLineMarks(
   if (recordingDurationMs <= 0) return;
   renderingContext.fillStyle = getComputedStyle(canvasElement).color;
   for (const { atMediaMs } of transcriptLines)
-    renderingContext.fillRect((atMediaMs / recordingDurationMs) * widthPx, 0, MARK_WIDTH_PX, heightPx);
+    renderingContext.fillRect((atMediaMs / recordingDurationMs) * widthPx, 0, TRANSCRIPT_LINE_MARK_WIDTH_PX, heightPx);
 }
 
 /**

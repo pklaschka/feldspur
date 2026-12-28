@@ -1,5 +1,5 @@
-import { toMilliseconds } from "@feldspur/core/time";
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "../../../session/index.ts";
 import { transcription } from "../store.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { WAVEFORM_OVERVIEW_ATTRIBUTE } from "./WaveformOverview.tsx";
@@ -15,23 +15,6 @@ interface SeekDrag {
 
 /** Marks the band of a note in the waveform with the note's id: a press on it points the note out in the list. */
 export const WAVEFORM_NOTE_BAND_ATTRIBUTE = "data-source-note-id";
-
-/** How far ← and → move the playback, in ms; with Shift the larger step. */
-const KEY_STEP_DURATION_MS = toMilliseconds({ seconds: 1 });
-const LARGE_KEY_STEP_DURATION_MS = toMilliseconds({ seconds: 5 });
-
-/** The keys on the waveform and the point each asks for, from the point the playback stands at and the step. */
-const SEEK_KEY_TARGETS = {
-  ArrowLeft: ({ positionMediaMs }, stepDurationMs) => positionMediaMs - stepDurationMs,
-  ArrowDown: ({ positionMediaMs }, stepDurationMs) => positionMediaMs - stepDurationMs,
-  ArrowRight: ({ positionMediaMs }, stepDurationMs) => positionMediaMs + stepDurationMs,
-  ArrowUp: ({ positionMediaMs }, stepDurationMs) => positionMediaMs + stepDurationMs,
-  Home: () => 0,
-  End: ({ recordingDurationMs }) => recordingDurationMs,
-} as const satisfies Record<
-  string,
-  (snapshot: { positionMediaMs: number; recordingDurationMs: number }, stepDurationMs: number) => number
->;
 
 /**
  * Seeking in the waveform with pointer and keyboard. A press goes to the point under the pointer and dragging goes

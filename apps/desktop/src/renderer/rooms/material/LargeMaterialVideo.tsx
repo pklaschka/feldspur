@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
 import { useCommand } from "../../commands/index.ts";
-import { useUnreadMediaAddress } from "../../platform/index.ts";
+import { useUncachedMediaAddress } from "../../platform/index.ts";
 import {
   createVideoElementPlayback,
   LargeVideoLightbox,
-  type LargeVideoMediumState,
+  type LargeVideoLoadState,
   type VideoElementPlayback,
 } from "../../session/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
@@ -23,7 +23,7 @@ export interface LargeMaterialVideoProps {
 }
 
 /** The room's commands behind the buttons of the large video. */
-const PLAYBACK_COMMANDS = {
+const MATERIAL_LARGE_VIDEO_PLAYBACK_COMMANDS = {
   togglePlayback: MATERIAL_COMMANDS.toggleLargeVideoPlayback,
   skipBack: MATERIAL_COMMANDS.skipLargeVideoBack,
   skipForward: MATERIAL_COMMANDS.skipLargeVideoForward,
@@ -41,15 +41,11 @@ export function LargeMaterialVideo({ source, sessionView, onClose, onSearchOrigi
   const [videoPlayback] = useState(createVideoElementPlayback);
   // The length the file itself reports once it is loaded; `null` before that.
   const [loadedDurationMs, setLoadedDurationMs] = useState<number | null>(null);
-  const [mediumState, setMediumState] = useState<LargeVideoMediumState>("loading");
-  const canPlay = mediumState === "ready";
+  const [videoLoadState, setVideoLoadState] = useState<LargeVideoLoadState>("loading");
+  const canPlay = videoLoadState === "ready";
   useCommand(MATERIAL_COMMANDS.toggleLargeVideoPlayback, videoPlayback.togglePlayback, canPlay);
-  useCommand(MATERIAL_COMMANDS.skipLargeVideoBack, () => videoPlayback.skipBy(-PLAYBACK_KEY_SKIP_DURATION_MS), canPlay);
-  useCommand(
-    MATERIAL_COMMANDS.skipLargeVideoForward,
-    () => videoPlayback.skipBy(PLAYBACK_KEY_SKIP_DURATION_MS),
-    canPlay,
-  );
+  useCommand(MATERIAL_COMMANDS.skipLargeVideoBack, () => videoPlayback.skip(-PLAYBACK_KEY_SKIP_DURATION_MS), canPlay);
+  useCommand(MATERIAL_COMMANDS.skipLargeVideoForward, () => videoPlayback.skip(PLAYBACK_KEY_SKIP_DURATION_MS), canPlay);
   return (
     <LargeVideoLightbox
       open
@@ -57,29 +53,29 @@ export function LargeMaterialVideo({ source, sessionView, onClose, onSearchOrigi
       source={source}
       sessionView={sessionView}
       playback={videoPlayback}
-      playbackCommands={PLAYBACK_COMMANDS}
+      playbackCommands={MATERIAL_LARGE_VIDEO_PLAYBACK_COMMANDS}
       recordingDurationMs={loadedDurationMs ?? source.durationMs ?? 0}
       canPlay={canPlay}
-      mediumState={mediumState}
+      videoLoadState={videoLoadState}
       // The picture is mounted anew and loads its file once more.
-      onRetry={() => setMediumState("loading")}
+      onRetry={() => setVideoLoadState("loading")}
       onSearchOriginals={onSearchOriginals}
     >
-      <VideoPlayingByItself
+      <VideoWithOwnPlayback
         source={source}
         videoPlayback={videoPlayback}
         onLoaded={(durationMs) => {
           setLoadedDurationMs(durationMs);
-          setMediumState("ready");
+          setVideoLoadState("ready");
         }}
-        onUnplayable={() => setMediumState("unplayable")}
+        onUnplayable={() => setVideoLoadState("unplayable")}
       />
     </LargeVideoLightbox>
   );
 }
 
 /** The picture of the video, which plays with its own sound. Every time it is mounted it reads the file anew. */
-function VideoPlayingByItself(props: {
+function VideoWithOwnPlayback(props: {
   source: SourceView;
   videoPlayback: VideoElementPlayback;
   /** The file can be played; `durationMs`: how long it is. */
@@ -87,7 +83,7 @@ function VideoPlayingByItself(props: {
   onUnplayable: () => void;
 }) {
   const { source, videoPlayback } = props;
-  const mediaAddress = useUnreadMediaAddress(source.id);
+  const mediaAddress = useUncachedMediaAddress(source.id);
   const video = useRef<HTMLVideoElement>(null);
   // Syncs the playback, which lives outside React, with the video element: it plays the one that is mounted, and lets
   // go of it (paused) when “Erneut laden” mounts another or the large view closes.
@@ -99,7 +95,7 @@ function VideoPlayingByItself(props: {
       src={mediaAddress}
       preload="metadata"
       playsInline
-      onLoadedMetadata={(event) => props.onLoaded(getDurationMs(event.currentTarget, source))}
+      onLoadedMetadata={(event) => props.onLoaded(getLoadedVideoDurationMs(event.currentTarget, source))}
       onError={props.onUnplayable}
       onClick={videoPlayback.togglePlayback}
     />
@@ -110,7 +106,7 @@ function VideoPlayingByItself(props: {
  * The length of a loaded video in whole ms: what the file itself reports, or, where it reports none (a stream without
  * an end), what the project noted when it collected the file.
  */
-function getDurationMs(videoElement: HTMLVideoElement, source: Pick<SourceView, "durationMs">): number {
+function getLoadedVideoDurationMs(videoElement: HTMLVideoElement, source: Pick<SourceView, "durationMs">): number {
   return Number.isFinite(videoElement.duration)
     ? Math.round(videoElement.duration * SECOND_DURATION_MS)
     : (source.durationMs ?? 0);

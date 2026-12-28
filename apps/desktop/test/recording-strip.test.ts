@@ -10,7 +10,7 @@ import { getRecordingStripTicks } from "../src/renderer/session/video/recordingS
 import {
   findTranscriptLineNear,
   getTranscriptLinesOfRecording,
-  toTranscriptLineStart,
+  formatTranscriptLineBeginning,
 } from "../src/renderer/session/video/recordingStripTranscriptLines.ts";
 
 describe("the times above the strip of a recording", () => {
@@ -80,11 +80,11 @@ describe("the transcript lines of the strip of a recording", () => {
   });
 
   it("names the speaker and the first words of a line, cut after 60 characters", () => {
-    expect(toTranscriptLineStart({ speaker: "B2", text: "Drei Meter.\nWegen der  Zufahrt." })).toBe(
+    expect(formatTranscriptLineBeginning({ speaker: "B2", text: "Drei Meter.\nWegen der  Zufahrt." })).toBe(
       "B2: Drei Meter. Wegen der Zufahrt.",
     );
-    expect(toTranscriptLineStart({ speaker: "", text: "Ohne Kürzel" })).toBe("Ohne Kürzel");
-    const longLineStart = toTranscriptLineStart({ speaker: "IV", text: "Wort ".repeat(30) });
+    expect(formatTranscriptLineBeginning({ speaker: "", text: "Ohne Kürzel" })).toBe("Ohne Kürzel");
+    const longLineStart = formatTranscriptLineBeginning({ speaker: "IV", text: "Wort ".repeat(30) });
     expect(longLineStart).toBe(`IV: ${"Wort ".repeat(12).trimEnd()}…`);
   });
 });

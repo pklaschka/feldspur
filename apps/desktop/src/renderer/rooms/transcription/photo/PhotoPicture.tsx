@@ -39,21 +39,18 @@ export function PhotoPicture({ sessionId, photo }: { sessionId: string; photo: S
         </p>
       </div>
     );
-  const picture = (
-    <ScanPagePicture
-      scan={photo}
-      scanPageIndex={0}
-      resolutionWidthPx={UNUSED_RESOLUTION_WIDTH_PX}
-      onMeasured={setAspectRatio}
-    />
-  );
   return (
     <div
       className={styles.photoPicture}
       style={toCSSVars({ "picture-aspect-ratio": aspectRatio === null ? undefined : String(aspectRatio) })}
     >
       <EnlargeablePicture className={styles.picture} largePicture={{ sourceId: photo.id, scanPageIndex: 0 }}>
-        {picture}
+        <ScanPagePicture
+          scan={photo}
+          scanPageIndex={0}
+          resolutionWidthPx={UNUSED_RESOLUTION_WIDTH_PX}
+          onMeasured={setAspectRatio}
+        />
       </EnlargeablePicture>
     </div>
   );

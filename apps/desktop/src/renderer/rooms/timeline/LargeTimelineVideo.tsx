@@ -3,15 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
 import { useCommand } from "../../commands/index.ts";
-import { playback, usePlayback, useUnreadMediaAddress } from "../../platform/index.ts";
+import { playback, usePlayback, useUncachedMediaAddress } from "../../platform/index.ts";
 import {
   AudioSourceSelect,
   clampToRange,
+  findRecordingRange,
   isAudioSourceAvailable,
   isRecordingCovering,
   LargeVideoLightbox,
-  type LargeVideoMediumState,
+  type LargeVideoLoadState,
   type LargeVideoPlayback,
+  type RecordingRange,
 } from "../../session/index.ts";
 import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
 import { hasNoRecordingToPlay, timeline } from "./store.ts";
@@ -29,14 +31,8 @@ export interface LargeTimelineVideoProps {
   onSearchOriginals: () => void;
 }
 
-/** Where a recording lies on the time axis (`PlainDateTimeMs`). */
-interface RecordingRange {
-  startPlainDateTimeMs: number;
-  endPlainDateTimeMs: number;
-}
-
 /** The room's commands behind the buttons of the large video: here F8 and F9 have commands of their own. */
-const PLAYBACK_COMMANDS = {
+const TIMELINE_LARGE_VIDEO_PLAYBACK_COMMANDS = {
   togglePlayback: TIMELINE_COMMANDS.togglePlayback,
   skipBack: TIMELINE_COMMANDS.skipFiveSecondsBack,
   skipForward: TIMELINE_COMMANDS.skipFiveSecondsForward,
@@ -59,45 +55,50 @@ const ARROW_KEY_COMMANDS = [
  * or another recording that runs at the same time alone; closed, or once the chosen one can no longer be heard, the axis
  * plays all of them again. The axis has one tempo, so “Tempo” rests here and says that only the room “Transkription” offers another. A video the browser cannot
  * play says so in the place of the picture. The strip marks the recording's transcript lines as there. A video without
- * a place on the axis stays on its first frame, and its buttons and its strip rest.
+ * a place on the axis stays on its first frame, and its buttons and its strip rest. They rest as well while a flow of the
+ * task panel has players of its own (a suggestion is listened to, an anchor is set): the shared playback is theirs then.
  */
 export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   const { source } = props;
-  const [mediumState, setMediumState] = useState<LargeVideoMediumState>("loading");
-  const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
-  const recordingRange =
-    startPlainDateTimeMs !== null && endPlainDateTimeMs !== null ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
-  const isRecordingShownLarge = props.open && mediumState !== "unplayable";
-  useSkipCommandsWithinRecording(recordingRange, isRecordingShownLarge);
-  usePlaybackFromWithinRecording(recordingRange, isRecordingShownLarge);
-  useAllRecordingsHeardAfterwards(props.open);
-  useAllRecordingsHeardWithoutChosenOne(props.sessionView, source);
+  const [videoLoadState, setVideoLoadState] = useState<LargeVideoLoadState>("loading");
+  const recordingRange = findRecordingRange(source);
+  // As in the room (`useTimelinePlayback`): while a flow plays through the shared playback, the axis leaves it alone.
+  const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
+  const playableRecordingRange = hasOwnPlayers ? null : recordingRange;
+  const isRecordingShownLarge = props.open && videoLoadState !== "unplayable";
+  useSkipCommandsWithinRecording(playableRecordingRange, isRecordingShownLarge);
+  useTogglePlaybackCommandWithinRecording(playableRecordingRange, isRecordingShownLarge);
+  useOnlyHeardSourceResetOnClose(props.open);
+  useOnlyHeardSourceResetWhenUnavailable(props.sessionView, source);
   return (
     <LargeVideoLightbox
       open={props.open}
       // Opened again, the video is tried once more: its drive may be connected by then.
       onClose={() => {
-        setMediumState("loading");
+        setVideoLoadState("loading");
         props.onClose();
       }}
       source={source}
       sessionView={props.sessionView}
-      playback={getPlayheadPlaybackOfRecording(
-        startPlainDateTimeMs ?? 0,
-        endPlainDateTimeMs ?? startPlainDateTimeMs ?? 0,
-      )}
-      playbackCommands={PLAYBACK_COMMANDS}
+      playback={getPlayheadPlaybackOfRecording(recordingRange)}
+      playbackCommands={TIMELINE_LARGE_VIDEO_PLAYBACK_COMMANDS}
       furtherCommands={ARROW_KEY_COMMANDS}
-      recordingDurationMs={recordingRange ? endPlainDateTimeMs! - startPlainDateTimeMs! : (source.durationMs ?? 0)}
-      canPlay={recordingRange !== null}
-      mediumState={mediumState}
+      recordingDurationMs={
+        recordingRange
+          ? recordingRange.endPlainDateTimeMs - recordingRange.startPlainDateTimeMs
+          : (source.durationMs ?? 0)
+      }
+      canPlay={playableRecordingRange !== null}
+      videoLoadState={videoLoadState}
       // The picture is mounted anew and loads its file once more.
-      onRetry={() => setMediumState("loading")}
+      onRetry={() => setVideoLoadState("loading")}
       onSearchOriginals={props.onSearchOriginals}
       // Only while it is open: closed, the footer is not shown, and the choice would follow the playhead unseen.
-      audioSourceChoice={props.open ? <HeardRecordingChoice sessionView={props.sessionView} source={source} /> : null}
+      audioSourceControl={
+        props.open ? <TimelineAudioSourceChoice sessionView={props.sessionView} source={source} /> : null
+      }
     >
-      <VideoAtPlayhead source={source} recordingRange={recordingRange} onMediumStateChange={setMediumState} />
+      <VideoAtPlayhead source={source} recordingRange={recordingRange} onVideoLoadStateChange={setVideoLoadState} />
     </LargeVideoLightbox>
   );
 }
@@ -109,14 +110,17 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
  * chosen recording does not run where the playhead stands, since nothing is heard then; not before the playhead has a
  * position.
  */
-function HeardRecordingChoice({ sessionView, source }: Pick<LargeTimelineVideoProps, "sessionView" | "source">) {
+function TimelineAudioSourceChoice({ sessionView, source }: Pick<LargeTimelineVideoProps, "sessionView" | "source">) {
   const onlyHeardSourceId = timeline.useValue((state) => state.onlyHeardSourceId);
   const onlyHeardSource = sessionView.sources.find((otherSource) => otherSource.id === onlyHeardSourceId);
+  // A chosen recording without a place on the time axis runs nowhere.
+  const onlyHeardRecordingRange = onlyHeardSource ? findRecordingRange(onlyHeardSource) : null;
   const isOnlyHeardSourceSilentHere = usePlayback(
     (state) =>
       onlyHeardSource !== undefined &&
       state.positionPlainDateTimeMs !== null &&
-      !isSourceCovering(onlyHeardSource, state.positionPlainDateTimeMs),
+      (onlyHeardRecordingRange === null ||
+        !isRecordingCovering(onlyHeardRecordingRange, state.positionPlainDateTimeMs)),
   );
   const audioSourceLabel = onlyHeardSource?.label;
   return (
@@ -124,7 +128,7 @@ function HeardRecordingChoice({ sessionView, source }: Pick<LargeTimelineVideoPr
       sessionView={sessionView}
       source={source}
       offersAllRecordings
-      heardSourceId={onlyHeardSourceId}
+      audioSourceId={onlyHeardSourceId}
       onChoose={(heardSourceId) => timeline.send({ type: "setOnlyHeardSource", sourceId: heardSourceId })}
       hint={
         <Trans comment="Tooltip of the choice “Ton hören von” below a video of the time axis shown large: one recording can be heard alone to check it; the choice lasts only while the video is shown large">
@@ -151,9 +155,9 @@ function HeardRecordingChoice({ sessionView, source }: Pick<LargeTimelineVideoPr
 function VideoAtPlayhead(props: {
   source: SourceView;
   recordingRange: RecordingRange | null;
-  onMediumStateChange: (mediumState: LargeVideoMediumState) => void;
+  onVideoLoadStateChange: (videoLoadState: LargeVideoLoadState) => void;
 }) {
-  const mediaAddress = useUnreadMediaAddress(props.source.id);
+  const mediaAddress = useUncachedMediaAddress(props.source.id);
   const video = useRef<HTMLVideoElement>(null);
   useVideoAtPlayhead(video, props.recordingRange, "lastFrame");
   return (
@@ -164,8 +168,8 @@ function VideoAtPlayhead(props: {
       preload="metadata"
       muted
       playsInline
-      onLoadedMetadata={() => props.onMediumStateChange("ready")}
-      onError={() => props.onMediumStateChange("unplayable")}
+      onLoadedMetadata={() => props.onVideoLoadStateChange("ready")}
+      onError={() => props.onVideoLoadStateChange("unplayable")}
     />
   );
 }
@@ -174,7 +178,7 @@ function VideoAtPlayhead(props: {
  * Ends the choice under “Ton hören von” with the large video: once it is closed, or gone with its sidebar, the axis
  * lets every recording sound again.
  */
-function useAllRecordingsHeardAfterwards(isShownLarge: boolean): void {
+function useOnlyHeardSourceResetOnClose(isShownLarge: boolean): void {
   // Syncs the room's store, which the axis plays from, with the lightbox: the recording chosen in it is forgotten when
   // it is no longer shown. An effect, because the lightbox can also go without being closed (its sidebar is removed).
   useEffect(() => {
@@ -188,7 +192,7 @@ function useAllRecordingsHeardAfterwards(isShownLarge: boolean): void {
  * to be missing or unreadable, or it left the session or the time of the video. The field then shows “allen Aufnahmen”,
  * and the axis plays them, instead of staying silent for a recording that is not offered any more.
  */
-function useAllRecordingsHeardWithoutChosenOne(sessionView: SessionView, source: SourceView): void {
+function useOnlyHeardSourceResetWhenUnavailable(sessionView: SessionView, source: SourceView): void {
   const onlyHeardSourceId = timeline.useValue((state) => state.onlyHeardSourceId);
   const isChosenOneGone = onlyHeardSourceId !== null && !isAudioSourceAvailable(sessionView, source, onlyHeardSourceId);
   // Syncs the room's store, which the axis plays from, with the session as the main process last read it: a recording
@@ -205,17 +209,21 @@ function useAllRecordingsHeardWithoutChosenOne(sessionView: SessionView, source:
  */
 function useSkipCommandsWithinRecording(recordingRange: RecordingRange | null, isShownLarge: boolean): void {
   const canSkip = recordingRange !== null && isShownLarge;
-  const skipBy = (durationMs: number) => {
+  const skipWithinRecording = (durationMs: number) => {
     if (!recordingRange) return;
     const positionPlainDateTimeMs = playback.get().positionPlainDateTimeMs ?? recordingRange.startPlainDateTimeMs;
     playback.seek(clampToRange(recordingRange, clampToRange(recordingRange, positionPlainDateTimeMs) + durationMs));
   };
-  useCommand(TIMELINE_COMMANDS.skipFiveSecondsBack, () => skipBy(-PLAYBACK_KEY_SKIP_DURATION_MS), canSkip);
-  useCommand(TIMELINE_COMMANDS.skipFiveSecondsForward, () => skipBy(PLAYBACK_KEY_SKIP_DURATION_MS), canSkip);
-  useCommand(TIMELINE_COMMANDS.skipBack, () => skipBy(-SKIP_DURATION_MS), canSkip);
-  useCommand(TIMELINE_COMMANDS.skipForward, () => skipBy(SKIP_DURATION_MS), canSkip);
-  useCommand(TIMELINE_COMMANDS.skipFarBack, () => skipBy(-FAR_SKIP_DURATION_MS), canSkip);
-  useCommand(TIMELINE_COMMANDS.skipFarForward, () => skipBy(FAR_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFiveSecondsBack, () => skipWithinRecording(-PLAYBACK_KEY_SKIP_DURATION_MS), canSkip);
+  useCommand(
+    TIMELINE_COMMANDS.skipFiveSecondsForward,
+    () => skipWithinRecording(PLAYBACK_KEY_SKIP_DURATION_MS),
+    canSkip,
+  );
+  useCommand(TIMELINE_COMMANDS.skipBack, () => skipWithinRecording(-SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipForward, () => skipWithinRecording(SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFarBack, () => skipWithinRecording(-FAR_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFarForward, () => skipWithinRecording(FAR_SKIP_DURATION_MS), canSkip);
 }
 
 /**
@@ -224,7 +232,7 @@ function useSkipCommandsWithinRecording(recordingRange: RecordingRange | null, i
  * ends, suggests. The room's own command (`useTimelinePlayback`) would play from the playhead, and the axis would sound
  * while neither the picture nor the mark in the strip moved.
  */
-function usePlaybackFromWithinRecording(recordingRange: RecordingRange | null, isShownLarge: boolean): void {
+function useTogglePlaybackCommandWithinRecording(recordingRange: RecordingRange | null, isShownLarge: boolean): void {
   const hasRecordingToPlay = !timeline.useValue(hasNoRecordingToPlay);
   useCommand(
     TIMELINE_COMMANDS.togglePlayback,
@@ -235,7 +243,7 @@ function usePlaybackFromWithinRecording(recordingRange: RecordingRange | null, i
         playback.pause();
         return;
       }
-      if (positionPlainDateTimeMs === null || !isRecordingCovering(recordingRange, positionPlainDateTimeMs)) {
+      if (!isRecordingCovering(recordingRange, positionPlainDateTimeMs)) {
         playback.seek(recordingRange.startPlainDateTimeMs);
       }
       playback.play();
@@ -248,32 +256,22 @@ function usePlaybackFromWithinRecording(recordingRange: RecordingRange | null, i
  * The shared playback of the session as the playback of one recording: its point is where the playhead stands in the
  * recording (its start while the playhead is before it, its end after it), and seeking moves the playhead.
  *
- * @param startPlainDateTimeMs, endPlainDateTimeMs Where the recording lies on the time axis.
+ * @param recordingRange Where the recording lies on the time axis; `null` for one without a place there, whose
+ *   playback stands at its start and does not seek.
  */
-function getPlayheadPlaybackOfRecording(startPlainDateTimeMs: number, endPlainDateTimeMs: number): LargeVideoPlayback {
-  const recordingDurationMs = endPlainDateTimeMs - startPlainDateTimeMs;
+function getPlayheadPlaybackOfRecording(recordingRange: RecordingRange | null): LargeVideoPlayback {
   return {
     subscribe: playback.subscribe,
     getSnapshot: () => {
       const { positionPlainDateTimeMs, playing } = playback.get();
-      const positionMediaMs = (positionPlainDateTimeMs ?? startPlainDateTimeMs) - startPlainDateTimeMs;
-      return { positionMediaMs: Math.min(recordingDurationMs, Math.max(0, positionMediaMs)), isPlaying: playing };
+      const positionMediaMs =
+        recordingRange === null || positionPlainDateTimeMs === null
+          ? 0
+          : clampToRange(recordingRange, positionPlainDateTimeMs) - recordingRange.startPlainDateTimeMs;
+      return { positionMediaMs, isPlaying: playing };
     },
-    seek: (positionMediaMs) => playback.seek(startPlainDateTimeMs + positionMediaMs),
+    seek: (positionMediaMs) => {
+      if (recordingRange) playback.seek(recordingRange.startPlainDateTimeMs + positionMediaMs);
+    },
   };
-}
-
-/**
- * Whether a file runs at a moment of the time axis; not without a place on it.
- */
-function isSourceCovering(
-  source: Pick<SourceView, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
-  plainDateTimeMs: number,
-): boolean {
-  const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
-  return (
-    startPlainDateTimeMs !== null &&
-    endPlainDateTimeMs !== null &&
-    isRecordingCovering({ startPlainDateTimeMs, endPlainDateTimeMs }, plainDateTimeMs)
-  );
 }

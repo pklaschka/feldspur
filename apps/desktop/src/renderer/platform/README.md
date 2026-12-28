@@ -92,7 +92,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Gleichstand gewinnt die Stelle, an der sie Wörter beginnen („der“ vor „wieder“), dann die erste.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
-  Zustandsgalerie setzt dort ein Ersatzbild ein. `useUnreadMediaAddress()` gibt je Einhängen eine eigene Adresse
+  Zustandsgalerie setzt dort ein Ersatzbild ein. `useUncachedMediaAddress()` gibt je Einhängen eine eigene Adresse
   derselben Datei: Chromium merkt sich minutenlang, was es unter einer Adresse von einem Video gelesen hat, und spielt es
   weiter, auch wenn die Datei weg ist. Unter der neuen Adresse liest es von der Platte.
 - `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas

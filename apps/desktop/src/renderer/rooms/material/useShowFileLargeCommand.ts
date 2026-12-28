@@ -9,7 +9,7 @@ import type { SourceView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { getLargeViewDialogKind } from "./fileTasks.ts";
+import { findLargeViewDialogKey } from "./fileTasks.ts";
 import { material } from "./store.ts";
 
 // lingui-set comment="Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why"
@@ -42,15 +42,15 @@ export function useShowFileLargeCommand(chosenFiles: readonly SourceView[]): voi
   const showFileLargeOrSayWhyNot = () => {
     dismissObstacleToast.current?.();
     dismissObstacleToast.current = null;
-    const largeViewObstacle = findLargeViewObstacle(chosenFiles);
-    if (largeViewObstacle) {
+    const [chosenFile] = chosenFiles;
+    if (!chosenFile) return;
+    const largeViewDialogKey = chosenFiles.length === 1 ? findLargeViewDialogKey(chosenFile) : null;
+    if (largeViewDialogKey === null) {
+      const largeViewObstacle = getLargeViewObstacle(chosenFiles);
       dismissObstacleToast.current = showToast({ tone: "info", text: t(LARGE_VIEW_OBSTACLE_TEXTS[largeViewObstacle]) });
       return;
     }
-    const [chosenFile] = chosenFiles;
-    const largeViewDialogKind = chosenFile && getLargeViewDialogKind(chosenFile);
-    if (largeViewDialogKind)
-      material.send({ type: "openFileDialog", dialog: { kind: largeViewDialogKind, sourceIds: [chosenFile.id] } });
+    material.send({ type: "openFileDialog", dialog: { kind: largeViewDialogKey, sourceIds: [chosenFile.id] } });
   };
   useCommand(MATERIAL_COMMANDS.showFileLarge, showFileLargeOrSayWhyNot, chosenFiles.length > 0);
   const chosenFileIdsKey = chosenFiles.map((source) => source.id).join(" ");
@@ -65,14 +65,11 @@ export function useShowFileLargeCommand(chosenFiles: readonly SourceView[]): voi
 }
 
 /**
- * What keeps the chosen files from being shown large.
+ * What keeps the chosen files from being shown large, asked once it is known that nothing opens for them.
  *
- * @returns `null` if exactly one file is chosen that has a large view, and also if none is chosen.
+ * @param chosenFiles At least one file; several, or one that has no large view.
  */
-function findLargeViewObstacle(chosenFiles: readonly SourceView[]): LargeViewObstacle | null {
-  const [chosenFile] = chosenFiles;
-  if (!chosenFile) return null;
+function getLargeViewObstacle(chosenFiles: readonly SourceView[]): LargeViewObstacle {
   if (chosenFiles.length > 1) return "severalFilesChosen";
-  if (chosenFile.sourceKind === "audio") return "soundRecording";
-  return getLargeViewDialogKind(chosenFile) === null ? "fileWithoutPicture" : null;
+  return chosenFiles[0]?.sourceKind === "audio" ? "soundRecording" : "fileWithoutPicture";
 }

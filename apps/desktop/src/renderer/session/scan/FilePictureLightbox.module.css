@@ -18,9 +18,17 @@
     align-items: center;
     gap: var(--space-4);
     block-size: var(--footer-height);
+
+    /* The strip of small pictures (`PictureStrip`, a block of its own) keeps the middle column without a description. */
+    & > nav {
+      grid-row: 1;
+      grid-column: 2;
+    }
   }
 
   .description {
+    grid-row: 1;
+    grid-column: 1;
     display: -webkit-box;
     max-inline-size: var(--description-measure);
     overflow: hidden;
@@ -46,6 +54,8 @@
 
   /* Where one is stands next to the strip, the keys at the window's edge. */
   .footerEnd {
+    grid-row: 1;
+    grid-column: 3;
     display: flex;
     align-items: center;
     justify-content: space-between;

@@ -6,10 +6,10 @@ import { cx } from "./cx.ts";
 import styles from "./EnlargeButton.module.css";
 
 /** Properties of `EnlargeButton`: how it looks, and one of two ways to say what it does. */
-export type EnlargeButtonProps = EnlargeButtonPlace & (EnlargeButtonWithCommand | EnlargeButtonWithHandler);
+export type EnlargeButtonProps = EnlargeButtonSharedProps & (EnlargeButtonWithCommand | EnlargeButtonWithHandler);
 
-/** Where the button stands. */
-interface EnlargeButtonPlace {
+/** What both ways of using the button share: what the place it stands in needs of it. */
+interface EnlargeButtonSharedProps {
   /** For a place that keeps the focus where it is while the button is pressed. */
   onMouseDown?: MouseEventHandler<HTMLButtonElement>;
   /** Another corner, or a button that always shows, where a place needs it. */

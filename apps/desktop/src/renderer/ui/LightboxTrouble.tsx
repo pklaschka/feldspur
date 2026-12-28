@@ -22,7 +22,9 @@ export interface LightboxTroubleProps {
  * What a `Lightbox` shows in the place of a picture or video that cannot be shown: a warning sign, the sentence that
  * says what does not work, below it what the app knows about it and the ways on. Stands in the middle of the stage as
  * the lightbox's `children`. Said to screen readers when it appears (`role="alert"`), since the picture they were
- * told about is not there, and again after each further try that failed.
+ * told about is not there, and again after each further try that failed. An exception to “a live region stays in the
+ * page” (AGENTS.md): an alert is said when it is put in, and outside a failure there is nothing it could hold; the
+ * stage shows the picture in its place then.
  */
 export function LightboxTrouble(props: LightboxTroubleProps) {
   return (

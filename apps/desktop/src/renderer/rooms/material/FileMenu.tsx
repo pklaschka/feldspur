@@ -8,7 +8,7 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-import { getLargeViewDialogKind, isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
+import { findLargeViewDialogKey, isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../files/index.ts";
@@ -102,10 +102,10 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
  */
 function LargeViewMenuItem({ source, onOpenDialog }: FileMenuItemsProps) {
   const { t } = useLingui();
-  const largeViewDialogKind = getLargeViewDialogKind(source);
-  if (!largeViewDialogKind) return null;
+  const largeViewDialogKey = findLargeViewDialogKey(source);
+  if (!largeViewDialogKey) return null;
   return (
-    <MenuItem onSelect={() => onOpenDialog(largeViewDialogKind)}>
+    <MenuItem onSelect={() => onOpenDialog(largeViewDialogKey)}>
       {t({ comment: "Entry in a file's menu in the room “Material”", message: "Groß ansehen" })}
     </MenuItem>
   );

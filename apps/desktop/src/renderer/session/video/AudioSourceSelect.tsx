@@ -15,12 +15,12 @@ export interface AudioSourceSelectProps {
    * Whose sound is heard: the id of `source` or of a recording that runs at the same time; `null` for every recording
    * together (“allen Aufnahmen”), which needs `offersAllRecordings`. An id that is neither shows the first entry.
    */
-  heardSourceId: string | null;
+  audioSourceId: string | null;
   /**
    * Called with the choice: the id of the recording, `null` for “allen Aufnahmen”. The choice is read out
    * (“Ton von A-01”) by the field itself.
    */
-  onChoose: (heardSourceId: string | null) => void;
+  onChoose: (audioSourceId: string | null) => void;
   /**
    * Whether the list begins with “allen Aufnahmen”: where the playback mixes every recording under the playhead (the
    * time axis), not where one recording plays (the room “Transkription”).
@@ -42,11 +42,11 @@ const ALL_RECORDINGS_VALUE = "";
  * “Ton hören von”: the label and the field for choosing whose sound runs with the picture of a recording: its own
  * (“dieser Aufnahme”), that of another recording that runs at the same time and whose original is there (“A-01
  * ZOOM0001”), or, with `offersAllRecordings`, all of them together (“allen Aufnahmen”). Without another recording the
- * field is greyed out and its tooltip says why. The caller holds the choice (`heardSourceId`, `onChoose`), plays it,
+ * field is greyed out and its tooltip says why. The caller holds the choice (`audioSourceId`, `onChoose`), plays it,
  * and says below the field when the chosen recording is not heard (`notHeardStatus`).
  */
 export function AudioSourceSelect(props: AudioSourceSelectProps) {
-  const { sessionView, source, heardSourceId } = props;
+  const { sessionView, source, audioSourceId } = props;
   const { t } = useLingui();
   const announceHeardSound = useAnnounceHeardSoundFunction();
   const selectId = useId();
@@ -58,9 +58,9 @@ export function AudioSourceSelect(props: AudioSourceSelectProps) {
       "Choice after “Ton hören von” below a video of the time axis shown large: the sound of every recording under the playhead together, as the time axis plays it",
     message: "allen Aufnahmen",
   });
-  const isHeardSourceOffered =
-    heardSourceId === source.id || candidateSources.some((candidateSource) => candidateSource.id === heardSourceId);
-  const firstValue = props.offersAllRecordings ? ALL_RECORDINGS_VALUE : source.id;
+  const isAudioSourceOffered =
+    audioSourceId === source.id || candidateSources.some((candidateSource) => candidateSource.id === audioSourceId);
+  const firstOptionValue = props.offersAllRecordings ? ALL_RECORDINGS_VALUE : source.id;
   const chooseAudioSource = (chosenValue: string) => {
     const chosenSource = [source, ...candidateSources].find((offeredSource) => offeredSource.id === chosenValue);
     props.onChoose(chosenSource?.id ?? null);
@@ -78,7 +78,7 @@ export function AudioSourceSelect(props: AudioSourceSelectProps) {
         <Select
           id={selectId}
           className={styles.select}
-          value={isHeardSourceOffered && heardSourceId !== null ? heardSourceId : firstValue}
+          value={isAudioSourceOffered && audioSourceId !== null ? audioSourceId : firstOptionValue}
           disabled={!hasCandidates}
           onChange={(event) => chooseAudioSource(event.target.value)}
           {...getTooltipProps(tooltipId, true)}

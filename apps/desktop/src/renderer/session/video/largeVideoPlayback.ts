@@ -34,7 +34,7 @@ export function useIsLargeVideoPlaying(playback: LargeVideoPlayback): boolean {
  * The point the playback stands at, in whole seconds from the start of the file: for words and values that need not
  * follow each of the 60 position reports a second.
  */
-export function useLargeVideoPositionSeconds(playback: LargeVideoPlayback): number {
+export function useLargeVideoPositionMediaSeconds(playback: LargeVideoPlayback): number {
   return useSyncExternalStore(playback.subscribe, () =>
     Math.floor(playback.getSnapshot().positionMediaMs / SECOND_DURATION_MS),
   );

@@ -6,6 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { IconButton, toCSSVars } from "../../ui/index.ts";
 import {
+  getLargePictureKey,
   getPictureStripRange,
   LARGE_PICTURE_STEPS,
   type LargePicture,
@@ -85,7 +86,7 @@ export function PictureStrip(props: PictureStripProps) {
             const isShown = pictureIndex === shownPictureIndex;
             return (
               <li
-                key={`${largePicture.source.id}#${largePicture.scanPage.scanPageIndex}`}
+                key={getLargePictureKey(largePicture)}
                 ref={isShown ? shownThumbnail : undefined}
                 className={styles.thumbnailItem}
               >
@@ -181,7 +182,7 @@ function PictureThumbnailButton(props: {
         props.arePagesOfOnePDF
           ? i18n._(
               getScanPagePositionMessage({
-                numberInScan: pictureNumber,
+                scanPageNumberInScan: pictureNumber,
                 scanPageCount: pictureCount,
                 diaryPageLabel: largePicture.scanPage.diaryPageLabel,
               }),
@@ -218,7 +219,7 @@ function PicturePositionText(props: PicturePositionProps) {
   return props.arePagesOfOnePDF ? (
     i18n._(
       getScanPagePositionMessage({
-        numberInScan: pictureNumber,
+        scanPageNumberInScan: pictureNumber,
         scanPageCount: pictureCount,
         diaryPageLabel: props.diaryPageLabel,
       }),

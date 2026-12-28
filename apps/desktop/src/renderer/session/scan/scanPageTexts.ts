@@ -29,25 +29,25 @@ export const SCAN_PAGE_STEP_LABELS = {
  * Which page of a PDF scan is meant, as “Scanseite 17 von 40”, or “Scanseite 17 von 40 · S. 12” where the page's
  * number in the notebook is known: beside the strip for the page shown large, and as the name of each small picture.
  *
- * @param scanPagePlace.numberInScan Which page of the scan, from 1.
- * @param scanPagePlace.diaryPageLabel How the page is called in the notebook (“12”, “8–9”); `null` while not counted.
+ * @param scanPagePosition.scanPageNumberInScan Which page of the scan, from 1.
+ * @param scanPagePosition.diaryPageLabel How the page is called in the notebook (“12”, “8–9”); `null` while not counted.
  */
-export function getScanPagePositionMessage(scanPagePlace: {
-  numberInScan: number;
+export function getScanPagePositionMessage(scanPagePosition: {
+  scanPageNumberInScan: number;
   scanPageCount: number;
   diaryPageLabel: string | null;
 }): MessageDescriptor {
-  const { numberInScan, scanPageCount, diaryPageLabel } = scanPagePlace;
+  const { scanPageNumberInScan, scanPageCount, diaryPageLabel } = scanPagePosition;
   if (diaryPageLabel === null) {
     return msg({
       comment:
         "Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large; the page has no label in the notebook yet",
-      message: `Scanseite ${numberInScan} von ${scanPageCount}`,
+      message: `Scanseite ${scanPageNumberInScan} von ${scanPageCount}`,
     });
   }
   return msg({
     comment:
       "Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)",
-    message: `Scanseite ${numberInScan} von ${scanPageCount} · S. ${diaryPageLabel}`,
+    message: `Scanseite ${scanPageNumberInScan} von ${scanPageCount} · S. ${diaryPageLabel}`,
   });
 }

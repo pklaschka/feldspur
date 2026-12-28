@@ -13,7 +13,7 @@ interface LargeVideoTrouble {
 }
 
 /** How far the medium of a video shown large is. */
-const LARGE_VIDEO_MEDIUM_STATES = {
+const LARGE_VIDEO_LOAD_STATES = {
   /** The browser has begun to load it and has not said yet whether it can play it. */
   loading: true,
   /** It knows the video and can show it. */
@@ -22,8 +22,8 @@ const LARGE_VIDEO_MEDIUM_STATES = {
   unplayable: true,
 } as const satisfies Record<string, true>;
 
-/** How far the medium of a video shown large is: a key of `LARGE_VIDEO_MEDIUM_STATES`. */
-export type LargeVideoMediumState = keyof typeof LARGE_VIDEO_MEDIUM_STATES;
+/** How far the medium of a video shown large is: a key of `LARGE_VIDEO_LOAD_STATES`. */
+export type LargeVideoLoadState = keyof typeof LARGE_VIDEO_LOAD_STATES;
 
 /**
  * What to say in the place of the video, `null` while the video itself (or its loading) is shown. Once something was
@@ -35,19 +35,19 @@ export type LargeVideoMediumState = keyof typeof LARGE_VIDEO_MEDIUM_STATES;
  */
 export function useLargeVideoTrouble(
   isShownLarge: boolean,
-  mediumState: LargeVideoMediumState,
+  videoLoadState: LargeVideoLoadState,
   isOriginalMissing: boolean,
 ): LargeVideoTrouble | null {
   // Whether the last trouble was a missing original; `null` while there is none.
   const [wasOriginalMissing, setWasOriginalMissing] = useState<boolean | null>(null);
   const isTroubleOriginalMissing =
-    !isShownLarge || mediumState === "ready"
+    !isShownLarge || videoLoadState === "ready"
       ? null
-      : mediumState === "unplayable"
+      : videoLoadState === "unplayable"
         ? isOriginalMissing
         : (wasOriginalMissing ?? (isOriginalMissing || null));
   if (isTroubleOriginalMissing !== wasOriginalMissing) setWasOriginalMissing(isTroubleOriginalMissing);
   return isTroubleOriginalMissing === null
     ? null
-    : { isOriginalMissing: isTroubleOriginalMissing, isRetrying: mediumState === "loading" };
+    : { isOriginalMissing: isTroubleOriginalMissing, isRetrying: videoLoadState === "loading" };
 }

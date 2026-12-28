@@ -140,12 +140,12 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
 - **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`), der das Fenster füllt, für ein Bild oder
   Video in groß („Groß ansehen“, Zeichen `enlarge`). Der Grund ist in beiden Farbschemata dunkel: `data-picture-stage`
   setzt die Farbtoken für alles darin um (`styles/tokens.css`), sodass Knöpfe, Tasten und Menüs ohne eigenes CSS
-  passen. `useIsPictureStageShown()` sagt der übrigen App, ob gerade eine offen ist (`shell` gibt dem Fenster dann den Grund der Bühne). Oben steht die Kopfzeile (`sign`, `title`, `facts`, rechts „Lupe“ und das Kreuz), unten der `footer` des
+  passen. `useIsPictureStageShown()` sagt der übrigen App, ob gerade eine offen ist (`shell` gibt dem Fenster dann den Grund der Bühne). Oben steht die Kopfzeile (`fileKindSign`, `title`, `facts`, rechts „Lupe“ und das Kreuz), unten der `footer` des
   Aufrufers; `LightboxKeyHints` ist die Zeile der Tasten darin, `LightboxTrouble` der Satz an der Stelle eines Bilds,
   das sich nicht zeigen lässt. Mit `isRetrying` bleibt er beim erneuten Laden stehen, bis es gelungen ist; das Bild
   lädt so lange unsichtbar dahinter (als nächstes Element auf der Bühne). Solange die Lupe an ist, beendet Esc zuerst die Lupe und schließt erst beim zweiten Mal. Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
   Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Mit `isMagnifiable` (ein einzelnes `<img>`
-  oder `<canvas role="img">` als Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
+  oder `<canvas role="img">` als Inhalt) steht im Kopf „Lupe“ (Taste L, nach Lage; der Knopf nennt, was die Tastatur der Person dort druckt): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
   Proportionen und legt den `Magnifier` darüber; die Linse steht am Zeiger, und ist er nicht über dem Bild, gibt es keine. Die Taste hört die
   Lightbox selbst, denn solange ein Dialog offen ist, warten die Tasten der Befehle (`commands/binding.ts`). Die Befehle,
   die abspielen und springen, gibt der Raum als `commandsInLightbox` mit; ihre Tasten gelten dann auch hier. Lässt sich

@@ -46,17 +46,24 @@ export function getRecordingStripTicks(
   const tickStepDurationMs =
     TICK_STEP_DURATIONS_MS.find((stepDurationMs) => recordingDurationMs / stepDurationMs <= MAX_TICK_COUNT) ??
     TICK_STEP_DURATIONS_MS.at(-1)!;
-  // Counted on the scale the texts are written in, so the ticks stand at round times of day or round points.
-  const scaleStartMs = startPlainDateTimeMs ?? 0;
-  const firstTickMs = (Math.floor(scaleStartMs / tickStepDurationMs) + 1) * tickStepDurationMs;
+  // Counted on the scale the texts are written in (`PlainDateTimeMs`, or ms from the start of the file for a recording
+  // without a place), so the ticks stand at round times of day or round points.
+  const textScaleStartMs = startPlainDateTimeMs ?? 0;
+  const firstTickTextScaleMs = (Math.floor(textScaleStartMs / tickStepDurationMs) + 1) * tickStepDurationMs;
   const ticks: RecordingStripTick[] = [];
-  for (let tickMs = firstTickMs; tickMs < scaleStartMs + recordingDurationMs; tickMs += tickStepDurationMs) {
+  for (
+    let tickTextScaleMs = firstTickTextScaleMs;
+    tickTextScaleMs < textScaleStartMs + recordingDurationMs;
+    tickTextScaleMs += tickStepDurationMs
+  ) {
     ticks.push({
-      recordingFraction: (tickMs - scaleStartMs) / recordingDurationMs,
+      recordingFraction: (tickTextScaleMs - textScaleStartMs) / recordingDurationMs,
       text:
         startPlainDateTimeMs === null
-          ? formatDuration(tickMs)
-          : toPlainTimeString(tickMs, { smallestUnit: tickStepDurationMs < MINUTE_DURATION_MS ? "second" : "minute" }),
+          ? formatDuration(tickTextScaleMs)
+          : toPlainTimeString(tickTextScaleMs, {
+              smallestUnit: tickStepDurationMs < MINUTE_DURATION_MS ? "second" : "minute",
+            }),
     });
   }
   return ticks;

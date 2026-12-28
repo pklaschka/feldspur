@@ -80,7 +80,7 @@ export function getImageDescriptionOfLargePictures(largePictures: readonly Large
 }
 
 /**
- * Which of the pictures the strip of small pictures holds: up to five on each side of the shown one. At either end of
+ * Which of the pictures the strip of small pictures holds: up to `STRIP_NEIGHBOUR_COUNT` on each side of the shown one. At either end of
  * the pictures the strip keeps its length where it can, so it does not shrink while paging.
  *
  * @param shownPictureIndex Which picture is shown large, from 0.
@@ -94,6 +94,11 @@ export function getPictureStripRange(
   const latestFirstPictureIndex = pictureCount - stripLength;
   const firstPictureIndex = Math.min(Math.max(0, shownPictureIndex - STRIP_NEIGHBOUR_COUNT), latestFirstPictureIndex);
   return { firstPictureIndex, lastPictureIndex: firstPictureIndex + stripLength - 1 };
+}
+
+/** What tells one large picture from every other: its file and its page. */
+export function getLargePictureKey(largePicture: LargePicture): string {
+  return `${largePicture.source.id}#${largePicture.scanPage.scanPageIndex}`;
 }
 
 /** Whether a file has a picture to show large: a photo, an image scan, or a PDF scan of the diary. */

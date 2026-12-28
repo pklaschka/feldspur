@@ -29,7 +29,7 @@ export function WindowBackgroundColor() {
   // Syncs the colour of the system's window with the ground the page shows and with the colour scheme.
   useEffect(() => {
     const sendGroundColor = () => {
-      const hexColor = readTokenAsHexColor(groundColorToken);
+      const hexColor = getHexColorOfToken(groundColorToken);
       if (hexColor !== null) platform.setWindowBackgroundColor(hexColor).catch(showErrorToast);
     };
     sendGroundColor();
@@ -46,7 +46,7 @@ export function WindowBackgroundColor() {
  *
  * @returns Such as “#27241f”; `null` where the page has no such token or cannot paint (tests without a real page).
  */
-function readTokenAsHexColor(colorToken: string): string | null {
+function getHexColorOfToken(colorToken: string): string | null {
   const tokenColor = getComputedStyle(document.documentElement).getPropertyValue(colorToken).trim();
   const renderingContext = document.createElement("canvas").getContext("2d");
   if (tokenColor === "" || !renderingContext) return null;

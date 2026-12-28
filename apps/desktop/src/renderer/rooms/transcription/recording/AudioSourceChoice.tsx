@@ -32,7 +32,7 @@ export function AudioSourceChoice({ sessionView, source, player }: AudioSourceCh
     <AudioSourceSelect
       sessionView={sessionView}
       source={source}
-      heardSourceId={audioSourceId}
+      audioSourceId={audioSourceId}
       // The room has no “allen Aufnahmen”, so the choice is always a recording.
       onChoose={(heardSourceId) => player.setAudioSource(heardSourceId ?? source.id)}
       hint={

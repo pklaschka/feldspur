@@ -173,7 +173,8 @@ function ImportDialog(props: { sessionView: SessionView }) {
  * The picture of a sheet shown large (“Groß ansehen”), while the room's store names it: the same large view as in
  * “Zeitachse” and “Material”, with the further photos of a stack or the pages of a PDF scan to page through, the
  * description and, for a missing original, the way to “Originaldateien”. It lies in the room, not in the sheet, and so
- * stays open when the sheet shows a note in the picture's place; it ends with the room.
+ * stays open when the sheet shows a note in the picture's place; it ends with the room, and when its file leaves the
+ * session.
  */
 function LargePictureLightbox(props: { sessionView: SessionView }) {
   const largePicture = transcription.useValue((state) => state.largePicture);
@@ -182,6 +183,12 @@ function LargePictureLightbox(props: { sessionView: SessionView }) {
   // menu): the picture is not large any more when someone comes back.
   useEffect(() => () => transcription.send({ type: "closeLargePicture" }), []);
   const source = props.sessionView.sources.find((otherSource) => otherSource.id === largePicture?.sourceId);
+  const isLargePictureFileGone = largePicture !== null && source === undefined;
+  // Syncs the room's store with the session as the main process last read it: a large picture whose file left the
+  // session is forgotten there, so it does not open by itself when the file comes back (“Rückgängig”).
+  useEffect(() => {
+    if (isLargePictureFileGone) transcription.send({ type: "closeLargePicture" });
+  }, [isLargePictureFileGone]);
   return (
     <FilePictureLightbox
       open={source !== undefined}
