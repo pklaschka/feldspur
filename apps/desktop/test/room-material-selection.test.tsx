@@ -543,9 +543,6 @@ function getBar() {
 function getBarButton(text: string) {
   return [...getBar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 }
-function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
-  return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
-}
 /** Opens the room with one file of the session changed. */
 function openRoomWithChangedFile(sourceId: string, changedFields: Partial<SourceView>) {
   const sources = sessionView.sources.map((source) =>
@@ -553,7 +550,9 @@ function openRoomWithChangedFile(sourceId: string, changedFields: Partial<Source
   );
   return openRoom({ getSession: async () => ({ ...sessionView, sources }) });
 }
-
+function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
+}
 /** A click with Shift held, as the browser reports it to the box. */
 function shiftClick(element: Element) {
   return fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
