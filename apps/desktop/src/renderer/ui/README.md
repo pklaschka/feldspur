@@ -145,7 +145,7 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   lädt so lange unsichtbar dahinter (als nächstes Element auf der Bühne). Solange die Lupe an ist, beendet Esc zuerst die Lupe und schließt erst beim zweiten Mal. Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
   Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Mit `isMagnifiable` (ein einzelnes `<img>`
   oder `<canvas role="img">` als Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
-  Proportionen und legt den `Magnifier` darüber; bis der Zeiger kommt, steht die Linse in der Mitte, danach bleibt sie, wo er das Bild verlässt. Die Taste hört die
+  Proportionen und legt den `Magnifier` darüber; die Linse steht am Zeiger, und ist er nicht über dem Bild, gibt es keine. Die Taste hört die
   Lightbox selbst, denn solange ein Dialog offen ist, warten die Tasten der Befehle (`commands/binding.ts`). Die Befehle,
   die abspielen und springen, gibt der Raum als `commandsInLightbox` mit; ihre Tasten gelten dann auch hier. Lässt sich
   das Bild nicht zeigen (`isMagnifierResting`), verschwindet die Linse, und „Lupe“ ruht an ihrem Platz. Geht das Element, das den Fokus hat („Erneut laden“), bekommt ihn die

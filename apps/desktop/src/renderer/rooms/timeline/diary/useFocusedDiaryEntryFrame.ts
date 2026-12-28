@@ -14,9 +14,9 @@ import { TIMELINE_COMMANDS } from "../commands.ts";
  * @param frames The frames on the scan page (`getDiaryEntryFramesOnScanPage`).
  * @param stageRef The scrolling area around the page: it takes the focus of a removed frame's flag.
  * @param onRemoveDiaryEntryFrame Removes a frame of an entry.
- * @returns `focusedFrame` (`undefined` while no flag has the focus), `keyboardFocusedFrame` (the same frame, but only
- *   while its flag shows the focus as the keyboard's: reached by Tab, not by a click), `focusHandlers` for the page,
- *   which catch the focus of the flags on it, and `removeDiaryEntryFrame`, the function that removes a frame.
+ * @returns `keyboardFocusedFrame`, the frame whose flag shows the focus as the keyboard's (reached by Tab, not by a
+ *   click; `undefined` while none does), `focusHandlers` for the page, which catch the focus of the flags on it, and
+ *   `removeDiaryEntryFrame`, the function that removes a frame.
  */
 export function useFocusedDiaryEntryFrame(
   frames: readonly DiaryEntryFrameOnScanPage[],
@@ -45,5 +45,5 @@ export function useFocusedDiaryEntryFrame(
     onBlur: () => setFocusedFrameKey(null),
   };
   const keyboardFocusedFrame = isFocusFromKeyboard ? focusedFrame : undefined;
-  return { focusedFrame, keyboardFocusedFrame, focusHandlers, removeDiaryEntryFrame };
+  return { keyboardFocusedFrame, focusHandlers, removeDiaryEntryFrame };
 }

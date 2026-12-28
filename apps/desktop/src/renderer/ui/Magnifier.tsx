@@ -96,8 +96,8 @@ export function Magnifier(props: MagnifierProps) {
       if (mutations.some((mutation) => mutation.target !== lensCanvas)) showWhereItBelongs();
     });
     pictureObserver.observe(shownArea, { childList: true, subtree: true, attributeFilter: ["width", "height"] });
-    // Tells first right away, which shows the lens where the pointer or the keyboard already is; later when the
-    // picture's place changes its size (another picture, the window).
+    // The picture's place changes its size with another picture and with the window; the pointer stands elsewhere on it
+    // then, or beside it.
     const sizeObserver = new ResizeObserver(showWhereItBelongs);
     sizeObserver.observe(shownArea);
     showWhereItBelongs();
