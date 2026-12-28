@@ -1,0 +1,42 @@
+/*
+ * The row above the waveforms of fine alignment (`AnchorPlaceStrip.tsx`): the word “Stelle”, ‹, the strip
+ * (`AnchorPlaceSlider.module.css`), ›, and below the wedge to the edges of the waveforms.
+ */
+@layer app {
+  .anchorPlaceStrip {
+    --wedge-height: calc(3.5 * var(--grid));
+
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    /* Room for the mark, which stands out above the strip, and for “bisher”. */
+    padding-block-start: var(--space-3);
+  }
+
+  .label {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* ‹ and ›: the chevron of the icon set points down. */
+  .earlier {
+    rotate: 90deg;
+  }
+
+  .later {
+    rotate: -90deg;
+  }
+
+  /* From the frame down to both edges of the waveforms: what lies in the frame is what they show. */
+  .wedge {
+    --wedge-start: 0px;
+    --wedge-end: 0px;
+
+    grid-column: 1 / -1;
+    block-size: var(--wedge-height);
+    background-color: color-mix(in oklch, var(--ink) 9%, transparent);
+    clip-path: polygon(var(--wedge-start) 0, var(--wedge-end) 0, 100% 100%, 0 100%);
+    pointer-events: none;
+  }
+}

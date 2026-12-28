@@ -1,0 +1,7 @@
+/* The half of a sheet one types in (`TextFieldGroup.tsx`): after Esc the ring keeps clear of its text and buttons. */
+@layer app {
+  .textFieldGroup:focus-visible {
+    outline-offset: var(--space-2);
+    border-radius: var(--radius-row);
+  }
+}

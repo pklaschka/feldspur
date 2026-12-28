@@ -320,6 +320,10 @@ Ruhig und eindeutig: ein Hauptknopf sagt, wie es weitergeht, alles andere tritt 
 
 - **Etikett:** rund, 12 px, für Zählungen und Zustände („3 zu prüfen“). Töne: schlicht (Mulde), Akzent (sanftes
   Terrakotta), Achtung, Gut.
+- **Filter:** rund, 13 px, sanfter Grund und feiner Rand im selben Ton (75 % der vollen Farbe), bei einem Filter nach
+  Quellenart mit ihrem Zeichen davor. Der Rand trägt den Umriss (mindestens 3:1), nicht der Grund: Die sanften Flächen
+  sind fast so hell wie Salbei. Farbige Schrift haben nur Filter nach einem Zustand („ohne Uhrzeit“). Gewählt: Tinte
+  mit heller, halbfetter Schrift.
 - **Quellenzeichen:** rundes Symbol der Quellenart in ihrer Farbe auf 14 % derselben Farbe, 22 oder 26 px.
 
 ### Cards / Containers

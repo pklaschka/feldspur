@@ -127,6 +127,10 @@ export const INTENDED_KEY_SHARINGS: readonly IntendedKeySharing[] = [
     reason: "while the magnifier is on, its command takes Esc first (`goesFirst` of `useEscapeCommand`)",
   },
   {
+    commands: [TIMELINE_COMMANDS.closeFileInspector, TIMELINE_COMMANDS.leaveTextField],
+    reason: "`leaveTextField` applies only in a text field, where `closeFileInspector` waits (no `inInputs`)",
+  },
+  {
     commands: [TRANSCRIPTION_COMMANDS.showPreviousTranscriptLine, TRANSCRIPTION_COMMANDS.moveContextUp],
     reason: "each does nothing unless the focus is in its part, the transcript or the list",
   },

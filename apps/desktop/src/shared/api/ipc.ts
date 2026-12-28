@@ -172,6 +172,7 @@ export const IPC = {
   addEpisodeAround: "episodes:add-around",
   resetEpisodes: "episodes:reset",
   getEnvelopes: "episodes:envelopes",
+  readEnvelope: "episodes:read-envelope",
   redo: "history:redo",
   getHistoryState: "history:state",
   changeLog: "history:change-log",

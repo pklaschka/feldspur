@@ -149,6 +149,9 @@ try {
     await page.getByRole("button", { name: /Zurück zum Abtippen/ }).click();
     const diaryEntryText = await getSheet(page).getByRole("textbox").last().inputValue();
     if (diaryEntryText !== DIARY_ENTRY_TEXT) throw new Error(`Diary text after the way back: ${diaryEntryText}`);
+    // When Esc is pressed in the text, then the entry stays open and its half of the sheet has the focus
+    await getSheet(page).getByRole("textbox").last().press("Escape");
+    await getSheet(page).getByRole("group", { name: "Text und Verweise" }).and(page.locator(":focus")).waitFor();
   });
 
   await step("A photo is described, which its row in the list and the search show", async () => {
@@ -161,6 +164,13 @@ try {
     await getList(page).getByRole("searchbox").fill("leere bühne");
     await getList(page).getByRole("link", { name: /^F-/ }).filter({ hasText: IMAGE_DESCRIPTION }).waitFor();
     await getList(page).getByRole("searchbox").fill("");
+    // When Esc is pressed in the field and a letter key after it
+    await field.press("Escape");
+    await page.getByRole("group", { name: "Beschreibung des Motivs" }).and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("x");
+    // Then the text stands as it was typed
+    const imageDescription = await field.inputValue();
+    if (imageDescription !== IMAGE_DESCRIPTION) throw new Error(`Description after Esc: ${imageDescription}`);
   });
 
   await step("The next photo is stacked with it: one subject with two photos and one description", async () => {
@@ -199,11 +209,13 @@ try {
     await openFirstSearchHit(page, "Aufbau");
     const diaryEntryField = getSheet(page).getByRole("textbox").last();
     await diaryEntryField.and(page.locator(":focus")).waitFor();
-    const selectedDiaryText = await diaryEntryField.evaluate((element) => {
-      const { value, selectionStart, selectionEnd } = element as HTMLTextAreaElement;
-      return value.slice(selectionStart, selectionEnd);
-    });
+    const selectedDiaryText = await getSelectedText(diaryEntryField);
     if (selectedDiaryText !== "Aufbau") throw new Error(`Selected in the diary entry: “${selectedDiaryText}”`);
+    // And words that stand side by side are selected together, in whatever order they were typed
+    await openFirstSearchHit(page, "länger dauert");
+    await diaryEntryField.and(page.locator(":focus")).waitFor();
+    const selectedPlace = await getSelectedText(diaryEntryField);
+    if (selectedPlace !== "dauert länger") throw new Error(`Selected in the diary entry: “${selectedPlace}”`);
     // And a hit in the form that is not chosen stands in a note, whose button chooses the form and selects the word
     await getSheet(page).getByText("Nur Scan", { exact: true }).click();
     await diaryEntryField.waitFor({ state: "detached" });
@@ -211,11 +223,8 @@ try {
     await getSheet(page).locator("mark", { hasText: "Aufbau" }).waitFor();
     await getSheet(page).getByRole("button", { name: "Volltext wählen" }).click();
     await diaryEntryField.and(page.locator(":focus")).waitFor();
-    const isWordSelected = await diaryEntryField.evaluate((element) => {
-      const { value, selectionStart, selectionEnd } = element as HTMLTextAreaElement;
-      return value.slice(selectionStart, selectionEnd) === "Aufbau";
-    });
-    if (!isWordSelected) throw new Error("The word is not selected after “Volltext wählen”");
+    if ((await getSelectedText(diaryEntryField)) !== "Aufbau")
+      throw new Error("The word is not selected after “Volltext wählen”");
     // And a hit in a note marks the word there, until the next key
     await openFirstSearchHit(page, "filtern");
     const mark = notes.locator("mark", { hasText: "filtern" });
@@ -367,13 +376,23 @@ async function drag(window: Page, from: Locator, to: { x: number; y: number }): 
   await window.mouse.up();
 }
 
+/** The words selected in a text field. */
+function getSelectedText(field: Locator): Promise<string> {
+  return field.evaluate((element) => {
+    const { value, selectionStart, selectionEnd } = element as HTMLTextAreaElement;
+    return value.slice(selectionStart, selectionEnd);
+  });
+}
+
 /** Opens the search over everything, types the words and goes to the first hit. */
 async function openFirstSearchHit(window: Page, searchedText: string): Promise<void> {
   await window.keyboard.press("Control+k");
   await window.keyboard.type(searchedText);
   // The hits follow what is typed a moment later: until these words are marked in one, Enter opens a hit of less.
-  const mark = window.getByRole("option").locator("mark", { hasText: new RegExp(`^${searchedText}$`, "i") });
-  await mark.first().waitFor();
+  for (const word of searchedText.split(" ")) {
+    const mark = window.getByRole("option").locator("mark", { hasText: new RegExp(`^${word}$`, "i") });
+    await mark.first().waitFor();
+  }
   await window.keyboard.press("Enter");
 }
 

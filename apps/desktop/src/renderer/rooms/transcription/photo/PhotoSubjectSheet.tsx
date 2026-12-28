@@ -2,10 +2,12 @@
  * The sheet for describing a photo in words in the room “Transkription”. The design shows no screen for it; it is the
  * diary transcription sheet with fewer parts. Describing is optional: nothing here waits or counts as open.
  */
+import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { Sheet } from "../../../ui/index.ts";
+import { TextFieldGroup } from "../TextFieldGroup.tsx";
 import { JumpOriginBar } from "../JumpOriginBar.tsx";
 import { ImageDescriptionField } from "./ImageDescriptionField.tsx";
 import { PhotoSubjectBar } from "./PhotoSubjectBar.tsx";
@@ -27,6 +29,12 @@ export interface PhotoSubjectSheetProps {
   /** The photo shown: the one on top of a subject, or one below it in its stack. */
   shownPhotoSource: SourceView;
 }
+
+const DESCRIPTION_GROUP_LABEL = msg({
+  comment:
+    "Name of the right half of the photo subject sheet, read out only: the field for the description and the buttons that lead on",
+  message: "Beschreibung des Motivs",
+});
 
 /**
  * The photo subject sheet over the whole width right of the list. Above it the bar (when the photo was taken, “Motiv 3
@@ -72,7 +80,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
         )}
         <Sheet className={styles.sheet}>
           <PhotoPicture key={photo.id} sessionId={sessionId} photo={photo} />
-          <div className={styles.text}>
+          <TextFieldGroup label={DESCRIPTION_GROUP_LABEL} className={styles.text}>
             <ImageDescriptionField
               draftHandle={draftHandle}
               isFocusedOnOpening
@@ -91,7 +99,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
               neighbors={steps.neighbors}
               isBlocked={draftHandle.saveQueue.savingStatus === "failed"}
             />
-          </div>
+          </TextFieldGroup>
         </Sheet>
         <PhotoSubjectFooter
           sessionId={sessionId}

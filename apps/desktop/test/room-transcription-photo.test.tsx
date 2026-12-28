@@ -29,6 +29,7 @@ import {
   click,
   closeApps,
   closeToasts,
+  fire,
   getToasts,
   leave,
   openApp,
@@ -80,6 +81,41 @@ describe("room “Transkription”: photo subject sheet", () => {
     // The blank at the end stays in the field while one types on
     expect(getField().value).toBe("Zwei Kinder am Zaun ");
     expect(getPhotoTally().textContent).toBe("14 Motive, 3 beschrieben");
+  });
+
+  it("Esc leaves the description, keeps and saves what was typed", async () => {
+    // Given
+    const { setImageDescription } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await type(getField(), "Zwei Kinder am Zaun");
+    // When
+    await fire(
+      getField(),
+      new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+    );
+    // Then
+    expect(setImageDescription).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, "Zwei Kinder am Zaun");
+    expect(getField().value).toBe("Zwei Kinder am Zaun");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Beschreibung des Motivs");
+  });
+
+  it("Esc that ends the choice of an input method (IME) stays with the description", async () => {
+    // Given
+    const { setImageDescription } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await type(getField(), "Zwei Kinder");
+    // When
+    await fire(
+      getField(),
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        code: "Escape",
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    // Then
+    expect(document.activeElement).toBe(getField());
+    expect(setImageDescription).not.toHaveBeenCalled();
   });
 
   it("removes a description that is emptied", async () => {

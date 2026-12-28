@@ -7,6 +7,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TimeEvidenceInput } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { VIEW_WITH_ENTERED_TIMES, VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { acceptsTimeEvidence, getTimedNeighbours } from "../src/renderer/files/index.ts";
@@ -130,15 +131,38 @@ describe("the dialog for a time by hand", () => {
     expect(setContext).toHaveBeenLastCalledWith("source:f14", true);
   });
 
+  it("lists the times entered before and deletes one of them, which closes the dialog", async () => {
+    // Given: a video with two times by hand
+    const removeEvidence = vi.fn(async (_evidenceId: string) => VIEW_WITH_EVIDENCE);
+    await openRoom({ getSession: async () => VIEW_WITH_ENTERED_TIMES, removeEvidence });
+    await openTimeEntryFromMenu("v2");
+    const enteredTimes = [...getOpenDialog()!.querySelectorAll("fieldset li")];
+    expect(enteredTimes.map((enteredTime) => enteredTime.querySelector("time")!.textContent)).toEqual([
+      "10:33:12",
+      "10:21:12",
+    ]);
+    // When
+    await click(enteredTimes[1]!.querySelector("button"));
+    await act(settle);
+    // Then
+    expect(removeEvidence).toHaveBeenCalledExactlyOnceWith("ev-v2-manual-first");
+    expect(getOpenDialog()).toBeNull();
+  });
+
   it("opens from the menu of a recording, which cannot become context", async () => {
     await openRoom();
-    await click(getFileRow("v2").querySelector('button[aria-haspopup="menu"]'));
-    await click(getFileRow("v2").querySelector('[role="menuitem"]'));
+    await openTimeEntryFromMenu("v2");
     expect(getOpenDialog()!.textContent).toContain("Uhrzeit für V-02 eintragen");
     expect(getOpenDialog()!.textContent).toContain("liegt bisher bei 10:33:12");
+    expect(getOpenDialog()!.textContent).not.toContain("Schon eingetragen");
     expect(getOpenDialog()!.textContent).not.toContain("Lieber als Kontext führen");
   });
 });
+
+async function openTimeEntryFromMenu(id: string) {
+  await click(getFileRow(id).querySelector('button[aria-haspopup="menu"]'));
+  await click(getFileRow(id).querySelector('[role="menuitem"]'));
+}
 
 function getSource(id: string) {
   return sessionView.sources.find((candidate) => candidate.id === id)!;

@@ -177,6 +177,7 @@ describe("all keys", () => {
       "In diesem Raum",
       "Beim Bearbeiten einer Zeile",
       "Beim Beschreiben eines Fotos",
+      "Beim Beschreiben und Abtippen",
       "In der Liste, auf einem Kontextstück",
       "Überall",
     ]);
@@ -187,7 +188,14 @@ describe("all keys", () => {
     await openApp("/session/s1/timeline", PROJECT);
     await press({ key: "F1", code: "F1" });
     expect(openDialog()?.querySelector("h1")?.textContent).toBe("Alle Tasten: Zeitachse");
-    expect(getSectionNames()).toEqual(["In diesem Raum", "Uhren", "Tagebuch", "Zu entscheiden", "Überall"]);
+    expect(getSectionNames()).toEqual([
+      "In diesem Raum",
+      "Uhren",
+      "Tagebuch",
+      "Zu entscheiden",
+      "In „Titel“ und „Begründung“",
+      "Überall",
+    ]);
     expect(getRowNames(getSection("In diesem Raum"))).toEqual([
       "Abspielen oder anhalten",
       "1 s zurück, vor. Mit Umschalt 10 s",
@@ -213,17 +221,19 @@ describe("all keys", () => {
   });
 
   it.each`
-    roomId             | rowName                      | rowKeys
-    ${"timeline"}      | ${"Abspielen oder anhalten"} | ${[["Leertaste"], ["F4"]]}
-    ${"timeline"}      | ${"5 s zurück"}              | ${[["F8"], ["F3"]]}
-    ${"timeline"}      | ${"5 s vor"}                 | ${[["F9"], ["F5"]]}
-    ${"transcription"} | ${"Abspielen, Anhalten"}     | ${[["F4"]]}
-    ${"transcription"} | ${"Zeile fertig"}            | ${[["Esc"]]}
-    ${"transcription"} | ${"5 s zurück"}              | ${[["F8"], ["F3"]]}
-    ${"transcription"} | ${"5 s vor"}                 | ${[["F9"], ["F5"]]}
-    ${"preview"}       | ${"Abspielen oder anhalten"} | ${[["Leertaste"], ["F4"]]}
-    ${"preview"}       | ${"5 Sekunden zurück"}       | ${[["←"], ["F8"], ["F3"]]}
-    ${"preview"}       | ${"5 Sekunden vor"}          | ${[["→"], ["F9"], ["F5"]]}
+    roomId             | rowName                                  | rowKeys
+    ${"timeline"}      | ${"Abspielen oder anhalten"}             | ${[["Leertaste"], ["F4"]]}
+    ${"timeline"}      | ${"5 s zurück"}                          | ${[["F8"], ["F3"]]}
+    ${"timeline"}      | ${"5 s vor"}                             | ${[["F9"], ["F5"]]}
+    ${"transcription"} | ${"Abspielen, Anhalten"}                 | ${[["F4"]]}
+    ${"transcription"} | ${"Zeile fertig"}                        | ${[["Esc"]]}
+    ${"transcription"} | ${"Textfeld verlassen, der Text bleibt"} | ${[["Esc"]]}
+    ${"timeline"}      | ${"Textfeld verlassen, der Text bleibt"} | ${[["Esc"]]}
+    ${"transcription"} | ${"5 s zurück"}                          | ${[["F8"], ["F3"]]}
+    ${"transcription"} | ${"5 s vor"}                             | ${[["F9"], ["F5"]]}
+    ${"preview"}       | ${"Abspielen oder anhalten"}             | ${[["Leertaste"], ["F4"]]}
+    ${"preview"}       | ${"5 Sekunden zurück"}                   | ${[["←"], ["F8"], ["F3"]]}
+    ${"preview"}       | ${"5 Sekunden vor"}                      | ${[["→"], ["F9"], ["F5"]]}
   `("names $rowKeys for “$rowName” in the room $roomId", async ({ roomId, rowName, rowKeys }) => {
     await openApp(`/session/s1/${roomId}`, PROJECT);
     await press({ key: "F1", code: "F1" });

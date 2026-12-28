@@ -181,6 +181,7 @@ const api: FeldspurApi = {
   addEpisodeAround: (id, at) => call(IPC.addEpisodeAround, id, at),
   resetEpisodes: (id) => call(IPC.resetEpisodes, id),
   getEnvelopes: (id) => call(IPC.getEnvelopes, id),
+  readEnvelope: (sourceId) => call(IPC.readEnvelope, sourceId),
   redo: (id) => call(IPC.redo, id),
   getHistoryState: () => call(IPC.getHistoryState),
   changeLog: (opts) => call(IPC.changeLog, opts),

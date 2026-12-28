@@ -13,7 +13,8 @@
  *   FELDSPUR_DESIGN_COMPARE=<folder> …             stores, for every state with `design`, its design screen
  *                                                  (docs/redesign/entwurf) and the state side by side, German, light
  *
- * Beside axe, each view is measured for three things of its layout (`findLayoutProblems`).
+ * Beside axe, each view is measured for three things of its layout (`findLayoutProblems`) and for the outline of its
+ * filter chips (`findFaintChips`).
  *
  * What axe does not see (canvas, things only visible after an interaction) is listed in
  * `src/renderer/gallery/README.md`.
@@ -58,6 +59,9 @@ const STEP_TIMEOUT_MS = 5000;
 
 /** How far in the text of an entry may start in a menu without icons: the padding of the entry, with some leeway. */
 const MAX_MENU_TEXT_INSET_PX = 12;
+
+/** Least contrast of the outline of a control to what lies behind it (WCAG 2.2, 1.4.11). */
+const MIN_OUTLINE_CONTRAST = 3;
 
 /** How long the embedded viewer may take to show the preview before the state counts as not reached. */
 const EMBEDDED_VIEWER_TIMEOUT_MS = 10_000;
@@ -293,6 +297,7 @@ async function check(page: Page, base: string, view: View): Promise<void> {
     return result.violations;
   });
   for (const problem of await findLayoutProblems(page)) findings.push(`${name}: ${problem}`);
+  for (const problem of await findFaintChips(page)) findings.push(`${name}: ${problem}`);
   for (const violation of violations) {
     for (const node of violation.nodes)
       findings.push(`${name}: ${violation.id} (${violation.help}) an ${node.target.join(" ")}`);
@@ -345,6 +350,52 @@ async function findLayoutProblems(page: Page): Promise<string[]> {
     }
     return problems;
   }, MAX_MENU_TEXT_INSET_PX);
+}
+
+/**
+ * The filter chips whose outline does not stand out from what lies behind them. axe checks the contrast of text only,
+ * and the soft grounds of the chips are about as light as the ground of a room, so nothing but the border shows where
+ * a chip ends. Colors are read from a drawn pixel, as the browser reports them in several notations.
+ *
+ * @returns The problems found, one sentence each.
+ */
+async function findFaintChips(page: Page): Promise<string[]> {
+  return page.evaluate((minContrast) => {
+    const pixel = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
+    /** What one sees where `colors` lie over each other, the lowest first: red, green, blue and alpha, 0 to 255. */
+    const drawOver = (...colors: string[]) => {
+      pixel.clearRect(0, 0, 1, 1);
+      for (const color of colors) {
+        pixel.fillStyle = color;
+        pixel.fillRect(0, 0, 1, 1);
+      }
+      return [...pixel.getImageData(0, 0, 1, 1).data];
+    };
+    /** Relative luminance as WCAG 2.2 defines it. */
+    const getLuminance = (color: number[]) => {
+      const [red, green, blue] = color.map((channel) => {
+        const unitChannel = channel / 255;
+        return unitChannel <= 0.04045 ? unitChannel / 12.92 : ((unitChannel + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+    };
+    const findGroundColor = (element: Element | null): string => {
+      if (!element) return "white";
+      const { backgroundColor } = getComputedStyle(element);
+      return drawOver(backgroundColor)[3] === 255 ? backgroundColor : findGroundColor(element.parentElement);
+    };
+    const problems: string[] = [];
+    for (const chip of document.querySelectorAll('label[class*="_chip_"]')) {
+      const { backgroundColor, borderTopColor, borderTopWidth } = getComputedStyle(chip);
+      const hasBorder = parseFloat(borderTopWidth) > 0;
+      const outline = getLuminance(hasBorder ? drawOver(backgroundColor, borderTopColor) : drawOver(backgroundColor));
+      const ground = getLuminance(drawOver(findGroundColor(chip.parentElement)));
+      const contrast = (Math.max(outline, ground) + 0.05) / (Math.min(outline, ground) + 0.05);
+      if (contrast < minContrast)
+        problems.push(`the outline of the chip “${chip.textContent}” has a contrast of ${contrast.toFixed(2)}:1 only`);
+    }
+    return problems;
+  }, MIN_OUTLINE_CONTRAST);
 }
 
 /**

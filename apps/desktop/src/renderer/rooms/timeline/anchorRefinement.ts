@@ -1,8 +1,9 @@
 /**
  * Fine alignment of an anchor (“Feinabgleich”): the two recordings of the anchor as two waveforms laid over each other
- * in one area, one of them moved until the peaks coincide. Which end stands still and which moves, what part of each file the
- * waveforms show, how far the device's clock is off after the move, and how the refined anchor is handed to the main
- * process.
+ * in one area, one of them moved until the peaks coincide. Which end stands still and which moves, the anchor at another
+ * place of both recordings, what part of each file the waveforms show, how far the device's clock is off after the move,
+ * and how the refined anchor is handed to the main process. What can be chosen as the place is in `anchorPlace.ts`, what
+ * was changed so far in `refinementDraft.ts`.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
@@ -24,6 +25,8 @@ export interface AnchorRefinement {
   device: DeviceView;
   /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
   previousAnchorOffsetMs: number | null;
+  /** ± how exactly the anchor hits the moment as it stands, in ms (`AnchorView.uncertaintyMs`). */
+  previousUncertaintyMs: number;
   note: string;
 }
 
@@ -39,7 +42,7 @@ export const VISIBLE_DURATIONS_MS = {
 export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
 
 /** How exactly a finely aligned anchor hits the moment: the “two hundredths of a second” the result names. */
-const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
+export const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
 
 /** From this distinctness on, the match found by “Automatisch ausrichten” counts as clear (`AlignResult`). */
 export const CLEAR_DISTINCTNESS = 1.5;
@@ -57,7 +60,7 @@ export const LISTEN_DURATION_MS = 2 * LISTEN_MARGIN_DURATION_MS;
  * @returns `null` when one of the two files is gone, is no recording, or the device the anchor sets is not known.
  */
 export function findAnchorRefinement(
-  anchor: Pick<AnchorView, "id" | "a" | "b" | "note">,
+  anchor: Pick<AnchorView, "id" | "a" | "b" | "note" | "uncertaintyMs">,
   sessionView: Pick<SessionView, "sources" | "allDevices">,
   previousAnchorOffsetMs: number | null,
 ): AnchorRefinement | null {
@@ -75,7 +78,24 @@ export function findAnchorRefinement(
     deviceClockEndName,
     device,
     previousAnchorOffsetMs,
+    previousUncertaintyMs: anchor.uncertaintyMs,
     note: anchor.note,
+  };
+}
+
+/**
+ * The anchor as if it tied its recordings at another place: both points are the same span later, so the recordings lie
+ * to each other as before. Everything fine alignment shows, plays and searches starts from it.
+ *
+ * @param anchorPlaceOffsetMs How far the place lies after the anchor's own (`anchorPlace.ts`). The device's point may
+ *   then lie outside its file; with the outline moved as it was when the place was chosen, it does not.
+ */
+export function getRefinementAtPlace(refinement: AnchorRefinement, anchorPlaceOffsetMs: number): AnchorRefinement {
+  const { referencePoint, deviceClockPoint } = refinement;
+  return {
+    ...refinement,
+    referencePoint: { ...referencePoint, atMediaMs: referencePoint.atMediaMs + anchorPlaceOffsetMs },
+    deviceClockPoint: { ...deviceClockPoint, atMediaMs: deviceClockPoint.atMediaMs + anchorPlaceOffsetMs },
   };
 }
 
@@ -145,16 +165,23 @@ export function clampRefinementOffsetMs(refinement: AnchorRefinement, refinement
   return maxRefinementOffsetMs === null ? atLeastMinimum : Math.min(maxRefinementOffsetMs, atLeastMinimum);
 }
 
-/** Whether a move changes the anchor, which is stored in whole ms (`toRefinedAnchorInput`). */
-export function changesAnchor(refinementOffsetMs: number): boolean {
-  return Math.round(Math.abs(refinementOffsetMs)) > 0;
+/** Whether a move counts: an anchor is stored in whole ms, rounded as here (`toRefinedAnchorInput`). */
+export function isWaveformMoved(refinementOffsetMs: number): boolean {
+  return Math.round(refinementOffsetMs) !== 0;
 }
 
 /**
  * The refined anchor as the main process takes it (`platform.replaceAnchor`): the same two files in the same order,
- * the device's point moved, exact to two hundredths of a second.
+ * the device's point moved.
+ *
+ * @param refinement The anchor at the place it is to tie (`getRefinementAtPlace`).
+ * @param uncertaintyMs ± how exactly the two points then show the same moment (`getDraftUncertaintyMs`).
  */
-export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOffsetMs: number): AnchorInput {
+export function toRefinedAnchorInput(
+  refinement: AnchorRefinement,
+  refinementOffsetMs: number,
+  uncertaintyMs: number,
+): AnchorInput {
   const { referencePoint, deviceClockPoint, deviceClockEndName } = refinement;
   const refinedPoint = {
     source: deviceClockPoint.source,
@@ -168,7 +195,7 @@ export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOff
     bSourceId: secondPoint.source.id,
     bAtMediaPosition: toMediaPosition(secondPoint.atMediaMs),
     precision: "exact",
-    uncertaintyMs: REFINED_UNCERTAINTY_MS,
+    uncertaintyMs,
     note: refinement.note,
   };
 }

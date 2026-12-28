@@ -2,9 +2,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { EvidenceView } from "../../shared/api.ts";
 import { formatDurationDigitsWithDays, formatUncertainty } from "../i18n/index.ts";
-import { Badge, NoValue, Switch } from "../ui/index.ts";
+import { Badge, IconButton, NoValue, Switch } from "../ui/index.ts";
 import { getEvidenceKindName } from "./evidenceKindText.ts";
-import { getEvidenceTimes } from "./placementEvidence.ts";
+import { getEnteredPlainTimeString, getEvidenceTimes, isEnteredTime } from "./placementEvidence.ts";
 import styles from "./EvidenceListItem.module.css";
 
 /** Properties of `EvidenceListItem`. */
@@ -12,15 +12,17 @@ export interface EvidenceListItemProps {
   evidence: EvidenceView;
   /** Switches the evidence on or off for the file's place. */
   onEnabledChange: (evidenceId: string, isEnabled: boolean) => void;
+  /** Deletes a time someone entered (`isEnteredTime`); other evidence shows no button for it. */
+  onDelete: (evidenceId: string) => void;
 }
 
 /**
  * One piece of a file's time evidence: a switch with the kind's name that takes it in or out of the
  * reckoning, what it states, and at the end whether it counts: a badge “gilt” with how exact it is on the one the
- * file's place rests on. Evidence derived from an anchor cannot be switched off here: the anchor is deleted on
- * the axis.
+ * file's place rests on. A time someone entered has a button beside it that deletes it. Evidence derived from an anchor
+ * cannot be switched off here: the anchor is deleted on the axis.
  */
-export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItemProps) {
+export function EvidenceListItem({ evidence, onEnabledChange, onDelete }: EvidenceListItemProps) {
   const { i18n } = useLingui();
   const evidenceKindName = getEvidenceKindName(evidence.evidenceKind, i18n);
   const uncertainty = formatUncertainty(evidence.uncertaintyMs, i18n);
@@ -55,7 +57,33 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
           <Trans comment="At the end of a line of time evidence: it is switched off and does not count">aus</Trans>
         )}
       </p>
+      {isEnteredTime(evidence) && (
+        <DeleteTimeButton
+          enteredPlainTimeString={getEnteredPlainTimeString(evidence)}
+          onDelete={() => onDelete(evidence.id)}
+        />
+      )}
     </li>
+  );
+}
+
+/** The button that deletes a time someone entered, named after the time. */
+function DeleteTimeButton(props: { enteredPlainTimeString: string; onDelete: () => void }) {
+  const { t } = useLingui();
+  const { enteredPlainTimeString } = props;
+  return (
+    <IconButton
+      className={styles.deleteButton}
+      icon="trash"
+      size="sm"
+      variant="ghost"
+      label={t({
+        comment:
+          "Button at a time of day someone entered for a file: deletes it at once, a message with “Rückgängig” follows; {enteredPlainTimeString}: the time, hh:mm:ss",
+        message: `Uhrzeit ${enteredPlainTimeString} löschen`,
+      })}
+      onClick={props.onDelete}
+    />
   );
 }
 

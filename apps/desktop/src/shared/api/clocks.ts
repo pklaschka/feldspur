@@ -150,6 +150,8 @@ export interface ProposalView {
   confidence: number | null;
   /** Resulting offset of the device in ms; the UI writes it (“+2:47”). null = not known. */
   anchorOffsetMs: number | null;
+  /** ± how exactly the two points show the same moment, in milliseconds (as `AnchorView.uncertaintyMs`). */
+  uncertaintyMs: number;
   deviceId: string | null;
   deviceLabel: string;
   a: AnchorPointView;

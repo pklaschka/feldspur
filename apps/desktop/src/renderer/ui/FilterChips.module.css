@@ -1,12 +1,13 @@
 /*
  * Filter chips (`FilterChips.tsx`): round choices side by side that wrap; a choice longer than the row breaks its
  * text. `.filterChips` is the row, each choice a `.chip` (the label around its radio button, which itself is not
- * drawn). A tone (`.warn`, `.bad`, beside `.chip`) colours a chip that is not chosen.
+ * drawn). A tone (`.warn`, `.bad`, beside `.chip`) or a kind of file (`data-source-kind`) colours a chip that is not
+ * chosen: a soft ground, and a border in the same hue that sets it off from the ground of the room.
  */
 @layer ui {
   .filterChips {
-    /* A chip is one line this high. */
-    --chip-line-height: 24px;
+    /* A chip with one line is this high, its border counted in. */
+    --chip-height: 24px;
 
     display: flex;
     flex-wrap: wrap;
@@ -16,83 +17,87 @@
 
   /* Not by colour alone: the chosen chip is dark and semibold, whatever its tone. */
   .chip {
-    /* Ground and text of a chip that is not chosen, and its ground under the pointer; a tone sets its own. */
+    /*
+     * Ground, text and tone of a chip that is not chosen; a kind and a state set their own. The tone draws the icon and
+     * the border, and takes some of the ground under the pointer.
+     */
     --chip-ground-color: var(--sunken);
     --chip-text-color: var(--ink-2);
-    --chip-hover-ground-color: var(--line);
-    /* The icon of a kind. */
-    --kind-color: currentcolor;
+    --chip-tone-color: var(--muted);
+    /*
+     * The soft grounds are about as light as the ground of a room (1.1:1), so the border is what sets a chip off: this
+     * much of the tone keeps at least 3:1 to the room and stays quieter than the icon and the word.
+     */
+    --chip-border-strength: 75%;
 
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+    border: var(--hairline) solid color-mix(in oklab, var(--chip-tone-color) var(--chip-border-strength), transparent);
     border-radius: var(--radius-round);
-    padding-inline: var(--space-3);
+    padding-inline: calc(var(--space-3) - var(--hairline));
     background-color: var(--chip-ground-color);
     color: var(--chip-text-color);
     font-size: var(--text-small);
-    line-height: var(--chip-line-height);
+    line-height: calc(var(--chip-height) - 2 * var(--hairline));
     overflow-wrap: anywhere;
     cursor: pointer;
-    transition-property: background-color, color;
+    transition-property: background-color, border-color, color;
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--ease-out);
 
-    /* The tones of `Badge`: soft ground, text in the full colour; under the pointer the ground takes some of it. */
+    /* The tones of `Badge`: soft ground, text in the full colour. */
     &.warn {
       --chip-ground-color: var(--warn-soft);
       --chip-text-color: var(--warn);
-      --chip-hover-ground-color: color-mix(in oklab, var(--warn-soft), var(--warn) 18%);
+      --chip-tone-color: var(--warn);
     }
 
     &.bad {
       --chip-ground-color: var(--bad-soft);
       --chip-text-color: var(--bad);
-      --chip-hover-ground-color: color-mix(in oklab, var(--bad-soft), var(--bad) 18%);
+      --chip-tone-color: var(--bad);
     }
 
     & > svg {
-      color: var(--kind-color);
+      color: var(--chip-tone-color);
     }
 
     /* A kind of file: its soft ground and its icon, as on the cards of the devices; the label stays in the ink of text. */
     &[data-source-kind="video"] {
-      --kind-color: var(--kind-video);
       --chip-ground-color: var(--kind-video-soft);
-      --chip-hover-ground-color: color-mix(in oklab, var(--kind-video-soft), var(--kind-video) 18%);
+      --chip-tone-color: var(--kind-video);
     }
 
     &[data-source-kind="audio"] {
-      --kind-color: var(--kind-audio);
       --chip-ground-color: var(--kind-audio-soft);
-      --chip-hover-ground-color: color-mix(in oklab, var(--kind-audio-soft), var(--kind-audio) 18%);
+      --chip-tone-color: var(--kind-audio);
     }
 
     &[data-source-kind="photo"] {
-      --kind-color: var(--kind-photo);
       --chip-ground-color: var(--kind-photo-soft);
-      --chip-hover-ground-color: color-mix(in oklab, var(--kind-photo-soft), var(--kind-photo) 18%);
+      --chip-tone-color: var(--kind-photo);
     }
 
     &[data-source-kind="diary"] {
-      --kind-color: var(--kind-diary);
       --chip-ground-color: var(--kind-diary-soft);
-      --chip-hover-ground-color: color-mix(in oklab, var(--kind-diary-soft), var(--kind-diary) 18%);
+      --chip-tone-color: var(--kind-diary);
     }
 
     /* Files of no known kind have no colour of their own to put on the ground. */
     &[data-source-kind="other"] {
-      --kind-color: var(--kind-other);
+      --chip-tone-color: var(--kind-other);
     }
 
     &:hover:not(:has(:checked)) {
-      background-color: var(--chip-hover-ground-color);
+      background-color: color-mix(in oklab, var(--chip-ground-color), var(--chip-tone-color) 18%);
       color: var(--ink);
     }
 
     &:has(:checked) {
-      --kind-color: currentcolor;
+      --chip-tone-color: currentcolor;
 
+      border-color: var(--ink);
       background-color: var(--ink);
       color: var(--panel);
       font-weight: var(--weight-strong);
@@ -103,10 +108,19 @@
       outline-offset: var(--focus-width);
     }
 
+    /* Who asks for more contrast gets the border in the full tone. */
+    @media (prefers-contrast: more) {
+      --chip-border-strength: 100%;
+    }
+
     @media (forced-colors: active) {
-      border: var(--hairline) solid CanvasText;
+      /* A drawing keeps its colour there, which may not stand out from the ground the person chose; the text does. */
+      & > svg {
+        color: currentcolor;
+      }
 
       &:has(:checked) {
+        border-color: Highlight;
         background-color: Highlight;
         color: HighlightText;
         forced-color-adjust: none;

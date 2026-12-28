@@ -20,9 +20,9 @@ export interface ContextDetailFieldProps {
 }
 
 /**
- * A text field that saves when it is left or on Enter, and only what changed; Esc puts back what is saved and stays
- * with the field. An IME composition finishes before Enter counts. What stands in it when the sheet goes away by a
- * key (another room, another item) is saved too.
+ * A text field that saves when it is left (also with Esc, `leaveTextField`) or on Enter, and only what changed. An IME
+ * composition finishes before Enter counts. What stands in it when the sheet goes away by a key (another room, another
+ * item) is saved too.
  */
 export function ContextDetailField(props: ContextDetailFieldProps) {
   const { savedText } = props;
@@ -46,10 +46,6 @@ export function ContextDetailField(props: ContextDetailFieldProps) {
         onBlur={save}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.nativeEvent.isComposing) save();
-          if (event.key !== "Escape") return;
-          // The field keeps Esc: nothing else in the room reacts to it while a draft is discarded.
-          event.stopPropagation();
-          discardDraft();
         }}
       />
     </Field>

@@ -505,13 +505,14 @@ export class ProjectStore {
     return evidence;
   }
 
-  /** Time evidence of all sources of a session, including switched-off evidence. */
+  /** Time evidence of all sources of a session in the order it was added, including switched-off evidence. */
   listEvidence(sessionId: Id): TimeEvidence[] {
     return this.db
       .select({ e: schema.evidence })
       .from(schema.evidence)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.evidence.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
+      .orderBy(sql`${schema.evidence}.rowid`)
       .all()
       .map((row) => TimeEvidence.parse(row.e));
   }
@@ -542,27 +543,10 @@ export class ProjectStore {
 
   // ── Sync-Anker ───────────────────────────────────────────────────────────
 
-  /** Create an anchor. The two sides `a` and `b` are stored as two columns each in the table. */
+  /** Create an anchor. */
   addAnchor(input: WithOptionalId<In<typeof SyncAnchor>>): SyncAnchor {
     const anchor = SyncAnchor.parse({ ...input, id: input.id ?? randomUUID() });
-    this.db
-      .insert(schema.anchors)
-      .values({
-        id: anchor.id,
-        sessionId: anchor.sessionId,
-        kind: anchor.kind,
-        aSourceId: anchor.a.sourceId,
-        aAtMediaMs: anchor.a.atMediaMs,
-        bSourceId: anchor.b.sourceId,
-        bAtMediaMs: anchor.b.atMediaMs,
-        uncertaintyMs: anchor.uncertaintyMs,
-        note: anchor.note,
-        enabled: anchor.enabled,
-        proposed: anchor.proposed,
-        confidence: anchor.confidence,
-        matchingClapCount: anchor.matchingClapCount,
-      })
-      .run();
+    this.db.insert(schema.anchors).values(toAnchorRow(anchor)).run();
     return anchor;
   }
 
@@ -575,6 +559,15 @@ export class ProjectStore {
         .run();
       return proposals.map((proposal) => this.addAnchor({ ...proposal, sessionId, proposed: true }));
     });
+  }
+
+  /**
+   * Replace what an anchor holds with new values. It keeps its id, which decisions about conflicts name, and its place in
+   * the order of `listAnchors`: a device with several anchors takes its clock from the first of them.
+   */
+  updateAnchor(input: In<typeof SyncAnchor>): void {
+    const anchor = SyncAnchor.parse(input);
+    this.db.update(schema.anchors).set(toAnchorRow(anchor)).where(eq(schema.anchors.id, anchor.id)).run();
   }
 
   /** Accept a suggestion: from now on it counts for determining times. */
@@ -969,4 +962,15 @@ function updateSchema(sqlite: Database.Database, path: string, options: OpenOpti
       sqlite.exec(MIGRATIONS[migrationVersion]!);
     sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
   })();
+}
+
+/** An anchor as its table holds it: each of the two sides `a` and `b` in two columns. */
+function toAnchorRow({ a: aPoint, b: bPoint, ...anchor }: SyncAnchor): typeof schema.anchors.$inferInsert {
+  return {
+    ...anchor,
+    aSourceId: aPoint.sourceId,
+    aAtMediaMs: aPoint.atMediaMs,
+    bSourceId: bPoint.sourceId,
+    bAtMediaMs: bPoint.atMediaMs,
+  };
 }

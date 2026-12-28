@@ -82,5 +82,15 @@ const TASK_SECTION_INPUTS: readonly KeySheetSectionInput[] = (Object.keys(TIMELI
 /** What the room “Zeitachse” says about its commands for the sheet “Alle Tasten”. */
 export const TIMELINE_KEY_SHEET: RoomKeySheetInput = {
   sharedKeySheetRows: SHARED_KEY_SHEET_ROWS,
-  sectionInputs: TASK_SECTION_INPUTS,
+  sectionInputs: [
+    ...TASK_SECTION_INPUTS,
+    {
+      scope: "rooms/timeline/textField",
+      heading: msg({
+        comment:
+          "Heading on the sheet “Alle Tasten”, room “Zeitachse”: keys while the text cursor is in the title of a context item or in the reason for a decision",
+        message: "In „Titel“ und „Begründung“",
+      }),
+    },
+  ],
 };

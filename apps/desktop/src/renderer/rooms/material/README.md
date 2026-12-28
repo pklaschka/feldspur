@@ -32,7 +32,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `store.ts`                                                                   | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                                            |
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
-Details einer Datei (Aufnahme, ohne Uhrzeit, Tagebuchseite, Zeitbelege, kleinstes Fenster, Datum noch offen), leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
+Details einer Datei (Aufnahme, ohne Uhrzeit, Tagebuchseite, Zeitbelege, eingetragene Uhrzeiten, kleinstes Fenster, Datum noch offen), leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
 abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, Ziehen (Beginn, über einem Gerät); Menü eines Geräts,
 Umbenennen, Person zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum,
 Zusammenlegen; Menü einer Datei (Foto, Aufnahme), Foto groß, anderes Gerät, Seite wählen, Fortsetzung wählen, in anderen
@@ -74,7 +74,8 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
 - Der Hinweis nach dem Einsammeln nennt nur Dateien, denen jetzt noch etwas fehlt (`getOpenWarnings` in
   `collectText.ts`): Bekommt die letzte ihre Uhrzeit oder wird Kontext, verschwindet er von selbst.
 - Die Filter nach Art tragen das Zeichen der Art und einen sanften Grund in ihrer Farbe, wie die Karten der Geräte
-  darunter; bei den Filtern nach einem Zustand ist auch die Schrift farbig.
+  darunter; bei den Filtern nach einem Zustand ist auch die Schrift farbig. Vom Raumgrund hebt sie ihr Rand ab
+  (`ui/FilterChips.module.css`), denn die sanften Gründe sind fast so hell wie er.
 - Zu den Details einer Datei führen zwei Wege: ihr Kurzzeichen (ein Knopf, der die Datei nicht auswählt) und „Details…“
   im Menü. Ein Klick in die übrige Zeile wählt weiterhin aus. Was nicht bekannt ist, bekommt keine Zeile; nur Datum
   und Uhrzeit stehen immer da, auch wenn sie fehlen, samt „Uhrzeit eintragen…“.
@@ -88,7 +89,7 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
 - „Uhrzeit eintragen“ (`TimeEntry` aus dem Modul `files`, weil die Zeitachse denselben Dialog zeigt; von dort
   kommt auch `useSessionChangeMutation`) fragt Uhrzeit, Herkunft und Genauigkeit ab; die Genauigkeit folgt der Herkunft,
   bis jemand sie wählt. Eine Datei ohne Uhrzeit bietet den Dialog und „Als Kontext führen“ gleich in ihrer Zeile an
-  (`UntimedLinks`). Sekundengenaue Zeiten kommen über Anker und Marken auf der Zeitachse, nicht von Hand.
+  (`UntimedLinks`). Schon eingetragene Uhrzeiten stehen im Dialog und in „Details…“ mit „Löschen“. Sekundengenaue Zeiten kommen über Anker und Marken auf der Zeitachse, nicht von Hand.
   Je Zeile drei Dialoge wären bei mehreren hundert Dateien zu viel. Die Dialoge der Geräte hängen am Gerät.
 - Ein Menü hat keine Untermenüs (`ui/README.md`): Was eine Auswahl braucht (Zielgerät, Seite, Aufnahme davor), ist ein
   Dialog mit Auswahlknöpfen (`ChoiceDialog`).

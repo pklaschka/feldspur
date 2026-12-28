@@ -10,7 +10,7 @@ import {
   MATERIAL_ROOM_PATH as ROOM,
 } from "./material-selectors.ts";
 import type { GalleryState } from "./states.tsx";
-import { VIEW_WITH_EVIDENCE } from "./timeline-inspector.tsx";
+import { VIEW_WITH_ENTERED_TIMES, VIEW_WITH_EVIDENCE } from "./timeline-inspector.tsx";
 
 /** The details of a file, opened by its short label or its menu. */
 export const FILE_DETAILS_STATES: readonly GalleryState[] = [
@@ -42,6 +42,15 @@ export const FILE_DETAILS_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: getFileDetailsSelector("v2") }],
       showApp(ROOM, { getSession: async () => VIEW_WITH_EVIDENCE }),
+    ),
+  },
+  {
+    id: "material-file-details-entered-times",
+    group: "rooms/material",
+    title: "Material: the details of a video with two times entered by hand, each with a button that deletes it",
+    render: showAfterSteps(
+      [{ click: getFileDetailsSelector("v2") }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_ENTERED_TIMES }),
     ),
   },
   {

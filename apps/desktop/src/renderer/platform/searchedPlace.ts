@@ -1,0 +1,112 @@
+/**
+ * The one place of a text a search hit stands for, where only one can be shown: the selection of a field, the excerpt in
+ * a note. Which characters match is up to `text.ts`, the same for the search, its marks and this.
+ */
+import { findSearchedWordHits, splitNormalizedWords, type SearchedWordHit } from "./text.ts";
+
+/** A stretch of a text in which searched words stand side by side. */
+export interface SearchedPlace {
+  startIndex: number;
+  /** Behind the last character. */
+  endIndex: number;
+  /** How many of the words typed into the search stand there; a word typed twice counts twice. */
+  searchedWordCount: number;
+}
+
+/** A place on trial, with what decides between two that hold equally many searched words. */
+interface SearchedPlaceCandidate extends SearchedPlace {
+  /** How many of the words counted stand at the start of a word of the text (“der”, not “wieder”). */
+  wordStartCount: number;
+}
+
+/**
+ * What may stand between two searched words side by side: the rest of a word that was typed in part (“Bewegung” finds
+ * “Bewegungen”), blanks and punctuation, and the start of the next word.
+ */
+const NEIGHBOR_GAP_PATTERN = /^[\p{L}\p{N}\p{M}]*[^\p{L}\p{N}\p{M}]*[\p{L}\p{N}\p{M}]*$/u;
+/** A character that belongs to a word. */
+const WORD_CHARACTER_PATTERN = /[\p{L}\p{N}\p{M}]/u;
+
+/** How many searched words stand side by side at the best place of a text; 0 when it holds none. */
+export function countSearchedWordsSideBySide(text: string, query: string): number {
+  return findBestSearchedPlace(text, query)?.searchedWordCount ?? 0;
+}
+
+/**
+ * Finds the place of a text where the most searched words stand side by side, in whatever order: for “Bewegungen der
+ * Hand” the whole phrase, where they stand apart a single one of them. Between equals the one whose words start a word
+ * of the text goes first, then the first in the text.
+ *
+ * @returns `null` when the text holds none of the words.
+ */
+export function findBestSearchedPlace(text: string, query: string): SearchedPlace | null {
+  const searchedWords = splitNormalizedWords(query);
+  const searchedWordHits = getOutermostHits(findSearchedWordHits(text, query));
+  let bestPlace: SearchedPlaceCandidate | null = null;
+  for (let firstHitIndex = 0; firstHitIndex < searchedWordHits.length; firstHitIndex++) {
+    const place = getPlaceFromHit(text, searchedWords, searchedWordHits, firstHitIndex);
+    if (bestPlace === null || isBetterPlace(place, bestPlace)) bestPlace = place;
+  }
+  return bestPlace;
+}
+
+/** The place that starts with a hit and takes in the neighbors behind it that add a word typed. */
+function getPlaceFromHit(
+  text: string,
+  searchedWords: readonly string[],
+  searchedWordHits: readonly SearchedWordHit[],
+  firstHitIndex: number,
+): SearchedPlaceCandidate {
+  const { startIndex, endIndex: firstEndIndex, searchedWord: firstWord } = searchedWordHits[firstHitIndex]!;
+  const place: SearchedPlaceCandidate = {
+    startIndex,
+    endIndex: firstEndIndex,
+    searchedWordCount: 0,
+    wordStartCount: 0,
+  };
+  const wordsToFind = [...searchedWords];
+  let neighborsEndIndex = firstEndIndex;
+  for (let hitIndex = firstHitIndex; hitIndex < searchedWordHits.length; hitIndex++) {
+    const hit = searchedWordHits[hitIndex]!;
+    if (!NEIGHBOR_GAP_PATTERN.test(text.slice(neighborsEndIndex, hit.startIndex))) break;
+    neighborsEndIndex = Math.max(neighborsEndIndex, hit.endIndex);
+    const wordIndex = wordsToFind.indexOf(hit.searchedWord);
+    if (wordIndex >= 0) {
+      wordsToFind.splice(wordIndex, 1);
+      place.endIndex = neighborsEndIndex;
+      place.searchedWordCount++;
+      if (isAtWordStart(text, hit)) place.wordStartCount++;
+    } else if (hit.searchedWord === firstWord) {
+      // The first word once more than typed: the place that starts behind it holds as much and is shorter.
+      break;
+    }
+  }
+  return place;
+}
+
+/** Whether a place says more of what was searched than another, which stands before it in the text. */
+function isBetterPlace(place: SearchedPlaceCandidate, otherPlace: SearchedPlaceCandidate): boolean {
+  if (place.searchedWordCount !== otherPlace.searchedWordCount)
+    return place.searchedWordCount > otherPlace.searchedWordCount;
+  return place.wordStartCount > otherPlace.wordStartCount;
+}
+
+/**
+ * The hits in the order of the text, without those that lie within another one (“er” in “weiter”, when both are
+ * searched).
+ */
+function getOutermostHits(searchedWordHits: readonly SearchedWordHit[]): SearchedWordHit[] {
+  let furthestEndIndex = 0;
+  return searchedWordHits
+    .toSorted((a, b) => a.startIndex - b.startIndex || b.endIndex - a.endIndex)
+    .filter(({ endIndex }) => {
+      const isOutermost = endIndex > furthestEndIndex;
+      furthestEndIndex = Math.max(furthestEndIndex, endIndex);
+      return isOutermost;
+    });
+}
+
+/** Whether a hit stands at the start of a word of the text. */
+function isAtWordStart(text: string, { startIndex }: SearchedWordHit): boolean {
+  return !WORD_CHARACTER_PATTERN.test(text.charAt(startIndex - 1));
+}

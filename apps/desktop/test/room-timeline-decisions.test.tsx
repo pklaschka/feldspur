@@ -18,7 +18,7 @@ import {
 import type { Platform } from "../src/renderer/platform/index.ts";
 import { getDecisionPoints } from "../src/renderer/rooms/timeline/decisions/decisionPoints.ts";
 import { playback, resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
+import { click, closeApps, fire, openApp, press, settle, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const TASK = `/session/${SESSION_ID}/timeline/decisions`;
@@ -132,6 +132,30 @@ describe("task “Zu entscheiden”", () => {
     expect(playback.get().playing).toBe(true);
   });
 
+  it("Esc leaves the reason with its text for the sidebar, and only the next press closes it", async () => {
+    // Given
+    await openDecisionsTask("?source=v3", VIEW_TO_DECIDE);
+    const reasonField = getInspector()!.querySelector("textarea")!;
+    await type(reasonField, "Die Kamera stempelt am Ende.");
+
+    // When
+    await fire(
+      reasonField,
+      new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+    );
+
+    // Then
+    expect(document.activeElement).toBe(getInspector());
+    expect(getInspector()!.querySelector("textarea")!.value).toBe("Die Kamera stempelt am Ende.");
+
+    // When, then
+    await fire(
+      getInspector()!,
+      new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+    );
+    expect(getInspector()).toBeNull();
+  });
+
   it("stores the decision with its reason and moves on to the next open decision point", async () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_DECIDED);
@@ -188,7 +212,7 @@ describe("task “Zu entscheiden”", () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_DECIDED);
     await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
-    getInspector()!.querySelector("textarea")!.focus();
+    await act(async () => getInspector()!.querySelector("textarea")!.focus());
 
     // When
     await press({ key: "Enter", code: "Enter", ctrlKey: true });

@@ -10,7 +10,8 @@ Sie dient dreimal:
 - **Prüfen.** `vp run gallery` baut die Galerie, öffnet jeden Zustand in Electron (dieselbe Chromium-Fassung wie
   die App), hell und dunkel, deutsch und englisch, und lässt axe darüber laufen (WCAG 2.2 A und AA). Dazu misst er drei Dinge
   am Layout (`findLayoutProblems`): den freien Platz für den Rollbalken, den Einzug in Menüs ohne Zeichen und ob
-  in einer Tabellenzelle ein einzelnes Zeichen auf der letzten Zeile steht. Ein Befund
+  in einer Tabellenzelle ein einzelnes Zeichen auf der letzten Zeile steht, und den Kontrast des Umrisses der Filter zum Grund dahinter
+  (`findFaintChips`, mindestens 3:1). Ein Befund
   bricht den Lauf; die CI führt ihn aus. Mit `FELDSPUR_GALLERY_SHOTS=<Ordner>` legt der Lauf von jedem Zustand ein
   Bild ab, als Bildvergleich gegen den Entwurf. Der Lauf prüft in bis zu vier Fenstern nebeneinander (eins je Kern,
   `FELDSPUR_GALLERY_WINDOWS=<Zahl>` stellt es ein). `FELDSPUR_GALLERY_ONLY=material-,project-` prüft nur die

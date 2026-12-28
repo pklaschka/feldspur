@@ -197,6 +197,45 @@ describe("times typed before any recording is there", () => {
     expect(getNotedAt(diaryEntryId)).toBe("2026-09-14 10:30");
   });
 
+  it("move when a time on the only file that states a day is deleted", async () => {
+    // Given: a time typed on a recording whose own time was switched off, and one in the diary, while the day is open
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 14, 10, 15)));
+    const [readEvidence] = requireStore().listEvidence(sessionId);
+    requireStore().setEvidenceEnabled(readEvidence!.id, false);
+    requireStore().updateSession(sessionId, { date: "2026-12-01" });
+    await typeTime(readEvidence!.sourceId, "11:05");
+    const diaryEntryId = await createDiaryEntryNotedAt(sessionId, "10:30");
+    requireStore().setEvidenceEnabled(readEvidence!.id, true);
+
+    // When
+    await call(IPC.removeEvidence, findTypedEvidenceId(sessionId));
+
+    // Then
+    expect(getSession(sessionId).date).toBe("2026-09-14");
+    expect(getNotedAt(diaryEntryId)).toBe("2026-09-14 10:30");
+  });
+
+  it("give the date back when the earliest one is deleted, and take it again with undo", async () => {
+    // Given: a recording just after midnight, and another one placed by hand just before it
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 14, 0, 10)));
+    await collect(sessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 0, 20)));
+    await typeTime(getSourceOfDevice(sessionId, "Handy").id, "23:50");
+    expect(getSession(sessionId).date).toBe("2026-09-13");
+
+    // When
+    await call(IPC.removeEvidence, findTypedEvidenceId(sessionId));
+    // Then: the step says which time went, and the date follows the material that is left
+    expect(getSession(sessionId).date).toBe("2026-09-14");
+    expect(requireStore().history.getState().undo).toMatch(/^Uhrzeit gelöscht: .+, 23:50$/);
+
+    // When: undone, then the time and its day are back
+    requireStore().history.undo();
+    expect(getSession(sessionId).date).toBe("2026-09-13");
+    expect(findTypedEvidenceId(sessionId)).toBeDefined();
+  });
+
   it("move when the first recording comes from another session, but not the times typed on it there", async () => {
     // Given: a recording from 14 September with a time typed on it, and a session with nothing but a diary entry
     const fromSessionId = await createSessionWithoutDate("Zoo");
@@ -537,6 +576,13 @@ async function typeTime(sourceId: string, plainTimeString: string, evidenceKind:
     precision: "exact",
     note: "",
   });
+}
+
+/** The first time typed on one of the session's recordings. */
+function findTypedEvidenceId(sessionId: string): string | undefined {
+  return requireStore()
+    .listEvidence(sessionId)
+    .find(({ evidenceKind }) => evidenceKind === "manual")?.id;
 }
 
 /** The times typed on the session's recordings, with their day and whether it is still open. */

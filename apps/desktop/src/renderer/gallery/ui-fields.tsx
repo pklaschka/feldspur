@@ -16,6 +16,7 @@ import {
   TextArea,
   TextInput,
 } from "../ui/index.ts";
+import { SOURCE_KIND_ICON } from "../platform/index.ts";
 import { Column, StageRow, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
@@ -146,19 +147,25 @@ function Choices() {
   );
 }
 
-/** `RadioGroup` with `appearance="cards"`: each choice framed, the chosen one tinted. */
-/** Filter chips of which two carry a tone, as above the files in the room “Material”. */
+/** Filter chips for every kind of file and two with a tone, as above the files in the room “Material”. */
 function TonedFilterChips() {
   const [fileFilter, setFileFilter] = useState("all");
   return (
-    <StageRow label="Filter chips with tones: a state that waits for a look, one that failed" column>
+    <StageRow
+      label="Filter chips for kinds of files, and with tones: a state that waits for a look, one that failed"
+      column
+    >
       <FilterChips
         label="Dateien filtern"
         value={fileFilter}
         onChange={setFileFilter}
         chips={[
           { value: "all", label: "Alle 24" },
-          { value: "photo", label: "Fotos 14" },
+          { value: "video", label: "Video 4", sourceKind: "video", icon: SOURCE_KIND_ICON.video },
+          { value: "audio", label: "Ton 2", sourceKind: "audio", icon: SOURCE_KIND_ICON.audio },
+          { value: "photo", label: "Fotos 14", sourceKind: "photo", icon: SOURCE_KIND_ICON.photo },
+          { value: "diary", label: "Tagebuch 3", sourceKind: "diary", icon: SOURCE_KIND_ICON.diary },
+          { value: "other", label: "Weiteres 1", sourceKind: "other", icon: SOURCE_KIND_ICON.other },
           { value: "untimed", label: "ohne Uhrzeit 1", tone: "warn" },
           { value: "originalMissing", label: "Original fehlt 2", tone: "bad" },
         ]}
@@ -167,6 +174,7 @@ function TonedFilterChips() {
   );
 }
 
+/** `RadioGroup` with `appearance="cards"`: each choice framed, the chosen one tinted. */
 function CardChoices() {
   const [cut, setCut] = useState("realtime");
   return (

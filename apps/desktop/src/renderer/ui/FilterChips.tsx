@@ -5,7 +5,7 @@
  * `Segmented`, the chips stand apart and wrap onto further lines, so the row may hold as many choices as the list has
  * kinds (one per session). A chip that stands for a state rather than a kind may carry a tone (design: “ohne Uhrzeit”
  * and “Original fehlt” above the files of a session); one that stands for a kind of file its icon and a soft
- * ground in the colour of that kind.
+ * ground in the colour of that kind. A border in the same hue sets every chip off from the ground of the room.
  */
 import type { SourceKind } from "@feldspur/core";
 import { useId } from "react";
@@ -35,7 +35,7 @@ interface FilterChip<T extends string> {
   tone?: FilterChipTone;
   /** Before the label, for a filter that shows one kind of thing. */
   icon?: IconName;
-  /** Colours icon and ground like the kind of source it stands for, wherever the UI shows that kind. */
+  /** Colours icon, ground and border like the kind of source it stands for, wherever the UI shows that kind. */
   sourceKind?: SourceKind;
 }
 

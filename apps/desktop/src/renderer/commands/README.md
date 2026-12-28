@@ -142,6 +142,10 @@ Tooltip zählt nicht: Ihn hat niemand geöffnet, er steht nach jedem Klick auf �
 ihn und löst den Befehl aus.
 Ein Feld, das Esc selbst als „Abbrechen“ versteht (Abweichung in der Uhrentabelle, „Uhrzeit eintragen“), fängt die
 Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
+Ein Textfeld, in dem Esc den Text behält und nur das Feld verlässt (Bildbeschreibung, Tagebucheintrag, „Titel“ eines
+Kontexts, „Begründung“), braucht nichts Eigenes: Das benannte Element um die Felder bekommt, was
+`useLeaveTextFieldCommand(befehl)` liefert. Der Fokus geht auf dieses Element statt ins Leere, und der Befehl gilt nur,
+solange eines seiner Textfelder den Fokus hat; der nächste Druck auf Esc gehört wieder dem Raum.
 Ein Zustand, der über der Seite liegt und den man von überall verlassen will (die Lupe über dem Scan), hängt seinen
 Befehl mit `goesFirst` an: Er bekommt Esc vor allen anderen Befehlen und vor den Feldern, aber nach dem, was oben liegt.
 Wer Esc ohne Befehl hört („Weiteren Rahmen ziehen“), fragt vorher `isEscapeTaken()`.
@@ -162,3 +166,4 @@ Wer Esc ohne Befehl hört („Weiteren Rahmen ziehen“), fragt vorher `isEscape
 - `useCommand.ts`: die Hooks für Komponenten (`useKeyLabels` nennt alle Tasten eines Befehls, `useKeyLabelParts` eine Taste ohne
   Befehl wie Tab; beide für „Alle Tasten“)
 - `useEscapeCommand.ts`: Befehle auf Esc, die dem den Vortritt lassen, was oben liegt
+- `useLeaveTextFieldCommand.ts`: Esc verlässt ein Textfeld und behält den Text

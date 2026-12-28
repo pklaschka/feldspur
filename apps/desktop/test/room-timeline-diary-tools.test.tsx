@@ -304,7 +304,6 @@ describe("task “Tagebuch”: around the scan", () => {
     await press({ key: "l", code: "KeyL" });
     const notedAtField = getTaskPanel().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
     const savedNotedAt = notedAtField.value;
-    notedAtField.focus();
     await type(notedAtField, "0815");
     const pressEscape = (target: EventTarget) =>
       fire(target, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));

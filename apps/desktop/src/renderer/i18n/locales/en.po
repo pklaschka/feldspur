@@ -934,6 +934,13 @@ msgstr "{listedCount, plural, one {Folder checked: the one file is unchanged.} o
 msgid "{matchingClapCount, plural, one {Ein Klatscher passt zusammen} other {# Klatscher passen zusammen}}"
 msgstr "{matchingClapCount, plural, one {One clap matches} other {# claps match}}"
 
+#. The place an anchor ties, for a recording whose time of day is not known; {mediaPlaceDigits}: how far into the recording, like 6:10; {referenceLabel}: short label of the recording
+#. The place an anchor ties, for a recording whose time of day is not known; {mediaPlaceDigits}: how far into the recording, like 6:10; {referenceLabel}: short label of the recording
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceSlider.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceText.tsx
+msgid "{mediaPlaceDigits} in {referenceLabel}"
+msgstr "{mediaPlaceDigits} in {referenceLabel}"
+
 #. Room “Ausgabe”: an estimated duration in whole minutes, inside a sentence like “Dauert etwa {…}”
 #: apps/desktop/src/renderer/rooms/export/exportTexts.ts
 msgid "{minuteCount, plural, one {# Minute} other {# Minuten}}"
@@ -1144,6 +1151,16 @@ msgstr "{placementBasisKindName} applies"
 msgid "{placementBasisKindName} gilt: Beginn <0>{startText}</0>."
 msgstr "{placementBasisKindName} applies: starts at <0>{startText}</0>."
 
+#. A time of day inside a sentence of fine alignment, like “10:12:21 Uhr”; the placeholder is the time, hh:mm:ss
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceText.tsx
+msgid "{plainTime} Uhr"
+msgstr "{plainTime}"
+
+#. Value of the strip in fine alignment; {plainTimeString}: time of day, hh:mm:ss; {mediaPlaceText}: the same place in the recording, like “10:21,3 in A-01”
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceSlider.tsx
+msgid "{plainTimeString} Uhr, {mediaPlaceText}"
+msgstr "{plainTimeString}, {mediaPlaceText}"
+
 #. Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
 msgid "{positionText} von {durationText}"
@@ -1188,6 +1205,16 @@ msgstr "{recordingCount, plural, one {{recordingLabels} has no time of day yet. 
 #: apps/desktop/src/renderer/rooms/timeline/searchObstacleMessage.ts
 msgid "{recordingCount, plural, one {Nichts zu vergleichen: {recordingLabels} liegt nach deiner Uhrzeit. Genauer geht es mit einem Anker von Hand.} other {Nichts zu vergleichen: {recordingLabels} liegen nach deinen Uhrzeiten. Genauer geht es mit Ankern von Hand.}}"
 msgstr "{recordingCount, plural, one {Nothing to compare: {recordingLabels} is placed by the time you entered. For more precision, set an anchor by hand.} other {Nothing to compare: {recordingLabels} are placed by the times you entered. For more precision, set anchors by hand.}}"
+
+#. In fine alignment, at a place where a recording starts in the middle of the view; {recordingLabel}: its short label
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "{recordingLabel} beginnt erst hier."
+msgstr "{recordingLabel} only starts here."
+
+#. In fine alignment, at a place where a recording ends in the middle of the view; {recordingLabel}: its short label
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "{recordingLabel} endet hier."
+msgstr "{recordingLabel} ends here."
 
 #. Import dialog, label in front of the choice between putting lines in between and replacing them; {recordingLabel}: short label of the recording like V-02
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
@@ -2409,6 +2436,16 @@ msgstr "Enter someone else"
 msgid "Andere Spuren zeigen"
 msgstr "Show other tracks"
 
+#. Result of fine alignment, after another place was chosen on the strip
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "Andere Stelle gewählt."
+msgstr "Another place chosen."
+
+#. Tooltip of the strip above the waveforms of fine alignment
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceSlider.tsx
+msgid "Andere Stelle wählen. Die Aufnahmen bleiben zueinander, wie sie liegen."
+msgstr "Choose another place. The recordings stay aligned with each other as they are."
+
 #. Button in the bar of chosen files: opens the dialog that moves them into another session
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Anderer Einsatz…"
@@ -2496,6 +2533,11 @@ msgstr "Statement"
 msgid "Angaben zum Datensatz"
 msgstr "Dataset details"
 
+#. Name of the right half of the sheet of a file kept as context, read out only: title, origin and description of the item
+#: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
+msgid "Angaben zum Kontext"
+msgstr "Context details"
+
 #. Room “Ausgabe”, “Seitdem geändert”: a part of the session that changed since the last export, with what came of it in brackets
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "Angaben zum Projekt (geändert)"
@@ -2514,6 +2556,11 @@ msgstr "created"
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "angesagt"
 msgstr "announced"
+
+#. Entering a time by hand, beside a time entered before: it was said or shown in the recording; {uncertainty}: like “1 s”
+#: apps/desktop/src/renderer/files/EnteredTimes.tsx
+msgid "angesagt, ± {uncertainty}"
+msgstr "announced, ± {uncertainty}"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Details of a file (sidebar on the time axis, dialog in “Material”) and list of decision points: name of a kind of time evidence
@@ -2718,6 +2765,11 @@ msgstr "within {uncertainty}"
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Auf dem Laufwerk mit der Projektdatei ist kein Platz mehr. Mach dort Platz frei und versuch es dann erneut."
 msgstr "The drive with the project file is full. Free up space there, then try again."
+
+#. In fine alignment, where the place is a poor one to compare the recordings: points to the strip “Stelle” above the waveforms
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "Auf dem Streifen über den Wellen kannst du eine deutlichere Stelle wählen."
+msgstr "On the strip above the waves you can choose a clearer place."
 
 #. The export stopped for lack of disk space on the system's own drive, where it keeps audio tracks while it renders; {missingSize}: how much is missing, e.g. “1,2 GB”
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -3198,6 +3250,11 @@ msgstr "While editing a line"
 msgid "Beim Beschreiben eines Fotos"
 msgstr "While describing a photo"
 
+#. Heading on the sheet “Alle Tasten”, room “Transkription”: keys while the text cursor is in the description of a picture, the text of a diary entry or the title of a context item
+#: apps/desktop/src/renderer/rooms/transcription/keySheet.ts
+msgid "Beim Beschreiben und Abtippen"
+msgstr "While describing and typing up"
+
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
 msgstr "On opening, on closing and every 30 minutes if something has changed. Also before every update to a new version of Feldspur."
@@ -3226,6 +3283,11 @@ msgstr "corrected"
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Beschreibung"
 msgstr "Description"
+
+#. Name of the right half of the photo subject sheet, read out only: the field for the description and the buttons that lead on
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectSheet.tsx
+msgid "Beschreibung des Motivs"
+msgstr "Description of the subject"
 
 #. Button below the empty field “Bildbeschreibung” of a photo: copies the description of the photo before it into the field; {previousLabel}: that photo's short label, like F-002
 #: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoSubjectOffers.tsx
@@ -3295,6 +3357,11 @@ msgstr "To {toText}"
 msgid "Bis: hier"
 msgstr "To: here"
 
+#. Above the strip in fine alignment, at a dashed line: the place the anchor ties as it is stored, before another was chosen
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceSlider.tsx
+msgid "bisher"
+msgstr "before"
+
 #. In the result of fine alignment, next to the new offset: what it was before; {previousDigits}: m:ss and a tenth
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "bisher {previousDigits}"
@@ -3304,6 +3371,11 @@ msgstr "was {previousDigits}"
 #: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
 msgid "Bisher {previousMontageId}."
 msgstr "Previously {previousMontageId}."
+
+#. In the result of fine alignment, next to the chosen place: which it was before; {previousPlace}: time of day like 10:08:10, or “6:10 in A-01”
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+msgid "bisher {previousPlace}"
+msgstr "was {previousPlace}"
 
 #. While collecting; {foundKindsText}: what was read so far, such as “2 Videos und 14 Fotos”
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
@@ -3822,10 +3894,15 @@ msgstr "The pattern “{fileNamePattern}” is missing {missingPlaceholder}."
 msgid "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 msgstr "You can pass the folder on as it is – it explains itself."
 
-#. Below the result of fine alignment; {anchorPlainTimeString}: time of day, hh:mm:ss; {moveSeconds}: seconds with two decimals
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
-msgid "Der Anker bei <0>{anchorPlainTimeString}</0> Uhr sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
-msgstr "The anchor at <0>{anchorPlainTimeString}</0> will then be exact to two hundredths of a second. Before, the waves were {moveSeconds} s apart."
+#. Below the result of fine alignment; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”; {moveSeconds}: seconds with two decimals
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "Der Anker bei {anchorPlace} sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
+msgstr "The anchor at {anchorPlace} will then be exact to two hundredths of a second. Before, the waves were {moveSeconds} s apart."
+
+#. Below the result of fine alignment when a match confirmed the anchor as it is; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "Der Anker bei {anchorPlace} sitzt schon richtig, auf zwei Hundertstelsekunden genau."
+msgstr "The anchor at {anchorPlace} is already right, exact to two hundredths of a second."
 
 #. Result of exporting all sessions, after another export folder was chosen; {shownExportFolder}: its path
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeDialog.tsx
@@ -4048,6 +4125,11 @@ msgstr "Loading the recording"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Aufnahmen gehören zu verschiedenen Einsätzen."
 msgstr "The recordings belong to different field sessions."
+
+#. In fine alignment, after another place was chosen while the waveform is not moved; “sie”: the recordings; “hier”: at the chosen place
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "Die Aufnahmen liegen zueinander wie bisher. Gleich sie hier ab oder übernimm nur die Stelle."
+msgstr "The recordings are aligned with each other as before. Align them here, or apply only the place."
 
 #. Room “Ausgabe”: heading of the card when the check of the originals stopped the export
 #: apps/desktop/src/renderer/rooms/export/status/HeldCard.tsx
@@ -4329,7 +4411,7 @@ msgid "Die Seiten von {sourceLabel} sind noch nicht gezählt."
 msgstr "The pages of {sourceLabel} have not been counted yet."
 
 #. Result of fine alignment, said as the dragged waveform is moved
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Die Stelle liegt außerhalb der Aufnahme."
 msgstr "The point lies outside the recording."
 
@@ -4417,8 +4499,18 @@ msgstr "The preview is being built."
 msgid "Die Vorschau zeigt noch den vorigen Stand, sie lässt sich gerade nicht neu aufbauen."
 msgstr "The preview still shows the previous state; it cannot be rebuilt right now."
 
+#. In fine alignment, after another place was chosen while the waveform is already moved; {moveSeconds}: seconds with two decimals
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "Die Welle bleibt um {moveSeconds} s verschoben. Sieh nach, ob sich beide auch hier decken."
+msgstr "The wave stays moved by {moveSeconds} s. Check whether the two coincide here, too."
+
+#. Below “Nicht eindeutig. Hör zur Kontrolle hinein.” in fine alignment; {moveSeconds}: seconds with two decimals; {anchorPrecision}: how exactly the anchor sits, with its unit, like “0,14 s”
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
+msgid "Die Welle ist jetzt um {moveSeconds} s verschoben. Solange das nicht sicher ist, gilt der Anker nur auf {anchorPrecision} genau."
+msgstr "The wave is now moved by {moveSeconds} s. As long as that is not certain, the anchor only counts as exact to {anchorPrecision}."
+
 #. Result of fine alignment, said as the dragged waveform is moved
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Die Wellen decken sich."
 msgstr "The waves coincide."
 
@@ -4828,6 +4920,16 @@ msgstr "A time of day such as 10:15 shows everything in that minute."
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useUnsavedTranscriptLineToast.ts
 msgid "Eine Zeile von {recordingLabel} ist nicht gespeichert."
 msgstr "A line of {recordingLabel} is not saved."
+
+#. Name of the button ‹ beside the strip in fine alignment: goes one visible stretch earlier
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceStrip.tsx
+msgid "Einen Ausschnitt früher"
+msgstr "One view earlier"
+
+#. Name of the button › beside the strip in fine alignment: goes one visible stretch later
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceStrip.tsx
+msgid "Einen Ausschnitt später"
+msgstr "One view later"
 
 #. Sheet “Alle Tasten”, room “Transkription”, in the column of the keys: no key but simply starting to type
 #: apps/desktop/src/renderer/rooms/transcription/keySheet.ts
@@ -6501,6 +6603,11 @@ msgstr "Imported line not read yet"
 msgid "In „Anker setzen“ ist gerade keine Aufnahme zu sehen, die sich abspielen ließe."
 msgstr "“Set anchor” shows no recording right now that could be played."
 
+#. Heading on the sheet “Alle Tasten”, room “Zeitachse”: keys while the text cursor is in the title of a context item or in the reason for a decision
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "In „Titel“ und „Begründung“"
+msgstr "In “Title” and “Reason”"
+
 #. Import dialog, nothing to import; {fileName}: the chosen file, {recordingLabel}: short label of the recording like V-02
 #: apps/desktop/src/renderer/rooms/transcription/import/UnusableFileMessage.tsx
 msgid "In {fileName} steht keine Zeile für {recordingLabel}."
@@ -6690,7 +6797,7 @@ msgid "kein Gerät zugeordnet"
 msgstr "no device assigned"
 
 #. Result of fine alignment, said as the dragged waveform is moved
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Kein passender Ausschlag in der Nähe."
 msgstr "No matching peak nearby."
 
@@ -7189,7 +7296,9 @@ msgstr "Licence"
 msgid "Lizenziert unter der EUPL-1.2"
 msgstr "Licensed under the EUPL-1.2"
 
+#. Button at a time of day entered before for the file: deletes it
 #. Button of the question before a context text is deleted: deletes it
+#: apps/desktop/src/renderer/files/EnteredTimes.tsx
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
 msgid "Löschen"
 msgstr "Delete"
@@ -7722,7 +7831,7 @@ msgid "Nicht alles Getippte ist gespeichert."
 msgstr "Not everything you typed is saved."
 
 #. Result of fine alignment, said as the dragged waveform is moved
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Nicht eindeutig. Hör zur Kontrolle hinein."
 msgstr "Not clear. Listen to check."
 
@@ -8014,7 +8123,7 @@ msgid "Noch nichts auf der Zeitachse"
 msgstr "Nothing on the timeline yet"
 
 #. Result of fine alignment, said as the dragged waveform is moved
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Noch nichts verschoben. Zieh die Umrisslinie oder lass sie automatisch ausrichten."
 msgstr "Nothing moved yet. Drag the outline or have it aligned automatically."
 
@@ -9092,7 +9201,9 @@ msgstr "Edit list"
 msgid "Schnittliste für DaVinci Resolve"
 msgstr "Edit list for DaVinci Resolve"
 
+#. Entering a time by hand: label of the line with the times of day entered for the file before
 #. Screen reader: the tag just typed is already in the list
+#: apps/desktop/src/renderer/files/EnteredTimes.tsx
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "Schon eingetragen"
 msgstr "Already entered"
@@ -9491,6 +9602,13 @@ msgstr "Stands for itself, without a time."
 msgid "Steht zur Notierzeit auf der Zeitachse."
 msgstr "Stands on the timeline at the time noted."
 
+#. Label in the result of fine alignment: the place at which the anchor ties both recordings, followed by a time of day
+#. Label of the strip above the waveforms of fine alignment on which one chooses the place at which the anchor ties both recordings
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceStrip.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+msgid "Stelle"
+msgstr "Place"
+
 #. With the picture of the recording open in the room “Transkription”, beside the time of day if it has one; {positionText}: where the playback stands in the file, like 8:22
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
 msgid "Stelle {positionText}"
@@ -9525,6 +9643,11 @@ msgstr "Position in the recording"
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Stelle in der Datei"
 msgstr "Position in the file"
+
+#. Name of the strip above the waveforms of fine alignment, a slider
+#: apps/desktop/src/renderer/rooms/timeline/AnchorPlaceSlider.tsx
+msgid "Stelle, an der beide Aufnahmen verankert sind"
+msgstr "Place at which both recordings are anchored"
 
 #. Question below the photo subject sheet, before the link “Auf der Zeitachse ändern”
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
@@ -9701,6 +9824,18 @@ msgstr "Delete text…"
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
 msgid "Text ohne Scan."
 msgstr "Text without a scan."
+
+#. Name of the right half of the diary transcription sheet, read out only: how much is typed up, the text itself, the references and the buttons that lead on
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionSheet.tsx
+msgid "Text und Verweise"
+msgstr "Text and references"
+
+#. Command in the room “Transkription”, on the key Esc: the text cursor leaves the field for the description of a picture, the text of a diary entry or the title of a context item; what was typed stays and is saved, and the letter keys work again
+#. Command in the room “Zeitachse”, on the key Esc: the text cursor leaves the field for the title of a context item or for the reason of a decision; what was typed stays, and the letter keys work again
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Textfeld verlassen, der Text bleibt"
+msgstr "Leave the text field, keep the text"
 
 #. Label of the field on the card of a diary entry of the kind “Kontext”: its title in the session transcript
 #. Label of the title field of a context item in its sheet
@@ -10002,6 +10137,13 @@ msgstr "Clocks of the devices"
 msgid "Uhrzeit"
 msgstr "Time of day"
 
+#. Button at a time of day someone entered for a file: deletes it at once, a message with “Rückgängig” follows; {enteredPlainTimeString}: the time, hh:mm:ss
+#. Button at a time of day someone entered for a file: deletes it at once, a message with “Rückgängig” follows; {enteredPlainTimeString}: the time, hh:mm:ss
+#: apps/desktop/src/renderer/files/EnteredTimes.tsx
+#: apps/desktop/src/renderer/files/EvidenceListItem.tsx
+msgid "Uhrzeit {enteredPlainTimeString} löschen"
+msgstr "Delete time {enteredPlainTimeString}"
+
 #. Name of the field above the time axis that shows the time of day under the playhead and takes one
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackTimeField.tsx
 msgid "Uhrzeit an der Abspielmarke"
@@ -10075,7 +10217,7 @@ msgid "Um {moment} läuft keine Aufnahme."
 msgstr "No recording runs at {moment}."
 
 #. Result of fine alignment after a move by hand; {moveSeconds}: seconds with two decimals
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementOutcome.tsx
 msgid "Um {moveSeconds} s verschoben."
 msgstr "Moved by {moveSeconds} s."
 
@@ -10368,6 +10510,11 @@ msgstr "Entered by hand"
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Von Hand eingetragen."
 msgstr "Entered by hand."
+
+#. Entering a time by hand, beside a time entered before by hand; {uncertainty}: like “5 Min.”
+#: apps/desktop/src/renderer/files/EnteredTimes.tsx
+msgid "von Hand, ± {uncertainty}"
+msgstr "by hand, ± {uncertainty}"
 
 #. Entry in a file's menu: the image stops being a further image of a page; {linkedFileLabel}: the page
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
@@ -11497,6 +11644,11 @@ msgstr "Back to {jumpOriginLabel} at <0>{positionText}</0>"
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
 msgid "Zurück zum Abtippen"
 msgstr "Back to typing up"
+
+#. Link in the result of fine alignment: goes back to the place the anchor ties as it is stored; the waveform stays moved as it is
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
+msgid "Zurück zur bisherigen Stelle"
+msgstr "Back to the previous place"
 
 #. Link at the end of the row of a decided decision point: takes the decision back
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/DecidedRow.tsx

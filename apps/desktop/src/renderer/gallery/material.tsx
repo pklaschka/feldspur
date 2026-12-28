@@ -19,6 +19,7 @@ import {
 import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "./states.tsx";
+import { VIEW_WITH_ENTERED_TIMES } from "./timeline-inspector.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
 
 /** “Dateien einsammeln…” in the empty room. */
@@ -177,6 +178,15 @@ const FILE_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }, { click: SEND }],
       showApp(ROOM),
+    ),
+  },
+  {
+    id: "material-file-time-entry-entered-times",
+    group: "rooms/material",
+    title: "Material: entering a time of day for a recording that has two entered before, each with “Löschen”",
+    render: showAfterSteps(
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_ENTERED_TIMES }),
     ),
   },
 ];

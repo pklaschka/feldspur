@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, fine alignment of an anchor (`apps/desktop/src/renderer/rooms/timeline`): the flow in the task
- * panel. The reckoning behind it is tested in `anchor-refinement.test.ts`.
+ * panel. The strip on which another place is chosen is tested in `room-timeline-anchor-place.test.tsx`, the reckoning
+ * in `anchor-refinement.test.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
@@ -41,7 +42,7 @@ describe("fine alignment in the task panel", () => {
     [...getTaskPanel().querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
   const getMenuItem = (text: string) =>
     [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
-  const getSlider = () => getTaskPanel().querySelector<HTMLElement>('[role="slider"][aria-valuetext]')!;
+  const getSlider = () => getTaskPanel().querySelector<HTMLElement>('[role="slider"][aria-label^="Welle von"]')!;
   const getOutcome = () => getTaskPanel().querySelector(':scope section [role="status"]')!.textContent;
   const pressOnSlider = (key: string, shiftKey = false) =>
     fire(getSlider(), new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }));
@@ -206,8 +207,9 @@ describe("fine alignment in the task panel", () => {
         }) as unknown as CanvasRenderingContext2D,
     );
 
-    // When
+    // When: without envelopes nothing else is painted
     await openRefinement({
+      getEnvelopes: async () => ({}),
       getWaveformPeaks: async (_sourceId, fromMediaMs, toMediaMs) =>
         createPeaks(fromMediaMs, [0.5, 0.5], (toMediaMs - fromMediaMs) / 2),
     });
@@ -463,7 +465,7 @@ describe("fine alignment in the task panel", () => {
         1,
       ),
     );
-    await openRefinement({ getWaveformPeaks: getPeaks });
+    await openRefinement({ getWaveformPeaks: getPeaks, getEnvelopes: async () => ({}) });
     await settleAfter(() => {});
     const getFraction = (columnPx: number) => columnPx - Math.floor(columnPx);
     expect(getFraction(outlineColumnsPx.at(-1)!)).toBeCloseTo(0.5);
