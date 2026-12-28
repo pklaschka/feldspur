@@ -36,8 +36,8 @@ const STRIP_MARGIN_FRACTION = 0.025;
 /** The frame is at least this wide, so it can be seen and grabbed on a strip that stands for hours. */
 const SMALLEST_FRAME_WIDTH_PX = 16;
 
-/** A click looks for a loud spot this far to each side of the pointer: closer than one can aim. */
-const LOUD_SPOT_SEARCH_WIDTH_PX = 4;
+/** A click looks for a loud spot this far to each side of the pointer: as far as half the smallest frame reaches. */
+const LOUD_SPOT_SEARCH_WIDTH_PX = 8;
 
 /** On the strip of a long recording a few pixels are minutes: the search never goes further than this to each side. */
 const LONGEST_LOUD_SPOT_SEARCH_DURATION_MS = toMilliseconds({ seconds: 30 });

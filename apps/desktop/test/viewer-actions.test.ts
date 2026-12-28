@@ -1119,6 +1119,7 @@ describe("Viewer: what the search finds", () => {
     ${"Café am Markt"}       | ${"Café".normalize("NFD")} | ${["Café"]}
     ${"Cafe\u0301 am Markt"} | ${"café am"}               | ${["Cafe\u0301 am"]}
     ${"Straße, Strasse"}     | ${"STRASSE"}               | ${["Straße", "Strasse"]}
+    ${"Er sagte „Ja“."}      | ${'sagte "ja'}             | ${["sagte „Ja"]}
     ${"Straße"}              | ${"s"}                     | ${["S", "ß"]}
     ${"a.b (50 %) <b>"}      | ${"(50 %) <b>"}            | ${["(50 %) <b>"]}
     ${"a.b, a-b"}            | ${"a.b"}                   | ${["a.b"]}

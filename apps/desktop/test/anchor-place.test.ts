@@ -98,7 +98,7 @@ describe("a click on the strip", () => {
   const REFINEMENT = createRefinement({ reference: [300_000, 900_000], device: [0, 600_000] });
   const LIMITS = { startPlaceOffsetMs: 0, endPlaceOffsetMs: 600_000 };
 
-  it("lands on the loudest spot within four pixels of the pointer", () => {
+  it("lands on the loudest spot within eight pixels of the pointer", () => {
     // Given: a bang both recorded 100 s after the anchor, a pixel is one second
     const envelopes = {
       reference: createEnvelope(900, { 400: 220 }),
@@ -110,7 +110,7 @@ describe("a click on the strip", () => {
     // Then: in the middle of its quarter of a second; further away nothing stands out
     expect(click(102_600)).toBe(100_125);
     expect(click(97_000)).toBe(100_125);
-    expect(click(105_000)).toBe(105_000);
+    expect(click(109_000)).toBe(109_000);
   });
 
   it("prefers the spot that is loud in both recordings to the one only one of them heard", () => {

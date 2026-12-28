@@ -708,10 +708,11 @@ bleiben zueinander, wie sie liegen, auch mit einem noch nicht übernommenen Vers
   Überschneidung ohne Versatz und auf jeder Seite ein Vierzigstel mehr (`getAnchorPlaceStripRange`), damit er beim Ziehen
   der Welle ruhig bleibt. Kennt die App die Länge beider Aufnahmen nicht, gibt es keinen Streifen.
 - **Ein Klick rastet ein** (`getLoudPlaceOffsetMsNear`): Ein Pixel kann Sekunden bedeuten, also gilt die lauteste Stelle
-  beider Aufnahmen bis 4 px neben dem Zeiger, höchstens 30 s weit. Ragt nichts heraus oder ist der Streifen feiner als
+  beider Aufnahmen bis 8 px neben dem Zeiger, höchstens 30 s weit. Ragt nichts heraus oder ist der Streifen feiner als
   die Hüllkurve, gilt der Zeiger. Ziehen rastet nicht ein.
 - **Der Rahmen** ist der sichtbare Ausschnitt, mindestens 16 px breit. Wer ihn anfasst, zieht ihn ohne Sprung mit; ein
-  Klick in den Rahmen neben die Marke wählt trotzdem, sonst ließe ein Rahmen über den ganzen Streifen nichts zu wählen.
+  Klick in den Rahmen neben den Strich wählt trotzdem: Eine knapp verfehlte laute Stelle liegt im Rahmen, und sonst
+  ließe ein Rahmen über den ganzen Streifen nichts zu wählen.
 - **Tasten:** ← und → gehen ein Zehntel des Ausschnitts, mit Umschalt einen ganzen (wie ‹ und ›), Pos1 und Ende an die
   Grenzen. Tasten mit Strg, Cmd oder Alt gehören den Befehlen.
 - **Hüllkurve:** aus `getEnvelopes`, wie auf der Achse, aber für einen Teil der Aufnahme und mit dem lautesten Wert je
