@@ -8,14 +8,7 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-import {
-  canReadOriginal,
-  getLargeViewDialogKind,
-  isImage,
-  getPages,
-  getPhotosToStackOnto,
-  getPredecessors,
-} from "./fileTasks.ts";
+import { getLargeViewDialogKind, isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../files/index.ts";
@@ -103,13 +96,16 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
   );
 }
 
-/** The entry that shows the file large, for a picture or video; it rests while the original cannot be read. */
+/**
+ * The entry that shows the file large, for a picture or video. It is offered for a missing original too: the large view
+ * says so then and leads to where originals are looked for.
+ */
 function LargeViewMenuItem({ source, onOpenDialog }: FileMenuItemsProps) {
   const { t } = useLingui();
   const largeViewDialogKind = getLargeViewDialogKind(source);
   if (!largeViewDialogKind) return null;
   return (
-    <MenuItem disabled={!canReadOriginal(source)} onSelect={() => onOpenDialog(largeViewDialogKind)}>
+    <MenuItem onSelect={() => onOpenDialog(largeViewDialogKind)}>
       {t({ comment: "Entry in a file's menu in the room “Material”", message: "Groß ansehen" })}
     </MenuItem>
   );

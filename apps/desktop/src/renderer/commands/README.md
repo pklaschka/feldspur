@@ -134,7 +134,7 @@ const COMMANDS_IN_LARGE_VIDEO = [
   Dialog die Tasten selbst zurück.
 - Geöffnet wird die Großansicht mit F, wo der Raum dafür einen Befehl hat: in der Zeitachse `showFileLarge` (die
   ausgewählte Datei), im Material `showFileLarge` (die gewählte Datei, wenn genau eine mit Bild oder Video gewählt
-  und ihr Original lesbar ist; sonst sagt eine Meldung, warum nichts aufgeht, und ohne Auswahl ruht der Befehl), in der Transkription `showPictureLarge` (Foto, Tagebuch-Scan, Kontextbild). Die Taste
+  ist, auch bei fehlendem Original; sonst sagt eine Meldung, warum nichts aufgeht, und ohne Auswahl ruht der Befehl), in der Transkription `showPictureLarge` (Foto, Tagebuch-Scan, Kontextbild). Die Taste
   ist eine Position (`[KeyF]`) und gilt nicht in Textfeldern. Neben einer Aufnahme der Transkription gibt es sie nicht: dort wird
   getippt („Einfach lostippen“). In der Vorschau ist F das Vollbild.
 

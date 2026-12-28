@@ -12,6 +12,7 @@ import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getContextChoice } from "../src/renderer/files/index.ts";
 import { getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
 import { material } from "../src/renderer/rooms/material/store.ts";
+import type { SourceView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
@@ -123,16 +124,44 @@ describe("the menu of a file", () => {
     expect(lightbox.querySelector("footer")!.textContent).toContain("BeschreibungDer Zaun am Gehege");
   });
 
-  it("rests “Groß ansehen” while the original is not at its place", async () => {
-    const sources = sessionView.sources.map((source) =>
-      source.id === "f14" ? { ...source, file: "missing" as const } : source,
-    );
-    await openRoom({ getSession: async () => ({ ...sessionView, sources }) });
-    const enlargeEntry = [...getFileRow("f14").querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
-      (entry) => entry.textContent === "Groß ansehen",
-    )!;
-    expect(enlargeEntry.matches(':disabled, [aria-disabled="true"]')).toBe(true);
-  });
+  it.each`
+    file         | sourceId | failedElement | originalState   | trouble                               | buttons
+    ${"a photo"} | ${"f14"} | ${"img"}      | ${"missing"}    | ${"lässt sich nicht anzeigen."}       | ${["Originale suchen…", "Erneut laden"]}
+    ${"a photo"} | ${"f14"} | ${"img"}      | ${"unreadable"} | ${"lässt sich nicht anzeigen."}       | ${["Erneut laden"]}
+    ${"a video"} | ${"v2"}  | ${"video"}    | ${"missing"}    | ${"V-02 lässt sich nicht abspielen."} | ${["Originale suchen…", "Erneut laden"]}
+    ${"a video"} | ${"v2"}  | ${"video"}    | ${"unreadable"} | ${"V-02 lässt sich nicht abspielen."} | ${["Erneut laden"]}
+  `(
+    "opens $file whose original is $originalState with “Groß ansehen”, and says there what is wrong",
+    async ({
+      sourceId,
+      failedElement,
+      originalState,
+      trouble,
+      buttons,
+    }: {
+      sourceId: string;
+      failedElement: "img" | "video";
+      originalState: SourceView["file"];
+      trouble: string;
+      buttons: string[];
+    }) => {
+      // Given
+      const sources = sessionView.sources.map((source) =>
+        source.id === sourceId ? { ...source, file: originalState } : source,
+      );
+      await openRoom({ getSession: async () => ({ ...sessionView, sources }) });
+
+      // When: shown large, and the browser cannot load the file
+      await choose(sourceId, "Groß ansehen");
+      const lightbox = getOpenDialog();
+      await act(async () => void lightbox.querySelector(failedElement)!.dispatchEvent(new Event("error")));
+
+      // Then
+      const alert = lightbox.querySelector('[role="alert"]')!;
+      expect(alert.textContent).toContain(trouble);
+      expect([...alert.querySelectorAll("button")].map((button) => button.textContent)).toEqual(buttons);
+    },
+  );
 
   it("shows a video large with its own playback: play, skip, the strip, and tempo and sound resting", async () => {
     // Given: a video shown large from its menu; the file reports a length of 100 s

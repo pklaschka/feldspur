@@ -93,6 +93,34 @@ try {
     }
   });
 
+  await step(
+    "Material: a video known to be missing opens large by menu and key, and plays once it is back",
+    async () => {
+      // Given: the app starts while the folder is renamed, so the project knows that the original is missing
+      await app.close();
+      renameSync(materialFolder, renamedMaterialFolder);
+      ({ app, page } = await launch());
+      await openRoom("Material");
+      // When: shown large with its menu
+      await SHOW_VIDEO_LARGE_BY_ROOM.Material(page);
+      // Then
+      await getLargeView().getByRole("button", { name: "Originale suchen…" }).waitFor();
+      await assertRetriesFailCalmly();
+      await page.keyboard.press("Escape");
+      await getLargeView().waitFor({ state: "detached" });
+      // When: the file is chosen and shown large with F
+      await page.getByRole("row", { name: VIDEO_FILE_NAME }).getByRole("checkbox").check();
+      await page.keyboard.press("f");
+      // Then
+      await assertRetriesFailCalmly();
+      // When: the folder gets its name back
+      renameSync(renamedMaterialFolder, materialFolder);
+      // Then
+      await assertRetryPlays();
+      await page.keyboard.press("Escape");
+    },
+  );
+
   await step("A photo whose folder was renamed before the start is shown once the folder is back", async () => {
     // Given
     await app.close();

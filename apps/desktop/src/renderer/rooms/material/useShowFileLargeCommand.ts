@@ -21,10 +21,6 @@ const LARGE_VIEW_OBSTACLE_TEXTS = {
   soundRecording: msg`Tonaufnahmen lassen sich nicht groß ansehen.`,
   /** The one chosen file is of another kind without a picture, such as a note or a GPS track. */
   fileWithoutPicture: msg`Diese Datei lässt sich nicht groß ansehen.`,
-  /** The original of the one chosen file is not at its place. */
-  originalMissing: msg`Das Original fehlt. Groß ansehen geht erst wieder, wenn die Datei da ist.`,
-  /** The original of the one chosen file is at its place, but Feldspur may not read it. */
-  originalUnreadable: msg`Das Original ist nicht lesbar. Groß ansehen geht erst wieder, wenn Feldspur die Datei lesen kann.`,
 } as const satisfies Record<string, MessageDescriptor>;
 // lingui-reset
 
@@ -33,9 +29,10 @@ type LargeViewObstacle = keyof typeof LARGE_VIEW_OBSTACLE_TEXTS;
 
 /**
  * Attaches the key F of the room “Material” (command `showFileLarge`) while files are chosen: it shows the chosen
- * file large if exactly one with a picture or video is chosen and its original can be read. Otherwise nothing opens,
- * and a message says why (`LARGE_VIEW_OBSTACLE_TEXTS`); it takes no focus, goes by itself after a while, and goes at
- * once when other files are chosen. With no file chosen the command rests, and F does nothing.
+ * file large if exactly one with a picture or video is chosen. Whether its original can be read plays no part: the
+ * large view opens as in the room “Zeitachse” and says itself what is wrong, with “Erneut laden”. Otherwise nothing
+ * opens, and a message says why (`LARGE_VIEW_OBSTACLE_TEXTS`); it takes no focus, goes by itself after a while, and
+ * goes at once when other files are chosen. With no file chosen the command rests, and F does nothing.
  *
  * @param chosenFiles The files chosen in the list.
  */
@@ -70,15 +67,12 @@ export function useShowFileLargeCommand(chosenFiles: readonly SourceView[]): voi
 /**
  * What keeps the chosen files from being shown large.
  *
- * @returns `null` if exactly one file is chosen that has a large view and whose original can be read, and also if
- *   none is chosen.
+ * @returns `null` if exactly one file is chosen that has a large view, and also if none is chosen.
  */
 function findLargeViewObstacle(chosenFiles: readonly SourceView[]): LargeViewObstacle | null {
   const [chosenFile] = chosenFiles;
   if (!chosenFile) return null;
   if (chosenFiles.length > 1) return "severalFilesChosen";
   if (chosenFile.sourceKind === "audio") return "soundRecording";
-  if (getLargeViewDialogKind(chosenFile) === null) return "fileWithoutPicture";
-  if (chosenFile.file === "missing") return "originalMissing";
-  return chosenFile.file === "unreadable" ? "originalUnreadable" : null;
+  return getLargeViewDialogKind(chosenFile) === null ? "fileWithoutPicture" : null;
 }

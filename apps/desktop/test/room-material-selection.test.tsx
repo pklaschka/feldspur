@@ -99,10 +99,9 @@ describe("choosing files in the list", () => {
   });
 
   it.each`
-    choice                                          | sourceIds        | reason
-    ${"two files"}                                  | ${["f14", "v2"]} | ${"„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."}
-    ${"a sound recording"}                          | ${["a1"]}        | ${"Tonaufnahmen lassen sich nicht groß ansehen."}
-    ${"a video whose original is not in its place"} | ${["v5"]}        | ${"Das Original fehlt. Groß ansehen geht erst wieder, wenn die Datei da ist."}
+    choice                 | sourceIds        | reason
+    ${"two files"}         | ${["f14", "v2"]} | ${"„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."}
+    ${"a sound recording"} | ${["a1"]}        | ${"Tonaufnahmen lassen sich nicht groß ansehen."}
   `(
     "opens nothing on F for $choice, and says why in a message",
     async ({ sourceIds, reason }: { sourceIds: string[]; reason: string }) => {
@@ -127,21 +126,36 @@ describe("choosing files in the list", () => {
     },
   );
 
+  it("says on F why a photo without a preview does not open", async () => {
+    await openRoomWithChangedFile("f14", { previewable: false });
+    await click(getCheckbox("f14"));
+    await pressF();
+    expect(getLightboxHeading()).toBeUndefined();
+    expect(getToastTexts()).toEqual(["Diese Datei lässt sich nicht groß ansehen."]);
+  });
+
   it.each`
-    file                             | changedFields                                | reason
-    ${"a photo without a preview"}   | ${{ previewable: false }}                    | ${"Diese Datei lässt sich nicht groß ansehen."}
-    ${"an original it may not read"} | ${{ previewable: true, file: "unreadable" }} | ${"Das Original ist nicht lesbar. Groß ansehen geht erst wieder, wenn Feldspur die Datei lesen kann."}
+    file         | sourceId | fileLabel  | originalState
+    ${"a photo"} | ${"f14"} | ${"F-014"} | ${"missing"}
+    ${"a photo"} | ${"f14"} | ${"F-014"} | ${"unreadable"}
+    ${"a video"} | ${"v2"}  | ${"V-02"}  | ${"missing"}
+    ${"a video"} | ${"v2"}  | ${"V-02"}  | ${"unreadable"}
   `(
-    "says on F why $file does not open",
-    async ({ changedFields, reason }: { changedFields: Partial<SourceView>; reason: string }) => {
-      const sources = sessionView.sources.map((source) =>
-        source.id === "f14" ? { ...source, ...changedFields } : source,
-      );
-      await openRoom({ getSession: async () => ({ ...sessionView, sources }) });
-      await click(getCheckbox("f14"));
+    "shows $file large on F although its original is $originalState, without a message in the corner",
+    async ({
+      sourceId,
+      fileLabel,
+      originalState,
+    }: {
+      sourceId: string;
+      fileLabel: string;
+      originalState: SourceView["file"];
+    }) => {
+      await openRoomWithChangedFile(sourceId, { file: originalState });
+      await click(getCheckbox(sourceId));
       await pressF();
-      expect(getLightboxHeading()).toBeUndefined();
-      expect(getToastTexts()).toEqual([reason]);
+      expect(getLightboxHeading()).toContain(fileLabel);
+      expect(getToastTexts()).toEqual([]);
     },
   );
 
@@ -532,6 +546,14 @@ function getBarButton(text: string) {
 function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
   return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 }
+/** Opens the room with one file of the session changed. */
+function openRoomWithChangedFile(sourceId: string, changedFields: Partial<SourceView>) {
+  const sources = sessionView.sources.map((source) =>
+    source.id === sourceId ? { ...source, ...changedFields } : source,
+  );
+  return openRoom({ getSession: async () => ({ ...sessionView, sources }) });
+}
+
 /** A click with Shift held, as the browser reports it to the box. */
 function shiftClick(element: Element) {
   return fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
