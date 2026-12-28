@@ -36,7 +36,8 @@ const ORCID_PATTERN = /[\s,;]*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3
  */
 export function formatMomentCitation(parts: CitationParts): string {
   const creatorNames = getCreatorNames(parts.creators).join("; ");
-  const yearText = parts.sessionPlainDateString === null ? "" : ` (${parts.sessionPlainDateString.slice(0, 4)})`;
+  const yearText =
+    parts.sessionPlainDateString === null ? "" : ` (${Temporal.PlainDate.from(parts.sessionPlainDateString).year})`;
   const lead = creatorNames ? `${creatorNames}${yearText}: ${parts.sessionTitle}` : `${parts.sessionTitle}${yearText}`;
   const closedLead = /[.!?]$/.test(lead) ? lead : `${lead}.`;
   const momentText = parts.plainDateTimeMs === null ? "" : `, ${toPlainTimeString(parts.plainDateTimeMs)}`;

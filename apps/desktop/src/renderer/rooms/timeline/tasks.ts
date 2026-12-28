@@ -91,3 +91,6 @@ export const TIMELINE_TASKS = {
 
 /** A task of the room “Zeitachse”, as it stands in the address: the keys of `TIMELINE_TASKS`. */
 export type TimelineTaskId = keyof typeof TIMELINE_TASKS;
+
+/** The tasks' ids in the order of `TIMELINE_TASKS`. */
+export const TIMELINE_TASK_IDS = Object.keys(TIMELINE_TASKS) as readonly TimelineTaskId[];

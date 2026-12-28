@@ -15,16 +15,16 @@ import styles from "./ListSearchField.module.css";
  */
 export function ListSearchField() {
   const { i18n } = useLingui();
-  const listSearchText = transcription.useValue((state) => state.listSearchText);
+  const listSearchQuery = transcription.useValue((state) => state.listSearchQuery);
   useCommand(TRANSCRIPTION_COMMANDS.focusSearch, () => focusByAttribute(LIST_SEARCH_FIELD_ATTRIBUTE));
   const commandInfo = useCommandInfo(TRANSCRIPTION_COMMANDS.focusSearch);
   const label = i18n._(TRANSCRIPTION_COMMANDS.focusSearch.label);
   const handleKeys = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape" && listSearchText !== "") {
+    if (event.key === "Escape" && listSearchQuery !== "") {
       // One press does one thing: it empties the search and does not also finish the line being edited.
       event.stopPropagation();
       event.preventDefault();
-      transcription.send({ type: "setListSearchText", listSearchText: "" });
+      transcription.send({ type: "setListSearchQuery", listSearchQuery: "" });
     }
     if (event.key === "ArrowDown" && !event.altKey) {
       const firstRow = event.currentTarget.closest("nav")?.querySelector<HTMLElement>(`[${LIST_ROW_ATTRIBUTE}]`);
@@ -43,8 +43,8 @@ export function ListSearchField() {
         aria-label={label}
         aria-keyshortcuts={commandInfo.ariaKeys}
         placeholder={label}
-        value={listSearchText}
-        onChange={(event) => transcription.send({ type: "setListSearchText", listSearchText: event.target.value })}
+        value={listSearchQuery}
+        onChange={(event) => transcription.send({ type: "setListSearchQuery", listSearchQuery: event.target.value })}
         onKeyDown={handleKeys}
       />
     </div>

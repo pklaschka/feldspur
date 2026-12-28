@@ -1,5 +1,5 @@
 import { useMatchRoute, useNavigate, useParams } from "@tanstack/react-router";
-import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
 
 /**
  * The room's task that the address shows (`/session/<session>/timeline/<task>`), for what the room does differently
@@ -11,8 +11,7 @@ import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
  */
 export function useOpenTask(): TimelineTaskId | null {
   const matchRoute = useMatchRoute();
-  const taskIds = Object.keys(TIMELINE_TASKS) as TimelineTaskId[];
-  return taskIds.find((taskId) => matchRoute({ to: TIMELINE_TASKS[taskId].to }) !== false) ?? null;
+  return TIMELINE_TASK_IDS.find((taskId) => matchRoute({ to: TIMELINE_TASKS[taskId].to }) !== false) ?? null;
 }
 
 /**

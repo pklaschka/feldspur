@@ -13,8 +13,8 @@ describe("remarks after collecting", () => {
         { sha256: "aaa", fileName: "a.mp4", warnings: [] },
       ]),
     ).toEqual([
-      { sourceId: "b", fileName: "b.wav", kind: "durationUnreadable" },
-      { sourceId: "b", fileName: "b.wav", kind: "noTime" },
+      { sourceId: "b", fileName: "b.wav", warningKind: "durationUnreadable" },
+      { sourceId: "b", fileName: "b.wav", warningKind: "noTime" },
     ]);
   });
 });

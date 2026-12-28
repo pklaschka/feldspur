@@ -17,6 +17,7 @@ import type { FieldSession, ProjectStore } from "@feldspur/core";
 import {
   createSessionTranscriptForExport,
   getProjectFileName,
+  hasSomethingToExport,
   isSameFile,
   log,
   README_NAME,
@@ -143,7 +144,7 @@ function getWorkloadInFolder(
     targetExportFolder,
     options.exportSettings,
   );
-  if (sessionInFolder || methodsSummary.expectedExportOutput.durationMs <= 0) return null;
+  if (sessionInFolder || !hasSomethingToExport(methodsSummary)) return null;
   return planSessionExport(store, session.id, { chosenSettings: options.exportSettings, targetExportFolder })
     .exportWorkload;
 }
@@ -235,7 +236,7 @@ async function exportSessionIntoFolder(
       folder,
       projectExportOptions.exportSettings,
     );
-    if (methodsSummary.expectedExportOutput.durationMs <= 0) {
+    if (!hasSomethingToExport(methodsSummary)) {
       const sessionTranscript = createSessionTranscriptForExport(
         store,
         session.id,

@@ -10,7 +10,7 @@
  */
 import { resolveTimeline, type EpisodeEdit, type Id, type ProjectStore } from "@feldspur/core";
 import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
-import type { EpisodeEdge } from "../shared/api.ts";
+import { TIMELINE_ENVELOPE_RATE, type EpisodeEdge } from "../shared/api.ts";
 import { createBugError, defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/episodes", {
@@ -22,9 +22,6 @@ export type EpisodesErrors = ErrorsOf<typeof E>;
 
 /** Half the length of a mini episode around a loud spot. */
 const MINI_EPISODE_HALF_DURATION_MS = toMilliseconds({ seconds: 15 });
-
-/** Values per second of the envelopes the UI draws. */
-const TIMELINE_ENVELOPE_RATE = 4;
 
 /** A stretch shorter than this is a slip of the pointer, not an adjustment: nothing is stored. */
 const SHORTEST_EDIT_DURATION_MS = toMilliseconds({ milliseconds: 500 });

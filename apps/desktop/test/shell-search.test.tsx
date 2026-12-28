@@ -386,7 +386,7 @@ describe("search dialog", () => {
     // The room is told what was found where, to mark it.
     expect(history.location.state.searchMark).toEqual({
       foundIn: { kind: "transcriptLine", transcriptLineId: "l1" },
-      searchedText: "brunnen",
+      searchQuery: "brunnen",
     });
     expect(dialog.open).toBe(false);
   });
@@ -399,7 +399,7 @@ describe("search dialog", () => {
     expect(history.location.search).toBe("?diaryEntry=e1");
     expect(history.location.state.searchMark).toEqual({
       foundIn: { kind: "diaryEntry", diaryEntryId: "e1" },
-      searchedText: "brunnenfest",
+      searchQuery: "brunnenfest",
     });
   });
 

@@ -6,6 +6,7 @@
 import {
   getAppliedGainDb,
   getVolumeSetting,
+  isAnchorEvidenceId,
   type ConflictSummary,
   type DiaryEntry,
   type Id,
@@ -145,7 +146,7 @@ function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Pl
       enabled: evidence.enabled,
       own:
         evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken" || evidence.evidenceKind === "checked",
-      derived: evidence.id.startsWith("anchor:"),
+      derived: isAnchorEvidenceId(evidence.id),
       uncertaintyMs: evidence.uncertaintyMs,
       compare: placement?.comparison.find((comparison) => comparison.evidenceId === evidence.id) ?? null,
     }))

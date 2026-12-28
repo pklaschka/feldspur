@@ -4,7 +4,16 @@ import type { MessageDescriptor } from "@lingui/core";
 import { useId } from "react";
 import { getFileNameWithoutExtension } from "../../../files/index.ts";
 import type { SessionView } from "../../../../shared/api.ts";
-import { Badge, cx, getSharedTooltipProps, Icon, LinkButton, MiddleTruncatedText, Select } from "../../../ui/index.ts";
+import {
+  Badge,
+  cx,
+  getDescriptionProps,
+  getSharedTooltipProps,
+  Icon,
+  LinkButton,
+  MiddleTruncatedText,
+  Select,
+} from "../../../ui/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
 import { isRecordingOrder, RECORDING_ORDERS, type RecordingOrder } from "../transcriptionSettings.ts";
 import { getTableKeys } from "../tableKeys.ts";
@@ -172,7 +181,7 @@ function WithoutTranscriptLinesSwitch(props: { withoutTranscriptLinesCount: numb
   return (
     <LinkButton
       aria-pressed={props.isOn}
-      aria-description={tooltip}
+      {...getDescriptionProps(tooltip)}
       {...getSharedTooltipProps(tooltip)}
       onClick={() => transcription.send({ type: "toggleRecordingsWithoutTranscriptLinesOnly" })}
     >
@@ -200,7 +209,7 @@ function WithoutTranscriptLinesSwitch(props: { withoutTranscriptLinesCount: numb
  * word) or “noch nichts”; behind it a dot while imported lines are unread and a mark while notes are open.
  */
 function RecordingState({ recordingListItem }: { recordingListItem: RecordingListItem }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const { transcriptLineCount, unreadImportTranscriptLineCount, openNoteCount } = recordingListItem;
   if (recordingListItem.isOriginalMissing)
     return (
@@ -212,11 +221,6 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
         })}
       </Badge>
     );
-  const transcriptLineCountText = t({
-    comment:
-      "State of a recording in the list of the room “Transkription”; {transcriptLineCount}: how many transcript lines it has",
-    message: plural(transcriptLineCount, { one: "# Zeile", other: "# Zeilen" }),
-  });
   return (
     <span className={styles.state}>
       {transcriptLineCount === 0 ? (
@@ -224,13 +228,11 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
           comment: "State of a recording in the list of the room “Transkription” that has no transcript line yet",
           message: "noch nichts",
         })
-      ) : recordingListItem.hasTranscriptLineWord ? (
-        transcriptLineCountText
       ) : (
-        <span {...getSharedTooltipProps(transcriptLineCountText)}>
-          <span aria-hidden="true">{i18n.number(transcriptLineCount)}</span>
-          <span data-visually-hidden>{transcriptLineCountText}</span>
-        </span>
+        <TranscriptLineCount
+          transcriptLineCount={transcriptLineCount}
+          hasTranscriptLineWord={recordingListItem.hasTranscriptLineWord}
+        />
       )}
       {unreadImportTranscriptLineCount > 0 && (
         <StateMark
@@ -255,6 +257,28 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
           })}
         />
       )}
+    </span>
+  );
+}
+
+/** The number of a recording's lines, with the word or bare; the bare number has it in words as its tooltip. */
+function TranscriptLineCount(props: { transcriptLineCount: number; hasTranscriptLineWord: boolean }) {
+  const { t, i18n } = useLingui();
+  const { transcriptLineCount } = props;
+  const transcriptLineCountText = t({
+    comment:
+      "State of a recording in the list of the room “Transkription”; {transcriptLineCount}: how many transcript lines it has",
+    message: plural(transcriptLineCount, { one: "# Zeile", other: "# Zeilen" }),
+  });
+  if (props.hasTranscriptLineWord)
+    return (
+      // plain: only sets the digits; the row around it says what is counted
+      <span className={styles.transcriptLineCount}>{transcriptLineCountText}</span>
+    );
+  return (
+    <span className={styles.transcriptLineCount} {...getSharedTooltipProps(transcriptLineCountText)}>
+      <span aria-hidden="true">{i18n.number(transcriptLineCount)}</span>
+      <span data-visually-hidden>{transcriptLineCountText}</span>
     </span>
   );
 }

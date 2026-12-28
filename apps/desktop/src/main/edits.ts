@@ -10,6 +10,7 @@
 import { roundToDecimals } from "@feldspur/core/round";
 import {
   combineUncertainty,
+  differsByWholeDaysOnly,
   findDeviceClockEvidence,
   getClockOffsetMs,
   getDeviceClockStartPlainDateTimeMs,
@@ -25,7 +26,7 @@ import { changeWithDateFromMaterial, toProjectSession } from "./material-date.ts
 import { getSessionPlacedFiles, parseMediaPosition, parsePlainTimeStringNear } from "./typed-times.ts";
 import { dropChecks } from "./decisions.ts";
 import { PRECISION_UNCERTAINTY_MS, type TimeEvidenceInput, type TimeOrigin } from "../shared/api.ts";
-import { getPlainDateTimeRangeNearPoint, toMilliseconds } from "@feldspur/core/time";
+import { getPlainDateTimeRangeNearPoint } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 
 /** A time that applied at a point in a file, and how exactly it is known. */
@@ -43,9 +44,6 @@ const E = defineErrors("main/edits", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type EditsErrors = ErrorsOf<typeof E>;
-
-/** A clock can be off by whole days on top of its time of day. */
-const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /** How the accompanying log names where a time of day entered by hand comes from. */
 const TIME_ORIGIN_IN_LOG = {
@@ -208,7 +206,7 @@ function yieldsClockOffsetOfDevice(store: ProjectStore, device: Device, evidence
   const yieldedClockOffset = findClockOffsetFromTime(store, store.getSource(evidence.sourceId), device, evidence);
   if (yieldedClockOffset?.clockOffsetUncertaintyMs !== device.clockOffsetUncertaintyMs) return false;
   // Whole days may lie between: a time typed while the day was open has moved to the day of the material since.
-  return (yieldedClockOffset.clockOffsetMs - device.clockOffsetMs) % DAY_DURATION_MS === 0;
+  return differsByWholeDaysOnly(yieldedClockOffset.clockOffsetMs, device.clockOffsetMs);
 }
 
 /** The words the evidence carries into the accompanying log: how the time was given, where from, and the note. */

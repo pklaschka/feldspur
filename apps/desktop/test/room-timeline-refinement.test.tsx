@@ -70,6 +70,27 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-label")).toBe("Welle von V-01 verschieben");
   });
 
+  it("says on the recording whose waveform cannot be computed that it is missing, and only there", async () => {
+    // Given: the file of the recorder is gone
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    // When
+    await openRefinement({
+      getWaveformPeaks: async (sourceId, fromMediaMs) =>
+        sourceId === INNER_ANCHOR.a.sourceId
+          ? Promise.reject(new Error("the file is gone"))
+          : getWaveformPeaks(sourceId, fromMediaMs),
+    });
+
+    // Then
+    const getCaption = (text: string) =>
+      [...getTaskPanel().querySelectorAll("p")].find((paragraph) => paragraph.textContent.includes(text))!.textContent;
+    const missingText = "Die Wellenform lässt sich nicht berechnen.";
+    expect(getCaption("Rekorder · bleibt stehen")).toContain(missingText);
+    expect(getCaption("Kamera Stativ · ziehen")).not.toContain(missingText);
+    error.mockRestore();
+  });
+
   it("moves the dragged waveform with the arrow keys, ten times as far with Shift, and says what the move comes to", async () => {
     // Given: 5 s are visible, a key step is 10 ms
     await openRefinement();

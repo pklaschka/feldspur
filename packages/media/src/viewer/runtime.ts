@@ -370,9 +370,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   );
 
   /**
-   * A text as the search compares it: without case, accents and quotation marks, “ß” as “ss” (as the searches of the app do), the space
-   * that does not break before “Uhr” as the one people type. One letter can become two or none, so `starts` and `ends`
-   * say for each character where its letter stands in the text.
+   * A text as the search compares it: without case, accents and quotation marks, “ß” as “ss” (as the searches of the
+   * app do), the space that does not break before “Uhr” as the one people type. Unlike the app's search, which looks for
+   * the words one by one and leaves out the punctuation around them, the search here takes what is typed as one phrase.
+   * One letter can become two or none, so `starts` and `ends` say for each character where its letter stands in the text.
    */
   interface SearchableText {
     folded: string;

@@ -384,6 +384,39 @@ describe("a time of day typed on a recording that carries no time of its own", (
     expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 11:05", isDayOpen: false }]);
   });
 
+  it("takes the clock it had set along when it is deleted, also after its day became known", async () => {
+    // Given: a phone whose clock was set by a time typed while nobody knew the day
+    const sessionId = await createSessionWithoutDate();
+    await collect(sessionId, createRecordingCandidate("Rekorder", createPlainDateTimeMs(2026, 9, 20, 10, 0)));
+    await collect(sessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 11, 0)));
+    const store = requireStore();
+    store.updateSession(sessionId, { date: "2026-12-01" });
+    for (const evidence of store.listEvidence(sessionId)) store.setEvidenceEnabled(evidence.id, false);
+    const phoneSource = getSourceOfDevice(sessionId, "Handy");
+    const phoneEvidence = store.listEvidence(sessionId).find(({ sourceId }) => sourceId === phoneSource.id)!;
+    // The first time keeps the day open once the phone's own time counts again.
+    await typeTime(phoneSource.id, "11:04");
+    await call(IPC.setEvidenceEnabled, phoneEvidence.id, true);
+    await typeTime(phoneSource.id, "11:05", "manual", { syncDevice: true });
+    const settingEvidence = store.listEvidence(sessionId).find(({ raw }) => raw === "11:05")!;
+    expect(settingEvidence.isDayOpen).toBe(true);
+    const minutesOff = toMilliseconds({ minutes: -5 });
+    expect(store.getDevice(phoneSource.deviceId!)).toMatchObject({ offsetBasis: "manual", clockOffsetMs: minutesOff });
+
+    // When: the recorder says the day, six days after the one the phone's clock showed
+    const recorderSource = getSourceOfDevice(sessionId, "Rekorder");
+    const recorderEvidence = store.listEvidence(sessionId).find(({ sourceId }) => sourceId === recorderSource.id)!;
+    await call(IPC.setEvidenceEnabled, recorderEvidence.id, true);
+    // Then: the typed time lies on that day, the clock is still set
+    expect(getTypedTimes(sessionId)).toContainEqual({ typedAt: "2026-09-20 11:05", isDayOpen: false });
+    expect(store.getDevice(phoneSource.deviceId!)).toMatchObject({ offsetBasis: "manual", clockOffsetMs: minutesOff });
+
+    // When
+    await call(IPC.removeEvidence, settingEvidence.id);
+    // Then
+    expect(store.getDevice(phoneSource.deviceId!)).toMatchObject({ offsetBasis: "unknown", clockOffsetMs: 0 });
+  });
+
   it("moves with its recording into a session whose day is known", async () => {
     // Given
     const fromSessionId = await createSessionWithoutDate("Zoo");
@@ -567,7 +600,12 @@ function getSourceOfDevice(sessionId: string, deviceLabel: string) {
 }
 
 /** Types a time of day for the start of a file, or marks it as announced there. */
-async function typeTime(sourceId: string, plainTimeString: string, evidenceKind: "manual" | "spoken" = "manual") {
+async function typeTime(
+  sourceId: string,
+  plainTimeString: string,
+  evidenceKind: "manual" | "spoken" = "manual",
+  choices: { syncDevice?: boolean } = {},
+) {
   await call(IPC.addTimeEvidence, {
     sourceId,
     evidenceKind,
@@ -575,6 +613,7 @@ async function typeTime(sourceId: string, plainTimeString: string, evidenceKind:
     atMediaPosition: "",
     precision: "exact",
     note: "",
+    ...choices,
   });
 }
 

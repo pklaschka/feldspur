@@ -6,7 +6,7 @@ import { findDiaryEntryToOpen, getDiaryListItems, type DiaryListItem } from "./t
 import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
-import { getSharedTooltipProps } from "../../../ui/index.ts";
+import { getDescriptionProps, getSharedTooltipProps } from "../../../ui/index.ts";
 import styles from "./DiarySection.module.css";
 
 /**
@@ -48,7 +48,7 @@ export function DiarySection(props: { sessionView: SessionView; openDiaryEntryId
           params={{ sessionId, room: "transcription" }}
           search={{ diaryEntry: findDiaryEntryToOpen(diaryListItem)?.id }}
           isOpen={diaryListItem.diaryEntries.some((diaryEntry) => diaryEntry.id === props.openDiaryEntryId)}
-          aria-description={diaryListItem.scan?.fileName}
+          {...getDescriptionProps(diaryListItem.scan?.fileName)}
           {...getSharedTooltipProps(diaryListItem.scan?.fileName)}
         >
           <SourceKindMark sourceKind="diary" />

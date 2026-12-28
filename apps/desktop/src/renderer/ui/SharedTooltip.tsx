@@ -4,7 +4,9 @@
  * the window (`SharedTooltip`) shows them. So thousands of rows cost no element of their own, and it looks and behaves
  * like every other `Tooltip`, also for the keyboard, which the browser's `title` leaves out.
  *
- * A button or link with a tooltip of its own keeps `Tooltip` with `getTooltipProps`: there the browser does the work.
+ * Which of the two a control takes: `Tooltip` with `getTooltipProps` where a component draws a tooltip element of its own
+ * (a `Button` with only an icon, `TranscriptLineTooltips`), as the browser does the work there; `getSharedTooltipProps`
+ * for everything that would otherwise carry a `title`, single buttons and links included.
  */
 import { useEffect, useId, useRef } from "react";
 import { getTooltipDelayMs, INTEREST_DELAY_TOKEN, LEAVE_DELAY_TOKEN, showTooltipAt } from "./fieldTooltip.ts";
@@ -32,7 +34,8 @@ export function SharedTooltip() {
 
 /**
  * The attributes that give an element its words in the shared tooltip: `<i {...getSharedTooltipProps(text)} />`. They
- * are for the eye only: whatever a screen reader should hear stands in the element's name or in `aria-description`.
+ * are for the eye only: whatever a screen reader should hear stands in the element's name or in its
+ * description (`getDescriptionProps`).
  *
  * @param text The words; a line break in them is kept. Without, the element has no tooltip.
  */
@@ -41,7 +44,19 @@ export function getSharedTooltipProps(text: string | undefined): Record<string, 
 }
 
 /**
- * The same for a text that is cut where its place is too narrow: the tooltip shows the whole text, and only while the
+ * The attribute that has a screen reader read a sentence after an element's name, often the words of its tooltip:
+ * `<button {...getDescriptionProps(hint)} {...getSharedTooltipProps(hint)}>`. Spread, not written out as
+ * `aria-description`: that is a global attribute (ARIA 1.3), allowed on every role, but the table of the lint rule
+ * `jsx-a11y/role-supports-aria-props` does not know it yet.
+ *
+ * @param description The sentence. Without, the element has no description.
+ */
+export function getDescriptionProps(description: string | undefined): { "aria-description": string | undefined } {
+  return { "aria-description": description };
+}
+
+/**
+ * The same as `getSharedTooltipProps` for a text that is cut where its place is too narrow: the tooltip shows the whole text, and only while the
  * element really cuts it.
  *
  * @param wholeText The text the element holds.

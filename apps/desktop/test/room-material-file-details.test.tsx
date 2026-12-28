@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView, SourceView } from "../src/shared/api.ts";
+import { NOTIFYING_STEP } from "../src/shared/steps.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { VIEW_WITH_ENTERED_TIMES, VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
@@ -13,7 +14,7 @@ import { getFileFormatName } from "../src/renderer/files/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { material } from "../src/renderer/rooms/material/store.ts";
-import { click, closeApps, openApp, press, settleAfter } from "./shell-app.tsx";
+import { click, closeApps, getToasts, openApp, press, settleAfter } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 
@@ -180,6 +181,32 @@ describe("what can be done in the details of a file", () => {
     expect(removeEvidence).toHaveBeenCalledExactlyOnceWith("ev-v2-manual-last");
     expect(getFacts().Uhrzeit).toContain("Die Uhrzeit steht in den Metadaten der Datei.");
     expect(document.activeElement!.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("says that the clock is no longer synced when the deleted time had set it", async () => {
+    // Given: the later of the two times by hand had set the clock of the video's device
+    const setClockBasis = (sessionView: SessionView, offsetBasis: "manual" | "unknown"): SessionView => ({
+      ...sessionView,
+      devices: sessionView.devices.map((device) => (device.id === "tripod" ? { ...device, offsetBasis } : device)),
+    });
+    let undoStepLabel: string | null = null;
+    await openRoom({
+      getSession: async () => setClockBasis(VIEW_WITH_ENTERED_TIMES, "manual"),
+      removeEvidence: async () => {
+        undoStepLabel = `${NOTIFYING_STEP.timeDeleted}: V-02, 10:33:12, Uhr von Kamera Stativ`;
+        return setClockBasis(VIEW_WITH_EVIDENCE, "unknown");
+      },
+      getHistoryState: async () => ({ undo: undoStepLabel, redo: null, serial: undoStepLabel ? 1 : 0 }),
+    });
+    await openDetails("v2");
+    // When
+    await click(getOpenDialog().querySelector('button[aria-label="Uhrzeit 10:33:12 löschen"]'));
+    // The message waits until the details are closed.
+    await settleAfter(() => (getOpenDialog() as HTMLDialogElement).close());
+    // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(getToasts()[0]).toContain("Uhrzeit gelöscht: V-02, 10:33:12.");
+    expect(getToasts()[0]).toContain("Damit entfällt auch der Abgleich für die Uhr von Kamera Stativ.");
   });
 
   it("lets the file of a missing original be chosen", async () => {

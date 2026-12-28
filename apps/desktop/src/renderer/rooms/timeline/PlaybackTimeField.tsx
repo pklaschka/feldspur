@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { useCommand } from "../../commands/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
-import { PlainTimeInput } from "../../ui/index.ts";
+import { hasModifierKey, PlainTimeInput } from "../../ui/index.ts";
 import type { AxisRange } from "../../session/index.ts";
 import { findPlainTimeInAxisRange } from "./axis.ts";
 import { FOCUS_PLAYBACK_TIME_KEY_CODE, TIMELINE_COMMANDS } from "./commands.ts";
@@ -57,8 +57,7 @@ export function PlaybackTimeField({ axisRange, onLeave }: { axisRange: AxisRange
   // The window's key binding leaves letters to every text field. In this one the letter has no meaning of its own, and
   // after Enter the focus is still here, so without this the next “G” and digits would do nothing.
   const selectOnCommandKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
-    if (event.code !== FOCUS_PLAYBACK_TIME_KEY_CODE || hasModifier) return;
+    if (event.code !== FOCUS_PLAYBACK_TIME_KEY_CODE || hasModifierKey(event)) return;
     event.preventDefault();
     focusAndSelect();
   };

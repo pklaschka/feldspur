@@ -69,11 +69,11 @@ export function findOtherDays(
  */
 export function getCollectWarnings(
   sources: readonly SourceView[],
-  plannedFiles: readonly { sha256: string; fileName: string; warnings: CollectWarning["kind"][] }[],
+  plannedFiles: readonly { sha256: string; fileName: string; warnings: CollectWarning["warningKind"][] }[],
 ): CollectWarning[] {
   const sourceIdBySha256 = new Map(sources.map((source) => [source.sha256, source.id]));
   return plannedFiles.flatMap(({ sha256, fileName, warnings }) => {
     const sourceId = sourceIdBySha256.get(sha256);
-    return sourceId === undefined ? [] : warnings.map((kind) => ({ sourceId, fileName, kind }));
+    return sourceId === undefined ? [] : warnings.map((warningKind) => ({ sourceId, fileName, warningKind }));
   });
 }

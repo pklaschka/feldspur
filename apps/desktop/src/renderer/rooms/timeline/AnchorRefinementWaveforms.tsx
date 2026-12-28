@@ -15,6 +15,7 @@ import {
 import type { AnchorPoint } from "./anchorPoints.ts";
 import { AnchorRefinementTicks } from "./AnchorRefinementTicks.tsx";
 import { observeDevicePixelSize, type DevicePixelSize } from "./devicePixelSize.ts";
+import { useIsWaveformMissing } from "./useWaveformTiles.ts";
 import { WaveformPicture } from "./WaveformPicture.tsx";
 import styles from "./AnchorRefinementWaveforms.module.css";
 
@@ -56,8 +57,9 @@ const FAR_KEY_STEP_FACTOR = 10;
  * the outline runs along the edge of the surface once both lie right. The area is a slider that moves the outline
  * (drag it, or ← and →; Shift goes ten times as far). A caption in the upper corner names the recording that stands
  * still, one in the lower corner the dragged one; where a recording has not begun yet or is over, its half is hatched
- * and its caption says so. A small mark in the lower half stays where the outline lay before; while “Anhören” sounds,
- * the playhead runs across both. Time marks below the area say how much time it shows (`AnchorRefinementTicks`).
+ * and its caption says so, as it does when the waveform cannot be computed. A small mark in the lower half stays where
+ * the outline lay before; while “Anhören” sounds, the playhead runs across both. Time marks below the area say how much
+ * time it shows (`AnchorRefinementTicks`).
  */
 export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps) {
   const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, isLoadingHeld, onMove } = props;
@@ -70,6 +72,7 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
   };
   const [areaSize, observeAreaSize] = useAreaSize();
   const pictureSize = areaSize !== null && areaSize.widthPx > 0 ? areaSize : UNMEASURED_AREA_SIZE;
+  const captionView = { visibleDurationMs, visibleColumnCount: pictureSize.widthPx };
   return (
     <>
       <div className={styles.anchorRefinementWaveforms}>
@@ -110,8 +113,8 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
           <ListenPlayhead referencePoint={referencePoint} visibleDurationMs={visibleDurationMs} />
         </div>
         {/* Beside the slider, not in it: what lies inside a slider is not read out. */}
-        <WaveformCaption anchorPoint={referencePoint} visibleDurationMs={visibleDurationMs} isMoved={false} />
-        <WaveformCaption anchorPoint={refinedDeviceClockPoint} visibleDurationMs={visibleDurationMs} isMoved />
+        <WaveformCaption anchorPoint={referencePoint} {...captionView} isMoved={false} />
+        <WaveformCaption anchorPoint={refinedDeviceClockPoint} {...captionView} isMoved />
       </div>
       <AnchorRefinementTicks
         referencePoint={referencePoint}
@@ -151,10 +154,18 @@ function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isMoved }: Wa
 /**
  * What stands in the corner of a waveform's half: a patch drawn like the waveform (filled or an outline), its recording
  * (in the colour of its kind, as on the time axis), the device, whether the waveform stands still or is dragged, and
- * where the view reaches beyond the recording.
+ * where the view reaches beyond the recording or, instead, that the waveform cannot be computed.
+ *
+ * @param props.visibleColumnCount How many device pixels wide the picture is, as `WaveformPicture` loads it.
  */
-function WaveformCaption({ anchorPoint, visibleDurationMs, isMoved }: WaveformPlaceProps) {
+function WaveformCaption(props: WaveformPlaceProps & { visibleColumnCount: number }) {
+  const { anchorPoint, visibleDurationMs, visibleColumnCount, isMoved } = props;
   const deviceLabel = anchorPoint.source.deviceLabel;
+  const isWaveformMissing = useIsWaveformMissing(anchorPoint.source, {
+    pointMediaMs: anchorPoint.atMediaMs,
+    visibleDurationMs,
+    visibleColumnCount,
+  });
   return (
     <p className={styles.caption} data-moved={isMoved || undefined}>
       <span className={styles.captionPatch} aria-hidden="true" />
@@ -170,7 +181,15 @@ function WaveformCaption({ anchorPoint, visibleDurationMs, isMoved }: WaveformPl
           {deviceLabel} · bleibt stehen
         </Trans>
       )}{" "}
-      <OutsideRecordingNote anchorPoint={anchorPoint} visibleDurationMs={visibleDurationMs} />
+      {isWaveformMissing ? (
+        <strong className={styles.missingWaveform}>
+          <Trans comment="On a waveform of fine alignment, after “A-01 Recorder · stays put”: the waveform is not there, for example because the file was moved">
+            Die Wellenform lässt sich nicht berechnen.
+          </Trans>
+        </strong>
+      ) : (
+        <OutsideRecordingNote anchorPoint={anchorPoint} visibleDurationMs={visibleDurationMs} />
+      )}
       {isMoved && <Icon name="grip" />}
     </p>
   );

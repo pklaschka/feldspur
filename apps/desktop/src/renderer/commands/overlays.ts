@@ -19,12 +19,12 @@ const OPEN_OVERLAY_SELECTOR = `dialog[open], ${OPEN_POPOVER_SELECTOR}`;
  */
 export const OWN_ESCAPE_PROPS = { "data-own-escape": true } as const;
 
-/** Commands that take Esc before every other one while they are enabled (`holdEscapeFor`). */
-const firstEscapeCommands = new Set<Command>();
-
 const OPEN_WITH_OWN_ESCAPE_SELECTOR = "[data-own-escape]:popover-open";
 /** The tooltip shown right now. */
 const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open:not([data-own-escape])';
+
+/** Commands that take Esc before every other one while they are enabled (`holdEscapeFor`). */
+const firstEscapeCommands = new Set<Command>();
 
 /**
  * Puts the open tooltip away as Esc goes down, unless something is open that takes the key (`isEscapeHeldByOverlay`):

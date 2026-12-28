@@ -155,9 +155,9 @@ describe("the reply to a change of the session", () => {
     // When
     const sessionView = await call<SessionView>(IPC.removeEvidence, typedEvidence.id);
 
-    // Then: the message with “Rückgängig” and the change log say what went along
+    // Then: the step carries which clock went along, for the message with “Rückgängig” and the change log
     const video = sessionView.sources.find((source) => source.id === videoId)!;
-    const expectedStepLabel = `Uhrzeit gelöscht: ${video.label}, 10:16:00. Ihr Abgleich für die Uhr von Kamera entfällt`;
+    const expectedStepLabel = `Uhrzeit gelöscht: ${video.label}, 10:16:00, Uhr von Kamera`;
     expect(requireStore().history.getState().undo).toBe(expectedStepLabel);
     expect(requireStore().history.getChangeLog({ limit: 1 })[0]!.label).toBe(expectedStepLabel);
     expect(video.startPlainDateTimeMs).toBe(VIDEO_START_PLAIN_DATE_TIME_MS);

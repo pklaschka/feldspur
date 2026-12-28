@@ -292,6 +292,9 @@ export const contextKey = {
   source: (id: Id) => `source:${id}`,
 };
 
+/** Start of the id of evidence that an anchor yields (`getAnchorEvidenceId`); stored evidence has other ids. */
+const ANCHOR_EVIDENCE_ID_PREFIX = "anchor:";
+
 /** From this uncertainty on a position no longer counts as “certain”. */
 export const OK_UNCERTAINTY_MS = toMilliseconds({ seconds: 2 });
 /** Evidence may differ by its uncertainties plus this tolerance without counting as a contradiction. */
@@ -629,7 +632,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         // If the other recording is placed via the evidence this very anchor derived, that is not a contradiction:
         // the evidence moves along with the known side below (#228, photo without its own time).
         const ownDerived =
-          !deviceClockEvidence && otherPlacement?.basis.evidenceId === `anchor:${anchor.id}:${other.sourceId}`;
+          !deviceClockEvidence && otherPlacement?.basis.evidenceId === getAnchorEvidenceId(anchor.id, other.sourceId);
         if (otherPlacement && !refines && !ownDerived) {
           const diff = otherPlacement.startPlainDateTimeMs + other.atMediaMs - moment;
           if (
@@ -661,7 +664,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         } else if (!deviceClockEvidence) {
           // Derived evidence for a recording without its own time; if the known side has moved in the meantime (its
           // clock was re-measured), it moves along.
-          const id = `anchor:${anchor.id}:${other.sourceId}`;
+          const id = getAnchorEvidenceId(anchor.id, other.sourceId);
           const existing = derived.find((derivedEvidence) => derivedEvidence.id === id);
           derivedFrom.set(id, from);
           if (existing) {
@@ -873,6 +876,21 @@ export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): Time
 }
 
 /**
+ * The id of the evidence an anchor yields for a recording without a time of its own. It is derived anew each time and
+ * never stored.
+ *
+ * @param sourceId The recording the evidence places.
+ */
+export function getAnchorEvidenceId(anchorId: Id, sourceId: Id): Id {
+  return `${ANCHOR_EVIDENCE_ID_PREFIX}${anchorId}:${sourceId}`;
+}
+
+/** Whether a piece of evidence is one an anchor yields (`getAnchorEvidenceId`), and not a stored one. */
+export function isAnchorEvidenceId(evidenceId: Id): boolean {
+  return evidenceId.startsWith(ANCHOR_EVIDENCE_ID_PREFIX);
+}
+
+/**
  * By how much a device's clock is ahead: what it showed at a point, less the time that applied there.
  *
  * @param isDayOpen Only the time of day that applied is known (`Placement.isDayOpen`). Then the clock is taken to show
@@ -885,6 +903,14 @@ export function getClockOffsetMs(
 ): number {
   const offsetMs = shownPlainDateTimeMs - appliedPlainDateTimeMs;
   return isDayOpen ? offsetMs - Math.round(offsetMs / DAY_DURATION_MS) * DAY_DURATION_MS : offsetMs;
+}
+
+/**
+ * Whether two offsets of a clock are the same but for whole days. That is how far the offset of a time typed while the
+ * day was open (`getClockOffsetMs`) can lie from the one it yields once the day is known.
+ */
+export function differsByWholeDaysOnly(offsetMs: number, otherOffsetMs: number): boolean {
+  return (offsetMs - otherOffsetMs) % DAY_DURATION_MS === 0;
 }
 
 /**

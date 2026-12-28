@@ -53,8 +53,11 @@ interface FileChoiceProps {
 interface FileTableProps extends FileChoiceProps {
   /** The files with a row, in their order. */
   listedFiles: readonly ListedFile[];
-  /** Those of them that fold away while files of other devices are dragged; empty otherwise. */
-  foldedAwayFiles: readonly ListedFile[];
+  /**
+   * The files of the device that are out of view while files of other devices are dragged: those of `listedFiles` that
+   * fold away, and those without a row (folded photos). Empty otherwise.
+   */
+  filesOutOfView: readonly ListedFile[];
   sessionView: SessionView;
   deviceLabel: string;
   currentSourceId: string | undefined;
@@ -135,7 +138,7 @@ export function DeviceCard(props: DeviceCardProps) {
  * a few files stays as it is.
  */
 function DeviceFiles(
-  props: Omit<FileTableProps, "listedFiles" | "foldedAwayFiles"> & {
+  props: Omit<FileTableProps, "listedFiles" | "filesOutOfView"> & {
     group: DeviceGroup;
     isFoldedWhileDragging: boolean;
   },
@@ -157,7 +160,7 @@ function DeviceFiles(
         inert={isFoldedWhileDragging}
       >
         {listedFiles.length > 0 && (
-          <FileTable listedFiles={listedFiles} foldedAwayFiles={filesOutOfView} {...fileTableProps} />
+          <FileTable listedFiles={listedFiles} filesOutOfView={filesOutOfView} {...fileTableProps} />
         )}
         {device && (group.foldedCount > 0 || group.isUnfolded) && <FoldLine group={group} deviceId={device.id} />}
       </div>
@@ -294,7 +297,7 @@ function FileTable(props: FileTableProps) {
             key={listedFile.source.id}
             source={listedFile.source}
             isNested={listedFile.isNested}
-            isFoldedAway={props.foldedAwayFiles.includes(listedFile)}
+            isFoldedAway={props.filesOutOfView.includes(listedFile)}
             isCurrent={listedFile.source.id === props.currentSourceId}
             linkedFileLabel={getSourceLabel(listedFile.source.continuesSourceId ?? listedFile.source.mainImageId)}
             sessionView={props.sessionView}

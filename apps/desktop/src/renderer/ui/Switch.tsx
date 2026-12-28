@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
-import { getSharedTooltipProps } from "./SharedTooltip.tsx";
+import { getDescriptionProps, getSharedTooltipProps } from "./SharedTooltip.tsx";
 import styles from "./Switch.module.css";
 
 /** Properties of `Switch`. */
@@ -36,8 +36,7 @@ export function Switch(props: SwitchProps) {
         className={styles.track}
         checked={props.checked}
         disabled={props.disabled}
-        // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- `aria-description` is a global attribute (ARIA 1.3), allowed on every role; the rule's table does not know it yet
-        aria-description={props.explanation}
+        {...getDescriptionProps(props.explanation)}
         aria-describedby={props.describedBy}
         onChange={(event) => props.onChange(event.target.checked)}
       />

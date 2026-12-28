@@ -203,15 +203,16 @@ function registerPlacementIpc(): void {
 
 /**
  * The label of the step that deletes a time (“Uhrzeit gelöscht: F-003, 11:05”) or withdraws a decision. It names the
- * device whose clock had been set by the time, since other files can move with it; an anchor may still sync that clock.
+ * device whose clock had been set by the time (“Uhrzeit gelöscht: F-003, 11:05, Uhr von Kamera”); what follows from that
+ * is said by the UI (`useDeleteTimeFunction`). Steps from before carry a sentence there and are shown as stored.
  */
 function getEvidenceRemovedLabel(store: ProjectStore, evidenceId: string): string {
   const evidence = store.getEvidence(evidenceId);
   const sourceLabel = store.getSource(evidence.sourceId).label;
   if (evidence.evidenceKind === "checked") return `${NOTIFYING_STEP.decisionWithdrawn}: ${sourceLabel}`;
   const syncedDevice = findDeviceSyncedByTime(store, evidence);
-  const clockConsequence = syncedDevice ? `. Ihr Abgleich für die Uhr von ${syncedDevice.label} entfällt` : "";
-  return `${NOTIFYING_STEP.timeDeleted}: ${sourceLabel}, ${evidence.raw}${clockConsequence}`;
+  const syncedClock = syncedDevice ? `, Uhr von ${syncedDevice.label}` : "";
+  return `${NOTIFYING_STEP.timeDeleted}: ${sourceLabel}, ${evidence.raw}${syncedClock}`;
 }
 
 /** “F-003, file name” for labels in the history. */

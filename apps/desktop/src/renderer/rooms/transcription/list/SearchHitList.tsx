@@ -16,12 +16,12 @@ import styles from "./SearchHitList.module.css";
  * points out the place for a moment, with the words found marked or selected in it. With no hit, the line says so;
  * beyond 200 it asks to type more exactly.
  *
- * @param props.searchText The text searched for; the list reads it deferred, so typing does not wait for the search.
+ * @param props.searchQuery The text searched for; the list reads it deferred, so typing does not wait for the search.
  */
-export function SearchHitList(props: { sessionView: SessionView; searchText: string }) {
+export function SearchHitList(props: { sessionView: SessionView; searchQuery: string }) {
   const { t } = useLingui();
-  const { hits, hitCount } = searchTranscription(props.sessionView, props.searchText);
-  const searchText = props.searchText.trim();
+  const { hits, hitCount } = searchTranscription(props.sessionView, props.searchQuery);
+  const searchQuery = props.searchQuery.trim();
   return (
     <section className={styles.searchHitList}>
       {/* One element that stays while its text changes: a live region put in with its text is often not read out. */}
@@ -29,8 +29,8 @@ export function SearchHitList(props: { sessionView: SessionView; searchText: str
         {hitCount === 0
           ? t({
               comment:
-                "Room “Transkription”, below the search field of the list when nothing matched; {searchText}: what was typed",
-              message: `Nichts gefunden für „${searchText}“.`,
+                "Room “Transkription”, below the search field of the list when nothing matched; {searchQuery}: what was typed",
+              message: `Nichts gefunden für „${searchQuery}“.`,
             })
           : t({
               comment:
@@ -39,7 +39,7 @@ export function SearchHitList(props: { sessionView: SessionView; searchText: str
             })}
       </output>
       {hits.map((hit) => (
-        <SearchHitLink key={hit.id} hit={hit} sessionId={props.sessionView.session.id} searchText={searchText} />
+        <SearchHitLink key={hit.id} hit={hit} sessionId={props.sessionView.session.id} searchQuery={searchQuery} />
       ))}
       {hitCount > MAX_SEARCH_HIT_COUNT && (
         <p className={styles.more}>
@@ -55,7 +55,7 @@ export function SearchHitList(props: { sessionView: SessionView; searchText: str
 }
 
 /** One hit as a link: label and time in the first line, the sentence with marked words below, two lines at most. */
-function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; searchText: string }) {
+function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; searchQuery: string }) {
   const { hit } = props;
   const hitTimeText = getHitTimeText(hit);
   const isPlainTime = hit.plainDateTimeMs !== null;
@@ -69,7 +69,7 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
       onClick={() =>
         transcription.send({
           type: "showSearchHit",
-          searchMark: { foundIn: hit.foundIn, searchedText: props.searchText },
+          searchMark: { foundIn: hit.foundIn, searchQuery: props.searchQuery },
         })
       }
     >
@@ -83,7 +83,7 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
       </span>
       <span className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
-        <SearchedText text={hit.text} searchedText={props.searchText} />
+        <SearchedText text={hit.text} searchQuery={props.searchQuery} />
       </span>
     </ListRowLink>
   );

@@ -10,7 +10,7 @@ import {
 } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { RecordingPointTime } from "../RecordingPointTime.tsx";
-import { SearchedText, useSearchedText } from "../SearchedText.tsx";
+import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../SearchedText.tsx";
 import { transcription } from "../store.ts";
 import { editTranscriptLine, keepTranscriptLineInWorkOnPress } from "./transcriptLineEdit.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
@@ -51,9 +51,7 @@ export const TranscriptLineRow = memo(function TranscriptLineRow(props: Transcri
   const { transcriptLine, source, player } = props;
   const shownTranscriptLine = useTranscriptLineWithEditOnItsWay(transcriptLine);
   const isEdited = transcription.useValue((state) => state.editedTranscriptLineId === transcriptLine.id);
-  const isHighlighted = transcription.useValue(
-    (state) => state.highlight?.kind === "transcriptLine" && state.highlight.transcriptLineId === transcriptLine.id,
-  );
+  const isHighlighted = useIsPlaceHighlighted({ kind: "transcriptLine", transcriptLineId: transcriptLine.id });
   const rowRef = useRef<HTMLLIElement>(null);
   const transcriptLineTime = formatTranscriptLineTime(source, transcriptLine.atMediaMs);
   // Syncs the scroll position of the list with the highlight in the store: a line a jump led to (a search hit) rolls
@@ -133,7 +131,7 @@ function TranscriptLineTimeButton(props: {
  */
 function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTime: string }) {
   const { transcriptLine } = props;
-  const searchedText = useSearchedText({ kind: "transcriptLine", transcriptLineId: transcriptLine.id });
+  const searchQuery = useSearchQueryAt({ kind: "transcriptLine", transcriptLineId: transcriptLine.id });
   return (
     <>
       {props.source.file !== "missing" && !props.isBeingCreated && (
@@ -151,7 +149,7 @@ function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTi
         disabled={props.isBeingCreated}
         onClick={(event) => editTranscriptLine(transcriptLine.id, findClickedCaretIndex(event))}
       >
-        <SearchedText text={transcriptLine.text} searchedText={searchedText} />
+        <SearchedText text={transcriptLine.text} searchQuery={searchQuery} />
       </button>
     </>
   );

@@ -23,7 +23,7 @@ export function getSearchObstacleMessage(
       sessionView.sources.filter((source) => sourceIds.includes(source.id)).map((source) => source.label),
       locale,
     );
-  switch (obstacle.kind) {
+  switch (obstacle.obstacleKind) {
     case "referenceUntimed": {
       const recordingCount = obstacle.sourceIds.length;
       const recordingLabels = formatRecordingLabels(obstacle.sourceIds);

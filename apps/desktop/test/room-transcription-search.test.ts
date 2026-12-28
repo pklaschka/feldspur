@@ -23,13 +23,13 @@ const VIEW_WITH_NOTE: SessionView = { ...TRANSCRIPTION_VIEW, sourceNotes: [NOTE]
 
 describe("search of the room “Transkription”", () => {
   it.each`
-    listSearchText | searches
-    ${""}          | ${false}
-    ${" a "}       | ${false}
-    ${"ab"}        | ${true}
-  `("searches for “$listSearchText”: $searches", ({ listSearchText, searches }) => {
-    expect(isSearching(listSearchText)).toBe(searches);
-    if (!searches) expect(searchTranscription(TRANSCRIPTION_VIEW, listSearchText).hitCount).toBe(0);
+    listSearchQuery | searches
+    ${""}           | ${false}
+    ${" a "}        | ${false}
+    ${"ab"}         | ${true}
+  `("searches for “$listSearchQuery”: $searches", ({ listSearchQuery, searches }) => {
+    expect(isSearching(listSearchQuery)).toBe(searches);
+    if (!searches) expect(searchTranscription(TRANSCRIPTION_VIEW, listSearchQuery).hitCount).toBe(0);
   });
 
   it("finds lines by every word typed, whatever its case and accents, and opens them at their point", () => {
@@ -64,8 +64,8 @@ describe("search of the room “Transkription”", () => {
         diaryEntry.id === "e1" ? { ...diaryEntry, ...texts, diaryEntryMode } : diaryEntry,
       );
       // When
-      const [shortHit, fullHit] = ["regen", "händlerin"].map((searchedText) =>
-        searchTranscription({ ...TRANSCRIPTION_VIEW, diaryEntries }, searchedText).hits.find(
+      const [shortHit, fullHit] = ["regen", "händlerin"].map((searchQuery) =>
+        searchTranscription({ ...TRANSCRIPTION_VIEW, diaryEntries }, searchQuery).hits.find(
           (hit) => hit.label === "T-01 · 1",
         ),
       );

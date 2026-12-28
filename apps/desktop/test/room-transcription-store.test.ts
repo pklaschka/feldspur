@@ -59,11 +59,11 @@ describe("state of the room “Transkription”", () => {
     const state = getStateAfter(
       { type: "toggleRecordingsWithoutTranscriptLinesOnly" },
       { type: "toggleWholeScanPage" },
-      { type: "setListSearchText", listSearchText: "Feuerwehr" },
+      { type: "setListSearchQuery", listSearchQuery: "Feuerwehr" },
     );
     expect(state.isShowingRecordingsWithoutTranscriptLinesOnly).toBe(true);
     expect(state.isShowingWholeScanPage).toBe(true);
-    expect(state.listSearchText).toBe("Feuerwehr");
+    expect(state.listSearchQuery).toBe("Feuerwehr");
   });
 
   it("names the line being edited, what is pointed out and the note asked for, each until it is over", () => {

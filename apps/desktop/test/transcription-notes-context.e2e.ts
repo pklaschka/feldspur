@@ -385,11 +385,11 @@ function getSelectedText(field: Locator): Promise<string> {
 }
 
 /** Opens the search over everything, types the words and goes to the first hit. */
-async function openFirstSearchHit(window: Page, searchedText: string): Promise<void> {
+async function openFirstSearchHit(window: Page, searchQuery: string): Promise<void> {
   await window.keyboard.press("Control+k");
-  await window.keyboard.type(searchedText);
+  await window.keyboard.type(searchQuery);
   // The hits follow what is typed a moment later: until these words are marked in one, Enter opens a hit of less.
-  for (const word of searchedText.split(" ")) {
+  for (const word of searchQuery.split(" ")) {
     const mark = window.getByRole("option").locator("mark", { hasText: new RegExp(`^${word}$`, "i") });
     await mark.first().waitFor();
   }

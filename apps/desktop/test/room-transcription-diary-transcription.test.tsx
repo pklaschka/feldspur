@@ -245,12 +245,12 @@ describe("room “Transkription”: typing up a diary entry", () => {
 
   it("selects one search hit after the other in an entry that is open", async () => {
     const { history } = await openSheet();
-    for (const searchedText of ["standplan", "brunnen", "brunnen"]) {
+    for (const searchQuery of ["standplan", "brunnen", "brunnen"]) {
       // When
       await press({ key: "Enter" });
-      await settleAfter(() => history.push(history.location.href, createDiarySearchHitState(searchedText)));
+      await settleAfter(() => history.push(history.location.href, createDiarySearchHitState(searchQuery)));
       // Then
-      expect(getSelectedText().toLowerCase()).toBe(searchedText);
+      expect(getSelectedText().toLowerCase()).toBe(searchQuery);
       getTextField()!.setSelectionRange(0, 0);
     }
   });
@@ -604,8 +604,8 @@ async function openSheet(
 }
 
 /** What the search over everything gives the navigation to a word it found in the open entry. */
-function createDiarySearchHitState(searchedText: string) {
-  return { searchMark: { foundIn: { kind: "diaryEntry", diaryEntryId: OPEN_DIARY_ENTRY_ID }, searchedText } } as const;
+function createDiarySearchHitState(searchQuery: string) {
+  return { searchMark: { foundIn: { kind: "diaryEntry", diaryEntryId: OPEN_DIARY_ENTRY_ID }, searchQuery } } as const;
 }
 
 /** Presses Esc in a field, as the browser hands it out: to the field first, then to the key binding of the window. */

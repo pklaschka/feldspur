@@ -421,7 +421,7 @@ describe("dragging the chosen files", () => {
     expect(getFilesInViewCount(1)).toBe(2);
     expect(getDevice(1).textContent).not.toContain("noch ");
     expect(getFilesInViewCount(3)).toBe(3);
-    expect(getDevice(3).textContent).toMatch(/noch \d+ Fotos/);
+    expect(getDevice(3).textContent).toContain("noch 3 Fotos");
     expect(getDevice(2).textContent).not.toMatch(/noch \d/);
 
     // When: the drag is given up

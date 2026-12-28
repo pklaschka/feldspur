@@ -37,7 +37,7 @@ describe("search for anchors", () => {
       a: { sourceId: recording.id, atMediaMs: CLIP_START_IN_RECORDER_MS },
       b: { sourceId: clip.id, atMediaMs: 0 },
     });
-    expect(search()).toEqual({ proposals: [], obstacle: { kind: "everyClockAnchored" } });
+    expect(search()).toEqual({ proposals: [], obstacle: { obstacleKind: "everyClockAnchored" } });
 
     // When
     store.deleteAnchor(anchor.id);
@@ -78,7 +78,7 @@ describe("search for anchors", () => {
     // Then
     expect(search()).toEqual({
       proposals: [],
-      obstacle: { kind: "referenceWithoutSound", deviceId: watch.id },
+      obstacle: { obstacleKind: "referenceWithoutSound", deviceId: watch.id },
     });
   });
 
@@ -138,7 +138,10 @@ describe("search for anchors", () => {
     const { recording } = addRecorderAndCamera({ isRecorderTimed: false });
 
     // Then
-    expect(search()).toEqual({ proposals: [], obstacle: { kind: "referenceUntimed", sourceIds: [recording.id] } });
+    expect(search()).toEqual({
+      proposals: [],
+      obstacle: { obstacleKind: "referenceUntimed", sourceIds: [recording.id] },
+    });
 
     // When: a rough time is entered for it
     addEvidence(recording.id, "manual", "reference", RECORDER_START_MS, 60_000);
@@ -152,12 +155,12 @@ describe("search for anchors", () => {
     const { clip } = addRecorderAndCamera();
     envelopes.delete(clip.id);
     // Then
-    expect(search().obstacle).toEqual({ kind: "oneDeviceWithSound" });
+    expect(search().obstacle).toEqual({ obstacleKind: "oneDeviceWithSound" });
 
     // When
     envelopes.clear();
     // Then
-    expect(search().obstacle).toEqual({ kind: "noSound" });
+    expect(search().obstacle).toEqual({ obstacleKind: "noSound" });
   });
 });
 

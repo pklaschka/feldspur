@@ -167,7 +167,7 @@ export interface CollectWarning {
   /** The file in the session, so that the UI can tell whether the finding still stands. */
   sourceId: string;
   fileName: string;
-  kind: ImportWarning;
+  warningKind: ImportWarning;
 }
 
 /** Collecting cancelled: nothing was taken over. */

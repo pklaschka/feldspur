@@ -241,18 +241,18 @@ export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
  * What the room “Transkription” points out and marks for a hit that leads there; `undefined` for a hit that leads to
  * another room.
  *
- * @param searchedText What was typed into the search.
+ * @param searchQuery What was typed into the search.
  */
-export function toSearchMark(hit: Hit, searchedText: string): TranscriptionSearchMark | undefined {
+export function toSearchMark(hit: Hit, searchQuery: string): TranscriptionSearchMark | undefined {
   switch (hit.kind) {
     case "transcriptLine":
-      return { foundIn: { kind: "transcriptLine", transcriptLineId: hit.transcriptLineId }, searchedText };
+      return { foundIn: { kind: "transcriptLine", transcriptLineId: hit.transcriptLineId }, searchQuery };
     case "note":
-      return { foundIn: { kind: "sourceNote", sourceNoteId: hit.sourceNoteId }, searchedText };
+      return { foundIn: { kind: "sourceNote", sourceNoteId: hit.sourceNoteId }, searchQuery };
     case "imageDescription":
-      return { foundIn: { kind: "imageDescription", imageSourceId: hit.source }, searchedText };
+      return { foundIn: { kind: "imageDescription", imageSourceId: hit.source }, searchQuery };
     case "diaryEntry":
-      return { foundIn: { kind: "diaryEntry", diaryEntryId: hit.diaryEntry }, searchedText };
+      return { foundIn: { kind: "diaryEntry", diaryEntryId: hit.diaryEntry }, searchQuery };
     default:
       return undefined;
   }

@@ -105,7 +105,8 @@ export type LastPlace =
 /** One session of the open project, as the bar, the header and the dialogs about a session show it. */
 export interface ProjectSession extends FieldSession {
   /**
-   * The date follows the material, and no recording has a place yet: `date` is only the day the session was created on.
+   * The date follows the material, and nothing in the session says the day yet, also where a typed time of day places a
+   * recording: `date` is only the day the session was created on.
    * The UI never shows it then but says where the date will come from (`SessionDate`, `renderer/ui`).
    */
   isDateAwaitingMaterial: boolean;

@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextArea, TextInput } from "../../../ui/index.ts";
-import { useIsPlaceHighlighted, useSearchedText, useSearchedTextSelection } from "../SearchedText.tsx";
+import { useIsPlaceHighlighted, useSearchQueryAt, useSearchedPlaceSelection } from "../SearchedText.tsx";
 import { countSearchedWordsSideBySide } from "../../../platform/index.ts";
 import { SearchHitInOtherFormNote } from "./SearchHitInOtherFormNote.tsx";
 import { useSearchHitInOtherForm } from "./useSearchHitInOtherForm.ts";
@@ -41,13 +41,14 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const { titleRef, textRef } = useFocusOnOpening(diaryEntry);
   const place = { kind: "diaryEntry", diaryEntryId: diaryEntry.id } as const;
   const isHighlighted = useIsPlaceHighlighted(place);
-  const searchedText = useSearchedText(place);
-  const isInTitle = isContext && isSearchedPlaceBetterInTitle(draft.title, textField && draft[textField], searchedText);
-  useSearchedTextSelection(titleRef, isInTitle ? searchedText : null);
-  useSearchedTextSelection(textRef, isInTitle ? null : searchedText);
+  const searchQuery = useSearchQueryAt(place);
+  const isSearchedPlaceInTitle =
+    isContext && isSearchedPlaceBetterInTitle(draft.title, textField && draft[textField], searchQuery);
+  useSearchedPlaceSelection(titleRef, isSearchedPlaceInTitle ? searchQuery : null);
+  useSearchedPlaceSelection(textRef, isSearchedPlaceInTitle ? null : searchQuery);
   const { searchHitInOtherForm, changeText, chooseDiaryEntryMode, chooseFormOfSearchHit } = useSearchHitInOtherForm(
     draftHandle,
-    searchedText,
+    searchQuery,
     textRef,
   );
   return (
@@ -180,7 +181,7 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
 }
 
 /** Whether the title is the field to select the searched words in: more of them stand side by side there than in the text. */
-function isSearchedPlaceBetterInTitle(title: string, text: string | null, searchedText: string | null): boolean {
-  if (searchedText === null) return false;
-  return countSearchedWordsSideBySide(title, searchedText) > countSearchedWordsSideBySide(text ?? "", searchedText);
+function isSearchedPlaceBetterInTitle(title: string, text: string | null, searchQuery: string | null): boolean {
+  if (searchQuery === null) return false;
+  return countSearchedWordsSideBySide(title, searchQuery) > countSearchedWordsSideBySide(text ?? "", searchQuery);
 }

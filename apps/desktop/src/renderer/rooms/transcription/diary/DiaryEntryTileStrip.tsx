@@ -14,7 +14,7 @@ import {
   type DiaryEntryTile,
   type DiaryEntryTileState,
 } from "./diaryEntryTiles.ts";
-import { getSharedTooltipProps } from "../../../ui/index.ts";
+import { getDescriptionProps, getSharedTooltipProps } from "../../../ui/index.ts";
 import styles from "./DiaryEntryTileStrip.module.css";
 
 /** Properties of `DiaryEntryTileStrip`. */
@@ -138,8 +138,7 @@ function TileButton(props: {
       data-state={tileState}
       aria-current={isOpen || undefined}
       aria-label={name}
-      // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- a global attribute (ARIA 1.3), see `Switch.tsx`
-      aria-description={textBeginning || undefined}
+      {...getDescriptionProps(textBeginning || undefined)}
       {...getSharedTooltipProps(textBeginning ? `${name}\n${textBeginning}` : name)}
       tabIndex={isOpen ? 0 : -1}
       onClick={() => {

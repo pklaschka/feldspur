@@ -15,7 +15,7 @@ const DRAFT: DiaryEntryDraft = {
 
 describe("a search hit in the form of a diary entry that is not chosen", () => {
   it.each`
-    diaryEntryMode | searchedText       | foundIn    | missingWords
+    diaryEntryMode | searchQuery        | foundIn    | missingWords
     ${"short"}     | ${"kiosk"}         | ${null}    | ${undefined}
     ${"short"}     | ${"kiosk brunnen"} | ${"full"}  | ${"brunnen"}
     ${"short"}     | ${"rundgang"}      | ${null}    | ${undefined}
@@ -25,11 +25,11 @@ describe("a search hit in the form of a diary entry that is not chosen", () => {
     ${"scan"}      | ${"brunnen"}       | ${"full"}  | ${"brunnen"}
     ${"scan"}      | ${"  "}            | ${null}    | ${undefined}
   `(
-    "“$searchedText” with the form “$diaryEntryMode” chosen: $foundIn",
-    ({ diaryEntryMode, searchedText, foundIn, missingWords }) => {
-      const searchHit = findSearchHitInOtherForm({ ...DRAFT, diaryEntryMode }, searchedText);
+    "“$searchQuery” with the form “$diaryEntryMode” chosen: $foundIn",
+    ({ diaryEntryMode, searchQuery, foundIn, missingWords }) => {
+      const searchHit = findSearchHitInOtherForm({ ...DRAFT, diaryEntryMode }, searchQuery);
       expect(searchHit?.diaryEntryTextMode ?? null).toBe(foundIn);
-      expect(searchHit?.searchedText).toBe(missingWords);
+      expect(searchHit?.searchQuery).toBe(missingWords);
     },
   );
 
@@ -44,7 +44,7 @@ describe("a search hit in the form of a diary entry that is not chosen", () => {
     ({ diaryEntryMode, shortText, fullText, foundIn }) => {
       const searchHit = findSearchHitInOtherForm({ ...DRAFT, diaryEntryMode, shortText, fullText }, "kiosk tür");
       expect(searchHit?.diaryEntryTextMode ?? null).toBe(foundIn);
-      expect(searchHit?.searchedText ?? "kiosk tür").toBe("kiosk tür");
+      expect(searchHit?.searchQuery ?? "kiosk tür").toBe("kiosk tür");
     },
   );
 

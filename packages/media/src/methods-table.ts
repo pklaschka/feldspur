@@ -150,7 +150,14 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
 
 /** Sessions from which something can be exported: at least one source with a time of day, and a date that is known. */
 export function filterSessionsWithExport<T extends MethodsNumbers>(sessions: T[]): T[] {
-  return sessions.filter((session) => session.expectedExportOutput.durationMs > 0 && !session.isDateAwaitingMaterial);
+  return sessions.filter(hasSomethingToExport);
+}
+
+/** Whether something can be exported from a session, by the same rule as `filterSessionsWithExport`. */
+export function hasSomethingToExport(
+  session: Pick<MethodsNumbers, "expectedExportOutput" | "isDateAwaitingMaterial">,
+): boolean {
+  return session.expectedExportOutput.durationMs > 0 && !session.isDateAwaitingMaterial;
 }
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */

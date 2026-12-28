@@ -33,6 +33,7 @@ import { EnteredTimes } from "./EnteredTimes.tsx";
 import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
+import { useDeleteTimeFunction } from "./useDeleteTimeFunction.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** Where the person knows the time from, in words, and how precise such a time usually is. */
@@ -148,16 +149,13 @@ function TimeEntryForm(props: {
     } as const;
     sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(manualTime), { onSuccess: props.onDone });
   };
-  // Like “Lieber als Kontext führen” it acts at once and closes: the message with “Rückgängig” waits for that.
-  const deleteTime = (evidenceId: string) => {
-    if (sessionChangeMutation.isPending) return;
-    sessionChangeMutation.mutate((platform) => platform.removeEvidence(evidenceId), { onSuccess: props.onDone });
-  };
+  const deleteTime = useDeleteTimeFunction(sessionView.session.id, sessionChangeMutation);
   return (
     <form id={props.id} noValidate onSubmit={submitForm}>
       <TimeEntrySubject source={source} sessionView={sessionView} />
       <div className={styles.entryFields}>
-        <EnteredTimes source={source} onDelete={deleteTime} />
+        {/* Like “Lieber als Kontext führen” it acts at once and closes: the message with “Rückgängig” waits for that. */}
+        <EnteredTimes source={source} onDelete={(evidenceId) => deleteTime(evidenceId, { onSuccess: props.onDone })} />
         <Field
           layout="row"
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}

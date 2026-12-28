@@ -316,7 +316,7 @@ describe("collecting in the app", () => {
     };
 
     // When
-    await end({ ...TAKEN, skipped, warnings: [{ sourceId: "f14", fileName: "IMG_0234.jpg", kind: "noTime" }] });
+    await end({ ...TAKEN, skipped, warnings: [{ sourceId: "f14", fileName: "IMG_0234.jpg", warningKind: "noTime" }] });
 
     // Then
     expect(room().textContent).toContain("Eine von 6 Dateien ließ sich nicht einsammeln.");
@@ -348,8 +348,8 @@ describe("collecting in the app", () => {
       ...TAKEN,
       sessionView: createViewWithUnplaced("f9", "f14"),
       warnings: [
-        { sourceId: "f9", fileName: "IMG_0229.jpg", kind: "noTime" },
-        { sourceId: "f14", fileName: "IMG_0234.jpg", kind: "noTime" },
+        { sourceId: "f9", fileName: "IMG_0229.jpg", warningKind: "noTime" },
+        { sourceId: "f14", fileName: "IMG_0234.jpg", warningKind: "noTime" },
       ],
     });
     const changeSessionTo = async (changedView: SessionView) => {
@@ -397,7 +397,7 @@ describe("collecting in the app", () => {
       ...TAKEN,
       skipped,
       skippedPaths: ["/Feld/DSC_0090.MOV"],
-      warnings: [{ sourceId: "f9", fileName: "IMG_0418.HEIC", kind: "notShownInApp" }],
+      warnings: [{ sourceId: "f9", fileName: "IMG_0418.HEIC", warningKind: "notShownInApp" }],
     });
     expect(room().textContent).toContain(
       "IMG_0418.HEIC Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf.",

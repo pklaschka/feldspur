@@ -4,7 +4,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Field, TextArea } from "../../../ui/index.ts";
-import { useIsPlaceHighlighted, useSearchedText, useSearchedTextSelection } from "../SearchedText.tsx";
+import { useIsPlaceHighlighted, useSearchQueryAt, useSearchedPlaceSelection } from "../SearchedText.tsx";
 import { DiaryTranscriptionSaveStatus } from "../diary/DiaryTranscriptionSaveStatus.tsx";
 import { PreviousPhotoSubjectOffers, type PreviousPhotoSubjectOffersProps } from "./PreviousPhotoSubjectOffers.tsx";
 import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
@@ -48,7 +48,7 @@ export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
     text.focus();
     text.setSelectionRange(text.value.length, text.value.length);
   }, [isFocusedOnOpening]);
-  useSearchedTextSelection(textRef, useSearchedText(place));
+  useSearchedPlaceSelection(textRef, useSearchQueryAt(place));
   const takeOverDescription = () => {
     if (previousPhotoSubjectOffers)
       draftHandle.changeText(previousPhotoSubjectOffers.previousPhotoSubject.imageDescription);

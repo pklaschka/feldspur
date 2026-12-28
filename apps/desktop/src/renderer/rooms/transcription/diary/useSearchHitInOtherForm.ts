@@ -1,6 +1,6 @@
 import { useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { selectSearchedText } from "../SearchedText.tsx";
+import { selectSearchedPlace } from "../SearchedText.tsx";
 import { findSearchHitInOtherForm, type SearchHitInOtherForm } from "./searchHitInOtherForm.ts";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 
@@ -17,37 +17,37 @@ interface SearchHitInOtherFormHandle extends Pick<DiaryEntryDraftHandle, "change
  * hit end with the next key or press anywhere, but the note stays until the text is typed on or a form is chosen, so
  * its button can be reached.
  *
- * @param searchedText What was searched for (`useSearchedText`); `null` while no hit in this entry is open.
+ * @param searchQuery What was searched for (`useSearchQueryAt`); `null` while no hit in this entry is open.
  * @param textRef The field with the text of the chosen form.
  */
 export function useSearchHitInOtherForm(
   draftHandle: DiaryEntryDraftHandle,
-  searchedText: string | null,
+  searchQuery: string | null,
   textRef: RefObject<HTMLTextAreaElement | null>,
 ): SearchHitInOtherFormHandle {
-  const [previousSearchedText, setPreviousSearchedText] = useState<string | null>(null);
-  const [openedSearchedText, setOpenedSearchedText] = useState<string | null>(null);
+  const [previousSearchQuery, setPreviousSearchQuery] = useState<string | null>(null);
+  const [openedSearchQuery, setOpenedSearchQuery] = useState<string | null>(null);
   // Set while rendering, not in an effect: the note belongs to the same picture as the hit.
-  if (searchedText !== previousSearchedText) {
-    setPreviousSearchedText(searchedText);
-    if (searchedText !== null) setOpenedSearchedText(searchedText);
+  if (searchQuery !== previousSearchQuery) {
+    setPreviousSearchQuery(searchQuery);
+    if (searchQuery !== null) setOpenedSearchQuery(searchQuery);
   }
   const chooseDiaryEntryMode: DiaryEntryDraftHandle["chooseDiaryEntryMode"] = (diaryEntryMode) => {
-    setOpenedSearchedText(null);
+    setOpenedSearchQuery(null);
     draftHandle.chooseDiaryEntryMode(diaryEntryMode);
   };
   return {
     searchHitInOtherForm:
-      openedSearchedText === null ? null : findSearchHitInOtherForm(draftHandle.draft, openedSearchedText),
+      openedSearchQuery === null ? null : findSearchHitInOtherForm(draftHandle.draft, openedSearchQuery),
     changeText: (draftTextField, text) => {
-      setOpenedSearchedText(null);
+      setOpenedSearchQuery(null);
       draftHandle.changeText(draftTextField, text);
     },
     chooseDiaryEntryMode,
     chooseFormOfSearchHit: (searchHit) => {
       // At once: the field has to show the other text before the word can be selected in it.
       flushSync(() => chooseDiaryEntryMode(searchHit.diaryEntryTextMode));
-      if (textRef.current) selectSearchedText(textRef.current, searchHit.searchedText);
+      if (textRef.current) selectSearchedPlace(textRef.current, searchHit.searchQuery);
     },
   };
 }
