@@ -193,7 +193,7 @@ drei Aufgaben (`rooms/timeline/clocks`, `…/diary`, `…/decisions`). Das Blatt
   Fokus auf „Abspielen“ daneben, wo alle Tasten des Raums gelten (wie in der Vorschau). Liegen mehrere Tage auf der Achse, meint die Uhrzeit den Tag der Abspielmarke
   (`findPlainTimeInAxisRange`).
 - **Groß ansehen:** Ein großes Foto oder Video lässt die Tasten zum Abspielen und Springen durch
-  (`COMMANDS_IN_LARGE_PICTURE`, `COMMANDS_IN_LARGE_VIDEO` in `FilePreview.tsx`). Die Pfeile gehen nur beim Video durch, bei
+  (`COMMANDS_IN_LARGE_PICTURE` in `FilePreview.tsx`, `ARROW_KEY_COMMANDS` in `LargeTimelineVideo.tsx`). Die Pfeile gehen nur beim Video durch, bei
   Bildern blättern sie.
 - **Zoom:** `+` und `−` rücken den Regler um ein Zehntel (`ZoomSlider` in `TimelineToolbar.tsx`). In der Aufgabe
   „Tagebuch“ fehlt die Leiste, dort zoomen dieselben Tasten die Scanseite.
