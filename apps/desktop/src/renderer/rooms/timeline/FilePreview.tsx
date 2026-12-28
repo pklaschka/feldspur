@@ -1,10 +1,10 @@
-import { Trans } from "@lingui/react/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
-import { EnlargeButton, Icon } from "../../ui/index.ts";
+import { Badge, EnlargeButton, Icon } from "../../ui/index.ts";
 import { FilePictureLightbox, hasLargePicture, ScanPagePicture } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { LargeTimelineVideo } from "./LargeTimelineVideo.tsx";
@@ -39,8 +39,9 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  * video has “Groß ansehen” in its corner (key F), which shows it large: a photo or a scan (image or PDF) in the
  * `FilePictureLightbox` with “Lupe” (key L), a video in `LargeTimelineVideo`, in step with the playhead too, with its
  * strip of the time axis and the buttons that play and skip. The keys that play and move the axis (Space, F4, F8 and
- * F9, for a video also the arrows) apply there too. The picture itself is hidden from screen readers: the heading names
- * the file.
+ * F9, for a video also the arrows) apply there too. A photo with others stacked below it, or a diary page with further
+ * images, says in the lower left corner how many there are (`PictureCountBadge`); “Groß ansehen” pages through them.
+ * The picture itself is hidden from screen readers: the heading names the file.
  */
 export function FilePreview(props: { source: SourceView; sessionView: SessionView }) {
   const { source } = props;
@@ -59,6 +60,7 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
           <Icon name={source.sourceKind === "audio" ? "mic" : "file"} />
         )}
       </div>
+      <PictureCountBadge source={source} />
       {kind !== null && (
         <>
           <EnlargeButton className={styles.enlargeButton} command={TIMELINE_COMMANDS.showFileLarge} />
@@ -83,6 +85,35 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * “3 Fotos im Stapel” on the picture of a photo that has others stacked below it, “3 Bilder der Seite” on a diary page
+ * with further images: the sidebar shows the one on top only, so this says that there are more. Nothing for a file
+ * that stands for itself.
+ */
+function PictureCountBadge({ source }: { source: SourceView }) {
+  if (source.furtherImageIds.length === 0) return null;
+  const pictureCount = source.furtherImageIds.length + 1;
+  return (
+    <Badge icon="copy" className={styles.pictureCountBadge}>
+      {source.sourceKind === "photo" ? (
+        <Plural
+          comment="On the picture of a photo in the sidebar of the time axis that has further photos stacked below it: how many photos the stack holds, this one included"
+          value={pictureCount}
+          one="# Foto im Stapel"
+          other="# Fotos im Stapel"
+        />
+      ) : (
+        <Plural
+          comment="On the picture of a diary page in the sidebar of the time axis that has further images: how many images the page has, this one included"
+          value={pictureCount}
+          one="# Bild der Seite"
+          other="# Bilder der Seite"
+        />
+      )}
+    </Badge>
   );
 }
 

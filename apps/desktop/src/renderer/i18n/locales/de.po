@@ -1154,6 +1154,16 @@ msgstr "{photoSubjectCount, plural, one {# Motiv} other {# Motive}}"
 msgid "{photoSubjectCountText}, {describedCount} beschrieben"
 msgstr "{photoSubjectCountText}, {describedCount} beschrieben"
 
+#. On the picture of a diary page in the sidebar of the time axis that has further images: how many images the page has, this one included
+#: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
+msgid "{pictureCount, plural, one {# Bild der Seite} other {# Bilder der Seite}}"
+msgstr "{pictureCount, plural, one {# Bild der Seite} other {# Bilder der Seite}}"
+
+#. On the picture of a photo in the sidebar of the time axis that has further photos stacked below it: how many photos the stack holds, this one included
+#: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
+msgid "{pictureCount, plural, one {# Foto im Stapel} other {# Fotos im Stapel}}"
+msgstr "{pictureCount, plural, one {# Foto im Stapel} other {# Fotos im Stapel}}"
+
 #. Row of a decided decision point, after the file's short label; {placementBasisKindName}: kind of time evidence like “Dateiname”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/DecidedRow.tsx
 msgid "{placementBasisKindName} gilt"

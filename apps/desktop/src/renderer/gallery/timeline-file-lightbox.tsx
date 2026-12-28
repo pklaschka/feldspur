@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../shared/api.ts";
 import { MediaAddressProvider } from "../platform/index.ts";
 import { MAGNIFIED_AREA_SELECTOR, showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID } from "./fixtures.ts";
+import { SESSION_ID, VIEW_WITH_PHOTO_STACK } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { DIARY_VIEW, PDF_SCAN_ID } from "./timeline-diary-fixture.ts";
 import { withScanPictures } from "./timeline-diary.tsx";
@@ -49,6 +49,14 @@ const VIEW_WITH_LONG_NAMES: SessionView = getViewWithChangedSource("v2", {
   fileName: "2026-09-14_Wochenmarkt_zweiter_Besuch_Kamera_Stativ_Gesamtaufnahme_Teil_2_final.MP4",
   deviceLabel: "Kamera auf dem Stativ am Brunnen, geliehen vom Institut",
 });
+
+/** The session with a stack of two photos; the one on top has a name too long for one line of its sidebar. */
+const VIEW_WITH_LONG_NAMED_PHOTO_STACK: SessionView = {
+  ...VIEW_WITH_PHOTO_STACK,
+  sources: VIEW_WITH_PHOTO_STACK.sources.map((source) =>
+    source.id === "f2" ? { ...source, fileName: "PXL_20260912_103246390.MP.jpg" } : source,
+  ),
+};
 
 /** Where the first transcript line of the video stands in its strip, as a fraction of the recording. */
 const POINTED_LINE_FRACTION = getFirstTranscriptLineFraction("v2");
@@ -191,6 +199,15 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
         ],
         showApp(`${ROOM}?source=${PDF_SCAN_ID}`, { getSession: async () => VIEW_WITH_LONG_PDF }),
       ),
+    ),
+  },
+  {
+    id: "timeline-file-preview-photo-stack",
+    group: "rooms/timeline",
+    title:
+      "Sidebar of a photo with another stacked below it and a long file name: the name breaks behind a separator and keeps its ending whole; the picture says how many photos the stack holds",
+    render: withScanPictures(
+      showApp(`${ROOM}?source=f2`, { getSession: async () => VIEW_WITH_LONG_NAMED_PHOTO_STACK }),
     ),
   },
   {

@@ -449,6 +449,26 @@ describe("the picture in a file's sidebar", () => {
     expect(getEnlargeButton()).toBeTruthy();
   });
 
+  it("says on the picture of a photo how many photos lie in its stack, and nothing on one that stands for itself (finding 2 of round 6)", async () => {
+    // Given: the photo F-002 with F-003 stacked below it
+    await openApp(`${ROOM}?source=f2`, PROJECT, { getSession: async () => VIEW_WITH_PHOTO_STACK });
+    // Then
+    expect(getSidebar().textContent).toContain("2 Fotos im Stapel");
+
+    // Given: a photo that stands for itself
+    closeApps();
+    await openSidebarOf(PHOTO.id);
+    // Then
+    expect(getSidebar().textContent).not.toContain("im Stapel");
+  });
+
+  it("keeps the whole file name in the heading of the sidebar (finding 1 of round 6)", async () => {
+    // Given
+    await openSidebarOf(VIDEO.id);
+    // Then: its pieces read as one name
+    expect(getSidebar().querySelector("h2")!.textContent).toBe(VIDEO.fileName);
+  });
+
   it("leaves the skips to the whole axis again once the large video is closed", async () => {
     // Given: a video shown large and closed again, the playhead at its start
     await openSidebarOf(VIDEO.id);
