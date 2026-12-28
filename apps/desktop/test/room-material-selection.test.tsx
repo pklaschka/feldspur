@@ -13,6 +13,7 @@ import {
   getKindToSwitchAllTo,
   getChosenPhotoStack,
 } from "../src/renderer/rooms/material/fileTasks.ts";
+import type { SourceView } from "../src/shared/api.ts";
 import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
@@ -122,6 +123,24 @@ describe("choosing files in the list", () => {
 
       // When: pressed once more, then the message is not there twice
       await pressF();
+      expect(getToastTexts()).toEqual([reason]);
+    },
+  );
+
+  it.each`
+    file                             | changedFields                                | reason
+    ${"a photo without a preview"}   | ${{ previewable: false }}                    | ${"Diese Datei lässt sich nicht groß ansehen."}
+    ${"an original it may not read"} | ${{ previewable: true, file: "unreadable" }} | ${"Das Original ist nicht lesbar. Groß ansehen geht erst wieder, wenn Feldspur die Datei lesen kann."}
+  `(
+    "says on F why $file does not open",
+    async ({ changedFields, reason }: { changedFields: Partial<SourceView>; reason: string }) => {
+      const sources = sessionView.sources.map((source) =>
+        source.id === "f14" ? { ...source, ...changedFields } : source,
+      );
+      await openRoom({ getSession: async () => ({ ...sessionView, sources }) });
+      await click(getCheckbox("f14"));
+      await pressF();
+      expect(getLightboxHeading()).toBeUndefined();
       expect(getToastTexts()).toEqual([reason]);
     },
   );
