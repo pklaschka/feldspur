@@ -59,6 +59,20 @@ const POINTED_PICTURE_FRACTION = 0.62;
 /** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
 const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
 
+/** The choice “Ton hören von” below a video shown large. */
+const AUDIO_SOURCE_SELECT_SELECTOR = "dialog[open] select";
+
+/** The recorder, whose recording runs at the same time as the video. */
+const RECORDER_ID = "a1";
+
+/** Where the playhead is put in the strip of the video once the recorder has ended, as a fraction of the recording. */
+const PLAYHEAD_PAST_RECORDER_FRACTION = 0.75;
+
+/** The session with the recorder's recording ending in the middle of the video. */
+const VIEW_WITH_SHORT_RECORDER: SessionView = getViewWithChangedSource(RECORDER_ID, {
+  endPlainDateTimeMs: getMiddlePlainDateTimeMs("v2"),
+});
+
 /** An address that holds neither a picture nor a recording. */
 const UNREADABLE_MEDIA_ADDRESS = "data:application/octet-stream;base64,AAAA";
 
@@ -70,7 +84,8 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
   {
     id: "timeline-file-lightbox",
     group: "rooms/timeline",
-    title: "The selected video shown large behind “Groß ansehen” in its sidebar (`ui/Lightbox`)",
+    title:
+      "The selected video shown large behind “Groß ansehen” in its sidebar (`ui/Lightbox`): “Tempo” rests, “Ton hören von” stands on “allen Aufnahmen”",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
@@ -82,7 +97,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-video-pointed",
     group: "rooms/timeline",
     title:
-      "A video shown large with the pointer on the stroke of a transcript line in its strip: the mark above names time of day, point and how the line begins; “Tempo” and “Ton hören von” rest",
+      "A video shown large with the pointer on the stroke of a transcript line in its strip: the mark above names time of day, point and how the line begins",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
@@ -90,6 +105,34 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
           { pointAt: 'dialog[open] [role="slider"]', inlineFraction: POINTED_LINE_FRACTION },
         ],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-lightbox-video-sound-hint",
+    group: "rooms/timeline",
+    title:
+      "A video shown large with the hint of “Ton hören von”: one recording can be heard alone until the video is closed",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: ENLARGE_BUTTON_SELECTOR }, { showPopover: `${AUDIO_SOURCE_SELECT_SELECTOR} + [popover]` }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-lightbox-video-heard-silent",
+    group: "rooms/timeline",
+    title:
+      "A video shown large with another recording chosen under “Ton hören von” that has ended where the playhead stands: a line below the choice says that nothing is heard",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: ENLARGE_BUTTON_SELECTOR },
+          { press: 'dialog[open] [role="slider"]', atWidthFraction: PLAYHEAD_PAST_RECORDER_FRACTION },
+          { type: RECORDER_ID, into: AUDIO_SOURCE_SELECT_SELECTOR },
+        ],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_SHORT_RECORDER }),
       ),
     ),
   },
@@ -206,4 +249,10 @@ function getFirstTranscriptLineFraction(sourceId: string): number {
   const source = VIEW_WITH_EVIDENCE.sources.find((otherSource) => otherSource.id === sourceId)!;
   const transcriptLine = VIEW_WITH_EVIDENCE.transcriptLines.find((otherLine) => otherLine.sourceId === sourceId)!;
   return transcriptLine.atMediaMs / (source.endPlainDateTimeMs! - source.startPlainDateTimeMs!);
+}
+
+/** The moment in the middle of a recording on the time axis. */
+function getMiddlePlainDateTimeMs(sourceId: string): number {
+  const source = VIEW_WITH_EVIDENCE.sources.find((otherSource) => otherSource.id === sourceId)!;
+  return (source.startPlainDateTimeMs! + source.endPlainDateTimeMs!) / 2;
 }

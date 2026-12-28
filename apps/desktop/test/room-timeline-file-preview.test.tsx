@@ -10,7 +10,9 @@ import { PROJECT, SESSION_ID, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gall
 import { DIARY_VIEW, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { click, closeApps, openApp, press, settleAfter } from "./shell-app.tsx";
+import { timeline } from "../src/renderer/rooms/timeline/store.ts";
+import { getAudioSourceCandidatesOfSession } from "../src/renderer/session/index.ts";
+import { click, closeApps, openApp, press, settleAfter, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 // happy-dom cannot run pdf.js: a stand-in opens every PDF as one page of 600 × 800 points and draws nothing.
@@ -32,6 +34,10 @@ vi.mock("pdfjs-dist", () => ({
 
 const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
 const PHOTO = VIEW_WITH_EVIDENCE.sources.find((source) => source.sourceKind === "photo" && source.previewable)!;
+/** The other recordings that run at some moment the video runs too. */
+const OVERLAPPING_RECORDINGS = getAudioSourceCandidatesOfSession(VIEW_WITH_EVIDENCE, VIDEO).map((recording) =>
+  VIEW_WITH_EVIDENCE.sources.find((source) => source.id === recording.sourceId)!,
+);
 
 describe("the picture in a file's sidebar", () => {
   beforeEach(() => {
@@ -480,30 +486,132 @@ describe("the picture in a file's sidebar", () => {
     expect(getMarkText()).toBe(getPointText(1000));
   });
 
-  it("keeps “Tempo” and “Ton hören von” below a video shown large, resting, and says that only the room “Transkription” offers them", async () => {
+  it("keeps “Tempo” below a video shown large, resting, and says that only the room “Transkription” offers another", async () => {
     // Given
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
 
-    // Then: both stand there, cannot be operated, and say why
+    // Then: it stands there, cannot be operated, and says why
     const tempoButton = findButton(lightbox, "Tempo 1,0×")!;
     expect(tempoButton.disabled).toBe(false);
     expect(tempoButton.getAttribute("aria-disabled")).toBe("true");
     expect(document.getElementById(tempoButton.getAttribute("aria-describedby")!)!.textContent).toBe(
       "Ein anderes Tempo gibt es nur im Raum „Transkription“.",
     );
-    const audioSourceButton = findButton(lightbox, "dieser Aufnahme")!;
-    expect(audioSourceButton.parentElement!.textContent).toContain("Ton hören von");
-    expect(audioSourceButton.getAttribute("aria-disabled")).toBe("true");
-    expect(document.getElementById(audioSourceButton.getAttribute("aria-describedby")!)!.textContent).toBe(
-      "Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“.",
-    );
 
     // When: pressed
     await click(tempoButton);
     // Then: nothing opens
     expect(lightbox.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  describe("“Ton hören von” below a video shown large", () => {
+    it("offers all recordings first, then the video itself and each recording that runs at the same time", async () => {
+      // Given
+      await openSidebarOf(VIDEO.id);
+      await click(getEnlargeButton());
+      const select = getAudioSourceSelect();
+
+      // Then: named by its label, on “allen Aufnahmen”, and it says what it is for
+      expect(select.labels[0]!.textContent).toBe("Ton hören von");
+      expect(select.disabled).toBe(false);
+      expect(select.selectedOptions[0]!.textContent).toBe("allen Aufnahmen");
+      expect([...select.options].map((option) => option.textContent)).toEqual([
+        "allen Aufnahmen",
+        "dieser Aufnahme",
+        ...OVERLAPPING_RECORDINGS.map((recording) => `${recording.label} ${recording.fileName.replace(/\.\w+$/, "")}`),
+      ]);
+      expect(document.getElementById(select.getAttribute("aria-describedby")!)!.textContent).toBe(
+        "Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle Aufnahmen.",
+      );
+      expect(timeline.get().onlyHeardSourceId).toBeNull();
+    });
+
+    it("lets the chosen recording sound alone while the axis plays, and all of them again once the video is closed", async () => {
+      // Given: the axis plays inside the video, shown large; every recording under the playhead sounds
+      const players = standInForPlayersAndWebAudio();
+      const getSoundingSourceIds = () =>
+        VIEW_WITH_EVIDENCE.sources
+          .filter((source) =>
+            players.play.mock.contexts.some(
+              (player) =>
+                player instanceof HTMLAudioElement && player.src.includes(source.id) && players.isPlaying(player),
+            ),
+          )
+          .map((source) => source.id);
+      await openSidebarOf(VIDEO.id);
+      await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
+      await click(getEnlargeButton());
+      await pressInLightbox("F4");
+      await waitForFrame();
+      const allSourceIds = [VIDEO.id, ...OVERLAPPING_RECORDINGS.map((recording) => recording.id)].toSorted();
+      expect(getSoundingSourceIds().toSorted()).toEqual(allSourceIds);
+
+      // When: “dieser Aufnahme”
+      await type(getAudioSourceSelect(), VIDEO.id);
+      await waitForFrame();
+      // Then: the video alone, and the choice is read out
+      expect(getSoundingSourceIds()).toEqual([VIDEO.id]);
+      expect(document.body.textContent).toContain(`Ton von ${VIDEO.label}`);
+
+      // When: another recording
+      await type(getAudioSourceSelect(), OVERLAPPING_RECORDINGS[0]!.id);
+      await waitForFrame();
+      // Then
+      expect(getSoundingSourceIds()).toEqual([OVERLAPPING_RECORDINGS[0]!.id]);
+
+      // When: closed with Esc
+      await settleAfter(() => getOpenLightbox().close());
+      await waitForFrame();
+      // Then: the axis plays all of them again, and the next large video starts with all as well
+      expect(timeline.get().onlyHeardSourceId).toBeNull();
+      expect(getSoundingSourceIds().toSorted()).toEqual(allSourceIds);
+      await click(getEnlargeButton());
+      expect(getAudioSourceSelect().selectedOptions[0]!.textContent).toBe("allen Aufnahmen");
+    });
+
+    it("says below the choice while the chosen recording does not run where the playhead stands", async () => {
+      // Given: a video shown large, another recording chosen, the playhead inside both
+      await openSidebarOf(VIDEO.id);
+      const otherRecording = OVERLAPPING_RECORDINGS[0]!;
+      await settleAfter(() =>
+        playback.seek(Math.max(VIDEO.startPlainDateTimeMs!, otherRecording.startPlainDateTimeMs!) + 1000),
+      );
+      await click(getEnlargeButton());
+      await type(getAudioSourceSelect(), otherRecording.id);
+      const status = getOpenLightbox().querySelector('[role="status"]')!;
+      expect(status.textContent).toBe("");
+
+      // When: the playhead leaves the chosen recording
+      await settleAfter(() => playback.seek(otherRecording.endPlainDateTimeMs! + 1000));
+      // Then: the same live region says so
+      expect(getOpenLightbox().querySelector('[role="status"]')).toBe(status);
+      expect(status.textContent).toBe(`${otherRecording.label} läuft hier nicht. Du hörst nichts.`);
+
+      // When: all recordings again
+      await type(getAudioSourceSelect(), "");
+      // Then
+      expect(status.textContent).toBe("");
+    });
+
+    it("is greyed out for a video that runs alone", async () => {
+      // Given: the session with the video as its only recording
+      const sources = VIEW_WITH_EVIDENCE.sources.filter(
+        (source) => source.id === VIDEO.id || (source.sourceKind !== "audio" && source.sourceKind !== "video"),
+      );
+      await openApp(`${ROOM}?source=${VIDEO.id}`, PROJECT, {
+        getSession: async () => ({ ...VIEW_WITH_EVIDENCE, sources }),
+      });
+      await click(getEnlargeButton());
+
+      // Then
+      expect(getAudioSourceSelect().disabled).toBe(true);
+      expect(getAudioSourceSelect().selectedOptions[0]!.textContent).toBe("allen Aufnahmen");
+      expect(document.getElementById(getAudioSourceSelect().getAttribute("aria-describedby")!)!.textContent).toBe(
+        "Keine andere Aufnahme läuft zur selben Zeit.",
+      );
+    });
   });
 
   it("says in the place of the picture that a video cannot be played, without strip and playback buttons", async () => {
@@ -954,6 +1062,16 @@ function openSidebarOf(sourceId: string) {
 function pressInLightbox(key: string) {
   const keydown = new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true });
   return settleAfter(() => getOpenLightbox().querySelector("h1")!.dispatchEvent(keydown));
+}
+
+/** The choice “Ton hören von” of the open lightbox. */
+function getAudioSourceSelect() {
+  return getOpenLightbox().querySelector<HTMLSelectElement>("select")!;
+}
+
+/** Lets the axis come to its next frame, where it brings its sounds in step with the playhead. */
+function waitForFrame() {
+  return settleAfter(() => undefined);
 }
 
 function getOpenLightbox() {

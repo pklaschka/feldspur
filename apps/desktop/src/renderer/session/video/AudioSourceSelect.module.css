@@ -1,6 +1,6 @@
-/* “Ton hören von” (`AudioSourceChoice.tsx`): label and field in a row, below it the line that says who is heard. */
+/* “Ton hören von” (`AudioSourceSelect.tsx`): label and field in a row, below it the line that says who is heard. */
 @layer app {
-  .audioSourceChoice {
+  .audioSourceSelect {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
@@ -21,7 +21,7 @@
       font-size: inherit;
     }
 
-    & .notCovering {
+    & .notHeard {
       margin: 0;
       color: var(--ink-2);
 

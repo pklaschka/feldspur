@@ -161,6 +161,11 @@ msgstr "{atMediaDigits} von {durationDigits}"
 msgid "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
 msgstr "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
 
+#. Below “Ton hören von” under a video of the time axis shown large, while the one recording chosen there does not run where the playhead stands, so nothing is heard; {audioSourceLabel}: its short label, like A-01
+#: apps/desktop/src/renderer/rooms/timeline/LargeTimelineVideo.tsx
+msgid "{audioSourceLabel} läuft hier nicht. Du hörst nichts."
+msgstr "{audioSourceLabel} läuft hier nicht. Du hörst nichts."
+
 #. Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing
 #: apps/desktop/src/renderer/rooms/export/status/HeldCard.tsx
 msgid "{blockingCount, plural, one {Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht} other {Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht}}"
@@ -2284,6 +2289,11 @@ msgstr "Alle werden gemessen …"
 msgid "Alle zeigen"
 msgstr "Alle zeigen"
 
+#. Choice after “Ton hören von” below a video of the time axis shown large: the sound of every recording under the playhead together, as the time axis plays it
+#: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
+msgid "allen Aufnahmen"
+msgstr "allen Aufnahmen"
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Alles auswählen"
@@ -3939,7 +3949,7 @@ msgstr "Dem Muster „{fileNamePattern}“ fehlt {missingPlaceholder}."
 msgid "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 msgstr "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 
-#. Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large outside the room “Transkription”: hearing another recording's sound with the picture is a function of that room alone, not a setting made there for all rooms
+#. Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the room “Transkription”, not a setting made there for all rooms
 #: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
 msgid "Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“."
 msgstr "Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“."
@@ -4672,9 +4682,9 @@ msgstr "Diesen Rahmen gibt es nicht mehr."
 msgid "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 msgstr "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 
-#. Choice after “Ton hören von” in the room “Transkription”: the open recording's own sound
-#. Resting choice after “Ton hören von” below a video shown large outside the room “Transkription”: the recording's own sound
-#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
+#. Choice after “Ton hören von”: the sound of the recording whose picture is shown, alone
+#. Resting choice after “Ton hören von” below a video shown large in the room “Material”: the recording's own sound
+#: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
 #: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
 msgid "dieser Aufnahme"
 msgstr "dieser Aufnahme"
@@ -6937,8 +6947,8 @@ msgstr "Kein Ton, also kein Vorschlag"
 msgid "kein Vorschlag"
 msgstr "kein Vorschlag"
 
-#. Tooltip of the greyed-out choice “Ton hören von” in the room “Transkription”, when no other recording overlaps the open one in time
-#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
+#. Tooltip of the greyed-out choice “Ton hören von”, when no other recording overlaps the shown one in time
+#: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
 msgid "Keine andere Aufnahme läuft zur selben Zeit."
 msgstr "Keine andere Aufnahme läuft zur selben Zeit."
 
@@ -10024,9 +10034,9 @@ msgstr "Ton aller Geräte mischen"
 msgid "Ton ändern"
 msgstr "Ton ändern"
 
-#. Label of the choice in the room “Transkription” of whose sound runs with the picture of the open recording; the choice follows, like “dieser Aufnahme” or “A-01 ZOOM0001”
-#. Label of the resting choice below a video shown large outside the room “Transkription”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”
-#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
+#. Label of the choice of whose sound runs with the picture of a recording; the choice follows, like “dieser Aufnahme”, “A-01 ZOOM0001” or “allen Aufnahmen”
+#. Label of the resting choice below a video shown large in the room “Material”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”
+#: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
 #: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
 msgid "Ton hören von"
 msgstr "Ton hören von"
@@ -10036,11 +10046,16 @@ msgid "Ton und Video können kein Kontext sein."
 msgstr "Ton und Video können kein Kontext sein."
 
 #. Mark in the bar above the transcript lines while the sound of another recording is heard with this one's picture; {audioSourceLabel}: its short label like A-01
-#. Read out after “Ton hören von” was chosen in the room “Transkription”; {audioSourceLabel}: short label of the recording now heard, like A-01
-#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
+#. Read out after “Ton hören von” was chosen; {audioSourceLabel}: short label of the recording now heard, like A-01
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptBar.tsx
+#: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
 msgid "Ton von {audioSourceLabel}"
 msgstr "Ton von {audioSourceLabel}"
+
+#. Read out after “allen Aufnahmen” was chosen under “Ton hören von” below a video shown large
+#: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
+msgid "Ton von allen Aufnahmen"
+msgstr "Ton von allen Aufnahmen"
 
 #. What kind of file one file of a session is, in the list of its details
 #: apps/desktop/src/renderer/i18n/kinds.ts
@@ -11705,6 +11720,11 @@ msgstr "Zum nächsten ohne Beschreibung"
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
 msgid "Zum nächsten ohne Text"
 msgstr "Zum nächsten ohne Text"
+
+#. Tooltip of the choice “Ton hören von” below a video of the time axis shown large: one recording can be heard alone to check it; the choice lasts only while the video is shown large
+#: apps/desktop/src/renderer/rooms/timeline/LargeTimelineVideo.tsx
+msgid "Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle Aufnahmen."
+msgstr "Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle Aufnahmen."
 
 #. Link on the “not found” message when no page of the app is around it
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx

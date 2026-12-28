@@ -1,15 +1,19 @@
-import { useRef, useState } from "react";
+import { Trans } from "@lingui/react/macro";
+import { useEffect, useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
 import { useCommand } from "../../commands/index.ts";
-import { playback, useUnreadMediaAddress } from "../../platform/index.ts";
+import { playback, usePlayback, useUnreadMediaAddress } from "../../platform/index.ts";
 import {
+  AudioSourceSelect,
   clampToRange,
+  isRecordingCovering,
   LargeVideoLightbox,
   type LargeVideoMediumState,
   type LargeVideoPlayback,
 } from "../../session/index.ts";
 import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
+import { timeline } from "./store.ts";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 
 /** Properties of `LargeTimelineVideo`. */
@@ -49,11 +53,12 @@ const ARROW_KEY_COMMANDS = [
  * in the room “Transkription”: the picture in step with the playhead, below it the recording's own stretch of the
  * axis with its mark at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on the
  * axis), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a second, with Shift ten, as in the room. A press in the strip moves the
- * playhead of the axis. The picture is silent; the
- * sound comes from the axis. A video the browser cannot play says so in the place of the picture. The axis has one
- * tempo and plays every recording's own sound, so “Tempo” and “Ton hören von” rest here and say that only
- * the room “Transkription” offers them. The strip marks the recording's transcript lines as there. A video without a place on the axis stays on its first frame, and its
- * buttons and its strip rest.
+ * playhead of the axis. The picture is silent; the sound comes from the axis, which plays every recording under the
+ * playhead together. “Ton hören von” chooses that (“allen Aufnahmen”, as it opens), the video alone (“dieser Aufnahme”)
+ * or another recording that runs at the same time alone; closed, the axis plays all of them again. The axis has one
+ * tempo, so “Tempo” rests here and says that only the room “Transkription” offers another. A video the browser cannot
+ * play says so in the place of the picture. The strip marks the recording's transcript lines as there. A video without
+ * a place on the axis stays on its first frame, and its buttons and its strip rest.
  */
 export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   const { source } = props;
@@ -62,6 +67,7 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   const recordingRange =
     startPlainDateTimeMs !== null && endPlainDateTimeMs !== null ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
   useSkipCommandsWithinRecording(recordingRange, props.open && mediumState !== "unplayable");
+  useAllRecordingsHeardAfterwards(props.open);
   return (
     <LargeVideoLightbox
       open={props.open}
@@ -84,9 +90,52 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
       // The picture is mounted anew and loads its file once more.
       onRetry={() => setMediumState("loading")}
       onSearchOriginals={props.onSearchOriginals}
+      // Only while it is open: closed, the footer is not shown, and the choice would follow the playhead unseen.
+      audioSourceChoice={props.open ? <HeardRecordingChoice sessionView={props.sessionView} source={source} /> : null}
     >
       <VideoAtPlayhead source={source} recordingRange={recordingRange} onMediumStateChange={setMediumState} />
     </LargeVideoLightbox>
+  );
+}
+
+/**
+ * “Ton hören von” below the large video: which of the recordings under the playhead the axis lets sound. It opens on
+ * “allen Aufnahmen”, the axis as it always plays; “dieser Aufnahme” or another recording that runs at the same time
+ * lets that one sound alone, with the volume that applies to it (`onlyHeardSourceId`). A line below says so while the
+ * chosen recording does not run where the playhead stands, since nothing is heard then; not before the playhead has a
+ * position.
+ */
+function HeardRecordingChoice({ sessionView, source }: Pick<LargeTimelineVideoProps, "sessionView" | "source">) {
+  const onlyHeardSourceId = timeline.useValue((state) => state.onlyHeardSourceId);
+  const onlyHeardSource = sessionView.sources.find((otherSource) => otherSource.id === onlyHeardSourceId);
+  const isOnlyHeardSourceSilentHere = usePlayback(
+    (state) =>
+      onlyHeardSource !== undefined &&
+      state.positionPlainDateTimeMs !== null &&
+      !isSourceCovering(onlyHeardSource, state.positionPlainDateTimeMs),
+  );
+  const audioSourceLabel = onlyHeardSource?.label;
+  return (
+    <AudioSourceSelect
+      sessionView={sessionView}
+      source={source}
+      offersAllRecordings
+      heardSourceId={onlyHeardSourceId}
+      onChoose={(heardSourceId) => timeline.send({ type: "setOnlyHeardSource", sourceId: heardSourceId })}
+      hint={
+        <Trans comment="Tooltip of the choice “Ton hören von” below a video of the time axis shown large: one recording can be heard alone to check it; the choice lasts only while the video is shown large">
+          Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle
+          Aufnahmen.
+        </Trans>
+      }
+      notHeardStatus={
+        isOnlyHeardSourceSilentHere ? (
+          <Trans comment="Below “Ton hören von” under a video of the time axis shown large, while the one recording chosen there does not run where the playhead stands, so nothing is heard; {audioSourceLabel}: its short label, like A-01">
+            {audioSourceLabel} läuft hier nicht. Du hörst nichts.
+          </Trans>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -115,6 +164,19 @@ function VideoAtPlayhead(props: {
       onError={() => props.onMediumStateChange("unplayable")}
     />
   );
+}
+
+/**
+ * Ends the choice under “Ton hören von” with the large video: once it is closed, or gone with its sidebar, the axis
+ * lets every recording sound again.
+ */
+function useAllRecordingsHeardAfterwards(isShownLarge: boolean): void {
+  // Syncs the room's store, which the axis plays from, with the lightbox: the recording chosen in it is forgotten when
+  // it is no longer shown. An effect, because the lightbox can also go without being closed (its sidebar is removed).
+  useEffect(() => {
+    if (!isShownLarge) return;
+    return () => timeline.send({ type: "setOnlyHeardSource", sourceId: null });
+  }, [isShownLarge]);
 }
 
 /**
@@ -154,4 +216,19 @@ function getPlayheadPlaybackOfRecording(startPlainDateTimeMs: number, endPlainDa
     },
     seek: (positionMediaMs) => playback.seek(startPlainDateTimeMs + positionMediaMs),
   };
+}
+
+/**
+ * Whether a file runs at a moment of the time axis; not without a place on it.
+ */
+function isSourceCovering(
+  source: Pick<SourceView, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+  plainDateTimeMs: number,
+): boolean {
+  const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
+  return (
+    startPlainDateTimeMs !== null &&
+    endPlainDateTimeMs !== null &&
+    isRecordingCovering({ startPlainDateTimeMs, endPlainDateTimeMs }, plainDateTimeMs)
+  );
 }

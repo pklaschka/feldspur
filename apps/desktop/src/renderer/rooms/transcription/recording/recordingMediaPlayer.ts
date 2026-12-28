@@ -5,9 +5,8 @@
  * `apps/desktop/test/room-transcription-recording-player.test.ts`.
  */
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
-import type { PlayableRecording } from "../../../session/index.ts";
+import { isRecordingCovering, type PlayableRecording } from "../../../session/index.ts";
 import { AudioSourcePlayer } from "./audioSourcePlayer.ts";
-import { isRecordingCovering } from "./audioSources.ts";
 import type { RecordingMediaPlayerOptions, RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";
 import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayer.ts";
 

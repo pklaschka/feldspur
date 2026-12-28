@@ -63,6 +63,11 @@ export interface TimelineState {
    * say so and the axis shows where their files lay before. Forgotten as the room is left.
    */
   justSyncedDeviceIds: readonly string[];
+  /**
+   * The one recording the axis lets sound, chosen under “Ton hören von” below a video shown large
+   * (`LargeTimelineVideo`); `null`: every recording under the playhead sounds. Only while that video is shown large.
+   */
+  onlyHeardSourceId: string | null;
 }
 
 /** What can happen in the room. */
@@ -83,7 +88,9 @@ export type TimelineEvent =
   /** The anchor flow says which of its recordings the shared playback plays, `null` for none. */
   | { type: "setAnchorFlowPlayedFile"; playedFileId: string | null }
   /** Clocks were synced just now; an empty list forgets the last ones. */
-  | { type: "setJustSyncedDevices"; deviceIds: readonly string[] };
+  | { type: "setJustSyncedDevices"; deviceIds: readonly string[] }
+  /** A video shown large says which recording alone the axis lets sound; `null` for all of them again. */
+  | { type: "setOnlyHeardSource"; sourceId: string | null };
 
 const START: TimelineState = {
   rememberedViewport: null,
@@ -93,6 +100,7 @@ const START: TimelineState = {
   pendingAnchor: null,
   anchorFlowPlayedFileId: null,
   justSyncedDeviceIds: [],
+  onlyHeardSourceId: null,
 };
 
 /** The store of the room “Zeitachse”. */
@@ -129,6 +137,9 @@ export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): 
       break;
     case "setJustSyncedDevices":
       state.justSyncedDeviceIds = [...event.deviceIds];
+      break;
+    case "setOnlyHeardSource":
+      state.onlyHeardSourceId = event.sourceId;
   }
 }
 
@@ -138,6 +149,22 @@ export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): 
  */
 export function hasNoRecordingToPlay(state: TimelineState): boolean {
   return state.taskPanelFlow?.kind === "anchor" && state.anchorFlowPlayedFileId === null;
+}
+
+/**
+ * The recordings the axis lets sound: all that can, or the one chosen under “Ton hören von” below a video shown large.
+ * Each keeps the volume that applies to it.
+ *
+ * @param onlyHeardSourceId The chosen recording (`TimelineState.onlyHeardSourceId`); `null` for all. One that cannot
+ *   sound (it has no place on the axis any more) leaves the axis silent.
+ */
+export function getHeardRecordings<Recording extends { sourceId: string }>(
+  playableRecordings: readonly Recording[],
+  onlyHeardSourceId: string | null,
+): readonly Recording[] {
+  return onlyHeardSourceId === null
+    ? playableRecordings
+    : playableRecordings.filter((recording) => recording.sourceId === onlyHeardSourceId);
 }
 
 /**

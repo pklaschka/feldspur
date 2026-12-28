@@ -7,9 +7,8 @@ import {
   releaseVolume,
   useMediaAddress,
 } from "../../../platform/index.ts";
-import type { PlayableRecording } from "../../../session/index.ts";
+import { getAudioSourceCandidatesOfSession, type PlayableRecording } from "../../../session/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
-import { getAudioSourceCandidatesOfSession } from "./audioSources.ts";
 import type { AudioSourceSound } from "./audioSourcePlayer.ts";
 import { RecordingMediaPlayer } from "./recordingMediaPlayer.ts";
 import type { RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";

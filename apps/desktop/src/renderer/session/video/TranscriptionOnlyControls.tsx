@@ -1,6 +1,7 @@
 /**
- * The two controls of a video shown large that only the room “Transkription” can set: the tempo and whose sound is
- * heard. Where another room shows the video large they stand in the same place, resting, and say that only that room offers them.
+ * The two controls of a video shown large as they stand where the room cannot set them, resting, with the reason in
+ * their tooltip: the tempo, which only the room “Transkription” has (so it rests in “Zeitachse” and “Material”), and
+ * whose sound is heard, which rests in “Material” alone, where a video plays its own sound and nothing else.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
@@ -35,8 +36,10 @@ export function RestingPlaybackRate({ className }: { className?: string }) {
 }
 
 /**
- * “Ton hören von dieser Aufnahme”, resting: label and button stand where the room “Transkription” has its choice;
- * the button takes the focus but opens nothing (`aria-disabled`), and its tooltip says that only the room “Transkription” plays another recording's sound.
+ * “Ton hören von dieser Aufnahme”, resting: label and button stand where the rooms “Transkription” and “Zeitachse”
+ * have their choice (`AudioSourceSelect`); the button takes the focus but opens nothing (`aria-disabled`), and its
+ * tooltip says that the room “Transkription” plays another recording's sound. For a room whose large video plays its
+ * own sound and nothing else (“Material”).
  */
 export function RestingAudioSourceChoice() {
   const labelId = useId();
@@ -45,7 +48,7 @@ export function RestingAudioSourceChoice() {
   return (
     <div className={styles.transcriptionOnlyControls}>
       <label id={labelId} htmlFor={buttonId}>
-        <Trans comment="Label of the resting choice below a video shown large outside the room “Transkription”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”">
+        <Trans comment="Label of the resting choice below a video shown large in the room “Material”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”">
           Ton hören von
         </Trans>
       </label>
@@ -57,12 +60,12 @@ export function RestingAudioSourceChoice() {
         aria-labelledby={`${labelId} ${buttonId}`}
         {...getTooltipProps(tooltipId, true)}
       >
-        <Trans comment="Resting choice after “Ton hören von” below a video shown large outside the room “Transkription”: the recording's own sound">
+        <Trans comment="Resting choice after “Ton hören von” below a video shown large in the room “Material”: the recording's own sound">
           dieser Aufnahme
         </Trans>
       </Button>
       <Tooltip id={tooltipId} describes>
-        <Trans comment="Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large outside the room “Transkription”: hearing another recording's sound with the picture is a function of that room alone, not a setting made there for all rooms">
+        <Trans comment="Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the room “Transkription”, not a setting made there for all rooms">
           Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“.
         </Trans>
       </Tooltip>

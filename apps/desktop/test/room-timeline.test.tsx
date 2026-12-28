@@ -32,7 +32,7 @@ import {
 import { getEnvelopeShape } from "../src/renderer/session/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
-import { applyTimelineEvent, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
+import { applyTimelineEvent, getHeardRecordings, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import {
   findItemIdForKey,
   getTracks,
@@ -552,6 +552,7 @@ describe("what the room remembers", () => {
       pendingAnchor: null,
       anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
+      onlyHeardSourceId: null,
     };
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
@@ -560,6 +561,30 @@ describe("what the room remembers", () => {
 
     // Then
     expect(state.rememberedViewport).toEqual(rememberedViewport);
+  });
+});
+
+describe("the recordings the axis lets sound", () => {
+  const playableRecordings = getPlayableRecordings(sessionView);
+
+  it("are all that can sound while none is chosen under “Ton hören von”", () => {
+    expect(getHeardRecordings(playableRecordings, null)).toEqual(playableRecordings);
+  });
+
+  it("are the chosen one alone, with the volume that applies to it", () => {
+    // Given: the recorder, made quieter
+    const quietRecorder = {
+      ...playableRecordings.find((recording) => recording.sourceId === "a1")!,
+      appliedVolume: 0.5,
+    };
+    const recordings = playableRecordings.map((recording) => (recording.sourceId === "a1" ? quietRecorder : recording));
+
+    // Then
+    expect(getHeardRecordings(recordings, "a1")).toEqual([quietRecorder]);
+  });
+
+  it("are none while the chosen recording cannot sound", () => {
+    expect(getHeardRecordings(playableRecordings, "not-a-recording")).toEqual([]);
   });
 });
 

@@ -1,9 +1,9 @@
 /**
  * “Ton hören von”: which other recordings can lend their sound to the picture of the open one, and whether the chosen
- * one runs at a point. Pure, tested in `apps/desktop/test/room-transcription-audio-sources.test.ts`.
+ * one runs at a point. Pure, tested in `apps/desktop/test/session-audio-sources.test.ts`.
  */
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
-import { getPlayableRecordings, type PlayableRecording } from "../../../session/index.ts";
+import type { SessionView, SourceView } from "../../shared/api.ts";
+import { getPlayableRecordings, type PlayableRecording } from "./sounds.ts";
 
 /** Where a recording lies on the time axis, as far as the choice needs it. */
 type RecordingRange = Pick<PlayableRecording, "startPlainDateTimeMs" | "endPlainDateTimeMs">;

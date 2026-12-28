@@ -62,8 +62,9 @@ export interface LargeVideoLightboxProps {
    */
   playbackRateControl?: ReactNode;
   /**
-   * The room's own control before the keys: the choice of whose sound is heard (“Ton hören von”). Left out, the
-   * choice stands there resting, like the tempo.
+   * The room's own control before the keys: the choice of whose sound is heard (“Ton hören von”, an
+   * `AudioSourceSelect`; `null` while the room draws none, as for a closed lightbox). Left out, the choice stands
+   * there resting, like the tempo: for a room whose video plays its own sound and nothing else.
    */
   audioSourceChoice?: ReactNode;
   /** Leads to where missing originals are looked for; with it, a video whose original is missing offers the way. */
@@ -93,8 +94,9 @@ const OPEN_CHOICE_ENTRY_SELECTOR = "option";
  * the recording (`RecordingStrip`: times of day, the bar with its sound, the playhead where the playback stands; a press
  * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; F4 or the space bar), “− 5 s” (F8,
  * also F3), “+ 5 s” (F9, also F5), the tempo, the time of day and the point in words (“10:41:34 Uhr · Stelle
- * 8:22 von 14:10”), the choice of sound, and the keys. Tempo and sound are the room's own controls in the room
- * “Transkription”; elsewhere they stand there resting and say so (`TranscriptionOnlyControls.tsx`). Buttons and keys run the room's commands
+ * 8:22 von 14:10”), the choice of sound, and the keys. The tempo is the room's own control in the room
+ * “Transkription”, the choice of sound in “Transkription” and “Zeitachse”; where a room has none, they stand there
+ * resting and say so (`TranscriptionOnlyControls.tsx`). Buttons and keys run the room's commands
  * (`playbackCommands`), whose keys go through although a dialog is open (`commandsInLightbox`); a focused control that
  * uses the space bar keeps it, and so do an open menu and an open choice with all keys. Esc closes. A video that cannot
  * be played says so on the stage instead (`mediumState`), with “Erneut laden” and, when its original is missing, why

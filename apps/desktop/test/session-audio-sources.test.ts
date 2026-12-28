@@ -1,6 +1,6 @@
 /**
- * “Ton hören von” in the room “Transkription”: which recordings can lend their sound, and whether one runs at a
- * moment (`apps/desktop/src/renderer/rooms/transcription/recording/audioSources.ts`).
+ * “Ton hören von” in the room “Transkription” and below a video of the time axis shown large: which recordings can lend
+ * their sound, and whether one runs at a moment (`apps/desktop/src/renderer/session/audioSources.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
@@ -8,7 +8,7 @@ import {
   getAudioSourceCandidates,
   getAudioSourceCandidatesOfSession,
   isRecordingCovering,
-} from "../src/renderer/rooms/transcription/recording/audioSources.ts";
+} from "../src/renderer/session/audioSources.ts";
 import { getPlayableRecordings } from "../src/renderer/session/index.ts";
 
 const PLAYABLE_RECORDINGS = getPlayableRecordings(TRANSCRIPTION_VIEW);
