@@ -37,10 +37,10 @@ export { findUnsyncedDeviceOf, hasOpenConflict, isPlacementUncertain } from "./p
 export { Playhead } from "./Playhead.tsx";
 export {
   findRecordingsAt,
+  findRecordingsNear,
+  getMediaSecondsAt,
   getPlayableRecordings,
   releaseSound,
-  stopSounds,
-  syncSounds,
   type PlayableRecording,
   type Sound,
 } from "./sounds.ts";

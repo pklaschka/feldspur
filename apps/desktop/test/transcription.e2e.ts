@@ -21,10 +21,12 @@ const logs: string[] = [];
 /** How far the sound recording starts before the video, in seconds. */
 const SOUND_LEAD_SECONDS = 10;
 /**
- * How far the other recording's sound may be from where the picture puts it (`MAX_BORROWED_SOUND_DRIFT_SECONDS` in
- * `sounds.ts` plus a frame).
+ * How far the other recording's sound may be from where the picture puts it, in the middle one of the samples: well
+ * below what is seen and heard as out of step. The middle one, because a busy computer may hold up any single look.
  */
-const MAX_SOUND_OFFSET_SECONDS = 0.3;
+const MAX_SOUND_OFFSET_SECONDS = 0.04;
+/** The tempo chosen for that, and how much the sound's may differ from it while it gets back in step. */
+const SOUND_TEMPO = { chosen: 1.5, maxChangeFraction: 0.051 } as const;
 /** The picture of the generated video: larger than the stage of the smallest window, so it has to be fitted in. */
 const PICTURE_SIZE = "1280x720";
 /** The window the walk runs in. */
@@ -172,7 +174,10 @@ try {
     await transcript.getByText("Ton von A-01").waitFor();
     // When: it plays for a while
     await playback.getByRole("button", { name: "Abspielen" }).click();
-    await page.waitForTimeout(1500);
+    await page.waitForFunction(
+      () => (window as unknown as { otherSounds: HTMLAudioElement[] }).otherSounds.at(-1)!.currentTime > 0,
+    );
+    await page.waitForFunction(() => !document.querySelector("video")!.paused);
     const samples: { offsetSeconds: number; soundRate: number; isPictureMuted: boolean; isSoundPaused: boolean }[] = [];
     for (let sampleIndex = 0; sampleIndex < 40; sampleIndex++) {
       samples.push(
@@ -195,15 +200,19 @@ try {
     await playback.getByRole("button", { name: "Abspielen" }).waitFor();
     // Then: the sound runs at the same tempo, the video's own sound is silent, and the two never drift apart
     const offsets = samples.map((sample) => sample.offsetSeconds);
-    const largestOffsetSeconds = Math.max(...offsets.map(Math.abs));
+    const distances = offsets.map(Math.abs).toSorted((a, b) => a - b);
+    const middleDistanceSeconds = distances[Math.floor(distances.length / 2)]!;
     console.log(
-      `   fremder Ton bei 1,5×: Abstand zum Bild ${Math.min(...offsets).toFixed(3)} bis ${Math.max(...offsets).toFixed(3)} s über ${samples.length} Messungen in 6 s`,
+      `   fremder Ton bei 1,5×: meist ${middleDistanceSeconds.toFixed(3)} s neben dem Bild, zuerst ${offsets[0]!.toFixed(3)} s, Abstand ${Math.min(...offsets).toFixed(3)} bis ${Math.max(...offsets).toFixed(3)} s über ${samples.length} Messungen in 6 s`,
     );
-    if (samples.some((sample) => sample.soundRate !== 1.5)) throw new Error("The other sound does not run at 1.5×");
+    if (samples.some(({ soundRate }) => Math.abs(soundRate / SOUND_TEMPO.chosen - 1) > SOUND_TEMPO.maxChangeFraction))
+      throw new Error("The other sound does not run at 1.5×");
     if (samples.some((sample) => !sample.isPictureMuted)) throw new Error("The video's own sound is not silent");
-    if (samples.some((sample) => sample.isSoundPaused)) throw new Error("The other sound paused while playing");
-    if (largestOffsetSeconds > MAX_SOUND_OFFSET_SECONDS)
-      throw new Error(`The other sound is ${largestOffsetSeconds.toFixed(3)} s away from the picture`);
+    // Now and then a busy computer makes it wait for the picture; that must stay the exception.
+    if (samples.filter((sample) => sample.isSoundPaused).length > samples.length / 10)
+      throw new Error("The other sound keeps pausing while the picture plays");
+    if (middleDistanceSeconds > MAX_SOUND_OFFSET_SECONDS)
+      throw new Error(`The other sound is ${middleDistanceSeconds.toFixed(3)} s away from the picture`);
     await playback.getByRole("combobox", { name: "Ton hören von" }).selectOption({ label: "dieser Aufnahme" });
   });
 

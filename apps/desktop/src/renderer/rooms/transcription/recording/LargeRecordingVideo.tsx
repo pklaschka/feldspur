@@ -77,7 +77,8 @@ export function LargeRecordingVideo({ open, onClose, sessionView, source, player
 
 /**
  * The silent second picture of the recording: it stands at the player's point, runs along while the player plays, at
- * its tempo. Without controls of its own; a click plays or pauses like a click on the small picture.
+ * its tempo; while the player still waits for another recording's sound, it waits too. Without controls of its own; a
+ * click plays or pauses like a click on the small picture.
  */
 function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps, "source" | "player">) {
   const getMediaAddress = useMediaAddress();
@@ -88,10 +89,10 @@ function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps,
     const element = video.current;
     if (!element) return;
     const followPlayer = () => {
-      const { positionMediaMs, isPlaying, playbackRate } = player.getSnapshot();
+      const { positionMediaMs, isPlaying, isWarmingUp, playbackRate } = player.getSnapshot();
       keepSilentVideoInStep(element, {
         positionMediaSeconds: positionMediaMs / SECOND_DURATION_MS,
-        isPlaying,
+        isPlaying: isPlaying && !isWarmingUp,
         playbackRate,
       });
     };

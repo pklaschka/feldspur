@@ -1,7 +1,12 @@
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useEffect, type RefObject } from "react";
 import { onPosition, playback, usePlayback } from "../../platform/index.ts";
-import { clampToRange, isRecordingCovering, keepSilentVideoInStep, type RecordingRange } from "../../session/index.ts";
+import {
+  clampToRange,
+  getMediaSecondsAt,
+  isRecordingCovering,
+  keepSilentVideoInStep,
+  type RecordingRange,
+} from "../../session/index.ts";
 import { AXIS_PLAYBACK_RATE } from "./axisSounds.ts";
 
 /**
@@ -90,5 +95,5 @@ function getShownMediaSeconds(
   const isPastEnd = positionPlainDateTimeMs >= recordingRange.endPlainDateTimeMs;
   if (isPastEnd && !showsLastFramePastEnd) return 0;
   const shownPlainDateTimeMs = clampToRange(recordingRange, positionPlainDateTimeMs);
-  return (shownPlainDateTimeMs - recordingRange.startPlainDateTimeMs) / SECOND_DURATION_MS;
+  return getMediaSecondsAt(recordingRange, shownPlainDateTimeMs);
 }
