@@ -87,14 +87,14 @@ function ZoomSlider({ viewport }: { viewport: TimelineViewport }) {
   useEffect(() => {
     const writeZoomSliderValue = () => {
       if (!zoomSlider.current) return;
-      zoomSlider.current.value = String(Math.round(viewport.getSnapshot().sliderFraction * ZOOM_STEPS));
+      zoomSlider.current.value = String(Math.round(viewport.getViewState().sliderFraction * ZOOM_STEPS));
     };
     writeZoomSliderValue();
     return viewport.subscribe(writeZoomSliderValue);
   }, [viewport]);
   const zoomBy = (sliderFractionChange: number) =>
     viewport.zoomToSliderFraction(
-      Math.min(Math.max(viewport.getSnapshot().sliderFraction + sliderFractionChange, 0), 1),
+      Math.min(Math.max(viewport.getViewState().sliderFraction + sliderFractionChange, 0), 1),
     );
   useCommand(TIMELINE_COMMANDS.zoomIn, () => zoomBy(ZOOM_KEY_SLIDER_FRACTION));
   useCommand(TIMELINE_COMMANDS.zoomOut, () => zoomBy(-ZOOM_KEY_SLIDER_FRACTION));

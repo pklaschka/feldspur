@@ -49,7 +49,7 @@ describe("focus on a long axis", () => {
       // When
       focusItem(startAxisFraction, lengthAxisFraction);
       // Then
-      expect(viewport.getSnapshot().viewportStartAxisFraction).toBeCloseTo(expectedStartAxisFraction, 4);
+      expect(viewport.getViewState().viewportStartAxisFraction).toBeCloseTo(expectedStartAxisFraction, 4);
     },
   );
 });

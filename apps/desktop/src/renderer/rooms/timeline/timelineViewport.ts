@@ -60,8 +60,8 @@ export interface RememberedViewport {
   startPlainDateTimeMs: number;
 }
 
-/** The viewport at one moment. */
-interface TimelineViewportSnapshot {
+/** What the viewport shows right now: its zoom and its visible part. */
+interface TimelineViewState {
   /** Distance between two ticks of the ruler at this zoom; `null` until the element is measured, and none is drawn. */
   tickStep: TickStep | null;
   /** The zoom as a position of the slider, 0 (everything fits) to 1 (closest). */
@@ -89,7 +89,7 @@ const PLACED_ELEMENT_SELECTOR = PLACE_PROPERTIES.map((property) => `[style*="${p
 /** A zoom this close to “everything fits” counts as fitting. */
 const FIT_TOLERANCE_FACTOR = 1.001;
 
-const WHOLE_AXIS: TimelineViewportSnapshot = {
+const WHOLE_AXIS: TimelineViewState = {
   tickStep: null,
   sliderFraction: 0,
   viewportStartAxisFraction: 0,
@@ -123,7 +123,7 @@ export class TimelineViewport {
    * zoom.
    */
   private lastProgrammaticScrollPosition = { scrollLeftPx: 0, startAxisFraction: 0 };
-  private snapshot: TimelineViewportSnapshot;
+  private viewState: TimelineViewState;
 
   /**
    * @param axisRange The stretch of time the axis spans; `setAxisRange` changes it.
@@ -135,7 +135,7 @@ export class TimelineViewport {
     this.occupiedRange = occupiedRange;
     this.chosenPxPerMinute = rememberedViewport?.pxPerMinute ?? null;
     this.pendingStartPlainDateTimeMs = rememberedViewport?.startPlainDateTimeMs ?? null;
-    this.snapshot = WHOLE_AXIS;
+    this.viewState = WHOLE_AXIS;
   }
 
   /**
@@ -178,7 +178,7 @@ export class TimelineViewport {
   setAxisRange(axisRange: AxisRange, occupiedRange: AxisRange): void {
     const leftEdgePlainDateTimeMs = getPlainDateTimeMsAtAxisFraction(
       this.axisRange,
-      this.snapshot.viewportStartAxisFraction,
+      this.viewState.viewportStartAxisFraction,
     );
     this.axisRange = axisRange;
     this.occupiedRange = occupiedRange;
@@ -200,7 +200,7 @@ export class TimelineViewport {
   /** Scrolls so that a fraction of the axis stands at the left edge of the visible part. */
   scrollToAxisFraction(startAxisFraction: number): void {
     this.scrollTo({ axisFraction: startAxisFraction, atPx: 0 });
-    this.publishSnapshot();
+    this.publishViewState();
   }
 
   /**
@@ -226,7 +226,7 @@ export class TimelineViewport {
     if (this.isAxisFractionVisible(axisFraction) || visibleWidthPx === 0) return;
     this.updateScrollablePart();
     this.scrollTo({ axisFraction, atPx: visibleWidthPx * REVEAL_AT_VISIBLE_AXIS_FRACTION });
-    this.publishSnapshot();
+    this.publishViewState();
   }
 
   /**
@@ -268,18 +268,18 @@ export class TimelineViewport {
   };
 
   /** The viewport right now; the same object until something changes. Bound, for `useSyncExternalStore`. */
-  getSnapshot = (): TimelineViewportSnapshot => this.snapshot;
+  getViewState = (): TimelineViewState => this.viewState;
 
   /** What to hand to the next `TimelineViewport` of this session, so it opens where this one stood. */
   getRememberedViewport(): RememberedViewport {
     return {
       pxPerMinute: this.chosenPxPerMinute,
-      startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(this.axisRange, this.snapshot.viewportStartAxisFraction),
+      startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(this.axisRange, this.viewState.viewportStartAxisFraction),
     };
   }
 
   private isAxisFractionVisible(axisFraction: number): boolean {
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = this.snapshot;
+    const { viewportStartAxisFraction, viewportLengthAxisFraction } = this.viewState;
     return (
       axisFraction >= viewportStartAxisFraction &&
       axisFraction <= viewportStartAxisFraction + viewportLengthAxisFraction
@@ -308,7 +308,7 @@ export class TimelineViewport {
 
   /** The fraction of the axis that stands `atPx` from the left edge of the visible part right now. */
   private getAxisFractionAt(atPx: number): number {
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = this.snapshot;
+    const { viewportStartAxisFraction, viewportLengthAxisFraction } = this.viewState;
     return viewportStartAxisFraction + (atPx / (this.getVisibleWidthPx() || 1)) * viewportLengthAxisFraction;
   }
 
@@ -331,21 +331,21 @@ export class TimelineViewport {
   }
 
   /** Measures the viewport anew and tells the listeners if anything changed. */
-  private publishSnapshot(): void {
+  private publishViewState(): void {
     if (!this.scroller) return;
     const visiblePart = this.getVisiblePart();
-    const nextSnapshot: TimelineViewportSnapshot = {
+    const nextViewState: TimelineViewState = {
       tickStep: getTickStep(this.getPxPerMinute()),
       sliderFraction: toSliderFraction(this.getPxPerMinute(), this.getZoomRange()),
       viewportStartAxisFraction: visiblePart.startAxisFraction,
       viewportLengthAxisFraction: visiblePart.lengthAxisFraction,
       scrolledFraction: getScrolledFraction(visiblePart, this.scrollablePart),
     };
-    const hasChanged = (Object.keys(nextSnapshot) as (keyof TimelineViewportSnapshot)[]).some(
-      (key) => nextSnapshot[key] !== this.snapshot[key],
+    const hasChanged = (Object.keys(nextViewState) as (keyof TimelineViewState)[]).some(
+      (key) => nextViewState[key] !== this.viewState[key],
     );
     if (!hasChanged) return;
-    this.snapshot = nextSnapshot;
+    this.viewState = nextViewState;
     for (const listener of this.listeners) listener();
   }
 
@@ -355,7 +355,7 @@ export class TimelineViewport {
    */
   private applyZoom(
     pxPerMinute: number | null,
-    keptAxisFraction: KeptAxisFraction = { axisFraction: this.snapshot.viewportStartAxisFraction, atPx: 0 },
+    keptAxisFraction: KeptAxisFraction = { axisFraction: this.viewState.viewportStartAxisFraction, atPx: 0 },
   ): void {
     if (!this.scroller) return;
     // At (almost) “everything fits” the zoom lets go again, so the axis follows the window.
@@ -366,7 +366,7 @@ export class TimelineViewport {
       findMiddleOfAllInSight(this.getOccupiedPart(), this.getShownAxisWidthPx(), this.getVisibleWidthPx()) ??
         keptAxisFraction,
     );
-    this.publishSnapshot();
+    this.publishViewState();
   }
 
   /**
@@ -436,7 +436,7 @@ export class TimelineViewport {
     const visiblePart = this.getVisiblePart();
     const laidOutPart = getLaidOutPart(this.laidOutPart, visiblePart, this.getShownAxisWidthPx(), this.scrollablePart);
     if (laidOutPart !== this.laidOutPart) this.scrollTo({ axisFraction: visiblePart.startAxisFraction, atPx: 0 });
-    this.publishSnapshot();
+    this.publishViewState();
   };
 
   /** The keyboard reaches every item on the axis, also one outside the part that is laid out. Bound, as a listener. */

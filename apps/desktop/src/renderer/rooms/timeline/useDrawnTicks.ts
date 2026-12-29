@@ -18,7 +18,7 @@ export function useDrawnTicks(
   axisRange: AxisRange,
   viewport: TimelineViewport,
 ): { ticks: PlainDateTimeMs[]; tickStep: TickStep | null } {
-  const tickStep = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStep);
+  const tickStep = useSyncExternalStore(viewport.subscribe, () => viewport.getViewState().tickStep);
   const firstBlockIndex = useSyncExternalStore(
     viewport.subscribe,
     () => getTickBlocksInSight(axisRange, viewport).firstBlockIndex,
@@ -33,7 +33,7 @@ export function useDrawnTicks(
 }
 
 function getTickBlocksInSight(axisRange: AxisRange, viewport: TimelineViewport): TickBlocks {
-  const { tickStep, viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+  const { tickStep, viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getViewState();
   if (!tickStep) return NO_TICKS;
   const visibleRange = {
     startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction),

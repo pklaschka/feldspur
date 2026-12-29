@@ -45,7 +45,7 @@ describe("the ends of a long axis at the closest zoom", () => {
   });
 
   const getVisibleRange = () => {
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getViewState();
     return {
       startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(AXIS_RANGE, viewportStartAxisFraction),
       endPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(
@@ -71,13 +71,13 @@ describe("the ends of a long axis at the closest zoom", () => {
     const roomDurationMs = CONTENT_RANGE.startPlainDateTimeMs - getVisibleRange().startPlainDateTimeMs;
     expect(roomDurationMs).toBeGreaterThan(0);
     expect(roomDurationMs).toBeLessThanOrEqual(LARGEST_ROOM_DURATION_MS);
-    expect(viewport.getSnapshot().scrolledFraction).toBe(0);
+    expect(viewport.getViewState().scrolledFraction).toBe(0);
 
     // When
     viewport.scrollToAxisFraction(1);
     // Then
     expectLastFileAtTheEnd();
-    expect(viewport.getSnapshot().scrolledFraction).toBeCloseTo(1);
+    expect(viewport.getViewState().scrolledFraction).toBeCloseTo(1);
   });
 
   it("the track lanes end there, so the browser scrolls no further either", () => {
@@ -104,7 +104,7 @@ describe("the ends of a long axis at the closest zoom", () => {
       );
 
     // Then
-    expect(viewport.getSnapshot().sliderFraction).toBeCloseTo(1);
+    expect(viewport.getViewState().sliderFraction).toBeCloseTo(1);
     expectLastFileAtTheEnd();
   });
 
@@ -174,7 +174,7 @@ describe("an axis with little on it, zoomed until everything is in sight at once
       scroller.dispatchEvent(Object.assign(new WheelEvent("wheel", { deltaY }), { clientX: VISIBLE_WIDTH_PX - 1 }));
 
       // Then
-      const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+      const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getViewState();
       const middlePx =
         ((contentMiddleAxisFraction - viewportStartAxisFraction) / viewportLengthAxisFraction) * VISIBLE_WIDTH_PX;
       expect(middlePx).toBeCloseTo(VISIBLE_WIDTH_PX / 2, 5);

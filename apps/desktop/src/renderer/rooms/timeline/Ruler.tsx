@@ -164,9 +164,9 @@ function VisibleRange({ axisRange, viewport }: ViewportProps) {
  * when one of the texts changes.
  */
 function useVisibleRange(axisRange: AxisRange, viewport: TimelineViewport) {
-  const getStart = () => getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getSnapshot().viewportStartAxisFraction);
+  const getStart = () => getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getViewState().viewportStartAxisFraction);
   const getEnd = () => {
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getViewState();
     return getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction + viewportLengthAxisFraction);
   };
   return {
@@ -180,7 +180,7 @@ function useVisibleRange(axisRange: AxisRange, viewport: TimelineViewport) {
 /** The day at the left edge of what is in sight; React draws anew only when the day changes. */
 function useFirstPlainDateInSight(axisRange: AxisRange, viewport: TimelineViewport): string {
   return useSyncExternalStore(viewport.subscribe, () =>
-    toPlainDateString(getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getSnapshot().viewportStartAxisFraction)),
+    toPlainDateString(getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getViewState().viewportStartAxisFraction)),
   );
 }
 
