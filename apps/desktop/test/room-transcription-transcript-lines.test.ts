@@ -173,6 +173,25 @@ describe("the draft of a new line", () => {
     expect(getNewTranscriptLineDraftWithText(typed, "", 512_000).newTranscriptLineDraft.atMediaMs).toBeNull();
   });
 
+  it.each([
+    ["a space", " "],
+    ["several spaces", "   "],
+    ["a line break", "\n"],
+  ])("lets the time run along while the text is only %s, and freezes it at the first visible character", (_, blank) => {
+    // Given
+    const { newTranscriptLineDraft: blankDraft } = getNewTranscriptLineDraftWithText(
+      EMPTY_NEW_TRANSCRIPT_LINE_DRAFT,
+      blank,
+      502_000,
+    );
+    // Then the text stays as typed, without holding the mark
+    expect(blankDraft).toEqual({ speaker: "", text: blank, atMediaMs: null });
+    // When
+    const { newTranscriptLineDraft } = getNewTranscriptLineDraftWithText(blankDraft, `${blank}D`, 512_000);
+    // Then
+    expect(newTranscriptLineDraft).toEqual({ speaker: "", text: `${blank}D`, atMediaMs: 512_000 });
+  });
+
   it("moves a label typed in front into the speaker field, and Backspace brings it back", () => {
     // Given the speaker “I” from the line before
     const draft = { ...EMPTY_NEW_TRANSCRIPT_LINE_DRAFT, speaker: "I" };
