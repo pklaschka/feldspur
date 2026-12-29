@@ -1,6 +1,7 @@
 /**
- * The one place of a text a search hit stands for, where only one can be shown: the selection of a field, the excerpt in
- * a note, the few lines of a hit in the list. Which characters match is up to `text.ts`, the same for the search, its marks and this.
+ * The one place of a text a search hit stands for, where only one can be shown: the selection of a field, the excerpt
+ * in a note, the few lines of a hit in the list. Which characters match is up to `text.ts`, the same for the search,
+ * its marks and this.
  */
 import { findSearchedWordHits, splitNormalizedWords, type SearchedWordHit } from "./text.ts";
 
@@ -23,7 +24,7 @@ interface SearchedPlaceCandidate extends SearchedPlace {
  * What may stand between two searched words side by side: the rest of a word that was typed in part (“Bewegung” finds
  * “Bewegungen”), blanks and punctuation, and the start of the next word.
  */
-const NEIGHBOR_GAP_PATTERN = /^[\p{L}\p{N}\p{M}]*[^\p{L}\p{N}\p{M}]*[\p{L}\p{N}\p{M}]*$/u;
+const NEIGHBOUR_GAP_PATTERN = /^[\p{L}\p{N}\p{M}]*[^\p{L}\p{N}\p{M}]*[\p{L}\p{N}\p{M}]*$/u;
 /** So many characters from the start of a text are seen wherever its first two lines are shown. */
 const SURELY_SEEN_CHARACTER_COUNT = 80;
 /** A text that starts at a searched place keeps so many characters before it: the place stands in the first line. */
@@ -39,7 +40,7 @@ export function countSearchedWordsSideBySide(text: string, query: string): numbe
 /**
  * Finds the place of a text where the most searched words stand side by side, in whatever order: for “Bewegungen der
  * Hand” the whole phrase, where they stand apart a single one of them. Between equals the one whose words start a word
- * of the text goes first, then the first in the text.
+ * of the text wins, then the first in the text.
  *
  * @returns `null` when the text holds none of the words.
  */
@@ -55,8 +56,8 @@ export function findBestSearchedPlace(text: string, query: string): SearchedPlac
 }
 
 /**
- * A text for where only its first lines are seen, such as a hit in the list of the search: it starts a little before the
- * best searched place, at a word and with “…”, where that place lies too far on to be seen otherwise.
+ * A text for where only its first lines are seen, such as a hit in the list of the search: it starts a little before
+ * the best searched place, at a word and with “…”, where that place lies too far on to be seen otherwise.
  *
  * @returns The whole text when the place lies near its start, or when it holds none of the words.
  */
@@ -73,7 +74,7 @@ export function shortenTextBefore(textBefore: string, characterCount: number): s
   return `… ${textBefore.slice(-characterCount).replace(/^\S*\s+/, "")}`;
 }
 
-/** The place that starts with a hit and takes in the neighbors behind it that add a word typed. */
+/** The place that starts with a hit and takes in the neighbours behind it that add a word typed. */
 function getPlaceFromHit(
   text: string,
   searchedWords: readonly string[],
@@ -88,21 +89,19 @@ function getPlaceFromHit(
     wordStartCount: 0,
   };
   const wordsToFind = [...searchedWords];
-  let neighborsEndIndex = firstEndIndex;
+  let neighboursEndIndex = firstEndIndex;
   for (let hitIndex = firstHitIndex; hitIndex < searchedWordHits.length; hitIndex++) {
     const hit = searchedWordHits[hitIndex]!;
-    if (!NEIGHBOR_GAP_PATTERN.test(text.slice(neighborsEndIndex, hit.startIndex))) break;
-    neighborsEndIndex = Math.max(neighborsEndIndex, hit.endIndex);
-    const wordIndex = wordsToFind.indexOf(hit.searchedWord);
-    if (wordIndex >= 0) {
-      wordsToFind.splice(wordIndex, 1);
-      place.endIndex = neighborsEndIndex;
-      place.searchedWordCount++;
-      if (isAtWordStart(text, hit)) place.wordStartCount++;
-    } else if (hit.searchedWord === firstWord) {
-      // The first word once more than typed: the place that starts behind it holds as much and is shorter.
-      break;
-    }
+    if (!NEIGHBOUR_GAP_PATTERN.test(text.slice(neighboursEndIndex, hit.startIndex))) break;
+    neighboursEndIndex = Math.max(neighboursEndIndex, hit.endIndex);
+    const isWordStillToFind = wordsToFind.includes(hit.searchedWord);
+    // The first word once more than typed: the place that starts behind it holds as much and is shorter.
+    if (!isWordStillToFind && hit.searchedWord === firstWord) break;
+    if (!isWordStillToFind) continue;
+    wordsToFind.splice(wordsToFind.indexOf(hit.searchedWord), 1);
+    place.endIndex = neighboursEndIndex;
+    place.searchedWordCount++;
+    if (isAtWordStart(text, hit)) place.wordStartCount++;
   }
   return place;
 }

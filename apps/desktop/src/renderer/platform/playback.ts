@@ -18,9 +18,14 @@ export interface PlaybackState {
    */
   positionPlainDateTimeMs: PlainDateTimeMs | null;
   playing: boolean;
+  /**
+   * Whether it plays, but the playhead still waits for its sounds to start together. “Anhalten” is offered all the
+   * same; what runs along in silence waits, too.
+   */
+  isWarmingUp: boolean;
 }
 
-const START: PlaybackState = { positionPlainDateTimeMs: null, playing: false };
+const START: PlaybackState = { positionPlainDateTimeMs: null, playing: false, isWarmingUp: false };
 
 const store = createStore<PlaybackState>()(() => START);
 
@@ -30,6 +35,8 @@ export const playback = {
   seek: (positionPlainDateTimeMs: PlainDateTimeMs) => store.setState({ positionPlainDateTimeMs }),
   /** Report from the player that playback has moved on. */
   tick: (positionPlainDateTimeMs: PlainDateTimeMs) => store.setState({ positionPlainDateTimeMs }),
+  /** Report from the player that the playhead waits for the sounds, or that it runs. */
+  setWarmingUp: (isWarmingUp: boolean) => store.setState({ isWarmingUp }),
   play: () => store.setState({ playing: true }),
   pause: () => store.setState({ playing: false }),
   /** Forgets position and running state, for instance when switching sessions. */

@@ -1,5 +1,5 @@
 /**
- * States of the gallery for a session whose date still waits for its material (`ProjectSession.isDateAwaitingMaterial`):
+ * States of the gallery for a session whose date still waits for its material (`FieldSession.isDateUnknown`):
  * the day it was created on may stand nowhere.
  */
 import type { SessionView } from "../../shared/api.ts";
@@ -26,7 +26,7 @@ export const DATE_AWAITING_STATES: readonly GalleryState[] = [
   {
     id: "material-time-entry-date-awaiting",
     group: "rooms/material",
-    title: "Entering a time of day while nobody knows the session's day: the date beside the field is still open",
+    title: "Entering a time of day while nobody knows the session's date: the date beside the field is unknown",
     render: showAfterSteps(
       [
         { click: "main #file-f14 td span > button:first-of-type" },
@@ -45,7 +45,7 @@ export const DATE_AWAITING_STATES: readonly GalleryState[] = [
   {
     id: "material-file-details-date-awaiting",
     group: "rooms/material",
-    title: "The details of a file while nobody knows the session's day: its time stands there, the date is open",
+    title: "The details of a file while nobody knows the session's date: its time stands there, the date is unknown",
     render: showAfterSteps(
       [{ click: getFileDetailsSelector("v2") }],
       showApp(
@@ -73,7 +73,7 @@ export const DATE_AWAITING_STATES: readonly GalleryState[] = [
  */
 function getAwaitingDateCalls(files: Partial<SessionView> = {}): Partial<Platform> {
   const [firstSession, ...otherSessions] = PROJECT.sessions;
-  const awaitingSession = { ...firstSession!, isDateFollowingMaterial: true, isDateAwaitingMaterial: true };
+  const awaitingSession = { ...firstSession!, isDateFollowingMaterial: true, isDateUnknown: true };
   const [firstOverviewSession, ...otherOverviewSessions] = OVERVIEW.sessions;
   return {
     getCurrentProject: async () => ({ ...PROJECT, sessions: [...otherSessions, awaitingSession] }),
@@ -81,7 +81,7 @@ function getAwaitingDateCalls(files: Partial<SessionView> = {}): Partial<Platfor
       ...OVERVIEW,
       sessions: [
         ...otherOverviewSessions,
-        { ...firstOverviewSession!, isDateAwaitingMaterial: true, material: [], marks: [], sources: 0 },
+        { ...firstOverviewSession!, isDateUnknown: true, material: [], marks: [], sources: 0 },
       ],
     }),
     getSession: async () => ({

@@ -199,6 +199,19 @@ describe("what changed since the last export", () => {
     );
   });
 
+  it("leaves a file that came from another session to the count of files, like a collected one", () => {
+    // Given: a recording in another session, with a device of its own
+    const otherSessionId = store.addSession({ title: "Markthalle", date: "2026-09-15", extra: {} }).id;
+    const movedSourceId = addSource(deviceId, "C0002.MP4");
+    store.rehomeSource(movedSourceId, otherSessionId, null);
+    // When: it moves into this one
+    const reasons = getReasonsAfter(() => {
+      record("Datei verschoben", () => store.rehomeSource(movedSourceId, sessionId, deviceId));
+    });
+    // Then: no “Gerät von …”, no changed file
+    expect(reasons).toEqual([]);
+  });
+
   it("counts the lines of a file that is new since the export", () => {
     const reasons = getReasonsAfter(() => {
       sourceId = record("Datei eingesammelt", () => addSource(deviceId, "C0002.MP4"));

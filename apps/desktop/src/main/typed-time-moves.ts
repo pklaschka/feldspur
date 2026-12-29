@@ -23,9 +23,9 @@ export function listTypedTimes(store: ProjectStore, sessionId: Id): TypedTimes {
   };
 }
 
-/** The time evidence of the session whose day is still open (`TimeEvidence.isDayOpen`). */
-export function listTimesWithOpenDay(store: ProjectStore, sessionId: Id): TimeEvidence[] {
-  return store.listEvidence(sessionId).filter((evidence) => evidence.isDayOpen);
+/** The time evidence of the session whose date is still unknown (`TimeEvidence.isDateUnknown`). */
+export function listTimeEvidencesWithUnknownDate(store: ProjectStore, sessionId: Id): TimeEvidence[] {
+  return store.listEvidence(sessionId).filter((evidence) => evidence.isDateUnknown);
 }
 
 /** Moves typed times by whole days, counted from where they lay when they were listed. */
@@ -41,11 +41,11 @@ export function moveTypedTimesByDays(store: ProjectStore, typedTimes: TypedTimes
 
 /**
  * Does this evidence's time depend on the session date? Times set by hand and announced times yes; a check only if it
- * followed one of those or was made while the day was open. A checked position from metadata or file name stays on the
- * file's day.
+ * followed one of those or was made while the date was unknown. A checked position from metadata or file name stays on
+ * the file's day.
  */
 function followsSessionDate(evidence: TimeEvidence): boolean {
-  if (evidence.isDayOpen) return true;
+  if (evidence.isDateUnknown) return true;
   if (evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken") return true;
   const basis = evidence.evidenceKind === "checked" ? evidence.decision?.placementBasisKind : undefined;
   return basis === "manual" || basis === "spoken";

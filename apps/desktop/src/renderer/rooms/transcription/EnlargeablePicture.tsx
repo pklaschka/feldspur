@@ -21,9 +21,9 @@ const OWN_CLICK_SELECTOR = "button";
 
 /**
  * A picture in a sheet of the room with the way to see it large: a click on it, the button “Groß ansehen” in its
- * corner, or the key F while the focus is in no text field. Large, it lies in the room's lightbox (`LargePictureLightbox` in `Room.tsx`), the same as
- * in “Zeitachse” and “Material”: under its magnifier (“Lupe”, key L), with the further photos of its stack or the
- * pages of its PDF scan to page through.
+ * corner, or the key F while the focus is in no text field. Large, it lies in the room's lightbox
+ * (`LargePictureLightbox` in `Room.tsx`), the same as in “Zeitachse” and “Material”: under its magnifier (“Lupe”, key
+ * L), with the further photos of its stack or the pages of its PDF scan to page through.
  */
 export function EnlargeablePicture(props: EnlargeablePictureProps) {
   const showLarge = () => transcription.send({ type: "showLargePicture", largePicture: props.largePicture });

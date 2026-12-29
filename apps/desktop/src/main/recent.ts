@@ -19,7 +19,6 @@ import { app } from "electron";
 import type { DiaryEntry, ProjectStore, Source } from "@feldspur/core";
 import type { LastPlace, PlaceInProject, RecentProject } from "../shared/api.ts";
 import { formatFolder } from "../shared/folder.ts";
-import { toProjectSession } from "./material-date.ts";
 import { getNowIso } from "@feldspur/core/time";
 
 /** An entry as the file keeps it; folder and whether the file is there are found on reading. */
@@ -112,7 +111,7 @@ function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | n
     room,
     ...(typeof place.task === "string" && { task: place.task }),
     sessionTitle: session.title,
-    sessionPlainDateString: toProjectSession(store, session).isDateAwaitingMaterial ? null : session.date,
+    sessionPlainDateString: session.isDateUnknown ? null : session.date,
     ...(diaryEntry ? { diaryEntryId: diaryEntry.id } : source && { sourceId: source.id }),
     ...(labelledSource && { sourceLabel: labelledSource.label }),
   };

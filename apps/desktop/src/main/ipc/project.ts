@@ -199,7 +199,8 @@ function registerAppIpc(): void {
   handle(IPC.setNativeTexts, (_event, texts: NativeTexts) => setNativeTexts(texts));
   // The UI's language for the start of the next window (`../ui-locale.ts`); anything but a language code is ignored.
   handle(IPC.rememberUILocale, (_event, locale: string) => rememberUILocale(String(locale)));
-  // The ground of the page, for the window behind it (`../window-background-color.ts`); anything but a hex colour is ignored.
+  // The ground of the page, for the window behind it (`../window-background-color.ts`); anything but a hex color is
+  // ignored.
   handle(IPC.setWindowBackgroundColor, (_event, hexColor: string) =>
     setWindowBackgroundColor(getMainWindow(), String(hexColor)),
   );

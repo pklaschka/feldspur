@@ -32,7 +32,7 @@ const TAKEN: ImportResult = {
   warnings: [],
   skipped: null,
   skippedPaths: [],
-  otherDays: [],
+  otherDates: [],
   sessionView,
 };
 

@@ -2,7 +2,7 @@
  * Lint rules for Feldspur's UI (`apps/desktop/src/renderer`), included as a JS plugin for Oxlint in
  * `vite.config.ts`. They check what the implementation plan for the redesign (#251) lays down: module boundaries, the
  * one
- * bridge to the main process, Temporal instead of Date, guideline lengths, colours only via variables and libraries in
+ * bridge to the main process, Temporal instead of Date, guideline lengths, colors only via variables and libraries in
  * their place.
  * Some rules apply to the app's whole code: errors with a code instead of `new Error`, IPC only via `handle`, code in
  * English and names that say what something is (no single letters).
@@ -156,7 +156,7 @@ const rules = {
     meta: { type: "problem", schema: [] },
     create(context) {
       if (!inRenderer(context)) return {};
-      // Hex with 6 or 8 digits, short form only with letters (“#251” is an issue number, “#fa0” a colour).
+      // Hex with 6 or 8 digits, short form only with letters (“#251” is an issue number, “#fa0” a color).
       const COLOR =
         /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|#(?=[0-9a-fA-F]{3,4}\b)[0-9]*[a-fA-F][0-9a-fA-F]*\b|\b(?:rgba?|hsla?|oklch|oklab)\(/;
       const check = (node, text) => {
@@ -164,7 +164,7 @@ const rules = {
         context.report({
           node,
           message:
-            "Colour value in code. Colours come only from the variables in styles/tokens.css (DESIGN.md), so light and dark, contrasts and branding are right in one place. If no variable fits, a new one belongs there.",
+            "Color value in code. Colors come only from the variables in styles/tokens.css (DESIGN.md), so light and dark, contrasts and branding are right in one place. If no variable fits, a new one belongs there.",
         });
       };
       return {
@@ -789,7 +789,9 @@ const rules = {
         identifier.parent.shorthand &&
         declarator?.init?.type === "CallExpression" &&
         declarator.init.callee.name === "useLingui";
-      /** A function with exactly the parameters `(a, b)` that sorts: passed to `sort`/`toSorted` or named `compare…`. */
+      /**
+       * A function with exactly the parameters `(a, b)` that sorts: passed to `sort`/`toSorted` or named `compare…`.
+       */
       const isComparator = (fn) => {
         const names = fn.params.map((param) => param.name);
         if (names.length !== 2 || names[0] !== "a" || names[1] !== "b") return false;

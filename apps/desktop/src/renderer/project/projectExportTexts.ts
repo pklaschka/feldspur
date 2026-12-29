@@ -1,4 +1,6 @@
-/** Words of “Alle Einsätze ausgeben” shared by the dialog before it, the one on how it ended and the message elsewhere. */
+/**
+ * Words of “Alle Einsätze ausgeben” shared by the dialog before it, the one on how it ended and the message elsewhere.
+ */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { NothingToExportReason, ProjectExportOutcome } from "../../shared/api.ts";

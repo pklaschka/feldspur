@@ -6,7 +6,12 @@
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { Peaks } from "@feldspur/core/waveform";
 import { TIMELINE_ENVELOPE_RATE } from "../../../shared/api.ts";
-import { findAnchorPlaceLimits, type AnchorPlaceEnvelopes, type AnchorPlaceRange } from "./anchorPlace.ts";
+import {
+  findAnchorPlaceLimits,
+  SMALLEST_FRAME_WIDTH_PX,
+  type AnchorPlaceEnvelopes,
+  type AnchorPlaceRange,
+} from "./anchorPlace.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
 import type { AnchorRefinement } from "./anchorRefinement.ts";
 import { getLoudnessValueAt, type Envelope } from "../../session/index.ts";
@@ -30,7 +35,7 @@ interface SearchedRecording {
 }
 
 /** A click looks for a loud spot this far to each side of the pointer: as far as half the smallest frame reaches. */
-const SEARCH_WIDTH_PX = 8;
+const SEARCH_RADIUS_PX = SMALLEST_FRAME_WIDTH_PX / 2;
 
 /** On the strip of a long recording a few pixels are minutes: the search never goes further than this to each side. */
 const LONGEST_SEARCH_DURATION_MS = toMilliseconds({ seconds: 30 });
@@ -73,7 +78,7 @@ export function findLoudSpotNear(
   const { referencePoint, deviceClockPoint, previousUncertaintyMs } = anchorRefinement;
   const anchorPlaceLimits = findAnchorPlaceLimits(anchorRefinement, refinementOffsetMs);
   if (!anchorPlaceLimits) return null;
-  const searchDurationMs = Math.min(LONGEST_SEARCH_DURATION_MS, SEARCH_WIDTH_PX * pointed.pxDurationMs);
+  const searchDurationMs = Math.min(LONGEST_SEARCH_DURATION_MS, SEARCH_RADIUS_PX * pointed.pxDurationMs);
   const reference: SearchedRecording = {
     anchorPoint: referencePoint,
     mediaMsAtAnchor: referencePoint.atMediaMs,
@@ -108,8 +113,8 @@ export function getLoudSpotPeakPlaceOffsetMs({ mediaMsAtAnchor, placeOffsetMs }:
 }
 
 /**
- * The best loud spot of one recording within reach: a value of its envelope that no neighbor exceeds, so never the slope
- * of a bang.
+ * The best loud spot of one recording within reach: a value of its envelope that no neighbour exceeds, so never the
+ * slope of a bang.
  */
 function findLoudSpotOf(
   recording: SearchedRecording,

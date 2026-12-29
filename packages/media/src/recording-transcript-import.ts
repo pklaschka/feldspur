@@ -4,8 +4,8 @@
  * Each line keeps its position in the recording; the time of day follows from the alignment as for a transcription.
  *
  * Context: “Mitschreiben” (transcribe) step. The main process lets the user choose a file, reads it and calls
- * `decodeRecordingTranscriptFile` and `parseRecordingTranscript` (`apps/desktop/src/main/recording-transcript.ts`). Only the content is taken apart
- * here: no file access, no access to the project.
+ * `decodeRecordingTranscriptFile` and `parseRecordingTranscript` (`apps/desktop/src/main/recording-transcript.ts`).
+ * Only the content is taken apart here: no file access, no access to the project.
  */
 import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 
@@ -102,8 +102,8 @@ export function decodeRecordingTranscriptFile(bytes: Uint8Array): string {
 
 /**
  * Splits the content of a transcript file into lines, sorted by their position, and says which format it has
- * (`getRecordingTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`; lines without a
- * readable time are left out and counted.
+ * (`getRecordingTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`; lines
+ * without a readable time are left out and counted.
  *
  * @throws `unknownFormat`; `jsonUnreadable` or `noSegments` for a JSON file; `noTimedLines` if no line has a time.
  */
@@ -207,7 +207,7 @@ function getParsedRecordingTranscript(
 }
 
 /**
- * Remove markup from subtitles (`<i>`, `<font …>`, `<c.colour>`, `<00:01.000>` …), write entities as the characters
+ * Remove markup from subtitles (`<i>`, `<font …>`, `<c.color>`, `<00:01.000>` …), write entities as the characters
  * they stand for, whitespace to a single space.
  */
 function clean(text: string) {

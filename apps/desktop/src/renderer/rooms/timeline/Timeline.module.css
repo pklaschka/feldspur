@@ -1,7 +1,7 @@
 /*
- * The time axis (`Timeline.tsx`): a sheet whose content scrolls sideways. `--laid-out-width` is the zoom; the controller
- * (`timelineViewport.ts`) writes it to the scrolling element, and everything on the tracks is placed in fractions of the
- * axis (`--axis-place()`).
+ * The time axis (`Timeline.tsx`): a sheet whose content scrolls sideways. `--laid-out-width` is the zoom; the
+ * controller (`timelineViewport.ts`) writes it to the scrolling element, and everything on the tracks is placed in
+ * fractions of the axis (`--axis-place()`).
  */
 @layer app {
   .timeline {
@@ -74,7 +74,7 @@
     font-weight: var(--weight-normal);
   }
 
-  .firstDayInSight {
+  .firstDateInSight {
     white-space: nowrap;
   }
 

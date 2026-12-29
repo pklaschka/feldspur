@@ -4,7 +4,9 @@ import { selectSearchedPlace } from "../SearchedText.tsx";
 import { findSearchHitInOtherForm, type SearchHitInOtherForm } from "./searchHitInOtherForm.ts";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 
-/** What `useSearchHitInOtherForm` gives the fields: the hit, and the two ways of changing the draft that end its note. */
+/**
+ * What `useSearchHitInOtherForm` gives the fields: the hit, and the two ways of changing the draft that end its note.
+ */
 interface SearchHitInOtherFormHandle extends Pick<DiaryEntryDraftHandle, "changeText" | "chooseDiaryEntryMode"> {
   /** The hit to show in the note; `null` for no note. */
   searchHitInOtherForm: SearchHitInOtherForm | null;

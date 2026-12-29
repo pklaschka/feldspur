@@ -23,7 +23,7 @@ type LightboxFile = Pick<
 >;
 
 /**
- * The lightbox of a file: in its top line the round sign of the file's kind, its short label in the kind's colour, its
+ * The lightbox of a file: in its top line the round sign of the file's kind, its short label in the kind's color, its
  * name in the reading face, then the device it is from and when (“Kamera Stativ · 14.09.2026, 10:33:12 bis 10:47:22
  * Uhr”; a file without a place on the time axis names the device alone). Everything else is the `Lightbox` of `ui`.
  */
@@ -54,7 +54,7 @@ export function FileLightbox({ source, ...lightboxProps }: FileLightboxProps) {
   );
 }
 
-/** Device and time of a file, as one line: the day, then the time of day, for a recording from when to when. */
+/** Device and time of a file, as one line: the date, then the time of day, for a recording from when to when. */
 function FileFacts({ source }: { source: LightboxFile }) {
   const { i18n } = useLingui();
   const { deviceLabel, startPlainDateTimeMs, endPlainDateTimeMs } = source;
@@ -63,14 +63,14 @@ function FileFacts({ source }: { source: LightboxFile }) {
   const startPlainTimeString = toPlainTimeString(startPlainDateTimeMs);
   if (endPlainDateTimeMs === null || endPlainDateTimeMs <= startPlainDateTimeMs) {
     return (
-      <Trans comment="After the name of a photo or scan shown large: {deviceLabel}: the device it is from, like “Handy Testperson A”; {dateText}: the day, like 14.09.2026; {startPlainTimeString}: the time of day, like 10:12:13">
+      <Trans comment="After the name of a photo or scan shown large: {deviceLabel}: the device it is from, like “Handy Testperson A”; {dateText}: the date, like 14.09.2026; {startPlainTimeString}: the time of day, like 10:12:13">
         {deviceLabel} · {dateText}, {startPlainTimeString} Uhr
       </Trans>
     );
   }
   const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);
   return (
-    <Trans comment="After the name of a recording shown large: {deviceLabel}: the device it is from, like “Kamera Stativ”; {dateText}: the day it starts, like 14.09.2026; {startPlainTimeString}, {endPlainTimeString}: when it starts and ends, like 10:33:12 and 10:47:22">
+    <Trans comment="After the name of a recording shown large: {deviceLabel}: the device it is from, like “Kamera Stativ”; {dateText}: the date it starts, like 14.09.2026; {startPlainTimeString}, {endPlainTimeString}: when it starts and ends, like 10:33:12 and 10:47:22">
       {deviceLabel} · {dateText}, {startPlainTimeString} bis {endPlainTimeString} Uhr
     </Trans>
   );

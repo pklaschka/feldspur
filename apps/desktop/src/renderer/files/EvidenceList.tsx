@@ -4,20 +4,21 @@ import type { SourceView } from "../../shared/api.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { EvidenceListItem } from "./EvidenceListItem.tsx";
 import { getEvidenceInListOrder } from "./placementEvidence.ts";
-import { useDeleteTimeFunction } from "./useDeleteTimeFunction.ts";
+import { useDeleteTimeEvidenceFunction } from "./useDeleteTimeEvidenceFunction.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./EvidenceList.module.css";
 
 /**
- * “Zeitbelege” of a file, in the sidebar of the time axis and in the room “Material” (“Details zu …”): everything that names a time for it, the one its place rests on first.
- * Each line has a switch that takes the evidence in or out of the reckoning, and a time someone entered has a button that deletes it; the place follows at once, and the
- * step can be undone. After deleting, the focus is on the list, since the button is gone. A file without evidence says so; a diary page, which has none (its place follows from its
- * entries), says where its place comes from.
+ * “Zeitbelege” of a file, in the sidebar of the time axis and in the room “Material” (“Details zu …”): everything that
+ * names a time for it, the one its place rests on first. Each line has a switch that takes the evidence in or out of
+ * the reckoning, and a time evidence someone entered has a button that deletes it; the place follows at once, and the
+ * step can be undone. After deleting, the focus is on the list, since the button is gone. A file without evidence says
+ * so; a diary page, which has none (its place follows from its entries), says where its place comes from.
  */
 export function EvidenceList({ source, sessionId }: { source: SourceView; sessionId: string }) {
   const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
-  const deleteTime = useDeleteTimeFunction(sessionId, sessionChangeMutation);
+  const deleteTimeEvidence = useDeleteTimeEvidenceFunction(sessionId, sessionChangeMutation);
   const evidenceAreaRef = useRef<HTMLDivElement>(null);
   const changeEnabled = (evidenceId: string, isEnabled: boolean) => {
     if (sessionChangeMutation.isPending) return;
@@ -25,8 +26,8 @@ export function EvidenceList({ source, sessionId }: { source: SourceView; sessio
       onError: showErrorToast,
     });
   };
-  const deleteTimeAndFocusList = (evidenceId: string) => {
-    deleteTime(evidenceId, { onSuccess: () => evidenceAreaRef.current?.focus(), onError: showErrorToast });
+  const deleteTimeEvidenceAndFocusList = (evidenceId: string) => {
+    deleteTimeEvidence(evidenceId, { onSuccess: () => evidenceAreaRef.current?.focus(), onError: showErrorToast });
   };
   return (
     <div ref={evidenceAreaRef} tabIndex={-1}>
@@ -39,7 +40,7 @@ export function EvidenceList({ source, sessionId }: { source: SourceView; sessio
               key={evidence.id}
               evidence={evidence}
               onEnabledChange={changeEnabled}
-              onDelete={deleteTimeAndFocusList}
+              onDelete={deleteTimeEvidenceAndFocusList}
             />
           ))}
         </ul>

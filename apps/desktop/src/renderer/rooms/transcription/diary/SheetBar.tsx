@@ -10,7 +10,7 @@ import styles from "./SheetBar.module.css";
 export interface SheetBarProps {
   /** The short label of what is open (“T-02”, “K 2”). */
   label: string;
-  /** Whose colour the label has: that of the diary, of photos, or for a context item that of other files. */
+  /** Whose color the label has: that of the diary, of photos, or for a context item that of other files. */
   labelColorSourceKind: SourceKind;
   /** The time of day it is about (“10:56”), shown large in front; `null` without one. */
   plainTimeString: string | null;

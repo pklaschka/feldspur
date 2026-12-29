@@ -4,9 +4,9 @@
  * the window (`SharedTooltip`) shows them. So thousands of rows cost no element of their own, and it looks and behaves
  * like every other `Tooltip`, also for the keyboard, which the browser's `title` leaves out.
  *
- * Which of the two a control takes: `Tooltip` with `getTooltipProps` where a component draws a tooltip element of its own
- * (a `Button` with only an icon, `TranscriptLineTooltips`), as the browser does the work there; `getSharedTooltipProps`
- * for everything that would otherwise carry a `title`, single buttons and links included.
+ * Which of the two a control takes: `Tooltip` with `getTooltipProps` where a component draws a tooltip element of its
+ * own (a `Button` with only an icon, `TranscriptLineTooltips`), as the browser does the work there;
+ * `getSharedTooltipProps` for everything that would otherwise carry a `title`, single buttons and links included.
  */
 import { useEffect, useId, useRef } from "react";
 import { getTooltipDelayMs, INTEREST_DELAY_TOKEN, LEAVE_DELAY_TOKEN, showTooltipAt } from "./fieldTooltip.ts";
@@ -21,7 +21,9 @@ const ONLY_WHEN_CUT_ATTRIBUTE = "data-tooltip-only-when-cut";
 /** Finds the element whose words an event is about. */
 const TOOLTIP_CARRIER_SELECTOR = `[${TOOLTIP_TEXT_ATTRIBUTE}]`;
 
-/** Controls that show the tooltip of a text inside them when the keyboard reaches them: the text itself takes no focus. */
+/**
+ * Controls that show the tooltip of a text inside them when the keyboard reaches them: the text itself takes no focus.
+ */
 const CONTROL_AROUND_TEXT_SELECTOR = "a, button, summary";
 
 /** The tooltip all elements with `getSharedTooltipProps` share. Mount it exactly once, at the root of the window. */
@@ -56,8 +58,8 @@ export function getDescriptionProps(description: string | undefined): { "aria-de
 }
 
 /**
- * The same as `getSharedTooltipProps` for a text that is cut where its place is too narrow: the tooltip shows the whole text, and only while the
- * element really cuts it.
+ * The same as `getSharedTooltipProps` for a text that is cut where its place is too narrow: the tooltip shows the whole
+ * text, and only while the element really cuts it.
  *
  * @param wholeText The text the element holds.
  */
@@ -87,6 +89,8 @@ function followInterest(tooltip: HTMLElement): () => void {
   };
 
   const followPointer = (event: PointerEvent) => {
+    // Whoever marks its text may leave the tooltip with the pointer.
+    if (isTooltipPressed()) return;
     const pointedElement = event.target instanceof Element ? event.target : null;
     if (pointedElement === tooltip) {
       // The pointer may move onto the tooltip, to read it or to mark its text.
@@ -109,6 +113,10 @@ function followInterest(tooltip: HTMLElement): () => void {
     if (event.buttons !== 0) return;
     delayTimer = setTimeout(() => showTooltipOf(carrier), getTooltipDelayMs(carrier, INTEREST_DELAY_TOKEN));
   };
+  const followFocusLeaving = () => {
+    // A press on the tooltip takes the focus from where it was, too.
+    if (!isTooltipPressed()) hideTooltip();
+  };
   const followFocus = (event: FocusEvent) => {
     const carrier = findCarrierOfFocus(event.target);
     if (!carrier) return;
@@ -117,11 +125,15 @@ function followInterest(tooltip: HTMLElement): () => void {
   };
 
   const options = { signal: listening.signal };
+  const isTooltipPressed = followPressOnTooltip(tooltip, {
+    onPressElsewhere: hideTooltip,
+    onRelease: followPointer,
+    abortSignal: listening.signal,
+  });
   document.addEventListener("pointerover", followPointer, options);
-  document.documentElement.addEventListener("pointerleave", hideTooltip, options);
-  document.addEventListener("pointerdown", hideTooltip, options);
+  document.documentElement.addEventListener("pointerleave", () => isTooltipPressed() || hideTooltip(), options);
   document.addEventListener("focusin", followFocus, options);
-  document.addEventListener("focusout", hideTooltip, options);
+  document.addEventListener("focusout", followFocusLeaving, options);
   document.addEventListener("input", hideTooltip, options);
   return () => {
     listening.abort();
@@ -129,7 +141,39 @@ function followInterest(tooltip: HTMLElement): () => void {
   };
 }
 
-/** The element whose tooltip belongs to what has just received the focus; `null` where a press gave it, or without one. */
+/**
+ * Follows the presses of the pointer: one on the tooltip marks its text and leaves the tooltip open.
+ *
+ * @param reactions.onRelease Hears where a press that began on the tooltip ended.
+ * @returns Whether a press on the tooltip began and is not over.
+ */
+function followPressOnTooltip(
+  tooltip: HTMLElement,
+  reactions: { onPressElsewhere: () => void; onRelease: (event: PointerEvent) => void; abortSignal: AbortSignal },
+): () => boolean {
+  let isPressed = false;
+  const options = { signal: reactions.abortSignal };
+  const release = (event: PointerEvent) => {
+    if (!isPressed) return;
+    isPressed = false;
+    reactions.onRelease(event);
+  };
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      isPressed = event.target instanceof Node && tooltip.contains(event.target);
+      if (!isPressed) reactions.onPressElsewhere();
+    },
+    options,
+  );
+  document.addEventListener("pointerup", release, options);
+  document.addEventListener("pointercancel", release, options);
+  return () => isPressed;
+}
+
+/**
+ * The element whose tooltip belongs to what has just received the focus; `null` where a press gave it, or without one.
+ */
 function findCarrierOfFocus(focusTarget: EventTarget | null): HTMLElement | null {
   if (!(focusTarget instanceof Element) || !focusTarget.matches(":focus-visible")) return null;
   // The browser shows this control's own tooltip.

@@ -13,7 +13,6 @@ import { forgetOneTimeExportFolders } from "./one-time-export-folder.ts";
 import { cancelFileCheckRun } from "./file-check-run.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
-import { toProjectSession } from "./material-date.ts";
 import {
   defineBusyError,
   defineErrors,
@@ -70,8 +69,8 @@ export function getMainWindow(): BrowserWindow | null {
 
 /**
  * Hands an error on opening a project from outside the UI (double click, “Open with”, the Dock) to the UI, which
- * words and shows it: kept until the UI takes it (`takePendingExternalOpenError`), and the window is told, in case its UI
- * is already listening. The UI asks once more when it starts, for an error from before the window was there.
+ * words and shows it: kept until the UI takes it (`takePendingExternalOpenError`), and the window is told, in case its
+ * UI is already listening. The UI asks once more when it starts, for an error from before the window was there.
  */
 export function reportExternalOpenError(error: unknown): void {
   pendingExternalOpenError = toWire(toFeldspurError(error, "main/state"));
@@ -108,7 +107,7 @@ export function requireProjectInfo(): ProjectInfo {
   return {
     path: projectStore.path,
     name: projectStore.getMeta("project_name") ?? basename(projectStore.path),
-    sessions: projectStore.listSessions().map((session) => toProjectSession(projectStore, session)),
+    sessions: projectStore.listSessions(),
   };
 }
 

@@ -79,7 +79,7 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     }
     // Then: at any time the frame of the right second is shown, with and without video: the brightness rises from
     // second
-    // to second by the same step (exactly how bright depends on the colour conversion and is not asked here)
+    // to second by the same step (exactly how bright depends on the color conversion and is not asked here)
     const times = [0.5, 1.5, 2.5, 4.9, 5.5, 7.5, 8.3];
     const seen = times.map((at) => measureBrightnessAt(out, at + 0.001));
     const step = (seen.at(-1)! - seen[0]!) / (Math.floor(times.at(-1)!) - Math.floor(times[0]!));

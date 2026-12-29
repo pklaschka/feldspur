@@ -1,5 +1,5 @@
 /*
- * How far a device's files would move (`PlacementChangeLabel.tsx`): a small pill in the accent colour just after the
+ * How far a device's files would move (`PlacementChangeLabel.tsx`): a small pill in the accent color just after the
  * place `--axis-fraction`, in the middle of the track's height. The place may be the first point of the anchor that
  * is being set; the pill keeps clear of that mark (`PendingAnchorMark.module.css`: half its size and its soft ring).
  */

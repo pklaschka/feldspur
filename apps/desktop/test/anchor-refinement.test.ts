@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, the reckoning of fine alignment (`apps/desktop/src/renderer/rooms/timeline/anchorRefinement.ts`):
- * which waveform stands still, what the waveforms show, and what a move comes to. The flow in the task panel is tested in
- * `room-timeline-refinement.test.tsx`.
+ * which waveform stands still, what the waveforms show, and what a move comes to. The flow in the task panel is tested
+ * in `room-timeline-refinement.test.tsx`.
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";

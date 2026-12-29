@@ -161,6 +161,38 @@ describe("Shared tooltip", () => {
     expect(getShownTooltip()).toBeUndefined();
   });
 
+  it("stays while its text is marked with the pointer, and goes with a press elsewhere", async () => {
+    // Given: the tooltip of a name, the pointer on it, and the focus on a button
+    const { host, button, fileName, getShownTooltip } = await showFileName({ isCut: true });
+    await restPointerOn(fileName);
+    await interact(() => button.focus());
+    const tooltip = host.querySelector("[data-shown]")!;
+    await restPointerOn(tooltip);
+
+    // When: pressed on its text, which takes the focus from the button, and dragged beyond its edge
+    await interact(() => {
+      tooltip.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      button.blur();
+    });
+    await restPointerOn(document.body);
+    // Then
+    expect(getShownTooltip()).toBe(FILE_NAME);
+
+    // When: let go beside it, then it goes like from any other place
+    await interact(() => {
+      document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      vi.runAllTimers();
+    });
+    expect(getShownTooltip()).toBeUndefined();
+
+    // When: shown again and pressed elsewhere
+    await restPointerOn(fileName);
+    expect(getShownTooltip()).toBe(FILE_NAME);
+    await interact(() => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+    // Then
+    expect(getShownTooltip()).toBeUndefined();
+  });
+
   it("waits as long as the built stylesheet says, which writes “500ms” as “.5s”", async () => {
     const { fileName, getShownTooltip } = await showFileName({ isCut: true });
     fileName.style.setProperty("--delay-interest", ".5s");

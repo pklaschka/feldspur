@@ -4,5 +4,14 @@
     flex: none;
     inline-size: var(--icon-size);
     block-size: var(--icon-size);
+
+    /*
+     * An icon has no baseline, so its lower edge stands on that of the text. As high as a capital letter, its box ends
+     * with the capitals above too; the drawing keeps its size, lies in the middle of the box and reaches beyond it.
+     */
+    &[data-centered-on-first-line] {
+      block-size: 1cap;
+      overflow: visible;
+    }
   }
 }

@@ -20,12 +20,15 @@ const FURTHER_VIDEOS = [
 ];
 const RECORDER = createMontagePreviewMedia("ZOOM0001", "A-01 Audiorekorder ZOOM", "audio");
 
-/** One video, then two side by side, then only sound, then the card of a skipped gap, then nothing at all, then five videos. */
+/**
+ * One video, then two side by side, then only sound, then the card of a skipped gap, then nothing at all, then five
+ * videos.
+ */
 const MONTAGE_PREVIEW: MontagePreview = {
   format: DEFAULT_FORMAT,
   durationMs: 60_000,
   header: { title: "Wochenmarkt", montageId: "FS-53SQ-NM6H", montageModeLabel: "Episoden", timeZone: "Europe/Berlin" },
-  isDateAwaitingMaterial: false,
+  isDateUnknown: false,
   shots: [
     createShot({ fromMontageMs: 0, toMontageMs: 10_000, videos: [STAND_CAMERA], audios: [RECORDER, STAND_CAMERA] }),
     createShot({ fromMontageMs: 10_000, toMontageMs: 20_000, videos: [STAND_CAMERA, PHONE], audios: [RECORDER] }),
@@ -84,7 +87,7 @@ describe("tags over the picture of the preview", () => {
 
   it("names no day while nobody knows the session's", () => {
     const stageElement = document.createElement("div");
-    const montageStage = new MontageStage(stageElement, { ...MONTAGE_PREVIEW, isDateAwaitingMaterial: true });
+    const montageStage = new MontageStage(stageElement, { ...MONTAGE_PREVIEW, isDateUnknown: true });
     montageStage.show(getMontageMomentAt(MONTAGE_PREVIEW, 0), 0, () => null);
     expect(stageElement.querySelector(".stage-plain-time-tag")!.textContent).toBe("10:41:00\u00a0Uhr");
   });

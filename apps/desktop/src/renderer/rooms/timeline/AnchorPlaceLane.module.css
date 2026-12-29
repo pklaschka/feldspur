@@ -10,7 +10,7 @@
     border-block-end: var(--hairline) solid var(--line-2);
     pointer-events: none;
 
-    &[data-moved] {
+    &[data-draggable] {
       inset-block: 50% 0;
       border-block-end: 0;
     }
@@ -22,11 +22,13 @@
     inset: 0;
     inline-size: 100%;
     block-size: 100%;
-    /* As the surface in the large area; the opacity lies on the whole, so the columns do not show through each other. */
+    /*
+     * As the surface in the large area; the opacity lies on the whole, so the columns do not show through each other.
+     */
     opacity: 0.55;
     color: var(--ink-2);
 
-    [data-moved] > & {
+    [data-draggable] > & {
       opacity: 1;
       color: var(--accent);
     }

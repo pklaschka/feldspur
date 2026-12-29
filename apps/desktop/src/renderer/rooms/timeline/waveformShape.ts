@@ -39,16 +39,16 @@ const QUIETEST_FULL_HEIGHT_AMPLITUDE = 10 ** (QUIETEST_FULL_HEIGHT_DB / 20);
 const SHOWN_LEVEL_RANGE_DB = 50;
 
 /**
- * The shape of a waveform as its picture shows it. Every column has the loudest sample of its own stretch of time and of
- * no other: a click of two milliseconds stays a peak however long the visible stretch is, and a pause between two
+ * The shape of a waveform as its picture shows it. Every column has the loudest sample of its own stretch of time and
+ * of no other: a click of two milliseconds stays a peak however long the visible stretch is, and a pause between two
  * syllables stays a valley. Nothing is smoothed.
  *
  * Each recording is scaled by itself, by the loudest sound of what can come into view: a quiet recorder stands as high
  * as a loud camera, and a bang further away does not press down what one is looking at. Near silence is raised only so
  * far (`QUIETEST_FULL_HEIGHT_DB`).
  *
- * @param tiles The peaks that are loaded (`getWaveformTileRanges`), in the order of the file; columns between and beside
- *   them stay empty.
+ * @param tiles The peaks that are loaded (`getWaveformTileRanges`), in the order of the file; columns between and
+ *   beside them stay empty.
  * @param reachableMediaRange The stretch whose loudest sound reaches the full height (`getReachableMediaRange`).
  */
 export function getWaveformShape(

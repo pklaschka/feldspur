@@ -48,15 +48,17 @@ const ARROW_KEY_COMMANDS = [
 /**
  * The selected video of the time axis shown large (“Groß ansehen” in its sidebar), in the same `LargeVideoLightbox` as
  * in the room “Transkription”: the picture in step with the playhead, below it the recording's own stretch of the
- * axis with its mark at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on the
- * axis, from the start of the video while the playhead is outside it), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a second, with Shift ten, as in the room. A press in the strip moves the
- * playhead of the axis. The picture is silent; the sound comes from the axis, which plays every recording under the
- * playhead together. “Ton hören von” chooses that (“allen Aufnahmen”, as it opens), the video alone (“dieser Aufnahme”)
- * or another recording that runs at the same time alone; closed, or once the chosen one can no longer be heard, the axis
- * plays all of them again. The axis has one tempo, so “Tempo” rests here and says that only the room “Transkription” offers another. A video the browser cannot
+ * axis with its mark at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on
+ * the axis, from the start of the video while the playhead is outside it), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a
+ * second, with Shift ten, as in the room. A press in the strip moves the playhead of the axis. The picture is silent;
+ * the sound comes from the axis, which plays every recording under the playhead together. “Ton hören von” chooses that
+ * (“allen Aufnahmen”, as it opens), the video alone (“dieser Aufnahme”) or another recording that runs at the same time
+ * alone; closed, or once the chosen one can no longer be heard, the axis plays all of them again. The axis has one
+ * tempo, so “Tempo” rests here and says that only the room “Transkription” offers another. A video the browser cannot
  * play says so in the place of the picture. The strip marks the recording's transcript lines as there. A video without
- * a place on the axis stays on its first frame, and its buttons and its strip rest. They rest as well while a flow of the
- * task panel has players of its own (a suggestion is listened to, an anchor is set): the shared playback is theirs then.
+ * a place on the axis stays on its first frame, and its buttons and its strip rest. They rest as well while a flow of
+ * the task panel has players of its own (a suggestion is listened to, an anchor is set): the shared playback is theirs
+ * then.
  */
 export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
   const { source } = props;

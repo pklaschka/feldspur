@@ -38,7 +38,6 @@ import { setProjectExportOutcome, trackExportRun, type ExportRunReporter } from 
 import { getExportSettings } from "./export-settings.ts";
 import { estimateExportDurationMs, getExportWeightMs, type ExportWorkload } from "./export-workload.ts";
 import { planSessionExport } from "./session-export-plan.ts";
-import { toProjectSession } from "./material-date.ts";
 import {
   findForeignTopFile,
   getExportInFolder,
@@ -111,7 +110,7 @@ export async function runProjectExport(
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
     .map((session) => ({ session, exportWorkload: getWorkloadInFolder(store, session, folder, projectExportOptions) }));
   return trackExportRun(
-    { exportRunKind: "project", sessionId: null, projectSessions: getPendingSessions(store, chosenSessions) },
+    { exportRunKind: "project", sessionId: null, projectSessions: getPendingSessions(chosenSessions) },
     webContents,
     async (exportRunReporter) => {
       setProjectExportOutcome(null);
@@ -160,7 +159,7 @@ async function exportProjectInRun(
   } catch (error) {
     return {
       folder,
-      sessions: getPendingSessions(store, chosenSessions),
+      sessions: getPendingSessions(chosenSessions),
       isComplete: false,
       files: [],
       ...toExportFolderFailure(error, folder),
@@ -171,8 +170,8 @@ async function exportProjectInRun(
 }
 
 /**
- * Makes the export folder ready: refuses one in which the export would have to replace files that are not its own, those
- * of another project, or the open project file with its copy, and takes away the top of an earlier export.
+ * Makes the export folder ready: refuses one in which the export would have to replace files that are not its own,
+ * those of another project, or the open project file with its copy, and takes away the top of an earlier export.
  */
 function prepareProjectFolder(store: ProjectStore, folder: string, options: ProjectExportOptions): void {
   requireExportFolder(folder);
@@ -192,7 +191,7 @@ async function exportSessionsIntoFolder(
 ): Promise<ProjectExportOutcome> {
   const { store, folder, projectExportOptions, chosenSessions } = projectExportJob;
   const { abortSignal, changeExportRun } = exportRunReporter;
-  let projectSessions = getPendingSessions(store, chosenSessions);
+  let projectSessions = getPendingSessions(chosenSessions);
   for (const [sessionIndex] of chosenSessions.entries()) {
     if (abortSignal.aborted) break;
     const outcome = await exportSessionIntoFolder(exportRunReporter, projectExportJob, sessionIndex);
@@ -361,14 +360,11 @@ function toExportFolderFailure(
 }
 
 /** The chosen sessions as they stand before the first one is exported. */
-function getPendingSessions(
-  store: ProjectStore,
-  chosenSessions: readonly ChosenSession[],
-): SessionInProjectExportOutcome[] {
+function getPendingSessions(chosenSessions: readonly ChosenSession[]): SessionInProjectExportOutcome[] {
   return chosenSessions.map(({ session }) => ({
     sessionId: session.id,
     title: session.title,
-    plainDateString: toProjectSession(store, session).isDateAwaitingMaterial ? null : session.date,
+    plainDateString: session.isDateUnknown ? null : session.date,
     outcome: { outcomeKind: "pending" },
   }));
 }

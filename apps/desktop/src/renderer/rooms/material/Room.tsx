@@ -12,7 +12,7 @@ import { useCommand } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
   getCollectedQuery,
-  keepOtherDay,
+  keepOtherDate,
   getSessionViewQuery,
   setCollected,
   usePlatform,
@@ -50,8 +50,8 @@ import styles from "./Room.module.css";
  * are not at their place or changed, a note says so and offers “Originale suchen…”. When the address names a file
  * (`?source=`, from the search or “Zeigen”), its row is marked and scrolled into view, and its device shows all its
  * files. A session without files invites to collect. While files are chosen (the boxes in the rows), a bar with what
- * can be done to all of them lies over the filters (`SelectionBar`); a single one is shown large with F. Reads the session's view itself; the route has
- * loaded it.
+ * can be done to all of them lies over the filters (`SelectionBar`); a single one is shown large with F. Reads the
+ * session's view itself; the route has loaded it.
  */
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -88,12 +88,12 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             sessionPlainDateString={sessionView.session.date}
             sources={sessionView.sources}
             onClose={() => setCollected(queryClient, sessionId, null)}
-            onKeepDay={(otherDay) => keepOtherDay(queryClient, sessionId, otherDay.plainDateString)}
+            onKeepOtherDateFiles={(otherDate) => keepOtherDate(queryClient, sessionId, otherDate.plainDateString)}
             onRetry={(paths) => startCollecting(sessionId, paths)}
-            onMoveDay={(otherDay) =>
+            onMoveOtherDateFiles={(otherDate) =>
               material.send({
                 type: "openFileDialog",
-                dialog: { kind: "sessionMoveDialog", sourceIds: otherDay.sourceIds, startOnNew: true },
+                dialog: { kind: "sessionMoveDialog", sourceIds: otherDate.sourceIds, startOnNew: true },
               })
             }
           />

@@ -88,7 +88,9 @@ export interface MaterialApi {
   setMainImage(sourceId: string, mainImageId: string | null): Promise<SessionView>;
   /** Stack photos that show the same (one undo step); the first lies on top. */
   stackPhotos(sourceIdsTopFirst: string[]): Promise<SessionView>;
-  /** Make another image the main image of its photo stack: it lies on top, and the stack has its time and short label. */
+  /**
+   * Make another image the main image of its photo stack: it lies on top, and the stack has its time and short label.
+   */
   setPhotoStackMainImage(sourceId: string): Promise<SessionView>;
   /** Treat an image as a diary page or as a photo (new short label, matching device). */
   setSourceKind(sourceId: string, sourceKind: ImageKind): Promise<SessionView>;

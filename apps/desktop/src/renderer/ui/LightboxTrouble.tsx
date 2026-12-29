@@ -11,9 +11,9 @@ export interface LightboxTroubleProps {
   /** Buttons that lead on: “Erneut laden”, “Originale suchen…”. */
   actions?: ReactNode;
   /**
-   * Whether it is being loaded once more meanwhile: the picture or video then stands after this element on the stage and
-   * stays unseen until the caller takes the sentence away. The sentence stays where it is, so a try that fails at once
-   * changes nothing to the eye; only when it takes longer (a drive that has to start) the buttons fade.
+   * Whether it is being loaded once more meanwhile: the picture or video then stands after this element on the stage
+   * and stays unseen until the caller takes the sentence away. The sentence stays where it is, so a try that fails at
+   * once changes nothing to the eye; only when it takes longer (a drive that has to start) the buttons fade.
    */
   isRetrying?: boolean;
 }

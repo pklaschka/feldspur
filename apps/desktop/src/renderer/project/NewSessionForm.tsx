@@ -21,7 +21,8 @@ type NewSessionFormState = ReturnType<typeof useNewSessionForm>;
 /**
  * The form with name, date and place of a session to create, and below them an error from creating it.
  *
- * @param props.form The form's state from `useNewSessionForm`; the caller holds it, so it can show the draft elsewhere too.
+ * @param props.form The form's state from `useNewSessionForm`; the caller holds it, so it can show the draft elsewhere
+ *   too.
  * @param props.id For a submit button outside the form (`CreateSessionButton` with `formId`), as in a dialog's actions.
  * @param props.children What follows the fields inside the form, such as its `CreateSessionButton`.
  */
@@ -112,7 +113,7 @@ function NewSessionFormFields(props: { form: NewSessionFormState }) {
           onChange={(event) => changeDraft({ title: event.target.value })}
         />
       </Field>
-      <div className={styles.dayAndPlace}>
+      <div className={styles.dateAndPlace}>
         <Field
           label={t({ comment: "New session: label of the field for the day in the field", message: "Datum" })}
           error={isDateHalfTyped && <HalfTypedDateError />}

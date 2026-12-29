@@ -10,7 +10,7 @@ import type {
   ProjectExportSessionOutcome,
 } from "../../shared/api.ts";
 import { formatErrorLine } from "../errors/index.ts";
-import { formatDay } from "../i18n/index.ts";
+import { formatDate } from "../i18n/index.ts";
 import { Icon, LinkButton, type IconName } from "../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportOutcomeRow.module.css";
@@ -63,7 +63,9 @@ export function ProjectExportOutcomeRow(props: {
         <strong>
           {session.plainDateString !== null && (
             <>
-              <time dateTime={session.plainDateString}>{formatDay(session.plainDateString, i18n.locale)}</time>{" "}
+              <time dateTime={session.plainDateString}>
+                {formatDate(session.plainDateString, i18n.locale, { isShort: true })}
+              </time>{" "}
             </>
           )}
           {session.title}

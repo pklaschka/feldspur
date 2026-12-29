@@ -17,8 +17,10 @@ export interface WaveformPictureProps {
   /** How much time the area shows from edge to edge. */
   visibleDurationMs: number;
   scale: WaveformScale;
-  /** Whether this is the waveform that is dragged: it is drawn as an outline, the one that stands still as a surface. */
-  isMoved: boolean;
+  /**
+   * Whether this is the waveform that is dragged: it is drawn as an outline, the one that stands still as a surface.
+   */
+  isDraggable: boolean;
   /** The size of the area the picture fills. */
   areaSize: DevicePixelSize;
   /**
@@ -34,12 +36,15 @@ interface WaveformPainting {
   /** How far the waveform is moved to the left from where its grid begins at the picture's edge; may be a fraction. */
   movedColumns: number;
   /** The dragged waveform is painted as an outline, the one that stands still as a surface. */
-  isMoved: boolean;
+  isDraggable: boolean;
   areaSize: DevicePixelSize;
 }
 
-/** How opaque the filled waveform is: the line of the moment and the outline of the other one stay readable on it. */
-const FILL_OPACITY = 0.55;
+/**
+ * How opaque the filled waveform is: the line of the moment and the outline of the other one stay readable on it. The
+ * patch in its caption (`AnchorRefinementWaveforms`) is as opaque.
+ */
+export const FILL_OPACITY = 0.55;
 /** Width of the outline of the dragged waveform, in CSS pixels. */
 const OUTLINE_WIDTH_CSS_PX = 1;
 /** The waveform's loudest column ends this far from the edge of the area, in CSS pixels. */
@@ -49,7 +54,7 @@ const EDGE_MARGIN_CSS_PX = 4;
  * One of the two waveforms of fine alignment, laid over the other in the same area: the sound of a recording around a
  * point, the point in the middle. Both stand on the same middle line and swing the same way, up and down alike: the
  * one that stands still is a filled surface, the dragged one an outline without a filling. So lying right can be seen,
- * the outline then runs along the edge of the surface, and the two are told apart by their form and not by colour
+ * the outline then runs along the edge of the surface, and the two are told apart by their form and not by color
  * alone.
  *
  * The picture has exactly the device pixels it covers, and each column shows the loudest sample of its own stretch of
@@ -58,7 +63,7 @@ const EDGE_MARGIN_CSS_PX = 4;
  * in, which must be positioned. Not said to screen readers; the captions and the slider's value are.
  */
 export function WaveformPicture(props: WaveformPictureProps) {
-  const { anchorPoint, pointOffsetMs, visibleDurationMs, scale, isMoved, areaSize, isLoadingHeld } = props;
+  const { anchorPoint, pointOffsetMs, visibleDurationMs, scale, isDraggable, areaSize, isLoadingHeld } = props;
   const pointMediaMs = anchorPoint.atMediaMs + pointOffsetMs;
   const columnDurationMs = visibleDurationMs / areaSize.widthPx;
   const waveformShape = useWaveformShape(anchorPoint, {
@@ -73,7 +78,7 @@ export function WaveformPicture(props: WaveformPictureProps) {
     paintWaveformShape(canvasElement, renderingContext, {
       waveformShape,
       movedColumns: pointOffsetMs / columnDurationMs,
-      isMoved,
+      isDraggable,
       areaSize,
     }),
   );
@@ -81,7 +86,7 @@ export function WaveformPicture(props: WaveformPictureProps) {
     <canvas
       ref={canvasRef}
       className={styles.waveformPicture}
-      data-moved={isMoved || undefined}
+      data-draggable={isDraggable || undefined}
       // Laid out at exactly its own pixels, so that the browser stretches nothing.
       style={toCSSVars({
         "picture-width": `${areaSize.widthPx / areaSize.pixelRatio}px`,
@@ -131,13 +136,13 @@ function useWaveformShape(
 }
 
 /**
- * Paints a waveform onto its canvas, in the colour the style sheet gives the canvas as its text colour (a canvas
+ * Paints a waveform onto its canvas, in the color the style sheet gives the canvas as its text color (a canvas
  * cannot read a CSS variable by itself), mirrored at the middle: as a surface, or as an outline.
  */
 function paintWaveformShape(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,
-  { waveformShape, movedColumns, isMoved, areaSize }: WaveformPainting,
+  { waveformShape, movedColumns, isDraggable, areaSize }: WaveformPainting,
 ): void {
   const { widthPx, heightPx, pixelRatio } = areaSize;
   const middlePx = heightPx / 2;
@@ -149,7 +154,7 @@ function paintWaveformShape(
   const firstColumnPx = shapeStartPx + firstIndex;
   renderingContext.clearRect(0, 0, widthPx, heightPx);
   renderingContext.fillStyle = renderingContext.strokeStyle = getComputedStyle(canvasElement).color;
-  if (!isMoved) {
+  if (!isDraggable) {
     renderingContext.globalAlpha = FILL_OPACITY;
     visibleLevels.forEach((level, index) => {
       const levelPx = level * fullHeightPx;

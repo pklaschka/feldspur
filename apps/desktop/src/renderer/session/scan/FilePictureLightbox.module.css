@@ -19,7 +19,9 @@
     gap: var(--space-4);
     block-size: var(--footer-height);
 
-    /* The strip of small pictures (`PictureStrip`, a block of its own) keeps the middle column without a description. */
+    /*
+     * The strip of small pictures (`PictureStrip`, a block of its own) keeps the middle column without a description.
+     */
     & > nav {
       grid-row: 1;
       grid-column: 2;

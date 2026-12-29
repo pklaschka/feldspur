@@ -30,7 +30,8 @@ export const SCAN_PAGE_STEP_LABELS = {
  * number in the notebook is known: beside the strip for the page shown large, and as the name of each small picture.
  *
  * @param scanPagePosition.scanPageNumberInScan Which page of the scan, from 1.
- * @param scanPagePosition.diaryPageLabel How the page is called in the notebook (“12”, “8–9”); `null` while not counted.
+ * @param scanPagePosition.diaryPageLabel How the page is called in the notebook (“12”, “8–9”); `null` while not
+ *   counted.
  */
 export function getScanPagePositionMessage(scanPagePosition: {
   scanPageNumberInScan: number;

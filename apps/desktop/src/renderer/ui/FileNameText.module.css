@@ -1,7 +1,8 @@
 /* A file name that breaks behind its separators (`FileNameText.tsx`). */
 @layer ui {
-  /* A name, to find the file by hand. */
+  /* A name, to find the file by hand; in the face of the text around it, not in that of a `<code>`. */
   .fileNameText {
+    font-family: inherit;
     user-select: text;
   }
 

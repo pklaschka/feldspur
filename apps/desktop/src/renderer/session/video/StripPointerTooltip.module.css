@@ -1,4 +1,6 @@
-/* The anchor of the mark above the strip of a recording (`StripPointerTooltip.tsx`), which stands in `.recordingStrip`. */
+/*
+ * The anchor of the mark above the strip of a recording (`StripPointerTooltip.tsx`), which stands in `.recordingStrip`.
+ */
 @layer app {
   /* Where the pointer is over the strip: nothing to see, the mark above the strip is anchored here. */
   .stripPointerTooltip {

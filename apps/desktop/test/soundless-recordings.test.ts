@@ -1,6 +1,7 @@
 /**
  * Videos without an audio track in the session view (`apps/desktop/src/main/view.ts`): they do not count as not
- * measured, so the note at the episodes goes away. Also the size of a video's picture, from the same notes of ffprobe. Checked against the main process without UI or FFmpeg.
+ * measured, so the note at the episodes goes away. Also the size of a video's picture, from the same notes of ffprobe.
+ * Checked against the main process without UI or FFmpeg.
  */
 import { createHash } from "node:crypto";
 import { ProjectStore } from "@feldspur/core";

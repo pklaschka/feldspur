@@ -56,8 +56,8 @@ export function getLargePictures(
 }
 
 /**
- * Whether the pictures are the pages of one PDF scan and nothing else: then they are counted as scan pages (“Scanseite 17
- * von 40”), otherwise as pictures (“Bild 2 von 3”).
+ * Whether the pictures are the pages of one PDF scan and nothing else: then they are counted as scan pages (“Scanseite
+ * 17 von 40”), otherwise as pictures (“Bild 2 von 3”).
  */
 export function arePagesOfOnePDF(largePictures: readonly LargePicture[]): boolean {
   const firstSource = largePictures[0]?.source;
@@ -80,8 +80,8 @@ export function getImageDescriptionOfLargePictures(largePictures: readonly Large
 }
 
 /**
- * Which of the pictures the strip of small pictures holds: up to `STRIP_NEIGHBOUR_COUNT` on each side of the shown one. At either end of
- * the pictures the strip keeps its length where it can, so it does not shrink while paging.
+ * Which of the pictures the strip of small pictures holds: up to `STRIP_NEIGHBOUR_COUNT` on each side of the shown one.
+ * At either end of the pictures the strip keeps its length where it can, so it does not shrink while paging.
  *
  * @param shownPictureIndex Which picture is shown large, from 0.
  * @returns The first and the last picture in the strip, by their place among the pictures, from 0.

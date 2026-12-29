@@ -1,6 +1,6 @@
 /**
- * The colour of the window behind the page in the main process (`apps/desktop/src/main/window-background-color.ts`):
- * what a new window starts with, and which colours from the UI it takes.
+ * The color of the window behind the page in the main process (`apps/desktop/src/main/window-background-color.ts`):
+ * what a new window starts with, and which colors from the UI it takes.
  */
 import { readFileSync } from "node:fs";
 import type { BrowserWindow } from "electron";
@@ -15,7 +15,7 @@ const { getStartWindowBackgroundColor, setWindowBackgroundColor } =
 
 const TOKENS_CSS = readFileSync(new URL("../src/renderer/styles/tokens.css", import.meta.url), "utf8");
 
-describe("the colour a new window starts with", () => {
+describe("the color a new window starts with", () => {
   it.each`
     colorScheme | shouldUseDarkColors | declarationIndex
     ${"light"}  | ${false}            | ${0}
@@ -33,7 +33,7 @@ describe("the colour a new window starts with", () => {
   );
 });
 
-describe("the colour the UI sends", () => {
+describe("the color the UI sends", () => {
   it("becomes the window's", () => {
     const { window, setBackgroundColor } = createWindow();
     setWindowBackgroundColor(window, "#27241f");
@@ -41,7 +41,7 @@ describe("the colour the UI sends", () => {
   });
 
   it.each(["", "red", "#fff", "#27241f80", "27241f", "#27241f;", "rgb(0 0 0)", "#27241g", "#27241f\n"])(
-    "is ignored when it is no opaque hex colour: %j",
+    "is ignored when it is no opaque hex color: %j",
     (sentText) => {
       const { window, setBackgroundColor } = createWindow();
       setWindowBackgroundColor(window, sentText);
@@ -57,14 +57,14 @@ describe("the colour the UI sends", () => {
   });
 });
 
-/** The part of a window its colour needs. */
+/** The part of a window its color needs. */
 function createWindow({ isDestroyed = false } = {}) {
   const setBackgroundColor = vi.fn();
   const window = { isDestroyed: () => isDestroyed, setBackgroundColor } as unknown as BrowserWindow;
   return { window, setBackgroundColor };
 }
 
-/** An OKLCH colour in the red, green and blue of the screen (matrices of CSS Color 4). `lightness` runs from 0 to 1. */
+/** An OKLCH color in the red, green and blue of the screen (matrices of CSS Color 4). `lightness` runs from 0 to 1. */
 function toHexColor(lightness: number, chroma: number, hueDegrees: number): string {
   const hueRadians = (hueDegrees * Math.PI) / 180;
   const [greenRed, blueYellow] = [chroma * Math.cos(hueRadians), chroma * Math.sin(hueRadians)];

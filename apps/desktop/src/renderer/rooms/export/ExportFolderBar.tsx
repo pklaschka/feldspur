@@ -12,8 +12,8 @@ import styles from "./ExportFolderBar.module.css";
  * (shortened, the session's subfolder in bold, the whole path in the tooltip), and the link “Ausgabeordner ändern…”,
  * which changes the project's default. Without a chosen folder it says so and offers “Ausgabeordner wählen…”; a
  * folder that is not there or not writable gets a warning behind the path. While the next export goes into another
- * folder this one time, the bar is about that folder: “Einmaliger Ordner”, and the link leads back to the export folder.
- * The link is off while an export runs (the command does not apply then).
+ * folder this one time, the bar is about that folder: “Einmaliger Ordner”, and the link leads back to the export
+ * folder. The link is off while an export runs (the command does not apply then).
  */
 export function ExportFolderBar(props: { sessionExportOverview: SessionExportOverview; headingId: string }) {
   const changeExportFolder = useCommandInfo(EXPORT_COMMANDS.changeExportFolder);
@@ -93,10 +93,10 @@ function SessionExportFolderPath(props: {
         {...getTooltipProps(tooltipId)}
       >
         <Icon name="folder" />
-        <span className={styles.shortenedPath}>
+        <code className={styles.shortenedPath}>
           …/{getLastFolderName(parentFolder)}/
           {folderName && <strong className={styles.sessionFolder}>{folderName}</strong>}
-        </span>
+        </code>
       </button>
       <Tooltip id={tooltipId}>{sessionFolderPath}</Tooltip>
       {folderName === null && (

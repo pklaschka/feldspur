@@ -152,8 +152,11 @@
     background-color: var(--panel-2);
   }
 
-  /* A link at the start of the foot: it takes the room left of the buttons and stands on their middle line. */
-  .footerStart {
+  /*
+   * The link that explains the dialog, at the start of the foot: it takes the room left of the buttons and stands on
+   * their middle line.
+   */
+  .explanationLink {
     display: flex;
     align-items: center;
     margin-inline-end: auto;

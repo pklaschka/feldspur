@@ -1,5 +1,5 @@
 /*
- * The strip of a recording below a video shown large (`RecordingStrip.tsx`): times above, the bar in the colour of
+ * The strip of a recording below a video shown large (`RecordingStrip.tsx`): times above, the bar in the color of
  * the recording's kind, the playhead at `--position-fraction` (written by the component as the playback moves).
  */
 @layer app {
@@ -97,7 +97,10 @@
     pointer-events: none;
   }
 
-  /* The playhead: a plain line through times and bar with the grip at its top, where a hand takes it; no pennant, which would point at something. */
+  /*
+   * The playhead: a plain line through times and bar with the grip at its top, where a hand takes it; no pennant, which
+   * would point at something.
+   */
   .playhead {
     position: absolute;
     inset-block: calc(-1 * var(--playhead-rise)) 0;

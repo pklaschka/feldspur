@@ -11,7 +11,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  /* A border only needs a width to show: style and colour are set once here. */
+  /* A border only needs a width to show: style and color are set once here. */
   border: 0 solid;
 }
 
@@ -92,7 +92,7 @@ video {
   block-size: auto;
 }
 
-/* Controls take the type and colour of where they stand instead of the system's. */
+/* Controls take the type and color of where they stand instead of the system's. */
 button,
 input,
 select,

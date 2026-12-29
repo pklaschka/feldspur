@@ -7,8 +7,8 @@ import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 
 /**
- * “3 Einsätze · 14.09.2026 bis 21.09.2026”; a single day is named once. A session whose date still waits for the material
- * counts, but names no day; without any known day the count stands alone.
+ * “3 Einsätze · 14.09.2026 bis 21.09.2026”; a single day is named once. A session whose date still waits for the
+ * material counts, but names no day; without any known day the count stands alone.
  *
  * @param props.sessions The project's sessions, in any order.
  * @returns The line, or `null` for a project without sessions.
@@ -17,7 +17,7 @@ export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
   const sessionCount = props.sessions.length;
   if (sessionCount === 0) return null;
   const plainDateStrings = props.sessions
-    .filter((session) => !session.isDateAwaitingMaterial)
+    .filter((session) => !session.isDateUnknown)
     .map((session) => session.date)
     .toSorted();
   const [firstPlainDateString] = plainDateStrings;
@@ -33,7 +33,7 @@ export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
       {firstPlainDateString && lastPlainDateString && (
         <>
           {" · "}
-          <DayRange firstPlainDateString={firstPlainDateString} lastPlainDateString={lastPlainDateString} />
+          <DateRangeText firstPlainDateString={firstPlainDateString} lastPlainDateString={lastPlainDateString} />
         </>
       )}
     </>
@@ -41,7 +41,7 @@ export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
 }
 
 /** The first and the last day, or the one day they both are. */
-function DayRange({
+function DateRangeText({
   firstPlainDateString,
   lastPlainDateString,
 }: {
@@ -49,13 +49,13 @@ function DayRange({
   lastPlainDateString: string;
 }) {
   const { i18n } = useLingui();
-  const firstDayText = formatDate(firstPlainDateString, i18n.locale);
-  const lastDayText = formatDate(lastPlainDateString, i18n.locale);
-  if (firstPlainDateString === lastPlainDateString) return <time dateTime={firstPlainDateString}>{firstDayText}</time>;
+  const firstDateText = formatDate(firstPlainDateString, i18n.locale);
+  const lastDateText = formatDate(lastPlainDateString, i18n.locale);
+  if (firstPlainDateString === lastPlainDateString) return <time dateTime={firstPlainDateString}>{firstDateText}</time>;
   return (
     <Trans comment="Range of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026">
-      <time dateTime={firstPlainDateString}>{firstDayText}</time> bis{" "}
-      <time dateTime={lastPlainDateString}>{lastDayText}</time>
+      <time dateTime={firstPlainDateString}>{firstDateText}</time> bis{" "}
+      <time dateTime={lastPlainDateString}>{lastDateText}</time>
     </Trans>
   );
 }

@@ -7,7 +7,7 @@
     /* Several lines: at least about two, at most a third of the window before it scrolls. */
     --text-area-min: 3.75rem;
     --text-area-max: 34vh;
-    /* The select's mark: two chevrons, one up and one down (a mask; its colour is the text's). */
+    /* The select's mark: two chevrons, one up and one down (a mask; its color is the text's). */
     --up-down-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 9 4-4 4 4M8 15l4 4 4-4'/%3E%3C/svg%3E");
 
     min-block-size: var(--control-height);

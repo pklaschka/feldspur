@@ -40,10 +40,10 @@ const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_C
  * The video of the open recording shown large (“Groß ansehen”), in the same `LargeVideoLightbox` as on the time axis:
  * the picture as large as the window allows, in step with the room's player, below it the recording's strip with a
  * stroke per transcript line and the controls of the room's playback: “Abspielen” or “Anhalten” (F4 or the space bar),
- * “− 5 s” and “+ 5 s” (F8, F9), “Tempo” (F7, Shift + F7) and “Ton hören von”. Buttons and keys run the room's commands. The large picture is silent; the sound
- * goes on coming from the player of the playback column, at its tempo and with the sound chosen there. Esc or the
- * cross close it, and the playback goes on as it was. A video that cannot be played, or whose original is not at its
- * place, says so on the stage, with “Erneut laden” and the way to “Originaldateien”.
+ * “− 5 s” and “+ 5 s” (F8, F9), “Tempo” (F7, Shift + F7) and “Ton hören von”. Buttons and keys run the room's commands.
+ * The large picture is silent; the sound goes on coming from the player of the playback column, at its tempo and with
+ * the sound chosen there. Esc or the cross close it, and the playback goes on as it was. A video that cannot be played,
+ * or whose original is not at its place, says so on the stage, with “Erneut laden” and the way to “Originaldateien”.
  */
 export function LargeRecordingVideo({ open, onClose, sessionView, source, player }: LargeRecordingVideoProps) {
   // A missing original counts as unplayable: the room learns of it while the video is large (the view is read anew).
@@ -89,8 +89,11 @@ function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps,
     if (!element) return;
     const followPlayer = () => {
       const { positionMediaMs, isPlaying, playbackRate } = player.getSnapshot();
-      if (element.playbackRate !== playbackRate) element.playbackRate = playbackRate;
-      keepSilentVideoInStep(element, { positionMediaSeconds: positionMediaMs / SECOND_DURATION_MS, isPlaying });
+      keepSilentVideoInStep(element, {
+        positionMediaSeconds: positionMediaMs / SECOND_DURATION_MS,
+        isPlaying,
+        playbackRate,
+      });
     };
     followPlayer();
     const stopFollowing = player.subscribe(followPlayer);

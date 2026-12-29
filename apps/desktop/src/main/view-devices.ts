@@ -28,7 +28,7 @@ interface ConflictCase {
 const SOURCE_KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] as const;
 
 /**
- * The kind that stands for a device, for its icon and colour: the first of video, audio, photo, diary … that one of
+ * The kind that stands for a device, for its icon and color: the first of video, audio, photo, diary … that one of
  * its sources has.
  *
  * @param kinds The kinds of the device's sources; `other` for a device without sources.

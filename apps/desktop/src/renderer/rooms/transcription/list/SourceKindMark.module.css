@@ -15,7 +15,7 @@
     block-size: var(--mark-size);
     color: var(--kind-color);
 
-    /* In a narrow window the names need the room; label and its colour still say the kind. */
+    /* In a narrow window the names need the room; label and its color still say the kind. */
     @container transcription-body (inline-size < 900px) {
       display: none;
     }

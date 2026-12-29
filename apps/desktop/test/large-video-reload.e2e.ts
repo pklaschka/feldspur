@@ -23,7 +23,7 @@ const COLLECTING_TIMEOUT_MS = 30_000;
 const FAILED_RETRY_SETTLE_DURATION_MS = 700;
 /** How far the large video must have moved on to count as playing, in seconds of the file. */
 const PLAYING_PROOF_SECONDS = 0.3;
-/** How often the window's colour is asked for: the page reports it to the main process a moment later. */
+/** How often the window's color is asked for: the page reports it to the main process a moment later. */
 const WINDOW_COLOR_TRY_COUNT = 20;
 /** How long to wait between two of these tries. */
 const WINDOW_COLOR_TRY_PAUSE_MS = 100;
@@ -286,7 +286,7 @@ async function assertRetriesFailCalmly(): Promise<void> {
 }
 
 /**
- * Waits until the window behind the page has the colour `cssColor` has in the page: the page says it to the main
+ * Waits until the window behind the page has the color `cssColor` has in the page: the page says it to the main
  * process, so it arrives a moment later. Fails when it does not.
  */
 async function waitForWindowBackgroundColor(cssColor: string): Promise<void> {

@@ -402,9 +402,9 @@ function groupMarginNotes(diaryEntries: readonly DiaryEntry[]): Map<Id, DiaryEnt
 }
 
 /**
- * “Tagebuch T-02 · S. 1 (Testperson A)”: page and person of a diary entry, the latter also on its own. The first frame determines under which page
- * the entry is listed; further images of a page count toward the page. An entry without a scan (= „Eintrag ohne Scan“)
- * names no page.
+ * “Tagebuch T-02 · S. 1 (Testperson A)”: page and person of a diary entry, the latter also on its own. The first frame
+ * determines under which page the entry is listed; further images of a page count toward the page. An entry without a
+ * scan (= „Eintrag ohne Scan“) names no page.
  */
 function formatDiaryEntryHead(
   { sourceById, getPersonName }: SessionTranscriptEntryBasis,

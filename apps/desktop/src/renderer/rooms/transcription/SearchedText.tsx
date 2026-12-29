@@ -46,8 +46,8 @@ export function useSearchedPlaceSelection(
 }
 
 /**
- * Selects the place in a field where the most searched words stand side by side (`findBestSearchedPlace`), brings it into
- * view and focuses the field. A field without them stays as it is.
+ * Selects the place in a field where the most searched words stand side by side (`findBestSearchedPlace`), brings it
+ * into view and focuses the field. A field without them stays as it is.
  */
 export function selectSearchedPlace(field: HTMLInputElement | HTMLTextAreaElement, searchQuery: string): void {
   const searchedPlace = findBestSearchedPlace(field.value, searchQuery);

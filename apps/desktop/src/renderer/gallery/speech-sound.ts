@@ -1,8 +1,8 @@
 /**
  * An invented sound that behaves like speech recorded by two devices: syllables with the swings of a voice, pauses,
- * short clicks, a bang now and then. For the states of the gallery that show a waveform closely, where peaks made up column by column would
- * hide what a decoded file does. The same function gives the same sound at any fineness, so the pictures of all views
- * fit together.
+ * short clicks, a bang now and then. For the states of the gallery that show a waveform closely, where peaks made up
+ * column by column would hide what a decoded file does. The same function gives the same sound at any fineness, so the
+ * pictures of all views fit together.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { Peaks } from "@feldspur/core/waveform";
@@ -120,7 +120,9 @@ function getSpeechSample(atMs: number): number {
   return getLoudnessAt(atMs) * (0.35 * Math.sin(2 * Math.PI * swingFraction) + 0.8 * overtones);
 }
 
-/** How loud the sound is at a time from its moment 0, 0 … 1: syllables with pauses between words and phrases, and bangs. */
+/**
+ * How loud the sound is at a time from its moment 0, 0 … 1: syllables with pauses between words and phrases, and bangs.
+ */
 function getLoudnessAt(atMs: number): number {
   const sinceBangMs = (((atMs - FIRST_BANG_MS) % BANG_DISTANCE_MS) + BANG_DISTANCE_MS) % BANG_DISTANCE_MS;
   const bangLoudness = 0.95 * Math.exp(-sinceBangMs / BANG_DECAY_MS);

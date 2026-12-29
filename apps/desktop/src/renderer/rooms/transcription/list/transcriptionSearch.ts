@@ -156,7 +156,8 @@ function getSourceNoteCandidates(
 
 /**
  * The diary entries, found by short form and full text; shown is the text of the form chosen for the entry, the other
- * one where that is empty or alone holds what was searched for. A context item with an entry is found as context (with its title), not here a second time.
+ * one where that is empty or alone holds what was searched for. A context item with an entry is found as context (with
+ * its title), not here a second time.
  */
 function getDiaryEntryCandidates(
   sessionView: SearchedSessionView,
@@ -179,7 +180,10 @@ function getDiaryEntryCandidates(
     }));
 }
 
-/** The text of an entry to show as a hit: the chosen form, or the other one if more searched words stand side by side there. */
+/**
+ * The text of an entry to show as a hit: the chosen form, or the other one if more searched words stand side by side
+ * there.
+ */
 function getFoundEntryText(
   { diaryEntryMode, shortText, fullText }: SearchedSessionView["diaryEntries"][number],
   searchedWords: readonly string[],

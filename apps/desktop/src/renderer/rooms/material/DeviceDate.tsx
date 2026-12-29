@@ -56,7 +56,7 @@ export function DeviceDate(props: {
       }
     >
       {props.open && clockPlainDateString && (
-        <CorrectDayForm
+        <CorrectDateForm
           id={formId}
           clockPlainDateString={clockPlainDateString}
           device={props.device}
@@ -83,7 +83,7 @@ export function findPlainDateStringShownByClock(device: DeviceView, sessionView:
 }
 
 /** The dialog's form, made anew each time it opens, so it starts from the device as it is now. */
-function CorrectDayForm(props: {
+function CorrectDateForm(props: {
   id: string;
   clockPlainDateString: string;
   device: DeviceView;
@@ -98,7 +98,7 @@ function CorrectDayForm(props: {
   // that is not known yet, on the day the clock itself shows.
   const initialPlainDateString = device.dateShiftDays
     ? Temporal.PlainDate.from(clockPlainDateString).add({ days: device.dateShiftDays }).toString()
-    : session.isDateAwaitingMaterial
+    : session.isDateUnknown
       ? clockPlainDateString
       : session.date;
   const [correctPlainDateString, setCorrectPlainDateString] = useState(initialPlainDateString);
@@ -114,7 +114,7 @@ function CorrectDayForm(props: {
   const correctionText = useCorrectionText(correctionDays ?? 0, device.sourceCount);
   return (
     <form id={props.id} onSubmit={submitForm}>
-      <ClockDaySentence clockPlainDateString={clockPlainDateString} />
+      <ClockDateSentence clockPlainDateString={clockPlainDateString} />
       <Field
         label={t({ comment: "Wrong date of a device's clock: label of the date field", message: "Richtiger Tag" })}
         hint={correctionDays === null ? undefined : correctionText}
@@ -142,15 +142,15 @@ function CorrectDayForm(props: {
 }
 
 /** The day on which the first file begins by the device's own clock, as the clock has it. */
-function ClockDaySentence({ clockPlainDateString }: { clockPlainDateString: string }) {
+function ClockDateSentence({ clockPlainDateString }: { clockPlainDateString: string }) {
   const { i18n } = useLingui();
-  const clockDayText = formatDate(clockPlainDateString, i18n.locale);
+  const clockDateText = formatDate(clockPlainDateString, i18n.locale);
   return (
     <p>
-      <Trans comment="Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file">
+      <Trans comment="Wrong date of a device's clock; {clockDateText}: the day its clock shows for the earliest file">
         Nach der Geräteuhr beginnt die erste Datei am{" "}
         <strong>
-          <time dateTime={clockPlainDateString}>{clockDayText}</time>
+          <time dateTime={clockPlainDateString}>{clockDateText}</time>
         </strong>
         .
       </Trans>

@@ -1,4 +1,7 @@
-/* “Ton hören von”, resting (`RestingVideoControls.tsx`): label and button in a row, as the choice of the room “Transkription”. */
+/*
+ * “Ton hören von”, resting (`RestingVideoControls.tsx`): label and button in a row, as the choice of the room
+ * “Transkription”.
+ */
 @layer app {
   .restingVideoControls {
     display: flex;

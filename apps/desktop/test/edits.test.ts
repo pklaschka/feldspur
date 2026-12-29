@@ -1,8 +1,8 @@
 /**
  * Changes to a session as triggered by the “Abgleichen” (sync) and “Durchsehen” (review) steps
- * (`apps/desktop/src/main/edits.ts`, `decisions.ts`): confirm positions, times by hand, fine alignment, volume, resolve conflicts,
- * accept suggestions. Checked against the main process without UI; the expectation is mostly the session's new view
- * (`SessionView`).
+ * (`apps/desktop/src/main/edits.ts`, `decisions.ts`): confirm positions, times by hand, fine alignment, volume, resolve
+ * conflicts, accept suggestions. Checked against the main process without UI; the expectation is mostly the session's
+ * new view (`SessionView`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +11,7 @@ import { toPlainTimeString, ProjectStore, resolveTimeline, type TimeEvidence } f
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   addTimeEvidence,
-  findDeviceSyncedByTime,
+  findDeviceSyncedByTimeEvidence,
   removeEvidence,
   setVolumeSetting,
   toggleEvidence,
@@ -24,7 +24,7 @@ import { updateSessionDetails } from "../src/main/session.ts";
 import { setDeviceOffsetByHand } from "../src/main/device-clock.ts";
 import { getSessionView } from "../src/main/view.ts";
 import { findHistoryTarget } from "../src/main/history-target.ts";
-import type { Precision, TimeEvidenceInput } from "../src/shared/api.ts";
+import type { TimeEvidenceInput } from "../src/shared/api.ts";
 import { addDays } from "@feldspur/core/time";
 import {
   createObservedTimeEvidenceInput,
@@ -384,9 +384,9 @@ describe("Times by hand", () => {
     const seenTime = addTimeByHand(video.id, "10:16:20", { syncDevice: true });
     const synced = getSessionView(store, session.id);
     expect(store.getDevice(cam.id).offsetBasis).toBe("manual");
-    expect(findDeviceSyncedByTime(store, seenTime)?.id).toBe(cam.id);
+    expect(findDeviceSyncedByTimeEvidence(store, seenTime)?.id).toBe(cam.id);
     // When
-    store.history.record("Uhrzeit gelöscht", () => removeEvidence(store, seenTime.id));
+    store.history.record("Zeitbeleg gelöscht", () => removeEvidence(store, seenTime.id));
     // Then
     expect(getSessionView(store, session.id).devices).toEqual(devicesBefore);
     // When: undone, then everything is as before
@@ -455,32 +455,42 @@ describe("Times by hand", () => {
     expect(store.getDevice(cam.id).offsetBasis).toBe("unknown");
   });
 
-  it("the time entered last holds, and deleting it brings the one before back", () => {
+  it("of times equally precise the one entered last holds, and deleting it brings the one before back", () => {
     // Given: a photo with a time by hand
     const { session, photo } = seed();
     const getPlainTimeString = () => toPlainTimeString(getSourceView(session.id, photo.id).startPlainDateTimeMs!);
     addTimeByHand(photo.id, "10:40");
-    // When: another one is entered, less precise than the first
-    const lastTime = addTimeByHand(photo.id, "11:05", { precision: "rough" });
+    // When: another one is entered, as precise as the first
+    const lastTime = addTimeByHand(photo.id, "11:05");
     expect(getPlainTimeString()).toBe("11:05:00");
     // When: it is deleted
     removeEvidence(store, lastTime.id);
     expect(getPlainTimeString()).toBe("10:40:00");
   });
 
-  it("the time entered last still holds after undo and redo, and in a backup of the project", () => {
-    // Given: three times by hand, the most precise first, and the middle one deleted and brought back
+  it("a more precise time still holds when a less precise one is entered after it", () => {
+    // Given
     const { session, photo } = seed();
-    const enterTime = (plainTimeString: string, precision: Precision) =>
-      store.history.record(plainTimeString, () => addTimeByHand(photo.id, plainTimeString, { precision }));
+    addTimeByHand(photo.id, "10:40", { precision: "exact" });
+    // When
+    addTimeByHand(photo.id, "11:05", { precision: "rough" });
+    // Then
+    expect(toPlainTimeString(getSourceView(session.id, photo.id).startPlainDateTimeMs!)).toBe("10:40:00");
+  });
+
+  it("of times equally precise the one entered last still holds after undo and redo, and in a backup", () => {
+    // Given: three times by hand, equally precise, and the middle one deleted and brought back
+    const { session, photo } = seed();
+    const enterTime = (plainTimeString: string) =>
+      store.history.record(plainTimeString, () => addTimeByHand(photo.id, plainTimeString));
     const getPlainTimeString = (projectStore: ProjectStore) =>
       toPlainTimeString(
         getSessionView(projectStore, session.id).sources.find((source) => source.id === photo.id)!
           .startPlainDateTimeMs!,
       );
-    enterTime("10:40", "exact");
-    const middleTime = enterTime("11:05", "rough");
-    enterTime("11:20", "near");
+    enterTime("10:40");
+    const middleTime = enterTime("11:05");
+    enterTime("11:20");
     store.history.record("gelöscht", () => removeEvidence(store, middleTime.id));
     store.history.undo();
     expect(getPlainTimeString(store)).toBe("11:20:00");

@@ -5,9 +5,9 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { formatTimeOrDay } from "../src/renderer/project/Recent.tsx";
+import { formatTimeOrDate } from "../src/renderer/project/Recent.tsx";
 import { guardStrayDrops } from "../src/renderer/shell/StrayDrop.tsx";
 import type { ProjectInfo, RecentProject } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle, getToasts } from "./shell-app.tsx";
@@ -15,7 +15,7 @@ import { click, closeApps, openApp, press, settle, getToasts } from "./shell-app
 const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
-  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+  sessions: [createFieldSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 
 const RECENT = [
@@ -165,15 +165,15 @@ describe("start page", () => {
 describe("when a project was last opened", () => {
   it("is the time of day for today and the calendar day otherwise, in English as a 24-hour clock", () => {
     const now = Temporal.Now.instant();
-    expect(formatTimeOrDay(now.toString(), "de", "UTC")).toEqual({
+    expect(formatTimeOrDate(now.toString(), "de", "UTC")).toEqual({
       isToday: true,
       text: now.toZonedDateTimeISO("UTC").toPlainTime().toLocaleString("de", { hour: "2-digit", minute: "2-digit" }),
     });
-    expect(formatTimeOrDay("2026-09-21T16:40:00Z", "de", "UTC")).toEqual({ isToday: false, text: "21.09.2026" });
+    expect(formatTimeOrDate("2026-09-21T16:40:00Z", "de", "UTC")).toEqual({ isToday: false, text: "21.09.2026" });
     // Late in the evening in UTC is already the next day in Tokyo
-    expect(formatTimeOrDay("2026-09-21T16:40:00Z", "de", "Asia/Tokyo")?.text).toBe("22.09.2026");
-    expect(formatTimeOrDay("gestern", "de")).toBeNull();
-    expect(formatTimeOrDay(now.toString(), "en", "UTC")?.text).toMatch(/^\d\d:\d\d$/);
+    expect(formatTimeOrDate("2026-09-21T16:40:00Z", "de", "Asia/Tokyo")?.text).toBe("22.09.2026");
+    expect(formatTimeOrDate("gestern", "de")).toBeNull();
+    expect(formatTimeOrDate(now.toString(), "en", "UTC")?.text).toMatch(/^\d\d:\d\d$/);
   });
 });
 

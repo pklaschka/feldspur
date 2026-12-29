@@ -295,7 +295,9 @@ export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<
   return toAppliedVolumes(sources, getVolumeLevels(store, sessionId));
 }
 
-/** “Anhebung 12,0 dB, Kompressor” for the companion log. It begins with a word: “+12,0 dB” would be a formula to Excel. */
+/**
+ * “Anhebung 12,0 dB, Kompressor” for the companion log. It begins with a word: “+12,0 dB” would be a formula to Excel.
+ */
 export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | undefined): string {
   if (!appliedVolume) return "unverändert";
   const { gainDb } = appliedVolume;

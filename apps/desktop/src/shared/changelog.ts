@@ -1,11 +1,11 @@
 /**
  * The change log in two forms. Language-neutral, for the main process and the UI alike: which tables, fields and
  * kinds of change it knows (`TABLE_LABEL`, `FIELD_LABEL`, `OP_LABEL`, `UNLABELLED_STEP_LABEL` as value lists), which
- * fields a change touched (`getFieldChanges`) and each value sorted by how it is shown (`getChangeLogValue`). In German,
- * for the CSV output and the search of the main process (`apps/desktop/src/main/changelog.ts`): the values of those
- * lists and `formatTableLabel`, `formatFieldLabel`, `formatStepLabel`, `formatValue`, `formatDecision`. The UI writes
- * the same in its own language with Lingui (`apps/desktop/src/renderer/i18n/changeLogTexts.ts`), keyed by the same
- * lists, so that a new table or field fails the type check there too.
+ * fields a change touched (`getFieldChanges`) and each value sorted by how it is shown (`getChangeLogValue`). In
+ * German, for the CSV output and the search of the main process (`apps/desktop/src/main/changelog.ts`): the values of
+ * those lists and `formatTableLabel`, `formatFieldLabel`, `formatStepLabel`, `formatValue`, `formatDecision`. The UI
+ * writes the same in its own language with Lingui (`apps/desktop/src/renderer/i18n/changeLogTexts.ts`), keyed by the
+ * same lists, so that a new table or field fails the type check there too.
  *
  * The steps themselves are recorded by `packages/core/src/db/history.ts`, with the table and column names of the
  * project file.
@@ -97,8 +97,8 @@ export const FIELD_LABEL = {
   plain_date_time_ms: "Zeit (Geräteuhr)",
   epoch_ms: "Zeit (UTC)",
   at_media_ms: "Stelle in der Datei",
-  /** Only the time of day was typed, before anyone knew the session's day. */
-  is_day_open: "Tag offen",
+  /** Only the time of day of a piece of time evidence was typed, before anyone knew the date of the session. */
+  is_date_unknown: "Datum unbekannt",
   uncertainty_ms: "Genauigkeit",
   detail: "Angabe",
   /** The time as read or typed, before Feldspur interpreted it. */

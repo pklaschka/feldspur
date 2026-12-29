@@ -1,6 +1,6 @@
 /**
  * Badge (= „Marke“, DESIGN.md “Chips”): a small round label for a count or a state (“3 zu prüfen”, “Referenzuhr”).
- * The tone colours it, the word says it: a state is never shown by colour alone.
+ * The tone colors it, the word says it: a state is never shown by color alone.
  */
 import type { ReactNode } from "react";
 import styles from "./Badge.module.css";

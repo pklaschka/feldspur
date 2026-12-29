@@ -8,12 +8,12 @@ import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
 import styles from "./CollapsedTimelineTrack.module.css";
 
-/** A recording as the row draws it: a thin line in the colour of its kind. */
+/** A recording as the row draws it: a thin line in the color of its kind. */
 type ComparedRecording = Extract<TimelineItem, { kind: "recording" }>;
 
 /**
  * One low row of the time axis in the mode `focus="diary"`: every audio and video recording of the session as a thin
- * line where it lies, sound above, video below, in the colour of its kind. The row stands also in a session without
+ * line where it lies, sound above, video below, in the color of its kind. The row stands also in a session without
  * recordings (empty, so the axis keeps its rows); nothing in it can be clicked or reached by Tab. Screen readers hear
  * one sentence with the number of recordings instead of the lines (“Keine Aufnahme auf der Achse.” without any). Takes
  * the place of the episode track (second row of the grid).

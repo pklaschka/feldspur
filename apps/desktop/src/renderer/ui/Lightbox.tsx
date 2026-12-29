@@ -1,6 +1,6 @@
 /**
  * Lightbox (= „Groß ansehen“): one picture or video as large as the window allows, on the dark picture ground that
- * fills the window in either colour scheme (`data-picture-stage`, `styles/tokens.css`). Built on the platform like
+ * fills the window in either color scheme (`data-picture-stage`, `styles/tokens.css`). Built on the platform like
  * `Dialog` (Modern Web Guidance, “dialog”): a native `<dialog>` opened with `showModal()`, so the page behind is inert,
  * Esc closes it and the focus goes back to where it was. What it shows comes as `children`: a picture the lightbox can
  * lay its magnifier over (`isMagnifiable`), or a video the caller keeps in step with its playback. What belongs below
@@ -52,8 +52,8 @@ export interface LightboxProps {
    */
   footer?: ReactNode;
   /**
-   * Commands of the room whose keys apply although the lightbox is open: those that play the video shown and move in it.
-   * All other commands' keys wait (`getDialogCommandsProps`).
+   * Commands of the room whose keys apply although the lightbox is open: those that play the video shown and move in
+   * it. All other commands' keys wait (`getDialogCommandsProps`).
    */
   commandsInLightbox?: readonly Command[];
   /**

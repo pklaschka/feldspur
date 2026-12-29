@@ -133,15 +133,15 @@ const VIEW_WITH_MANY_FILES: SessionView = {
 };
 
 /**
- * How many days after the session's own the recorder of `VIEW_OVER_YEARS` was used again. A clock that was never set, or
- * one folder for several stays, brings such days into one session.
+ * How many days after the session's own the recorder of `VIEW_OVER_YEARS` was used again. A clock that was never set,
+ * or one folder for several stays, brings such days into one session.
  */
 const LATER_DAY_OFFSETS_DAYS = [1, 180, 730, 1095] as const;
 
 /**
  * A session whose files lie on days far apart, the last one three years after the first (for measuring too). Without an
- * anchor: with the whole axis in sight, all of the first day lies at one place, and the mark of an anchor would lie over
- * the one file Tab reaches, which axe takes for a target too small. That lasts until one zooms in.
+ * anchor: with the whole axis in sight, all of the first day lies at one place, and the mark of an anchor would lie
+ * over the one file Tab reaches, which axe takes for a target too small. That lasts until one zooms in.
  */
 const VIEW_OVER_YEARS: SessionView = {
   ...SESSION_VIEW,

@@ -1,9 +1,9 @@
 /**
  * Walk along a time axis over two and a half years in the built desktop app: three sound recordings, the first and the
  * last 30 months apart. At the start, in the middle and at the end of the zoom slider the ruler, its lines and the
- * heads of the tracks have to be in sight, and both ends of the axis in reach, but no more than a little beyond. Only a real browser shows this: it lays
- * out nothing beyond 33.5 million pixels of the screen, and the axis is far longer at the closest zoom. Needs ffmpeg on the
- * path. Run like `smoke.e2e.ts`: `vp run e2e` runs all walks.
+ * heads of the tracks have to be in sight, and both ends of the axis in reach, but no more than a little beyond. Only a
+ * real browser shows this: it lays out nothing beyond 33.5 million pixels of the screen, and the axis is far longer at
+ * the closest zoom. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs all walks.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */

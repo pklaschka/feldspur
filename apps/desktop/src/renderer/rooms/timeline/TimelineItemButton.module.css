@@ -1,6 +1,6 @@
 /*
- * Something on a track of the time axis (`TimelineItemButton.tsx`), placed by its fraction of the axis: `--start-axis-fraction` and
- * `--length-axis-fraction`.
+ * Something on a track of the time axis (`TimelineItemButton.tsx`), placed by its fraction of the axis:
+ * `--start-axis-fraction` and `--length-axis-fraction`.
  */
 @layer app {
   .timelineItemButton {
@@ -111,7 +111,7 @@
 
   /*
    * A recording shorter than a pixel, on an axis over months zoomed out, is nothing but its two borders: they are drawn
-   * in the full colour of its kind then, so the thin mark can be found.
+   * in the full color of its kind then, so the thin mark can be found.
    */
   .timelineItemButton[data-shape="recording"]::after {
     @container (inline-size < 1px) {

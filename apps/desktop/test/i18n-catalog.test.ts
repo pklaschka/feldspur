@@ -1,8 +1,8 @@
 /**
  * The source catalog of the UI (`apps/desktop/src/renderer/i18n/locales/de.po`), read the way a translator reads it.
  * Rule from the review of #310 (AGENTS.md, “Lingui und Übersetzung”): placeholders have names, so a translator sees
- * what goes there. Whether a comment is needed as well stays with the review. Second rule: a sentence says “eine Datei”,
- * not “1 Datei”.
+ * what goes there. Whether a comment is needed as well stays with the review. Second rule: a sentence says “eine
+ * Datei”, not “1 Datei”.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";

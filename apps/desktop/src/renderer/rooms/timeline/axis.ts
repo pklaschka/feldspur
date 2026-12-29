@@ -1,7 +1,7 @@
 /**
  * The arithmetic of zooming and scrolling the time axis: how far one can zoom and where a zoom leaves the visible
  * stretch. Which stretch of time the axis spans and where a moment lies on it is in `session` (`axisRange.ts`), which
- * the strip with the whole session shares. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and
+ * the minimap shares. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and
  * time at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
  */
 import { addDays, MINUTE_DURATION_MS, toPlainDateTime, toPlainDateTimeMs } from "@feldspur/core/time";
@@ -57,9 +57,9 @@ const END_ROOM_VISIBLE_FRACTION = 0.05;
 const SMALLEST_END_ROOM_VISIBLE_FRACTION = 0.03;
 const LARGEST_END_ROOM_VISIBLE_FRACTION = 0.08;
 /**
- * Where everything on the axis is in sight at once, the part one can scroll to is this many times the visible width when
- * measured out anew, and stays until it is `LARGEST_…` times as wide. Just as wide as what is in sight, it would change
- * with every step of the zoom, which with 700 files takes 60 ms and stutters.
+ * Where everything on the axis is in sight at once, the part one can scroll to is this many times the visible width
+ * when measured out anew, and stays until it is `LARGEST_…` times as wide. Just as wide as what is in sight, it would
+ * change with every step of the zoom, which with 700 files takes 60 ms and stutters.
  */
 const ALL_IN_SIGHT_SCROLLABLE_WIDTH_FACTOR = 1.15;
 const LARGEST_ALL_IN_SIGHT_SCROLLABLE_WIDTH_FACTOR = 1.35;
@@ -159,8 +159,8 @@ export function getScrollablePart(
 }
 
 /**
- * Where everything on the axis is in sight at once, its middle comes to stand in the middle of the visible part, however
- * one got there: there is nothing to look for beside it.
+ * Where everything on the axis is in sight at once, its middle comes to stand in the middle of the visible part,
+ * however one got there: there is nothing to look for beside it.
  *
  * @param occupiedPart From the first to the last thing on the axis.
  * @returns `null` while there is more on the axis than one sees at this zoom.
@@ -185,9 +185,9 @@ export function areAxisPartsTouching(axisPart: AxisPart, otherAxisPart: AxisPart
 
 /**
  * Which part of the axis the track lanes lay out: all one can scroll to as long as it is no wider than
- * `MAX_LAID_OUT_WIDTH_PX`, else a stretch of it around what is in sight. The browser scrolls to the ends of what is laid
- * out, so that never reaches past what one can scroll to. The present part stays while it fits the zoom and reaches far
- * enough past both sides, so that scrolling and zooming seldom lay out another.
+ * `MAX_LAID_OUT_WIDTH_PX`, else a stretch of it around what is in sight. The browser scrolls to the ends of what is
+ * laid out, so that never reaches past what one can scroll to. The present part stays while it fits the zoom and
+ * reaches far enough past both sides, so that scrolling and zooming seldom lay out another.
  *
  * @param visiblePart What of the axis is in sight.
  * @param scrollablePart What of the axis one can scroll to (`getScrollablePart`).
@@ -228,7 +228,10 @@ export function getLaidOutPart(
   return { startAxisFraction, lengthAxisFraction };
 }
 
-/** How far one has scrolled through the part one can scroll to: 0 at its start, 1 at its end; 0 if all of it is in sight. */
+/**
+ * How far one has scrolled through the part one can scroll to: 0 at its start, 1 at its end; 0 if all of it is in
+ * sight.
+ */
 export function getScrolledFraction(visiblePart: AxisPart, scrollablePart: AxisPart) {
   const hiddenAxisFraction = scrollablePart.lengthAxisFraction - visiblePart.lengthAxisFraction;
   if (hiddenAxisFraction <= SAME_PLACE_AXIS_FRACTION) return 0;
@@ -296,16 +299,16 @@ export function findPlainTimeInAxisRange(
   } catch {
     return null; // “soon”, “25:00”
   }
-  const getOnDayOf = (plainDateTimeMs: number) =>
+  const getPlainDateTimeMsOnDateOf = (plainDateTimeMs: number) =>
     toPlainDateTimeMs(toPlainDateTime(plainDateTimeMs).toPlainDate().toPlainDateTime(plainTime));
   const isOnAxis = (plainDateTimeMs: number) =>
     plainDateTimeMs >= axisRange.startPlainDateTimeMs && plainDateTimeMs <= axisRange.endPlainDateTimeMs;
-  const onFirstDayPlainDateTimeMs = getOnDayOf(axisRange.startPlainDateTimeMs);
+  const onFirstDatePlainDateTimeMs = getPlainDateTimeMsOnDateOf(axisRange.startPlainDateTimeMs);
   const candidates = [
-    ...(playheadPlainDateTimeMs === null ? [] : [getOnDayOf(playheadPlainDateTimeMs)]),
-    onFirstDayPlainDateTimeMs,
+    ...(playheadPlainDateTimeMs === null ? [] : [getPlainDateTimeMsOnDateOf(playheadPlainDateTimeMs)]),
+    onFirstDatePlainDateTimeMs,
     // The first day may begin after this time; every time of day comes round within the next one.
-    addDays(onFirstDayPlainDateTimeMs, 1),
+    addDays(onFirstDatePlainDateTimeMs, 1),
   ];
   return candidates.find(isOnAxis) ?? null;
 }

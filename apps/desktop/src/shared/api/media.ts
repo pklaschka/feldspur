@@ -14,8 +14,8 @@ export const MEDIA_SCHEME = "feldspur-media";
 /**
  * Address of a source for `<img>`, `<audio>`, `<video>` and pdf.js.
  *
- * @param mediaAddressNumber Makes an address of its own of the same file (the main process ignores it): Chromium keeps for
- *   minutes what it has read of a video under its address, and plays that even when the file has gone. Under a new
+ * @param mediaAddressNumber Makes an address of its own of the same file (the main process ignores it): Chromium keeps
+ *   for minutes what it has read of a video under its address, and plays that even when the file has gone. Under a new
  *   number it reads the file from the disk. Without it, always the same address.
  */
 export function getMediaUrl(sourceId: string, mediaAddressNumber?: number) {

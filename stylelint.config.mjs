@@ -35,9 +35,9 @@ export default {
       files: ["**/*.css"],
       ignoreFiles: ["**/styles/tokens.css"],
       rules: {
-        "color-no-hex": [true, { message: whyToken("Colour") }],
-        "color-named": ["never", { message: whyToken("Colour") }],
-        "function-disallowed-list": [COLOR_FUNCTIONS, { message: whyToken("Colour") }],
+        "color-no-hex": [true, { message: whyToken("Color") }],
+        "color-named": ["never", { message: whyToken("Color") }],
+        "function-disallowed-list": [COLOR_FUNCTIONS, { message: whyToken("Color") }],
         "declaration-property-value-disallowed-list": [
           {
             "font-size": [RAW_LENGTH],

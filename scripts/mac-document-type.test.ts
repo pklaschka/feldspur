@@ -6,10 +6,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { macDocumentTypes, PROJECT_EXTENSION, PROJECT_ICON_FILE, PROJECT_UTI } from "./mac-document-type.mjs";
+import { getMacDocumentTypeEntries, PROJECT_EXTENSION, PROJECT_ICON_FILE, PROJECT_UTI } from "./mac-document-type.mjs";
 
 const root = join(import.meta.dirname, "..");
-const plist = macDocumentTypes();
+const plist = getMacDocumentTypeEntries();
 const type = plist.UTExportedTypeDeclarations[0]!;
 const document = plist.CFBundleDocumentTypes[0]!;
 

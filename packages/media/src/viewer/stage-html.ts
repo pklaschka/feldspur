@@ -6,7 +6,7 @@ import { CLOCK_WORD_ON_SCREEN } from "../clock-word.ts";
 import type { SessionTranscript } from "../session-transcript.ts";
 import APP_ICON_SVG from "./app-icon.svg?raw";
 import { ICON, escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-parts.ts";
-import { formatSessionDay, formatSessionEdges } from "./viewer-data.ts";
+import { formatSessionDate, formatSessionEdges } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
 /** Which device tracks are heard (filled by the script), with the way back to all of them. */
@@ -44,7 +44,7 @@ ${formatFactsHtml(facts)}
  * in the app the head of the window says the same, so the skeleton there has none.
  */
 export function formatViewerHeadHtml({ header }: SessionTranscript): string {
-  const subtitle = [formatSessionDay(header), header.place].filter(Boolean).join(" · ");
+  const subtitle = [formatSessionDate(header), header.place].filter(Boolean).join(" · ");
   return `<header class="title">
   ${APP_ICON_SVG}
   <h1>${escapeHtml(header.title)}</h1>

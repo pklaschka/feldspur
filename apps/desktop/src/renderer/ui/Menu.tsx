@@ -64,7 +64,7 @@ export interface MenuItemProps {
   detail?: ReactNode;
   /** For an option that is on or off; the entry then shows a check mark instead of an icon. */
   checked?: boolean;
-  /** For an entry that removes something: it stands in the colour of a warning. */
+  /** For an entry that removes something: it stands in the color of a warning. */
   isDestructive?: boolean;
   disabled?: boolean;
   /** What the entry does. The menu closes first, so a dialog opened here gets focus back to the menu's button. */

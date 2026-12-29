@@ -237,8 +237,8 @@ try {
           );
         }
       }
-      // Esc belongs to the column only once the room has heard from the frame that it is open; right after the click the
-      // key would find no command. Nobody is that fast, this walk is.
+      // Esc belongs to the column only once the room has heard from the frame that it is open; right after the click
+      // the key would find no command. Nobody is that fast, this walk is.
       await page.waitForFunction(() => localStorage.getItem("feldspur.preview.isShowingContext") === "true");
       await page.keyboard.press("Escape");
       // The key goes over the app and back to the frame, so the column does not close at once.

@@ -1,6 +1,6 @@
 /*
  * The ground every view stands on: the page fills the window, the base type, headings in the serif, and the app's
- * colours on what the browser draws itself (selection, scrollbar, caret, focus ring). Imported into the layer `base`.
+ * colors on what the browser draws itself (selection, scrollbar, caret, focus ring). Imported into the layer `base`.
  */
 html,
 body,

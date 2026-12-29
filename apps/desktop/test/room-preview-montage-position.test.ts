@@ -245,7 +245,7 @@ function createMontagePreview(shots: MontagePreviewShot[]): MontagePreview {
     durationMs: shots.at(-1)?.toMontageMs ?? 0,
     format: { height: 720, fps: 25, quality: "balanced" },
     header: {} as MontagePreview["header"],
-    isDateAwaitingMaterial: false,
+    isDateUnknown: false,
     shots,
   };
 }

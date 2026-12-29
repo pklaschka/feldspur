@@ -100,8 +100,9 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
 }
 
 /**
- * The strokes and bands in the film of the waveform, and the empty area behind the end of the file: each at its point of the recording, so they move with the sound.
- * A band of a note carries the note's id for the press on it, and its text as its tooltip.
+ * The strokes and bands in the film of the waveform, and the empty area behind the end of the file: each at its point
+ * of the recording, so they move with the sound. A band of a note carries the note's id for the press on it, and its
+ * text as its tooltip.
  */
 function WaveformMarkLayer(props: {
   waveformMarks: WaveformMarks;
@@ -110,7 +111,7 @@ function WaveformMarkLayer(props: {
 }) {
   const { t } = useLingui();
   const { waveformMarks, waveformWindowDurationMs } = props;
-  const transcriptLineTitle = t({
+  const transcriptLineTooltip = t({
     comment:
       "Tooltip of a small stroke in the waveform of the room “Transkription”: a transcript line stands at this point",
     message: "Zeile",
@@ -140,7 +141,7 @@ function WaveformMarkLayer(props: {
           // Two lines may stand at the same point.
           key={`${atMediaMs} ${transcriptLineIndex}`}
           className={styles.transcriptLineMark}
-          {...getSharedTooltipProps(transcriptLineTitle)}
+          {...getSharedTooltipProps(transcriptLineTooltip)}
           style={toCSSVars({ "mark-start-tiles": String(atMediaMs / waveformWindowDurationMs) })}
         />
       ))}

@@ -2,8 +2,8 @@
  * The menu on a session's row in the bar on the left: what can be done with the session as a whole, as entries that
  * ask the session actions (`SessionActions.tsx`).
  */
+import type { FieldSession } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
-import type { ProjectSession } from "../../shared/api.ts";
 import { useCommandInfo } from "../commands/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../ui/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
@@ -16,7 +16,7 @@ import { useSessionActions } from "./SessionActions.tsx";
  *
  * @param props.className Classes for the button, which the bar shows only on the row in use.
  */
-export function SessionMenu(props: { session: ProjectSession; className?: string }) {
+export function SessionMenu(props: { session: FieldSession; className?: string }) {
   const { t } = useLingui();
   const sessionActions = useSessionActions();
   const renameCommandInfo = useCommandInfo(SESSION_COMMANDS.renameSession);

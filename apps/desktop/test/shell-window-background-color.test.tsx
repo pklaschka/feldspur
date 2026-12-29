@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * The colour of the window behind the page (`apps/desktop/src/renderer/shell/WindowBackgroundColor.tsx`): it follows
- * the page's ground, the stage of a file shown large, and the colour scheme.
+ * The color of the window behind the page (`apps/desktop/src/renderer/shell/WindowBackgroundColor.tsx`): it follows
+ * the page's ground, the stage of a file shown large, and the color scheme.
  */
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
@@ -53,7 +53,7 @@ it("is the stage's for a video as well", async () => {
   expect(sentHexColors.at(-1)).toBe(LIGHT_STAGE);
 });
 
-it("changes with the colour scheme, on the page and on the stage", async () => {
+it("changes with the color scheme, on the page and on the stage", async () => {
   // Given
   const sentHexColors = await openMaterial();
   // When
@@ -76,7 +76,7 @@ it("is the page's when the app was closed with a file shown large and is opened 
   expect(await openMaterial()).toEqual([LIGHT_PAGE]);
 });
 
-/** Opens the room “Material”; the returned list goes on collecting the colours the main process is sent. */
+/** Opens the room “Material”; the returned list goes on collecting the colors the main process is sent. */
 async function openMaterial() {
   const sentHexColors: string[] = [];
   await openApp(`/session/${SESSION_ID}/material`, PROJECT, {
@@ -112,7 +112,7 @@ function setTokens(pageGround: string, stageGround: string) {
   document.documentElement.style.setProperty("--picture-ground", stageGround);
 }
 
-/** A canvas of one pixel, which has the colour it was last filled with; happy-dom cannot paint. */
+/** A canvas of one pixel, which has the color it was last filled with; happy-dom cannot paint. */
 function createOnePixelContext() {
   const context = {
     fillStyle: "#000000",

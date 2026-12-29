@@ -14,10 +14,10 @@ import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import {
   getUntranscribedDiaryEntries,
-  getDiaryTranscriptionNeighbors,
+  getDiaryTranscriptionNeighbours,
   getDiaryTranscriptionOrder,
   isContextTextWithoutScan,
-  type DiaryTranscriptionNeighbors,
+  type DiaryTranscriptionNeighbours,
 } from "./diaryTranscriptionOrder.ts";
 import { useFormatDiaryTranscriptionTallyFunction } from "./DiaryTranscriptionTally.tsx";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
@@ -25,7 +25,7 @@ import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 /** What `useDiaryTranscriptionSteps` gives the sheet. */
 export interface DiaryTranscriptionSteps {
   diaryTranscriptionOrder: DiaryEntryView[];
-  neighbors: DiaryTranscriptionNeighbors;
+  neighbours: DiaryTranscriptionNeighbours;
   /** The main button reads “Fertig”: once this entry is saved, nothing waits to be typed up any more. */
   isFinishing: boolean;
   /** “Fertig” was pressed and still holds: the line “Danach:” gives way to “Das Tagebuch ist abgetippt.” */
@@ -49,9 +49,10 @@ const ROOM_AFTER_DIARY_TRANSCRIPTION = "preview";
 
 /**
  * The steps of the diary transcription sheet for the open entry, and the commands `showNextDiaryEntry`,
- * `showPreviousDiaryEntry` and `showFollowingDiaryEntry` bound to them. At the end of the order “Nächster Eintrag” leads to the first entry that is
- * not typed up and says so in a toast. When nothing else waits and this entry will be typed up once saved, the button
- * finishes instead: it saves, stays, shows and announces the tally; pressed again, it leads on to “Vorschau”.
+ * `showPreviousDiaryEntry` and `showFollowingDiaryEntry` bound to them. At the end of the order “Nächster Eintrag”
+ * leads to the first entry that is not typed up and says so in a toast. When nothing else waits and this entry will be
+ * typed up once saved, the button finishes instead: it saves, stays, shows and announces the tally; pressed again, it
+ * leads on to “Vorschau”.
  */
 export function useDiaryTranscriptionSteps(
   sessionView: SessionView,
@@ -64,7 +65,7 @@ export function useDiaryTranscriptionSteps(
   const showWrappedToast = useShowWrappedToastFunction();
   const navigation = useDiaryTranscriptionNavigation(sessionView.session.id, diaryEntry.id, draftHandle);
   const diaryTranscriptionOrder = getDiaryTranscriptionOrder(sessionView);
-  const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, diaryEntry.id);
+  const neighbours = getDiaryTranscriptionNeighbours(diaryTranscriptionOrder, diaryEntry.id);
   const otherUntranscribedDiaryEntries = getUntranscribedDiaryEntries(diaryTranscriptionOrder).filter(
     (candidate) => candidate.id !== diaryEntry.id,
   );
@@ -73,7 +74,7 @@ export function useDiaryTranscriptionSteps(
     otherUntranscribedDiaryEntries.length === 0 &&
     (isContextTextWithoutScan(diaryEntry) || draftHandle.isTranscribedAfterSaving);
   const isDoneShown = isFinishing && hasPressedFinish;
-  const { nextDiaryEntry, previousDiaryEntry } = neighbors;
+  const { nextDiaryEntry, previousDiaryEntry } = neighbours;
   const showNext = async () => {
     if (isDoneShown) return navigation.showRoomAfterDiaryTranscription();
     if (!(await draftHandle.saveAndConfirm())) return;
@@ -83,7 +84,7 @@ export function useDiaryTranscriptionSteps(
       return announce(formatDiaryTranscriptionTally(getLatestSessionView()));
     }
     if (!nextDiaryEntry) return;
-    if (neighbors.isNextDiaryEntryWrapped) showWrappedToast(nextDiaryEntry.label);
+    if (neighbours.isNextDiaryEntryWrapped) showWrappedToast(nextDiaryEntry.label);
     navigation.openDiaryEntry(nextDiaryEntry.id);
   };
   const showPrevious = () => {
@@ -96,11 +97,11 @@ export function useDiaryTranscriptionSteps(
   );
   const canShowNext = isFinishing || nextDiaryEntry !== null;
   useCommand(TRANSCRIPTION_COMMANDS.showNextDiaryEntry, () => void showNext(), canShowNext);
-  useLeafingOn(neighbors.followingDiaryEntry, navigation.openDiaryEntryAfterSaving);
+  useLeafingOn(neighbours.followingDiaryEntry, navigation.openDiaryEntryAfterSaving);
   useCommand(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry, showPrevious, previousDiaryEntry !== null);
   return {
     diaryTranscriptionOrder,
-    neighbors,
+    neighbours,
     isFinishing,
     isDoneShown,
     canShowNext,

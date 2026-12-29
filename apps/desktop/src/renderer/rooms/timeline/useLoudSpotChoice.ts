@@ -4,10 +4,10 @@ import { getLoudSpotPeakPlaceOffsetMs, PEAK_BUCKET_COUNT, type LoudSpot } from "
 import { ALIGN_MUTATION_KEY, type useRefinementDraft } from "./useRefinementDraft.ts";
 
 /**
- * Chooses a loud spot as the place the anchor ties, in two steps: at once where the envelope has it, then exactly at its
- * peak, as soon as that is read from the file. The second step is left out when another place was chosen meanwhile, when
- * “Automatisch ausrichten” already looks at the first one (its match would be dropped at another), and when the file
- * cannot be read.
+ * Chooses a loud spot as the place the anchor ties, in two steps: at once where the envelope has it, then exactly at
+ * its peak, as soon as that is read from the file. The second step is left out when another place was chosen meanwhile,
+ * when “Automatisch ausrichten” already looks at the first one (its match would be dropped at another), and when the
+ * file cannot be read.
  *
  * @returns Takes the loud spot to choose.
  */

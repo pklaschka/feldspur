@@ -10,7 +10,7 @@
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
-import type { Collecting, CollectWarning, OtherDay } from "../../shared/api.ts";
+import type { Collecting, CollectWarning, OtherDate } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
@@ -27,7 +27,7 @@ export type Collected =
       skipped: WireError | null;
       /** Paths of the skipped files and folders, to try them again. */
       skippedPaths: string[];
-      otherDays: OtherDay[];
+      otherDates: OtherDate[];
     }
   /** Cancelled: nothing was taken over. */
   | { kind: "cancelled"; read: number; total: number }
@@ -78,11 +78,11 @@ export function setCollected(client: QueryClient, sessionId: string, collected: 
  *
  * @param plainDateString The calendar day, “2026-09-15”.
  */
-export function keepOtherDay(client: QueryClient, sessionId: string, plainDateString: string): void {
+export function keepOtherDate(client: QueryClient, sessionId: string, plainDateString: string): void {
   const collected = client.getQueryData(getCollectedQuery(sessionId).queryKey);
   if (collected?.kind !== "done") return;
-  const otherDays = collected.otherDays.filter((day) => day.plainDateString !== plainDateString);
-  setCollected(client, sessionId, { ...collected, otherDays });
+  const otherDates = collected.otherDates.filter((day) => day.plainDateString !== plainDateString);
+  setCollected(client, sessionId, { ...collected, otherDates });
 }
 
 function getCollectedKey(sessionId: string) {

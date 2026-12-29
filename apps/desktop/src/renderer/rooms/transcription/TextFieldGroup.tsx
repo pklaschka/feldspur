@@ -23,8 +23,8 @@ export function TextFieldGroup(props: TextFieldGroupProps) {
   const { t } = useLingui();
   const textFieldsAreaProps = useLeaveTextFieldCommand(TRANSCRIPTION_COMMANDS.leaveTextField);
   return (
-    // `role="group"`, not `<fieldset>` (it holds more than fields: links, buttons, how saving stands) and not `<section>`
-    // (a named section is a landmark; one per sheet would clutter the list of regions).
+    // `role="group"`, not `<fieldset>` (it holds more than fields: links, buttons, how saving stands) and not
+    // `<section>` (a named section is a landmark; one per sheet would clutter the list of regions).
     <div
       {...textFieldsAreaProps}
       role="group"

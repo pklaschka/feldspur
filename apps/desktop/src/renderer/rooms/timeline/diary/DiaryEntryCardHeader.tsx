@@ -18,7 +18,7 @@ export interface DiaryEntryCardHeaderProps {
 }
 
 /**
- * The `<header>` of the card of a diary entry: its label (“T-02 · 2”) in the diary's colour, “Gespeichert” after each
+ * The `<header>` of the card of a diary entry: its label (“T-02 · 2”) in the diary's color, “Gespeichert” after each
  * save, and at the end × (“Eintrag und Rahmen löschen”, without frames “Eintrag löschen”).
  */
 export function DiaryEntryCardHeader({ diaryEntry, savedAt, isSaved, onDelete }: DiaryEntryCardHeaderProps) {

@@ -38,11 +38,11 @@ export interface TrackPlacementPreview {
   placementChange: { axisFraction: number; placementChangeDurationMs: number } | null;
 }
 
-/** The keys of where the ghosts of a track show its files; `TimelineItemGhost` draws each in its own colour. */
+/** The keys of where the ghosts of a track show its files; `TimelineItemGhost` draws each in its own color. */
 const GHOST_PLACEMENTS = {
   /** Where the files lay before their device's clock was synced: muted. */
   before: "before",
-  /** Where they would move with the anchor that is being set: in the accent colour. */
+  /** Where they would move with the anchor that is being set: in the accent color. */
   after: "after",
 } as const satisfies Record<string, string>;
 

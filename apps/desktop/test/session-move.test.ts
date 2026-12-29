@@ -1,6 +1,6 @@
 /**
  * Moving files into another session (`apps/desktop/src/main/session-move.ts`) and the hint that leads there: new
- * files that lie on another day (`otherDays` in `import-tally.ts`). Checked against the main process, without UI.
+ * files that lie on another day (`otherDates` in `import-tally.ts`). Checked against the main process, without UI.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { getDayStartPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { findOtherDays } from "../src/main/import-tally.ts";
+import { findOtherDates } from "../src/main/import-tally.ts";
 import { moveSourcesToSession } from "../src/main/session-move.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -27,11 +27,11 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-describe("otherDays", () => {
+describe("otherDates", () => {
   it("names the new files of another day, by day", () => {
     const { session, a1, b1, b2 } = seed();
     const sources = getSessionView(store, session.id).sources;
-    expect(findOtherDays(sources, new Set([a1.id, b1.id, b2.id]), session.date)).toEqual([
+    expect(findOtherDates(sources, new Set([a1.id, b1.id, b2.id]), session.date)).toEqual([
       { plainDateString: "2026-09-15", sourceIds: [b1.id, b2.id] },
     ]);
   });
@@ -39,7 +39,7 @@ describe("otherDays", () => {
   it("stays silent about files that were there before and about files without a time", () => {
     const { session, a1, page } = seed();
     const sources = getSessionView(store, session.id).sources;
-    expect(findOtherDays(sources, new Set([a1.id, page.id]), session.date)).toEqual([]);
+    expect(findOtherDates(sources, new Set([a1.id, page.id]), session.date)).toEqual([]);
   });
 });
 

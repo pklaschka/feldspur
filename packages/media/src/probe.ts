@@ -94,8 +94,8 @@ export async function probeMedia(path: string, options: { abortSignal?: AbortSig
 }
 
 /**
- * Whether a file is an audio or video recording whose sound can be measured. A video that ffprobe found to have no audio
- * track when it was collected (`inspectFile`) is not: decoding its sound would only fail, each time anew.
+ * Whether a file is an audio or video recording whose sound can be measured. A video that ffprobe found to have no
+ * audio track when it was collected (`inspectFile`) is not: decoding its sound would only fail, each time anew.
  */
 export function isRecordingWithSound({ sourceKind, metadata }: Pick<Source, "sourceKind" | "metadata">): boolean {
   const mediaProbe = metadata.media as Partial<MediaProbe> | undefined;

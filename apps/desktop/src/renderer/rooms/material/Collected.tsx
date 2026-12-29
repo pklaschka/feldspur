@@ -2,12 +2,12 @@ import { restoreFromWire } from "@feldspur/core/errors";
 import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
-import type { CollectWarning, OtherDay, SourceView } from "../../../shared/api.ts";
+import type { CollectWarning, OtherDate, SourceView } from "../../../shared/api.ts";
 import type { Collected as CollectOutcome } from "../../platform/index.ts";
 import { LinkButton, Note } from "../../ui/index.ts";
 import { getOpenWarnings, WARNING_TEXT } from "./collectText.ts";
 import { MaterialFormatsHelp } from "./MaterialFormatsHelp.tsx";
-import { OtherDays } from "./OtherDays.tsx";
+import { OtherDates } from "./OtherDates.tsx";
 import styles from "./Collected.module.css";
 
 /**
@@ -23,8 +23,8 @@ import styles from "./Collected.module.css";
  * @param props.sources The files in the session now: what was settled since is not named any more, and files of another
  *   day that are gone are not asked about.
  * @param props.onClose Takes the note away.
- * @param props.onMoveDay Called with the other day whose files are to go into a session of their own.
- * @param props.onKeepDay Called with the other day whose files stay.
+ * @param props.onMoveOtherDateFiles Called with the other day whose files are to go into a session of their own.
+ * @param props.onKeepOtherDateFiles Called with the other day whose files stay.
  * @param props.onRetry Collects the given skipped paths again.
  */
 export function Collected(props: {
@@ -32,8 +32,8 @@ export function Collected(props: {
   sessionPlainDateString: string;
   sources: readonly SourceView[];
   onClose: () => void;
-  onMoveDay: (otherDay: OtherDay) => void;
-  onKeepDay: (otherDay: OtherDay) => void;
+  onMoveOtherDateFiles: (otherDate: OtherDate) => void;
+  onKeepOtherDateFiles: (otherDate: OtherDate) => void;
   onRetry: (skippedPaths: string[]) => void;
 }) {
   const { collected } = props;
@@ -53,24 +53,24 @@ export function Collected(props: {
   if (collected.kind === "cancelled") {
     return <CancelledNote readCount={collected.read} totalCount={collected.total} closeLink={closeLink} />;
   }
-  const otherDays = getOtherDaysWithPresentFiles(
-    collected.otherDays,
+  const otherDates = getOtherDatesWithPresentFiles(
+    collected.otherDates,
     new Set(props.sources.map((source) => source.id)),
   );
   const openWarnings = getOpenWarnings(collected.warnings, props.sources);
   const hasRemarks = collected.skipped !== null || openWarnings.length > 0;
-  if (!hasRemarks && otherDays.length === 0) return null;
+  if (!hasRemarks && otherDates.length === 0) return null;
   return (
     <div className={styles.collected}>
       {collected.skipped && (
         <SkippedFiles error={collected.skipped} skippedPaths={collected.skippedPaths} onRetry={props.onRetry} />
       )}
       {openWarnings.length > 0 && <CollectWarnings warnings={openWarnings} />}
-      <OtherDays
-        otherDays={otherDays}
+      <OtherDates
+        otherDates={otherDates}
         sessionPlainDateString={props.sessionPlainDateString}
-        onMoveDay={props.onMoveDay}
-        onKeepDay={props.onKeepDay}
+        onMoveOtherDateFiles={props.onMoveOtherDateFiles}
+        onKeepOtherDateFiles={props.onKeepOtherDateFiles}
       />
       {/* The question about a day is answered with its own buttons; only remarks are simply put away. */}
       {hasRemarks && <p className={styles.closeLine}>{closeLink}</p>}
@@ -145,7 +145,9 @@ function CollectWarnings(props: { warnings: readonly CollectWarning[] }) {
   );
 }
 
-/** The files that were skipped because they could not be read, each with its reason and “Erneut versuchen” (try again). */
+/**
+ * The files that were skipped because they could not be read, each with its reason and “Erneut versuchen” (try again).
+ */
 function SkippedFiles(props: {
   error: Extract<CollectOutcome, { kind: "done" }>["skipped"] & object;
   skippedPaths: readonly string[];
@@ -168,14 +170,14 @@ function SkippedFiles(props: {
 }
 
 /** The other days with only the files that are still in the session; days without any drop out. */
-function getOtherDaysWithPresentFiles(
-  otherDays: readonly OtherDay[],
+function getOtherDatesWithPresentFiles(
+  otherDates: readonly OtherDate[],
   presentSourceIds: ReadonlySet<string>,
-): OtherDay[] {
-  return otherDays
-    .map((otherDay) => ({
-      ...otherDay,
-      sourceIds: otherDay.sourceIds.filter((sourceId) => presentSourceIds.has(sourceId)),
+): OtherDate[] {
+  return otherDates
+    .map((otherDate) => ({
+      ...otherDate,
+      sourceIds: otherDate.sourceIds.filter((sourceId) => presentSourceIds.has(sourceId)),
     }))
-    .filter((otherDay) => otherDay.sourceIds.length > 0);
+    .filter((otherDate) => otherDate.sourceIds.length > 0);
 }

@@ -15,7 +15,7 @@ const OPEN_OVERLAY_SELECTOR = `dialog[open], ${OPEN_POPOVER_SELECTOR}`;
 
 /**
  * Attributes for a `popover="hint"` that Esc closes before a command of the page hears it: more than a tooltip, such as
- * the larger preview of a picture. It holds back Esc alone; the other keys of the room still work behind it.
+ * the larger preview of a picture. It blocks Esc alone; the other keys of the room still work behind it.
  */
 export const OWN_ESCAPE_PROPS = { "data-own-escape": true } as const;
 
@@ -23,38 +23,38 @@ const OPEN_WITH_OWN_ESCAPE_SELECTOR = "[data-own-escape]:popover-open";
 /** The tooltip shown right now. */
 const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open:not([data-own-escape])';
 
-/** Commands that take Esc before every other one while they are enabled (`holdEscapeFor`). */
-const firstEscapeCommands = new Set<Command>();
+/** Commands that take Esc before every other one while they are enabled (`giveEscapePriorityTo`). */
+const commandsWithEscapePriority = new Set<Command>();
 
 /**
- * Puts the open tooltip away as Esc goes down, unless something is open that takes the key (`isEscapeHeldByOverlay`):
- * one press closes one thing. Has to hear the key before the library that binds the keys: that one looks for open
- * popovers of any kind and would leave Esc to the browser, which only closes the tooltip.
+ * Puts the open tooltip away as Esc goes down, unless something is open that takes the key
+ * (`isEscapeBlockedByOverlay`): one press closes one thing. Has to hear the key before the library that binds the keys:
+ * that one looks for open popovers of any kind and would leave Esc to the browser, which only closes the tooltip.
  */
 export function hideTooltipOnEscape(event: KeyboardEvent): void {
-  if (event.key !== "Escape" || isEscapeHeldByOverlay()) return;
+  if (event.key !== "Escape" || isEscapeBlockedByOverlay()) return;
   document.querySelector<HTMLElement>(OPEN_TOOLTIP_SELECTOR)?.hidePopover();
 }
 
 /**
  * Lets a command have Esc before every other command and before the fields of the page (`useEscapeCommand` with
- * `goesFirst`), until the function returned is called.
+ * `hasPriority`), until the function returned is called.
  */
-export function holdEscapeFor(command: Command): () => void {
-  firstEscapeCommands.add(command);
-  return () => firstEscapeCommands.delete(command);
+export function giveEscapePriorityTo(command: Command): () => void {
+  commandsWithEscapePriority.add(command);
+  return () => commandsWithEscapePriority.delete(command);
 }
 
 /**
  * Whether Esc belongs to something other than an ordinary command or state of the page: to what lies on top, or to a
- * command that goes first. For whoever listens to Esc without a command; a command asks through `useEscapeCommand`.
+ * command that has priority. For whoever listens to Esc without a command; a command asks through `useEscapeCommand`.
  */
-export function isEscapeTaken(): boolean {
-  return isEscapeHeldByOverlay() || firstEscapeCommands.size > 0;
+export function isEscapeBlocked(): boolean {
+  return isEscapeBlockedByOverlay() || commandsWithEscapePriority.size > 0;
 }
 
 /** Whether something is open that Esc closes before a command of the page hears it. */
-export function isEscapeHeldByOverlay() {
+export function isEscapeBlockedByOverlay() {
   return isOverlayOpen() || document.querySelector(OPEN_WITH_OWN_ESCAPE_SELECTOR) !== null;
 }
 
@@ -63,7 +63,9 @@ export function isOverlayOpen() {
   return document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
 }
 
-/** Whether a menu or popover is open that someone opened, on the page or in a dialog; the room's keys wait behind it. */
+/**
+ * Whether a menu or popover is open that someone opened, on the page or in a dialog; the room's keys wait behind it.
+ */
 export function isPopoverOpen() {
   return document.querySelector(OPEN_POPOVER_SELECTOR) !== null;
 }

@@ -162,11 +162,14 @@ function groupByChangeSubject(
   return [...changesBySubjectKey.values()];
 }
 
-/** The files that are new in the session or gone from it since the export. */
+/**
+ * The files that are new in the session or gone from it since the export, also those that moved here from another
+ * session or away to one: their row stays, only its session differs (`ProjectStore.rehomeSource`).
+ */
 function getAddedOrRemovedSourceIds(netRowChanges: readonly RowChange[]): Set<string> {
   return new Set(
     netRowChanges
-      .filter(({ table, before, after }) => table === "sources" && !(before && after))
+      .filter(({ table, before, after }) => table === "sources" && before?.session_id !== after?.session_id)
       .map(({ rowKey }) => rowKey),
   );
 }
@@ -235,7 +238,9 @@ function getTranscriptSubjects(sourceId: string | null, { sourceLabelById }: Ses
   return sourceLabel === undefined ? [] : [{ subjectKind: "transcript", sourceId, sourceLabel }];
 }
 
-/** The details of a file that changed; the files as such where none of them has a name, or the file left the session. */
+/**
+ * The details of a file that changed; the files as such where none of them has a name, or the file left the session.
+ */
 function getFileSubjects(fileChange: RowChange, { sourceLabelById }: SessionLabelLookups): ChangeSubject[] {
   const fileDetails = new Set(
     getChangedColumns(fileChange).flatMap((column) => FILE_DETAIL_BY_COLUMN.get(column) ?? []),
@@ -248,8 +253,8 @@ function getFileSubjects(fileChange: RowChange, { sourceLabelById }: SessionLabe
 }
 
 /**
- * The clock of a device where it was set by hand, and the devices of the session where anything else of it changed; both
- * where one step set the clock and renamed the device. A device that is new or gone counts among the devices.
+ * The clock of a device where it was set by hand, and the devices of the session where anything else of it changed;
+ * both where one step set the clock and renamed the device. A device that is new or gone counts among the devices.
  */
 function getDeviceSubjects(deviceChange: RowChange, { syncedDeviceLabelById }: SessionLabelLookups): ChangeSubject[] {
   const deviceId = deviceChange.rowKey;

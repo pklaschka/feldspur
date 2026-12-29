@@ -136,7 +136,9 @@ function getCompanionLogTable(
   return [[...COLUMN_NAMES, ...(hasContext ? CONTEXT_COLUMN_NAMES : [])], ...rows];
 }
 
-/** The cells of the context columns: the role, which items of the context a source belongs to, and when they were made. */
+/**
+ * The cells of the context columns: the role, which items of the context a source belongs to, and when they were made.
+ */
 function getContextCells(source: Source, sessionTranscript: SessionTranscript): string[] {
   const role = formatSourceRole(source, sessionTranscript);
   if (source.mainImageId) return [role, "", ""];
@@ -165,7 +167,10 @@ function getDiaryEntriesOf(source: Source, { timelineInput }: SessionTranscript)
   );
 }
 
-/** Whether a source belongs to the chronology or to the context; a scan as its entries do, a further image as its main image. */
+/**
+ * Whether a source belongs to the chronology or to the context; a scan as its entries do, a further image as its main
+ * image.
+ */
 function formatSourceRole(source: Source, sessionTranscript: SessionTranscript): string {
   const { sources } = sessionTranscript.timelineInput;
   const mainSource = source.mainImageId ? sources.find(({ id }) => id === source.mainImageId) : source;
@@ -202,7 +207,9 @@ function formatMontageStart(source: Source, placement: Placement, plan: MontageP
   return montageMs === null ? "" : formatHms(montageMs);
 }
 
-/** “um +0:02:47”, as the table for the methods section says it. It begins with a word: “+…” would be a formula to Excel. */
+/**
+ * “um +0:02:47”, as the table for the methods section says it. It begins with a word: “+…” would be a formula to Excel.
+ */
 function formatDeviceCorrection(deviceCorrectionMs: number): string {
   return `um ${deviceCorrectionMs < 0 ? "−" : "+"}${formatHms(Math.abs(deviceCorrectionMs))}`;
 }

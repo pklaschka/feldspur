@@ -1,7 +1,7 @@
 /*
  * Lightbox (`Lightbox.tsx`): a modal `<dialog>` that fills the window with the dark picture ground. A top line says
  * which file this is, the picture or video below it keeps its proportions and takes what room there is, and the
- * footer holds what the caller gives it. The colours of everything inside come from the stage's own set
+ * footer holds what the caller gives it. The colors of everything inside come from the stage's own set
  * (`data-picture-stage`, `styles/tokens.css`).
  */
 @layer ui {

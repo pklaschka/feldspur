@@ -1,7 +1,7 @@
 /**
  * The session of the gallery as the designs of the room “Transkription” show it (`text-mitschreiben`): the recorder
  * A-01 with 360 lines, the videos V-01 with 14 and V-02 with 38, two recordings without lines, two whose original is
- * missing, the three episodes of the design (drawn along the lower edge of the day strip), the diary of
+ * missing, the three episodes of the design (drawn along the lower edge of the minimap), the diary of
  * `timeline-diary-fixture.ts` with T-01 typed up and two of three entries of T-02, and the context items K 1
  * “Zwischenstand” (a text without a scan) and K 2 “Lageplan” (a frame on S. 2). All made up.
  */

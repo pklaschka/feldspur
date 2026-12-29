@@ -22,7 +22,9 @@ export interface PictureStripProps {
   largePictures: readonly LargePicture[];
   /** Which of them is shown large, from 0. */
   shownPictureIndex: number;
-  /** Whether they are the pages of one PDF: then they are counted as scan pages, and each small picture has its number. */
+  /**
+   * Whether they are the pages of one PDF: then they are counted as scan pages, and each small picture has its number.
+   */
   arePagesOfOnePDF: boolean;
   /** Asks for another picture, by its place in `largePictures`. */
   onShowPicture: (pictureIndex: number) => void;
@@ -47,7 +49,7 @@ const THUMBNAIL_PDF_RESOLUTION_WIDTH_PX = 120;
 
 /**
  * ‹, the small pictures, ›: the photos of a stack, the images of a diary page or the pages of a PDF scan, the one
- * shown large framed in the accent colour. A click on a small picture shows it large, ‹ and › (or the keys ← →, which
+ * shown large framed in the accent color. A click on a small picture shows it large, ‹ and › (or the keys ← →, which
  * the lightbox hears) the one before and after; at either end the button rests with `aria-disabled`, so it keeps the
  * focus. Of many pictures only those around the shown one are in the strip, fading out where more follow. In a narrow
  * window the strip is cut at its edges and keeps the shown picture in view.

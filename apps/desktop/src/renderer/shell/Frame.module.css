@@ -53,8 +53,8 @@
   /* The short messages appear at its upper edge (`ui/Toast.module.css`). */
   .mainArea {
     flex: 1;
-    /* Text for screen readers only (`[data-visually-hidden]`) is positioned: it scrolls with this area, instead of making
-       the window itself scroll a second time. */
+    /* Text for screen readers only (`[data-visually-hidden]`) is positioned: it scrolls with this area, instead of
+       making the window itself scroll a second time. */
     position: relative;
     anchor-name: --toast-place;
     min-block-size: 0;

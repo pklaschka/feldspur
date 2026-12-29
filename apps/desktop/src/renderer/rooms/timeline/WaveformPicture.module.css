@@ -1,6 +1,6 @@
 /*
  * One waveform of fine alignment (`WaveformPicture.tsx`): a picture that fills the area it lies in, laid out at exactly
- * the device pixels it has. Its text colour is the colour the waveform is painted in.
+ * the device pixels it has. Its text color is the color the waveform is painted in.
  */
 @layer app {
   .waveformPicture {
@@ -14,12 +14,12 @@
     block-size: var(--picture-height);
     max-inline-size: none;
 
-    /* The waveform that stands still: a calm surface, in the colour of text. */
+    /* The waveform that stands still: a calm surface, in the color of text. */
     color: var(--ink-2);
     pointer-events: none;
 
-    /* The waveform that is dragged: an outline in the colour of what one acts on, like the frame of its area. */
-    &[data-moved] {
+    /* The waveform that is dragged: an outline in the color of what one acts on, like the frame of its area. */
+    &[data-draggable] {
       color: var(--accent);
     }
   }

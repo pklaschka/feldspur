@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Room “Transkription”: a picture that can be shown large
- * (`apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx`): that a click on it asks the room for its large
- * view (the lightbox itself lies in the room, `Room.tsx`), and that the buttons lying on it keep their own click.
+ * (`apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx`): that a click on it asks the room for its
+ * large view (the lightbox itself lies in the room, `Room.tsx`), and that the buttons lying on it keep their own click.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";

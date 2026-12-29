@@ -29,7 +29,7 @@
     }
   }
 
-  /* A mark: a stroke in its colour, the kind and time right of it. */
+  /* A mark: a stroke in its color, the kind and time right of it. */
   .mark {
     --mark-color: var(--warn);
     /* Set by the script: where the mark stands along the band. */

@@ -57,7 +57,10 @@ interface StripPointerPlace {
 
 /** How far beside the mark of a transcript line the pointer may be to point at that line, in CSS pixels. */
 const TRANSCRIPT_LINE_MARK_REACH_PX = 4;
-/** How far from the playhead a transcript line's mark may stand to count as pointed at by the keyboard: half a step of ← and →. */
+/**
+ * How far from the playhead a transcript line's mark may stand to count as pointed at by the keyboard: half a step of ←
+ * and →.
+ */
 const KEYBOARD_TRANSCRIPT_LINE_MARK_REACH_DURATION_MS = KEY_STEP_DURATION_MS / 2;
 
 /**

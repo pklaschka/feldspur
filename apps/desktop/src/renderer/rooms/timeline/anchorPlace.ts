@@ -29,11 +29,13 @@ export interface AnchorPlaceFrame {
   widthPx: number;
 }
 
-/** To each side of what both recordings share, the strip shows this fraction of it: there it says one is not running. */
+/**
+ * To each side of what both recordings share, the strip shows this fraction of it: there it says one is not running.
+ */
 const STRIP_MARGIN_FRACTION = 0.025;
 
 /** The frame is at least this wide, so it can be seen and grabbed on a strip that stands for hours. */
-const SMALLEST_FRAME_WIDTH_PX = 16;
+export const SMALLEST_FRAME_WIDTH_PX = 16;
 
 /**
  * The places the anchor can have: where both recordings run, as they lie to each other now.

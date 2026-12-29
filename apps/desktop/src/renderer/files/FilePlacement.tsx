@@ -40,9 +40,10 @@ const PLACEMENT_REASON_TEXT = {
 >;
 
 /**
- * Where a file lies, in the sidebar of the time axis and in the room “Material” (“Details zu …”): from when to when it lies on the time axis (a photo: when), how sure that is
- * with its ± uncertainty (as the main process rates the place, `SourceView.placementStatus`), and in one sentence why it lies
- * there. A file without a time says so; a context file says that it belongs to the whole day instead.
+ * Where a file lies, in the sidebar of the time axis and in the room “Material” (“Details zu …”): from when to when it
+ * lies on the time axis (a photo: when), how sure that is with its ± uncertainty (as the main process rates the place,
+ * `SourceView.placementStatus`), and in one sentence why it lies there. A file without a time says so; a context file
+ * says that it belongs to the whole day instead.
  *
  * @param props.sources The session's files, to name the one this file hangs on.
  */

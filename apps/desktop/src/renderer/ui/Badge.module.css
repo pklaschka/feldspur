@@ -1,6 +1,6 @@
 /*
- * Badges (`Badge.tsx`; DESIGN.md, “Chips”): a small round label. The tone (`.plain`, `.warn` …, beside `.badge`) colours it; the word inside
- * says what it means.
+ * Badges (`Badge.tsx`; DESIGN.md, “Chips”): a small round label. The tone (`.plain`, `.warn` …, beside `.badge`) colors
+ * it; the word inside says what it means.
  */
 @layer ui {
   .badge {

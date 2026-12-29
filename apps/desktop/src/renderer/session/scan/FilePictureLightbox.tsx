@@ -1,6 +1,7 @@
 /**
  * The picture of a file shown large (“Groß ansehen”), the same in the rooms “Zeitachse”, “Transkription” and
- * “Material”: a photo, an image scan or a PDF scan, with the further pictures of the same diary page or photo stack to page through.
+ * “Material”: a photo, an image scan or a PDF scan, with the further pictures of the same diary page or photo stack to
+ * page through.
  */
 import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
@@ -73,11 +74,12 @@ const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
  * The lightbox with the picture of a file, under the magnifier (“Lupe”, key L). When the file belongs to a diary page
  * with several images, to a photo stack or is a PDF scan with several pages, the strip of small pictures below it
  * leads to each of them, ‹ and › (or the keys ← →) to the one before and after, and “Bild 2 von 3” or “Scanseite 17
- * von 40 · S. 12” beside the strip says where one is (the raw page of the scan and, where known, the notebook's). It opens on the file itself. Left of the strip stands what the photo shows in
- * words, if that was written down, the same at every photo of a stack (the description is the stack's); right of it the keys. The footer is as high for a single picture as for a stack, so
- * the picture and the keys stay where they are from file to file. While a picture loads, the stage stays dark and the
- * top line as it is. A picture that cannot be shown says so on the stage, with “Erneut laden” and, when its original is
- * missing, why and “Originale suchen…”; “Lupe” rests meanwhile.
+ * von 40 · S. 12” beside the strip says where one is (the raw page of the scan and, where known, the notebook's). It
+ * opens on the file itself. Left of the strip stands what the photo shows in words, if that was written down, the same
+ * at every photo of a stack (the description is the stack's); right of it the keys. The footer is as high for a single
+ * picture as for a stack, so the picture and the keys stay where they are from file to file. While a picture loads, the
+ * stage stays dark and the top line as it is. A picture that cannot be shown says so on the stage, with “Erneut laden”
+ * and, when its original is missing, why and “Originale suchen…”; “Lupe” rests meanwhile.
  */
 export function FilePictureLightbox(props: FilePictureLightboxProps) {
   const { source, sessionView, onClose } = props;
@@ -283,9 +285,9 @@ function PictureTrouble(props: {
 /**
  * Which of the large pictures could not be shown, by their keys, while the lightbox is open: a picture that failed is
  * not loaded again by paging back to it (the stage would flicker), only by “Erneut laden”; it counts as failed until
- * that has shown it. A failure makes the project look at its originals again (`invalidateSessionView`): whether they are
- * at their place is known from when the session was last read, and a folder renamed since then shows only now. With the
- * fresh state the stage says why, and offers “Originale suchen…”.
+ * that has shown it. A failure makes the project look at its originals again (`invalidateSessionView`): whether they
+ * are at their place is known from when the session was last read, and a folder renamed since then shows only now. With
+ * the fresh state the stage says why, and offers “Originale suchen…”.
  *
  * @param openedSourceId The file the lightbox is open for, `undefined` while it is closed: when it changes, nothing
  *   counts as failed any more.

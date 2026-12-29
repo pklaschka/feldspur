@@ -1,7 +1,7 @@
 /**
- * The words for the kinds of sources, for one file and with their count. Several modules list files per kind (the room “Material”,
- * the message after a clock was synced on the timeline), and rooms do not know each other, so the words live here.
- * The icons of the kinds are `SOURCE_KIND_ICON` in `platform`.
+ * The words for the kinds of sources, for one file and with their count. Several modules list files per kind (the room
+ * “Material”, the message after a clock was synced on the timeline), and rooms do not know each other, so the words
+ * live here. The icons of the kinds are `SOURCE_KIND_ICON` in `platform`.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";

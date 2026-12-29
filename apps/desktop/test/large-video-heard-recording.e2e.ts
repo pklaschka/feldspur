@@ -1,8 +1,9 @@
 /**
  * Walk through “Ton hören von” below a video of the room “Zeitachse” shown large (“Groß ansehen”) in the built desktop
- * app: a video and a sound recording run at the same time; the axis plays both, the choice lets one of them sound alone,
- * and once the large video is closed both sound again. What sounds is read from the axis's media players (which of them
- * run), not from the loudspeakers. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs all walks.
+ * app: a video and a sound recording run at the same time; the axis plays both, the choice lets one of them sound
+ * alone, and once the large video is closed both sound again. What sounds is read from the axis's media players (which
+ * of them run), not from the loudspeakers. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs all
+ * walks.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */
@@ -22,7 +23,9 @@ const WINDOW_SIZE_PX = { width: 1280, height: 800 };
 const COLLECTING_TIMEOUT_MS = 30_000;
 /** How long the players are watched to tell which of them move on in their file. */
 const SOUNDING_PROBE_DURATION_MS = 400;
-/** How often the players are watched before the walk gives up: the axis starts and stops them a moment after a choice. */
+/**
+ * How often the players are watched before the walk gives up: the axis starts and stops them a moment after a choice.
+ */
 const SOUNDING_TRY_COUNT = 20;
 
 /**

@@ -4,8 +4,8 @@ import { ExplanationPopover, getInvokerProps, LinkButton } from "../../../ui/ind
 import styles from "./RecordingTranscriptFormatsHelp.module.css";
 
 /**
- * “Welche Formate gehen?” at the start of the import dialog's foot (`footerStart` of the `Dialog`): a link that opens a
- * small sheet above it with the formats of transcript files that can be imported.
+ * “Welche Formate gehen?” at the start of the import dialog's foot (`explanationLink` of the `Dialog`): a link that
+ * opens a small sheet above it with the formats of transcript files that can be imported.
  */
 export function RecordingTranscriptFormatsHelp() {
   const formatsSheetId = useId();

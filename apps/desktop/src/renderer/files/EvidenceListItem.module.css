@@ -1,6 +1,6 @@
 /*
  * One piece of a file's time evidence (`EvidenceListItem.tsx`): switch and text, standing, and
- * the button that deletes an entered time. The columns are the list's (`EvidenceList.module.css`).
+ * the button that deletes an entered time evidence. The columns are the list's (`EvidenceList.module.css`).
  */
 @layer app {
   .evidenceListItem {

@@ -14,7 +14,7 @@ export interface SessionDetailsDraft {
   title: string;
   /**
    * The day in the field as the date input gives it (`2026-09-14`); empty while none is typed, also when the date waits
-   * for the material (`ProjectSession.isDateAwaitingMaterial`).
+   * for the material (`FieldSession.isDateUnknown`).
    */
   plainDateString: string;
   /** The date follows the material until one is typed (`FieldSession.isDateFollowingMaterial`). */
@@ -36,7 +36,7 @@ export function toSessionDetailsDraft(sessionView: SessionView): SessionDetailsD
   const { session } = sessionView;
   return {
     title: session.title,
-    plainDateString: session.isDateAwaitingMaterial ? "" : session.date,
+    plainDateString: session.isDateUnknown ? "" : session.date,
     isDateFollowingMaterial: session.isDateFollowingMaterial,
     place: session.place,
     timeZone: session.timeZone,

@@ -28,7 +28,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `getCollectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal
   gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `getCollectedQuery()`,
   `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses).
-  `keepOtherDay()` räumt die Frage nach einem anderen Tag weg.
+  `keepOtherDate()` räumt die Frage nach einem anderen Tag weg.
 - `getFileCheckRunQuery()`: was an Originalen läuft (prüfen, suchen) mit Fortschritt, wie der Hauptprozess es ansagt;
   einmal gefragt, danach hält `followFileCheckRun()` es aktuell (`PlatformProvider`). `getFileCheckOutcomeQuery()`,
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).

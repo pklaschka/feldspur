@@ -11,7 +11,7 @@ import {
   toPlainTimeString,
   type PlainDateTimeMs,
 } from "@feldspur/core/time";
-import { formatDate, formatDay, formatMonth } from "../../i18n/index.ts";
+import { formatDate, formatMonth } from "../../i18n/index.ts";
 import { getTickPlainDateTimeMsList, isAcrossDays, type AxisRange } from "../../session/index.ts";
 
 /** The distance between two ticks of the ruler. */
@@ -150,13 +150,15 @@ export function formatRulerTick(
     });
   }
   const plainDateString = toPlainDateString(tickPlainDateTimeMs);
-  if (calendarUnit === null) return formatDay(plainDateString, locale);
+  if (calendarUnit === null) return formatDate(plainDateString, locale, { isShort: true });
   if (calendarUnit === "years") return String(plainDateTime.year);
   const isFirstTickOfYear = toPlainDateTime(tickPlainDateTimeMs - durationMs).year !== plainDateTime.year;
   if (calendarUnit === "months") {
     return formatMonth(plainDateTime.toPlainDate(), locale, { hasYear: isFirstTickOfYear });
   }
-  return isFirstTickOfYear ? formatDate(plainDateString, locale) : formatDay(plainDateString, locale);
+  return isFirstTickOfYear
+    ? formatDate(plainDateString, locale)
+    : formatDate(plainDateString, locale, { isShort: true });
 }
 
 /** A step within the day. */

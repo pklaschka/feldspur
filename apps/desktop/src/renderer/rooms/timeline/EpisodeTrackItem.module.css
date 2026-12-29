@@ -1,5 +1,6 @@
 /*
- * One episode in the episode track (`EpisodeTrackItem.tsx`), placed by its fraction of the axis: `--start-axis-fraction` and `--length-axis-fraction`.
+ * One episode in the episode track (`EpisodeTrackItem.tsx`), placed by its fraction of the axis:
+ * `--start-axis-fraction` and `--length-axis-fraction`.
  */
 @layer app {
   .episodeTrackItem {

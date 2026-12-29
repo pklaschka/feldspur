@@ -343,7 +343,7 @@ describe("the picture in a file's sidebar", () => {
     for (const key of ["F4", " ", "F8", "F9", "ArrowLeft", "ArrowRight"]) await pressInLightbox(key);
 
     // Then: the playhead stays, nothing plays, and the buttons rest
-    expect(playback.get()).toEqual({ positionPlainDateTimeMs: startPlainDateTimeMs, playing: false });
+    expect(playback.get()).toMatchObject({ positionPlainDateTimeMs: startPlainDateTimeMs, playing: false });
     for (const buttonText of ["Abspielen", "− 5 s", "+ 5 s"])
       expect(findButton(lightbox, buttonText)!.disabled).toBe(true);
 
@@ -653,7 +653,8 @@ describe("the picture in a file's sidebar", () => {
       await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
       await click(getEnlargeButton());
       await pressInLightbox("F4");
-      await waitForFrame();
+      // Several recordings start together; until they have, the axis takes up no other choice.
+      while (playback.get().isWarmingUp) await waitForFrame();
       const allSourceIds = [VIDEO.id, ...OVERLAPPING_RECORDINGS.map((recording) => recording.id)].toSorted();
       expect(getSoundingSourceIds().toSorted()).toEqual(allSourceIds);
 

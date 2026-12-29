@@ -3,10 +3,10 @@
  * and a search field, as in the design (`projekt-protokoll`); both stand in the address (`?session=…&query=…`), so
  * Back returns to them.
  */
+import type { FieldSession } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import type { ProjectSession } from "../../shared/api.ts";
-import { formatDay } from "../i18n/index.ts";
+import { formatDate } from "../i18n/index.ts";
 import { FilterChips, Icon, TextInput } from "../ui/index.ts";
 import styles from "./ChangeLogFilter.module.css";
 
@@ -33,7 +33,7 @@ const ALL_SESSIONS = "all";
  * @param props.search The filter as the address has it now.
  * @param props.sessions The sessions of the project, one choice each.
  */
-export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: readonly ProjectSession[] }) {
+export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: readonly FieldSession[] }) {
   const { i18n, t } = useLingui();
   const navigate = useNavigate();
   const setSearch = (searchChange: ChangeLogSearch) =>
@@ -58,9 +58,9 @@ export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: read
           },
           ...props.sessions.map((session) => ({
             value: session.id,
-            label: session.isDateAwaitingMaterial
+            label: session.isDateUnknown
               ? session.title
-              : `${formatDay(session.date, i18n.locale)} ${session.title}`,
+              : `${formatDate(session.date, i18n.locale, { isShort: true })} ${session.title}`,
           })),
         ]}
       />

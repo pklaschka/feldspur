@@ -38,9 +38,10 @@ export interface RecordingPaneProps {
  * larger one): head with label, file name and device (long names cut in the middle), the picture with time and point,
  * “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”, “+ 5 s”, “Tempo”, “Ton hören von”, then the
  * notes on the file (`SourceNotes`) and “Transkript importieren…”. While the original is missing, a note stands in
- * place of picture and waveform and nothing plays. It holds the large view of a video (`LargeRecordingVideo`). It attaches the room's playback commands, so it must be shown
- * wherever a recording is open. In a wide column “Ton hören von” stands beside the buttons and the import beside the
- * notes, which leaves the video more height. The column scrolls as a whole when the window is low.
+ * place of picture and waveform and nothing plays. It holds the large view of a video (`LargeRecordingVideo`). It
+ * attaches the room's playback commands, so it must be shown wherever a recording is open. In a wide column “Ton hören
+ * von” stands beside the buttons and the import beside the notes, which leaves the video more height. The column
+ * scrolls as a whole when the window is low.
  */
 export function RecordingPane({ sessionView, source, player }: RecordingPaneProps): ReactNode {
   const { t } = useLingui();
@@ -151,7 +152,7 @@ function RecordingPaneHeader({ source }: { source: SourceView }) {
         {source.label}
       </strong>
       <h3 className={styles.fileName}>
-        <MiddleTruncatedText text={source.fileName} isReachableByKeyboard />
+        <MiddleTruncatedText text={source.fileName} isReachableByKeyboard isFileName />
       </h3>
       <small className={styles.device}>
         <MiddleTruncatedText text={source.deviceLabel} isReachableByKeyboard />

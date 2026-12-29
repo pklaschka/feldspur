@@ -147,9 +147,10 @@ function RowsAboveTracks(props: TimelineProps) {
 }
 
 /**
- * The ruler above the tracks: the heading of the headers' column, the times or days (`formatRulerTick`), and their lines
- * down over all tracks. Only the ticks in sight and some beside them are drawn (`useDrawnTicks`). On an axis over several
- * days the column also says from which day on one sees the tracks, so the day is there where the ruler has times only.
+ * The ruler above the tracks: the heading of the headers' column, the times or days (`formatRulerTick`), and their
+ * lines down over all tracks. Only the ticks in sight and some beside them are drawn (`useDrawnTicks`). On an axis over
+ * several days the column also says from which day on one sees the tracks, so the day is there where the ruler has
+ * times only.
  */
 function Ruler({ axisRange, viewport, focus }: Pick<TimelineProps, "axisRange" | "viewport" | "focus">) {
   const { i18n } = useLingui();
@@ -166,7 +167,7 @@ function Ruler({ axisRange, viewport, focus }: Pick<TimelineProps, "axisRange" |
             )}
           </h2>
           {focus !== "diary" && isAcrossDays(axisRange) && (
-            <FirstDayInSight axisRange={axisRange} viewport={viewport} />
+            <FirstDateInSight axisRange={axisRange} viewport={viewport} />
           )}
         </div>
         <div className={styles.times} aria-hidden="true">
@@ -197,14 +198,14 @@ function Ruler({ axisRange, viewport, focus }: Pick<TimelineProps, "axisRange" |
 }
 
 /** The day at the left edge of what one sees, “ab 14.09.2026”, right in front of the ruler. */
-function FirstDayInSight({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewport">) {
+function FirstDateInSight({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewport">) {
   const { i18n } = useLingui();
   const startPlainDateString = useFirstPlainDateInSight(axisRange, viewport);
-  const firstDay = formatDate(startPlainDateString, i18n.locale);
+  const firstDateText = formatDate(startPlainDateString, i18n.locale);
   return (
-    <p className={styles.firstDayInSight}>
-      <Trans comment="In front of the ruler of the time axis, if the axis spans several days: the day at the left edge of what is in sight; {firstDay}: a date like 14.09.2026">
-        ab <time dateTime={startPlainDateString}>{firstDay}</time>
+    <p className={styles.firstDateInSight}>
+      <Trans comment="In front of the ruler of the time axis, if the axis spans several days: the day at the left edge of what is in sight; {firstDateText}: a date like 14.09.2026">
+        ab <time dateTime={startPlainDateString}>{firstDateText}</time>
       </Trans>
     </p>
   );
@@ -220,23 +221,24 @@ function VisibleRange({ axisRange, viewport }: Pick<TimelineProps, "axisRange" |
     axisRange,
     viewport,
   );
-  const firstDay = formatDate(startPlainDateString, i18n.locale);
-  const lastDay = formatDate(endPlainDateString, i18n.locale);
-  const showsDays = isAcrossDays(axisRange);
-  if (showsDays && startPlainDateString !== endPlainDateString) {
+  const firstDateText = formatDate(startPlainDateString, i18n.locale);
+  const lastDateText = formatDate(endPlainDateString, i18n.locale);
+  const areDatesShown = isAcrossDays(axisRange);
+  if (areDatesShown && startPlainDateString !== endPlainDateString) {
     return (
       // plain: one element, so that the days and the dash stay one line of text in the flex row of the ruler's head
       <span className={styles.timesInSight}>
-        <time dateTime={startPlainDateString}>{firstDay}</time> – <time dateTime={endPlainDateString}>{lastDay}</time>
+        <time dateTime={startPlainDateString}>{firstDateText}</time> –{" "}
+        <time dateTime={endPlainDateString}>{lastDateText}</time>
       </span>
     );
   }
   return (
     // plain: one element, so that the times and the dash stay one line of text in the flex row of the ruler's head
     <span className={styles.timesInSight}>
-      {showsDays && (
+      {areDatesShown && (
         <>
-          <time dateTime={startPlainDateString}>{firstDay}</time>,{" "}
+          <time dateTime={startPlainDateString}>{firstDateText}</time>,{" "}
         </>
       )}
       <Trans comment="Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”">

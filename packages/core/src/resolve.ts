@@ -41,10 +41,12 @@ import { compareShortLabels } from "./reading-order.ts";
 import {
   addDays,
   formatDuration,
+  isDateUnknown,
+  toPlainDateTime,
   convertPlainDateTimeMsToEpochMs,
   toMilliseconds,
   convertEpochMsToPlainDateTimeMs,
-  type PlacedFileWithDay,
+  type PlacedFileWithDateState,
   type PlainDateTimeMs,
 } from "./time.ts";
 
@@ -71,7 +73,10 @@ export interface DeviceClock {
 
 /** What a position is based on; shown in the UI as the reason next to the source. */
 export interface PlacementBasis {
-  /** "follows": follow-up recording, begins at the end of the previous file; "mainImage": further image of a page or a photo stack. */
+  /**
+   * "follows": follow-up recording, begins at the end of the previous file; "mainImage": further image of a page or a
+   * photo stack.
+   */
   kind: EvidenceKind | "diary" | "follows" | "mainImage";
   /** The time evidence used; missing for "diary", "follows" and "mainImage". */
   evidenceId?: Id;
@@ -151,10 +156,10 @@ export interface Placement {
   sourceId: Id;
   startPlainDateTimeMs: PlainDateTimeMs;
   /**
-   * Only the time of day is known: the place rests on evidence whose day is open (`TimeEvidence.isDayOpen`), and the
-   * session's date was not set by hand. Such a file does not say what day the session was.
+   * Only the time of day is known: the place rests on evidence whose date is unknown (`TimeEvidence.isDateUnknown`),
+   * and the session's date was not set by hand. Such a file does not say what day the session was.
    */
-  isDayOpen: boolean;
+  isDateUnknown: boolean;
   /** Equal to `startPlainDateTimeMs` for photos; end of the lookback for diary pages. */
   endPlainDateTimeMs: PlainDateTimeMs;
   /** ± uncertainty of the position. */
@@ -305,7 +310,6 @@ const ROUNDING_EXTRA_MS = toMilliseconds({ seconds: 5 });
 const ROUNDING_MAX_MS = toMilliseconds({ minutes: 1 });
 /** From this offset on a contradiction is “strong” (like the episode boundary for silence). */
 export const STRONG_CONFLICT_MS = toMilliseconds({ minutes: 5 });
-const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 const QUARTER_HOUR_MS = toMilliseconds({ minutes: 15 });
 /** Uncertainty of a time read to the minute (half a minute either way): “nur Minute”. */
 const MINUTE_ONLY_MS = toMilliseconds({ seconds: 30 });
@@ -424,7 +428,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       placements.set(source.id, {
         sourceId: source.id,
         startPlainDateTimeMs: best.startPlainDateTimeMs,
-        isDayOpen: best.evidence.isDayOpen && session.isDateFollowingMaterial,
+        isDateUnknown: best.evidence.isDateUnknown && session.isDateFollowingMaterial,
         endPlainDateTimeMs: best.startPlainDateTimeMs + (source.durationMs ?? 0),
         uncertaintyMs: best.uncertaintyMs,
         basis: {
@@ -463,13 +467,13 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         if (
           own?.basis.kind === "follows" &&
           own.startPlainDateTimeMs === previous.endPlainDateTimeMs &&
-          own.isDayOpen === previous.isDayOpen
+          own.isDateUnknown === previous.isDateUnknown
         )
           continue;
         placements.set(source.id, {
           sourceId: source.id,
           startPlainDateTimeMs: previous.endPlainDateTimeMs,
-          isDayOpen: previous.isDayOpen,
+          isDateUnknown: previous.isDateUnknown,
           endPlainDateTimeMs: previous.endPlainDateTimeMs + (source.durationMs ?? 0),
           uncertaintyMs: previous.uncertaintyMs,
           basis: { kind: "follows", detail: `Folgeaufnahme von ${prevSrc.label}` },
@@ -511,14 +515,16 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   };
 
   // Announced times of day (“es ist zehn Uhr fünfzehn”) sync the device's clock
-  // if the same recording also carries a time from the device clock.
+  // if the same recording also carries a time from the device clock. Of several the most precise one does, of equally
+  // precise ones the one entered last, as for the place of the recording (`pickBest`).
   for (const unsyncedSource of input.sources) {
     const clock = unsyncedSource.deviceId ? clocks.get(unsyncedSource.deviceId) : undefined;
     if (!clock || clock.offsetMs !== null) continue;
     const enabledEvidence = (evidenceBySource.get(unsyncedSource.id) ?? []).filter((evidence) => evidence.enabled);
     const spoken = enabledEvidence
       .filter((evidence) => evidence.evidenceKind === "spoken" && evidence.clock === "reference")
-      .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
+      .toReversed()
+      .toSorted((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
     const device = deviceById.get(unsyncedSource.deviceId!);
     const deviceClockEvidence = findDeviceClockEvidence(enabledEvidence);
     if (!spoken || !deviceClockEvidence) continue;
@@ -529,7 +535,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       offsetMs: getClockOffsetMs(
         deviceShows,
         spoken.plainDateTimeMs,
-        spoken.isDayOpen && session.isDateFollowingMaterial,
+        spoken.isDateUnknown && session.isDateFollowingMaterial,
       ),
       uncertaintyMs: combineUncertainty(spoken.uncertaintyMs, deviceClockEvidence.uncertaintyMs),
       basis: "spoken",
@@ -651,7 +657,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           setClock(
             {
               deviceId: clock.deviceId,
-              offsetMs: getClockOffsetMs(deviceShows, moment, knownPlacement.isDayOpen),
+              offsetMs: getClockOffsetMs(deviceShows, moment, knownPlacement.isDateUnknown),
               uncertaintyMs: combineUncertainty(unc, deviceClockEvidence.uncertaintyMs),
               basis: "anchor",
               viaAnchorId: anchor.id,
@@ -671,11 +677,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
             if (
               existing.plainDateTimeMs === moment &&
               existing.uncertaintyMs === unc &&
-              existing.isDayOpen === knownPlacement.isDayOpen
+              existing.isDateUnknown === knownPlacement.isDateUnknown
             )
               continue;
             existing.plainDateTimeMs = moment;
-            existing.isDayOpen = knownPlacement.isDayOpen;
+            existing.isDateUnknown = knownPlacement.isDateUnknown;
             existing.uncertaintyMs = unc;
             changed = true;
             continue;
@@ -687,7 +693,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
             clock: "reference",
             atMediaMs: other.atMediaMs,
             plainDateTimeMs: moment,
-            isDayOpen: knownPlacement.isDayOpen,
+            isDateUnknown: knownPlacement.isDateUnknown,
             epochMs: null,
             uncertaintyMs: unc,
             detail: `${getAnchorLabel(anchor.kind)} mit ${sourceById.get(known.sourceId)?.label ?? "?"}`,
@@ -763,13 +769,25 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
 }
 
 /**
- * The files with their places, as the questions about the session's day ask for them (`isDateAwaitingMaterial`,
+ * Whether a session's date still waits for its material, computed from everything that places its recordings
+ * (`isDateUnknown`, `time.ts`): the value `FieldSession.isDateUnknown` has to have.
+ */
+export function isSessionDateUnknown(input: ResolveInput): boolean {
+  // Costs a look at the whole session; a date set by hand needs none.
+  return (
+    input.session.isDateFollowingMaterial &&
+    isDateUnknown(input.session, getPlacedFiles(input.sources, resolveTimeline(input)))
+  );
+}
+
+/**
+ * The files with their places, as the questions about the session's day ask for them (`isDateUnknown`,
  * `getPlainDateTimeRangeNearPoint`, `time.ts`).
  */
 export function getPlacedFiles(
   sources: readonly Source[],
   { placements }: Pick<ResolveResult, "placements">,
-): (PlacedFileWithDay & { sourceId: Id })[] {
+): (PlacedFileWithDateState & { sourceId: Id })[] {
   return sources.map(({ id, sourceKind }) => {
     const placement = placements.get(id);
     return {
@@ -777,7 +795,7 @@ export function getPlacedFiles(
       sourceKind,
       startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
       endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
-      isDayOpen: placement?.isDayOpen ?? false,
+      isDateUnknown: placement?.isDateUnknown ?? false,
     };
   });
 }
@@ -859,8 +877,8 @@ export function getEffectivePlainDateTimeMs(
 
 /**
  * The evidence of a file that says best what its device's clock showed: of its switched-on evidence from the device
- * clock the most precise, at equal precision by kind (`EVIDENCE_KIND_RANK`). Syncing a clock measures against it (anchors,
- * announced times, a time read off and entered by hand), and the view tells the UI what it says
+ * clock the most precise, at equal precision by kind (`EVIDENCE_KIND_RANK`). Syncing a clock measures against it
+ * (anchors, announced times, a time read off and entered by hand), and the view tells the UI what it says
  * (`getDeviceClockStartPlainDateTimeMs`), so that what the UI shows and what is stored come from the same evidence.
  *
  * @param evidence The file's evidence, switched on or off.
@@ -893,24 +911,28 @@ export function isAnchorEvidenceId(evidenceId: Id): boolean {
 /**
  * By how much a device's clock is ahead: what it showed at a point, less the time that applied there.
  *
- * @param isDayOpen Only the time of day that applied is known (`Placement.isDayOpen`). Then the clock is taken to show
- *   the right day, or its offset would carry the days since into every file of the device.
+ * @param isDateUnknown Only the time of day that applied is known (`Placement.isDateUnknown`). Then the clock is taken
+ *   to show the right day, or its offset would carry the days since into every file of the device.
  */
 export function getClockOffsetMs(
   shownPlainDateTimeMs: PlainDateTimeMs,
   appliedPlainDateTimeMs: PlainDateTimeMs,
-  isDayOpen: boolean,
+  isDateUnknown: boolean,
 ): number {
-  const offsetMs = shownPlainDateTimeMs - appliedPlainDateTimeMs;
-  return isDayOpen ? offsetMs - Math.round(offsetMs / DAY_DURATION_MS) * DAY_DURATION_MS : offsetMs;
+  if (!isDateUnknown) return shownPlainDateTimeMs - appliedPlainDateTimeMs;
+  const { days } = toPlainDateTime(appliedPlainDateTimeMs).until(toPlainDateTime(shownPlainDateTimeMs), {
+    smallestUnit: "day",
+    roundingMode: "halfCeil",
+  });
+  return shownPlainDateTimeMs - addDays(appliedPlainDateTimeMs, days);
 }
 
 /**
  * Whether two offsets of a clock are the same but for whole days. That is how far the offset of a time typed while the
- * day was open (`getClockOffsetMs`) can lie from the one it yields once the day is known.
+ * date was unknown (`getClockOffsetMs`) can lie from the one it yields once the date is known.
  */
 export function differsByWholeDaysOnly(offsetMs: number, otherOffsetMs: number): boolean {
-  return (offsetMs - otherOffsetMs) % DAY_DURATION_MS === 0;
+  return Number.isInteger(Temporal.Duration.from({ milliseconds: offsetMs - otherOffsetMs }).total("days"));
 }
 
 /**
@@ -1078,10 +1100,13 @@ function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
       : "von dir geprüft";
   const others = candidates.filter((candidate) => candidate !== best);
   if (!others.length) return "einziger Zeitbeleg";
-  if (best.evidence.evidenceKind === "manual")
-    return others.some((candidate) => candidate.evidence.evidenceKind === "manual")
-      ? "zuletzt von Hand eingetragen"
-      : "von Hand eingetragen, das geht vor gelesenen Zeiten";
+  if (best.evidence.evidenceKind === "manual") {
+    const nextByHand = pickBest(others.filter((candidate) => candidate.evidence.evidenceKind === "manual"));
+    if (!nextByHand) return "von Hand eingetragen, das geht vor gelesenen Zeiten";
+    return best.uncertaintyMs < nextByHand.uncertaintyMs
+      ? "genaueste von Hand eingetragene Zeit"
+      : "zuletzt von Hand eingetragen, bei gleicher Genauigkeit";
+  }
   const next = pickBest(others)!;
   if (best.trusted && !next.trusted) return "einzige Angabe, die nicht an einer unabgeglichenen Uhr hängt";
   if (best.uncertaintyMs < next.uncertaintyMs) {
@@ -1092,13 +1117,15 @@ function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
   }
   if (best.evidence.evidenceKind !== next.evidence.evidenceKind)
     return `bei gleicher Genauigkeit gehen ${EVIDENCE_KIND_SENTENCE[best.evidence.evidenceKind]} vor ${EVIDENCE_KIND_SENTENCE[next.evidence.evidenceKind]}`;
-  return "erste von gleich guten Angaben";
+  return best.evidence.evidenceKind === "spoken"
+    ? "zuletzt eingetragen, bei gleicher Genauigkeit"
+    : "erste von gleich guten Angaben";
 }
 
 /**
  * Choose the evidence that applies: confirmed, then by hand, then trustworthy before unsynced, then the most precise,
- * finally by kind (`EVIDENCE_KIND_RANK`). Of several times by hand the one entered last applies, however precise the
- * others are: whoever enters another one corrects the one before.
+ * finally by kind (`EVIDENCE_KIND_RANK`). Of several times entered by hand (typed or announced) that are equally
+ * precise, the one entered last applies: whoever enters another one corrects the one before.
  *
  * @param candidates In the order the evidence was entered (`ProjectStore.listEvidence`).
  */
@@ -1108,12 +1135,16 @@ function pickBest(candidates: Candidate[]): Candidate | undefined {
     for (const evidenceKind of ["checked", "manual"] as const)
       if ((candidateA.evidence.evidenceKind === evidenceKind) !== (candidateB.evidence.evidenceKind === evidenceKind))
         return candidateA.evidence.evidenceKind === evidenceKind ? -1 : 1;
-    if (candidateA.evidence.evidenceKind === "manual" && candidateB.evidence.evidenceKind === "manual")
-      return candidates.indexOf(candidateB) - candidates.indexOf(candidateA);
     if (candidateA.trusted !== candidateB.trusted) return candidateA.trusted ? -1 : 1;
     if (candidateA.uncertaintyMs !== candidateB.uncertaintyMs)
       return candidateA.uncertaintyMs - candidateB.uncertaintyMs;
-    return EVIDENCE_KIND_RANK[candidateA.evidence.evidenceKind] - EVIDENCE_KIND_RANK[candidateB.evidence.evidenceKind];
+    if (candidateA.evidence.evidenceKind !== candidateB.evidence.evidenceKind)
+      return (
+        EVIDENCE_KIND_RANK[candidateA.evidence.evidenceKind] - EVIDENCE_KIND_RANK[candidateB.evidence.evidenceKind]
+      );
+    // Times read from the file keep their order.
+    if (candidateA.evidence.evidenceKind !== "manual" && candidateA.evidence.evidenceKind !== "spoken") return 0;
+    return candidates.indexOf(candidateB) - candidates.indexOf(candidateA);
   })[0];
 }
 
@@ -1251,7 +1282,7 @@ function placeDiaryPages(
         ...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs),
       ),
       // Diary pages never say what day the session was (`RECORDINGS_RANGE_SOURCE_KINDS`, `time.ts`).
-      isDayOpen: false,
+      isDateUnknown: false,
       endPlainDateTimeMs: Math.max(...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs)),
       uncertaintyMs: toMilliseconds({ minutes: 1 }),
       clock: "reference",

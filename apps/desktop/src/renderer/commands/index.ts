@@ -20,6 +20,6 @@ export { HELP_COMMANDS } from "./help.ts";
 export { formatKeyLabel } from "./label.ts";
 export type { KeySheetRow, KeySheetSectionInput, RoomKeySheetInput } from "./sheet.ts";
 export { useCommand, useActiveIds, useCommandInfo, useKeyLabelParts, useKeyLabels } from "./useCommand.ts";
-export { isEscapeTaken, isOverlayOpen, OWN_ESCAPE_PROPS } from "./overlays.ts";
+export { isEscapeBlocked, isOverlayOpen, OWN_ESCAPE_PROPS } from "./overlays.ts";
 export { useEscapeCommand } from "./useEscapeCommand.ts";
 export { useLeaveTextFieldCommand } from "./useLeaveTextFieldCommand.ts";

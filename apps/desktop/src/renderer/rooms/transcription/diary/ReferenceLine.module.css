@@ -40,7 +40,7 @@
     white-space: nowrap;
   }
 
-  /* In the chip's own ink: the colours of the kinds do not carry on the chip's ground. */
+  /* In the chip's own ink: the colors of the kinds do not carry on the chip's ground. */
   .chipLabel {
     font-weight: var(--weight-strong);
   }

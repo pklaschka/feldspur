@@ -13,7 +13,7 @@ import { getAppMenus, getMenuAction } from "../src/renderer/shell/menu.ts";
 import { getNativeText, setNativeTexts } from "../src/main/native-texts.ts";
 import type { AppMenu, MenuEntry, ProjectInfo } from "../src/shared/api.ts";
 import { NATIVE_TEXT_KEYS, type NativeTexts } from "../src/shared/native-texts.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { closeApps, openApp, settle } from "./shell-app.tsx";
 
 type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
@@ -21,7 +21,7 @@ type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
 const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
-  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+  sessions: [createFieldSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 
 beforeEach(() => setLocale("de"));

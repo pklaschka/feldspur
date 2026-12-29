@@ -106,8 +106,8 @@ export interface SessionExportOverview {
    */
   lastExport: LastSessionExport | null;
   /**
-   * The session's last export if it went into another folder, which is still there: the export folder was changed since,
-   * or the export went elsewhere one time. Null: there is none.
+   * The session's last export if it went into another folder, which is still there: the export folder was changed
+   * since, or the export went elsewhere one time. Null: there is none.
    */
   lastExportElsewhere: LastSessionExport | null;
   /**
@@ -179,13 +179,16 @@ export interface ExportRun {
   doneFraction: number;
   /** Null while it cannot be said. */
   remainingDurationMs: number | null;
-  /** Only for the run of all sessions (`project`): the chosen sessions in order and how each ended so far (`pending`: not yet). */
+  /**
+   * Only for the run of all sessions (`project`): the chosen sessions in order and how each ended so far (`pending`:
+   * not yet).
+   */
   projectSessions: SessionInProjectExportOutcome[] | null;
 }
 
 /**
- * What the project's defaults said when an export started. How it ended says something about the next one only as long as
- * they still say so: a new export folder is a new start.
+ * What the project's defaults said when an export started. How it ended says something about the next one only as long
+ * as they still say so: a new export folder is a new start.
  */
 export interface ExportStartDefaults {
   exportFolder: string | null;
@@ -200,7 +203,9 @@ export interface StoppedExportTarget {
   overrides?: SessionExportOverrides;
 }
 
-/** How an export of a session ended, before `SessionExportOutcome` adds its id and what the defaults said at its start. */
+/**
+ * How an export of a session ended, before `SessionExportOutcome` adds its id and what the defaults said at its start.
+ */
 export type SessionExportOutcomeWithoutStartDefaults =
   | {
       /** Finished. */
@@ -231,8 +236,9 @@ export type SessionExportOutcomeWithoutStartDefaults =
       /** For errors about space: how much is missing, if known. */
       missingBytes: number | null;
       /**
-       * The file or folder in which the person can clear what stopped the export (`showPathToFix`): a file of their own in
-       * the way, one open in another program, a folder without write access. Null: there is nothing to do in a folder.
+       * The file or folder in which the person can clear what stopped the export (`showPathToFix`): a file of their own
+       * in the way, one open in another program, a folder without write access. Null: there is nothing to do in a
+       * folder.
        */
       pathToFix: string | null;
     } & StoppedExportTarget);
@@ -264,7 +270,7 @@ export type ProjectExportSessionOutcome =
 export interface SessionInProjectExportOutcome {
   sessionId: string;
   title: string;
-  /** Calendar day, "2026-09-14"; `null` while it waits for the material (`ProjectSession.isDateAwaitingMaterial`). */
+  /** Calendar day, "2026-09-14"; `null` while it waits for the material (`FieldSession.isDateUnknown`). */
   plainDateString: string | null;
   outcome: ProjectExportSessionOutcome;
 }
@@ -305,7 +311,7 @@ export interface ProjectExportRequest {
 export interface SessionInProjectExportOverview {
   sessionId: string;
   title: string;
-  /** Calendar day, "2026-09-14"; `null` while it waits for the material (`ProjectSession.isDateAwaitingMaterial`). */
+  /** Calendar day, "2026-09-14"; `null` while it waits for the material (`FieldSession.isDateUnknown`). */
   plainDateString: string | null;
   exportState: ProjectExportState;
   /** For `empty`: why; otherwise null. */
@@ -334,9 +340,9 @@ export interface ProjectExportOverview {
 }
 
 /**
- * A check of an export folder against its checksum list that runs (“Prüfsummen einer Ausgabe prüfen…”). The main process holds it and
- * says it in full whenever it changes (`onExportFolderCheckRun`, `getExportFolderCheckRun`); at most one runs at a
- * time.
+ * A check of an export folder against its checksum list that runs (“Prüfsummen einer Ausgabe prüfen…”). The main
+ * process holds it and says it in full whenever it changes (`onExportFolderCheckRun`, `getExportFolderCheckRun`); at
+ * most one runs at a time.
  */
 export interface ExportFolderCheckRun {
   folder: string;
@@ -361,7 +367,7 @@ const SESSION_EXPORTABILITIES = {
   onlyPauses: true,
   /**
    * Something has a time of day, but the date follows the material, and nothing in the session says the day yet
-   * (`ProjectSession.isDateAwaitingMaterial`). Folder, documents and metadata would carry an invented day.
+   * (`FieldSession.isDateUnknown`). Folder, documents and metadata would carry an invented day.
    */
   dateMissing: true,
 } as const satisfies Record<string, true>;

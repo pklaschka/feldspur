@@ -1,8 +1,8 @@
 /**
- * Where a recording stands in the montage, also if the montage leaves out its beginning or all of it. A montage runs from
- * the first to the last episode or event; idle time (= „Leerlauf“) outside of that makes it no longer. A recording that
- * lies there is still part of the session: the session transcript (`session-transcript-entries.ts`) and the companion
- * log (`companion-log.ts`) name it and say why it cannot be heard.
+ * Where a recording stands in the montage, also if the montage leaves out its beginning or all of it. A montage runs
+ * from the first to the last episode or event; idle time (= „Leerlauf“) outside of that makes it no longer. A recording
+ * that lies there is still part of the session: the session transcript (`session-transcript-entries.ts`) and the
+ * companion log (`companion-log.ts`) name it and say why it cannot be heard.
  */
 import type { MontagePlan, Placement } from "@feldspur/core";
 import type { PlainDateTimeMs } from "@feldspur/core/time";

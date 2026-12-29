@@ -68,10 +68,13 @@ const SHOWN_VIDEO_CODECS = new Set(["h264", "hevc", "vp8", "vp9", "av1"]);
 
 /**
  * What systems put behind the name of a copied file: “C0012 2.MP4” (macOS), “C0012 Kopie.MP4”, “C0012 - Kopie (2).MP4”
- * (Windows), “C0012 (1).MP4” (browsers). A number alone only counts behind a name that already holds one: in
- * “Interview 2.m4a” it belongs to the name.
+ * (Windows), “C0012 (1).MP4” (browsers). A number in brackets only counts behind a name that already holds a number, a
+ * bare one only right behind a word that does: in “Interview 2.m4a” and “Tag 1 Interview 2.m4a” it belongs to the name.
+ * The name alone cannot always tell: macOS calls a copy of “Tag 1 Interview.m4a” the same, and “Tag 1 2.m4a” can be a
+ * second recording. The first then counts as a name of its own, the second as a copy.
  */
-const COPY_MARK_PATTERN = /(?:(?: -)? (?:Kopie|copy)(?: \d{1,2}| \(\d{1,2}\))?|(?<=\d.*) (?:\d{1,2}|\(\d{1,2}\)))$/i;
+const COPY_MARK_PATTERN =
+  /(?:(?: -)? (?:Kopie|copy)(?: \d{1,2}| \(\d{1,2}\))?|(?<=\d.*) \(\d{1,2}\)|(?<=\d\S*) \d{1,2})$/i;
 
 /** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */
 const DIARY_HINT = /tagebuch|diary|feldnotiz|fieldnote|notizbuch|scan|seite[\s_-]?\d|s\d{2,3}(?!\d)/i;

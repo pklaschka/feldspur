@@ -31,7 +31,7 @@ export interface RecordingStripProps {
   recordingDurationMs: number;
   /** When the recording starts on the time axis; `null` without a place: the strip then counts the file's own time. */
   startPlainDateTimeMs: number | null;
-  /** The recording's kind, whose colour the bar wears. */
+  /** The recording's kind, whose color the bar wears. */
   sourceKind: SourceKind;
   /**
    * How loud the recording is over its length (the envelope of the audio analysis, 0 to 250); `null` where the
@@ -61,14 +61,14 @@ const TRANSCRIPT_LINE_MARKS_HEIGHT_PX = 8;
 const TRANSCRIPT_LINE_MARK_WIDTH_PX = 2;
 
 /**
- * The recording as on the time axis: times of day above, the bar in the colour of its kind with its sound drawn in
+ * The recording as on the time axis: times of day above, the bar in the color of its kind with its sound drawn in
  * (where the audio analysis has measured it), a mark per transcript line, and the playhead where the playback stands,
  * with a grip at its top. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a
  * drag in the strip goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the
- * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows the
- * playback without React drawing anew. While the pointer is over the strip, a tooltip above it names the point under it
- * (“10:41:34 Uhr · Stelle 4:26”) and, on a mark, how that transcript line begins (`StripPointerTooltip`); for the
- * keyboard the tooltip stands at the playhead while the strip has the focus.
+ * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows
+ * the playback without React drawing anew. While the pointer is over the strip, a tooltip above it names the point
+ * under it (“10:41:34 Uhr · Stelle 4:26”) and, on a mark, how that transcript line begins (`StripPointerTooltip`); for
+ * the keyboard the tooltip stands at the playhead while the strip has the focus.
  */
 export function RecordingStrip(props: RecordingStripProps) {
   const { t } = useLingui();
@@ -173,7 +173,7 @@ function StripTicks(props: { startPlainDateTimeMs: number | null; recordingDurat
   );
 }
 
-/** The sound of the recording as a band around the middle of the bar, in the bar's kind colour. Only for the eye. */
+/** The sound of the recording as a band around the middle of the bar, in the bar's kind color. Only for the eye. */
 function RecordingWaveformDrawing({ loudnessValues }: { loudnessValues: Uint8Array }) {
   const envelopeShape = getEnvelopeShape(loudnessValues, MAX_WAVEFORM_COLUMN_COUNT);
   const canvasRef = usePaintedCanvas((canvasElement, renderingContext) =>
@@ -283,7 +283,7 @@ function useStripValueText(
   });
 }
 
-/** Paints one column per value of the shape, mirrored around the middle, in the canvas's text colour. */
+/** Paints one column per value of the shape, mirrored around the middle, in the canvas's text color. */
 function paintWaveform(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,
@@ -305,7 +305,7 @@ function paintWaveform(
   });
 }
 
-/** Paints a mark at each line's point of the recording, in the canvas's text colour. */
+/** Paints a mark at each line's point of the recording, in the canvas's text color. */
 function paintTranscriptLineMarks(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,

@@ -64,10 +64,10 @@ const FILE_DETAIL_TEXT = {
 } as const satisfies Record<ChangedFileDetail, (sourceLabelList: string) => MessageDescriptor>;
 
 /**
- * The parts of a session whose things are deleted (“Eintrag löschen”). The others are taken out of the session with a file
- * or a person and go on existing elsewhere: “entfernt”.
+ * The parts of a session whose things are deleted for good (“Eintrag löschen”, “Zeitbeleg gelöscht”). The others are
+ * taken out of the session with a file or a person and go on existing elsewhere: “entfernt”.
  */
-const DELETABLE_SESSION_PARTS: ReadonlySet<ChangedSessionPart> = new Set(["diaryEntries", "anchors"]);
+const DELETABLE_SESSION_PARTS: ReadonlySet<ChangedSessionPart> = new Set(["diaryEntries", "anchors", "timeEvidence"]);
 
 /** “Transkript von V-02 (12 Zeilen neu, 1 Zeile geändert)”: what became of the lines of a recording's transcript. */
 export function formatTranscriptLinesChange(

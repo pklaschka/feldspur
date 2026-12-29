@@ -57,9 +57,9 @@ export function DiarySection(props: { sessionView: SessionView; openDiaryEntryId
             <span className={styles.name}>
               <DiaryRowName diaryListItem={diaryListItem} />
             </span>
-            <span className={styles.state}>
+            <small className={styles.state}>
               <DiaryRowState diaryListItem={diaryListItem} />
-            </span>
+            </small>
           </span>
         </ListRowLink>
       ))}

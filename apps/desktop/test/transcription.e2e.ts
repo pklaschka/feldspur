@@ -1,8 +1,9 @@
 /**
  * Walk through the room “Transkription” in the built desktop app with real recordings: ffmpeg makes a video and a
- * sound recording that overlap, the app collects them, plays them on the time axis and in the room, takes lines, imports an SRT file, a diary entry is
- * typed up, and after a restart everything is still there. At tempo 1,5 it measures how far the recorder's sound is
- * from the video's picture. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs both.
+ * sound recording that overlap, the app collects them, plays them on the time axis and in the room, takes lines,
+ * imports an SRT file, a diary entry is typed up, and after a restart everything is still there. At tempo 1,5 it
+ * measures how far the recorder's sound is from the video's picture. Needs ffmpeg on the path. Run like `smoke.e2e.ts`:
+ * `vp run e2e` runs both.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */
@@ -19,7 +20,10 @@ const logs: string[] = [];
 
 /** How far the sound recording starts before the video, in seconds. */
 const SOUND_LEAD_SECONDS = 10;
-/** How far the other recording's sound may be from where the picture puts it (`MAX_DRIFT_SECONDS` plus a frame). */
+/**
+ * How far the other recording's sound may be from where the picture puts it (`MAX_BORROWED_SOUND_DRIFT_SECONDS` in
+ * `sounds.ts` plus a frame).
+ */
 const MAX_SOUND_OFFSET_SECONDS = 0.3;
 /** The picture of the generated video: larger than the stage of the smallest window, so it has to be fitted in. */
 const PICTURE_SIZE = "1280x720";

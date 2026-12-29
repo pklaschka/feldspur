@@ -5,7 +5,7 @@
  * `Segmented`, the chips stand apart and wrap onto further lines, so the row may hold as many choices as the list has
  * kinds (one per session). A chip that stands for a state rather than a kind may carry a tone (design: “ohne Uhrzeit”
  * and “Original fehlt” above the files of a session); one that stands for a kind of file its icon and a soft
- * ground in the colour of that kind. A border in the same hue sets every chip off from the ground of the room.
+ * ground in the color of that kind. A border in the same hue sets every chip off from the ground of the room.
  */
 import type { SourceKind } from "@feldspur/core";
 import { useId } from "react";
@@ -29,13 +29,13 @@ interface FilterChip<T extends string> {
   value: T;
   label: string;
   /**
-   * Colours the chip while it is not chosen, for a filter that shows what needs attention. The label still has to say
+   * Colors the chip while it is not chosen, for a filter that shows what needs attention. The label still has to say
    * it: the tone only repeats it, and the chosen chip is dark like every other.
    */
   tone?: FilterChipTone;
   /** Before the label, for a filter that shows one kind of thing. */
   icon?: IconName;
-  /** Colours icon, ground and border like the kind of source it stands for, wherever the UI shows that kind. */
+  /** Colors icon, ground and border like the kind of source it stands for, wherever the UI shows that kind. */
   sourceKind?: SourceKind;
 }
 
@@ -50,6 +50,20 @@ const TONES = {
 /** Tone of a filter chip: what kind of state its filter shows. */
 export type FilterChipTone = keyof typeof TONES;
 
+/**
+ * The kinds of sources a chip can stand for, each with its class in `FilterChips.module.css`, set beside `.chip`;
+ * without a class, the chip has the colors of `.chip` itself.
+ */
+const SOURCE_KIND_LOOKS = {
+  video: styles.video,
+  audio: styles.audio,
+  photo: styles.photo,
+  diary: styles.diary,
+  note: undefined,
+  gps: undefined,
+  other: styles.other,
+} as const satisfies Record<SourceKind, string | undefined>;
+
 /** A row of chips that narrows a list, one of them chosen; the row wraps when the chips do not fit. */
 export function FilterChips<T extends string>(props: FilterChipsProps<T>) {
   const name = useId();
@@ -59,8 +73,11 @@ export function FilterChips<T extends string>(props: FilterChipsProps<T>) {
       {props.chips.map((chip) => (
         <label
           key={chip.value}
-          className={cx(styles.chip, chip.tone && TONES[chip.tone])}
-          data-source-kind={chip.sourceKind}
+          className={cx(
+            styles.chip,
+            chip.tone && TONES[chip.tone],
+            chip.sourceKind && SOURCE_KIND_LOOKS[chip.sourceKind],
+          )}
         >
           <input
             type="radio"

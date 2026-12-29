@@ -22,7 +22,9 @@ export interface SearchHitInOtherForm {
   diaryEntryTextMode: DiaryEntryTextMode;
   /** The searched words to mark there: all of them, or those that only this text has. */
   searchQuery: string;
-  /** The text around the place where the most of them stand side by side, cut at whole words, with “…” where it was cut. */
+  /**
+   * The text around the place where the most of them stand side by side, cut at whole words, with “…” where it was cut.
+   */
   excerpt: string;
 }
 
@@ -59,7 +61,9 @@ export function findSearchHitInOtherForm(draft: DiaryEntryDraft, searchQuery: st
   return formTextOfMissingWords && toSearchHitInOtherForm(formTextOfMissingWords, missingWords);
 }
 
-/** The best place of the searched words among the texts of the forms not chosen; between equals “Kurzform” goes first. */
+/**
+ * The best place of the searched words among the texts of the forms not chosen; between equals “Kurzform” goes first.
+ */
 function findBestTextOfOtherForms(draft: DiaryEntryDraft, searchQuery: string): FoundFormText | null {
   let bestFormText: FoundFormText | null = null;
   for (const diaryEntryMode of getTableKeys(TEXT_FIELD_BY_DIARY_ENTRY_MODE)) {

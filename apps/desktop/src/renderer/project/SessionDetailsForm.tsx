@@ -63,7 +63,7 @@ export function SessionDetailsForm(props: {
       }
     >
       <div className={styles.dialogContent} onBlur={() => saveDraft()}>
-        <TitleAndDayFields
+        <TitleAndDateFields
           draft={draft}
           isFieldLeft={isFieldLeft}
           sessionView={props.sessionView}
@@ -92,7 +92,7 @@ export function SessionDetailsForm(props: {
  * The fields for the session's name and its day in the field, each with what is wrong once it was left. Below the day
  * stands where the date comes from and what changing it does.
  */
-function TitleAndDayFields(props: {
+function TitleAndDateFields(props: {
   draft: SessionDetailsDraft;
   isFieldLeft: boolean;
   /** Its earliest file with a place on the clock says where the date comes from. */
@@ -101,8 +101,9 @@ function TitleAndDayFields(props: {
 }) {
   const { t } = useLingui();
   const { draft, isFieldLeft } = props;
-  // While the day is open, a recording with a typed time of day is there, but does not say where the date comes from.
-  const firstRecordingStartPlainDateTimeMs = props.sessionView.session.isDateAwaitingMaterial
+  // While the date is unknown, a recording with a typed time of day is there, but does not say where the date comes
+  // from.
+  const firstRecordingStartPlainDateTimeMs = props.sessionView.session.isDateUnknown
     ? null
     : (getRecordingsPlainDateTimeRange(props.sessionView.sources)?.startPlainDateTimeMs ?? null);
   return (

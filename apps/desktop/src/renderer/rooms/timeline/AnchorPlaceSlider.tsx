@@ -78,14 +78,14 @@ export function AnchorPlaceSlider(props: AnchorPlaceSliderProps) {
           {...getMediaRangeOfPlaces(referencePoint, stripRange)}
           envelope={envelopes.reference}
           durationMs={referencePoint.source.durationMs}
-          isMoved={false}
+          isDraggable={false}
           stripSize={stripSize}
         />
         <AnchorPlaceLane
           {...getMediaRangeOfPlaces(refinedDeviceClockPoint, stripRange)}
           envelope={envelopes.deviceClock}
           durationMs={deviceClockPoint.source.durationMs}
-          isMoved
+          isDraggable
           stripSize={stripSize}
         />
         <PlaceMarks stripView={stripView} />
@@ -94,7 +94,9 @@ export function AnchorPlaceSlider(props: AnchorPlaceSliderProps) {
   );
 }
 
-/** What lies over both recordings: the frame around the visible stretch, the place with its mark, and the previous one. */
+/**
+ * What lies over both recordings: the frame around the visible stretch, the place with its mark, and the previous one.
+ */
 function PlaceMarks({ stripView }: { stripView: StripView }) {
   const { stripRange, anchorPlaceOffsetMs, placeFrame } = stripView;
   const placeStripFraction = getStripFraction(stripRange, anchorPlaceOffsetMs);

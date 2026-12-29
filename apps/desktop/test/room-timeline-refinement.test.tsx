@@ -115,7 +115,7 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-10");
   });
 
-  it("shows a fifth of a second at its closest, where a key step is less than a millisecond", async () => {
+  it("shows a fifth of a second at its closest, where a key step is a whole millisecond", async () => {
     // Given
     const alignRefine = vi.fn(async () => null);
     await openRefinement({ alignRefine });
@@ -125,14 +125,25 @@ describe("fine alignment in the task panel", () => {
       (candidate) => candidate.textContent === "0,2 s",
     )!;
     await click(closestLabel.querySelector("input")!);
+    await pressOnSlider("ArrowLeft");
+
+    // Then: one press counts, though a five-hundredth of the view would be 0.4 ms
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-1");
+    expect(getButton("Übernehmen")!.getAttribute("aria-disabled")).toBeNull();
+
+    // When
     await pressOnSlider("ArrowLeft", true);
 
     // Then
-    expect(getSlider().getAttribute("aria-valuenow")).toBe("-4");
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-11");
 
-    // When: back, and further by less than the whole millisecond an anchor is stored in
+    // When: back, and dragged by one pixel of 500, less than the whole millisecond an anchor is stored in
     await pressOnSlider("ArrowRight", true);
-    await pressOnSlider("ArrowLeft");
+    await pressOnSlider("ArrowRight");
+    vi.spyOn(getSlider(), "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ width: 500 }));
+    await fire(getSlider(), new PointerEvent("pointerdown", { button: 0, clientX: 100, bubbles: true }));
+    await fire(getSlider(), new PointerEvent("pointermove", { button: 0, clientX: 99, bubbles: true }));
+    await fire(getSlider(), new PointerEvent("pointerup", { button: 0, clientX: 99, bubbles: true }));
 
     // Then: nothing to accept, and the sentence says so too
     expect(getOutcome()).toContain("Noch nichts verschoben.");
@@ -203,7 +214,7 @@ describe("fine alignment in the task panel", () => {
 
     // Then: two pictures in the slider, the dragged one marked; the captions outside, where they are read out
     const pictures = [...getSlider().querySelectorAll("canvas")];
-    expect(pictures.map((picture) => picture.hasAttribute("data-moved"))).toEqual([false, true]);
+    expect(pictures.map((picture) => picture.hasAttribute("data-draggable"))).toEqual([false, true]);
     expect(getSlider().textContent).toBe("");
     const captions = [...getSlider().parentElement!.querySelectorAll(":scope > p")];
     expect(captions.map((caption) => caption.textContent.trim())).toEqual([

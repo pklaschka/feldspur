@@ -37,7 +37,9 @@
     overflow-wrap: anywhere;
   }
 
-  /* In the lower left corner, across from “Groß ansehen”, on the panel's colour, which keeps it legible on any picture. */
+  /*
+   * In the lower left corner, across from “Groß ansehen”, on the panel's color, which keeps it legible on any picture.
+   */
   .pictureCountBadge {
     position: absolute;
     inset-block-end: var(--space-2);

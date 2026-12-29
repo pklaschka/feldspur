@@ -15,6 +15,7 @@ export class MontagePlayheadController {
   #playbackRate = 1;
   /** The time the position was last brought up to; `null` while paused. */
   #advancedAtMs: number | null = null;
+  #isHeld = false;
 
   /** @param durationMs Length of the montage in ms; the playhead never leaves `0 … durationMs`. */
   constructor(durationMs: number) {
@@ -34,6 +35,11 @@ export class MontagePlayheadController {
     return this.#advancedAtMs !== null;
   }
 
+  /** Whether it plays, but the playhead waits (`hold`). */
+  get isHeld(): boolean {
+    return this.#isHeld;
+  }
+
   get playbackRate(): number {
     return this.#playbackRate;
   }
@@ -47,6 +53,23 @@ export class MontagePlayheadController {
   stop(nowMs: number): void {
     this.advanceTo(nowMs);
     this.#advancedAtMs = null;
+    this.#isHeld = false;
+  }
+
+  /** Lets the playhead wait where it is while the originals get ready; it counts as playing. Ends with `letGo`. */
+  hold(): void {
+    this.#isHeld = this.isPlaying;
+  }
+
+  /** Lets a waiting playhead run from `nowMs` on. */
+  letGo(nowMs: number): void {
+    this.advanceTo(nowMs);
+    this.#isHeld = false;
+  }
+
+  /** Moves the playhead a little, by `montageDurationMs`, so that it goes along with the sound; negative: back. */
+  moveBy(montageDurationMs: number): void {
+    this.#positionMontageMs = Math.min(this.#durationMs, Math.max(0, this.#positionMontageMs + montageDurationMs));
   }
 
   /**
@@ -55,6 +78,10 @@ export class MontagePlayheadController {
    */
   advanceTo(nowMs: number): void {
     if (this.#advancedAtMs === null) return;
+    if (this.#isHeld) {
+      this.#advancedAtMs = nowMs;
+      return;
+    }
     const passedDurationMs = Math.max(0, nowMs - this.#advancedAtMs);
     this.#positionMontageMs = Math.min(
       this.#durationMs,

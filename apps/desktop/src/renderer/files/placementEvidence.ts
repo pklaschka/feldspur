@@ -32,11 +32,11 @@ export function getEvidenceTimes(evidence: EvidenceView) {
 }
 
 /**
- * Whether a piece of evidence is a time someone entered, by hand or as said or shown in a recording: only that can be
+ * Whether a piece of time evidence was entered by someone, by hand or as said or shown in a recording: only that can be
  * deleted, while evidence read from the file can be switched off. A check (= „geprüft“) is taken back in “Zu
  * entscheiden”.
  */
-export function isEnteredTime({ evidenceKind }: EvidenceView): boolean {
+export function isEnteredTimeEvidence({ evidenceKind }: EvidenceView): boolean {
   return evidenceKind === "manual" || evidenceKind === "spoken";
 }
 

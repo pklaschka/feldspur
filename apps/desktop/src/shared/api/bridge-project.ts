@@ -112,7 +112,7 @@ export interface ProjectApi {
    */
   rememberUILocale(locale: string): Promise<void>;
   /**
-   * The colour the page has at its edges, as “#rrggbb”: the window behind the page takes it, so that nothing brighter
+   * The color the page has at its edges, as “#rrggbb”: the window behind the page takes it, so that nothing brighter
    * flashes while it is resized (`main/window-background-color.ts`).
    */
   setWindowBackgroundColor(hexColor: string): Promise<void>;

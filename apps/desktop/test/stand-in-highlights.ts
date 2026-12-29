@@ -1,5 +1,5 @@
 /**
- * The browser's coloured text ranges (CSS Custom Highlight API), which the DOM stand-in lacks: it remembers what is
+ * The browser's colored text ranges (CSS Custom Highlight API), which the DOM stand-in lacks: it remembers what is
  * highlighted under which name. The viewer's search needs them.
  */
 import { vi } from "vite-plus/test";

@@ -4,7 +4,6 @@ export {
   formatBytes,
   formatDate,
   formatDateTime,
-  formatDay,
   formatMonth,
   formatDurationDigits,
   formatDurationDigitsWithDays,

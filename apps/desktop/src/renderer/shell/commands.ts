@@ -124,7 +124,7 @@ export const INTENDED_KEY_SHARINGS: readonly IntendedKeySharing[] = [
   },
   {
     commands: [TIMELINE_COMMANDS.closeFileInspector, TIMELINE_COMMANDS.leaveScanPageMagnifier],
-    reason: "while the magnifier is on, its command takes Esc first (`goesFirst` of `useEscapeCommand`)",
+    reason: "while the magnifier is on, its command takes Esc first (`hasPriority` of `useEscapeCommand`)",
   },
   {
     commands: [TIMELINE_COMMANDS.closeFileInspector, TIMELINE_COMMANDS.leaveTextField],

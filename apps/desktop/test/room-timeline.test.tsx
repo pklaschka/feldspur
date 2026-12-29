@@ -29,7 +29,8 @@ import {
   EDGE_STEP_DURATION_MS,
   findEdgeStepDurationMs,
 } from "../src/renderer/rooms/timeline/episodes.ts";
-import { getEnvelopeShape } from "../src/renderer/session/envelope.ts";
+import { getEnvelopeShape, LOUDNESS_STEP_DB, MAX_LOUDNESS } from "../src/renderer/session/envelope.ts";
+import { packEnvelope, unpackEnvelope } from "../../../packages/media/src/audio.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
 import { applyTimelineEvent, getHeardRecordings, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
@@ -446,6 +447,12 @@ describe("envelope of a recording", () => {
     expect(getEnvelopeShape(data, 3)).toEqual([1, 0.08, 0.5]);
     expect(getEnvelopeShape(data, 100)).toHaveLength(6);
     expect(getEnvelopeShape(new Uint8Array(), 100)).toEqual([]);
+  });
+
+  it("reads the values on the scale the main process stores them in", () => {
+    expect(packEnvelope({ rate: 1, db: Float32Array.of(0) })[0]).toBe(MAX_LOUDNESS);
+    const [firstDb, secondDb] = unpackEnvelope(Uint8Array.of(100, 101)).db;
+    expect(secondDb! - firstDb!).toBeCloseTo(LOUDNESS_STEP_DB, 4);
   });
 });
 

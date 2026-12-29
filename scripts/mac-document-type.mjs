@@ -12,7 +12,7 @@ export const PROJECT_EXTENSION = "feldspur";
 export const PROJECT_ICON_FILE = "file-icon.icns";
 
 /** Entries for the app's Info.plist, meant for electron-builder's `mac.extendInfo`. */
-export function macDocumentTypes() {
+export function getMacDocumentTypeEntries() {
   return {
     UTExportedTypeDeclarations: [
       {

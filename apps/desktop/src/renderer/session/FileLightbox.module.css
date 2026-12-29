@@ -1,6 +1,6 @@
 /*
  * What the top line of a file's large view shows of the file (`FileLightbox.tsx`): the round sign of its kind, its
- * short label in the kind's colour, its name.
+ * short label in the kind's color, its name.
  */
 @layer app {
   /* The round sign of the file's kind: the one thing this file adds to the lightbox's frame. */

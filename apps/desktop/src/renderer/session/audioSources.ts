@@ -45,7 +45,8 @@ export function getAudioSourceCandidatesOfSession(
 
 /**
  * Whether a recording can (still) be heard with the picture of the open one: the open one itself while it has a place
- * on the time axis and its original can be read, or another one the choice offers (`getAudioSourceCandidatesOfSession`).
+ * on the time axis and its original can be read, or another one the choice offers
+ * (`getAudioSourceCandidatesOfSession`).
  */
 export function isAudioSourceAvailable(
   sessionView: Pick<SessionView, "sources">,

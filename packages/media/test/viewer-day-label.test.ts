@@ -1,6 +1,7 @@
 /**
  * The day above the times of the session transcript in the viewer (`src/viewer/session-transcript-entry-html.ts`): a
- * session that runs past midnight names it at the first line of each day. With a project in memory, without media files.
+ * session that runs past midnight names it at the first line of each day. With a project in memory, without media
+ * files.
  */
 import { ProjectStore } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
@@ -19,9 +20,9 @@ describe("the day in the session transcript", () => {
     expect(bodyHtml).toContain('aria-label="Zu 15.09. 00:15:00\u00a0Uhr springen"');
   });
 
-  it("is left out while nobody knows the session's day, in the timeline and the facts too", () => {
+  it("is left out while nobody knows the session's date, in the timeline and the facts too", () => {
     // Given: a recording past midnight that lies only by a time of day typed before the day was known
-    const bodyHtml = getBodyHtml(Date.UTC(2026, 8, 14, 23, 45), true, { isDayOpen: true });
+    const bodyHtml = getBodyHtml(Date.UTC(2026, 8, 14, 23, 45), true, { isDateUnknown: true });
     // Then
     expect(getDayTexts(bodyHtml)).toEqual([]);
     expect(bodyHtml).toContain("23:45 – 00:25");
@@ -34,9 +35,14 @@ describe("the day in the session transcript", () => {
 });
 
 /** The session transcript of a recording of 40 minutes from this moment on, with one line said after 30, as HTML. */
-function getBodyHtml(startPlainDateTimeMs: number, app: boolean, { isDayOpen = false } = {}): string {
+function getBodyHtml(startPlainDateTimeMs: number, app: boolean, { isDateUnknown = false } = {}): string {
   const store = ProjectStore.open(":memory:");
-  const sessionId = store.addSession({ title: "Nacht", date: "2026-09-14", isDateFollowingMaterial: isDayOpen }).id;
+  const sessionId = store.addSession({
+    title: "Nacht",
+    date: "2026-09-14",
+    isDateFollowingMaterial: isDateUnknown,
+    isDateUnknown,
+  }).id;
   const device = store.addDevice({ sessionId, label: "Rekorder" });
   const recording = store.addSource({
     sessionId,
@@ -56,7 +62,7 @@ function getBodyHtml(startPlainDateTimeMs: number, app: boolean, { isDayOpen = f
     detail: "Metadaten",
     sourceId: recording.id,
     plainDateTimeMs: startPlainDateTimeMs,
-    isDayOpen,
+    isDateUnknown,
   });
   store.addTranscriptLine({ sourceId: recording.id, atMediaMs: 30 * 60_000, speaker: "B1", text: "Gute Nacht." });
   const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });

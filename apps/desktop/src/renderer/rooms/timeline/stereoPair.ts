@@ -8,6 +8,7 @@ import type { AppliedVolume } from "@feldspur/core/volume";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { createVolumeRouting, getAppliedVolumeOfSource, type VolumeRouting } from "../../platform/index.ts";
 import { isPlacementUncertain } from "../../session/index.ts";
+import { getCorrectedPlaybackRate, SOUND_CORRECTION } from "../../session/mediaSync/index.ts";
 import type { StoredAnchorPoint } from "./anchorPoints.ts";
 
 /** One of the two recordings that sound together. */
@@ -71,6 +72,9 @@ const PAN_BY_SIDE = { left: -1, right: 1 } as const satisfies Record<keyof Stere
 
 /** How far apart two players may run before the one is put back in step with the other, by ear: an echo begins. */
 const MAX_DRIFT_DURATION_MS = toMilliseconds({ milliseconds: 40 });
+
+/** A pair sounds in real time. */
+const PAIR_PLAYBACK_RATE = 1;
 
 /** The routing of each player that went through `connectToEars`: both players of a pair share one routing. */
 const earRoutings = new WeakMap<HTMLMediaElement, EarRouting>();
@@ -178,7 +182,10 @@ export async function startPlayers(
   { leftMediaMs, rightMediaMs }: { leftMediaMs: number; rightMediaMs: number },
   signal: AbortSignal,
 ): Promise<void> {
-  for (const player of [leftPlayer, rightPlayer]) player.pause();
+  for (const player of [leftPlayer, rightPlayer]) {
+    player.pause();
+    player.playbackRate = PAIR_PLAYBACK_RATE;
+  }
   leftPlayer.currentTime = leftMediaMs / SECOND_DURATION_MS;
   rightPlayer.currentTime = rightMediaMs / SECOND_DURATION_MS;
   await Promise.all([whenPlayable(leftPlayer, signal), whenPlayable(rightPlayer, signal)]);
@@ -201,6 +208,28 @@ export function findPointsInStep(leftPlayer: HTMLMediaElement, rightPlayer: HTML
   if (Math.abs(rightPlayer.currentTime * SECOND_DURATION_MS - points.rightMediaMs) <= MAX_DRIFT_DURATION_MS)
     return null;
   return points;
+}
+
+/**
+ * Lets the right player catch up with the left one, or wait for it, by a slightly changed tempo while they are a
+ * little apart, too little to start both anew (`findPointsInStep`). Call it again and again while the pair sounds.
+ */
+export function correctRightPlayerTempo(
+  leftPlayer: HTMLMediaElement,
+  rightPlayer: HTMLMediaElement,
+  pair: StereoPair,
+): void {
+  const points = getPointsInStep(leftPlayer, pair);
+  if (!points || leftPlayer.paused || rightPlayer.paused || leftPlayer.seeking || rightPlayer.seeking) return;
+  const correctedPlaybackRate = getCorrectedPlaybackRate(
+    {
+      driftSeconds: rightPlayer.currentTime - points.rightMediaMs / SECOND_DURATION_MS,
+      chosenPlaybackRate: PAIR_PLAYBACK_RATE,
+      currentPlaybackRate: rightPlayer.playbackRate,
+    },
+    SOUND_CORRECTION,
+  );
+  if (rightPlayer.playbackRate !== correctedPlaybackRate) rightPlayer.playbackRate = correctedPlaybackRate;
 }
 
 /**

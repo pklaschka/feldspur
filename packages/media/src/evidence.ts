@@ -18,7 +18,7 @@ import type { ImageExif, MediaProbe } from "./probe.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 /** Time evidence (`TimeEvidence`) before storing: still without id and without source. */
-export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled" | "isDayOpen">;
+export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled" | "isDateUnknown">;
 
 export interface ParsedStamp {
   /** Wall-clock time as written, in ms (as if it were UTC, like `PlainDateTimeMs` in the core). */

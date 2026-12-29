@@ -120,7 +120,8 @@ export function refineClipTimes(
 /**
  * Does creation_time match the start or the end according to the file name? If only one of the two carries UTC, a time
  * zone may lie in between: then the distance counts up to whole quarter hours. A name exact to the minute decides as
- * well where only one of the two lies near that minute (“21. Sept. um 11-42” and 11:43:54 after a recording of a minute).
+ * well where only one of the two lies near that minute (“21. Sept. um 11-42” and 11:43:54 after a recording of a
+ * minute).
  */
 export function detectCreationTimeMeaning(
   candidate: Pick<ImportCandidate, "evidence" | "durationMs">,

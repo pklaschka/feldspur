@@ -8,11 +8,13 @@ import { describe, expect, it } from "vite-plus/test";
 import type { TimeEvidence } from "../src/model.ts";
 import {
   combineUncertainty,
+  differsByWholeDaysOnly,
   findDeviceClockEvidence,
+  getClockOffsetMs,
   getDeviceClockStartPlainDateTimeMs,
   resolveTimeline,
 } from "../src/resolve.ts";
-import { addDays, toPlainTimeString } from "../src/time.ts";
+import { addDays, toMilliseconds, toPlainTimeString } from "../src/time.ts";
 import { CONTEXT_DEFAULTS, getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
 describe("Time resolution on the test market", () => {
@@ -109,7 +111,7 @@ describe("time resolution: special cases", () => {
       clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 20),
-      isDayOpen: false,
+      isDateUnknown: false,
       epochMs: null,
       uncertaintyMs: 60_000,
       detail: "von Hand",
@@ -137,7 +139,7 @@ describe("time resolution: special cases", () => {
       clock: "reference",
       atMediaMs: 30_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 40),
-      isDayOpen: false,
+      isDateUnknown: false,
       epochMs: null,
       uncertaintyMs: 2_000,
       detail: "angesagt",
@@ -166,7 +168,7 @@ describe("time resolution: special cases", () => {
       clock: "reference",
       atMediaMs: 30_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 20),
-      isDayOpen: false,
+      isDateUnknown: false,
       epochMs: null,
       uncertaintyMs: 60_000,
       detail: "angesagt",
@@ -195,7 +197,7 @@ describe("time resolution: special cases", () => {
         clock: "reference",
         atMediaMs: 30_000,
         plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 20),
-        isDayOpen: false,
+        isDateUnknown: false,
         epochMs: null,
         uncertaintyMs: 60_000,
         detail: "angesagt",
@@ -211,7 +213,7 @@ describe("time resolution: special cases", () => {
         clock: "reference",
         atMediaMs: 0,
         plainDateTimeMs: getPlainDateTimeMsAt(10, 16),
-        isDayOpen: false,
+        isDateUnknown: false,
         epochMs: null,
         uncertaintyMs: 1_000,
         detail: "Geprüft: Lage passt",
@@ -261,7 +263,7 @@ describe("time resolution: special cases", () => {
       clock: "reference",
       atMediaMs: 10_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 16, 10),
-      isDayOpen: false,
+      isDateUnknown: false,
       epochMs: null,
       uncertaintyMs: 1_000,
       detail: "angesagt",
@@ -500,7 +502,7 @@ describe("follow-up recordings and pages from several images", () => {
       clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(11, 0),
-      isDayOpen: false,
+      isDateUnknown: false,
       epochMs: null,
       uncertaintyMs: 1000,
       detail: "Von Hand",
@@ -532,7 +534,7 @@ describe("follow-up recordings and pages from several images", () => {
       clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 42),
-      isDayOpen: false,
+      isDateUnknown: false,
       epochMs: null,
       uncertaintyMs: spokenUncertaintyMs,
       detail: "Angesagt",
@@ -615,7 +617,7 @@ describe("which clock a position follows", () => {
     sourceId: "IMG_0231.jpg",
     atMediaMs: 0,
     plainDateTimeMs: getPlainDateTimeMsAt(10, 20),
-    isDayOpen: false,
+    isDateUnknown: false,
     epochMs: null,
     uncertaintyMs: 1_000,
     detail: "",
@@ -674,6 +676,111 @@ describe("which clock a position follows", () => {
   });
 });
 
+describe("several times entered by hand for one file", () => {
+  it.each`
+    evidenceKind | earlierUncertaintyMs | laterUncertaintyMs | plainTimeString | reason
+    ${"manual"}  | ${1_000}             | ${60_000}          | ${"10:20:00"}   | ${"genaueste von Hand eingetragene Zeit"}
+    ${"manual"}  | ${60_000}            | ${1_000}           | ${"10:30:00"}   | ${"genaueste von Hand eingetragene Zeit"}
+    ${"manual"}  | ${60_000}            | ${60_000}          | ${"10:30:00"}   | ${"zuletzt von Hand eingetragen, bei gleicher Genauigkeit"}
+    ${"spoken"}  | ${1_000}             | ${60_000}          | ${"10:20:00"}   | ${"genaueste Angabe (sekundengenau statt auf 1 Minute genau)"}
+    ${"spoken"}  | ${1_000}             | ${1_000}           | ${"10:30:00"}   | ${"zuletzt eingetragen, bei gleicher Genauigkeit"}
+  `(
+    "$evidenceKind times within $earlierUncertaintyMs ms, then $laterUncertaintyMs ms: $plainTimeString holds, $reason",
+    ({ evidenceKind, earlierUncertaintyMs, laterUncertaintyMs, plainTimeString, reason }) => {
+      // Given: 10:20 entered for a photo, then 10:30
+      const input = createTestMarket();
+      const enteredTime = {
+        sourceId: "IMG_0231.jpg",
+        evidenceKind,
+        clock: "reference",
+        atMediaMs: 0,
+        isDateUnknown: false,
+        epochMs: null,
+        detail: "",
+        raw: "",
+        enabled: true,
+      } as const;
+      input.evidence = [
+        {
+          ...enteredTime,
+          id: "earlier",
+          plainDateTimeMs: getPlainDateTimeMsAt(10, 20),
+          uncertaintyMs: earlierUncertaintyMs,
+        },
+        {
+          ...enteredTime,
+          id: "later",
+          plainDateTimeMs: getPlainDateTimeMsAt(10, 30),
+          uncertaintyMs: laterUncertaintyMs,
+        },
+      ];
+      // When
+      const placement = resolveTimeline(input).placements.get("IMG_0231.jpg")!;
+      // Then
+      expect(toPlainTimeString(placement.startPlainDateTimeMs)).toBe(plainTimeString);
+      expect(JSON.stringify(placement)).toContain(reason);
+    },
+  );
+
+  it.each`
+    earlierUncertaintyMs | laterUncertaintyMs | offsetMinutes
+    ${1_000}             | ${60_000}          | ${1}
+    ${60_000}            | ${1_000}           | ${2}
+    ${1_000}             | ${1_000}           | ${2}
+  `(
+    "announced within $earlierUncertaintyMs ms, then $laterUncertaintyMs ms, set the clock $offsetMinutes min off",
+    ({ earlierUncertaintyMs, laterUncertaintyMs, offsetMinutes }) => {
+      // Given: a camera without an anchor that is one minute ahead by the first announcement, two by the second
+      const input = createTestMarket();
+      input.anchors = [];
+      const shownEvidence = findDeviceClockEvidence(input.evidence.filter(({ sourceId }) => sourceId === "C0013.MP4"))!;
+      const announce = (id: string, minutesAhead: number, uncertaintyMs: number): TimeEvidence => ({
+        ...shownEvidence,
+        id,
+        evidenceKind: "spoken",
+        clock: "reference",
+        plainDateTimeMs: shownEvidence.plainDateTimeMs - toMilliseconds({ minutes: minutesAhead }),
+        uncertaintyMs,
+      });
+      input.evidence.push(announce("earlier", 1, earlierUncertaintyMs), announce("later", 2, laterUncertaintyMs));
+      // When
+      const clock = resolveTimeline(input).deviceClocks.get("camA")!;
+      // Then
+      expect(clock).toMatchObject({ basis: "spoken", offsetMs: toMilliseconds({ minutes: offsetMinutes }) });
+    },
+  );
+});
+
+describe("the offset of a clock when only the time of day is known", () => {
+  const HOUR_MS = toMilliseconds({ hours: 1 });
+  const DAY_MS = toMilliseconds({ hours: 24 });
+
+  it.each`
+    shownAheadMs                 | isDateUnknown | offsetMs
+    ${77 * DAY_MS + HOUR_MS}     | ${false}      | ${77 * DAY_MS + HOUR_MS}
+    ${77 * DAY_MS + HOUR_MS}     | ${true}       | ${HOUR_MS}
+    ${-77 * DAY_MS - HOUR_MS}    | ${true}       | ${-HOUR_MS}
+    ${3 * DAY_MS + 23 * HOUR_MS} | ${true}       | ${-HOUR_MS}
+    ${12 * HOUR_MS}              | ${true}       | ${-12 * HOUR_MS}
+    ${-12 * HOUR_MS}             | ${true}       | ${-12 * HOUR_MS}
+    ${0}                         | ${true}       | ${0}
+  `("$shownAheadMs ms ahead, date unknown $isDateUnknown: $offsetMs", ({ shownAheadMs, isDateUnknown, offsetMs }) => {
+    const applied = getPlainDateTimeMsAt(10, 20);
+    expect(getClockOffsetMs(applied + shownAheadMs, applied, isDateUnknown)).toBe(offsetMs);
+  });
+
+  it.each`
+    differenceMs    | isWholeDays
+    ${0}            | ${true}
+    ${77 * DAY_MS}  | ${true}
+    ${-DAY_MS}      | ${true}
+    ${DAY_MS + 1}   | ${false}
+    ${12 * HOUR_MS} | ${false}
+  `("offsets $differenceMs ms apart differ by whole days only: $isWholeDays", ({ differenceMs, isWholeDays }) => {
+    expect(differsByWholeDaysOnly(HOUR_MS + differenceMs, HOUR_MS)).toBe(isWholeDays);
+  });
+});
+
 describe("what a device's clock showed for a file", () => {
   /** Device-clock evidence of the second camera clip, with what the test sets. */
   const createClipEvidence = (extra: Partial<TimeEvidence> & Pick<TimeEvidence, "id">): TimeEvidence => ({
@@ -682,7 +789,7 @@ describe("what a device's clock showed for a file", () => {
     clock: "device",
     atMediaMs: 0,
     plainDateTimeMs: getPlainDateTimeMsAt(10, 42, 57),
-    isDayOpen: false,
+    isDateUnknown: false,
     epochMs: null,
     uncertaintyMs: 1_000,
     detail: "",

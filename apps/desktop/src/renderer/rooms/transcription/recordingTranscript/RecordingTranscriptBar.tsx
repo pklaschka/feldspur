@@ -33,13 +33,13 @@ export function RecordingTranscriptBar(props: RecordingTranscriptBarProps) {
       <b className={styles.label} data-kind={source.sourceKind}>
         {source.label}
       </b>
-      <span className={styles.transcriptLineCount}>
+      <small className={styles.transcriptLineCount}>
         {transcriptLineCount === 0 ? (
           t({ comment: "Bar above the transcript lines of a recording that has none yet", message: "Noch keine Zeile" })
         ) : (
           <Plural value={transcriptLineCount} one="# Zeile" other="# Zeilen" />
         )}
-      </span>
+      </small>
       {audioSourceLabel !== undefined && (
         <Badge>
           {t({
@@ -88,7 +88,8 @@ function ExternalTranscriptItemsSwitch({ source }: { source: SourceView }) {
           message: "Andere Spuren zeigen",
         })}
       </Switch>
-      {/* A disabled switch is not reached with Tab, and its tooltip not with a screen reader: the reason stands here too. */}
+      {/* A disabled switch is not reached with Tab, and its tooltip not with a screen reader: the reason stands here
+          too. */}
       {!isOnTimeAxis && <span data-visually-hidden>{tooltip}</span>}
     </span>
   );

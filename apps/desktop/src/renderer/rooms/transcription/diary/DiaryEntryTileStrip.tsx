@@ -60,8 +60,8 @@ const TOOLTIP_TEXT_LENGTH = 80;
  * One tile per entry of the open scan (or per context item), filled as far as it is typed up: “Volltext” whole,
  * “Kurzform” half, “Nur Scan” empty, not typed up yet empty with a broken edge; the open one has a strong edge. A click
  * saves and opens an entry. At the end stands what the fillings mean, which is also how many there are of each. The
- * strip is one stop for Tab, at the open entry; the arrow keys go along it. More than 50 entries stand in rows of 50 narrow
- * tiles without numbers, each row with the number of its first entry in front, so the whole scan stays in sight.
+ * strip is one stop for Tab, at the open entry; the arrow keys go along it. More than 50 entries stand in rows of 50
+ * narrow tiles without numbers, each row with the number of its first entry in front, so the whole scan stays in sight.
  */
 export function DiaryEntryTileStrip(props: DiaryEntryTileStripProps) {
   const { diaryEntry } = props;
@@ -150,7 +150,9 @@ function TileButton(props: {
   );
 }
 
-/** What the fillings mean and how many tiles have each (“12 Volltext, 20 Kurzform”); states nothing is in are left out. */
+/**
+ * What the fillings mean and how many tiles have each (“12 Volltext, 20 Kurzform”); states nothing is in are left out.
+ */
 function TileLegend({ tiles }: { tiles: readonly DiaryEntryTile[] }) {
   const { i18n } = useLingui();
   return (

@@ -4,20 +4,20 @@ import styles from "./FileNameText.module.css";
 const BEHIND_FILE_NAME_SEPARATOR_PATTERN = /(?<=[_\-. ])/;
 
 /**
- * The name of a file as text that may stand on several lines: it breaks behind `_`, `-`, `.` and spaces only, and never
- * before its ending, so “PXL_20260912_103246390.MP.jpg” goes on as “103246390.MP.jpg” instead of leaving a “g” on a
- * line of its own. Only a piece that is longer than a line breaks inside.
+ * The name of a file (a `<code>`) as text that may stand on several lines: it breaks behind `_`, `-`, `.` and
+ * spaces only, and never before its ending, so “PXL_20260912_103246390.MP.jpg” goes on as “103246390.MP.jpg” instead of
+ * leaving a “g” on a line of its own. Only a piece that is longer than a line breaks inside.
  */
 export function FileNameText(props: { fileName: string }) {
   return (
-    <span className={styles.fileNameText}>
+    <code className={styles.fileNameText}>
       {getUnbrokenFileNameParts(props.fileName).map((fileNamePart, partIndex) => (
         // plain: a piece of the file name that stays on one line
         <span key={partIndex} className={styles.fileNamePart}>
           {fileNamePart}
         </span>
       ))}
-    </span>
+    </code>
   );
 }
 

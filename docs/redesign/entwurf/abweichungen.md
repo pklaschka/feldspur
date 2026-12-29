@@ -1,6 +1,6 @@
 # Wo die App bewusst vom Entwurf abweicht
 
-Stand 26.12.2026, nach dem Abgleich von Entwurf und App in Stufe 8.5. Zuri ist dafür jede bekannte Abweichung einzeln
+Stand 27.12.2026, nach dem Abgleich von Entwurf und App in Stufe 8.5. Zuri ist dafür jede bekannte Abweichung einzeln
 durchgegangen. **Was hier steht, gilt so, wie es in der App ist:** Die Attrappe zeigt an diesen Stellen den älteren Stand
 und wird dort nicht nachgezeichnet. Alles, was hier fehlt, folgt der Attrappe.
 
@@ -151,7 +151,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **98 · Zeile „Episoden“ ohne Episoden.** Entwurf: nicht gezeichnet. App: „Für die Episoden misst Feldspur zuerst alle Tonspuren.“ mit „Alle Dateien messen“ und Fortschritt; in der Vorschau ein Verweis dorthin.
 - **99 · Zweite Zeile unter den Episoden.** Entwurf: nicht gezeichnet. App: „6 von 7 Aufnahmen sind noch nicht gemessen. Die Episoden können sich noch ändern.“ mit „Alle Dateien messen“.
 - **410 · Satz der Aufgabe immer unter dem Kopf.** Entwurf: Bei „Tagebuch“ und bei „Die Zeitachse steht.“ steht der Satz im Kopf neben den Reitern, bei „Uhren“ und „Zu entscheiden“ darunter. App: Immer darunter, in jedem Zustand; die Knöpfe bleiben im Kopf, auch die Suche nach Vorschlägen. Ist nur diese Aufgabe getan, sagt der Satz das und führt zu dem, was offen ist. Grund: Der Kopf sprang von Zustand zu Zustand.
-- **411 · Achse über Monate und Jahre.** Entwurf: nicht gezeichnet. App: Ganz herausgezoomt passt die ganze Achse ins Bild, das Lineal nennt dann Jahre, Monate, Wochen oder Tage; ganz nah auch halbe Minuten. Bei mehreren Tagen steht hinter „Gerät und Uhr“ der Tag am linken Rand („ab 14.09.2026“), und an Mitternacht der Tag statt „00:00“. Die Tagesleiste nennt höchstens acht Tage, mit Jahr. Eine getippte Uhrzeit meint den Tag der Abspielmarke. Aufnahmen, die kürzer als ein Pixel sind, bleiben als Strich in voller Farbe zu sehen. Hineingezoomt rollt die Achse nur wenig über die erste und die letzte Datei hinaus. Grund: Sonst fehlt auf langen Achsen das Datum.
+- **411 · Achse über Monate und Jahre.** Entwurf: nicht gezeichnet. App: Ganz herausgezoomt passt die ganze Achse ins Bild, das Lineal nennt dann Jahre, Monate, Wochen oder Tage; ganz nah auch halbe Minuten. Bei mehreren Tagen steht hinter „Gerät und Uhr“ der Tag am linken Rand („ab 14.09.2026“), und an Mitternacht der Tag statt „00:00“. Die Minimap nennt höchstens acht Tage, mit Jahr. Eine getippte Uhrzeit meint den Tag der Abspielmarke. Aufnahmen, die kürzer als ein Pixel sind, bleiben als Strich in voller Farbe zu sehen. Hineingezoomt rollt die Achse nur wenig über die erste und die letzte Datei hinaus. Grund: Sonst fehlt auf langen Achsen das Datum.
 - **395 · Abspielmarke erst nach dem ersten Abspielen.** Entwurf: Die rote Abspielmarke steht von Anfang an auf der Achse, und das Feld daneben zeigt ihre Uhrzeit. App: Bis zum ersten Abspielen oder Springen gibt es keine Marke, und das Feld zeigt „hh:mm:ss“.
 
 ### Wiedergabe (`zeitachse-wiedergabe`)
@@ -310,8 +310,8 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **211 · „Leises anheben“ ist die gespeicherte Einstellung.** Entwurf: Vom Entwurf offengelassen. App: Schaltet den gespeicherten Kompressor der gehörten Aufnahme; wirkt auch in Vorschau und Montage; aus, wenn keine Lautstärke-Einstellung. Grund: Frage 3, Empfehlung gebaut.
 - **212 · „Ton hören von“ nur überschneidende Aufnahmen.** Entwurf: nicht gezeichnet. App: Bietet nur überschneidende Aufnahmen mit Original an; sonst Satz „A-01 läuft hier nicht. Du hörst V-02.“
 - **213 · Flaches Bild bei Tonaufnahme.** Entwurf: Nur Video gezeichnet. App: Bild einer Tonaufnahme flacher (16:5, Mikrofon).
-- **216 · Pfeiltasten der Tagesleiste auf Lücken.** Entwurf: nicht gezeichnet. App: → springt zum Anfang der nächsten Aufnahme, ← eine Minute vor das Ende der vorigen; Pos1/Ende zur ersten und letzten Aufnahme.
-- **217 · Tagesleiste über Mitternacht.** Entwurf: nicht gezeichnet. App: Tage stehen bei Anfang, Ende und Mitternacht.
+- **216 · Pfeiltasten der Minimap auf Lücken.** Entwurf: nicht gezeichnet. App: → springt zum Anfang der nächsten Aufnahme, ← eine Minute vor das Ende der vorigen; Pos1/Ende zur ersten und letzten Aufnahme.
+- **217 · Minimap über Mitternacht.** Entwurf: nicht gezeichnet. App: Tage stehen bei Anfang, Ende und Mitternacht.
 - **218 · Zeitmarke friert beim ersten Zeichen ein.** Entwurf: Vom Entwurf offengelassen. App: Die Zeitmarke der neuen Zeile friert beim ersten Zeichen ein und läuft wieder mit, sobald das Feld leer ist.
 - **219 · Importzeile gilt als gelesen nach Bearbeiten.** Entwurf: Vom Entwurf offengelassen. App: Gelesen, sobald man sie in Arbeit hatte und verlässt; der Streifen ist ein Knopf „Als gelesen markieren“. Grund: Frage 5, Empfehlung.
 - **220 · „Zur Stelle“.** Entwurf: nicht gezeichnet. App: Erscheint unten rechts, wenn die Wiedergabe läuft und man selbst gerollt hat; schaltet das Mitlaufen wieder ein.
@@ -342,7 +342,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 
 - **246 · „Zeile löschen“ an der Zeile in Arbeit.** Entwurf: Knopf nicht gezeichnet. App: Knopf mit neuem Symbol Papierkorb.
 - **247 · Geleerte Zeile behält alten Text.** Entwurf: nicht gezeichnet. App: Wird der Text einer Zeile in Arbeit geleert, bleibt der alte Text. Grund: Leere Zeilen gibt es nicht; löschen geht über den Knopf.
-- **249 · Abspielen während Zeile in Arbeit.** Entwurf: „Abspielen“ gilt während einer Zeile in Arbeit. App: Wie im Entwurf; zusätzlich beenden „Tempo“, „Ton hören von“ und die Tagesleiste die Zeile (und speichern sie).
+- **249 · Abspielen während Zeile in Arbeit.** Entwurf: „Abspielen“ gilt während einer Zeile in Arbeit. App: Wie im Entwurf; zusätzlich beenden „Tempo“, „Ton hören von“ und die Minimap die Zeile (und speichern sie).
 - **250 · „Zeit hierher“ auch an geschlossenen Zeilen.** Entwurf: „Zeit hierher“ nur an der Zeile in Arbeit. App: Uhr-Knopf neben der Zeit jeder Zeile; danach hat der Knopf der nächsten Zeile den Fokus.
 - **251 · „Zeit hierher“ ohne Kürzel Strg T.** Entwurf: Kürzel Strg T, steht in der Tastenleiste. App: Kein Kürzel, nicht in der Tastenleiste; der Knopf an der Zeile bleibt.
 - **400 · Sprecher der Zeile in Arbeit ist ein Feld.** Entwurf: An der Zeile in Arbeit ist nur der Text ein Feld, das Sprecherkürzel bleibt einfacher Text. App: Auch das Sprecherkürzel ist ein Feld und lässt sich an der Zeile ändern.

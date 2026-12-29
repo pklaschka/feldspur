@@ -1,6 +1,6 @@
 /**
  * Whether the dark stage of a `Lightbox` fills the window at the moment. The lightbox can be open in any room, and
- * what lies outside the page has to follow it (the colour of the window behind the page, `shell`).
+ * what lies outside the page has to follow it (the color of the window behind the page, `shell`).
  */
 import { useSyncExternalStore } from "react";
 

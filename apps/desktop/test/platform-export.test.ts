@@ -6,7 +6,7 @@
  */
 import { QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { followExportFolderCheckRun } from "../src/renderer/platform/exportFolderCheck.ts";
 import { followExportRun } from "../src/renderer/platform/exportRun.ts";
 import {
@@ -92,7 +92,7 @@ describe("the cached answers about the export", () => {
   it("asks for the defaults again after undo, and forgets them with another project", async () => {
     // Given: a project whose defaults are known
     const { client, queries, getOutdated } = await createFilledCache();
-    const project = { path: "/a.feldspur", name: "A", sessions: [createProjectSession("s1", "A", "2026-09-14")] };
+    const project = { path: "/a.feldspur", name: "A", sessions: [createFieldSession("s1", "A", "2026-09-14")] };
     client.setQueryData(["project"], project);
     // When: undo answers with the project, then another one is opened
     setProject(client, { ...project });

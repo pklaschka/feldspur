@@ -2,6 +2,7 @@ import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useEffect, type RefObject } from "react";
 import { onPosition, playback, usePlayback } from "../../platform/index.ts";
 import { clampToRange, isRecordingCovering, keepSilentVideoInStep, type RecordingRange } from "../../session/index.ts";
+import { AXIS_PLAYBACK_RATE } from "./axisSounds.ts";
 
 /**
  * What a video can show while the playhead stands past its end, each with whether that is its last frame.
@@ -29,7 +30,8 @@ export function useVideoAtPlayhead(
   recordingRange: RecordingRange | null,
   frameShownPastEnd: keyof typeof FRAMES_SHOWN_PAST_END,
 ): void {
-  const isPlaying = usePlayback((state) => state.playing);
+  // While the sounds of the axis warm up, the playhead waits, and the picture with it.
+  const isPlaying = usePlayback((state) => state.playing && !state.isWarmingUp);
   // As two numbers, so the effect starts anew only when the place changes, not with every new object for it.
   const startPlainDateTimeMs = recordingRange?.startPlainDateTimeMs ?? null;
   const endPlainDateTimeMs = recordingRange?.endPlainDateTimeMs ?? null;
@@ -61,6 +63,7 @@ function followPlayhead(
     keepSilentVideoInStep(videoElement, {
       positionMediaSeconds: getShownMediaSeconds(recordingRange, positionPlainDateTimeMs, showsLastFramePastEnd),
       isPlaying: isInsideRecording && isPlaying,
+      playbackRate: AXIS_PLAYBACK_RATE,
     });
   };
   follow(playback.get().positionPlainDateTimeMs);

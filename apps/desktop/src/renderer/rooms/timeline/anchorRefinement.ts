@@ -1,9 +1,9 @@
 /**
  * Fine alignment of an anchor (“Feinabgleich”): the two recordings of the anchor as two waveforms laid over each other
- * in one area, one of them moved until the peaks coincide. Which end stands still and which moves, the anchor at another
- * place of both recordings, what part of each file the waveforms show, how far the device's clock is off after the move,
- * and how the refined anchor is handed to the main process. What can be chosen as the place is in `anchorPlace.ts`, what
- * was changed so far in `refinementDraft.ts`.
+ * in one area, one of them moved until the peaks coincide. Which end stands still and which moves, the anchor at
+ * another place of both recordings, what part of each file the waveforms show, how far the device's clock is off after
+ * the move, and how the refined anchor is handed to the main process. What can be chosen as the place is in
+ * `anchorPlace.ts`, what was changed so far in `refinementDraft.ts`.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";

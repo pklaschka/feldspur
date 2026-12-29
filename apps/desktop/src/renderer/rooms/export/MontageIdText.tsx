@@ -3,7 +3,7 @@ import styles from "./MontageIdText.module.css";
 
 /**
  * The montage ID of a state, large and spaced, as the cards of the room “Ausgabe” show it. With `previousMontageId`
- * the blocks that differ from it stand in the accent colour, and screen readers are told which ones changed.
+ * the blocks that differ from it stand in the accent color, and screen readers are told which ones changed.
  *
  * @param props.previousMontageId The ID of the last export; empty or missing: nothing is marked.
  */
@@ -19,7 +19,7 @@ export function MontageIdText(props: { montageId: string; previousMontageId?: st
     <p className={styles.montageIdText}>
       {prefix}
       {blocks.map(({ block, isChanged }, blockIndex) => (
-        // plain: a block of the ID, coloured where it changed; the announcement below says so to screen readers
+        // plain: a block of the ID, colored where it changed; the announcement below says so to screen readers
         // The blocks of one ID keep their places.
         // oxlint-disable-next-line react/no-array-index-key
         <span key={blockIndex} className={styles.montageIdBlock} data-changed={isChanged || undefined}>

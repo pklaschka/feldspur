@@ -10,7 +10,7 @@ import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../s
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createFakePlatform, playback, type Platform } from "../src/renderer/platform/index.ts";
 import { showToast } from "../src/renderer/ui/index.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
@@ -18,8 +18,8 @@ const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
   sessions: [
-    createProjectSession("s1", "Zoo, erster Tag", "2026-09-14"),
-    { ...createProjectSession("s2", "Zoo, zweiter Tag", "2026-09-15"), place: "" },
+    createFieldSession("s1", "Zoo, erster Tag", "2026-09-14"),
+    { ...createFieldSession("s2", "Zoo, zweiter Tag", "2026-09-15"), place: "" },
   ],
 };
 
@@ -106,7 +106,7 @@ describe("UI shell", () => {
 
   it("names no day in the bar and the header while the date waits for the material", async () => {
     // Given: the first session was created without a date, today, and nothing collected says yet what day it was
-    const awaitingSession = { ...project.sessions[0]!, isDateFollowingMaterial: true, isDateAwaitingMaterial: true };
+    const awaitingSession = { ...project.sessions[0]!, isDateFollowingMaterial: true, isDateUnknown: true };
     const { host } = await openShell(
       "/session/s1/material",
       { ...project, sessions: [awaitingSession, project.sessions[1]!] },
@@ -122,7 +122,7 @@ describe("UI shell", () => {
   });
 
   it("counts only the days it knows into the range of the project", async () => {
-    const awaitingSession = { ...project.sessions[0]!, isDateFollowingMaterial: true, isDateAwaitingMaterial: true };
+    const awaitingSession = { ...project.sessions[0]!, isDateFollowingMaterial: true, isDateUnknown: true };
     const { host } = await openShell("/overview", { ...project, sessions: [awaitingSession, project.sessions[1]!] });
     expect(getHead(host)?.querySelector("p")?.textContent).toBe("2 Einsätze · 15.09.2026");
   });

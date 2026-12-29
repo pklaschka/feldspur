@@ -55,7 +55,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
   const { photo, photoSubject } = openPlace;
   const draftHandle = useImageDescriptionDraft(sessionId, photoSubject);
   const steps = usePhotoSubjectSteps(sessionView, openPlace, draftHandle);
-  const { previousPhotoSubject } = steps.neighbors;
+  const { previousPhotoSubject } = steps.neighbours;
   const stackChanges = usePhotoStackChanges(sessionView, openPlace, previousPhotoSubject, draftHandle);
   return (
     <div className={styles.photoSubjectSheet}>
@@ -96,7 +96,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
               }
             />
             <PhotoSubjectStepButtons
-              neighbors={steps.neighbors}
+              neighbours={steps.neighbours}
               isBlocked={draftHandle.saveQueue.savingStatus === "failed"}
             />
           </TextFieldGroup>
@@ -104,7 +104,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
         <PhotoSubjectFooter
           sessionId={sessionId}
           photoSubject={photoSubject}
-          nextPhotoSubject={steps.neighbors.nextPhotoSubject}
+          nextPhotoSubject={steps.neighbours.nextPhotoSubject}
         />
       </div>
     </div>

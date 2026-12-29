@@ -1,6 +1,6 @@
 /**
- * The large view (“Groß ansehen”) of a video, the same in the rooms “Zeitachse”, “Transkription” and “Material”: the picture on
- * the stage, below it the recording's strip of the time axis and the controls of its playback.
+ * The large view (“Groß ansehen”) of a video, the same in the rooms “Zeitachse”, “Transkription” and “Material”: the
+ * picture on the stage, below it the recording's strip of the time axis and the controls of its playback.
  */
 import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -96,16 +96,16 @@ const OPEN_CHOICE_ENTRY_SELECTOR = "option";
 
 /**
  * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the strip of
- * the recording (`RecordingStrip`: times of day, the bar with its sound, the playhead where the playback stands; a press
- * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; F4 or the space bar), “− 5 s” (F8,
- * also F3), “+ 5 s” (F9, also F5), the tempo, the time of day and the point in words (“10:41:34 Uhr · Stelle
- * 8:22 von 14:10”), the choice of sound, and the keys. The tempo is the room's own control in the room
+ * the recording (`RecordingStrip`: times of day, the bar with its sound, the playhead where the playback stands; a
+ * press or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; F4 or the space bar),
+ * “− 5 s” (F8, also F3), “+ 5 s” (F9, also F5), the tempo, the time of day and the point in words (“10:41:34 Uhr ·
+ * Stelle 8:22 von 14:10”), the choice of sound, and the keys. The tempo is the room's own control in the room
  * “Transkription”, the choice of sound in “Transkription” and “Zeitachse”; where a room has none, they stand there
- * resting and say so (`RestingVideoControls.tsx`). Buttons and keys run the room's commands
- * (`playbackCommands`), whose keys go through although a dialog is open (`commandsInLightbox`); a focused control that
- * uses the space bar keeps it, and so do an open menu and an open choice with all keys. Esc closes. A video that cannot
- * be played says so on the stage instead (`videoLoadState`), with “Erneut laden” and, when its original is missing, why
- * and “Originale suchen…”; its keys rest. Whether the originals are at their place is read anew whenever it opens.
+ * resting and say so (`RestingVideoControls.tsx`). Buttons and keys run the room's commands (`playbackCommands`), whose
+ * keys go through although a dialog is open (`commandsInLightbox`); a focused control that uses the space bar keeps it,
+ * and so do an open menu and an open choice with all keys. Esc closes. A video that cannot be played says so on the
+ * stage instead (`videoLoadState`), with “Erneut laden” and, when its original is missing, why and “Originale suchen…”;
+ * its keys rest. Whether the originals are at their place is read anew whenever it opens.
  */
 export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
   const { source, playbackCommands, furtherCommands } = props;
@@ -372,8 +372,8 @@ function useRefreshOriginalStates(sessionId: string, isShownLarge: boolean, isUn
 
 /**
  * Keeps a key pressed on an entry of the open choice from the commands, which move and play otherwise: a `<select>`
- * whose list is open is no popover to the page, so the key binding (`commands/binding.ts`) does not wait behind it as it
- * does behind an open menu. The commands listen on the document, above the page.
+ * whose list is open is no popover to the page, so the key binding (`commands/binding.ts`) does not wait behind it as
+ * it does behind an open menu. The commands listen on the document, above the page.
  */
 function keepKeyInOpenChoice(event: KeyboardEvent<HTMLDialogElement>): void {
   if ((event.target as HTMLElement).closest(OPEN_CHOICE_ENTRY_SELECTOR) !== null) event.stopPropagation();

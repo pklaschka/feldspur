@@ -45,7 +45,7 @@ export class MontageStage {
     this.#stageLayout = getStageLayout(getMontageLayout(montagePreview.format));
     this.#formatMoment = createMomentFormatter(montagePreview.header.timeZone, {
       clockWord: CLOCK_WORD_ON_SCREEN,
-      isDayOpen: montagePreview.isDateAwaitingMaterial,
+      isDateUnknown: montagePreview.isDateUnknown,
     });
     const stageTagsElement = this.#createElement(stageElement.ownerDocument, "div", "stage-tags");
     this.#plainTimeTagElement = this.#createElement(

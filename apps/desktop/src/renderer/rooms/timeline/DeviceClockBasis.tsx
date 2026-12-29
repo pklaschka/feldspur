@@ -50,6 +50,14 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
       </div>
     );
   if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} sessionView={sessionView} />;
+  return <SyncedBasis device={device} sessionView={sessionView} proposal={proposal} isJustSynced={isJustSynced} />;
+}
+
+/**
+ * What a synced clock rests on: its anchors, an offset typed by hand or a time said aloud, and a suggestion beside it.
+ */
+function SyncedBasis(props: Omit<DeviceClockBasisProps, "deviceClockState">) {
+  const { device, sessionView, proposal, isJustSynced } = props;
   // “Anker setzen” with a time read or heard at the point: said in a recording (“spoken”), or read off a photo, which
   // sets the clock like an offset typed by hand (“manual”). Typing an offset in the table syncs nothing “just now”.
   const isFromObservedTime = device.offsetBasis === "spoken" || device.offsetBasis === "manual";
@@ -63,7 +71,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           {anchors.map((anchor) => (
             <li key={anchor.id} className={styles.anchor}>
               <Icon name="anchor" />
-              {/* One element, so the mark's gap does not part the words. */}
+              {/* plain: one element, so the mark's gap does not part the words */}
               <span>
                 <AnchorSentence anchor={anchor} sessionView={sessionView} />
               </span>

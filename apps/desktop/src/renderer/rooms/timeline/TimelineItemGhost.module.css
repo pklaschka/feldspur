@@ -1,6 +1,7 @@
 /*
  * The outline of an item at a place it does not lie at (`TimelineItemGhost.tsx`), placed like the item itself by
- * `--start-axis-fraction` and `--length-axis-fraction`. The measures repeat those of `TimelineItemButton.module.css`, so both lie alike.
+ * `--start-axis-fraction` and `--length-axis-fraction`. The measures repeat those of `TimelineItemButton.module.css`,
+ * so both lie alike.
  */
 @layer app {
   .timelineItemGhost {

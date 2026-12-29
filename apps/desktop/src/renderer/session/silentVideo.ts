@@ -1,4 +1,4 @@
-import { MAX_DRIFT_SECONDS } from "./sounds.ts";
+import { getCorrectedPlaybackRate, type DriftCorrection } from "./mediaSync/index.ts";
 
 /** Where a silent video is to stand. */
 export interface SilentVideoTarget {
@@ -6,17 +6,44 @@ export interface SilentVideoTarget {
   positionMediaSeconds: number;
   /** Whether what it follows is playing. */
   isPlaying: boolean;
+  /** The tempo of what it follows; 1 is real time. */
+  playbackRate: number;
 }
 
 /**
- * Keeps a silent `<video>` in step with a playback whose sound comes from elsewhere: puts it at the point where it has
- * drifted from it, and lets it run along or stand. Call it at every report of that playback.
+ * A silent picture further than this from where the playback puts it is set anew. That is far wider than for a sound
+ * (`MAX_SOUND_DRIFT_SECONDS`), although one sees lips and sound apart well before: a jump in a large video takes long
+ * and would lead to the next one. Below it, the tempo brings the picture back in step.
+ */
+const MAX_SILENT_VIDEO_DRIFT_SECONDS = 0.25;
+
+/** The correction of a silent picture: one frame is close enough, and nobody hears its tempo change. */
+const SILENT_VIDEO_CORRECTION = {
+  toleratedDriftSeconds: 0.04,
+  correctedDriftSeconds: 0.01,
+  maxTempoChangeFraction: 0.15,
+} as const satisfies DriftCorrection;
+
+/**
+ * Keeps a silent `<video>` in step with a playback whose sound comes from elsewhere: lets it run along or stand,
+ * slightly faster or slower while it is a little off, and puts it at the point where it is further off. Call it at
+ * every report of that playback; it sets the tempo of the video.
  */
 export function keepSilentVideoInStep(
   video: HTMLVideoElement,
-  { positionMediaSeconds, isPlaying }: SilentVideoTarget,
+  { positionMediaSeconds, isPlaying, playbackRate }: SilentVideoTarget,
 ): void {
-  if (Math.abs(video.currentTime - positionMediaSeconds) > MAX_DRIFT_SECONDS) video.currentTime = positionMediaSeconds;
+  const driftSeconds = video.currentTime - positionMediaSeconds;
+  const isFarOff = Math.abs(driftSeconds) > MAX_SILENT_VIDEO_DRIFT_SECONDS;
+  if (isFarOff) video.currentTime = positionMediaSeconds;
+  const isCorrectable = isPlaying && !isFarOff && !video.paused;
+  const correctedPlaybackRate = isCorrectable
+    ? getCorrectedPlaybackRate(
+        { driftSeconds, chosenPlaybackRate: playbackRate, currentPlaybackRate: video.playbackRate },
+        SILENT_VIDEO_CORRECTION,
+      )
+    : playbackRate;
+  if (video.playbackRate !== correctedPlaybackRate) video.playbackRate = correctedPlaybackRate;
   if (!isPlaying) {
     if (!video.paused) video.pause();
     return;

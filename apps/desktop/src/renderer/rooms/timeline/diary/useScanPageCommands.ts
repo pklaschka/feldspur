@@ -5,7 +5,9 @@ import type { SessionChange } from "../useSessionChangeMutation.ts";
 import type { DiaryPlace } from "./scanPages.ts";
 import type { ScanPageZoom } from "./useScanPageZoom.ts";
 
-/** What the commands of the bar above a scan page act on; the properties of `ScanPageWorkspace` hold all but the zoom. */
+/**
+ * What the commands of the bar above a scan page act on; the properties of `ScanPageWorkspace` hold all but the zoom.
+ */
 interface ScanPageCommandsOptions {
   /** The scan page shown. */
   place: Extract<DiaryPlace, { kind: "scanPage" }>;
@@ -35,7 +37,7 @@ export function useScanPageCommands(options: ScanPageCommandsOptions): void {
   useCommand(TIMELINE_COMMANDS.toggleScanPageMagnifier, options.onToggleMagnifier);
   useEscapeCommand(TIMELINE_COMMANDS.leaveScanPageMagnifier, options.onToggleMagnifier, {
     enabled: options.isMagnifierOn,
-    goesFirst: true,
+    hasPriority: true,
   });
   useCommand(
     TIMELINE_COMMANDS.rotateScanPage,

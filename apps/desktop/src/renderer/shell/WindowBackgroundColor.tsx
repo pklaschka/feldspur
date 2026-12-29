@@ -1,6 +1,6 @@
 /**
- * Keeps the colour of the window behind the page in step with the page's ground. While the window is resized, the
- * system shows that colour where the page has no picture for the new size yet; a light one flashes beside a dark page.
+ * Keeps the color of the window behind the page in step with the page's ground. While the window is resized, the
+ * system shows that color where the page has no picture for the new size yet; a light one flashes beside a dark page.
  */
 import { useEffect } from "react";
 import { useErrorToast } from "../errors/index.ts";
@@ -16,8 +16,8 @@ const GROUND_COLOR_TOKENS = {
 } as const satisfies Record<string, `--${string}`>;
 
 /**
- * Tells the main process which colour the window has behind the page: that of the page's ground, or that of the dark
- * stage while a picture or video is shown large, each in the colour scheme of the moment. Sends it when the app
+ * Tells the main process which color the window has behind the page: that of the page's ground, or that of the dark
+ * stage while a picture or video is shown large, each in the color scheme of the moment. Sends it when the app
  * starts, when a large view opens or closes, and when the window turns dark or light. Draws nothing. Mount it exactly
  * once at the root.
  */
@@ -26,7 +26,7 @@ export function WindowBackgroundColor() {
   // Nobody waits for the call; if it fails, the message says so.
   const showErrorToast = useErrorToast();
   const groundColorToken = useIsPictureStageShown() ? GROUND_COLOR_TOKENS.pictureStage : GROUND_COLOR_TOKENS.page;
-  // Syncs the colour of the system's window with the ground the page shows and with the colour scheme.
+  // Syncs the color of the system's window with the ground the page shows and with the color scheme.
   useEffect(() => {
     const sendGroundColor = () => {
       const hexColor = getHexColorOfToken(groundColorToken);
@@ -41,7 +41,7 @@ export function WindowBackgroundColor() {
 }
 
 /**
- * A colour token of the page as the main process takes it. The tokens are written in OKLCH, which the system's window
+ * A color token of the page as the main process takes it. The tokens are written in OKLCH, which the system's window
  * does not understand; painting one pixel with it turns it into the red, green and blue the screen shows.
  *
  * @returns Such as “#27241f”; `null` where the page has no such token or cannot paint (tests without a real page).

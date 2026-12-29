@@ -34,7 +34,7 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
         {session && (
           // plain: one line of the card, which is a link as a whole; this only cuts a long name off
           <span className={styles.session}>
-            <SessionDateAndTitle session={session} dayFormat="full" />
+            <SessionDateAndTitle session={session} isShort={false} />
           </span>
         )}
         {progress?.phase === "reading" && (
