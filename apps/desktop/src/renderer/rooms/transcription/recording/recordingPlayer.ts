@@ -24,6 +24,8 @@ export interface RecordingPlayerSnapshot {
   /** Length of the recording in ms. */
   recordingDurationMs: number;
   isPlaying: boolean;
+  /** While `isPlaying`: the picture still waits for another recording's sound, so that both start together. */
+  isWarmingUp: boolean;
   /** Tempo: one of `PLAYBACK_RATES` (`transcriptionSettings.ts`). */
   playbackRate: number;
   /** The recording whose sound is heard; equal to `sourceId` for its own sound. */

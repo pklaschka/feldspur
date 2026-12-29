@@ -53,10 +53,9 @@ import {
 } from "../src/renderer/session/axisRange.ts";
 import {
   findRecordingsAt,
+  findRecordingsNear,
+  getMediaSecondsAt,
   getPlayableRecordings,
-  stopSounds,
-  syncSounds,
-  type Sound,
 } from "../src/renderer/session/sounds.ts";
 
 const sessionView = SESSION_VIEW;
@@ -321,37 +320,7 @@ describe("time typed at the playhead", () => {
   });
 });
 
-describe("sounds under the playhead", () => {
-  /** A stand-in for a media element that notes what was asked of it. */
-  const createFakeSound = () => {
-    const sound = {
-      currentTime: 0,
-      paused: true,
-      hasFile: true,
-      playCount: 0,
-      play: async () => {
-        sound.playCount += 1;
-        sound.paused = false;
-      },
-      pause: () => {
-        sound.paused = true;
-      },
-      removeAttribute: () => {
-        sound.hasFile = false;
-      },
-      load: () => {},
-    };
-    return sound;
-  };
-  /** A stand-in for a media element whose file cannot play. */
-  const createBrokenSound = () => {
-    const sound = createFakeSound();
-    sound.play = async () => {
-      sound.playCount += 1;
-      throw new DOMException("No file", "NotSupportedError");
-    };
-    return sound;
-  };
+describe("recordings under the playhead", () => {
   const recordings = getPlayableRecordings(sessionView);
   const recorder = recordings.find((recording) => recording.sourceId === "a1")!;
 
@@ -366,75 +335,19 @@ describe("sounds under the playhead", () => {
     expect(findRecordingsAt(recordings, recorder.endPlainDateTimeMs)).not.toContain(recorder);
   });
 
-  it("starts every recording under the playhead at the matching point of its file", () => {
-    // Given
-    const sounds = new Map<string, Sound>();
-    const positionPlainDateTimeMs = recorder.startPlainDateTimeMs + 90_000;
-
-    // When
-    syncSounds(sounds, recordings, positionPlainDateTimeMs, createFakeSound);
-
+  it("counts a recording as near five seconds before it begins, and until it ends", () => {
     // Then
-    expect([...sounds.keys()].toSorted()).toEqual(
-      findRecordingsAt(recordings, positionPlainDateTimeMs)
-        .map((recording) => recording.sourceId)
-        .toSorted(),
-    );
-    expect(sounds.get("a1")).toMatchObject({ currentTime: 90, paused: false });
+    const { startPlainDateTimeMs, endPlainDateTimeMs } = recorder;
+    expect(findRecordingsNear([recorder], startPlainDateTimeMs - 5_001)).toEqual([]);
+    expect(findRecordingsNear([recorder], startPlainDateTimeMs - 5_000)).toEqual([recorder]);
+    expect(findRecordingsNear([recorder], endPlainDateTimeMs - 1)).toEqual([recorder]);
+    expect(findRecordingsNear([recorder], endPlainDateTimeMs)).toEqual([]);
   });
 
-  it("leaves a sound alone that keeps step, sets one anew that drifted, and stops what the playhead left", () => {
-    // Given
-    const sounds = new Map<string, Sound>();
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 10_000, createFakeSound);
-    const sound = sounds.get("a1")!;
-
-    // When the sound is 0.1 s behind
-    sound.currentTime = 10;
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 10_100, createFakeSound);
+  it("says where in its file a recording stands, negative before it begins", () => {
     // Then
-    expect(sound.currentTime).toBe(10);
-
-    // When it is 2 s behind
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 12_000, createFakeSound);
-    // Then
-    expect(sound.currentTime).toBe(12);
-
-    // When the playhead leaves the recording
-    syncSounds(sounds, [recorder], recorder.endPlainDateTimeMs + 1, createFakeSound);
-    // Then it is stopped and lets go of its file
-    expect(sound).toMatchObject({ paused: true, hasFile: false });
-    expect(sounds.size).toBe(0);
-  });
-
-  it("tries a file that cannot play once, not again at every frame", async () => {
-    // Given
-    const sounds = new Map<string, Sound>();
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs, createBrokenSound);
-    const sound = sounds.get("a1") as ReturnType<typeof createBrokenSound>;
-    await Promise.resolve();
-
-    // When the next frames come
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 20, createBrokenSound);
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 2_000, createBrokenSound);
-
-    // Then
-    expect(sound.playCount).toBe(1);
-    expect(sound.paused).toBe(true);
-  });
-
-  it("stops everything at once", () => {
-    // Given
-    const sounds = new Map<string, Sound>();
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs, createFakeSound);
-    const sound = sounds.get("a1")!;
-
-    // When
-    stopSounds(sounds);
-
-    // Then
-    expect(sound).toMatchObject({ paused: true, hasFile: false });
-    expect(sounds.size).toBe(0);
+    expect(getMediaSecondsAt(recorder, recorder.startPlainDateTimeMs + 90_000)).toBe(90);
+    expect(getMediaSecondsAt(recorder, recorder.startPlainDateTimeMs - 1_500)).toBe(-1.5);
   });
 });
 

@@ -31,8 +31,11 @@ const SESSION: RecordingPlayerSession = {
   audioSourceCandidates: [OTHER_RECORDING],
 };
 
-/** `readyState` of a medium that has read its header. */
-const HAVE_METADATA = 1;
+/** `readyState` of a medium that is loading, that has read its header, and that can play on. */
+const READY_STATE = { nothing: 0, metadata: 1, enoughData: 4 } as const;
+
+/** The `readyState` other recordings' sounds are made with. */
+let audioSourceReadyState: number = READY_STATE.enoughData;
 
 /** The frames the player asked for and that have not run yet. */
 let pendingFrames: FrameRequestCallback[] = [];
@@ -46,37 +49,44 @@ class StandInMedium extends EventTarget {
   paused = true;
   ended = false;
   error: object | null = null;
-  readyState = 0;
+  readyState: number = READY_STATE.nothing;
+  seeking = false;
   play = vi.fn(async () => {
     this.paused = false;
   });
   pause = vi.fn(() => {
     if (this.paused) return;
     this.paused = true;
-    this.dispatchEvent(new Event("pause"));
+    // Reported a moment late, as a real one does.
+    queueMicrotask(() => this.dispatchEvent(new Event("pause")));
   });
   removeAttribute = vi.fn();
   load = vi.fn();
-  /** The medium has read its header: it can be sought and played. */
+  /** The medium has loaded: it can be sought and played. */
   becomeReady(): void {
-    this.readyState = HAVE_METADATA;
+    this.readyState = READY_STATE.enoughData;
     this.dispatchEvent(new Event("loadedmetadata"));
   }
-  /** The medium plays on by itself for a while. */
+  /** The medium plays on by itself for a while, at its tempo. */
   advance(durationMs: number): void {
-    this.currentTime += durationMs / 1000;
+    this.currentTime += (durationMs / 1000) * this.playbackRate;
   }
 }
 
 describe("player of the open recording", () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     pendingFrames = [];
+    audioSourceReadyState = READY_STATE.enoughData;
     vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => pendingFrames.push(frame));
     vi.stubGlobal("cancelAnimationFrame", () => {
       pendingFrames = [];
     });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   describe("medium", () => {
     it("is loading until the medium reports, then ready at the point it was made with", () => {
@@ -108,7 +118,7 @@ describe("player of the open recording", () => {
 
     it("takes up a medium that is ready already when it is attached", () => {
       const { player, medium } = createPlayer({ positionMediaMs: 10_000 });
-      medium.readyState = HAVE_METADATA;
+      medium.readyState = READY_STATE.metadata;
       player.attach(asMediaElement(medium));
       expect(player.getSnapshot().status).toBe("ready");
       expect(medium.currentTime).toBe(10);
@@ -244,10 +254,11 @@ describe("player of the open recording", () => {
       expect(medium.currentTime).toBe((DURATION_MS - 1000) / 1000);
     });
 
-    it("follows a pause that comes from outside (a media key)", () => {
+    it("follows a pause that comes from outside (a media key)", async () => {
       const { player, medium } = createReadyPlayer();
       player.play();
       medium.pause();
+      await Promise.resolve();
       expect(player.getSnapshot().isPlaying).toBe(false);
     });
 
@@ -352,7 +363,7 @@ describe("player of the open recording", () => {
   });
 
   describe("sound of another recording", () => {
-    it("lets the other recording sound at the matching point and mutes the own sound", () => {
+    it("starts the other recording together with the picture, at the matching point, and mutes the own sound", () => {
       // Given the open recording at minute 3, with the other recording chosen (it starts at minute 2)
       const { player, medium, audioSourceSounds } = createReadyPlayer({
         positionMediaMs: 180_000,
@@ -361,15 +372,90 @@ describe("player of the open recording", () => {
       expect(player.getSnapshot()).toMatchObject({ audioSourceId: "other", isAudioSourceCovering: true });
       // When it plays
       player.play();
-      // Then the other sound plays from its minute 1 and the own sound is silent
+      // Then the other sound stands ready at its minute 1, and the picture waits for it
       expect(audioSourceSounds).toHaveLength(1);
-      expect(audioSourceSounds[0]!.currentTime).toBe(60);
-      expect(audioSourceSounds[0]!.play).toHaveBeenCalled();
+      const [audioSourceSound] = audioSourceSounds as [StandInMedium];
+      expect(audioSourceSound.currentTime).toBe(60);
+      expect(player.getSnapshot()).toMatchObject({ isPlaying: true, isWarmingUp: true, positionMediaMs: 180_000 });
+      // And both start with the same frame, the own sound silent
+      runFrame();
+      expect(medium.play).toHaveBeenCalledTimes(1);
+      expect(audioSourceSound.play).toHaveBeenCalledTimes(1);
       expect(medium.muted).toBe(true);
-      // And pausing stops and lets go of it
+      // And once both are heard, the point moves on
+      passTime(40, medium, audioSourceSound);
+      expect(player.getSnapshot()).toMatchObject({ isWarmingUp: false, positionMediaMs: 180_040 });
+    });
+
+    it("keeps the file of the other sound through a pause, and lets go of it when the recording is left", () => {
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
+        positionMediaMs: 180_000,
+        audioSourceId: "other",
+      });
+      startTogether(player, medium, audioSourceSounds);
+      // When
       player.pause();
-      expect(audioSourceSounds[0]!.pause).toHaveBeenCalled();
+      // Then
+      expect(audioSourceSounds[0]!.paused).toBe(true);
+      expect(audioSourceSounds[0]!.load).not.toHaveBeenCalled();
+      // When it plays again, then with the same sound
+      startTogether(player, medium, audioSourceSounds);
+      expect(audioSourceSounds).toHaveLength(1);
+      expect(audioSourceSounds[0]!.paused).toBe(false);
+      player.dispose();
       expect(audioSourceSounds[0]!.load).toHaveBeenCalled();
+    });
+
+    it("waits for a sound that is still loading, but at most half a second", () => {
+      audioSourceReadyState = READY_STATE.metadata;
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
+        positionMediaMs: 180_000,
+        audioSourceId: "other",
+      });
+      player.play();
+      passTime(400, medium);
+      expect(medium.play).not.toHaveBeenCalled();
+      // When half a second has passed, then the picture goes ahead
+      passTime(100, medium);
+      expect(medium.play).toHaveBeenCalledTimes(1);
+      expect(audioSourceSounds[0]!.play).not.toHaveBeenCalled();
+      expect(player.getSnapshot()).toMatchObject({ isPlaying: true, isWarmingUp: false });
+    });
+
+    it("leaves the medium standing when it is paused during the warm-up, also when the pause is reported late", () => {
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
+        positionMediaMs: 180_000,
+        audioSourceId: "other",
+      });
+      player.play();
+      medium.dispatchEvent(new Event("pause"));
+      expect(player.getSnapshot().isPlaying).toBe(true);
+      player.pause();
+      passTime(1000, medium);
+      expect(player.getSnapshot()).toMatchObject({ isPlaying: false, isWarmingUp: false });
+      expect(medium.play).not.toHaveBeenCalled();
+      expect(audioSourceSounds[0]!.play).not.toHaveBeenCalled();
+    });
+
+    it("brings a sound that is a little behind back in step by its tempo, on top of the tempo chosen", () => {
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
+        positionMediaMs: 180_000,
+        audioSourceId: "other",
+        playbackRate: 1.5,
+      });
+      startTogether(player, medium, audioSourceSounds);
+      const audioSourceSound = audioSourceSounds[0]!;
+      // When the sound falls 30 ms behind
+      audioSourceSound.currentTime -= 0.045;
+      passTime(20, medium, audioSourceSound);
+      // Then it runs faster, and the picture does not
+      expect(audioSourceSound.playbackRate).toBeGreaterThan(1.5);
+      expect(audioSourceSound.playbackRate).toBeLessThanOrEqual(1.5 * 1.05);
+      expect(medium.playbackRate).toBe(1.5);
+      // And after a while it is in step, at the tempo chosen
+      for (let frameCount = 0; frameCount < 200; frameCount++) passTime(20, medium, audioSourceSound);
+      expect(audioSourceSound.playbackRate).toBe(1.5);
+      expect(Math.abs(audioSourceSound.currentTime + 120 - medium.currentTime)).toBeLessThan(0.01);
     });
 
     it("plays the own sound where the other recording does not run, and says so", () => {
@@ -390,19 +476,32 @@ describe("player of the open recording", () => {
       expect(medium.muted).toBe(true);
     });
 
-    it("sets a drifted sound anew after a seek while playing, and keeps the tempo on both", () => {
-      const { player, audioSourceSounds } = createReadyPlayer({
+    it("starts both together again after a seek while playing, at the tempo chosen last", () => {
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
         positionMediaMs: 180_000,
         audioSourceId: "other",
         playbackRate: 0.75,
       });
-      player.play();
-      audioSourceSounds[0]!.paused = false;
-      expect(audioSourceSounds[0]!.playbackRate).toBe(0.75);
+      startTogether(player, medium, audioSourceSounds);
+      const audioSourceSound = audioSourceSounds[0]!;
+      expect(audioSourceSound.playbackRate).toBe(0.75);
+      // When
       player.seek(240_000);
-      expect(audioSourceSounds[0]!.currentTime).toBe(120);
       player.setPlaybackRate(1.25);
-      expect(audioSourceSounds[0]!.playbackRate).toBe(1.25);
+      // Then both stand at the new point and start from there
+      expect([medium.currentTime, audioSourceSound.currentTime]).toEqual([240, 120]);
+      expect([medium.paused, audioSourceSound.paused]).toEqual([true, true]);
+      runFrame();
+      expect([medium.paused, audioSourceSound.paused]).toEqual([false, false]);
+      expect([medium.playbackRate, audioSourceSound.playbackRate]).toEqual([1.25, 1.25]);
+    });
+
+    it("plays on at once when a seek during the warm-up leads to where the other recording does not run", () => {
+      const { player, medium } = createReadyPlayer({ positionMediaMs: 180_000, audioSourceId: "other" });
+      player.play();
+      player.seek(60_000);
+      expect(medium.paused).toBe(false);
+      expect(player.getSnapshot()).toMatchObject({ isPlaying: true, isWarmingUp: false });
     });
 
     it("goes back to the own sound when it is chosen again", () => {
@@ -413,6 +512,7 @@ describe("player of the open recording", () => {
       player.play();
       player.setAudioSource("open");
       expect(audioSourceSounds[0]!.pause).toHaveBeenCalled();
+      expect(medium.paused).toBe(false);
       expect(medium.muted).toBe(false);
       expect(player.getSnapshot()).toMatchObject({ audioSourceId: "open", isAudioSourceCovering: true });
     });
@@ -448,11 +548,29 @@ describe("player of the open recording", () => {
   });
 });
 
+/** Plays with another recording's sound until the warm-up is over. */
+function startTogether(
+  player: RecordingMediaPlayer,
+  medium: StandInMedium,
+  audioSourceSounds: readonly StandInMedium[],
+): void {
+  player.play();
+  runFrame();
+  passTime(20, medium, audioSourceSounds[0]!);
+}
+
 /** Lets one frame pass: everything asked for so far runs once. */
 function runFrame(): void {
   const frames = pendingFrames;
   pendingFrames = [];
   for (const frame of frames) frame(0);
+}
+
+/** Lets time pass for media that play, and then a frame. */
+function passTime(durationMs: number, ...mediaElements: readonly StandInMedium[]): void {
+  vi.advanceTimersByTime(durationMs);
+  for (const mediaElement of mediaElements) if (!mediaElement.paused) mediaElement.advance(durationMs);
+  runFrame();
 }
 
 /** A player whose medium is attached and ready. */
@@ -478,6 +596,7 @@ function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
     audioSourceId: "open",
     createAudioSourceSound: () => {
       const audioSourceSound = new StandInMedium();
+      audioSourceSound.readyState = audioSourceReadyState;
       audioSourceSounds.push(audioSourceSound);
       return audioSourceSound as unknown as AudioSourceSound;
     },

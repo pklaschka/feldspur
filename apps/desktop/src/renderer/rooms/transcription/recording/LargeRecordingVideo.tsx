@@ -86,10 +86,10 @@ function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps,
     const element = video.current;
     if (!element) return;
     const followPlayer = () => {
-      const { positionMediaMs, isPlaying, playbackRate } = player.getSnapshot();
+      const { positionMediaMs, isPlaying, isWarmingUp, playbackRate } = player.getSnapshot();
       keepSilentVideoInStep(element, {
         positionMediaSeconds: positionMediaMs / SECOND_DURATION_MS,
-        isPlaying,
+        isPlaying: isPlaying && !isWarmingUp,
         playbackRate,
       });
     };

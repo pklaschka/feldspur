@@ -36,7 +36,7 @@ und `platform` einbinden; Räume, `shell` und die Galerie binden es über `index
 | `useSessionChangeMutation.ts`                                                  | die Mutation; die Antwort geht direkt in den Zwischenspeicher            |
 
 **Eingetragene Uhrzeiten** (`isEnteredTimeEvidence`: von Hand oder angesagt) lassen sich löschen, Gelesenes nur abschalten.
-Trägt jemand eine zweite von Hand ein, gilt die letzte, auch wenn die erste genauer war (`pickBest` in
+Sind mehrere von Hand eingetragen, gilt die genaueste, bei gleicher Genauigkeit die letzte (`pickBest` in
 `packages/core/src/resolve.ts`). Was beim Löschen mitgeht (Bestätigung der Lage, die von ihr gestellte Geräteuhr, solange keine andere Uhrzeit dasselbe von ihr sagt, das
 Datum aus dem Material), steht an `removeEvidence` in `src/main/edits.ts`. Danach meldet sich der Schritt mit
 „Rückgängig“; solange ein Dialog offen ist, wartet die Meldung.

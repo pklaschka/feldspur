@@ -3,8 +3,15 @@
  * them in step. Together they start after a short warm-up (`JointStart`); a recording the playhead reaches later is
  * loaded in time and comes in right then. No React in here; `usePlayer` moves the playhead and asks frame by frame.
  */
-import { SECOND_DURATION_MS, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
-import { findRecordingsAt, releaseSound, type PlayableRecording, type Sound } from "../../session/index.ts";
+import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
+import {
+  findRecordingsAt,
+  findRecordingsNear,
+  getMediaSecondsAt,
+  releaseSound,
+  type PlayableRecording,
+  type Sound,
+} from "../../session/index.ts";
 import {
   CuedMedia,
   JointStart,
@@ -26,9 +33,6 @@ export interface AxisSoundsOptions<PlayerSound extends AxisSound> {
 
 /** The time axis plays in real time. */
 export const AXIS_PLAYBACK_RATE = 1;
-
-/** A recording is loaded this long before the playhead reaches it. */
-const PREPARATION_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /** The sounds from “Abspielen” to “Anhalten”, or until the axis stops playing. */
 export class AxisSounds<PlayerSound extends AxisSound> {
@@ -58,7 +62,7 @@ export class AxisSounds<PlayerSound extends AxisSound> {
     for (const cuedSound of this.#cuedSounds.values()) cuedSound.stop();
     this.#startingRecordings = findRecordingsAt(recordings, positionPlainDateTimeMs);
     const startingSounds = this.#startingRecordings.map((recording) =>
-      this.#cue(recording, getMediaSeconds(recording, positionPlainDateTimeMs), nowMs),
+      this.#cue(recording, getMediaSecondsAt(recording, positionPlainDateTimeMs), nowMs),
     );
     this.#jointStart = new JointStart(startingSounds, AXIS_PLAYBACK_RATE, nowMs);
   }
@@ -90,7 +94,7 @@ export class AxisSounds<PlayerSound extends AxisSound> {
     const nearRecordings = findRecordingsNear(recordings, positionPlainDateTimeMs);
     this.#keepOnly(nearRecordings);
     const followingSounds = nearRecordings.map((recording) => {
-      const mediaSeconds = getMediaSeconds(recording, positionPlainDateTimeMs);
+      const mediaSeconds = getMediaSecondsAt(recording, positionPlainDateTimeMs);
       const cuedMedia = this.#cuedSounds.get(recording.sourceId) ?? this.#cue(recording, mediaSeconds, nowMs);
       return { cuedMedia, mediaSeconds };
     });
@@ -126,21 +130,4 @@ export class AxisSounds<PlayerSound extends AxisSound> {
       this.#cuedSounds.delete(sourceId);
     }
   }
-}
-
-/** The recordings under the playhead and those it reaches soon. */
-function findRecordingsNear(
-  recordings: readonly PlayableRecording[],
-  positionPlainDateTimeMs: PlainDateTimeMs,
-): PlayableRecording[] {
-  return recordings.filter(
-    (recording) =>
-      positionPlainDateTimeMs >= recording.startPlainDateTimeMs - PREPARATION_DURATION_MS &&
-      positionPlainDateTimeMs < recording.endPlainDateTimeMs,
-  );
-}
-
-/** Where in the file of a recording the playhead stands, in seconds; negative before the recording begins. */
-function getMediaSeconds(recording: PlayableRecording, positionPlainDateTimeMs: PlainDateTimeMs): number {
-  return (positionPlainDateTimeMs - recording.startPlainDateTimeMs) / SECOND_DURATION_MS;
 }

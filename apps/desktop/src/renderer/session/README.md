@@ -18,7 +18,7 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 | `moment.ts`                                                           | Uhrzeit in der Minimap, mit Tag davor, wenn der Einsatz über Mitternacht reicht, und mit Jahr, wenn über Silvester (`formatMoment`)                            |
 | `placement.ts`                                                        | Stelle in der Datei ↔ Uhrzeit (`findMediaMsAtPlayhead`, `getPlainDateTimeMsAtMediaMs`)                                                                         |
 | `placementCertainty.ts`                                               | ob Feldspur die Lage einer Datei nur annimmt, welche nicht abgeglichene Uhr daran hängt, und ob ihre Zeitbelege sich widersprechen (`hasOpenConflict`)         |
-| `sounds.ts`                                                           | welche Aufnahmen an einem Zeitpunkt klingen (`findRecordingsAt`); ein fremder Ton neben dem Bild der Transkription, nur grob im Gleichlauf (`syncSounds`)      |
+| `sounds.ts`                                                           | welche Aufnahmen an einem Zeitpunkt klingen (`findRecordingsAt`) oder bald (`findRecordingsNear`), und an welcher Stelle ihrer Datei                           |
 | `mediaSync/`                                                          | mehrere Aufnahmen im Gleichlauf: gemeinsamer Start, rechtzeitiges Einsetzen, Ausgleich über das Tempo (Abschnitt „Gleichlauf“)                                 |
 | `silentVideo.ts`                                                      | hält ein stummes Video im Gleichlauf mit der Wiedergabe, die den Ton macht: über das Tempo, ab einer Viertelsekunde mit einem Sprung (`keepSilentVideoInStep`) |
 | `LightboxFileTitle.tsx`                                               | die Überschrift jeder großen Ansicht einer Datei: „V-02 · C0002.MP4“                                                                                           |
@@ -62,7 +62,8 @@ Darum:
   der erste Ton da ist, wartet die Marke. Ein einzelnes Element startet sofort.
 - **Eine führt** (`LeadingMedia`): Die Uhr der Seite und die der Tonausgabe laufen nicht ganz gleich, und ein
   ausgelasteter Rechner hält alle Töne zugleich auf. Eine Aufnahme gibt deshalb das Tempo vor, die Marke geht mit ihr,
-  und die übrigen richten sich nach ihr statt jede für sich nach der Uhr. Stockt ihre Datei, führt eine andere.
+  und die übrigen richten sich nach ihr statt jede für sich nach der Uhr. Stockt ihre Datei, führt eine andere. In der
+  Transkription führt immer das Bild der offenen Aufnahme, ein fremder Ton („Ton hören von“) folgt ihm.
 - **Ausgleich** (`getCorrectedPlaybackRate`): Ab 8 ms Abweichung läuft eine Aufnahme um bis zu 5 % schneller oder
   langsamer, mit gleicher Tonhöhe, bis sie auf 3 ms heran ist. Das gewählte Tempo bleibt die Grundlage.
 - **Neu ansetzen**: Ab 50 ms (`MAX_SOUND_DRIFT_SECONDS`) hält sie an, wartet ein Stück vor der Marke und setzt dort
