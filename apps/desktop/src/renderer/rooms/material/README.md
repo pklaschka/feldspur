@@ -67,9 +67,10 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   Dateien und darunter „noch 4 Videos“ (`splitFilesAtFold` in `devices.ts`), damit jedes Gerät in Reichweite
   des Zeigers liegt und man trotzdem sieht, was darin steckt; ein Gerät mit höchstens drei Dateien bleibt, wie es ist.
   Endet das Ziehen (abgelegt oder abgebrochen), klappen sie wieder auf. Die eingeklappten Zeilen bleiben dabei im
-  Dokument (`inert`, `data-folded-away`), sie schrumpfen nur auf nichts (`zoom`, `DeviceCard.module.css`): Eine gezogene Zeile, die verschwände, bekäme ihr
+  Dokument (`inert`, `data-folded-away`), die Liste schneidet sie ab: Eine gezogene Zeile, die verschwände, bekäme ihr
   `dragend` nie; kommt es trotzdem nicht, beendet die nächste Zeigerbewegung das Ziehen
-  (`useEndLostDrag`). Danach steht die Liste wieder da, wo sie beim Losziehen stand (`drag.ts`).
+  (`useEndLostDrag`). Danach steht die Liste wieder da, wo sie beim Losziehen stand (`drag.ts`). Die Höhe
+  läuft bis zu der gemessenen der sichtbaren Zeilen (`--folded-height`, `DeviceCard.module.css`).
 - Der Hinweis nach dem Einsammeln nennt nur Dateien, denen jetzt noch etwas fehlt (`getOpenWarnings` in
   `collectText.ts`): Bekommt die letzte ihre Uhrzeit oder wird Kontext, verschwindet er von selbst.
 - Die Filter nach Art tragen das Zeichen der Art und einen sanften Grund in ihrer Farbe, wie die Karten der Geräte
