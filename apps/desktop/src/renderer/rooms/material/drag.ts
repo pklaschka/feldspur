@@ -80,8 +80,7 @@ async function holdScrollUntilUnfolded(scrollArea: Element, scrollTopPx: number)
   } while (scrollArea.getAnimations({ subtree: true }).some(isUnfolding));
 }
 
-/** Whether an animation is one that changes a height, such as a device unfolding its files. */
+/** Whether an animation is one that lets a row grow back (`DeviceCard.module.css`). */
 function isUnfolding(animation: Animation) {
-  // The styles say `block-size`; the browser reports the side it stands for.
-  return animation instanceof CSSTransition && animation.transitionProperty === "height";
+  return animation instanceof CSSTransition && animation.transitionProperty === "zoom";
 }

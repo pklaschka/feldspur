@@ -4,7 +4,7 @@
  */
 import { formatFileCount } from "../../i18n/index.ts";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, Table } from "../../ui/index.ts";
@@ -145,15 +145,12 @@ function DeviceFiles(
   const { filesAboveFold, filesBelowFold } = isFoldedWhileDragging
     ? splitFilesAtFold(group)
     : { filesAboveFold: shownFiles, filesBelowFold: [] };
-  // All rows stay in the table, those below the fold clipped; folded photos get one where they fill up the first files.
+  // All rows stay in the table, those below the fold shrunk to nothing; folded photos get one where they fill up the first files.
   const tableFiles = shownFiles.length > filesAboveFold.length ? shownFiles : filesAboveFold;
   const isFolded = filesBelowFold.length > 0;
-  const deviceFilesRef = useRef<HTMLDivElement>(null);
-  useFoldedHeight(deviceFilesRef, isFolded);
   return (
     <>
       <div
-        ref={deviceFilesRef}
         className={styles.deviceFiles}
         data-folded-while-dragging={isFolded || undefined}
         inert={isFoldedWhileDragging}
@@ -353,20 +350,4 @@ function FileTableHeader(props: { deviceLabel: string; shownSourceIds: readonly 
       </tr>
     </thead>
   );
-}
-
-/**
- * Gives the box around a device's files the height down to the last row that stays in view while the others are folded
- * away (`--folded-height`). Measured, since a row is higher where its cells wrap.
- */
-function useFoldedHeight(deviceFilesRef: RefObject<HTMLDivElement | null>, isFolded: boolean): void {
-  // Syncs the height the styles fold the box to with its rows, before the browser draws the first folded frame.
-  useLayoutEffect(() => {
-    const deviceFiles = deviceFilesRef.current;
-    const lastRowInView = [...(deviceFiles?.querySelectorAll("tbody > tr:not([data-folded-away])") ?? [])].at(-1);
-    if (!isFolded || !deviceFiles || !lastRowInView) return;
-    const foldedHeightPx = lastRowInView.getBoundingClientRect().bottom - deviceFiles.getBoundingClientRect().top;
-    deviceFiles.style.setProperty("--folded-height", `${foldedHeightPx}px`);
-    return () => void deviceFiles.style.removeProperty("--folded-height");
-  }, [deviceFilesRef, isFolded]);
 }
