@@ -18,7 +18,7 @@ import { findAnchorRefinement, type AnchorRefinement } from "../src/renderer/roo
 import { getEnvelopePartShape, type Envelope } from "../src/renderer/rooms/timeline/envelope.ts";
 import { findLoudSpotNear, getLoudSpotPeakPlaceOffsetMs } from "../src/renderer/rooms/timeline/loudSpot.ts";
 import {
-  changesAnchor,
+  hasUnsavedAnchorChanges,
   getDraftMovedByHand,
   getDraftUncertaintyMs,
   getDraftWithMatch,
@@ -272,8 +272,8 @@ describe("what fine alignment has changed so far", () => {
     // Then
     expect(draft).toMatchObject({ refinementOffsetMs: 0, lastRefinementStep: "placeChosen" });
     expect(getDraftUncertaintyMs(REFINEMENT, draft)).toBe(1_000);
-    expect(changesAnchor(REFINEMENT, draft)).toBe(true);
-    expect(changesAnchor(REFINEMENT, UNCHANGED_REFINEMENT_DRAFT)).toBe(false);
+    expect(hasUnsavedAnchorChanges(REFINEMENT, draft)).toBe(true);
+    expect(hasUnsavedAnchorChanges(REFINEMENT, UNCHANGED_REFINEMENT_DRAFT)).toBe(false);
   });
 
   it("keeps the move and what it rests on at another place", () => {
@@ -308,8 +308,8 @@ describe("what fine alignment has changed so far", () => {
     });
 
     // Then
-    expect(changesAnchor(REFINEMENT, confirmed)).toBe(true);
-    expect(changesAnchor({ ...REFINEMENT, previousUncertaintyMs: 20 }, confirmed)).toBe(false);
+    expect(hasUnsavedAnchorChanges(REFINEMENT, confirmed)).toBe(true);
+    expect(hasUnsavedAnchorChanges({ ...REFINEMENT, previousUncertaintyMs: 20 }, confirmed)).toBe(false);
     expect(getDraftUncertaintyMs(REFINEMENT, getDraftWithPlace(confirmed, 5_000))).toBe(1_000);
   });
 

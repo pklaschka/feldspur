@@ -125,7 +125,7 @@
   }
 
   /* The line that counts the folded files, in the file names' column like the line that unfolds photos. */
-  .filesOutOfViewLine {
+  .filesBelowFoldLine {
     overflow: clip;
     padding: var(--space-2) var(--space-4);
     padding-inline-start: calc(var(--label-width) + var(--space-3));

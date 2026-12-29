@@ -54,7 +54,7 @@ export interface ImportCandidate {
   /** Time evidence from metadata and file name; empty for diary and notes. */
   evidence: EvidenceDraft[];
   /** What reading the file could not find out; the UI writes the sentence. */
-  warnings: ImportWarning[];
+  warnings: ImportWarningKind[];
   /** How many pages a PDF has (= its scan pages); null for any other file and for a PDF pdf.js cannot open. */
   pdfPageCount: number | null;
 }
@@ -172,8 +172,8 @@ export const IMPORT_WARNINGS = {
   notShownInApp: "format not shown in the app window",
 } as const satisfies Record<string, string>;
 
-/** One thing reading a file could not find out: a key of `IMPORT_WARNINGS`. */
-export type ImportWarning = keyof typeof IMPORT_WARNINGS;
+/** The kinds of things reading a file could not find out: the keys of `IMPORT_WARNINGS`. */
+export type ImportWarningKind = keyof typeof IMPORT_WARNINGS;
 
 /**
  * Kinds with a device of their own; diary and notes go to collective devices and do not count as a “recognized device”.
@@ -379,7 +379,7 @@ export async function inspectFile(
 ): Promise<ImportCandidate> {
   const fileName = basename(path);
   const stats = await stat(path);
-  const warnings: ImportWarning[] = [];
+  const warnings: ImportWarningKind[] = [];
   let sourceKind = classify(fileName);
   if (!isShownInApp(fileName)) warnings.push("notShownInApp");
   let probe: MediaProbe | null = null;

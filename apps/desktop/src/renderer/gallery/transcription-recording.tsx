@@ -185,7 +185,8 @@ function showRecording(search: string, sessionView: SessionView = RECORDING_VIEW
  */
 function withMediaReportsHeldBack(heldBackReports: readonly string[], render: () => ReactNode): () => ReactNode {
   function HoldingBack() {
-    // Before the first paint and before any medium can report: hears the report on its way down and stops it there.
+    // Before the first paint and before any medium can report: listens for the report on its way down and stops it
+    // there.
     useLayoutEffect(() => {
       const listening = new AbortController();
       const stopReport = (event: Event) => event.stopImmediatePropagation();

@@ -5,7 +5,8 @@
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { type Envelope, getStoredPercentile } from "../audio.ts";
 import { type Id, type MontagePlan } from "@feldspur/core";
-import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
+import { formatDate, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
+import { OUTPUT_LOCALE } from "../output-locale.ts";
 import type { SessionTranscript, SessionTranscriptHeader } from "../session-transcript.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
 import { getDeviceTracks, planShots } from "../montage-shots.ts";
@@ -137,19 +138,9 @@ export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number
     : segment.startPlainDateTimeMs;
 }
 
-/**
- * “2026-09-14” → “14.09.2026”; everything else stays as it is.
- *
- * @param options.isShort Leaves out the year, as before a time of day: “14.09.”.
- */
-export function formatDisplayDate(plainDateString: string, { isShort = false }: { isShort?: boolean } = {}): string {
-  const [year, month, day] = plainDateString.split("-");
-  return year && month && day ? `${day}.${month}.${isShort ? "" : year}` : plainDateString;
-}
-
 /** The session's day as the viewer names it, “14.09.2026”; empty while it is not known yet. */
 export function formatSessionDate(header: Pick<SessionTranscriptHeader, "date" | "isDateUnknown">): string {
-  return header.isDateUnknown ? "" : formatDisplayDate(header.date);
+  return header.isDateUnknown ? "" : formatDate(header.date, OUTPUT_LOCALE);
 }
 
 /**
@@ -170,8 +161,12 @@ export function formatSessionEdges(
   const isDayNamed =
     !isDateUnknown && toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
   const formatEdges = (smallestUnit: "minute" | "second"): [string, string] => {
-    const formatEdge = (plainDateTimeMs: number) =>
-      `${isDayNamed ? `${formatDisplayDate(toPlainDateString(plainDateTimeMs), { isShort: true })}\u00a0` : ""}${toPlainTimeString(plainDateTimeMs, { smallestUnit })}`;
+    const formatEdge = (plainDateTimeMs: number) => {
+      const plainTimeString = toPlainTimeString(plainDateTimeMs, { smallestUnit });
+      if (!isDayNamed) return plainTimeString;
+      const dateText = formatDate(toPlainDateString(plainDateTimeMs), OUTPUT_LOCALE, { isShort: true });
+      return `${dateText}\u00a0${plainTimeString}`;
+    };
     return [formatEdge(startPlainDateTimeMs), formatEdge(endPlainDateTimeMs)];
   };
   const [startText, endText] = formatEdges("minute");

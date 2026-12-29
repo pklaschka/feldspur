@@ -3,7 +3,7 @@
  * `play()`, `playbackRate`, `volume`, `muted` and listens to the same events. Behind it stands the montage player
  * (`montagePreviewPlayer.ts`) with its playhead instead of a video file.
  */
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, type MonotonicMs } from "@feldspur/core/time";
 import type { MontageSoundSettings } from "./montageMediaElements.ts";
 import type { MontagePlayheadController } from "./montagePlayheadController.ts";
 
@@ -23,7 +23,7 @@ export interface VideoStandInInput {
   play: () => void;
   pause: () => void;
   /** The time the playhead runs by, in ms (`performance.now()` of the frame). */
-  getNowMs: () => number;
+  getNowMonotonicMs: () => MonotonicMs;
 }
 
 /** `HTMLMediaElement.readyState` of a medium that can play through (`HAVE_ENOUGH_DATA`): the playhead always can. */
@@ -31,7 +31,7 @@ const READY_STATE_ENOUGH_DATA = 4;
 
 /** Builds the stand-in. It has only the parts of a `<video>` the viewer uses; the viewer asks no more in the app. */
 export function createVideoStandIn(input: VideoStandInInput): HTMLVideoElement {
-  const { montagePlayheadController, soundSettings, videoEvents, emitVideoEvent, syncStage, getNowMs } = input;
+  const { montagePlayheadController, soundSettings, videoEvents, emitVideoEvent, syncStage, getNowMonotonicMs } = input;
   const videoStandIn = {
     addEventListener: videoEvents.addEventListener.bind(videoEvents),
     removeEventListener: videoEvents.removeEventListener.bind(videoEvents),
@@ -55,7 +55,7 @@ export function createVideoStandIn(input: VideoStandInInput): HTMLVideoElement {
       return montagePlayheadController.playbackRate;
     },
     set playbackRate(playbackRate: number) {
-      montagePlayheadController.setPlaybackRate(playbackRate, getNowMs());
+      montagePlayheadController.setPlaybackRate(playbackRate, getNowMonotonicMs());
       syncStage();
       emitVideoEvent("ratechange");
     },

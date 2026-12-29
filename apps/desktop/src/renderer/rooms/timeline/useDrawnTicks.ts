@@ -9,8 +9,8 @@ const NO_TICKS: TickBlocks = { firstBlockIndex: 0, lastBlockIndex: 0 };
 
 /**
  * The ticks the ruler draws: those in sight and some beside them, so their number does not grow with the length of the
- * axis. Of zooming and scrolling, React hears only when the step between two ticks or the drawn blocks change; the rest
- * is one CSS variable on the scrolling element.
+ * axis. Of zooming and scrolling, React is told only when the step between two ticks or the drawn blocks change; the
+ * rest is one CSS variable on the scrolling element.
  *
  * @returns The ticks and the step between them; without a step until the viewport is measured.
  */

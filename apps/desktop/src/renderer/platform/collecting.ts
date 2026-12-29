@@ -10,7 +10,7 @@
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
-import type { Collecting, CollectWarning, OtherDate } from "../../shared/api.ts";
+import type { Collecting, ImportedFileWarning, OtherDate } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
@@ -23,7 +23,7 @@ export type Collected =
   | {
       kind: "done";
       /** As reading found them; the room shows those that still stand. */
-      warnings: CollectWarning[];
+      warnings: ImportedFileWarning[];
       skipped: WireError | null;
       /** Paths of the skipped files and folders, to try them again. */
       skippedPaths: string[];
@@ -74,7 +74,7 @@ export function setCollected(client: QueryClient, sessionId: string, collected: 
 
 /**
  * The files of another day stay in the session: forgets the question about that day. Whether the note has anything
- * left to say is for the note to judge (`Collected.tsx`).
+ * left to say is for the note to judge (`ImportResultNotes.tsx`).
  *
  * @param plainDateString The calendar day, “2026-09-15”.
  */

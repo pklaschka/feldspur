@@ -8,7 +8,7 @@ import { getEnvelopesQuery, getReadEnvelopeQuery, usePlatform } from "../../plat
 import type { AnchorPlaceEnvelopes } from "./anchorPlace.ts";
 import { AnchorPlaceStrip } from "./AnchorPlaceStrip.tsx";
 import {
-  getRefinementAtPlace,
+  getAnchorRefinementAtPlace,
   toRefinedAnchorInput,
   VISIBLE_DURATIONS_MS,
   type AnchorRefinement,
@@ -50,7 +50,7 @@ export function AnchorRefinementFlow({ sessionView, anchorRefinement, onClose }:
   const { draft, refinementAtPlace, choosePlace } = refinement;
   const { refinementOffsetMs } = draft;
   const placeSliderId = useId();
-  const acceptance = useRefinementAcceptance(sessionView.session.id, anchorRefinement, () => onClose(true));
+  const { isAccepting, acceptRefinement } = useAcceptRefinement(sessionView, anchorRefinement, () => onClose(true));
   return (
     <>
       <AnchorRefinementFlowHeader anchorRefinement={anchorRefinement} onBack={() => onClose(false)} />
@@ -89,13 +89,13 @@ export function AnchorRefinementFlow({ sessionView, anchorRefinement, onClose }:
           anchorRefinement={anchorRefinement}
           draft={draft}
           visibleDurationMs={visibleDurationMs}
-          isBusy={refinement.isAligning || acceptance.isPending}
+          isBusy={refinement.isAligning || isAccepting}
           onReturnToPreviousPlace={() => {
             choosePlace(0);
             // The link goes with the other place; the focus stays with the place.
             document.getElementById(placeSliderId)?.focus();
           }}
-          onAccept={() => acceptance.acceptRefinement(draft)}
+          onAccept={() => acceptRefinement(draft)}
           onCancel={() => onClose(false)}
         />
       </div>
@@ -144,14 +144,14 @@ function useScrolledIntoView(): RefObject<HTMLDivElement | null> {
  * “Übernehmen”: replaces the anchor with the one the draft makes of it.
  *
  * @param onAccepted Called once the main process has stored it; what goes wrong is said as a message.
- * @returns `isPending`: it is being stored; `acceptRefinement`: takes the draft to store.
+ * @returns `isAccepting`: it is being stored; `acceptRefinement`: takes the draft to store.
  */
-function useRefinementAcceptance(sessionId: string, anchorRefinement: AnchorRefinement, onAccepted: () => void) {
+function useAcceptRefinement(sessionView: SessionView, anchorRefinement: AnchorRefinement, onAccepted: () => void) {
   const showErrorToast = useErrorToast();
-  const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const acceptRefinement = (draft: RefinementDraft) => {
     const anchorInput = toRefinedAnchorInput(
-      getRefinementAtPlace(anchorRefinement, draft.anchorPlaceOffsetMs),
+      getAnchorRefinementAtPlace(anchorRefinement, draft.anchorPlaceOffsetMs),
       draft.refinementOffsetMs,
       getDraftUncertaintyMs(anchorRefinement, draft),
     );
@@ -160,7 +160,7 @@ function useRefinementAcceptance(sessionId: string, anchorRefinement: AnchorRefi
       onError: showErrorToast,
     });
   };
-  return { isPending: sessionChangeMutation.isPending, acceptRefinement };
+  return { isAccepting: sessionChangeMutation.isPending, acceptRefinement };
 }
 
 /**

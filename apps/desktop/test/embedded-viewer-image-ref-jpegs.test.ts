@@ -84,7 +84,7 @@ describe("page of the embedded viewer: the pictures", () => {
     showImageRefJPEG(1, null);
     expect(document.querySelectorAll(".no-image")).toHaveLength(2);
     expect(document.querySelectorAll("[data-img='1']")).toHaveLength(0);
-    // And: whoever has the dialog read out hears it, having heard before that the picture is still loading
+    // And: whoever has the dialog read out is told, after being told before that the picture is still loading
     expect(document.getElementById("lightbox-status")!.textContent).toBe(
       "[Bild lässt sich hier nicht zeigen, siehe Originaldatei]",
     );

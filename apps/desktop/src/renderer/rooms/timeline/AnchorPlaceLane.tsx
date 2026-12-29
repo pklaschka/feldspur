@@ -1,6 +1,6 @@
 import { formatPercent } from "../../session/index.ts";
 import { toCSSVars, usePaintedCanvas } from "../../ui/index.ts";
-import { getStretchesOutsideRecording } from "./anchorRefinement.ts";
+import { getEmptyViewFractions } from "./anchorRefinement.ts";
 import type { DevicePixelSize } from "./devicePixelSize.ts";
 import { getEnvelopePartShape, type Envelope } from "./envelope.ts";
 import styles from "./AnchorPlaceLane.module.css";
@@ -43,7 +43,7 @@ const LANE_MARGIN_CSS_PX = 2;
  */
 export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
   const { envelope, fromMediaMs, toMediaMs, durationMs, isDraggable, stripSize } = props;
-  const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
+  const { emptyBeforeStartViewFraction, emptyAfterEndViewFraction } = getEmptyViewFractions(
     (fromMediaMs + toMediaMs) / 2,
     toMediaMs - fromMediaMs,
     durationMs,
@@ -61,14 +61,14 @@ export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
     <span className={styles.anchorPlaceLane} data-draggable={isDraggable || undefined}>
       <span
         className={styles.outsideRecording}
-        style={toCSSVars({ "outside-strip-fraction": formatPercent(beforeStartAreaFraction) })}
-        hidden={beforeStartAreaFraction === 0}
+        style={toCSSVars({ "outside-strip-fraction": formatPercent(emptyBeforeStartViewFraction) })}
+        hidden={emptyBeforeStartViewFraction === 0}
       />
       <span
         className={styles.outsideRecording}
         data-after-end
-        style={toCSSVars({ "outside-strip-fraction": formatPercent(afterEndAreaFraction) })}
-        hidden={afterEndAreaFraction === 0}
+        style={toCSSVars({ "outside-strip-fraction": formatPercent(emptyAfterEndViewFraction) })}
+        hidden={emptyAfterEndViewFraction === 0}
       />
       {columnHeights && (
         <canvas ref={canvasRef} className={styles.picture} width={widthPx} height={laneHeightPx} aria-hidden="true" />

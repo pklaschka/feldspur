@@ -14,9 +14,9 @@
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
-import { formatGermanDate } from "./methods-table.ts";
 import { escapeHtml } from "./xml.ts";
-import { getDayStartPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
+import { OUTPUT_LOCALE } from "./output-locale.ts";
+import { formatDate, getDayStartPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 export type CalendarMarkKind = "audio" | "video" | "photo" | "diary";
 
@@ -287,5 +287,5 @@ function fit(text: string, max: number) {
 
 /** The second line of a row, “14.09.2026 · Marktplatz”; a date not known yet and a place not entered are left out. */
 function formatDateAndPlace({ date, isDateUnknown, place }: CalendarDay): string {
-  return [isDateUnknown ? "" : formatGermanDate(date), place].filter(Boolean).join(" · ");
+  return [isDateUnknown ? "" : formatDate(date, OUTPUT_LOCALE), place].filter(Boolean).join(" · ");
 }

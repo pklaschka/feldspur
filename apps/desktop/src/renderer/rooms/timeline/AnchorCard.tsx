@@ -12,7 +12,7 @@ import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { timeline, type TaskPanelFlow } from "./store.ts";
 import { findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { useOpenAnchor } from "./useOpenAnchor.ts";
+import { useAnchorCard } from "./useAnchorCard.ts";
 import { useShowClocksTaskFunction } from "./useOpenTask.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorCard.module.css";
@@ -39,7 +39,7 @@ export interface AnchorCardProps {
 export function AnchorCard({ id, sessionView, onDeleted, revealMark }: AnchorCardProps) {
   const card = useRef<HTMLDialogElement>(null);
   const showErrorToast = useErrorToast();
-  const { anchor, closeAnchor } = useOpenAnchor(sessionView, card, revealMark);
+  const { anchor, closeAnchor } = useAnchorCard(sessionView, card, revealMark);
   const hasAnchor = anchor !== null;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   useCommand(

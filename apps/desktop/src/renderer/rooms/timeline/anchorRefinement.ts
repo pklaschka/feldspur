@@ -44,7 +44,9 @@ export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
 /** How exactly a finely aligned anchor hits the moment: the “two hundredths of a second” the result names. */
 export const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
 
-/** From this distinctness on, the match found by “Automatisch ausrichten” counts as clear (`AlignResult`). */
+/**
+ * From this distinctness on, the match found by “Automatisch ausrichten” counts as clear (`AutomaticAlignmentResult`).
+ */
 export const CLEAR_DISTINCTNESS = 1.5;
 
 /** Listening starts this long before the anchor's moment and ends as long after it. */
@@ -90,7 +92,10 @@ export function findAnchorRefinement(
  * @param anchorPlaceOffsetMs How far the place lies after the anchor's own (`anchorPlace.ts`). The device's point may
  *   then lie outside its file; with the outline moved as it was when the place was chosen, it does not.
  */
-export function getRefinementAtPlace(refinement: AnchorRefinement, anchorPlaceOffsetMs: number): AnchorRefinement {
+export function getAnchorRefinementAtPlace(
+  refinement: AnchorRefinement,
+  anchorPlaceOffsetMs: number,
+): AnchorRefinement {
   const { referencePoint, deviceClockPoint } = refinement;
   return {
     ...refinement,
@@ -108,21 +113,18 @@ export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinem
 }
 
 /**
- * Where the visible stretch of a waveform reaches beyond its recording: the view shows time before the file starts or
- * after it ends, where there is nothing to see or to compare.
+ * How much of the view stays empty before a recording starts and after it ends: time in which it has no sound, so there
+ * is nothing to see or to compare.
  *
  * @param durationMs The length of the file; `null` while it is not known.
- * @returns The width of both stretches as fractions of the area that shows them, 0 where the recording fills it.
+ * @returns Both as fractions of the view's width, 0 where the recording fills it.
  */
-export function getStretchesOutsideRecording(
-  pointMediaMs: number,
-  visibleDurationMs: number,
-  durationMs: number | null,
-) {
-  const toAreaFraction = (outsideDurationMs: number) => Math.min(1, Math.max(0, outsideDurationMs / visibleDurationMs));
+export function getEmptyViewFractions(pointMediaMs: number, visibleDurationMs: number, durationMs: number | null) {
+  const toViewFraction = (emptyDurationMs: number) => Math.min(1, Math.max(0, emptyDurationMs / visibleDurationMs));
   return {
-    beforeStartAreaFraction: toAreaFraction(visibleDurationMs / 2 - pointMediaMs),
-    afterEndAreaFraction: durationMs === null ? 0 : toAreaFraction(pointMediaMs + visibleDurationMs / 2 - durationMs),
+    emptyBeforeStartViewFraction: toViewFraction(visibleDurationMs / 2 - pointMediaMs),
+    emptyAfterEndViewFraction:
+      durationMs === null ? 0 : toViewFraction(pointMediaMs + visibleDurationMs / 2 - durationMs),
   };
 }
 
@@ -161,8 +163,8 @@ export function getRefinementOffsetLimits(refinement: AnchorRefinement) {
  */
 export function clampRefinementOffsetMs(refinement: AnchorRefinement, refinementOffsetMs: number): number {
   const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(refinement);
-  const atLeastMinimum = Math.max(minRefinementOffsetMs, refinementOffsetMs);
-  return maxRefinementOffsetMs === null ? atLeastMinimum : Math.min(maxRefinementOffsetMs, atLeastMinimum);
+  const offsetClampedToMinMs = Math.max(minRefinementOffsetMs, refinementOffsetMs);
+  return maxRefinementOffsetMs === null ? offsetClampedToMinMs : Math.min(maxRefinementOffsetMs, offsetClampedToMinMs);
 }
 
 /** Whether a move counts: an anchor is stored in whole ms, rounded as here (`toRefinedAnchorInput`). */
@@ -174,7 +176,7 @@ export function isWaveformMoved(refinementOffsetMs: number): boolean {
  * The refined anchor as the main process takes it (`platform.replaceAnchor`): the same two files in the same order,
  * the device's point moved.
  *
- * @param refinement The anchor at the place it is to tie (`getRefinementAtPlace`).
+ * @param refinement The anchor at the place it is to tie (`getAnchorRefinementAtPlace`).
  * @param uncertaintyMs ± how exactly the two points then show the same moment (`getDraftUncertaintyMs`).
  */
 export function toRefinedAnchorInput(

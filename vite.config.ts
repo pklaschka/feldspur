@@ -60,6 +60,7 @@ export default defineConfig({
           "feldspur/no-single-letter-names": "error",
           "feldspur/uppercase-abbreviations": "error",
           "feldspur/retired-words": "error",
+          "feldspur/no-hearing-code": "error",
           "feldspur/folder-not-dir": "error",
           "feldspur/module-functions": "error",
           "feldspur/module-order": "error",

@@ -5,7 +5,7 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ReactNode } from "react";
-import type { AlignResult, SessionView } from "../../shared/api.ts";
+import type { AutomaticAlignmentResult, SessionView } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp, showInWindow, type GalleryStep } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
@@ -25,7 +25,7 @@ interface FineAlignmentScene {
    * (`SOUND_START_IN_CAMERA_MEDIA_MS`).
    */
   soundStartInCameraMediaMs?: number;
-  /** How far the match “Automatisch ausrichten” finds stands out (`AlignResult.distinctness`). */
+  /** How far the match “Automatisch ausrichten” finds stands out (`AutomaticAlignmentResult.distinctness`). */
   matchDistinctness?: number;
 }
 
@@ -219,7 +219,7 @@ function getFineAlignmentCalls(scene: FineAlignmentScene): Partial<Platform> {
     }),
     getWaveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
       createSpeechPeaks(fromMediaMs, toMediaMs, bucketCount, sourceId === ANCHOR.a.sourceId ? recorder : camera),
-    alignRefine: async ({ positionInAMediaMs }): Promise<AlignResult> => ({
+    findAutomaticAlignment: async ({ positionInAMediaMs }): Promise<AutomaticAlignmentResult> => ({
       positionInBMediaMs: positionInAMediaMs - recorder.soundStartMediaMs + camera.soundStartMediaMs,
       score: 0.9,
       distinctness: scene.matchDistinctness ?? 2.4,

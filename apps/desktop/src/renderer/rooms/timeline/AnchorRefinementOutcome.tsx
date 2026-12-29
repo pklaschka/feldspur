@@ -3,7 +3,7 @@ import { formatSecondsDigits, formatUncertainty } from "../../i18n/index.ts";
 import { AnchorPlaceText } from "./AnchorPlaceText.tsx";
 import {
   getRefinedDeviceClockMediaMs,
-  getStretchesOutsideRecording,
+  getEmptyViewFractions,
   isRefinedPointInFile,
   isWaveformMoved,
   type AnchorRefinement,
@@ -18,7 +18,7 @@ import styles from "./AnchorRefinementOutcome.module.css";
 
 /** Properties of `AnchorRefinementOutcome`. */
 export interface AnchorRefinementOutcomeProps {
-  /** The anchor at the chosen place (`getRefinementAtPlace`). */
+  /** The anchor at the chosen place (`getAnchorRefinementAtPlace`). */
   refinementAtPlace: AnchorRefinement;
   draft: RefinementDraft;
   visibleDurationMs: number;
@@ -28,6 +28,13 @@ export interface AnchorRefinementOutcomeProps {
 
 /** What the sentences on what a draft means for the anchor need. */
 type OutcomeConsequenceProps = Pick<AnchorRefinementOutcomeProps, "refinementAtPlace" | "draft">;
+
+/** A recording that starts or ends in the middle of the view. */
+interface RecordingEdge {
+  recordingLabel: string;
+  /** Whether it starts there; otherwise it ends. */
+  isStart: boolean;
+}
 
 /**
  * What fine alignment came to so far, as a headline by what was done last, what that means for the anchor, and, where
@@ -60,7 +67,7 @@ export function AnchorRefinementOutcome(props: AnchorRefinementOutcomeProps) {
 
 /** What was done last came to this; nothing before the first step. */
 function OutcomeHeadline({ draft }: { draft: RefinementDraft }) {
-  const moveSeconds = useMoveSeconds(draft);
+  const waveformOffsetText = useWaveformOffsetText(draft);
   const { lastRefinementStep } = draft;
   if (lastRefinementStep === "none") return null;
   return (
@@ -71,8 +78,8 @@ function OutcomeHeadline({ draft }: { draft: RefinementDraft }) {
         </Trans>
       )}
       {lastRefinementStep === "waveformMoved" && (
-        <Trans comment="Result of fine alignment after a move by hand; {moveSeconds}: seconds with two decimals">
-          Um {moveSeconds} s verschoben.
+        <Trans comment="Result of fine alignment after a move by hand; {waveformOffsetText}: how far, in seconds with two decimals">
+          Um {waveformOffsetText} s verschoben.
         </Trans>
       )}
       {lastRefinementStep === "clearMatchFound" && (
@@ -116,12 +123,12 @@ function OutcomeConsequence({ refinementAtPlace, draft }: OutcomeConsequenceProp
 
 /** After another place was chosen: how the recordings lie to each other there, and what to do with it. */
 function ChosenPlaceConsequence({ draft }: Pick<OutcomeConsequenceProps, "draft">) {
-  const moveSeconds = useMoveSeconds(draft);
+  const waveformOffsetText = useWaveformOffsetText(draft);
   return (
     <p className={styles.consequence}>
       {isWaveformMoved(draft.refinementOffsetMs) ? (
-        <Trans comment="In fine alignment, after another place was chosen while the waveform is already moved; {moveSeconds}: seconds with two decimals">
-          Die Welle bleibt um {moveSeconds} s verschoben. Sieh nach, ob sich beide auch hier decken.
+        <Trans comment="In fine alignment, after another place was chosen while the waveform is already moved; {waveformOffsetText}: how far, in seconds with two decimals">
+          Die Welle bleibt um {waveformOffsetText} s verschoben. Sieh nach, ob sich beide auch hier decken.
         </Trans>
       ) : (
         <Trans comment="In fine alignment, after another place was chosen while the waveform is not moved; “sie”: the recordings; “hier”: at the chosen place">
@@ -134,14 +141,14 @@ function ChosenPlaceConsequence({ draft }: Pick<OutcomeConsequenceProps, "draft"
 
 /** After a move by hand or a clear match: how exactly the anchor sits then, and how far off the waveforms lay. */
 function FineAlignmentConsequence({ refinementAtPlace, draft }: OutcomeConsequenceProps) {
-  const moveSeconds = useMoveSeconds(draft);
+  const waveformOffsetText = useWaveformOffsetText(draft);
   const anchorPlace = <AnchorPlaceText referencePoint={refinementAtPlace.referencePoint} isInSentence />;
   return (
     <p className={styles.consequence}>
       {isWaveformMoved(draft.refinementOffsetMs) ? (
-        <Trans comment="Below the result of fine alignment; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”; {moveSeconds}: seconds with two decimals">
+        <Trans comment="Below the result of fine alignment; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”; {waveformOffsetText}: how far, in seconds with two decimals">
           Der Anker bei {anchorPlace} sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen{" "}
-          {moveSeconds} s auseinander.
+          {waveformOffsetText} s auseinander.
         </Trans>
       ) : (
         <Trans comment="Below the result of fine alignment when a match confirmed the anchor as it is; {anchorPlace}: the place the anchor ties, like “10:12:21 Uhr” or “6:10 in A-01”">
@@ -158,13 +165,13 @@ function FineAlignmentConsequence({ refinementAtPlace, draft }: OutcomeConsequen
  */
 function AmbiguousMatchConsequence({ refinementAtPlace, draft }: OutcomeConsequenceProps) {
   const { i18n } = useLingui();
-  const moveSeconds = useMoveSeconds(draft);
+  const waveformOffsetText = useWaveformOffsetText(draft);
   if (!isWaveformMoved(draft.refinementOffsetMs)) return null;
   const anchorPrecision = formatUncertainty(getDraftUncertaintyMs(refinementAtPlace, draft), i18n);
   return (
     <p className={styles.consequence}>
-      <Trans comment="Below “Nicht eindeutig. Hör zur Kontrolle hinein.” in fine alignment; {moveSeconds}: seconds with two decimals; {anchorPrecision}: how exactly the anchor sits, with its unit, like “0,14 s”">
-        Die Welle ist jetzt um {moveSeconds} s verschoben. Solange das nicht sicher ist, gilt der Anker nur auf{" "}
+      <Trans comment="Below “Nicht eindeutig. Hör zur Kontrolle hinein.” in fine alignment; {waveformOffsetText}: how far, in seconds with two decimals; {anchorPrecision}: how exactly the anchor sits, with its unit, like “0,14 s”">
+        Die Welle ist jetzt um {waveformOffsetText} s verschoben. Solange das nicht sicher ist, gilt der Anker nur auf{" "}
         {anchorPrecision} genau.
       </Trans>
     </p>
@@ -181,20 +188,11 @@ function OtherPlaceAdvice(props: AnchorRefinementOutcomeProps) {
   const { suggestsOtherPlace, suggestsOtherPlaceAtRecordingEdge } = REFINEMENT_STEPS[draft.lastRefinementStep];
   const isAdvised = suggestsOtherPlace || (suggestsOtherPlaceAtRecordingEdge && recordingEdge !== null);
   if (!hasPlacesOutOfView || !isAdvised) return null;
-  const recordingLabel = recordingEdge?.recordingLabel;
   return (
     <p className={styles.advice}>
       {recordingEdge && (
         <>
-          {recordingEdge.isStart ? (
-            <Trans comment="In fine alignment, at a place where a recording starts in the middle of the view; {recordingLabel}: its short label">
-              {recordingLabel} beginnt erst hier.
-            </Trans>
-          ) : (
-            <Trans comment="In fine alignment, at a place where a recording ends in the middle of the view; {recordingLabel}: its short label">
-              {recordingLabel} endet hier.
-            </Trans>
-          )}{" "}
+          <RecordingEdgeSentence {...recordingEdge} />{" "}
         </>
       )}
       <Trans comment="In fine alignment, where the place is a poor one to compare the recordings: points to the strip “Stelle” above the waveforms">
@@ -204,8 +202,23 @@ function OtherPlaceAdvice(props: AnchorRefinementOutcomeProps) {
   );
 }
 
+/** Says which recording starts or ends in the middle of the view. */
+function RecordingEdgeSentence({ recordingLabel, isStart }: RecordingEdge) {
+  if (isStart)
+    return (
+      <Trans comment="In fine alignment, at a place where a recording starts in the middle of the view; {recordingLabel}: its short label">
+        {recordingLabel} beginnt erst hier.
+      </Trans>
+    );
+  return (
+    <Trans comment="In fine alignment, at a place where a recording ends in the middle of the view; {recordingLabel}: its short label">
+      {recordingLabel} endet hier.
+    </Trans>
+  );
+}
+
 /** The move of the outline in seconds with two decimals, without a sign: the sentences say the move, not where to. */
-function useMoveSeconds({ refinementOffsetMs }: RefinementDraft): string {
+function useWaveformOffsetText({ refinementOffsetMs }: RefinementDraft): string {
   const { i18n } = useLingui();
   return formatSecondsDigits(Math.abs(refinementOffsetMs), i18n.locale, {
     minimumFractionDigits: 2,
@@ -218,7 +231,7 @@ function findRecordingEdgeInView(
   refinementAtPlace: AnchorRefinement,
   refinementOffsetMs: number,
   visibleDurationMs: number,
-): { recordingLabel: string; isStart: boolean } | null {
+): RecordingEdge | null {
   const { referencePoint, deviceClockPoint } = refinementAtPlace;
   const pointsInView = [
     {
@@ -228,13 +241,13 @@ function findRecordingEdgeInView(
     referencePoint,
   ];
   for (const { source, atMediaMs } of pointsInView) {
-    const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
+    const { emptyBeforeStartViewFraction, emptyAfterEndViewFraction } = getEmptyViewFractions(
       atMediaMs,
       visibleDurationMs,
       source.durationMs,
     );
-    if (beforeStartAreaFraction > 0 || afterEndAreaFraction > 0)
-      return { recordingLabel: source.label, isStart: beforeStartAreaFraction > 0 };
+    if (emptyBeforeStartViewFraction > 0 || emptyAfterEndViewFraction > 0)
+      return { recordingLabel: source.label, isStart: emptyBeforeStartViewFraction > 0 };
   }
   return null;
 }

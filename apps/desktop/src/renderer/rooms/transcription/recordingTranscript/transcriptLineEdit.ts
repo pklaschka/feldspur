@@ -90,7 +90,7 @@ export function reopenTranscriptLineEditor(sourceId: string, transcriptLineId: s
 
 /**
  * Keeps the text cursor in the line in work while the pointer presses something that only acts on the playback: one
- * hears the place again and then sets “Zeit hierher”. For `onMouseDown`; does nothing while no line is in work.
+ * listens to the place again and then sets “Zeit hierher”. For `onMouseDown`; does nothing while no line is in work.
  */
 export function keepTranscriptLineInWorkOnPress(event: MouseEvent): void {
   if (transcription.get().editedTranscriptLineId !== null) event.preventDefault();

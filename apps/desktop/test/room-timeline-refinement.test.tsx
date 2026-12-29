@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
-import type { AlignResult, AnchorView, SessionView } from "../src/shared/api.ts";
+import type { AutomaticAlignmentResult, AnchorView, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { findAnchorRefinement } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
@@ -117,8 +117,8 @@ describe("fine alignment in the task panel", () => {
 
   it("shows a fifth of a second at its closest, where a key step is a whole millisecond", async () => {
     // Given
-    const alignRefine = vi.fn(async () => null);
-    await openRefinement({ alignRefine });
+    const findAutomaticAlignment = vi.fn(async () => null);
+    await openRefinement({ findAutomaticAlignment });
 
     // When
     const closestLabel = [...getTaskPanel().querySelectorAll("label")].find(
@@ -158,7 +158,7 @@ describe("fine alignment in the task panel", () => {
     await click(getButton("Automatisch ausrichten"));
 
     // Then
-    expect(alignRefine).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ searchDurationMs: 250 }));
+    expect(findAutomaticAlignment).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ searchDurationMs: 250 }));
   });
 
   it("asks for the peaks of two views to each side of each point, four for every pixel column", async () => {
@@ -364,14 +364,14 @@ describe("fine alignment in the task panel", () => {
 
   it("lets Feldspur move the waveform onto the nearest match and says that the waveforms coincide", async () => {
     // Given
-    const alignRefine = vi.fn(async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }));
-    await openRefinement({ alignRefine });
+    const findAutomaticAlignment = vi.fn(async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }));
+    await openRefinement({ findAutomaticAlignment });
 
     // When
     await click(getButton("Automatisch ausrichten"));
 
     // Then: asked around where the waveform lies, half the view to each side
-    expect(alignRefine).toHaveBeenCalledExactlyOnceWith({
+    expect(findAutomaticAlignment).toHaveBeenCalledExactlyOnceWith({
       aSourceId: ANCHOR.a.sourceId,
       positionInAMediaMs: 370_000,
       bSourceId: ANCHOR.b.sourceId,
@@ -389,7 +389,7 @@ describe("fine alignment in the task panel", () => {
     ${null}                                                          | ${"Kein passender Ausschlag in der Nähe."}
   `("says “$sentence” when the search comes back with $found", async ({ found, sentence }) => {
     // Given
-    await openRefinement({ alignRefine: async () => found });
+    await openRefinement({ findAutomaticAlignment: async () => found });
 
     // When
     await click(getButton("Automatisch ausrichten"));
@@ -400,7 +400,9 @@ describe("fine alignment in the task panel", () => {
 
   it("forgets what the search found as the waveform is moved by hand again", async () => {
     // Given
-    await openRefinement({ alignRefine: async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }) });
+    await openRefinement({
+      findAutomaticAlignment: async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }),
+    });
     await click(getButton("Automatisch ausrichten"));
 
     // When
@@ -426,9 +428,9 @@ describe("fine alignment in the task panel", () => {
 
   it("drops a match that comes back after the waveform was moved by hand", async () => {
     // Given: the search is still looking
-    let finishSearch: (found: AlignResult | null) => void = () => {};
-    const search = new Promise<AlignResult | null>((resolve) => (finishSearch = resolve));
-    await openRefinement({ alignRefine: () => search });
+    let finishSearch: (found: AutomaticAlignmentResult | null) => void = () => {};
+    const search = new Promise<AutomaticAlignmentResult | null>((resolve) => (finishSearch = resolve));
+    await openRefinement({ findAutomaticAlignment: () => search });
     await click(getButton("Automatisch ausrichten"));
 
     // When: the waveform is moved by hand, then the search comes back
@@ -442,7 +444,7 @@ describe("fine alignment in the task panel", () => {
 
   it("names it in a message when the search fails", async () => {
     // Given
-    await openRefinement({ alignRefine: async () => Promise.reject(new Error("search failed")) });
+    await openRefinement({ findAutomaticAlignment: async () => Promise.reject(new Error("search failed")) });
 
     // When
     await click(getButton("Automatisch ausrichten"));

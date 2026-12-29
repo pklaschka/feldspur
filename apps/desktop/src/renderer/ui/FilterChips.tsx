@@ -78,6 +78,8 @@ export function FilterChips<T extends string>(props: FilterChipsProps<T>) {
             chip.tone && TONES[chip.tone],
             chip.sourceKind && SOURCE_KIND_LOOKS[chip.sourceKind],
           )}
+          // Says of which kind the chip is to whoever reads the page's structure; the look comes from the classes.
+          data-source-kind={chip.sourceKind}
         >
           <input
             type="radio"

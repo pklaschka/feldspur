@@ -110,7 +110,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
   });
   // Keeps the two in step: by the tempo of the right one while they are a little apart, else both start anew at points
   // that lie together.
-  const keepPairInStep = useEffectEvent(() => {
+  const correctPairDrift = useEffectEvent(() => {
     if (!leftPlayer || !rightPlayer) return;
     const points = findPointsInStep(leftPlayer, rightPlayer, pair);
     if (points) startAt(points);
@@ -148,14 +148,14 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
   useEffect(() => {
     if (!isPlaying || !leftPlayer) return;
     let animationFrameId = 0;
-    const follow = () => {
+    const update = () => {
       if (startPlainDateTimeMs !== null)
         playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * SECOND_DURATION_MS);
-      keepPairInStep();
+      correctPairDrift();
       if (hasListenedEnough()) playback.pause();
-      animationFrameId = requestAnimationFrame(follow);
+      animationFrameId = requestAnimationFrame(update);
     };
-    animationFrameId = requestAnimationFrame(follow);
+    animationFrameId = requestAnimationFrame(update);
     return () => cancelAnimationFrame(animationFrameId);
   }, [isPlaying, leftPlayer, startPlainDateTimeMs]);
 

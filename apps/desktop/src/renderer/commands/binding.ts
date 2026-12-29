@@ -77,7 +77,7 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
   };
   const isCommandBlockedByPopover = (command: Command) =>
     keyPress.isPopoverOpen && command.scope !== "app" && !command.appliesOverPopover;
-  // Also those open as the key went down: a dialog may close on that key before the command hears it.
+  // Also those open as the key went down: a dialog may close on that key before the command gets it.
   const isCommandBlockedByDialog = (command: Command) =>
     [...keyPress.openDialogs, ...getOpenDialogs()].some((dialog) => !hasDialogCommand(dialog, command));
   const isKeyBlocked = (command: Command, key: string) =>

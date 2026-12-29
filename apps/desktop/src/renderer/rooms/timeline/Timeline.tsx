@@ -1,20 +1,9 @@
-import { formatPlainDateTimeMs, toPlainDateString } from "@feldspur/core/time";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useId, useRef, type MouseEvent } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { playback } from "../../platform/index.ts";
-import { formatDate } from "../../i18n/index.ts";
-import { toCSSVars } from "../../ui/index.ts";
-import {
-  formatPercent,
-  getAxisFraction,
-  getPlainDateTimeMsAtAxisFraction,
-  isAcrossDays,
-  Playhead,
-  toHourMinutePlainTimeString,
-  type AxisRange,
-} from "../../session/index.ts";
+import { getPlainDateTimeMsAtAxisFraction, Playhead, type AxisRange } from "../../session/index.ts";
 import { AnchorCard } from "./AnchorCard.tsx";
 import { CollapsedTimelineTrack } from "./CollapsedTimelineTrack.tsx";
 import { getScanPageCounts } from "./diary/diaryProgress.ts";
@@ -22,14 +11,13 @@ import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewpor
 import type { Envelope } from "./envelope.ts";
 import { EpisodeTrack } from "./EpisodeTrack.tsx";
 import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
+import { Ruler } from "./Ruler.tsx";
 import { getOpenTarget, getOpenTargetAddress } from "./open.ts";
 import { TimelineTrack } from "./TimelineTrack.tsx";
 import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
-import { formatRulerTick } from "./ruler.ts";
-import { useDrawnTicks } from "./useDrawnTicks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
-import { useOpenAnchorId } from "./useOpenAnchor.ts";
+import { useOpenAnchorId } from "./useAnchorCard.ts";
 import { useGetPlacementPreview } from "./useGetPlacementPreview.ts";
 import styles from "./Timeline.module.css";
 
@@ -65,11 +53,9 @@ export interface TimelineProps {
 export function Timeline(props: TimelineProps) {
   const { t } = useLingui();
   const { axisRange, viewport, sessionView, focus } = props;
-  const tracks = focus === "diary" ? props.tracks.filter(isDiaryTrack) : props.tracks;
-  const scroller = useRef<HTMLDivElement>(null);
-  // Syncs the viewport (outside React) with the element that scrolls.
-  useEffect(() => viewport.attach(scroller.current!), [viewport]);
-
+  const isDiaryOpen = focus === "diary";
+  const tracks = isDiaryOpen ? props.tracks.filter(isDiaryTrack) : props.tracks;
+  const scroller = useScroller(viewport);
   const { selectedItemId, selectItem, openItem } = useSelectedItem(sessionView.session.id, focus);
   const { openAnchorId, openAnchor } = useOpenAnchorId();
   const anchorCardId = useId();
@@ -77,7 +63,7 @@ export function Timeline(props: TimelineProps) {
   const currentDeviceId = useCurrentDeviceId(sessionView);
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
-  const itemFocus = useItemFocus(tracks, selectedItemId);
+  const { tabStopItemId, trackListProps, focusTabStop } = useItemFocus(tracks, selectedItemId);
   return (
     <section
       className={styles.timeline}
@@ -90,25 +76,27 @@ export function Timeline(props: TimelineProps) {
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={getSeekToPointer(viewport, axisRange)}>
         <RowsAboveTracks {...props} />
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys and focus of the items inside are handled once for the list (roving tabindex, useItemFocus) */}
-        <ul ref={trackElements} className={styles.tracks} {...itemFocus.trackListProps}>
-          {tracks.map((track) => (
-            <TimelineTrack
-              key={track.device?.id ?? "withoutDevice"}
-              track={track}
-              selectedItemId={isItemOnTrack(track, selectedItemId) ? selectedItemId : null}
-              tabStopItemId={isItemOnTrack(track, itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
-              onSelect={selectItem}
-              onOpen={openItem}
-              envelopes={props.envelopes}
-              hoverCardId={hoverCardId}
-              openAnchorId={isAnchorOnTrack(track, openAnchorId) ? openAnchorId : null}
-              anchorCardId={anchorCardId}
-              onOpenAnchor={openAnchor}
-              placementPreview={getPlacementPreview(track)}
-              isCurrent={focus === "diary" || track.device?.id === currentDeviceId}
-              {...(track.device?.sourceKind === "diary" && getScanPageCounts(sessionView.scanPages, track.sources))}
-            />
-          ))}
+        <ul ref={trackElements} className={styles.tracks} {...trackListProps}>
+          {tracks.map((track) => {
+            const isCurrent = isDiaryOpen || track.device?.id === currentDeviceId;
+            return (
+              <TimelineTrack
+                key={track.device?.id ?? "withoutDevice"}
+                track={track}
+                {...getItemIdsOnTrack(track, { selectedItemId, tabStopItemId })}
+                onSelect={selectItem}
+                onOpen={openItem}
+                envelopes={props.envelopes}
+                hoverCardId={hoverCardId}
+                openAnchorId={getAnchorIdOnTrack(track, openAnchorId)}
+                anchorCardId={anchorCardId}
+                onOpenAnchor={openAnchor}
+                placementPreview={getPlacementPreview(track)}
+                isCurrent={isCurrent}
+                {...getTrackScanPageCounts(track, sessionView)}
+              />
+            );
+          })}
         </ul>
         <div className={styles.playheadLayer}>
           <Playhead axisRange={axisRange} />
@@ -119,7 +107,7 @@ export function Timeline(props: TimelineProps) {
       <AnchorCard
         id={anchorCardId}
         sessionView={sessionView}
-        onDeleted={itemFocus.focusTabStop}
+        onDeleted={focusTabStop}
         revealMark={viewport.revealUnlessLaidOut}
       />
     </section>
@@ -132,146 +120,23 @@ export function Timeline(props: TimelineProps) {
  */
 function RowsAboveTracks(props: TimelineProps) {
   const { sessionView, axisRange, viewport, focus } = props;
+  const isDiaryOpen = focus === "diary";
+  const isEpisodeTrackShown = !isDiaryOpen && sessionView.session.episodes;
   return (
     <>
       <Ruler axisRange={axisRange} viewport={viewport} focus={focus} />
-      {focus === "diary" ? (
-        <CollapsedTimelineTrack tracks={props.tracks} />
-      ) : (
-        sessionView.session.episodes && (
-          <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
-        )
-      )}
+      {isDiaryOpen && <CollapsedTimelineTrack tracks={props.tracks} />}
+      {isEpisodeTrackShown && <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />}
     </>
   );
 }
 
-/**
- * The ruler above the tracks: the heading of the headers' column, the times or days (`formatRulerTick`), and their
- * lines down over all tracks. Only the ticks in sight and some beside them are drawn (`useDrawnTicks`). On an axis over
- * several days the column also says from which day on one sees the tracks, so the day is there where the ruler has
- * times only.
- */
-function Ruler({ axisRange, viewport, focus }: Pick<TimelineProps, "axisRange" | "viewport" | "focus">) {
-  const { i18n } = useLingui();
-  const { ticks, tickStep } = useDrawnTicks(axisRange, viewport);
-  return (
-    <>
-      <div className={styles.ruler}>
-        <div className={styles.rulerHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
-          <h2 className={styles.rulerHeading}>
-            {focus === "diary" ? (
-              <VisibleRange axisRange={axisRange} viewport={viewport} />
-            ) : (
-              <Trans comment="Heading of the column with the devices in front of the time axis">Gerät und Uhr</Trans>
-            )}
-          </h2>
-          {focus !== "diary" && isAcrossDays(axisRange) && (
-            <FirstDateInSight axisRange={axisRange} viewport={viewport} />
-          )}
-        </div>
-        <div className={styles.times} aria-hidden="true">
-          {tickStep &&
-            ticks.map((tickPlainDateTimeMs) => (
-              <time
-                key={tickPlainDateTimeMs}
-                className={styles.time}
-                dateTime={formatPlainDateTimeMs(tickPlainDateTimeMs)}
-                style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
-              >
-                {formatRulerTick(tickPlainDateTimeMs, tickStep, axisRange, i18n.locale)}
-              </time>
-            ))}
-        </div>
-      </div>
-      <div className={styles.gridLines} aria-hidden="true">
-        {ticks.map((tickPlainDateTimeMs) => (
-          <span
-            key={tickPlainDateTimeMs}
-            className={styles.gridLine}
-            style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-/** The day at the left edge of what one sees, “ab 14.09.2026”, right in front of the ruler. */
-function FirstDateInSight({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewport">) {
-  const { i18n } = useLingui();
-  const startPlainDateString = useFirstPlainDateInSight(axisRange, viewport);
-  const firstDateText = formatDate(startPlainDateString, i18n.locale);
-  return (
-    <p className={styles.firstDateInSight}>
-      <Trans comment="In front of the ruler of the time axis, if the axis spans several days: the day at the left edge of what is in sight; {firstDateText}: a date like 14.09.2026">
-        ab <time dateTime={startPlainDateString}>{firstDateText}</time>
-      </Trans>
-    </p>
-  );
-}
-
-/**
- * The stretch of time in sight, “10:00 – 11:00”, in the ruler's head while the task “Tagebuch” is open. On an axis over
- * several days with the day in front (“14.09.2026, 10:00 – 11:00”), and where several days are in sight, only the days.
- */
-function VisibleRange({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewport">) {
-  const { i18n } = useLingui();
-  const { startPlainDateString, startPlainTimeString, endPlainDateString, endPlainTimeString } = useVisibleRange(
-    axisRange,
-    viewport,
-  );
-  const firstDateText = formatDate(startPlainDateString, i18n.locale);
-  const lastDateText = formatDate(endPlainDateString, i18n.locale);
-  const areDatesShown = isAcrossDays(axisRange);
-  if (areDatesShown && startPlainDateString !== endPlainDateString) {
-    return (
-      // plain: one element, so that the days and the dash stay one line of text in the flex row of the ruler's head
-      <span className={styles.timesInSight}>
-        <time dateTime={startPlainDateString}>{firstDateText}</time> –{" "}
-        <time dateTime={endPlainDateString}>{lastDateText}</time>
-      </span>
-    );
-  }
-  return (
-    // plain: one element, so that the times and the dash stay one line of text in the flex row of the ruler's head
-    <span className={styles.timesInSight}>
-      {areDatesShown && (
-        <>
-          <time dateTime={startPlainDateString}>{firstDateText}</time>,{" "}
-        </>
-      )}
-      <Trans comment="Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”">
-        <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
-        <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>
-      </Trans>
-    </span>
-  );
-}
-
-/**
- * From when to when the tracks are in sight, by day and time. It follows zooming and scrolling; React draws anew only
- * when one of the texts changes.
- */
-function useVisibleRange(axisRange: AxisRange, viewport: TimelineViewport) {
-  const getStart = () => getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getSnapshot().viewportStartAxisFraction);
-  const getEnd = () => {
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
-    return getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction + viewportLengthAxisFraction);
-  };
-  return {
-    startPlainDateString: useFirstPlainDateInSight(axisRange, viewport),
-    startPlainTimeString: useSyncExternalStore(viewport.subscribe, () => toHourMinutePlainTimeString(getStart())),
-    endPlainDateString: useSyncExternalStore(viewport.subscribe, () => toPlainDateString(getEnd())),
-    endPlainTimeString: useSyncExternalStore(viewport.subscribe, () => toHourMinutePlainTimeString(getEnd())),
-  };
-}
-
-/** The day at the left edge of what is in sight; React draws anew only when the day changes. */
-function useFirstPlainDateInSight(axisRange: AxisRange, viewport: TimelineViewport): string {
-  return useSyncExternalStore(viewport.subscribe, () =>
-    toPlainDateString(getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getSnapshot().viewportStartAxisFraction)),
-  );
+/** The ref for the element that scrolls. */
+function useScroller(viewport: TimelineViewport) {
+  const scroller = useRef<HTMLDivElement>(null);
+  // Syncs the viewport (outside React) with the element that scrolls.
+  useEffect(() => viewport.attach(scroller.current!), [viewport]);
+  return scroller;
 }
 
 /**
@@ -309,14 +174,24 @@ function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
   return { selectedItemId, selectItem, openItem };
 }
 
-/** Whether the item with this id lies on the track; `null` lies on none. */
-function isItemOnTrack(track: Track, itemId: string | null) {
-  return track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
+/** Which of these items lie on the track, by their ids; `null` for one that lies on another or that there is not. */
+function getItemIdsOnTrack(track: Track, itemIds: { selectedItemId: string | null; tabStopItemId: string | null }) {
+  const isOnTrack = (itemId: string | null) => track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
+  return {
+    selectedItemId: isOnTrack(itemIds.selectedItemId) ? itemIds.selectedItemId : null,
+    tabStopItemId: isOnTrack(itemIds.tabStopItemId) ? itemIds.tabStopItemId : null,
+  };
 }
 
-/** Whether a point of the anchor with this id lies on the track; `null` lies on none. */
-function isAnchorOnTrack(track: Track, anchorId: string | null) {
-  return track.anchorPointPlacements.some(({ anchor }) => anchor.id === anchorId);
+/** How many scan pages a track of the diary holds, for its header (`getScanPageCounts`); nothing for another track. */
+function getTrackScanPageCounts(track: Track, sessionView: SessionView) {
+  return track.device?.sourceKind === "diary" ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
+}
+
+/** The id of an anchor if a point of it lies on the track, else `null`. */
+function getAnchorIdOnTrack(track: Track, anchorId: string | null): string | null {
+  const isOnTrack = track.anchorPointPlacements.some(({ anchor }) => anchor.id === anchorId);
+  return isOnTrack ? anchorId : null;
 }
 
 /**

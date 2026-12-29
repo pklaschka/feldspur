@@ -1,8 +1,8 @@
 /** Door of the `i18n` module: catalog and language of the UI. See `README.md` and `GLOSSAR.md`. */
+export { formatDate, toIntlLocale } from "@feldspur/core/time";
 export { I18nRoot } from "./I18nRoot.tsx";
 export {
   formatBytes,
-  formatDate,
   formatDateTime,
   formatMonth,
   formatDurationDigits,
@@ -14,7 +14,6 @@ export {
   formatLabelList,
   formatExportSize,
   formatSecondsDigits,
-  toIntlLocale,
 } from "./format.ts";
 export { formatChangeLogValue, formatFieldName, formatRowChange, formatStepName } from "./changeLogTexts.ts";
 export { EXPORT_FOLDER_GONE_TEXT } from "./folderTexts.ts";

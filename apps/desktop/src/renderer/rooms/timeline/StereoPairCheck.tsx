@@ -18,7 +18,7 @@ export interface StereoPairCheckProps {
   pairPlayer: StereoPairPlayer;
   /** What is listened to, in a sentence: the text of the pane's heading. */
   heading: ReactNode;
-  /** What one hears and how to tell whether it fits, below the heading. */
+  /** What is to be heard and how to tell whether it fits, below the heading. */
   hint: ReactNode;
   /** A sentence that follows “… lässt sich nicht abspielen.”: what cannot be done without both recordings. */
   unplayableConsequenceSentence: ReactNode;

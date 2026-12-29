@@ -25,10 +25,18 @@ import type { SourceKind } from "./model.ts";
  * Names: a value of this type ends in `PlainDateTimeMs` (`startPlainDateTimeMs`, `notedAtPlainDateTimeMs`). Other
  * millisecond scales say theirs: `…EpochMs` (a moment, ms since 1970-01-01 00:00 UTC, as in
  * `Temporal.Instant.epochMilliseconds`), `…FromDayStartMs` (since midnight of the session's date), `…MediaMs` (position
- * in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in this file
- * (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`, `convertPlainDateTimeMsToEpochMs`).
+ * in a file, such as `atMediaMs`), `…MonotonicMs` (`MonotonicMs`), `…DurationMs` or a bare `…Ms` for a span. Convert
+ * only with the helpers in this file (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`,
+ * `convertPlainDateTimeMsToEpochMs`).
  */
 export type PlainDateTimeMs = number;
+
+/**
+ * A point on the clock of `performance.now()`: ms since the page was loaded. This clock only runs forward and is not
+ * set anew when someone corrects the time of the computer, so it suits measuring how much time has passed. The number
+ * alone says nothing, only the distance between two of them does (`nowMonotonicMs - startedAtMonotonicMs`).
+ */
+export type MonotonicMs = number;
 
 /** A span on the timeline from one point to another (both included). */
 export interface PlainDateTimeRange {
@@ -347,6 +355,44 @@ export function formatDuration(durationMs: number, options: { sign?: boolean } =
   // From one day on (wrongly set clocks): „+3 Tage 2:00:00“.
   if (days) return `${sign}${days} ${days === 1 ? "Tag" : "Tage"} ${hours}:${pad(minutes)}:${pad(seconds)}`;
   return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds)}` : `${sign}${minutes}:${pad(seconds)}`;
+}
+
+/**
+ * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
+ * and times read 14:02, not 02:02 PM.
+ *
+ * @param locale UI language (`i18n.locale`).
+ */
+export function toIntlLocale(locale: string): string {
+  return locale === "en" ? "en-GB" : locale;
+}
+
+/**
+ * A calendar date for display: “14.09.2026” in German, “14 Sept 2026” in English.
+ *
+ * @param plainDateString Calendar date as ISO text, “2026-09-14”.
+ * @param locale UI language (`i18n.locale`).
+ * @param options.isShort Leaves out the year, where it goes without saying (sessions of one project): “14.09.”,
+ *   “14 Sept”.
+ * @returns The formatted date; the input unchanged if it is not a calendar date.
+ */
+export function formatDate(
+  plainDateString: string,
+  locale: string,
+  { isShort = false }: { isShort?: boolean } = {},
+): string {
+  const isGerman = locale === "de";
+  try {
+    return Temporal.PlainDate.from(plainDateString).toLocaleString(toIntlLocale(locale), {
+      // German writes both digits even without the year (“04.09.”, not “4.9.”).
+      day: isShort && !isGerman ? "numeric" : "2-digit",
+      // In English the month as a word, so the order cannot be misread.
+      month: isGerman ? "2-digit" : "short",
+      year: isShort ? undefined : "numeric",
+    });
+  } catch {
+    return plainDateString;
+  }
 }
 
 /**

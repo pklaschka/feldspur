@@ -13,10 +13,10 @@
  * An axis over months or years is, zoomed in, wider than the browser can lay out. The track lanes then hold only a
  * stretch around what is in sight (`getLaidOutPart`), and the scroll position counts from the start of that part.
  * Before scrolling or zooming reaches its end, the next part takes its place: the two variables move everything at
- * once, and the scroll position jumps along, so that on screen nothing moves. Everyone else hears only of fractions of
+ * once, and the scroll position jumps along, so that on screen nothing moves. Everyone else is told only fractions of
  * the whole axis.
  *
- * React hears only of what it draws differently (the step of the ruler); whoever follows the viewport
+ * React is told only what it draws differently (the step of the ruler); whoever follows the viewport
  * itself (the minimap, the slider) subscribes and writes to its own element.
  */
 import {
@@ -122,7 +122,7 @@ export class TimelineViewport {
    * to whole pixels, and each may be a day while zoomed out: read back, a place would drift with every step of the
    * zoom.
    */
-  private ownScroll = { scrollLeftPx: 0, startAxisFraction: 0 };
+  private lastProgrammaticScrollPosition = { scrollLeftPx: 0, startAxisFraction: 0 };
   private snapshot: TimelineViewportSnapshot;
 
   /**
@@ -259,7 +259,7 @@ export class TimelineViewport {
   }
 
   /**
-   * Hears every change of zoom or scroll position; returns the function for unsubscribing. Bound, for
+   * Listens to every change of zoom or scroll position; returns the function for unsubscribing. Bound, for
    * `useSyncExternalStore`.
    */
   subscribe = (listener: () => void): (() => void) => {
@@ -323,8 +323,8 @@ export class TimelineViewport {
     const scrollLeftPx = this.scroller?.scrollLeft ?? 0;
     return {
       startAxisFraction:
-        scrollLeftPx === this.ownScroll.scrollLeftPx
-          ? this.ownScroll.startAxisFraction
+        scrollLeftPx === this.lastProgrammaticScrollPosition.scrollLeftPx
+          ? this.lastProgrammaticScrollPosition.startAxisFraction
           : getAxisFractionAtScrollLeft(scrollLeftPx, this.laidOutPart, axisWidthPx),
       lengthAxisFraction: axisWidthPx === 0 ? 1 : this.getVisibleWidthPx() / axisWidthPx,
     };
@@ -417,7 +417,7 @@ export class TimelineViewport {
     if (laidOutPart !== this.laidOutPart) this.writeLaidOutPart(laidOutPart);
     scroller.style.setProperty("--laid-out-width", `${laidOutPart.lengthAxisFraction * axisWidthPx}px`);
     scroller.scrollLeft = getScrollLeftPx(startAxisFraction, laidOutPart, axisWidthPx);
-    this.ownScroll = { scrollLeftPx: scroller.scrollLeft, startAxisFraction };
+    this.lastProgrammaticScrollPosition = { scrollLeftPx: scroller.scrollLeft, startAxisFraction };
   }
 
   /** Has the track lanes hold a part of the axis. The variables inherit, so this costs the style of every item once. */

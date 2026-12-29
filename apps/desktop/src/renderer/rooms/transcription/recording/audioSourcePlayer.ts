@@ -4,6 +4,7 @@
  * picture by its tempo, as the recordings of the time axis are (`mediaSync` of `session`). No React in here. Tested
  * with the player it belongs to, in `apps/desktop/test/room-transcription-recording-player.test.ts`.
  */
+import type { MonotonicMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import {
   findRecordingsNear,
@@ -36,7 +37,7 @@ export interface AudioSourcePlayerOptions {
 }
 
 /** Where the picture stands that the sound goes with. */
-export interface PicturePosition extends Pick<MediaTarget, "playbackRate" | "nowMs"> {
+export interface PicturePosition extends Pick<MediaTarget, "playbackRate" | "nowMonotonicMs"> {
   /** The moment of the time axis the picture shows. */
   positionPlainDateTimeMs: number;
 }
@@ -48,7 +49,7 @@ interface LentSound {
 }
 
 /**
- * Plays the sound of one other recording along with the open one. The picture leads: `follow` says where it stands.
+ * Plays the sound of one other recording along with the open one. The picture leads: `update` says where it stands.
  * The sound keeps its file through a pause, so the next start does not have to load it again; `stop` lets go of it.
  */
 export class AudioSourcePlayer {
@@ -67,39 +68,42 @@ export class AudioSourcePlayer {
   }
 
   /**
-   * Begins the warm-up before picture and sound start together. Until `advanceStart` says that it is over, the picture
+   * Begins the warm-up before picture and sound start together. Until `updateWarmUp` says that it is over, the picture
    * stands where it is.
    *
    * @param mediaElement The medium of the open recording, at the point where it is to start; it is paused.
    */
   startWith(mediaElement: HTMLMediaElement, recording: PlayableRecording, picturePosition: PicturePosition): void {
-    const { positionPlainDateTimeMs, playbackRate, nowMs } = picturePosition;
+    const { positionPlainDateTimeMs, playbackRate, nowMonotonicMs } = picturePosition;
     const cuedPicture = new CuedMedia(mediaElement, this.#startLatency);
-    cuedPicture.cueAt(mediaElement.currentTime, nowMs);
+    cuedPicture.cueAt(mediaElement.currentTime, nowMonotonicMs);
     const cuedSound = this.#getCuedSound(recording);
-    cuedSound.cueAt(getMediaSecondsAt(recording, positionPlainDateTimeMs), nowMs);
-    this.#jointStart = new JointStart([cuedPicture, cuedSound], playbackRate, nowMs);
+    cuedSound.cueAt(getMediaSecondsAt(recording, positionPlainDateTimeMs), nowMonotonicMs);
+    this.#jointStart = new JointStart([cuedPicture, cuedSound], playbackRate, nowMonotonicMs);
   }
 
-  /** Goes on with the warm-up (`isWarmingUp`); call it again and again until that is over. */
-  advanceStart(nowMs: number): void {
-    if (this.#jointStart?.advance(nowMs)) this.#jointStart = null;
+  /**
+   * Called every frame during the warm-up (`isWarmingUp`), and ends it: starts picture and sound together once both are
+   * loaded (or the longest wait is over) and checks whether they run yet.
+   */
+  updateWarmUp(nowMonotonicMs: MonotonicMs): void {
+    if (this.#jointStart?.update(nowMonotonicMs)) this.#jointStart = null;
   }
 
   /**
    * Keeps the sound in step with the running picture. A recording that the picture reaches soon is loaded in time and
    * comes in right then; one that it has left falls silent.
    */
-  follow(recording: PlayableRecording, picturePosition: PicturePosition): void {
-    const { positionPlainDateTimeMs, playbackRate, nowMs } = picturePosition;
+  update(recording: PlayableRecording, picturePosition: PicturePosition): void {
+    const { positionPlainDateTimeMs, playbackRate, nowMonotonicMs } = picturePosition;
     if (findRecordingsNear([recording], positionPlainDateTimeMs).length === 0) {
       this.pause();
       return;
     }
     const mediaSeconds = getMediaSecondsAt(recording, positionPlainDateTimeMs);
     const cuedSound = this.#getCuedSound(recording);
-    if (cuedSound.needsCueAt(mediaSeconds)) cuedSound.cueAt(Math.max(0, mediaSeconds), nowMs);
-    cuedSound.follow({ mediaSeconds, playbackRate, nowMs });
+    if (cuedSound.needsCueAt(mediaSeconds)) cuedSound.cueAt(Math.max(0, mediaSeconds), nowMonotonicMs);
+    cuedSound.update({ mediaSeconds, playbackRate, nowMonotonicMs });
   }
 
   /** Takes over the volumes a new view of the session holds. */

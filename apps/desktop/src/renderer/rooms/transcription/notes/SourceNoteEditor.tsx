@@ -45,7 +45,7 @@ export function SourceNoteEditor(props: SourceNoteEditorProps) {
     saveSourceNote(staysInColumn ? "stay" : "close");
   };
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hears the focus leaving its fields, it is no control itself
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- notices the focus leaving its fields, it is no control itself
     <form
       className={styles.sourceNoteEditor}
       aria-label={t({

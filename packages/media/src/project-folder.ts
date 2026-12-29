@@ -13,22 +13,18 @@
  * The LIESMICH describes exactly the folders it names, as of their export. Citing still happens from the folder
  * of a session with its montage ID; the project folder carries none of its own.
  */
+import { formatDate } from "@feldspur/core/time";
 import type { DatasetInfo } from "@feldspur/core/model";
 import { MONTAGE_MODES, type MontageMode } from "@feldspur/core/montage";
 import { cleanDataset, getEnteredDatasetFields, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
 import { createFieldCalendarSvg, type CalendarMark } from "./field-calendar.ts";
 import type { MontageFormat } from "./layout.ts";
-import {
-  formatGermanDate,
-  getMaterialTable,
-  METHODS_HANDBOOK_URL,
-  getOutputTable,
-  type MethodsNumbers,
-} from "./methods-table.ts";
+import { getMaterialTable, METHODS_HANDBOOK_URL, getOutputTable, type MethodsNumbers } from "./methods-table.ts";
 import { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";
 import { formatPresentPersonNames } from "./present-persons.ts";
 import { F4_IMPORT_TEXT, README_CSS, formatTableHtml } from "./readme.ts";
 import { escapeHtml } from "./xml.ts";
+import { OUTPUT_LOCALE } from "./output-locale.ts";
 
 /** A session in the project folder, as of its export. */
 export interface ProjectFolderSession {
@@ -155,7 +151,9 @@ export function formatProjectDates(sessions: readonly ProjectFolderSession[]): s
   const first = dates[0];
   const last = dates.at(-1);
   if (!first || !last) return "";
-  return first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
+  return first === last
+    ? formatDate(first, OUTPUT_LOCALE)
+    : `${formatDate(first, OUTPUT_LOCALE)} bis ${formatDate(last, OUTPUT_LOCALE)}`;
 }
 
 /**
@@ -170,7 +168,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
       ? `<a href="${esc(toFolderFileHref(session.folder, README_NAME))}">${esc(session.folder)}/</a>`
       : `${esc(session.folder)}/`;
     return (
-      `<tr><td>${esc(formatGermanDate(methodsNumbers.date))} ${esc(methodsNumbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
+      `<tr><td>${esc(formatDate(methodsNumbers.date, OUTPUT_LOCALE))} ${esc(methodsNumbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
       (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(methodsNumbers.presentPersons)) || "–"}</td>` : "") +
       `<td class="nw"><span class="id">${esc(methodsNumbers.expectedExportOutput.montageId)}</span></td>` +

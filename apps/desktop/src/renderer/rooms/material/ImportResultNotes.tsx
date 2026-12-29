@@ -2,13 +2,13 @@ import { restoreFromWire } from "@feldspur/core/errors";
 import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
-import type { CollectWarning, OtherDate, SourceView } from "../../../shared/api.ts";
+import type { ImportedFileWarning, OtherDate, SourceView } from "../../../shared/api.ts";
 import type { Collected as CollectOutcome } from "../../platform/index.ts";
 import { LinkButton, Note } from "../../ui/index.ts";
 import { getOpenWarnings, WARNING_TEXT } from "./collectText.ts";
 import { MaterialFormatsHelp } from "./MaterialFormatsHelp.tsx";
 import { OtherDates } from "./OtherDates.tsx";
-import styles from "./Collected.module.css";
+import styles from "./ImportResultNotes.module.css";
 
 /**
  * What still needs a look after collecting, in the room “Material” above the devices: files that could not be read
@@ -27,7 +27,7 @@ import styles from "./Collected.module.css";
  * @param props.onKeepOtherDateFiles Called with the other day whose files stay.
  * @param props.onRetry Collects the given skipped paths again.
  */
-export function Collected(props: {
+export function ImportResultNotes(props: {
   collected: CollectOutcome;
   sessionPlainDateString: string;
   sources: readonly SourceView[];
@@ -44,7 +44,7 @@ export function Collected(props: {
   );
   if (collected.kind === "failed") {
     return (
-      <div className={styles.collected}>
+      <div className={styles.importResultNotes}>
         <ErrorNote error={collected.error} />
         <p className={styles.closeLine}>{closeLink}</p>
       </div>
@@ -61,11 +61,11 @@ export function Collected(props: {
   const hasRemarks = collected.skipped !== null || openWarnings.length > 0;
   if (!hasRemarks && otherDates.length === 0) return null;
   return (
-    <div className={styles.collected}>
+    <div className={styles.importResultNotes}>
       {collected.skipped && (
         <SkippedFiles error={collected.skipped} skippedPaths={collected.skippedPaths} onRetry={props.onRetry} />
       )}
-      {openWarnings.length > 0 && <CollectWarnings warnings={openWarnings} />}
+      {openWarnings.length > 0 && <ImportedFileWarnings warnings={openWarnings} />}
       <OtherDates
         otherDates={otherDates}
         sessionPlainDateString={props.sessionPlainDateString}
@@ -105,7 +105,7 @@ function CancelledNote(props: { readCount: number; totalCount: number; closeLink
  * The files that were taken over although reading could not find out everything, each with what is missing; below
  * them “Welche Formate gehen?” once a file is in a format the app window cannot show.
  */
-function CollectWarnings(props: { warnings: readonly CollectWarning[] }) {
+function ImportedFileWarnings(props: { warnings: readonly ImportedFileWarning[] }) {
   const { i18n } = useLingui();
   const warnedFileCount = new Set(props.warnings.map((warning) => warning.sourceId)).size;
   // A format the window cannot show is worth a remark, but nothing the file lacks.

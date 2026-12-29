@@ -24,7 +24,7 @@ export interface DiaryEntryTimeFieldsProps {
  * “Notiert um” (a time of day, typed with or without colon) and “Bezieht sich auf … Min. davor, ab 10:41” (how many
  * minutes before the noted time the entry looks back, and from when that is). Each field saves when it is left or on
  * Enter, and only what changed; what cannot be read is put back. Esc puts back what is saved and stays with the field
- * (no command of the room hears it).
+ * (no command of the room gets it).
  */
 export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
   const { diaryEntry, onChange } = props;

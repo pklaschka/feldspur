@@ -28,9 +28,7 @@ export function formatMoment(plainDateTimeMs: number, contentRange: AxisRange, l
  */
 export function formatDateOfMoment(plainDateTimeMs: number, contentRange: AxisRange, locale: string) {
   const plainDateString = toPlainDateString(plainDateTimeMs);
-  return isAcrossYears(contentRange)
-    ? formatDate(plainDateString, locale)
-    : formatDate(plainDateString, locale, { isShort: true });
+  return formatDate(plainDateString, locale, { isShort: !isAcrossYears(contentRange) });
 }
 
 /** Whether a stretch of time begins on one day and ends on another, and both days are known. */

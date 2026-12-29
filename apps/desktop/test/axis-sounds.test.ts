@@ -128,12 +128,12 @@ function createAxis(loadDurationMs = 50) {
       for (const medium of media.values()) medium.pass(1);
     }
     if (isWarmingUp) {
-      const startPlainDateTimeMs = sounds.advanceStart(positionPlainDateTimeMs, performance.now());
+      const startPlainDateTimeMs = sounds.updateWarmUp(positionPlainDateTimeMs, performance.now());
       if (startPlainDateTimeMs === null) return;
       isWarmingUp = false;
       positionPlainDateTimeMs = startPlainDateTimeMs;
     } else positionPlainDateTimeMs += FRAME_DURATION_MS;
-    positionPlainDateTimeMs += sounds.follow(RECORDINGS, positionPlainDateTimeMs, performance.now());
+    positionPlainDateTimeMs += sounds.update(RECORDINGS, positionPlainDateTimeMs, performance.now());
   };
   return {
     sounds,

@@ -2,7 +2,8 @@ import { useEffect, useRef, type ToggleEvent } from "react";
 
 /**
  * The sheet “Seitenzählung von …” as a popover below its link: it opens as soon as it is mounted, with the focus in its
- * first field, and gives the focus back to the link on closing. The caller hears of every way it closes exactly once.
+ * first field, and gives the focus back to the link on closing. The caller is told exactly once, whichever way it
+ * closes.
  *
  * @param link The link “Seitenzählung…” that opened the sheet.
  * @param onClose Called once when the sheet closes, by the sheet itself (`close`) or by Esc and a click elsewhere.

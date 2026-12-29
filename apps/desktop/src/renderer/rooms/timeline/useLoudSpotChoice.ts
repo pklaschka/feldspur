@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { getWaveformPeaksQuery, usePlatform } from "../../platform/index.ts";
 import { getLoudSpotPeakPlaceOffsetMs, PEAK_BUCKET_COUNT, type LoudSpot } from "./loudSpot.ts";
-import { ALIGN_MUTATION_KEY, type useRefinementDraft } from "./useRefinementDraft.ts";
+import { AUTOMATIC_ALIGNMENT_MUTATION_KEY, type useRefinementDraft } from "./useRefinementDraft.ts";
 
 /**
  * Chooses a loud spot as the place the anchor ties, in two steps: at once where the envelope has it, then exactly at
@@ -12,9 +12,9 @@ import { ALIGN_MUTATION_KEY, type useRefinementDraft } from "./useRefinementDraf
  * @returns Takes the loud spot to choose.
  */
 export function useLoudSpotChoice(
-  refinement: Pick<ReturnType<typeof useRefinementDraft>, "choosePlace" | "correctPlace">,
+  refinement: Pick<ReturnType<typeof useRefinementDraft>, "choosePlace" | "moveToExactPlace">,
 ): (loudSpot: LoudSpot) => void {
-  const { choosePlace, correctPlace } = refinement;
+  const { choosePlace, moveToExactPlace } = refinement;
   const platform = usePlatform();
   const queryClient = useQueryClient();
   return (loudSpot) => {
@@ -27,8 +27,8 @@ export function useLoudSpotChoice(
     });
     void queryClient.fetchQuery(peaksQuery).then(
       (peaks) => {
-        const isAligning = queryClient.isMutating({ mutationKey: ALIGN_MUTATION_KEY }) > 0;
-        if (!isAligning) correctPlace(placeOffsetMs, getLoudSpotPeakPlaceOffsetMs(loudSpot, peaks));
+        const isAligning = queryClient.isMutating({ mutationKey: AUTOMATIC_ALIGNMENT_MUTATION_KEY }) > 0;
+        if (!isAligning) moveToExactPlace(placeOffsetMs, getLoudSpotPeakPlaceOffsetMs(loudSpot, peaks));
       },
       // The place stays where the envelope has it; that the file cannot be read, the waveforms say.
       () => {},

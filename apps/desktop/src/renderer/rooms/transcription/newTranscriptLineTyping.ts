@@ -14,7 +14,7 @@ const TYPING_TARGET_SELECTOR =
  */
 export function useTypingIntoNewTranscriptLine(roomRef: RefObject<HTMLElement | null>, isRecordingOpen: boolean): void {
   // Syncs the keyboard with the row for new lines. Heard at the window: after a click on an empty area the focus is on
-  // the page around the room, where a handler of the room hears nothing.
+  // the page around the room, where a handler of the room gets nothing.
   useEffect(() => {
     if (!isRecordingOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {

@@ -4,13 +4,13 @@ import { Button, LinkButton } from "../../ui/index.ts";
 import { AnchorPlaceText } from "./AnchorPlaceText.tsx";
 import {
   getRefinedAnchorOffsetMs,
-  getRefinementAtPlace,
+  getAnchorRefinementAtPlace,
   isRefinedPointInFile,
   type AnchorRefinement,
 } from "./anchorRefinement.ts";
 import { clampAnchorPlaceOffsetMs, findAnchorPlaceLimits } from "./anchorPlace.ts";
 import { AnchorRefinementOutcome } from "./AnchorRefinementOutcome.tsx";
-import { changesAnchor, type RefinementDraft } from "./refinementDraft.ts";
+import { hasUnsavedAnchorChanges, type RefinementDraft } from "./refinementDraft.ts";
 import styles from "./AnchorRefinementResult.module.css";
 
 /** Properties of `AnchorRefinementResult`. */
@@ -37,10 +37,10 @@ export interface AnchorRefinementResultProps {
 export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
   const { anchorRefinement, draft, visibleDurationMs, isBusy } = props;
   const { previousAnchorOffsetMs } = anchorRefinement;
-  const refinementAtPlace = getRefinementAtPlace(anchorRefinement, draft.anchorPlaceOffsetMs);
+  const refinementAtPlace = getAnchorRefinementAtPlace(anchorRefinement, draft.anchorPlaceOffsetMs);
   const anchorPlaceLimits = findAnchorPlaceLimits(anchorRefinement, draft.refinementOffsetMs);
   const isInFile = isRefinedPointInFile(refinementAtPlace, draft.refinementOffsetMs);
-  const canAccept = changesAnchor(anchorRefinement, draft) && isInFile && !isBusy;
+  const canAccept = hasUnsavedAnchorChanges(anchorRefinement, draft) && isInFile && !isBusy;
   return (
     <section className={styles.anchorRefinementResult}>
       <AnchorRefinementOutcome

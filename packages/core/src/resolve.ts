@@ -523,6 +523,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     const enabledEvidence = (evidenceBySource.get(unsyncedSource.id) ?? []).filter((evidence) => evidence.enabled);
     const spoken = enabledEvidence
       .filter((evidence) => evidence.evidenceKind === "spoken" && evidence.clock === "reference")
+      // The second order, among equally precise ones: the last entered first. Sorting keeps it, as `toSorted` is
+      // stable.
       .toReversed()
       .toSorted((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
     const device = deviceById.get(unsyncedSource.deviceId!);

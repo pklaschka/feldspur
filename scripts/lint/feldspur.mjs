@@ -36,6 +36,9 @@ const MAY_IMPORT = {
   platform: ["i18n"],
 };
 
+/** Comments that let code hear something (`no-hearing-code`); a sound that “is heard” is meant literally. */
+const HEARING_MARKER = /\bhears\b|\bhear\s+(?:\*\s*)?of\b/i;
+
 /**
  * Words that Zuri turned down in a review or in the naming proposals, with what stands for them now. A new decision
  * against a word is a new line here, in the same PR. Written in camel case; other spellings (`OpenPoints`,
@@ -46,6 +49,7 @@ const RETIRED_WORDS = {
   share: "a fraction that names its whole: `axisFraction` (#385)",
   thumb: "`thumbnail`; a thumb is the handle of a slider (#408)",
   heft: "`diary` (#415)",
+  obstacle: "`issue` (#438)",
   openPoint: "`decisionPoint`, `openWork` (#413)",
   openPoints: "`decisionPoints`, `openWork` (#413)",
   timeOfDay: "`plainTime`, as in Temporal (#376)",
@@ -949,6 +953,23 @@ const rules = {
         TSMethodSignature: (node) => check(node.key),
         PropertyDefinition: (node) => check(node.key),
         MethodDefinition: (node) => check(node.key),
+      };
+    },
+  },
+
+  "no-hearing-code": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      return {
+        Program() {
+          for (const comment of context.sourceCode.getAllComments())
+            if (HEARING_MARKER.test(comment.value))
+              context.report({
+                loc: comment.loc,
+                message:
+                  "Code does not hear: a function or component that gets events or changes *listens to* them, *is told* or *notices* (AGENTS.md, “Code hört nichts”). If a person hears something here, word it without “hears” and “hear of” (“is heard”, “read out”).",
+              });
+        },
       };
     },
   },

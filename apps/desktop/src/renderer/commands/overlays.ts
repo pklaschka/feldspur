@@ -1,5 +1,5 @@
 /**
- * What lies on top of the page as Esc is pressed. Esc belongs to it before a command of the page hears it; only a
+ * What lies on top of the page as Esc is pressed. Esc belongs to it before a command of the page gets it; only a
  * tooltip gives way, since no one opened it.
  */
 import type { Command } from "./define.ts";
@@ -14,7 +14,7 @@ const OPEN_POPOVER_SELECTOR = ':popover-open:not([popover="manual"], [popover="h
 const OPEN_OVERLAY_SELECTOR = `dialog[open], ${OPEN_POPOVER_SELECTOR}`;
 
 /**
- * Attributes for a `popover="hint"` that Esc closes before a command of the page hears it: more than a tooltip, such as
+ * Attributes for a `popover="hint"` that Esc closes before a command of the page gets it: more than a tooltip, such as
  * the larger preview of a picture. It blocks Esc alone; the other keys of the room still work behind it.
  */
 export const OWN_ESCAPE_PROPS = { "data-own-escape": true } as const;
@@ -53,7 +53,7 @@ export function isEscapeBlocked(): boolean {
   return isEscapeBlockedByOverlay() || commandsWithEscapePriority.size > 0;
 }
 
-/** Whether something is open that Esc closes before a command of the page hears it. */
+/** Whether something is open that Esc closes before a command of the page gets it. */
 export function isEscapeBlockedByOverlay() {
   return isOverlayOpen() || document.querySelector(OPEN_WITH_OWN_ESCAPE_SELECTOR) !== null;
 }

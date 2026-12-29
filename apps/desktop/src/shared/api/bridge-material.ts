@@ -10,7 +10,13 @@ import type {
   TimeEvidenceInput,
   VolumeLevelsMeasurement,
 } from "./material.ts";
-import type { AlignRefineInput, AlignResult, AnalysisRun, AnchorInput, AnchorSearchObstacle } from "./clocks.ts";
+import type {
+  AutomaticAlignmentRequest,
+  AutomaticAlignmentResult,
+  AnalysisRun,
+  AnchorInput,
+  AnchorSearchIssue,
+} from "./clocks.ts";
 import type { OriginalsCheck, FileCheckRun, OriginalsSearchResult, ProjectOriginals } from "./originals.ts";
 import type { ImportResult, SessionMoved, SessionView } from "./session.ts";
 
@@ -108,14 +114,14 @@ export interface MaterialApi {
    * Analyse audio tracks (envelope, idle gaps) and suggest anchors; how far it has come is said via `onAnalysisRun`.
    * `failed`: aggregate error (`main/ipc/sync.sourcesNotAnalyzed`) with one individual error per source not analysed;
    * null if all went through. Turn it into a `FeldspurError` with `restoreFromWire` before showing it. `cancelled`:
-   * cancelled; what was analysed until then stays stored, suggestions are not made. `obstacle`: why no two recordings
-   * were compared; null once some were.
+   * cancelled; what was analysed until then stays stored, suggestions are not made. `anchorSearchIssue`: why no two
+   * recordings were compared; null once some were.
    */
   analyze(sessionId: string): Promise<{
     sessionView: SessionView;
     analyzed: number;
     failed: WireError | null;
-    obstacle: AnchorSearchObstacle | null;
+    anchorSearchIssue: AnchorSearchIssue | null;
     cancelled?: boolean;
   }>;
   /** Cancel the running audio analysis; audio tracks already analysed stay stored. */
@@ -156,7 +162,7 @@ export interface MaterialApi {
   /** Replace an anchor or suggestion with a finely adjusted anchor. */
   replaceAnchor(anchorId: string, input: AnchorInput): Promise<SessionView>;
   /** Find the point in B that best matches the point in A (± `searchDurationMs` around `positionInBMediaMs`). */
-  alignRefine(input: AlignRefineInput): Promise<AlignResult | null>;
+  findAutomaticAlignment(input: AutomaticAlignmentRequest): Promise<AutomaticAlignmentResult | null>;
   /** Set the volume setting of a source. */
   setVolumeSetting(sourceId: string, volumeSetting: VolumeSetting): Promise<SessionView>;
   /** Measure the volume level of a source (decodes the whole file). */

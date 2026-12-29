@@ -1,21 +1,21 @@
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, type MonotonicMs } from "@feldspur/core/time";
 import { useEffect, useEffectEvent } from "react";
 import { applyVolume, playback, releaseVolume, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import type { AxisRange, PlayableRecording } from "../../session/index.ts";
 import { AxisSounds } from "./axisSounds.ts";
 
-/** The playhead as `advancePlayhead` moves it on. */
-interface RunningPlayhead {
+/** What the update loop remembers of the playhead from one frame to the next (`advancePlayheadState`). */
+interface PlayheadState {
   positionPlainDateTimeMs: number;
-  /** When it was last moved, in ms (`performance.now()`). */
-  movedAtMs: number;
+  /** When it was last moved, by `performance.now()`. */
+  movedAtMonotonicMs: MonotonicMs;
   /** Whether it waits for the sounds to start together (`AxisSounds.startAt`). */
   isWarmingUp: boolean;
 }
 
 /**
- * How often the sounds are looked after while the window draws nothing (minimized or covered): whoever only listens
- * hears the next recording come in all the same, and no tempo stays corrected for longer than it should.
+ * How often the sounds are looked after while the window draws nothing (minimized or covered): the next recording
+ * comes in all the same for someone who only listens, and no tempo stays corrected for longer than it should.
  */
 const UNSEEN_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
@@ -63,24 +63,31 @@ export function usePlayer(
       onRelease: releaseVolume,
     });
     const positionPlainDateTimeMs = getStartPosition(startContentRange);
-    const playhead: RunningPlayhead = { positionPlainDateTimeMs, movedAtMs: performance.now(), isWarmingUp: false };
+    const playheadState: PlayheadState = {
+      positionPlainDateTimeMs,
+      movedAtMonotonicMs: performance.now(),
+      isWarmingUp: false,
+    };
     const startSoundsAtPlayhead = () => {
-      sounds.startAt(getLatestRecordings(), playhead.positionPlainDateTimeMs, playhead.movedAtMs);
-      playhead.isWarmingUp = true;
+      sounds.startAt(getLatestRecordings(), playheadState.positionPlainDateTimeMs, playheadState.movedAtMonotonicMs);
+      playheadState.isWarmingUp = true;
       playback.setWarmingUp(true);
     };
-    const advance = () => {
+    // Runs with every frame while the axis plays, and every `UNSEEN_INTERVAL_DURATION_MS` while the window draws none.
+    // Starts the sounds again when someone else has moved the playhead, then moves the playhead on and brings the
+    // sounds along.
+    const update = () => {
       if (!playback.get().playing) return;
       const storedPosition = playback.get().positionPlainDateTimeMs;
-      if (storedPosition !== null && storedPosition !== playhead.positionPlainDateTimeMs) {
+      if (storedPosition !== null && storedPosition !== playheadState.positionPlainDateTimeMs) {
         // Someone else moved the playhead since the last frame: go on from there.
-        playhead.positionPlainDateTimeMs = storedPosition;
-        playhead.movedAtMs = performance.now();
+        playheadState.positionPlainDateTimeMs = storedPosition;
+        playheadState.movedAtMonotonicMs = performance.now();
         startSoundsAtPlayhead();
       }
-      advancePlayhead(playhead, sounds, getLatestRecordings(), getLatestContentRange());
+      advancePlayheadState(playheadState, sounds, getLatestRecordings(), getLatestContentRange());
     };
-    const stopClocks = runWithEveryFrame(advance);
+    const stopClocks = startUpdateLoop(update);
     playback.tick(positionPlainDateTimeMs);
     startSoundsAtPlayhead();
     return () => {
@@ -110,29 +117,33 @@ function getStartPosition({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRang
  * @param contentRange `null` when the content went from the axis while playing (its last time was taken back): the
  *   playhead stops where it is.
  */
-function advancePlayhead(
-  playhead: RunningPlayhead,
+function advancePlayheadState(
+  playheadState: PlayheadState,
   sounds: AxisSounds<HTMLAudioElement>,
   recordings: readonly PlayableRecording[],
   contentRange: AxisRange | null,
 ): void {
-  const nowMs = performance.now();
-  if (playhead.isWarmingUp) {
-    const startPosition = sounds.advanceStart(playhead.positionPlainDateTimeMs, nowMs);
+  const nowMonotonicMs = performance.now();
+  if (playheadState.isWarmingUp) {
+    const startPosition = sounds.updateWarmUp(playheadState.positionPlainDateTimeMs, nowMonotonicMs);
     if (startPosition === null) return;
-    playhead.positionPlainDateTimeMs = startPosition;
-    playhead.isWarmingUp = false;
+    playheadState.positionPlainDateTimeMs = startPosition;
+    playheadState.isWarmingUp = false;
     playback.setWarmingUp(false);
-  } else playhead.positionPlainDateTimeMs += nowMs - playhead.movedAtMs;
-  playhead.movedAtMs = nowMs;
-  const contentEndPlainDateTimeMs = contentRange?.endPlainDateTimeMs ?? playhead.positionPlainDateTimeMs;
-  if (playhead.positionPlainDateTimeMs >= contentEndPlainDateTimeMs) {
+  } else playheadState.positionPlainDateTimeMs += nowMonotonicMs - playheadState.movedAtMonotonicMs;
+  playheadState.movedAtMonotonicMs = nowMonotonicMs;
+  const contentEndPlainDateTimeMs = contentRange?.endPlainDateTimeMs ?? playheadState.positionPlainDateTimeMs;
+  if (playheadState.positionPlainDateTimeMs >= contentEndPlainDateTimeMs) {
     playback.tick(contentEndPlainDateTimeMs);
     playback.pause();
     return;
   }
-  playhead.positionPlainDateTimeMs += sounds.follow(recordings, playhead.positionPlainDateTimeMs, nowMs);
-  playback.tick(playhead.positionPlainDateTimeMs);
+  playheadState.positionPlainDateTimeMs += sounds.update(
+    recordings,
+    playheadState.positionPlainDateTimeMs,
+    nowMonotonicMs,
+  );
+  playback.tick(playheadState.positionPlainDateTimeMs);
   // A volume changed in the sidebar while its recording sounds is heard at once.
   for (const recording of recordings) {
     const player = sounds.getSound(recording.sourceId);
@@ -141,18 +152,18 @@ function advancePlayhead(
 }
 
 /**
- * Calls `advance` with every frame the window draws, and besides in an interval that goes on while it draws none.
+ * Calls `update` with every frame the window draws, and besides in an interval that goes on while it draws none.
  *
- * @returns What stops both.
+ * @returns Stops the loop.
  */
-function runWithEveryFrame(advance: () => void): () => void {
+function startUpdateLoop(update: () => void): () => void {
   let animationFrameId = 0;
-  const advanceWithFrame = () => {
-    advance();
-    animationFrameId = requestAnimationFrame(advanceWithFrame);
+  const updateWithFrame = () => {
+    update();
+    animationFrameId = requestAnimationFrame(updateWithFrame);
   };
-  animationFrameId = requestAnimationFrame(advanceWithFrame);
-  const intervalId = setInterval(advance, UNSEEN_INTERVAL_DURATION_MS);
+  animationFrameId = requestAnimationFrame(updateWithFrame);
+  const intervalId = setInterval(update, UNSEEN_INTERVAL_DURATION_MS);
   return () => {
     cancelAnimationFrame(animationFrameId);
     clearInterval(intervalId);

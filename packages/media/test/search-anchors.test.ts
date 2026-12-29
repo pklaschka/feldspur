@@ -37,7 +37,7 @@ describe("search for anchors", () => {
       a: { sourceId: recording.id, atMediaMs: CLIP_START_IN_RECORDER_MS },
       b: { sourceId: clip.id, atMediaMs: 0 },
     });
-    expect(search()).toEqual({ proposals: [], obstacle: { obstacleKind: "everyClockAnchored" } });
+    expect(search()).toEqual({ proposals: [], anchorSearchIssue: { issueKind: "everyClockAnchored" } });
 
     // When
     store.deleteAnchor(anchor.id);
@@ -78,7 +78,7 @@ describe("search for anchors", () => {
     // Then
     expect(search()).toEqual({
       proposals: [],
-      obstacle: { obstacleKind: "referenceWithoutSound", deviceId: watch.id },
+      anchorSearchIssue: { issueKind: "referenceWithoutSound", deviceId: watch.id },
     });
   });
 
@@ -101,10 +101,10 @@ describe("search for anchors", () => {
         store.updateDevice(camera.id, { offsetBasis: "manual", clockOffsetMs: estimatedOffsetMs });
 
       // When
-      const { proposals, obstacle } = search();
+      const { proposals, anchorSearchIssue } = search();
 
       // Then: the tracks were compared either way
-      expect(obstacle).toBeNull();
+      expect(anchorSearchIssue).toBeNull();
       expect(proposals.map(({ method, votes }) => ({ method, votes }))).toEqual(
         isSuggested ? [{ method: "clap", votes: clapCount }] : [],
       );
@@ -159,7 +159,7 @@ describe("search for anchors", () => {
     store.updateDevice(camera.id, { clockOffsetMs: 350_000 });
 
     // Then
-    expect(search()).toEqual({ proposals: [], obstacle: null });
+    expect(search()).toEqual({ proposals: [], anchorSearchIssue: null });
   });
 
   it("names the recording of the reference clock that has no time of day", () => {
@@ -169,7 +169,7 @@ describe("search for anchors", () => {
     // Then
     expect(search()).toEqual({
       proposals: [],
-      obstacle: { obstacleKind: "referenceUntimed", sourceIds: [recording.id] },
+      anchorSearchIssue: { issueKind: "referenceUntimed", sourceIds: [recording.id] },
     });
 
     // When: a rough time is entered for it
@@ -184,19 +184,19 @@ describe("search for anchors", () => {
     const { clip } = addRecorderAndCamera();
     envelopes.delete(clip.id);
     // Then
-    expect(search().obstacle).toEqual({ obstacleKind: "oneDeviceWithSound" });
+    expect(search().anchorSearchIssue).toEqual({ issueKind: "oneDeviceWithSound" });
 
     // When
     envelopes.clear();
     // Then
-    expect(search().obstacle).toEqual({ obstacleKind: "noSound" });
+    expect(search().anchorSearchIssue).toEqual({ issueKind: "noSound" });
   });
 });
 
 /** The search finds the camera's offset, and accepting what it found syncs the clock by the anchor. */
 function expectCameraMeasured() {
-  const { proposals, obstacle } = search();
-  expect(obstacle).toBeNull();
+  const { proposals, anchorSearchIssue } = search();
+  expect(anchorSearchIssue).toBeNull();
   expect(proposals).toHaveLength(1);
   const [proposal] = proposals;
   expect(Math.abs(proposal!.impliedDeviceOffsetMs! - CAMERA_AHEAD_MS)).toBeLessThan(20);

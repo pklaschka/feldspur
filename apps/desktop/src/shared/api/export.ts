@@ -362,7 +362,7 @@ const SESSION_EXPORTABILITIES = {
   onlyContext: true,
   /**
    * Something lies on the timeline, but the montage would be nothing but left-out pauses: every episode was taken out
-   * by hand. (Recordings in which Feldspur hears nothing form one episode.)
+   * by hand. (Recordings in which Feldspur finds no sound form one episode.)
    */
   onlyPauses: true,
   /**

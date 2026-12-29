@@ -236,7 +236,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     return {
       positionPlainDateTimeMs: startPlainDateTimeMs + this.#mediaElement.currentTime * SECOND_DURATION_MS,
       playbackRate: this.#playbackRate,
-      nowMs: performance.now(),
+      nowMonotonicMs: performance.now(),
     };
   }
 
@@ -294,7 +294,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     const picturePosition = this.#getPicturePosition();
     if (!this.#audioSourcePlayer.isWarmingUp) {
       if (this.#isPlaying && audioSourceRecording && picturePosition)
-        this.#audioSourcePlayer.follow(audioSourceRecording, picturePosition);
+        this.#audioSourcePlayer.update(audioSourceRecording, picturePosition);
       else this.#audioSourcePlayer.pause();
     }
     // The own sound is silent exactly while the other one is heard.
@@ -327,7 +327,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     const mediaElement = this.#mediaElement;
     if (!this.#isPlaying || !mediaElement) return;
     if (this.#audioSourcePlayer.isWarmingUp) {
-      this.#audioSourcePlayer.advanceStart(performance.now());
+      this.#audioSourcePlayer.updateWarmUp(performance.now());
       if (this.#audioSourcePlayer.isWarmingUp) return this.#scheduleFollowing();
       // The medium was not ready in time: it starts as soon as it can.
       if (mediaElement.paused && !mediaElement.ended) this.#playMedium(mediaElement);

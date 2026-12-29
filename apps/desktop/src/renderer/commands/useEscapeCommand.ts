@@ -1,6 +1,6 @@
 /**
  * Commands on Esc: Esc belongs to whatever lies on top (an open dialog, menu or popover) before a command of the page
- * hears it. One press closes one thing.
+ * gets it. One press closes one thing.
  */
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { Command } from "./define.ts";
@@ -22,7 +22,7 @@ interface EscapeCommandOptions {
 /**
  * Defines what a command on Esc does while this component is open, like `useCommand`, but the key runs it only when
  * nothing lay on top as the key went down. What was open counts as the key goes down, because the browser may close a
- * menu or popover on that same key before the command hears it. A tooltip does not block the command; it goes on
+ * menu or popover on that same key before the command gets it. A tooltip does not block the command; it goes on
  * the same press (`hideTooltipOnEscape`). A button that runs the command (`info.run`) is never blocked.
  *
  * @param command The registered command whose key is `Escape`.
@@ -48,7 +48,7 @@ export function useEscapeCommand(command: Command, handler: () => void, options:
       escapePress.current = null;
     });
   });
-  // Syncs a window listener with the command being enabled: before anything else hears Esc, it decides who takes it.
+  // Syncs a window listener with the command being enabled: before anything else gets Esc, it decides who takes it.
   useEffect(() => {
     if (!enabled) return;
     // Capture: before the field, menu or dialog and before the key binding of the command hear the key.

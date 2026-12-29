@@ -6,7 +6,7 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { AlignResult, AnchorView, SessionView, SourceView } from "../src/shared/api.ts";
+import type { AutomaticAlignmentResult, AnchorView, SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, fire, openApp, press, settleAfter } from "./shell-app.tsx";
@@ -31,8 +31,8 @@ const VIEW_AT_START: SessionView = {
 /** How long V-01 is; it lies inside A-01 from end to end. */
 const VIDEO_DURATION_MS = SESSION_VIEW.sources.find((source) => source.id === ANCHOR.b.sourceId)!.durationMs!;
 
-const CLEAR_MATCH: AlignResult = { positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 };
-const AMBIGUOUS_MATCH: AlignResult = { ...CLEAR_MATCH, distinctness: 1.2 };
+const CLEAR_MATCH: AutomaticAlignmentResult = { positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 };
+const AMBIGUOUS_MATCH: AutomaticAlignmentResult = { ...CLEAR_MATCH, distinctness: 1.2 };
 
 describe("another place for the anchor in fine alignment", () => {
   let players: ReturnType<typeof standInForPlayersAndWebAudio>;
@@ -189,16 +189,16 @@ describe("another place for the anchor in fine alignment", () => {
 
   it("aligns and listens at the chosen place", async () => {
     // Given
-    const alignRefine = vi.fn(async () => ({ ...CLEAR_MATCH, positionInBMediaMs: 61_200 }));
+    const findAutomaticAlignment = vi.fn(async () => ({ ...CLEAR_MATCH, positionInBMediaMs: 61_200 }));
     const replaceAnchor = vi.fn(async () => VIEW);
-    await openRefinement({ alignRefine, replaceAnchor });
+    await openRefinement({ findAutomaticAlignment, replaceAnchor });
     await click(getButton("Einen Ausschnitt später"));
 
     // When
     await click(getButton("Automatisch ausrichten"));
 
     // Then
-    expect(alignRefine).toHaveBeenCalledExactlyOnceWith(
+    expect(findAutomaticAlignment).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ positionInAMediaMs: 371_000, positionInBMediaMs: 61_000 }),
     );
     expect(getOutcome()).toBe(
@@ -239,9 +239,9 @@ describe("another place for the anchor in fine alignment", () => {
 
   it("drops a match that comes back after another place was chosen, also when the waveform then lies there again", async () => {
     // Given: the search is still looking
-    let finishSearch: (found: AlignResult | null) => void = () => {};
-    const search = new Promise<AlignResult | null>((resolve) => (finishSearch = resolve));
-    await openRefinement({ alignRefine: () => search });
+    let finishSearch: (found: AutomaticAlignmentResult | null) => void = () => {};
+    const search = new Promise<AutomaticAlignmentResult | null>((resolve) => (finishSearch = resolve));
+    await openRefinement({ findAutomaticAlignment: () => search });
     await click(getButton("Automatisch ausrichten"));
 
     // When: the place goes 100 ms on and the outline back by as much, so the same point of V-01 is under the line
@@ -256,10 +256,10 @@ describe("another place for the anchor in fine alignment", () => {
 
   it("does not store another place while the search still looks there, as its match would be lost", async () => {
     // Given: another place, and the search is still looking
-    let finishSearch: (found: AlignResult | null) => void = () => {};
-    const search = new Promise<AlignResult | null>((resolve) => (finishSearch = resolve));
+    let finishSearch: (found: AutomaticAlignmentResult | null) => void = () => {};
+    const search = new Promise<AutomaticAlignmentResult | null>((resolve) => (finishSearch = resolve));
     const replaceAnchor = vi.fn(async () => VIEW);
-    await openRefinement({ alignRefine: () => search, replaceAnchor });
+    await openRefinement({ findAutomaticAlignment: () => search, replaceAnchor });
     await pressOnStrip("ArrowRight");
     await click(getButton("Automatisch ausrichten"));
 
@@ -326,7 +326,7 @@ describe("another place for the anchor in fine alignment", () => {
   it("does not call the anchor exact after a match that is not clear, neither in words nor as it is stored", async () => {
     // Given
     const replaceAnchor = vi.fn(async () => VIEW);
-    await openRefinement({ alignRefine: async () => AMBIGUOUS_MATCH, replaceAnchor });
+    await openRefinement({ findAutomaticAlignment: async () => AMBIGUOUS_MATCH, replaceAnchor });
 
     // When
     await click(getButton("Automatisch ausrichten"));
@@ -348,7 +348,7 @@ describe("another place for the anchor in fine alignment", () => {
     // Given
     const replaceAnchor = vi.fn(async () => VIEW);
     await openRefinement({
-      alignRefine: async () => ({ ...CLEAR_MATCH, positionInBMediaMs: 60_000 }),
+      findAutomaticAlignment: async () => ({ ...CLEAR_MATCH, positionInBMediaMs: 60_000 }),
       replaceAnchor,
     });
 
@@ -467,9 +467,9 @@ describe("another place for the anchor in fine alignment", () => {
       // Given: the file is slow to read
       let finishReading = () => {};
       const reading = new Promise<void>((resolve) => (finishReading = resolve));
-      const alignRefine = vi.fn(() => new Promise<AlignResult | null>(() => {}));
+      const findAutomaticAlignment = vi.fn(() => new Promise<AutomaticAlignmentResult | null>(() => {}));
       await openRefinement({
-        alignRefine,
+        findAutomaticAlignment,
         getEnvelopes: async () => ({ [ANCHOR.b.sourceId]: createBangEnvelope() }),
         getWaveformPeaks: async (...peakRequest) => {
           await reading;
@@ -485,7 +485,9 @@ describe("another place for the anchor in fine alignment", () => {
 
       // Then: in the middle of the envelope's quarter of a second, where the search looks
       expect(getPlaceMs()).toBe(300_125);
-      expect(alignRefine).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ positionInBMediaMs: 300_125 }));
+      expect(findAutomaticAlignment).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ positionInBMediaMs: 300_125 }),
+      );
     });
 
     it("stays at the place chosen since, however late the peak comes", async () => {

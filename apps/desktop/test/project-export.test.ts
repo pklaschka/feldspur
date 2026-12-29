@@ -63,7 +63,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     }
     return { store, ids, raw, out: createExportFolder(folder, `out-${callCount}`) };
   };
-  /** Exports the sessions into the folder, with a window that hears of it. */
+  /** Exports the sessions into the folder, with a window that is told of it. */
   const exportAll = (
     store: ProjectStore,
     sessionIds: string[],

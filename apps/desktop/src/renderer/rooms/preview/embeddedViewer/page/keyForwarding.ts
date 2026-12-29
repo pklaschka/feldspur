@@ -1,6 +1,6 @@
 /**
  * Keys pressed inside the embedded viewer reach the app's commands: the focus is almost always in the frame, and the
- * window of the app hears nothing of what is pressed there. So the page forwards key presses to the app first and
+ * window of the app gets nothing of what is pressed there. So the page forwards key presses to the app first and
  * keeps only what the app did not take. The viewer's own key table is switched off in the app
  * (`ViewerHost.handlesShortcuts`), so no key has two meanings.
  */
@@ -48,11 +48,11 @@ export function shouldForwardKeyToApp(event: KeyboardEvent): boolean {
 }
 
 /**
- * Forwards a key press inside the embedded viewer to the app's commands, before the frame hears it. Only for one that
+ * Forwards a key press inside the embedded viewer to the app's commands, before the frame gets it. Only for one that
  * the app may have (`shouldForwardKeyToApp`).
  *
  * @param appWindow The window of the app (the frame's parent, same origin).
- * @returns Whether the app took it (a command ran); the press is then spent: nothing else in the frame hears it.
+ * @returns Whether the app took it (a command ran); the press is then spent: nothing else in the frame gets it.
  */
 export function forwardKeyDownToApp(event: KeyboardEvent, appWindow: AppWindow): boolean {
   const appKeyEvent = toAppKeyEvent(appWindow, event);

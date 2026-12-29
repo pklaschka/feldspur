@@ -8,7 +8,7 @@ import {
   isWaveformMoved,
   getRefinedDeviceClockMediaMs,
   getRefinementOffsetLimits,
-  getStretchesOutsideRecording,
+  getEmptyViewFractions,
   type AnchorRefinement,
 } from "./anchorRefinement.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
@@ -21,7 +21,7 @@ import styles from "./AnchorRefinementWaveforms.module.css";
 
 /** Properties of `AnchorRefinementWaveforms`. */
 export interface AnchorRefinementWaveformsProps {
-  /** The anchor at the chosen place (`getRefinementAtPlace`). */
+  /** The anchor at the chosen place (`getAnchorRefinementAtPlace`). */
   anchorRefinement: AnchorRefinement;
   refinementOffsetMs: number;
   visibleDurationMs: number;
@@ -122,7 +122,7 @@ function WaveformPictures(props: Omit<AnchorRefinementWaveformsProps, "onMove"> 
 
 /** Hatches a waveform's half of the area where the view reaches beyond its recording. The caption says it in words. */
 function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isDraggable }: WaveformPlaceProps) {
-  const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
+  const { emptyBeforeStartViewFraction, emptyAfterEndViewFraction } = getEmptyViewFractions(
     anchorPoint.atMediaMs,
     visibleDurationMs,
     anchorPoint.source.durationMs,
@@ -132,15 +132,15 @@ function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isDraggable }
       <span
         className={styles.outsideRecording}
         data-draggable={isDraggable || undefined}
-        style={toCSSVars({ "outside-area-fraction": formatPercent(beforeStartAreaFraction) })}
-        hidden={beforeStartAreaFraction === 0}
+        style={toCSSVars({ "outside-area-fraction": formatPercent(emptyBeforeStartViewFraction) })}
+        hidden={emptyBeforeStartViewFraction === 0}
       />
       <span
         className={styles.outsideRecording}
         data-draggable={isDraggable || undefined}
         data-after-end
-        style={toCSSVars({ "outside-area-fraction": formatPercent(afterEndAreaFraction) })}
-        hidden={afterEndAreaFraction === 0}
+        style={toCSSVars({ "outside-area-fraction": formatPercent(emptyAfterEndViewFraction) })}
+        hidden={emptyAfterEndViewFraction === 0}
       />
     </>
   );
@@ -196,26 +196,26 @@ function WaveformCaption(props: WaveformPlaceProps & { visibleColumnCount: numbe
 
 /** Says in the caption that nothing was recorded where the half of the waveform is hatched; nothing while it is not. */
 function OutsideRecordingNote({ anchorPoint, visibleDurationMs }: Omit<WaveformPlaceProps, "isDraggable">) {
-  const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
+  const { emptyBeforeStartViewFraction, emptyAfterEndViewFraction } = getEmptyViewFractions(
     anchorPoint.atMediaMs,
     visibleDurationMs,
     anchorPoint.source.durationMs,
   );
-  if (beforeStartAreaFraction > 0 && afterEndAreaFraction > 0) {
+  if (emptyBeforeStartViewFraction > 0 && emptyAfterEndViewFraction > 0) {
     return (
       <Trans comment="On a waveform of fine alignment, after “A-01 Recorder · stays put”: the view shows time before the recording starts and after it ends">
         · davor und danach keine Aufnahme
       </Trans>
     );
   }
-  if (beforeStartAreaFraction > 0) {
+  if (emptyBeforeStartViewFraction > 0) {
     return (
       <Trans comment="On a waveform of fine alignment, after “A-01 Recorder · stays put”: the hatched part of the view lies before the recording starts">
         · Aufnahme beginnt erst hier
       </Trans>
     );
   }
-  if (afterEndAreaFraction > 0) {
+  if (emptyAfterEndViewFraction > 0) {
     return (
       <Trans comment="On a waveform of fine alignment, after “A-01 Recorder · stays put”: the hatched part of the view lies after the recording ends">
         · Aufnahme endet hier
@@ -300,7 +300,7 @@ function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: 
   // Whole ms: what a screen reader could be told of the fractions helps nobody.
   const rightwardMoveDurationMs = Math.round(-refinementOffsetMs);
   const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(anchorRefinement);
-  const moveSeconds = formatSecondsDigits(rightwardMoveDurationMs, i18n.locale, {
+  const waveformOffsetText = formatSecondsDigits(rightwardMoveDurationMs, i18n.locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     signDisplay: "exceptZero",
@@ -320,8 +320,8 @@ function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: 
     "aria-valuemax": -minRefinementOffsetMs,
     "aria-valuetext": t({
       comment:
-        "Value of the slider that moves the dragged waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left",
-      message: `${moveSeconds} s`,
+        "Value of the slider that moves the dragged waveform of fine alignment; {waveformOffsetText}: seconds the waveform is moved, with two decimals, + to the right, − to the left",
+      message: `${waveformOffsetText} s`,
     }),
   } as const;
 }

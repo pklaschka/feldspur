@@ -84,7 +84,7 @@ describe("Dialog", () => {
     const host = await show(renderDialog(true, onClose));
     const element = host.querySelector("dialog")!;
 
-    // When: the person leaves it (the browser closes and fires `close`), then the caller hears of it
+    // When: the person leaves it (the browser closes and fires `close`), then the caller is told
     await interact(() => element.close());
     expect(onClose).toHaveBeenCalledTimes(1);
     await mounted!.update(renderDialog(false, onClose));

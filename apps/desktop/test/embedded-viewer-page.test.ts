@@ -80,7 +80,7 @@ describe("page of the embedded viewer: after load", () => {
     // When: the viewer goes elsewhere
     viewerHandle.seek(120);
     vi.advanceTimersByTime(400);
-    // Then: the room hears it once
+    // Then: the room is told once
     expect(messages).toHaveLength(2);
     expect(messages[1]).toMatchObject({ type: "viewChanged", viewerViewState: { positionSeconds: 120 } });
   });

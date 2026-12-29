@@ -155,9 +155,9 @@ describe("what can be done in the details of a file", () => {
     const removeEvidence = vi.fn(async (_evidenceId: string) => VIEW_WITH_EVIDENCE);
     await openRoom({ getSession: async () => VIEW_WITH_ENTERED_TIMES, removeEvidence });
     await openDetails("v2");
-    expect(getDeleteButtonNames()).toEqual(["Uhrzeit 10:33:12 löschen", "Uhrzeit 10:21:12 löschen"]);
+    expect(getDeleteButtonNames()).toEqual(["Zeitbeleg 10:33:12 löschen", "Zeitbeleg 10:21:12 löschen"]);
     // When
-    const deleteButton = getOpenDialog().querySelector<HTMLElement>('button[aria-label="Uhrzeit 10:33:12 löschen"]')!;
+    const deleteButton = getOpenDialog().querySelector<HTMLElement>('button[aria-label="Zeitbeleg 10:33:12 löschen"]')!;
     deleteButton.focus();
     await click(deleteButton);
     // Then: the details stay open and say what holds now, and the focus is still in the list
@@ -183,7 +183,7 @@ describe("what can be done in the details of a file", () => {
     });
     await openDetails("v2");
     // When
-    await click(getOpenDialog().querySelector('button[aria-label="Uhrzeit 10:33:12 löschen"]'));
+    await click(getOpenDialog().querySelector('button[aria-label="Zeitbeleg 10:33:12 löschen"]'));
     // The message waits until the details are closed.
     await settleAfter(() => (getOpenDialog() as HTMLDialogElement).close());
     // Then
@@ -202,7 +202,7 @@ describe("what can be done in the details of a file", () => {
 });
 
 function getDeleteButtonNames() {
-  return [...getOpenDialog().querySelectorAll('button[aria-label^="Uhrzeit "]')].map((button) =>
+  return [...getOpenDialog().querySelectorAll('button[aria-label^="Zeitbeleg "]')].map((button) =>
     button.getAttribute("aria-label"),
   );
 }
