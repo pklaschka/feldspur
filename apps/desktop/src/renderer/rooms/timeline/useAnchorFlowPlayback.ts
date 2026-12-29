@@ -8,7 +8,7 @@ import { timeline } from "./store.ts";
  * Which recording of “Anker setzen” the shared playback plays, as in fine alignment: “Abspielen” above the axis and
  * the space bar play and stop the pane that plays or was used last, not the (silent) time axis. Before either pane was
  * used, it is the device's recording, else the known one. The playback stops as the flow opens and as it closes, so
- * nothing sounds by itself. While neither pane shows a recording, there is nothing to play: the room's store hears
+ * nothing sounds by itself. While neither pane shows a recording, there is nothing to play: the room's store is told
  * so (`hasNoRecordingToPlay`), “Abspielen” rests, and what played stops.
  *
  * @param deviceClockFile The file in the first pane.

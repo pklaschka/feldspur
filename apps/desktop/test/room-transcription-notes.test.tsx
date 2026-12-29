@@ -82,7 +82,7 @@ describe("a new note", () => {
     await type(getTextField(), "メモ");
     await pressIn(getTextField(), "Enter", { isComposing: true });
     expect(addSourceNote).not.toHaveBeenCalled();
-    // When Esc is pressed in the field, no command bound at the window hears it
+    // When Esc is pressed in the field, no command bound at the window gets it
     const hearKey = vi.fn();
     window.addEventListener("keydown", hearKey);
     await pressIn(getTextField(), "Escape");

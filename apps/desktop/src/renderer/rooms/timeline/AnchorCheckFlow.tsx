@@ -15,9 +15,9 @@ export interface AnchorCheckFlowProps {
 
 /**
  * “Zur Kontrolle anhören” for a set anchor, in the task panel: its two recordings sound together as the anchor lays
- * them (`StereoPairCheck`), so one hears whether the anchor still sits. Nothing is decided here: “Fertig” leads
- * back to the table of clocks, “Fein abgleichen” goes on to the anchor's fine alignment, and the anchor is deleted
- * on its card on the time axis. Give it `key` by the anchor: new players for each.
+ * them (`StereoPairCheck`), so one can tell by ear whether the anchor still sits. Nothing is decided here: “Fertig”
+ * leads back to the table of clocks, “Fein abgleichen” goes on to the anchor's fine alignment, and the anchor is
+ * deleted on its card on the time axis. Give it `key` by the anchor: new players for each.
  */
 export function AnchorCheckFlow({ listenedAnchor, onClose }: AnchorCheckFlowProps) {
   const { anchorId, pair } = listenedAnchor;

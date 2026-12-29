@@ -4,7 +4,7 @@
  */
 import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toIntlLocale } from "@feldspur/core/time";
 
 /** How `formatDurationDigits` writes fractions of a second. */
 export interface DurationFractionOptions {
@@ -30,44 +30,6 @@ const NO_BREAK_SPACE = "\u00a0";
 
 /** The units `formatDurationShort` names, largest first. */
 const SHORT_DURATION_UNITS = ["hours", "minutes", "seconds"] as const;
-
-/**
- * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
- * and times read 14:02, not 02:02 PM.
- *
- * @param locale UI language (`i18n.locale`).
- */
-export function toIntlLocale(locale: string): string {
-  return locale === "en" ? "en-GB" : locale;
-}
-
-/**
- * A calendar date for display: “14.09.2026” in German, “14 Sept 2026” in English.
- *
- * @param plainDateString Calendar date as ISO text, “2026-09-14”.
- * @param locale UI language (`i18n.locale`).
- * @param options.isShort Leaves out the year, where it goes without saying (sessions of one project): “14.09.”,
- *   “14 Sept”.
- * @returns The formatted date; the input unchanged if it is not a calendar date.
- */
-export function formatDate(
-  plainDateString: string,
-  locale: string,
-  { isShort = false }: { isShort?: boolean } = {},
-): string {
-  const isGerman = locale === "de";
-  try {
-    return Temporal.PlainDate.from(plainDateString).toLocaleString(toIntlLocale(locale), {
-      // German writes both digits even without the year (“04.09.”, not “4.9.”).
-      day: isShort && !isGerman ? "numeric" : "2-digit",
-      // In English the month as a word, so the order cannot be misread.
-      month: isGerman ? "2-digit" : "short",
-      year: isShort ? undefined : "numeric",
-    });
-  } catch {
-    return plainDateString;
-  }
-}
 
 /**
  * The month of a calendar day for a narrow place: “Sept.”, with its year “Sept. 2026”.

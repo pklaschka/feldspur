@@ -73,7 +73,7 @@ export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
     runTranscriptLineChange,
   });
   return (
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hears Enter and the focus leaving from the fields inside, it is no control itself
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- listens to Enter and the focus leaving from the fields inside, it is no control itself
     <div
       ref={editorRef}
       className={styles.transcriptLineEditor}

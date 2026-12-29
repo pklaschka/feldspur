@@ -1179,7 +1179,7 @@ describe("Viewer in the app: playback settings", () => {
     getDeviceTrackRow(1).querySelector<HTMLElement>(".solo")!.click();
     getDeviceTrackRow(0).querySelector<HTMLElement>(".mute")!.click();
     getElement("mute").click();
-    // Then: the app hears it
+    // Then: the app is told
     const playbackSettings = onPlaybackSettingsChange.mock.lastCall![0];
     expect(playbackSettings).toEqual({
       playbackRate: 1.25,

@@ -1,6 +1,6 @@
 /** The lines of the session transcript as HTML for the viewer's page (`html.ts`), one `<li>` per entry. */
 import type { Id } from "@feldspur/core";
-import { SECOND_DURATION_MS, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
+import { formatDate, SECOND_DURATION_MS, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import { toLineTextWithClockWord, toTextWithClockWord } from "../clock-word.ts";
 import {
   type ImageRef,
@@ -22,7 +22,8 @@ import {
 } from "./html-parts.ts";
 import { formatImagesHtml } from "./images-html.ts";
 import { type ShortLine, getShortLine } from "./short-line.ts";
-import { formatDisplayDate, getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
+import { OUTPUT_LOCALE } from "../output-locale.ts";
+import { getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
 
 /** What the lines of the page share. */
 export interface SessionTranscriptEntriesInput {
@@ -89,8 +90,9 @@ function getDayTextByEntry({ header, plan, entries }: SessionTranscript): Readon
   for (const entry of entries) {
     if (entry.kind === "episode") continue;
     // By the line's own time where it has one: in a skipped gap the montage stands still at the gap's start.
-    const dayText = formatDisplayDate(
+    const dayText = formatDate(
       toPlainDateString(entry.origin?.plainDateTimeMs ?? getPlainDateTimeMsAtMontage(plan, entry.montageMs)),
+      OUTPUT_LOCALE,
       { isShort: true },
     );
     if (dayText !== lastDayText) dayTextByEntry.set(entry, dayText);

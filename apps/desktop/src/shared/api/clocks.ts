@@ -8,10 +8,10 @@
  */
 import type { DeviceClock, SourceKind } from "@feldspur/core";
 import type { StampMeaning, SyncAnchor } from "@feldspur/core/model";
-import type { AnchorSearchObstacle } from "@feldspur/media";
+import type { AnchorSearchIssue } from "@feldspur/media";
 import type { Precision } from "./material.ts";
 
-export type { AnchorSearchObstacle };
+export type { AnchorSearchIssue };
 
 /** Confirmed or manually set anchor. */
 export interface AnchorView {
@@ -47,7 +47,7 @@ export interface AnchorView {
  * Result of “Einrasten” (snap): the best point in B for the point in A, within the search window around the previous
  * one.
  */
-export interface AlignResult {
+export interface AutomaticAlignmentResult {
   positionInBMediaMs: number;
   /** Correlation, 0 … 1. */
   score: number;
@@ -55,8 +55,8 @@ export interface AlignResult {
   distinctness: number;
 }
 
-/** Where fine alignment searches (`alignRefine`): a point in A, and around which point in B how far. */
-export interface AlignRefineInput {
+/** Where fine alignment searches (`findAutomaticAlignment`): a point in A, and around which point in B how far. */
+export interface AutomaticAlignmentRequest {
   aSourceId: string;
   positionInAMediaMs: number;
   bSourceId: string;

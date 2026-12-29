@@ -29,7 +29,7 @@ describe("the check of an export folder", () => {
   });
   afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
-  /** A window that hears of the check. */
+  /** A window that is told of the check. */
   const openWindow = (onCheckRun: (checkRun: ExportFolderCheckRun | null) => void = () => {}) => {
     checkRuns = [];
     const webContents = fakeWebContents((channel: string, ...[checkRun]: never[]) => {

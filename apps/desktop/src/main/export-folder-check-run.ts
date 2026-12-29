@@ -17,7 +17,7 @@ const E = defineErrors("main/export-folder-check-run", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ExportFolderCheckRunErrors = ErrorsOf<typeof E>;
 
-/** Many small files follow each other quickly; the window hears of them at most this often. */
+/** Many small files follow each other quickly; the window is told at most this often. */
 const ANNOUNCEMENT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
 let currentRun: ExportFolderCheckRun | null = null;

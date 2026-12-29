@@ -6,7 +6,7 @@
  */
 import type { SourceKind } from "@feldspur/core/model";
 import { toPlainDateString } from "@feldspur/core/time";
-import type { CollectWarning, OtherDate, ScanTally, SourceView } from "../shared/api.ts";
+import type { ImportedFileWarning, OtherDate, ScanTally, SourceView } from "../shared/api.ts";
 
 /** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
@@ -68,12 +68,12 @@ export function findOtherDates(
  *
  * @param plannedFiles What reading found, file by file.
  */
-export function getCollectWarnings(
+export function getImportedFileWarnings(
   sources: readonly SourceView[],
-  plannedFiles: readonly { sha256: string; fileName: string; warnings: CollectWarning["warningKind"][] }[],
-): CollectWarning[] {
+  plannedFiles: readonly { sha256: string; fileName: string; warnings: ImportedFileWarning["warningKind"][] }[],
+): ImportedFileWarning[] {
   const sourceIdBySha256 = new Map(sources.map((source) => [source.sha256, source.id]));
-  const warningByKey = new Map<string, CollectWarning>();
+  const warningByKey = new Map<string, ImportedFileWarning>();
   for (const { sha256, fileName, warnings } of plannedFiles) {
     const sourceId = sourceIdBySha256.get(sha256);
     if (sourceId === undefined) continue;

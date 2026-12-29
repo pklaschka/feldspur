@@ -22,8 +22,10 @@ export function useGetPlacementPreview(sessionView: SessionView, axisRange: Axis
   const previousStartBySourceId = new Map(
     sessionView.placementsBeforeChange.map((placement) => [placement.sourceId, placement.startPlainDateTimeMs]),
   );
-  return (track: Track): TrackPlacementPreview | null =>
-    axisRange &&
-    (getPendingAnchorPlacementPreview(track, axisRange, pendingAnchor) ??
-      getJustSyncedPlacementPreview(track, axisRange, justSyncedDeviceIds, previousStartBySourceId));
+  return (track: Track): TrackPlacementPreview | null => {
+    if (!axisRange) return null;
+    const pendingAnchorPreview = getPendingAnchorPlacementPreview(track, axisRange, pendingAnchor);
+    if (pendingAnchorPreview) return pendingAnchorPreview;
+    return getJustSyncedPlacementPreview(track, axisRange, justSyncedDeviceIds, previousStartBySourceId);
+  };
 }

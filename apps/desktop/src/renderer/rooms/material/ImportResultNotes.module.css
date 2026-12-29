@@ -1,6 +1,9 @@
-/* What collecting left to look at (`Collected.tsx`): one or two notes, and below them the link that closes them. */
+/*
+ * What collecting left to look at (`ImportResultNotes.tsx`): one or two notes, and below them the link that closes
+ * them.
+ */
 @layer app {
-  .collected {
+  .importResultNotes {
     /* The list of files scrolls inside the note from this height on, so many files do not push the devices away. */
     --list-max-height: 12rem;
 

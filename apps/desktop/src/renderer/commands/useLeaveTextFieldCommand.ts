@@ -2,7 +2,7 @@ import { useRef, useState, type FocusEvent } from "react";
 import type { Command } from "./define.ts";
 import { useEscapeCommand } from "./useEscapeCommand.ts";
 
-/** What the element around the text fields gets: it can take the focus by a call and hears who inside it has it. */
+/** What the element around the text fields gets: it can take the focus by a call and notices who inside it has it. */
 export interface TextFieldsAreaProps {
   tabIndex: -1;
   onFocus: (event: FocusEvent<HTMLElement>) => void;

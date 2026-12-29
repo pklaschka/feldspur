@@ -14,7 +14,7 @@ export function useFreshDiaryEntryCardRef(isFresh: boolean, onFocusTaken: () => 
   // Only an entry that is fresh as its card appears takes the focus; later changes of the prop do not.
   const [isFreshAtFirst] = useState(isFresh);
   // Syncs scroll position and focus with a card that appears for a fresh entry: it scrolls into view, its first field
-  // takes the focus, and the caller hears that it did.
+  // takes the focus, and the caller is told that it did.
   useEffect(() => {
     if (!isFreshAtFirst) return;
     cardRef.current?.scrollIntoView?.({ block: "nearest" });

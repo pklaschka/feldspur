@@ -14,7 +14,7 @@ import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
 import {
   IPC,
-  type AlignRefineInput,
+  type AutomaticAlignmentRequest,
   type AnchorInput,
   type DecideInput,
   type DecideManyInput,
@@ -96,7 +96,7 @@ function registerAnalysisIpc(): void {
         sessionView: getSessionView(store, sessionId),
         analyzed: 0,
         failed: null,
-        obstacle: null,
+        anchorSearchIssue: null,
         cancelled: true,
       };
     } finally {
@@ -106,7 +106,7 @@ function registerAnalysisIpc(): void {
     return {
       sessionView: getSessionView(requireStillOpen(store), sessionId),
       analyzed: analysis.analyzed,
-      obstacle: analysis.obstacle,
+      anchorSearchIssue: analysis.anchorSearchIssue,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
       failed: analysis.failed.length
         ? toWire(
@@ -265,14 +265,14 @@ function registerFineAlignmentAndVolumeIpc(): void {
     NOTIFYING_STEP.anchorChanged,
     (store, anchorId: string, anchorInput: AnchorInput) => replaceAnchor(store, anchorId, anchorInput),
   );
-  handle(IPC.alignRefine, (_event, alignRefineInput: AlignRefineInput) => {
+  handle(IPC.findAutomaticAlignment, (_event, automaticAlignmentRequest: AutomaticAlignmentRequest) => {
     const store = requireStore();
     return refineAlignment({
-      aPath: store.getSource(alignRefineInput.aSourceId).originalPath,
-      positionInAMediaMs: alignRefineInput.positionInAMediaMs,
-      bPath: store.getSource(alignRefineInput.bSourceId).originalPath,
-      positionInBMediaMs: alignRefineInput.positionInBMediaMs,
-      searchDurationMs: alignRefineInput.searchDurationMs,
+      aPath: store.getSource(automaticAlignmentRequest.aSourceId).originalPath,
+      positionInAMediaMs: automaticAlignmentRequest.positionInAMediaMs,
+      bPath: store.getSource(automaticAlignmentRequest.bSourceId).originalPath,
+      positionInBMediaMs: automaticAlignmentRequest.positionInBMediaMs,
+      searchDurationMs: automaticAlignmentRequest.searchDurationMs,
     });
   });
   // Volume. The measured volume level is an intermediate result and not an undo step.

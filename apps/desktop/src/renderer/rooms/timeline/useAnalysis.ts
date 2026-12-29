@@ -19,7 +19,7 @@ import {
 } from "../../platform/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { showToast } from "../../ui/index.ts";
-import { getSearchObstacleMessage } from "./searchObstacleMessage.ts";
+import { getAnchorSearchIssueMessage } from "./anchorSearchIssueMessage.ts";
 
 /** What the main process answers when a run has ended. */
 type AnalysisResult = Awaited<ReturnType<Platform["analyze"]>>;
@@ -30,8 +30,8 @@ const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
 /**
  * The audio analysis for the task panel: asks the main process to compare the session's audio tracks and puts its
  * answer into the cache (the new view with the suggestions, what went wrong). At its end it says at the upper edge how
- * many suggestions wait now, why the search could not find any (`obstacle`), or that it was cancelled. What runs
- * meanwhile is the main process's to say; it arrives in the cache through `platform`.
+ * many suggestions wait now, why the search could not find any (`anchorSearchIssue`), or that it was cancelled. What
+ * runs meanwhile is the main process's to say; it arrives in the cache through `platform`.
  *
  * @param sessionId The session whose audio tracks are compared.
  * @returns `currentRun`: the run, whichever session it belongs to (`null`: none); `error`: what went wrong last time
@@ -90,8 +90,8 @@ function useShowAnalysisResultFunction() {
       });
       return;
     }
-    if (result.obstacle) {
-      const text = i18n._(getSearchObstacleMessage(result.obstacle, result.sessionView, i18n.locale));
+    if (result.anchorSearchIssue) {
+      const text = i18n._(getAnchorSearchIssueMessage(result.anchorSearchIssue, result.sessionView, i18n.locale));
       showToast({ tone: "info", text });
       return;
     }

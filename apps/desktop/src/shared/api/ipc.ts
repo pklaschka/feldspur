@@ -142,7 +142,7 @@ export const IPC = {
   removeEvidence: "evidence:remove",
   addAnchor: "anchor:add",
   replaceAnchor: "anchor:replace",
-  alignRefine: "anchor:refine",
+  findAutomaticAlignment: "anchor:find-automatic-alignment",
   setVolumeSetting: "volume-setting:set",
   measureVolumeLevel: "volume-level:measure",
   measureVolumeLevels: "volume-level:measure-all",

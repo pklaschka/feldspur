@@ -209,7 +209,7 @@ export function invalidateExportComparisons(client: QueryClient): Promise<void> 
  */
 export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void;
 /**
- * Inserts the view of a session and runs `onShown` in the same moment in which the components hear of it: they hear of
+ * Inserts the view of a session and runs `onShown` in the same moment in which the components are told: they learn of
  * a new answer a moment later, and what stood in for it (a draft, a text on its way) must neither go before nor stay
  * behind.
  *

@@ -7,7 +7,7 @@
  * (`montageMediaElements.ts`) instead of setting the time themselves. The tags over the picture come from
  * `montageStage.ts`.
  */
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, type MonotonicMs } from "@feldspur/core/time";
 import type { ViewerHost } from "@feldspur/media/viewer-runtime";
 import type { MontagePreview } from "../../../../../shared/api.ts";
 import {
@@ -48,8 +48,11 @@ interface StageSync {
    * playhead plays.
    */
   startStage: () => void;
-  /** Goes on with the warm-up; once the originals are heard, the playhead runs. */
-  advanceWarmUp: () => void;
+  /**
+   * Called every frame during the warm-up; does nothing after it. Starts the originals together once all of them are
+   * loaded (or the longest wait is over); once they are heard, the playhead runs.
+   */
+  updateWarmUp: () => void;
   /** Lets go of the originals. */
   release: () => void;
 }
@@ -70,8 +73,8 @@ export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): Mo
   const soundSettings: MontageSoundSettings = { volume: 1, isMuted: false, audibleAudioTrackIndices: null };
   const videoEvents = new EventTarget();
   const emitVideoEvent = (eventName: string) => videoEvents.dispatchEvent(new Event(eventName));
-  const getNowMs = () => frameWindow.performance.now();
-  const stageSync = createStageSync(input, montagePlayheadController, soundSettings, getNowMs);
+  const getNowMonotonicMs = () => frameWindow.performance.now();
+  const stageSync = createStageSync(input, montagePlayheadController, soundSettings, getNowMonotonicMs);
   const { syncStage } = stageSync;
   const { play, pause } = createPlayPause(frameWindow, montagePlayheadController, stageSync, emitVideoEvent);
 
@@ -86,13 +89,13 @@ export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): Mo
       emitVideoEvent,
       syncStage,
       seekTo: (montageMs) => {
-        montagePlayheadController.seekTo(montageMs, getNowMs());
+        montagePlayheadController.seekTo(montageMs, getNowMonotonicMs());
         if (montagePlayheadController.isPlaying) stageSync.startStage();
         else syncStage();
       },
       play,
       pause,
-      getNowMs,
+      getNowMonotonicMs,
     }),
     mix: (audioTrackIndices) => {
       soundSettings.audibleAudioTrackIndices = audioTrackIndices ? new Set(audioTrackIndices) : null;
@@ -112,7 +115,7 @@ function createStageSync(
   input: MontagePreviewPlayerInput,
   montagePlayheadController: MontagePlayheadController,
   soundSettings: Readonly<MontageSoundSettings>,
-  getNowMs: () => number,
+  getNowMonotonicMs: () => MonotonicMs,
 ): StageSync {
   const { stageElement, montagePreview, montageOriginals, onUnplayable } = input;
   const montageStage = new MontageStage(stageElement, montagePreview);
@@ -132,7 +135,7 @@ function createStageSync(
     if (playbackState.isPlaying) {
       const upcomingMoment = findUpcomingMoment(montagePreview, montageMoment.shotIndex, montagePlayheadController);
       montagePlayheadController.moveBy(
-        montageMediaElements.playMoment(montageMoment, videoCells, playbackState, getNowMs(), upcomingMoment),
+        montageMediaElements.update(montageMoment, videoCells, playbackState, getNowMonotonicMs(), upcomingMoment),
       );
     } else montageMediaElements.showMoment(montageMoment, videoCells, playbackState);
     showTags(montageMoment);
@@ -146,12 +149,12 @@ function createStageSync(
     startStage: () => {
       montagePlayheadController.hold();
       const { montageMoment, videoCells, playbackState } = readStage();
-      montageMediaElements.startMoment(montageMoment, videoCells, playbackState, getNowMs());
+      montageMediaElements.startMoment(montageMoment, videoCells, playbackState, getNowMonotonicMs());
       showTags(montageMoment);
     },
-    advanceWarmUp: () => {
-      if (montagePlayheadController.isHeld && montageMediaElements.advanceStart(getNowMs()))
-        montagePlayheadController.letGo(getNowMs());
+    updateWarmUp: () => {
+      if (montagePlayheadController.isHeld && montageMediaElements.updateWarmUp(getNowMonotonicMs()))
+        montagePlayheadController.letGo(getNowMonotonicMs());
     },
     release: () => montageMediaElements.release(),
   };
@@ -173,7 +176,7 @@ function findUpcomingMoment(
 /**
  * Lets the playhead run, and the stage with it. Two clocks move the playhead: the frames of the window, so its mark
  * glides, and an interval that keeps the originals in step. The interval alone runs on while the window is minimized or
- * covered, where Chromium draws no frames: whoever only listens hears the next recording set in all the same.
+ * covered, where Chromium draws no frames, so for someone who only listens the next recording sets in all the same.
  *
  * After “Abspielen” the originals warm up first, at most half a second, and the playhead waits for them (`JointStart`);
  * to the viewer it plays from the start.
@@ -183,7 +186,7 @@ function findUpcomingMoment(
 function createPlayPause(
   frameWindow: Window,
   montagePlayheadController: MontagePlayheadController,
-  { syncStage, startStage, advanceWarmUp }: StageSync,
+  { syncStage, startStage, updateWarmUp }: StageSync,
   emitVideoEvent: (eventName: string) => void,
 ): { play: () => void; pause: () => void } {
   let animationFrameId = 0;
@@ -192,13 +195,15 @@ function createPlayPause(
     frameWindow.cancelAnimationFrame(animationFrameId);
     frameWindow.clearInterval(syncIntervalId);
   };
-  const advanceWithFrame = () => {
-    advanceWarmUp();
+  const updatePlayheadWithFrame = () => {
+    updateWarmUp();
     montagePlayheadController.advanceTo(frameWindow.performance.now());
-    animationFrameId = frameWindow.requestAnimationFrame(advanceWithFrame);
+    animationFrameId = frameWindow.requestAnimationFrame(updatePlayheadWithFrame);
   };
-  const advanceAndSync = () => {
-    advanceWarmUp();
+  // Runs every 100 ms while the montage plays (`SYNC_INTERVAL_DURATION_MS`), also while the window draws nothing: moves
+  // the playhead on, brings picture, sound and tags to it, and at the end of the montage stops and tells the viewer.
+  const update = () => {
+    updateWarmUp();
     montagePlayheadController.advanceTo(frameWindow.performance.now());
     syncStage();
     if (montagePlayheadController.isPlaying) return;
@@ -215,8 +220,8 @@ function createPlayPause(
       startStage();
       emitVideoEvent("play");
       emitVideoEvent("playing");
-      animationFrameId = frameWindow.requestAnimationFrame(advanceWithFrame);
-      syncIntervalId = frameWindow.setInterval(advanceAndSync, SYNC_INTERVAL_DURATION_MS);
+      animationFrameId = frameWindow.requestAnimationFrame(updatePlayheadWithFrame);
+      syncIntervalId = frameWindow.setInterval(update, SYNC_INTERVAL_DURATION_MS);
     },
     pause: () => {
       if (!montagePlayheadController.isPlaying) return;

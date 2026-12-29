@@ -4,11 +4,11 @@
  */
 import { formatFileCount } from "../../i18n/index.ts";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, Table } from "../../ui/index.ts";
-import { getDeviceListWhileDragging, type DeviceGroup, type ListedFile } from "./devices.ts";
+import { splitFilesAtFold, type DeviceGroup, type ListedFile } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
 import { DeviceTally } from "./DeviceTally.tsx";
@@ -52,12 +52,9 @@ interface FileChoiceProps {
 /** Properties of `FileTable`. */
 interface FileTableProps extends FileChoiceProps {
   /** The files with a row, in their order. */
-  listedFiles: readonly ListedFile[];
-  /**
-   * The files of the device that are out of view while files of other devices are dragged: those of `listedFiles` that
-   * fold away, and those without a row (folded photos). Empty otherwise.
-   */
-  filesOutOfView: readonly ListedFile[];
+  tableFiles: readonly ListedFile[];
+  /** The files that are only counted while files of other devices are dragged (`splitFilesAtFold`); empty otherwise. */
+  filesBelowFold: readonly ListedFile[];
   sessionView: SessionView;
   deviceLabel: string;
   currentSourceId: string | undefined;
@@ -138,33 +135,32 @@ export function DeviceCard(props: DeviceCardProps) {
  * a few files stays as it is.
  */
 function DeviceFiles(
-  props: Omit<FileTableProps, "listedFiles" | "filesOutOfView"> & {
+  props: Omit<FileTableProps, "tableFiles" | "filesBelowFold"> & {
     group: DeviceGroup;
     isFoldedWhileDragging: boolean;
   },
 ) {
   const { group, isFoldedWhileDragging, ...fileTableProps } = props;
-  const { device } = group;
-  const listWhileDragging = isFoldedWhileDragging ? getDeviceListWhileDragging(group) : null;
-  const filesOutOfView = listWhileDragging?.filesOutOfView ?? [];
-  const listedFiles = listWhileDragging?.listedFiles ?? group.shownFiles;
-  const isFolded = filesOutOfView.length > 0;
-  const deviceFilesRef = useRef<HTMLDivElement>(null);
-  useFoldedHeight(deviceFilesRef, isFolded);
+  const { device, shownFiles } = group;
+  const { filesAboveFold, filesBelowFold } = isFoldedWhileDragging
+    ? splitFilesAtFold(group)
+    : { filesAboveFold: shownFiles, filesBelowFold: [] };
+  // All rows stay in the table, those below the fold shrunk to nothing; folded photos get one where they fill up the first files.
+  const tableFiles = shownFiles.length > filesAboveFold.length ? shownFiles : filesAboveFold;
+  const isFolded = filesBelowFold.length > 0;
   return (
     <>
       <div
-        ref={deviceFilesRef}
         className={styles.deviceFiles}
         data-folded-while-dragging={isFolded || undefined}
         inert={isFoldedWhileDragging}
       >
-        {listedFiles.length > 0 && (
-          <FileTable listedFiles={listedFiles} filesOutOfView={filesOutOfView} {...fileTableProps} />
+        {tableFiles.length > 0 && (
+          <FileTable tableFiles={tableFiles} filesBelowFold={filesBelowFold} {...fileTableProps} />
         )}
         {device && (group.foldedCount > 0 || group.isUnfolded) && <FoldLine group={group} deviceId={device.id} />}
       </div>
-      {isFolded && <FilesOutOfViewLine filesOutOfView={filesOutOfView} />}
+      {isFolded && <FilesBelowFoldLine filesBelowFold={filesBelowFold} />}
     </>
   );
 }
@@ -173,14 +169,14 @@ function DeviceFiles(
  * The line below a device's first files while a drag has folded the others away: how many more there are (“noch 4
  * Videos”). The files come back by themselves when the drag ends.
  */
-function FilesOutOfViewLine({ filesOutOfView }: { filesOutOfView: readonly ListedFile[] }) {
+function FilesBelowFoldLine({ filesBelowFold }: { filesBelowFold: readonly ListedFile[] }) {
   const { i18n } = useLingui();
   const fileCountText = formatFileCount(
-    filesOutOfView.map(({ source }) => source),
+    filesBelowFold.map(({ source }) => source),
     i18n,
   );
   return (
-    <p className={styles.filesOutOfViewLine}>
+    <p className={styles.filesBelowFoldLine}>
       <Trans comment="Below the first files of a device while its others are folded away during a drag; {fileCountText}: their count with their kind in the language of the UI, e.g. “4 Videos” or “6 Dateien”">
         noch {fileCountText}
       </Trans>
@@ -268,7 +264,7 @@ function FileTable(props: FileTableProps) {
   const { deviceLabel } = props;
   const getSourceLabel = (sourceId: string | null) =>
     props.sessionView.sources.find((source) => source.id === sourceId)?.label ?? "";
-  const shownSourceIds = props.listedFiles.map(({ source }) => source.id);
+  const shownSourceIds = props.tableFiles.map(({ source }) => source.id);
   const chosenCount = shownSourceIds.filter((sourceId) => props.chosenIds.has(sourceId)).length;
   return (
     <Table
@@ -292,12 +288,12 @@ function FileTable(props: FileTableProps) {
       </colgroup>
       <FileTableHeader deviceLabel={deviceLabel} shownSourceIds={shownSourceIds} chosenCount={chosenCount} />
       <tbody>
-        {props.listedFiles.map((listedFile) => (
+        {props.tableFiles.map((listedFile) => (
           <FileRow
             key={listedFile.source.id}
             source={listedFile.source}
             isNested={listedFile.isNested}
-            isFoldedAway={props.filesOutOfView.includes(listedFile)}
+            isFoldedAway={props.filesBelowFold.includes(listedFile)}
             isCurrent={listedFile.source.id === props.currentSourceId}
             linkedFileLabel={getSourceLabel(listedFile.source.continuesSourceId ?? listedFile.source.mainImageId)}
             sessionView={props.sessionView}
@@ -354,20 +350,4 @@ function FileTableHeader(props: { deviceLabel: string; shownSourceIds: readonly 
       </tr>
     </thead>
   );
-}
-
-/**
- * Gives the box around a device's files the height down to the last row that stays in view while the others are folded
- * away (`--folded-height`). Measured, since a row is higher where its cells wrap.
- */
-function useFoldedHeight(deviceFilesRef: RefObject<HTMLDivElement | null>, isFolded: boolean): void {
-  // Syncs the height the styles fold the box to with its rows, before the browser draws the first folded frame.
-  useLayoutEffect(() => {
-    const deviceFiles = deviceFilesRef.current;
-    const lastRowInView = [...(deviceFiles?.querySelectorAll("tbody > tr:not([data-folded-away])") ?? [])].at(-1);
-    if (!isFolded || !deviceFiles || !lastRowInView) return;
-    const foldedHeightPx = lastRowInView.getBoundingClientRect().bottom - deviceFiles.getBoundingClientRect().top;
-    deviceFiles.style.setProperty("--folded-height", `${foldedHeightPx}px`);
-    return () => void deviceFiles.style.removeProperty("--folded-height");
-  }, [deviceFilesRef, isFolded]);
 }

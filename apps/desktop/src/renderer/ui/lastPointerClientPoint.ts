@@ -14,7 +14,7 @@ let lastPointerClientPoint: PointerClientPoint | null = null;
 
 // Tests of code without a page load this module as well.
 if (typeof document !== "undefined") {
-  // Before anything on the page hears the event, so whoever asks in its own handler gets this very move.
+  // Before anything on the page gets the event, so whoever asks in its own handler gets this very move.
   const listenerOptions = { capture: true, passive: true };
   document.addEventListener("pointermove", setLastPointerClientPoint, listenerOptions);
   document.addEventListener("pointerdown", setLastPointerClientPoint, listenerOptions);

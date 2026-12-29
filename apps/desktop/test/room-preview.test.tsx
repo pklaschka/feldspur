@@ -532,7 +532,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
         history.push(`${ROOM}?plainDateTimeMs=${plainDateTimeMs}`);
         await settle();
       });
-      // Then: the frame hears it in its own scale, seconds of the montage; a skipped time is where its card begins
+      // Then: the frame is told in its own scale, seconds of the montage; a skipped time is where its card begins
       const gapCard = SESSION_PREVIEW_BY_EPISODES.montagePreview.shots.findLast(
         (shot) => shot.kind === "card" && shot.startPlainDateTimeMs <= plainDateTimeMs,
       )!;

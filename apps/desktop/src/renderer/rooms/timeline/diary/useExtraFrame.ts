@@ -50,7 +50,7 @@ export function useExtraFrame(place: DiaryPlace, diaryEntries: readonly DiaryEnt
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "Escape" || isEscapeBlocked()) return;
     if (event.target instanceof Element && event.target.closest(TEXT_FIELD_SELECTOR)) return;
-    // Only this: the sidebar of a file, which also hears Esc, stays open.
+    // Only this: the sidebar of a file, which also listens to Esc, stays open.
     event.stopPropagation();
     event.preventDefault();
     stopExtraFrame();

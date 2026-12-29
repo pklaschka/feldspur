@@ -324,7 +324,7 @@ function useLightboxMagnifier(canMagnify: boolean) {
 /**
  * Keeps the keyboard within the lightbox when the control with the focus goes, such as “Erneut laden” once it was
  * pressed or another picture came: the focus moves to the heading. Otherwise it would lie on the page behind, and the
- * lightbox would no longer hear its keys.
+ * lightbox would no longer get its keys.
  */
 function useFocusKeptInLightbox(
   open: boolean,

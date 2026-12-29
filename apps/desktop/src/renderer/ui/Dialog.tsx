@@ -122,7 +122,7 @@ const SIZES = {
  *   }
  *   …
  * >
- *   {props.open && <CorrectDateForm id={formId} onDone={props.onClose} />}
+ *   {props.open && <DateCorrectionForm id={formId} onDone={props.onClose} />}
  * </Dialog>
  * ```
  *

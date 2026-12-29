@@ -50,8 +50,8 @@ const THUMBNAIL_PDF_RESOLUTION_WIDTH_PX = 120;
 /**
  * ‹, the small pictures, ›: the photos of a stack, the images of a diary page or the pages of a PDF scan, the one
  * shown large framed in the accent color. A click on a small picture shows it large, ‹ and › (or the keys ← →, which
- * the lightbox hears) the one before and after; at either end the button rests with `aria-disabled`, so it keeps the
- * focus. Of many pictures only those around the shown one are in the strip, fading out where more follow. In a narrow
+ * the lightbox listens to) the one before and after; at either end the button rests with `aria-disabled`, so it keeps
+ * the focus. Of many pictures only those around the shown one are in the strip, fading out where more follow. In a narrow
  * window the strip is cut at its edges and keeps the shown picture in view.
  */
 export function PictureStrip(props: PictureStripProps) {
@@ -117,7 +117,7 @@ export function PictureStrip(props: PictureStripProps) {
 /**
  * “Bild 2 von 3” or “Scanseite 17 von 40 · S. 12” beside the strip: which of the pictures is shown large; of a PDF
  * scan the raw page of the scan and, where known, its page number in the notebook. A live region, so a screen reader
- * hears where it is after paging.
+ * reads out where one is after paging.
  */
 export function PicturePosition(props: PicturePositionProps) {
   return (

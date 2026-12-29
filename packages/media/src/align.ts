@@ -5,9 +5,9 @@
  * of the audio analysis (10 ms).
  *
  * Context: room “Zeitachse” (time axis), when setting an anchor (`SyncAnchor`) by hand. The UI
- * (`apps/desktop/src/renderer/rooms/timeline/AnchorRefinementFlow.tsx`) calls the main process via IPC `alignRefine`
- * (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens directly from the original
- * files (`readPeaks`, `packages/media/src/waveform.ts`), not from the stored envelope.
+ * (`apps/desktop/src/renderer/rooms/timeline/AnchorRefinementFlow.tsx`) calls the main process via IPC
+ * `findAutomaticAlignment` (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens
+ * directly from the original files (`readPeaks`, `packages/media/src/waveform.ts`), not from the stored envelope.
  */
 import { roundToDecimals } from "@feldspur/core/round";
 import { toMilliseconds } from "@feldspur/core/time";

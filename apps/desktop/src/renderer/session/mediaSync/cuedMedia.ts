@@ -4,7 +4,7 @@
  * One that is too far off (its file stalled, say) is cued anew a little ahead of the playhead and comes in again on
  * time, instead of jumping after the playhead and landing late by however long the jump took.
  */
-import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds, type MonotonicMs } from "@feldspur/core/time";
 import { getCorrectedPlaybackRate, MAX_SOUND_DRIFT_SECONDS, SOUND_CORRECTION } from "./driftCorrection.ts";
 
 /** What is needed of a media element. `HTMLAudioElement` and `HTMLVideoElement` fit; a test hands in its own. */
@@ -19,8 +19,8 @@ export interface MediaTarget {
   mediaSeconds: number;
   /** The tempo someone chose for the playback; 1 is real time. */
   playbackRate: number;
-  /** The time now, in ms (`performance.now()`). */
-  nowMs: number;
+  /** The time now, by `performance.now()`. */
+  nowMonotonicMs: MonotonicMs;
 }
 
 /** What a cued media element does, each from its cue on. */
@@ -61,8 +61,8 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
   readonly #startLatency: StartLatency;
   #status: CueStatus = "stopped";
   #cuedMediaSeconds = 0;
-  #cuedAtMs = 0;
-  #startedAtMs = 0;
+  #cuedAtMonotonicMs = 0;
+  #startedAtMonotonicMs = 0;
   /** How long the last cue took to load, in seconds; `null` while that is still being waited for. */
   #lastLoadSeconds: number | null = null;
   #startTimer: ReturnType<typeof setTimeout> | null = null;
@@ -88,8 +88,10 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
   }
 
   /**
-   * Whether it has to be cued to be heard at a point of its file, in seconds: it neither runs nor waits, and its file
-   * can be played and is not over before that point.
+   * Whether the element is stopped and `cueAt` has to be called to play it from `mediaSeconds` on. False when that
+   * would be no use, because its file is broken or ends before `mediaSeconds`.
+   *
+   * @param mediaSeconds Point in the file, in seconds.
    */
   needsCueAt(mediaSeconds: number): boolean {
     const { currentTime, ended, error } = this.mediaElement;
@@ -98,11 +100,11 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
   }
 
   /** Stops the element and puts it at a point of its file, in seconds, where it waits. */
-  cueAt(mediaSeconds: number, nowMs: number): void {
+  cueAt(mediaSeconds: number, nowMonotonicMs: MonotonicMs): void {
     this.stop();
     this.#status = "waiting";
     this.#cuedMediaSeconds = mediaSeconds;
-    this.#cuedAtMs = nowMs;
+    this.#cuedAtMonotonicMs = nowMonotonicMs;
     this.#lastLoadSeconds = null;
     if (this.mediaElement.currentTime !== mediaSeconds) this.mediaElement.currentTime = mediaSeconds;
   }
@@ -111,7 +113,7 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
   start(playbackRate: number): void {
     this.#clearStartTimer();
     this.#status = "starting";
-    this.#startedAtMs = performance.now();
+    this.#startedAtMonotonicMs = performance.now();
     this.mediaElement.playbackRate = playbackRate;
     // Rejected when the file cannot play, and when the element is stopped again before it sounds: both leave it silent.
     this.mediaElement.play().catch(() => undefined);
@@ -124,31 +126,31 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
     if (!this.mediaElement.paused) this.mediaElement.pause();
   }
 
-  /** Notices that a started element is heard by now, and how long that took. */
-  noticeStart(nowMs: number): void {
+  /** Once a started element is heard, counts it as running and measures how long the start took. */
+  updateStartStatus(nowMonotonicMs: MonotonicMs): void {
     const playedSeconds = this.mediaElement.currentTime - this.#cuedMediaSeconds;
     if (this.#status !== "starting" || playedSeconds <= 0) return;
     this.#status = "running";
-    const passedSeconds = (nowMs - this.#startedAtMs) / SECOND_DURATION_MS;
-    this.#startLatency.noteMeasured(passedSeconds - playedSeconds / this.mediaElement.playbackRate);
+    const passedSeconds = (nowMonotonicMs - this.#startedAtMonotonicMs) / SECOND_DURATION_MS;
+    this.#startLatency.addMeasurement(passedSeconds - playedSeconds / this.mediaElement.playbackRate);
   }
 
   /**
    * Keeps it with the playhead while that runs: starts it on time, corrects its tempo, cues it anew when it is too far
-   * off. Call it again and again, at least a few times per second.
+   * off (what `update` means: `index.ts`).
    */
-  follow(mediaTarget: MediaTarget): void {
+  update(mediaTarget: MediaTarget): void {
     if (this.isUnplayable) return;
-    this.noticeStart(mediaTarget.nowMs);
+    this.updateStartStatus(mediaTarget.nowMonotonicMs);
     if (this.#status === "waiting") this.#startOnTime(mediaTarget);
     // `play()` waits for the file, and what then comes would be late: it waits at a point ahead instead.
     else if (this.#status === "starting" && !this.isLoaded) this.#cueAhead(mediaTarget);
-    else if (this.#status === "running") this.#keepInStep(mediaTarget);
+    else if (this.#status === "running") this.#correctDrift(mediaTarget);
   }
 
   #startOnTime(mediaTarget: MediaTarget): void {
     if (!this.isLoaded) return;
-    this.#lastLoadSeconds ??= (mediaTarget.nowMs - this.#cuedAtMs) / SECOND_DURATION_MS;
+    this.#lastLoadSeconds ??= (mediaTarget.nowMonotonicMs - this.#cuedAtMonotonicMs) / SECOND_DURATION_MS;
     const { mediaSeconds, playbackRate } = mediaTarget;
     const secondsUntilDue = (this.#cuedMediaSeconds - mediaSeconds) / playbackRate;
     if (secondsUntilDue < -MAX_SOUND_DRIFT_SECONDS) {
@@ -162,7 +164,8 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
       this.#startTimer = setTimeout(() => this.start(playbackRate), startDelayMs);
   }
 
-  #keepInStep(mediaTarget: MediaTarget): void {
+  /** Brings a running element that has drifted back in step: by its tempo, or cued anew when it is too far off. */
+  #correctDrift(mediaTarget: MediaTarget): void {
     const { mediaElement } = this;
     if (mediaElement.paused) {
       this.#status = "stopped";
@@ -182,10 +185,10 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
   }
 
   /** Cues it anew as far ahead of the playhead as its file will probably take to load. */
-  #cueAhead({ mediaSeconds, playbackRate, nowMs }: MediaTarget): void {
+  #cueAhead({ mediaSeconds, playbackRate, nowMonotonicMs }: MediaTarget): void {
     const expectedLoadSeconds = (this.#lastLoadSeconds ?? 0) * CUE_LEAD_MARGIN_FACTOR;
     const cueLeadSeconds = Math.min(MAX_CUE_LEAD_SECONDS, Math.max(MIN_CUE_LEAD_SECONDS, expectedLoadSeconds));
-    this.cueAt(Math.max(0, mediaSeconds + cueLeadSeconds * playbackRate), nowMs);
+    this.cueAt(Math.max(0, mediaSeconds + cueLeadSeconds * playbackRate), nowMonotonicMs);
   }
 
   #clearStartTimer(): void {
@@ -205,8 +208,8 @@ export class StartLatency {
     return this.#seconds;
   }
 
-  /** Takes over what a start has just taken. */
-  noteMeasured(measuredSeconds: number): void {
+  /** Adds how long a start has just taken; the latest measurement replaces the one before. */
+  addMeasurement(measuredSeconds: number): void {
     this.#seconds = Math.min(MAX_START_LATENCY_SECONDS, Math.max(0, measuredSeconds));
   }
 }

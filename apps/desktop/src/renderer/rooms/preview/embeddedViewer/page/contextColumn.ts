@@ -1,5 +1,5 @@
 /**
- * The column “Kontext” of the viewer, as the room and the page speak of it: the room opens and closes it, and hears
+ * The column “Kontext” of the viewer, as the room and the page speak of it: the room opens and closes it, and is told
  * when that happened in the frame. The viewer keeps its state at `#app[data-context]`.
  */
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";

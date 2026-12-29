@@ -104,7 +104,7 @@ describe("keys inside the embedded viewer: what is forwarded to the app", () => 
 });
 
 describe("keys inside the embedded viewer: a press the app took", () => {
-  it("is spent: nothing else in the frame hears it, and the browser does nothing with it", () => {
+  it("is spent: nothing else in the frame gets it, and the browser does nothing with it", () => {
     // Given: the app has a command on E
     const { appWindow, heardEvents } = createAppWindow(["e"]);
     const { target, event } = pressAt("line", "e", { code: "KeyE", shiftKey: true });

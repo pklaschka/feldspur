@@ -53,7 +53,7 @@ let lastProjectExportOutcome: ProjectExportOutcome | null = null;
 /**
  * Runs an export as the one that runs: says that it starts, passes on what the work reports, and says that it is over,
  * also when it fails. How it ended must be set before the work resolves (`setSessionExportOutcome`), because the UI
- * asks for it as soon as it hears that the run is over.
+ * asks for it as soon as it is told that the run is over.
  *
  * @param newRun What is exported.
  * @param webContents The window page that draws overlays and pictures.

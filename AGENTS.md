@@ -452,6 +452,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Entschiedene Wörter kommen nicht zurück.** Lehnt Zuri ein Wort ab, in einem Review oder in der Namens-App, kommt es im
   selben PR mit seinem Ersatz in `RETIRED_WORDS` (`scripts/lint/feldspur.mjs`). `feldspur/retired-words` meldet es dann
   in Namen und Dateinamen. Meint das Wort an einer Stelle etwas anderes, steht `// retired: <Grund>` darüber.
+- **Code hört nichts** (“Never call listening to an observable ‘hearing’”). Wer Ereignisse oder Änderungen bekommt,
+  _listens to_ sie, _is told_ oder _notices_; „hears“ sagt ein Kommentar nicht, auch nicht „hear of“. Das meldet
+  `feldspur/no-hearing-code` in jedem Kommentar; „is heard“ und „to hear“ bleiben für wirklichen Ton. Hört eine Person
+  etwas, wird es anders gesagt („what one listens to“, „is read out“). (#438)
 - **Parameter so eng wie die Werte, die eine Funktion versteht.** Nimmt eine Funktion nur bestimmte Werte (Tasten,
   Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
   Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes

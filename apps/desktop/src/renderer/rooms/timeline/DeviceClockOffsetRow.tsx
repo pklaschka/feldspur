@@ -115,7 +115,7 @@ function OffsetFields(props: OffsetFieldsProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key !== "Enter" && event.key !== "Escape") return;
-    // The key belongs to the field: nothing around it (a key binding, a dialog) hears it as well.
+    // The key belongs to the field: nothing around it (a key binding, a dialog) gets it as well.
     event.preventDefault();
     event.stopPropagation();
     if (event.key === "Enter") props.onKeep();

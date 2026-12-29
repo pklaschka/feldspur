@@ -35,7 +35,7 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
   // Here, because the list is there as long as the room is.
   useUnopenedContextTextRemoval(sessionView.session.id);
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hears ↑ and ↓ that bubble up from its rows (links); the navigation itself is no control
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- listens to ↑ and ↓ that bubble up from its rows (links); the navigation itself is no control
     <nav className={styles.transcriptionList} aria-labelledby={headingId} onKeyDown={moveFocusWithArrowKeys}>
       {/* The sections' headings are third-level; this one, only for screen readers, is the level above them. */}
       <h2 id={headingId} data-visually-hidden>

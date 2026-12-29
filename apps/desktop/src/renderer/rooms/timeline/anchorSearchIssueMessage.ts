@@ -4,7 +4,7 @@
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import type { AnchorSearchObstacle, SessionView } from "../../../shared/api.ts";
+import type { AnchorSearchIssue, SessionView } from "../../../shared/api.ts";
 import { formatLabelList } from "../../i18n/index.ts";
 
 /**
@@ -13,8 +13,8 @@ import { formatLabelList } from "../../i18n/index.ts";
  * @param sessionView The session's view the search answered with; it knows the labels of recordings and devices.
  */
 // long-function: one sentence per reason, side by side so their wording stays alike.
-export function getSearchObstacleMessage(
-  obstacle: AnchorSearchObstacle,
+export function getAnchorSearchIssueMessage(
+  anchorSearchIssue: AnchorSearchIssue,
   sessionView: SessionView,
   locale: string,
 ): MessageDescriptor {
@@ -23,10 +23,10 @@ export function getSearchObstacleMessage(
       sessionView.sources.filter((source) => sourceIds.includes(source.id)).map((source) => source.label),
       locale,
     );
-  switch (obstacle.obstacleKind) {
+  switch (anchorSearchIssue.issueKind) {
     case "referenceUntimed": {
-      const recordingCount = obstacle.sourceIds.length;
-      const recordingLabels = formatRecordingLabels(obstacle.sourceIds);
+      const recordingCount = anchorSearchIssue.sourceIds.length;
+      const recordingLabels = formatRecordingLabels(anchorSearchIssue.sourceIds);
       return msg({
         comment:
           "Message after searching the audio tracks: nothing was compared, because the recordings of the reference clock have no time of day; {recordingLabels}: their short labels, like A-01",
@@ -37,8 +37,8 @@ export function getSearchObstacleMessage(
       });
     }
     case "placedByHand": {
-      const recordingCount = obstacle.sourceIds.length;
-      const recordingLabels = formatRecordingLabels(obstacle.sourceIds);
+      const recordingCount = anchorSearchIssue.sourceIds.length;
+      const recordingLabels = formatRecordingLabels(anchorSearchIssue.sourceIds);
       return msg({
         comment:
           "Message after searching the audio tracks: nothing was compared, because what is left lies at a time the researcher typed; {recordingLabels}: short labels of those recordings, like V-02",
@@ -49,7 +49,8 @@ export function getSearchObstacleMessage(
       });
     }
     case "referenceWithoutSound": {
-      const deviceLabel = sessionView.allDevices.find((device) => device.id === obstacle.deviceId)?.label ?? "";
+      const deviceLabel =
+        sessionView.allDevices.find((device) => device.id === anchorSearchIssue.deviceId)?.label ?? "";
       return msg({
         comment:
           "Message after searching the audio tracks: nothing was compared, because the device with the reference clock has no recording with sound; {deviceLabel}: its name",

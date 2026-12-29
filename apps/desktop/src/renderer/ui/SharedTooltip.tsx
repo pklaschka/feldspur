@@ -144,7 +144,7 @@ function followInterest(tooltip: HTMLElement): () => void {
 /**
  * Follows the presses of the pointer: one on the tooltip marks its text and leaves the tooltip open.
  *
- * @param reactions.onRelease Hears where a press that began on the tooltip ended.
+ * @param reactions.onRelease Is told where a press that began on the tooltip ended.
  * @returns Whether a press on the tooltip began and is not over.
  */
 function followPressOnTooltip(

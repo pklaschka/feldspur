@@ -28,7 +28,7 @@ export interface PlainTimeInputProps {
    * returns the promise of a save, a failed one lets the same time be committed again; the caller shows the error.
    */
   onCommit?: (value: string) => void | Promise<unknown>;
-  /** Hears a key before the field does; where it prevents the default, the field leaves the key alone. */
+  /** Gets a key before the field does; where it prevents the default, the field leaves the key alone. */
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   /** The field's element, for a caller that puts the focus into it. */
   ref?: RefObject<HTMLInputElement | null>;

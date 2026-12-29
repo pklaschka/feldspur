@@ -45,7 +45,7 @@ describe("a cued sound", () => {
     const { medium, cuedMedia } = createCuedMedium({ startLatencyMs: 80 });
     cuedMedia.cueAt(0, 0);
     // When: the playhead runs for two seconds
-    runFor(2000, (passedMs) => cuedMedia.follow(getTarget(passedMs / 1000 - 1)), [medium]);
+    runFor(2000, (passedMs) => cuedMedia.update(getTarget(passedMs / 1000 - 1)), [medium]);
     // Then: it was started once and is in step
     expect(medium.playCount).toBe(1);
     expect(medium.currentTime).toBeCloseTo(1, 1);
@@ -53,7 +53,7 @@ describe("a cued sound", () => {
     cuedMedia.cueAt(0, performance.now());
     medium.playCount = 0;
     const startsAtMs = performance.now() + 1000;
-    runFor(1100, () => cuedMedia.follow(getTarget((performance.now() - startsAtMs) / 1000)), [medium]);
+    runFor(1100, () => cuedMedia.update(getTarget((performance.now() - startsAtMs) / 1000)), [medium]);
     // Then: the measured latency brings it in within a frame
     expect(Math.abs(medium.currentTime - (performance.now() - startsAtMs) / 1000)).toBeLessThan(0.02);
   });
@@ -63,16 +63,16 @@ describe("a cued sound", () => {
     const { medium, cuedMedia } = createRunningMedium();
     const { jumpCount } = medium;
     medium.shiftBy(-0.03);
-    const startedAtMs = performance.now();
+    const startedAtMonotonicMs = performance.now();
     const startSeconds = medium.currentTime + 0.03;
-    const getWantedSeconds = () => startSeconds + (performance.now() - startedAtMs) / 1000;
+    const getWantedSeconds = () => startSeconds + (performance.now() - startedAtMonotonicMs) / 1000;
     // When: a few frames pass
-    runFor(100, () => cuedMedia.follow(getTarget(getWantedSeconds())), [medium]);
+    runFor(100, () => cuedMedia.update(getTarget(getWantedSeconds())), [medium]);
     // Then: it runs a little faster
     expect(medium.playbackRate).toBeGreaterThan(1);
     expect(medium.playbackRate).toBeLessThanOrEqual(1.05);
     // When: three seconds have passed
-    runFor(3000, () => cuedMedia.follow(getTarget(getWantedSeconds())), [medium]);
+    runFor(3000, () => cuedMedia.update(getTarget(getWantedSeconds())), [medium]);
     // Then: it is in step at the chosen tempo and never jumped
     expect(Math.abs(medium.currentTime - getWantedSeconds())).toBeLessThan(0.005);
     expect(medium).toMatchObject({ playbackRate: 1, jumpCount });
@@ -81,13 +81,13 @@ describe("a cued sound", () => {
   it("whose file stalls comes in again on time, a little later, once it can play on", () => {
     // Given: a running sound whose file takes 100 ms to load
     const { medium, cuedMedia } = createRunningMedium({ loadDurationMs: 100 });
-    const startedAtMs = performance.now();
+    const startedAtMonotonicMs = performance.now();
     const startSeconds = medium.currentTime;
-    const getWantedSeconds = () => startSeconds + (performance.now() - startedAtMs) / 1000;
+    const getWantedSeconds = () => startSeconds + (performance.now() - startedAtMonotonicMs) / 1000;
     const { jumpCount } = medium;
     // When: it stalls for 400 ms, and two seconds pass
     medium.stall(400);
-    runFor(2000, () => cuedMedia.follow(getTarget(getWantedSeconds())), [medium]);
+    runFor(2000, () => cuedMedia.update(getTarget(getWantedSeconds())), [medium]);
     // Then: a single jump brought it back in step
     expect(medium.jumpCount).toBe(jumpCount + 1);
     expect(Math.abs(medium.currentTime - getWantedSeconds())).toBeLessThan(0.02);
@@ -98,7 +98,7 @@ describe("a cued sound", () => {
     const { medium, cuedMedia } = createCuedMedium({ loadDurationMs: 600 });
     cuedMedia.cueAt(10, 0);
     // When
-    runFor(4000, (passedMs) => cuedMedia.follow(getTarget(10 + passedMs / 1000)), [medium]);
+    runFor(4000, (passedMs) => cuedMedia.update(getTarget(10 + passedMs / 1000)), [medium]);
     // Then: the second attempt was enough
     expect(medium.jumpCount).toBe(2);
     expect(Math.abs(medium.currentTime - 14)).toBeLessThan(0.02);
@@ -110,7 +110,7 @@ describe("a cued sound", () => {
     const { playCount } = medium;
     // When
     medium.pause();
-    runFor(1000, () => cuedMedia.follow(getTarget(medium.currentTime)), [medium]);
+    runFor(1000, () => cuedMedia.update(getTarget(medium.currentTime)), [medium]);
     // Then
     expect(medium).toMatchObject({ paused: true, playCount });
   });
@@ -119,7 +119,7 @@ describe("a cued sound", () => {
     // Given: the sound is due in 100 ms
     const { medium, cuedMedia } = createCuedMedium();
     cuedMedia.cueAt(0, 0);
-    cuedMedia.follow(getTarget(-0.1));
+    cuedMedia.update(getTarget(-0.1));
     // When
     cuedMedia.stop();
     vi.advanceTimersByTime(1000);
@@ -137,11 +137,11 @@ describe("the start of several sounds together", () => {
     for (const { cuedMedia } of [fast, slow]) cuedMedia.cueAt(5, 0);
     const jointStart = new JointStart([fast.cuedMedia, slow.cuedMedia], 1, 0);
     // When: the slow one still loads, then neither plays
-    const hasBegunEarly = runUntil(150, () => jointStart.advance(performance.now()), media);
+    const hasBegunEarly = runUntil(150, () => jointStart.update(performance.now()), media);
     expect(hasBegunEarly).toBe(false);
     expect(media.map((medium) => medium.playCount)).toEqual([0, 0]);
     // When: it is loaded
-    const hasBegun = runUntil(300, () => jointStart.advance(performance.now()), media);
+    const hasBegun = runUntil(300, () => jointStart.update(performance.now()), media);
     // Then: both run, and stand at the same point
     expect(hasBegun).toBe(true);
     expect(media.map((medium) => medium.playCount)).toEqual([1, 1]);
@@ -167,7 +167,7 @@ describe("the start of several sounds together", () => {
     // When
     const jointStart = new JointStart(cuedMedia, 1, 0);
     const media = [playable.medium, broken.medium, tooShort.medium];
-    const hasBegun = runUntil(100, () => jointStart.advance(performance.now()), media);
+    const hasBegun = runUntil(100, () => jointStart.update(performance.now()), media);
     // Then
     expect(hasBegun).toBe(true);
     expect(media.map((medium) => medium.playCount)).toEqual([1, 0, 0]);
@@ -179,13 +179,13 @@ describe("the start of several sounds together", () => {
     const media = [loaded.medium, slow.medium];
     for (const { cuedMedia } of [loaded, slow]) cuedMedia.cueAt(5, 0);
     const jointStart = new JointStart([loaded.cuedMedia, slow.cuedMedia], 1, 0);
-    expect(runUntil(480, () => jointStart.advance(performance.now()), media)).toBe(false);
-    expect(runUntil(100, () => jointStart.advance(performance.now()), media)).toBe(true);
+    expect(runUntil(480, () => jointStart.update(performance.now()), media)).toBe(false);
+    expect(runUntil(100, () => jointStart.update(performance.now()), media)).toBe(true);
     expect(media.map((medium) => medium.playCount)).toEqual([1, 0]);
   });
 
   it("lets the playhead run at once where nothing sounds", () => {
-    expect(new JointStart([], 1, 0).advance(0)).toBe(true);
+    expect(new JointStart([], 1, 0).update(0)).toBe(true);
   });
 });
 
@@ -195,7 +195,7 @@ describe("the sound that leads", () => {
     const [first, second] = [createRunningMedium(), createRunningMedium()];
     const mediaSeconds = first.medium.currentTime + 0.03;
     // When
-    const playheadCorrectionSeconds = new LeadingMedia().follow(
+    const playheadCorrectionSeconds = new LeadingMedia().update(
       [first, second].map(({ cuedMedia }) => ({ cuedMedia, mediaSeconds })),
       1,
       performance.now(),
@@ -211,7 +211,7 @@ describe("the sound that leads", () => {
     const mediaSeconds = second.medium.currentTime;
     first.medium.shiftBy(-0.2);
     // When
-    const playheadCorrectionSeconds = new LeadingMedia().follow(
+    const playheadCorrectionSeconds = new LeadingMedia().update(
       [first, second].map(({ cuedMedia }) => ({ cuedMedia, mediaSeconds })),
       1,
       performance.now(),
@@ -228,7 +228,7 @@ describe("the sound that leads", () => {
     const { medium, cuedMedia } = createRunningMedium();
     const mediaSeconds = medium.currentTime + 10;
     // When
-    const playheadCorrectionSeconds = new LeadingMedia().follow([{ cuedMedia, mediaSeconds }], 1, performance.now());
+    const playheadCorrectionSeconds = new LeadingMedia().update([{ cuedMedia, mediaSeconds }], 1, performance.now());
     // Then: the sound follows the playhead
     expect(playheadCorrectionSeconds).toBe(0);
     expect(medium.currentTime).toBeGreaterThan(mediaSeconds);
@@ -242,7 +242,7 @@ function createRunningMedium(options?: FakeMediumOptions) {
   medium.pass(options?.loadDurationMs ?? 0);
   cuedMedia.start(1);
   medium.pass(1000);
-  cuedMedia.noticeStart(performance.now());
+  cuedMedia.updateStartStatus(performance.now());
   return { medium, cuedMedia };
 }
 
@@ -253,16 +253,16 @@ function createCuedMedium(options?: FakeMediumOptions) {
 
 /** Where the playhead has a sound at real time. */
 function getTarget(mediaSeconds: number) {
-  return { mediaSeconds, playbackRate: 1, nowMs: performance.now() };
+  return { mediaSeconds, playbackRate: 1, nowMonotonicMs: performance.now() };
 }
 
 /** Lets the media play for a while and looks after them at every frame. */
 function runFor(durationMs: number, lookAfterMedia: (passedMs: number) => void, media: readonly FakeMedium[]): void {
-  const startedAtMs = performance.now();
+  const startedAtMonotonicMs = performance.now();
   runUntil(
     durationMs,
     () => {
-      lookAfterMedia(performance.now() - startedAtMs);
+      lookAfterMedia(performance.now() - startedAtMonotonicMs);
       return false;
     },
     media,
@@ -271,10 +271,10 @@ function runFor(durationMs: number, lookAfterMedia: (passedMs: number) => void, 
 
 /** Lets the media play frame by frame until something holds. @returns Whether it did within the time. */
 function runUntil(durationMs: number, isReached: () => boolean, media: readonly FakeMedium[]): boolean {
-  const endsAtMs = performance.now() + durationMs;
-  while (performance.now() < endsAtMs) {
+  const endsAtMonotonicMs = performance.now() + durationMs;
+  while (performance.now() < endsAtMonotonicMs) {
     // Millisecond by millisecond, so a sound that a timer starts between two frames sounds from there on.
-    const stepsMs = Math.min(FRAME_DURATION_MS, endsAtMs - performance.now());
+    const stepsMs = Math.min(FRAME_DURATION_MS, endsAtMonotonicMs - performance.now());
     for (let passedMs = 0; passedMs < stepsMs; passedMs++) {
       vi.advanceTimersByTime(1);
       for (const medium of media) medium.pass(1);

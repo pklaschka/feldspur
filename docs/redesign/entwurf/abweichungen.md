@@ -312,7 +312,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **213 · Flaches Bild bei Tonaufnahme.** Entwurf: Nur Video gezeichnet. App: Bild einer Tonaufnahme flacher (16:5, Mikrofon).
 - **216 · Pfeiltasten der Minimap auf Lücken.** Entwurf: nicht gezeichnet. App: → springt zum Anfang der nächsten Aufnahme, ← eine Minute vor das Ende der vorigen; Pos1/Ende zur ersten und letzten Aufnahme.
 - **217 · Minimap über Mitternacht.** Entwurf: nicht gezeichnet. App: Tage stehen bei Anfang, Ende und Mitternacht.
-- **218 · Zeitmarke friert beim ersten Zeichen ein.** Entwurf: Vom Entwurf offengelassen. App: Die Zeitmarke der neuen Zeile friert beim ersten Zeichen ein und läuft wieder mit, sobald das Feld leer ist.
+- **218 · Zeitmarke friert beim ersten Zeichen ein.** Entwurf: Vom Entwurf offengelassen. App: Die Zeitmarke der neuen Zeile friert beim ersten Zeichen ein und läuft wieder mit, sobald das Feld leer ist; Leerzeichen allein zählen als leer.
 - **219 · Importzeile gilt als gelesen nach Bearbeiten.** Entwurf: Vom Entwurf offengelassen. App: Gelesen, sobald man sie in Arbeit hatte und verlässt; der Streifen ist ein Knopf „Als gelesen markieren“. Grund: Frage 5, Empfehlung.
 - **220 · „Zur Stelle“.** Entwurf: nicht gezeichnet. App: Erscheint unten rechts, wenn die Wiedergabe läuft und man selbst gerollt hat; schaltet das Mitlaufen wieder ein.
 - **223 · Neue Zeile sofort gedämpft sichtbar.** Entwurf: nicht gezeichnet. App: Enter zeigt die Zeile gedämpft und legt sie an; schlägt das fehl, steht der Text wieder im Feld mit Grund darüber.

@@ -14,7 +14,7 @@ import { material } from "./store.ts";
 
 // lingui-set comment="Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why"
 /** Why the chosen files cannot be shown large, each with the sentence that says so. */
-const LARGE_VIEW_OBSTACLE_TEXTS = {
+const LARGE_VIEW_ISSUE_TEXTS = {
   /** More than one file is chosen; the large view shows one. */
   severalFilesChosen: msg`„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist.`,
   /** The one chosen file is a sound recording: there is nothing to look at. */
@@ -25,29 +25,29 @@ const LARGE_VIEW_OBSTACLE_TEXTS = {
 // lingui-reset
 
 /** Why the chosen files cannot be shown large. */
-type LargeViewObstacle = keyof typeof LARGE_VIEW_OBSTACLE_TEXTS;
+type LargeViewIssue = keyof typeof LARGE_VIEW_ISSUE_TEXTS;
 
 /**
  * Attaches the key F of the room “Material” (command `showFileLarge`) while files are chosen: it shows the chosen
  * file large if exactly one with a picture or video is chosen. Whether its original can be read plays no part: the
  * large view opens as in the room “Zeitachse” and says itself what is wrong, with “Erneut laden”. Otherwise nothing
- * opens, and a message says why (`LARGE_VIEW_OBSTACLE_TEXTS`); it takes no focus, goes by itself after a while, and
+ * opens, and a message says why (`LARGE_VIEW_ISSUE_TEXTS`); it takes no focus, goes by itself after a while, and
  * goes at once when other files are chosen. With no file chosen the command rests, and F does nothing.
  *
  * @param chosenFiles The files chosen in the list.
  */
 export function useShowFileLargeCommand(chosenFiles: readonly SourceView[]): void {
   const { t } = useLingui();
-  const dismissObstacleToast = useRef<(() => void) | null>(null);
+  const dismissIssueToast = useRef<(() => void) | null>(null);
   const showFileLargeOrSayWhyNot = () => {
-    dismissObstacleToast.current?.();
-    dismissObstacleToast.current = null;
+    dismissIssueToast.current?.();
+    dismissIssueToast.current = null;
     const [chosenFile] = chosenFiles;
     if (!chosenFile) return;
     const largeViewDialogKey = chosenFiles.length === 1 ? findLargeViewDialogKey(chosenFile) : null;
     if (largeViewDialogKey === null) {
-      const largeViewObstacle = getLargeViewObstacle(chosenFiles);
-      dismissObstacleToast.current = showToast({ tone: "info", text: t(LARGE_VIEW_OBSTACLE_TEXTS[largeViewObstacle]) });
+      const largeViewIssue = getLargeViewIssue(chosenFiles);
+      dismissIssueToast.current = showToast({ tone: "info", text: t(LARGE_VIEW_ISSUE_TEXTS[largeViewIssue]) });
       return;
     }
     material.send({ type: "openFileDialog", dialog: { kind: largeViewDialogKey, sourceIds: [chosenFile.id] } });
@@ -58,8 +58,8 @@ export function useShowFileLargeCommand(chosenFiles: readonly SourceView[]): voi
   // goes when other files are chosen and when the room is left.
   useEffect(() => {
     return () => {
-      dismissObstacleToast.current?.();
-      dismissObstacleToast.current = null;
+      dismissIssueToast.current?.();
+      dismissIssueToast.current = null;
     };
   }, [chosenFileIdsKey]);
 }
@@ -69,7 +69,7 @@ export function useShowFileLargeCommand(chosenFiles: readonly SourceView[]): voi
  *
  * @param chosenFiles At least one file; several, or one that has no large view.
  */
-function getLargeViewObstacle(chosenFiles: readonly SourceView[]): LargeViewObstacle {
+function getLargeViewIssue(chosenFiles: readonly SourceView[]): LargeViewIssue {
   if (chosenFiles.length > 1) return "severalFilesChosen";
   return chosenFiles[0]?.sourceKind === "audio" ? "soundRecording" : "fileWithoutPicture";
 }

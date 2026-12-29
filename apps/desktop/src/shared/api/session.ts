@@ -12,7 +12,7 @@
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { ChangeStep, DatasetInfo, FieldSession } from "@feldspur/core";
-import type { ImportWarning, ScanTally } from "@feldspur/media";
+import type { ImportWarningKind, ScanTally } from "@feldspur/media";
 import type { ConflictGroupView, SourceView } from "./material.ts";
 import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
 import type { ProjectInfo } from "./project.ts";
@@ -163,11 +163,11 @@ export interface ChangeLogRequest {
 }
 
 /** What reading could not find out about one file that was taken over. */
-export interface CollectWarning {
+export interface ImportedFileWarning {
   /** The file in the session, so that the UI can tell whether the finding still stands. */
   sourceId: string;
   fileName: string;
-  warningKind: ImportWarning;
+  warningKind: ImportWarningKind;
 }
 
 /** Collecting cancelled: nothing was taken over. */
@@ -186,7 +186,7 @@ interface ImportOutcome {
   /** Newly added sources per kind, with devices and time span according to device time (issue #197). */
   found: ScanTally;
   /** What reading could not find out about files that were taken over, one entry per file and finding. */
-  warnings: CollectWarning[];
+  warnings: ImportedFileWarning[];
   /**
    * Unreadable files and folders, skipped: an aggregate error (`main/ipc/sessions.filesSkipped`) with one individual
    * error per entry; null if everything was readable. Travels as part of the reply, not as a thrown error: the UI turns

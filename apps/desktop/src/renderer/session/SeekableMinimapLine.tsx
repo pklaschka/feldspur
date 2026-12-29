@@ -34,8 +34,8 @@ const MINIMAP_SEEK_DIRECTIONS = {
 } as const satisfies Record<string, 1 | -1>;
 
 /**
- * Which way a key on the minimap steps: a key of `MINIMAP_SEEK_DIRECTIONS`. Whoever hears `onSeek` can go on in that
- * direction where the time asked for is not one it takes (a stretch in which nothing was recorded).
+ * Which way a key on the minimap steps: a key of `MINIMAP_SEEK_DIRECTIONS`. Whoever listens to `onSeek` can go on in
+ * that direction where the time asked for is not one it takes (a stretch in which nothing was recorded).
  */
 export type MinimapSeekDirection = keyof typeof MINIMAP_SEEK_DIRECTIONS;
 

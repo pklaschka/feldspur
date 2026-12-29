@@ -25,8 +25,8 @@ export type MinimapProps = MinimapContentProps &
   (
     | {
         /**
-         * Hears the time a click, or a key on the minimap, asks for; it may lie where nothing was recorded. A key that
-         * steps from where the minimap stands (the arrows, Page Up and Page Down) also says which way it stepped.
+         * Is told the time a click, or a key on the minimap, asks for; it may lie where nothing was recorded. A key
+         * that steps from where the minimap stands (the arrows, Page Up and Page Down) also says which way it stepped.
          */
         onSeek: (plainDateTimeMs: number, direction?: MinimapSeekDirection) => void;
         children?: undefined;

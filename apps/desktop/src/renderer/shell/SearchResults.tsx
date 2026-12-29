@@ -86,7 +86,7 @@ export function HitList(props: {
 
 /**
  * The line below the list: how many hits, that more exist than are shown, or that there are none and where was
- * searched. A live region, so a screen reader hears the result without leaving the field.
+ * searched. A live region, so a screen reader reads out the result without leaving the field.
  *
  * The region is one element that stays while only its text and look change: a region that is put in with its text
  * already inside is often not announced.

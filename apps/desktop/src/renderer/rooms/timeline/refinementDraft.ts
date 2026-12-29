@@ -3,7 +3,7 @@
  * is moved there, how sure that move is, and what was done last, which the result column speaks of. Every step makes a
  * new draft from the last one.
  */
-import type { AlignResult } from "../../../shared/api.ts";
+import type { AutomaticAlignmentResult } from "../../../shared/api.ts";
 import {
   CLEAR_DISTINCTNESS,
   isWaveformMoved,
@@ -95,17 +95,19 @@ export function getDraftMovedByHand(draft: RefinementDraft, refinementOffsetMs: 
 /**
  * The draft with what “Automatisch ausrichten” came back with.
  *
- * @param refinement The anchor at the draft's place (`getRefinementAtPlace`), for which was searched.
- * @param alignResult `null` when nothing matched: the outline stays where it lies.
+ * @param refinement The anchor at the draft's place (`getAnchorRefinementAtPlace`), for which was searched.
+ * @param automaticAlignmentResult `null` when nothing matched: the outline stays where it lies.
  */
 export function getDraftWithMatch(
   draft: RefinementDraft,
   refinement: AnchorRefinement,
-  alignResult: AlignResult | null,
+  automaticAlignmentResult: AutomaticAlignmentResult | null,
 ): RefinementDraft {
-  if (!alignResult) return { ...draft, lastRefinementStep: "noMatchFound" };
-  const refinementOffsetMs = Math.round(alignResult.positionInBMediaMs - refinement.deviceClockPoint.atMediaMs);
-  if (alignResult.distinctness >= CLEAR_DISTINCTNESS)
+  if (!automaticAlignmentResult) return { ...draft, lastRefinementStep: "noMatchFound" };
+  const refinementOffsetMs = Math.round(
+    automaticAlignmentResult.positionInBMediaMs - refinement.deviceClockPoint.atMediaMs,
+  );
+  if (automaticAlignmentResult.distinctness >= CLEAR_DISTINCTNESS)
     return {
       ...draft,
       refinementOffsetMs,
@@ -134,7 +136,7 @@ export function getDraftUncertaintyMs(
 }
 
 /** Whether the draft holds anything to store: another place, a moved outline, or an anchor that is now more exact. */
-export function changesAnchor(refinement: AnchorRefinement, draft: RefinementDraft): boolean {
+export function hasUnsavedAnchorChanges(refinement: AnchorRefinement, draft: RefinementDraft): boolean {
   return (
     draft.anchorPlaceOffsetMs !== 0 ||
     isWaveformMoved(draft.refinementOffsetMs) ||

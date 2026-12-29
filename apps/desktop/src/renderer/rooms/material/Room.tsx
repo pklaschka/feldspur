@@ -19,7 +19,7 @@ import {
 } from "../../platform/index.ts";
 import { CommandButton } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
-import { Collected } from "./Collected.tsx";
+import { ImportResultNotes } from "./ImportResultNotes.tsx";
 import { Collecting } from "./Collecting.tsx";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FileDialogs } from "./FileDialogs.tsx";
@@ -83,7 +83,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
         {!isEmpty && <ListToolbar sources={sessionView.sources} isCovered={isChoosing} />}
         {collectingRunHere && <Collecting collectingRun={collectingRunHere} onCancel={cancelCollecting} />}
         {collected && (
-          <Collected
+          <ImportResultNotes
             collected={collected}
             sessionPlainDateString={sessionView.session.date}
             sources={sessionView.sources}

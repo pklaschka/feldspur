@@ -44,13 +44,21 @@ export const ITEM_ID_ATTRIBUTE = "data-item-id";
  * so that selecting one item does not draw the hundreds of others anew.
  */
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
-  const { timelineItem, previousStartAxisFraction } = props;
+  const { timelineItem, envelope, previousStartAxisFraction } = props;
   const { accessibleName, visibleLabel } = useTimelineItemNames(timelineItem);
-  const hasConflictSign = timelineItem.kind !== "diaryEntry" && hasOpenConflict(timelineItem.source);
+  const isDiaryEntry = timelineItem.kind === "diaryEntry";
+  const sourceKind = isDiaryEntry ? "diary" : timelineItem.source.sourceKind;
+  const isUncertain = !!timelineItem.source && isPlacementUncertain(timelineItem.source);
+  const hasConflictSign = !isDiaryEntry && hasOpenConflict(timelineItem.source);
   const isMovingIntoPlace = previousStartAxisFraction !== undefined;
   const placeCSSVars = toCSSVars({
     "start-axis-fraction": formatPercent(timelineItem.startAxisFraction),
     "previous-start-axis-fraction": isMovingIntoPlace ? formatPercent(previousStartAxisFraction) : undefined,
+  });
+  // A moment has no length, and only the label of a diary entry shares its room with other entries.
+  const lengthCSSVars = toCSSVars({
+    "length-axis-fraction": timelineItem.kind === "moment" ? undefined : formatPercent(timelineItem.lengthAxisFraction),
+    "label-room-width": isDiaryEntry ? formatPercent(getLabelRoomItemFraction(timelineItem)) : undefined,
   });
   return (
     <>
@@ -58,27 +66,19 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
         type="button"
         className={styles.timelineItemButton}
         data-shape={timelineItem.kind}
-        data-kind={timelineItem.kind === "diaryEntry" ? "diary" : timelineItem.source.sourceKind}
-        data-uncertain={(timelineItem.source && isPlacementUncertain(timelineItem.source)) || undefined}
+        data-kind={sourceKind}
+        data-uncertain={isUncertain || undefined}
         aria-label={accessibleName}
         data-moving-into-place={isMovingIntoPlace || undefined}
         aria-current={props.isSelected || undefined}
         tabIndex={props.isTabStop ? 0 : -1}
-        style={{
-          ...placeCSSVars,
-          ...toCSSVars({
-            "length-axis-fraction":
-              timelineItem.kind === "moment" ? undefined : formatPercent(timelineItem.lengthAxisFraction),
-            "label-room-width":
-              timelineItem.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(timelineItem)) : undefined,
-          }),
-        }}
+        style={{ ...placeCSSVars, ...lengthCSSVars }}
         onClick={() => props.onSelect(timelineItem)}
         onDoubleClick={() => props.onOpen(timelineItem)}
         {...getTooltipProps(props.hoverCardId, true)}
         {...{ [ITEM_ID_ATTRIBUTE]: timelineItem.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
       >
-        {props.envelope && <EnvelopeCanvas envelope={props.envelope} />}
+        {envelope && <EnvelopeCanvas envelope={envelope} />}
         {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
       </button>
       {hasConflictSign && (

@@ -56,7 +56,7 @@ export function DeviceDate(props: {
       }
     >
       {props.open && clockPlainDateString && (
-        <CorrectDateForm
+        <DateCorrectionForm
           id={formId}
           clockPlainDateString={clockPlainDateString}
           device={props.device}
@@ -83,7 +83,7 @@ export function findPlainDateStringShownByClock(device: DeviceView, sessionView:
 }
 
 /** The dialog's form, made anew each time it opens, so it starts from the device as it is now. */
-function CorrectDateForm(props: {
+function DateCorrectionForm(props: {
   id: string;
   clockPlainDateString: string;
   device: DeviceView;

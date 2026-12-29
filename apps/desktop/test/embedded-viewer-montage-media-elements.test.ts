@@ -34,7 +34,7 @@ describe("the originals of a running montage", () => {
   `("$case", ({ hasEnded, playCount }) => {
     const { montageMediaElements, audioElement, play } = createPausedRecording();
     Object.defineProperty(audioElement, "ended", { value: hasEnded as boolean });
-    montageMediaElements.playMoment(createMontageMoment(5000), [], RUNNING, 0);
+    montageMediaElements.update(createMontageMoment(5000), [], RUNNING, 0);
     expect(play).toHaveBeenCalledTimes(playCount as number);
   });
 
@@ -43,13 +43,13 @@ describe("the originals of a running montage", () => {
     const { montageMediaElements, audioElement, play } = createPausedRecording();
     montageMediaElements.startMoment(createMontageMoment(5000), [], RUNNING, 0);
     expect(play).toHaveBeenCalledTimes(1);
-    expect(montageMediaElements.advanceStart(50)).toBe(false);
+    expect(montageMediaElements.updateWarmUp(50)).toBe(false);
 
     // When: the sound begins
     audioElement.currentTime = 5.02;
 
     // Then
-    expect(montageMediaElements.advanceStart(100)).toBe(true);
+    expect(montageMediaElements.updateWarmUp(100)).toBe(true);
   });
 
   it.each`
@@ -61,10 +61,10 @@ describe("the originals of a running montage", () => {
     // Given: the original runs and stands at 5.1 s
     const { montageMediaElements, audioElement } = createPausedRecording();
     const playbackState = { ...RUNNING, playbackRate: playbackRate as number };
-    montageMediaElements.playMoment(createMontageMoment(5000), [], playbackState, 0);
+    montageMediaElements.update(createMontageMoment(5000), [], playbackState, 0);
     audioElement.currentTime = 5.1;
     // When
-    const playheadCorrectionMs = montageMediaElements.playMoment(
+    const playheadCorrectionMs = montageMediaElements.update(
       createMontageMoment(wantedMs as number),
       [],
       playbackState,
@@ -84,11 +84,11 @@ describe("the originals of a running montage", () => {
   it("lets a jump under way finish while playing, and jumps at once while paused", () => {
     const { montageMediaElements, audioElement } = createPausedRecording();
     montageMediaElements.startMoment(createMontageMoment(5000), [], RUNNING, 0);
-    montageMediaElements.advanceStart(1000);
+    montageMediaElements.updateWarmUp(1000);
     Object.defineProperty(audioElement, "seeking", { value: true });
-    montageMediaElements.playMoment(createMontageMoment(5000), [], RUNNING, 1000);
+    montageMediaElements.update(createMontageMoment(5000), [], RUNNING, 1000);
     const { currentTime: cuedSeconds } = audioElement;
-    montageMediaElements.playMoment(createMontageMoment(8000), [], RUNNING, 4000);
+    montageMediaElements.update(createMontageMoment(8000), [], RUNNING, 4000);
     expect(audioElement.currentTime).toBe(cuedSeconds);
     montageMediaElements.showMoment(createMontageMoment(8000), [], PAUSED);
     expect(audioElement.currentTime).toBe(8);
@@ -103,10 +103,10 @@ describe("the originals of a running montage", () => {
     const { montageMediaElements, audioElement } = createPausedRecording();
     const playbackState = { ...RUNNING, playbackRate: 2 };
     Object.defineProperty(audioElement, "seeking", { value: true });
-    montageMediaElements.playMoment(createMontageMoment(5000), [], playbackState, 1000);
+    montageMediaElements.update(createMontageMoment(5000), [], playbackState, 1000);
     // When: it arrives, and the playhead has run on
     Object.defineProperty(audioElement, "seeking", { value: false });
-    montageMediaElements.playMoment(createMontageMoment(8000), [], playbackState, 1000 + (seekDurationMs as number));
+    montageMediaElements.update(createMontageMoment(8000), [], playbackState, 1000 + (seekDurationMs as number));
     // Then
     expect(audioElement.currentTime).toBeCloseTo(currentSeconds as number, 3);
   });
@@ -116,7 +116,7 @@ describe("the originals of a running montage", () => {
     const { stageElement, montageMediaElements, audioElement } = createPausedRecording();
     const upcomingMoment = { montageMoment: createMontageMoment(60_000, 1), untilDurationMs: 3000 };
     // When
-    montageMediaElements.playMoment(createMontageMoment(5000), [], RUNNING, 0, upcomingMoment);
+    montageMediaElements.update(createMontageMoment(5000), [], RUNNING, 0, upcomingMoment);
     // Then
     const [playedElement, upcomingElement] = stageElement.querySelectorAll("audio");
     expect(playedElement).toBe(audioElement);
@@ -127,19 +127,19 @@ describe("the originals of a running montage", () => {
   it("loads nothing for the next shot when the original runs on into it", () => {
     const { stageElement, montageMediaElements } = createPausedRecording();
     const upcomingMoment = { montageMoment: createMontageMoment(8010, 1), untilDurationMs: 3000 };
-    montageMediaElements.playMoment(createMontageMoment(5000), [], RUNNING, 0, upcomingMoment);
+    montageMediaElements.update(createMontageMoment(5000), [], RUNNING, 0, upcomingMoment);
     expect(stageElement.querySelectorAll("audio")).toHaveLength(1);
   });
 
   it("keeps the media element while the original runs on into the next shot, and halts it where it ends", () => {
     const { stageElement, montageMediaElements, audioElement } = createPausedRecording();
-    montageMediaElements.playMoment(createMontageMoment(5000), [], RUNNING, 0);
+    montageMediaElements.update(createMontageMoment(5000), [], RUNNING, 0);
     const pause = vi.spyOn(audioElement, "pause");
     audioElement.currentTime = 5.1;
-    montageMediaElements.playMoment(createMontageMoment(5100, 1), [], RUNNING, 100);
+    montageMediaElements.update(createMontageMoment(5100, 1), [], RUNNING, 100);
     expect([...stageElement.querySelectorAll("audio")]).toEqual([audioElement]);
     expect(pause).not.toHaveBeenCalled();
-    montageMediaElements.playMoment({ shotIndex: 2, videos: [], sounds: [] }, [], RUNNING, 200);
+    montageMediaElements.update({ shotIndex: 2, videos: [], sounds: [] }, [], RUNNING, 200);
     expect(pause).toHaveBeenCalledTimes(1);
   });
 
@@ -151,7 +151,7 @@ describe("the originals of a running montage", () => {
     ${true}  | ${null}                  | ${true}  | ${"mutes it with the sound off"}
   `("$case", ({ isMuted, audibleAudioTrackIndices, muted }) => {
     const { montageMediaElements, audioElement } = createPausedRecording();
-    montageMediaElements.playMoment(
+    montageMediaElements.update(
       createMontageMoment(5000),
       [],
       {

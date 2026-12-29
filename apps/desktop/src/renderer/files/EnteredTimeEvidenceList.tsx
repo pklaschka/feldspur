@@ -63,7 +63,7 @@ function EnteredTimeEvidenceListItem({ evidence, onDelete }: { evidence: Evidenc
         aria-label={t({
           comment:
             "Button at a time evidence someone entered for a file: deletes it at once, a message with “Rückgängig” follows; {enteredPlainTimeString}: the time, hh:mm:ss",
-          message: `Uhrzeit ${enteredPlainTimeString} löschen`,
+          message: `Zeitbeleg ${enteredPlainTimeString} löschen`,
         })}
         onClick={onDelete}
       >

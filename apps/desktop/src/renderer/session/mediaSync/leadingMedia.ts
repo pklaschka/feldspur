@@ -4,6 +4,7 @@
  * clock then, each on its own, they would get out of step with one another for no reason. So one of them leads: it is
  * left alone, the others are kept in step with it, and the playhead goes along.
  */
+import type { MonotonicMs } from "@feldspur/core/time";
 import type { CuedMedia } from "./cuedMedia.ts";
 import { MAX_SOUND_DRIFT_SECONDS } from "./driftCorrection.ts";
 
@@ -24,7 +25,7 @@ const MAX_LEADING_DISTANCE_SECONDS = 0.5;
  */
 const PLAYHEAD_CORRECTION_FRACTION = 0.1;
 
-/** Follows some media elements that run together with one playhead. */
+/** Some media elements that run together with one playhead, and which of them leads. */
 export class LeadingMedia {
   #leadingMedia: CuedMedia | null = null;
 
@@ -35,17 +36,21 @@ export class LeadingMedia {
    *
    * @returns By how many seconds to move the playhead on so that it goes along with the sound; 0 while none is heard.
    */
-  follow(followingMedia: readonly FollowingMedia[], playbackRate: number, nowMs: number): number {
-    const leadSeconds = this.#findLeadSeconds(followingMedia, playbackRate, nowMs);
+  update(followingMedia: readonly FollowingMedia[], playbackRate: number, nowMonotonicMs: MonotonicMs): number {
+    const leadSeconds = this.#findLeadSeconds(followingMedia, playbackRate, nowMonotonicMs);
     for (const { cuedMedia, mediaSeconds } of followingMedia)
-      cuedMedia.follow({ mediaSeconds: mediaSeconds + leadSeconds, playbackRate, nowMs });
+      cuedMedia.update({ mediaSeconds: mediaSeconds + leadSeconds, playbackRate, nowMonotonicMs });
     const isPlayheadFarOff = Math.abs(leadSeconds) / playbackRate > MAX_SOUND_DRIFT_SECONDS;
     return isPlayheadFarOff ? leadSeconds : leadSeconds * PLAYHEAD_CORRECTION_FRACTION;
   }
 
   /** How far the leading element is ahead of the playhead, in seconds of its file; 0 without one. */
-  #findLeadSeconds(followingMedia: readonly FollowingMedia[], playbackRate: number, nowMs: number): number {
-    for (const { cuedMedia } of followingMedia) cuedMedia.noticeStart(nowMs);
+  #findLeadSeconds(
+    followingMedia: readonly FollowingMedia[],
+    playbackRate: number,
+    nowMonotonicMs: MonotonicMs,
+  ): number {
+    for (const { cuedMedia } of followingMedia) cuedMedia.updateStartStatus(nowMonotonicMs);
     const runningMedia = followingMedia
       .filter(({ cuedMedia }) => cuedMedia.isRunning && cuedMedia.isLoaded && !cuedMedia.mediaElement.paused)
       .map(({ cuedMedia, mediaSeconds }) => ({

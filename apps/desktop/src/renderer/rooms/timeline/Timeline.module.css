@@ -44,71 +44,6 @@
     }
   }
 
-  .ruler {
-    /* Height of the line with the times. */
-    --ruler-height: calc(6 * var(--grid));
-
-    display: grid;
-    grid-template-columns: subgrid;
-    grid-row: 1;
-    grid-column: 1 / -1;
-    min-block-size: var(--ruler-height);
-    color: var(--muted);
-    font-size: var(--text-label);
-  }
-
-  .rulerHeader {
-    display: flex;
-    position: sticky;
-    inset-inline-start: 0;
-    z-index: 2;
-    align-items: center;
-    justify-content: space-between;
-    border-inline-end: var(--hairline) solid var(--line);
-    padding-inline: var(--space-3);
-    background-color: var(--panel);
-  }
-
-  .rulerHeading {
-    font-size: inherit;
-    font-weight: var(--weight-normal);
-  }
-
-  .firstDateInSight {
-    white-space: nowrap;
-  }
-
-  .timesInSight {
-    white-space: nowrap;
-  }
-
-  .times {
-    position: relative;
-    /* The last time's text must not widen the axis. */
-    overflow: clip;
-  }
-
-  /* A time on the ruler, written to the right of its line. */
-  .time {
-    --axis-fraction: 0%;
-
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: --axis-place(var(--axis-fraction));
-    align-content: center;
-    padding-inline-start: var(--space-1);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* The lines of the times, drawn once over all tracks and below what lies on them: the whole second column. */
-  .gridLines {
-    position: relative;
-    overflow-x: clip;
-    grid-row: 1 / -1;
-    grid-column: 2;
-    pointer-events: none;
-  }
-
   /* What lies over the tracks without being part of them (the playhead): the second column again, above the items. */
   .playheadLayer {
     position: relative;
@@ -118,15 +53,6 @@
     grid-row: 1 / -1;
     grid-column: 2;
     pointer-events: none;
-  }
-
-  .gridLine {
-    --axis-fraction: 0%;
-
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: --axis-place(var(--axis-fraction));
-    border-inline-start: var(--hairline) solid var(--line);
   }
 
   .tracks {

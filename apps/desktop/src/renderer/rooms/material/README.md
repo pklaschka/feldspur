@@ -21,7 +21,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `FileNameWithPicturePreview.tsx`                                             | Dateiname eines Fotos oder Bildscans mit größerer Vorschau beim Überfahren und Fokus                           |
 | `collect.ts`, `collectText.ts`                                               | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu                                        |
 | `DropZone.tsx`, `Empty.tsx`, `MaterialFormatsHelp.tsx`, `materialFormats.ts` | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz; „Welche Formate gehen?“ als kleines Blatt |
-| `Collecting.tsx`, `Collected.tsx`                                            | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                                          |
+| `Collecting.tsx`, `ImportResultNotes.tsx`                                    | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                                          |
 | `OtherDates.tsx`                                                             | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz?                          |
 | `SessionMove.tsx`, `useSessionMoveMutation.ts`                               | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                                         |
 | `CollectingCard.tsx`                                                         | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar                                        |
@@ -65,13 +65,12 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   Ziehen auf ein Gerät ist dasselbe wie „Anderes Gerät“ in der Leiste; ohne Zeiger geht alles über die Leiste.
   Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
 - Während die Auswahl gezogen wird, zeigen Geräte, die keine der gezogenen Dateien enthalten, nur ihre ersten drei
-  Dateien und darunter „noch 4 Videos“ (`getDeviceListWhileDragging` in `devices.ts`), damit jedes Gerät in Reichweite
+  Dateien und darunter „noch 4 Videos“ (`splitFilesAtFold` in `devices.ts`), damit jedes Gerät in Reichweite
   des Zeigers liegt und man trotzdem sieht, was darin steckt; ein Gerät mit höchstens drei Dateien bleibt, wie es ist.
   Endet das Ziehen (abgelegt oder abgebrochen), klappen sie wieder auf. Die eingeklappten Zeilen bleiben dabei im
-  Dokument (`inert`, `data-folded-away`), die Liste schneidet sie ab: Eine gezogene Zeile, die verschwände, bekäme ihr
+  Dokument (`inert`, `data-folded-away`), sie schrumpfen nur auf nichts (`zoom`, `DeviceCard.module.css`): Eine gezogene Zeile, die verschwände, bekäme ihr
   `dragend` nie; kommt es trotzdem nicht, beendet die nächste Zeigerbewegung das Ziehen
-  (`useEndLostDrag`). Danach steht die Liste wieder da, wo sie beim Losziehen stand (`drag.ts`). Die Höhe
-  läuft bis zu der gemessenen der sichtbaren Zeilen (`--folded-height`, `DeviceCard.module.css`).
+  (`useEndLostDrag`). Danach steht die Liste wieder da, wo sie beim Losziehen stand (`drag.ts`).
 - Der Hinweis nach dem Einsammeln nennt nur Dateien, denen jetzt noch etwas fehlt (`getOpenWarnings` in
   `collectText.ts`): Bekommt die letzte ihre Uhrzeit oder wird Kontext, verschwindet er von selbst.
 - Die Filter nach Art tragen das Zeichen der Art und einen sanften Grund in ihrer Farbe, wie die Karten der Geräte

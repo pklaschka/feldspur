@@ -3,7 +3,7 @@
  * playhead. The `<video>` elements (one per cell) and `<audio>` elements are reused; which original runs in which of
  * them follows from the moment of the montage (`montageMoment.ts`).
  */
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, type MonotonicMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
 import { applyVolume, closeSharedAudioContext, setListeningGain } from "../../../../platform/volume/index.ts";
@@ -55,7 +55,7 @@ export interface StageCell {
 }
 
 /** An original of a moment in its media element. */
-interface ArrangedOriginal {
+interface LoadedOriginal {
   runningOriginal: RunningOriginal;
   mediaElement: HTMLMediaElement;
   /** Whether it was loaded into the element just now. */
@@ -83,7 +83,7 @@ export type OriginalProblem = keyof typeof ORIGINAL_PROBLEMS;
 
 /**
  * The originals as media elements inside the stage. `showMoment` shows a moment of the paused montage; `startMoment`
- * and `advanceStart` let its originals start together, `playMoment` keeps them in step while the montage runs. An
+ * and `updateWarmUp` let its originals start together, `update` keeps them in step while the montage runs. An
  * original that cannot play is reported once and from then on left out.
  */
 export class MontageMediaElements {
@@ -129,7 +129,11 @@ export class MontageMediaElements {
     playbackState: MontagePlaybackState,
   ): void {
     this.#jointStart = null;
-    for (const { mediaElement, runningOriginal } of this.#arrange(montageMoment, videoCells, playbackState)) {
+    for (const { mediaElement, runningOriginal } of this.#setUpMomentMediaElements(
+      montageMoment,
+      videoCells,
+      playbackState,
+    )) {
       const wantedSeconds = runningOriginal.atMediaMs / SECOND_DURATION_MS;
       if (Math.abs(mediaElement.currentTime - wantedSeconds) > PAUSED_DRIFT_SECONDS)
         mediaElement.currentTime = wantedSeconds;
@@ -139,28 +143,33 @@ export class MontageMediaElements {
 
   /**
    * Begins the warm-up at a moment of the montage: its originals go to their places and start together. Until
-   * `advanceStart` says so, the playhead waits there.
+   * `updateWarmUp` says so, the playhead waits there.
    */
   startMoment(
     montageMoment: MontageMoment,
     videoCells: readonly StageCell[],
     playbackState: MontagePlaybackState,
-    nowMs: number,
+    nowMonotonicMs: MonotonicMs,
   ): void {
     for (const cuedMedia of this.#cuedMediaByElement.values()) cuedMedia.stop();
-    const startingMedia = this.#arrange(montageMoment, videoCells, playbackState).map(
+    const startingMedia = this.#setUpMomentMediaElements(montageMoment, videoCells, playbackState).map(
       ({ mediaElement, runningOriginal }) => {
         const cuedMedia = this.#cuedMediaByElement.get(mediaElement)!;
-        cuedMedia.cueAt(runningOriginal.atMediaMs / SECOND_DURATION_MS, nowMs);
+        cuedMedia.cueAt(runningOriginal.atMediaMs / SECOND_DURATION_MS, nowMonotonicMs);
         return cuedMedia;
       },
     );
-    this.#jointStart = new JointStart(startingMedia, playbackState.playbackRate, nowMs);
+    this.#jointStart = new JointStart(startingMedia, playbackState.playbackRate, nowMonotonicMs);
   }
 
-  /** Goes on with the warm-up. @returns Whether it is over, and the playhead may run. */
-  advanceStart(nowMs: number): boolean {
-    if (this.#jointStart && !this.#jointStart.advance(nowMs)) return false;
+  /**
+   * Called every frame during the warm-up. Starts the originals together once all of them are loaded (or the longest
+   * wait is over) and checks whether they are heard yet.
+   *
+   * @returns Whether the warm-up is over and the playhead may run.
+   */
+  updateWarmUp(nowMonotonicMs: MonotonicMs): boolean {
+    if (this.#jointStart && !this.#jointStart.update(nowMonotonicMs)) return false;
     this.#jointStart = null;
     return true;
   }
@@ -172,28 +181,28 @@ export class MontageMediaElements {
    * @param upcomingMoment The next shot, once it is near enough to be loaded.
    * @returns By how much to move the playhead on so that it goes along with the sound, in ms of the montage.
    */
-  playMoment(
+  update(
     montageMoment: MontageMoment,
     videoCells: readonly StageCell[],
     playbackState: MontagePlaybackState,
-    nowMs: number,
+    nowMonotonicMs: MonotonicMs,
     upcomingMoment: UpcomingMontageMoment | null = null,
   ): number {
-    const playedOriginals = this.#arrange(montageMoment, videoCells, playbackState);
+    const playedOriginals = this.#setUpMomentMediaElements(montageMoment, videoCells, playbackState);
     if (this.#jointStart) return 0;
     const playedElements = new Set(playedOriginals.map(({ mediaElement }) => mediaElement));
     const upcomingElements = upcomingMoment
-      ? this.#prepareMoment(upcomingMoment, playedElements, playbackState, nowMs)
+      ? this.#prepareMoment(upcomingMoment, playedElements, playbackState, nowMonotonicMs)
       : new Set<HTMLMediaElement>();
     for (const [mediaElement, cuedMedia] of this.#cuedMediaByElement)
       if (!playedElements.has(mediaElement) && !upcomingElements.has(mediaElement)) cuedMedia.stop();
     const followingMedia = playedOriginals.map(({ mediaElement, runningOriginal, isNewInElement }) => {
       const cuedMedia = this.#cuedMediaByElement.get(mediaElement)!;
       const mediaSeconds = runningOriginal.atMediaMs / SECOND_DURATION_MS;
-      if (isNewInElement || cuedMedia.needsCueAt(mediaSeconds)) cuedMedia.cueAt(mediaSeconds, nowMs);
+      if (isNewInElement || cuedMedia.needsCueAt(mediaSeconds)) cuedMedia.cueAt(mediaSeconds, nowMonotonicMs);
       return { cuedMedia, mediaSeconds };
     });
-    return this.#leadingMedia.follow(followingMedia, playbackState.playbackRate, nowMs) * SECOND_DURATION_MS;
+    return this.#leadingMedia.update(followingMedia, playbackState.playbackRate, nowMonotonicMs) * SECOND_DURATION_MS;
   }
 
   /**
@@ -215,11 +224,11 @@ export class MontageMediaElements {
    *
    * @returns The originals that can play, each with its element.
    */
-  #arrange(
+  #setUpMomentMediaElements(
     montageMoment: MontageMoment,
     videoCells: readonly StageCell[],
     playbackState: MontagePlaybackState,
-  ): ArrangedOriginal[] {
+  ): LoadedOriginal[] {
     const videoElementByOriginal = this.#assignVideoElements(montageMoment.videos);
     const audioElementByOriginal = this.#assignAudioElements(montageMoment.sounds);
     for (const videoElement of this.#videoElements) videoElement.style.visibility = "hidden";
@@ -247,7 +256,7 @@ export class MontageMediaElements {
     { montageMoment, untilDurationMs }: UpcomingMontageMoment,
     playedElements: ReadonlySet<HTMLMediaElement>,
     playbackState: MontagePlaybackState,
-    nowMs: number,
+    nowMonotonicMs: MonotonicMs,
   ): Set<HTMLMediaElement> {
     const untilSeconds = untilDurationMs / SECOND_DURATION_MS;
     const isPlayedOn = ({ sourceId, atMediaMs }: RunningOriginal) =>
@@ -266,9 +275,9 @@ export class MontageMediaElements {
       const cuedMedia = this.#cuedMediaByElement.get(mediaElement)!;
       const isNewInElement = this.#load(mediaElement, upcomingOriginal.sourceId, playbackState);
       const cueSeconds = upcomingOriginal.atMediaMs / SECOND_DURATION_MS;
-      if (isNewInElement || cuedMedia.needsCueAt(cueSeconds)) cuedMedia.cueAt(cueSeconds, nowMs);
+      if (isNewInElement || cuedMedia.needsCueAt(cueSeconds)) cuedMedia.cueAt(cueSeconds, nowMonotonicMs);
       const { playbackRate } = playbackState;
-      cuedMedia.follow({ mediaSeconds: cueSeconds - untilSeconds, playbackRate, nowMs });
+      cuedMedia.update({ mediaSeconds: cueSeconds - untilSeconds, playbackRate, nowMonotonicMs });
     }
     return new Set(upcomingElements.map(([, mediaElement]) => mediaElement));
   }

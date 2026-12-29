@@ -19,7 +19,7 @@ let scrollAtDragStart: { scrollArea: Element; scrollTopPx: number } | null = nul
 
 /**
  * Ends the drag of the chosen files when the browser never says so: a row that leaves the document while it is dragged
- * hears no `dragend`, and the devices would stay folded and out of reach. The room calls it once.
+ * gets no `dragend`, and the devices would stay folded and out of reach. The room calls it once.
  */
 export function useEndLostDrag(): void {
   const isDraggingChosen = material.useValue((state) => state.isDraggingChosen);
@@ -51,7 +51,7 @@ export function startChosenDrag(event: DragEvent): void {
 /**
  * Tells the room that the drag of the chosen files is over, and scrolls the list back to where it was as the drag began
  * once the devices have unfolded their files. Call it in `onDragEnd` of the row and on a drop: a row
- * that moves to another device with the drop is drawn anew and never hears its own `dragend`.
+ * that moves to another device with the drop is drawn anew and never gets its own `dragend`.
  */
 export function endChosenDrag(): void {
   material.send({ type: "setDraggingChosen", isDragging: false });
@@ -80,8 +80,7 @@ async function holdScrollUntilUnfolded(scrollArea: Element, scrollTopPx: number)
   } while (scrollArea.getAnimations({ subtree: true }).some(isUnfolding));
 }
 
-/** Whether an animation is one that changes a height, such as a device unfolding its files. */
+/** Whether an animation is one that lets a row grow back (`DeviceCard.module.css`). */
 function isUnfolding(animation: Animation) {
-  // The styles say `block-size`; the browser reports the side it stands for.
-  return animation instanceof CSSTransition && animation.transitionProperty === "height";
+  return animation instanceof CSSTransition && animation.transitionProperty === "zoom";
 }

@@ -69,7 +69,7 @@ export function useEdgeMove({ episode, axisRange, viewport, onMoveEdge }: EdgeMo
   const getGripHandlers = (edge: EpisodeEdge): EdgeGripHandlers => ({
     onPointerDown: (event) => {
       if (event.button !== 0) return;
-      // Released anywhere, even outside the window, the grip still hears it.
+      // Released anywhere, even outside the window, the grip is still told.
       event.currentTarget.setPointerCapture(event.pointerId);
       setIsDragging(true);
       setMovingEdge({ edge, plainDateTimeMs: getEdgePlainDateTimeMs(shownEpisode, edge) });

@@ -312,7 +312,7 @@ describe("player of the open recording", () => {
       expect(player.getSnapshot().isPlaying).toBe(false);
     });
 
-    it("plays on when it hears of the last pause only after it was started again", async () => {
+    it("plays on when it is told of the last pause only after it was started again", async () => {
       // Given: a start cut short by a pause, which the medium reports late, both as an event and at the start itself
       const { player, medium } = createReadyPlayer();
       medium.play.mockImplementationOnce(() => {

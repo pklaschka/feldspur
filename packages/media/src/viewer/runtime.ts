@@ -64,7 +64,7 @@ export interface ViewerPlaybackSettings {
 
 /**
  * What is seen in the viewer, in seconds of the montage (the viewer's own scale): what the room “Vorschau” (preview)
- * hears from its embedded viewer and hands back with `ViewerHandle.restore`.
+ * is told by its embedded viewer and hands back with `ViewerHandle.restore`.
  */
 export interface ViewerViewState {
   /** Playback position, in seconds from the start of the montage. */
@@ -191,7 +191,7 @@ export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
 
 /**
  * `data-action` of the button “Uhr abgleichen” at a line that lies uncertain. Only in the app, and nothing the script
- * does itself: the page of the room “Vorschau” (preview) hears the click and leads to the clock.
+ * does itself: the page of the room “Vorschau” (preview) gets the click and leads to the clock.
  */
 export const DEVICE_CLOCK_SYNC_ACTION_NAME = "syncDeviceClock";
 

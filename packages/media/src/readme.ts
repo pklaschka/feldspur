@@ -10,6 +10,7 @@
  * Context: export of a session. `export-writers.ts` writes the file with the
  * other files of the export; the tables come from `packages/media/src/methods-table.ts`.
  */
+import { formatDate } from "@feldspur/core/time";
 import {
   getExportDescription,
   getFileRole,
@@ -21,17 +22,12 @@ import {
 import type { MontageFormat } from "./layout.ts";
 import { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";
 import { ORIGINALS_FOLDER } from "./originals-copy.ts";
-import {
-  getMaterialTable,
-  getOutputTable,
-  formatGermanDate,
-  METHODS_HANDBOOK_URL,
-  type MethodsTable,
-} from "./methods-table.ts";
+import { getMaterialTable, getOutputTable, METHODS_HANDBOOK_URL, type MethodsTable } from "./methods-table.ts";
 import { getMethodsNumbers } from "./methods-summary.ts";
 import { formatPresentPersonNames } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import { escapeHtml } from "./xml.ts";
+import { OUTPUT_LOCALE } from "./output-locale.ts";
 
 /** What the LIESMICH needs to know besides the session transcript. */
 export interface ReadmeOptions {
@@ -103,7 +99,7 @@ export const F4_IMPORT_TEXT =
 /** The LIESMICH as a complete HTML file. */
 export function formatReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
   const header = sessionTranscript.header;
-  const title = `${header.title} · ${formatGermanDate(header.date)}`;
+  const title = `${header.title} · ${formatDate(header.date, OUTPUT_LOCALE)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
   const description = options.description ?? getExportDescription(sessionTranscript, { files, format: options.format });

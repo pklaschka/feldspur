@@ -41,7 +41,7 @@ export interface ListedFile {
 const PHOTO_FOLD_MIN_COUNT = 5;
 
 /** So many files of a device stay in view while others are dragged: enough to tell by their names whether those fit. */
-const FILES_IN_VIEW_WHILE_DRAGGING_COUNT = 3;
+const FILES_ABOVE_FOLD_COUNT = 3;
 
 /**
  * The session's files grouped by device, in the order of the devices; files without a device come last. A device
@@ -79,24 +79,24 @@ export function getDeviceGroups(
 }
 
 /**
- * How a device lists its files while files of other devices are dragged: the first few stay in view, the rest folds
- * away, so that every device is within reach of the pointer. Where the list shows fewer than those few because its
- * photos are folded, the next of its files fill it up.
+ * Splits a device's files in two while files of other devices are dragged: the first few stay in view above the fold,
+ * all others are only counted below it, so that every device is within reach of the pointer. Where the list shows fewer
+ * than those few because its photos are folded (`DeviceGroup.foldedCount`, another fold), the next of its files fill it
+ * up.
  *
- * @returns `listedFiles`, the files with a row, in the order of the list; `filesOutOfView`, those that fold away or had
- *   no row, empty for a device with so few files that it stays whole.
+ * @returns Two parts without overlap, together all files of the device, each in the order of the list. `filesBelowFold`
+ *   is empty for a device with so few files that it stays whole.
  */
-export function getDeviceListWhileDragging({ files, shownFiles }: Pick<DeviceGroup, "files" | "shownFiles">): {
-  listedFiles: ListedFile[];
-  filesOutOfView: ListedFile[];
+export function splitFilesAtFold({ files, shownFiles }: Pick<DeviceGroup, "files" | "shownFiles">): {
+  filesAboveFold: ListedFile[];
+  filesBelowFold: ListedFile[];
 } {
-  const missingCount = Math.max(0, FILES_IN_VIEW_WHILE_DRAGGING_COUNT - shownFiles.length);
-  const addedFiles = files.filter((file) => !shownFiles.includes(file)).slice(0, missingCount);
-  const listedFiles = addedFiles.length
-    ? files.filter((file) => shownFiles.includes(file) || addedFiles.includes(file))
-    : shownFiles;
-  const filesInView = listedFiles.slice(0, FILES_IN_VIEW_WHILE_DRAGGING_COUNT);
-  return { listedFiles, filesOutOfView: files.filter((file) => !filesInView.includes(file)) };
+  const leftOutFiles = files.filter((file) => !shownFiles.includes(file));
+  const chosenFiles = new Set([...shownFiles, ...leftOutFiles].slice(0, FILES_ABOVE_FOLD_COUNT));
+  return {
+    filesAboveFold: files.filter((file) => chosenFiles.has(file)),
+    filesBelowFold: files.filter((file) => !chosenFiles.has(file)),
+  };
 }
 
 /**

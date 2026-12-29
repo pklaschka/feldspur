@@ -17,7 +17,7 @@ export interface SilentVideoTarget {
  */
 const MAX_SILENT_VIDEO_DRIFT_SECONDS = 0.25;
 
-/** The correction of a silent picture: one frame is close enough, and nobody hears its tempo change. */
+/** The correction of a silent picture: one frame is close enough, and its change of tempo cannot be heard. */
 const SILENT_VIDEO_CORRECTION = {
   toleratedDriftSeconds: 0.04,
   correctedDriftSeconds: 0.01,

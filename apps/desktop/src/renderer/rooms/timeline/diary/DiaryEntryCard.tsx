@@ -47,7 +47,7 @@ export interface DiaryEntryCardProps {
  * `DiaryEntryCardHeader`); for an entry “Mit Uhrzeit” the fields “Notiert um” and “Bezieht sich auf”, for context
  * “Titel”; “Art des Eintrags”; and, while it is asked, whether the entry goes on (`ContinuationPrompt`); on a scan page
  * the link “Weiteren Rahmen ziehen”, after which the next frame drawn belongs to this entry. Fields save when they are
- * left. Esc in the two fields of a time puts back what was saved and stays with the field (no command of the room hears
+ * left. Esc in the two fields of a time puts back what was saved and stays with the field (no command of the room gets
  * it); from “Titel” it leads to the card, and what was typed is saved. Each save is a step of the project's history.
  * What fails is said on the card.
  */

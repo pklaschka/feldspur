@@ -14,11 +14,11 @@ import {
   findAnchorRefinement,
   getRefinedAnchorOffsetMs,
   getRefinementStereoPair,
-  getStretchesOutsideRecording,
+  getEmptyViewFractions,
   VISIBLE_DURATIONS_MS,
   isRefinedPointInFile,
   isWaveformMoved,
-  getRefinementAtPlace,
+  getAnchorRefinementAtPlace,
   toRefinedAnchorInput,
 } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
 import { getRefinementTicks } from "../src/renderer/rooms/timeline/anchorRefinementTicks.ts";
@@ -109,7 +109,7 @@ describe("an anchor as fine alignment sees it", () => {
 
   it("ties both recordings later at another place, so they lie to each other as before", () => {
     // When
-    const refinementAtPlace = getRefinementAtPlace(INNER_REFINEMENT, 251_000);
+    const refinementAtPlace = getAnchorRefinementAtPlace(INNER_REFINEMENT, 251_000);
 
     // Then
     expect(toRefinedAnchorInput(refinementAtPlace, 347, 1_000)).toMatchObject({
@@ -268,7 +268,7 @@ describe("the picture of a waveform", () => {
   });
 
   it("raises a quiet recording to the full height by itself, but leaves near silence low", () => {
-    // Given: a loud camera, a recorder that took the same sound at a twentieth, and one that hears only its own hiss
+    // Given: a loud camera, a recorder that took the same sound at a twentieth, and one that recorded only its own hiss
     const getLevels = (levels: number[]) => getShape([createPeaks(0, levels, 1_000)], "log").columnLevels;
     const loudLevels = getLevels([0.1, 1]);
     const quietLevels = getLevels([0.005, 0.05]);
@@ -336,19 +336,19 @@ describe("the picture of a waveform", () => {
   });
 
   it.each`
-    pointMediaMs | durationMs | beforeStartAreaFraction | afterEndAreaFraction
-    ${0}         | ${60_000}  | ${0.5}                  | ${0}
-    ${300}       | ${60_000}  | ${0.2}                  | ${0}
-    ${30_000}    | ${60_000}  | ${0}                    | ${0}
-    ${60_000}    | ${60_000}  | ${0}                    | ${0.5}
-    ${60_000}    | ${null}    | ${0}                    | ${0}
-    ${100}       | ${200}     | ${0.4}                  | ${0.4}
+    pointMediaMs | durationMs | emptyBeforeStartViewFraction | emptyAfterEndViewFraction
+    ${0}         | ${60_000}  | ${0.5}                       | ${0}
+    ${300}       | ${60_000}  | ${0.2}                       | ${0}
+    ${30_000}    | ${60_000}  | ${0}                         | ${0}
+    ${60_000}    | ${60_000}  | ${0}                         | ${0.5}
+    ${60_000}    | ${null}    | ${0}                         | ${0}
+    ${100}       | ${200}     | ${0.4}                       | ${0.4}
   `(
-    "shows $beforeStartAreaFraction of a second before and $afterEndAreaFraction after a file of $durationMs ms at $pointMediaMs ms",
-    ({ pointMediaMs, durationMs, beforeStartAreaFraction, afterEndAreaFraction }) => {
-      const outside = getStretchesOutsideRecording(pointMediaMs, VISIBLE_DURATIONS_MS.oneSecond, durationMs);
-      expect(outside.beforeStartAreaFraction).toBeCloseTo(beforeStartAreaFraction);
-      expect(outside.afterEndAreaFraction).toBeCloseTo(afterEndAreaFraction);
+    "shows $emptyBeforeStartViewFraction of a second before and $emptyAfterEndViewFraction after a file of $durationMs ms at $pointMediaMs ms",
+    ({ pointMediaMs, durationMs, emptyBeforeStartViewFraction, emptyAfterEndViewFraction }) => {
+      const outside = getEmptyViewFractions(pointMediaMs, VISIBLE_DURATIONS_MS.oneSecond, durationMs);
+      expect(outside.emptyBeforeStartViewFraction).toBeCloseTo(emptyBeforeStartViewFraction);
+      expect(outside.emptyAfterEndViewFraction).toBeCloseTo(emptyAfterEndViewFraction);
     },
   );
 

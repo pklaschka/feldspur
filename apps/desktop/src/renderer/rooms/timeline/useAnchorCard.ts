@@ -11,7 +11,7 @@ import type { AnchorView, SessionView } from "../../../shared/api.ts";
  * @param revealMark Brings a mark into the part of the axis the browser can scroll to; keep it stable.
  * @returns `anchor`: the anchor to show, or `null`; `closeAnchor`: closes the card.
  */
-export function useOpenAnchor(
+export function useAnchorCard(
   sessionView: Pick<SessionView, "anchors">,
   cardRef: RefObject<HTMLElement | null>,
   revealMark: (markElement: Element) => void,

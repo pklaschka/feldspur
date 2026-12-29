@@ -90,7 +90,7 @@ describe("the running export", () => {
     changeEndedRun({ doneFraction: 0.9 });
     await exportRunModule.trackExportRun({ ...NEW_RUN, sessionId: "s2" }, webContents, async () => {
       changeEndedRun({ doneFraction: 0.9 });
-      // Then: the window hears only of the run that runs
+      // Then: the window is told only of the run that runs
       expect(exportRunModule.getCurrentExportRun()).toMatchObject({ sessionId: "s2", doneFraction: 0 });
     });
     expect(exportRuns.map((exportRun) => exportRun?.sessionId ?? null)).toEqual(["s1", null, "s2", null]);
