@@ -20,6 +20,8 @@ import type { OriginalsCheck } from "./originals.ts";
 
 export type { ProjectExportDefaults, ExportSettings } from "@feldspur/core";
 export type {
+  ChangedFileDetail,
+  ChangedSessionPart,
   StaleExportReason,
   ExportFileKind,
   ExportFileNextAction,
@@ -75,9 +77,9 @@ export interface SessionExportOverview {
   oneTimeExportFolder: string | null;
   /**
    * The folder the next export writes: the export folder and the session's subfolder in it; null while no export folder
-   * is chosen.
+   * is chosen. `folderName` is null while the session's date waits for its material: the name begins with it.
    */
-  sessionExportFolder: { parentFolder: string; folderName: string } | null;
+  sessionExportFolder: { parentFolder: string; folderName: string | null } | null;
   exportFolderReadiness: ExportFolderReadiness;
   /** Montage ID of the state as it is now, all three blocks. */
   montageId: string;
@@ -104,8 +106,8 @@ export interface SessionExportOverview {
    */
   lastExport: LastSessionExport | null;
   /**
-   * The session's last export if it went into another folder, which is still there: the export folder was changed since,
-   * or the export went elsewhere one time. Null: there is none.
+   * The session's last export if it went into another folder, which is still there: the export folder was changed
+   * since, or the export went elsewhere one time. Null: there is none.
    */
   lastExportElsewhere: LastSessionExport | null;
   /**
@@ -177,13 +179,16 @@ export interface ExportRun {
   doneFraction: number;
   /** Null while it cannot be said. */
   remainingDurationMs: number | null;
-  /** Only for the run of all sessions (`project`): the chosen sessions in order and how each ended so far (`pending`: not yet). */
+  /**
+   * Only for the run of all sessions (`project`): the chosen sessions in order and how each ended so far (`pending`:
+   * not yet).
+   */
   projectSessions: SessionInProjectExportOutcome[] | null;
 }
 
 /**
- * What the project's defaults said when an export started. How it ended says something about the next one only as long as
- * they still say so: a new export folder is a new start.
+ * What the project's defaults said when an export started. How it ended says something about the next one only as long
+ * as they still say so: a new export folder is a new start.
  */
 export interface ExportStartDefaults {
   exportFolder: string | null;
@@ -198,7 +203,9 @@ export interface StoppedExportTarget {
   overrides?: SessionExportOverrides;
 }
 
-/** How an export of a session ended, before `SessionExportOutcome` adds its id and what the defaults said at its start. */
+/**
+ * How an export of a session ended, before `SessionExportOutcome` adds its id and what the defaults said at its start.
+ */
 export type SessionExportOutcomeWithoutStartDefaults =
   | {
       /** Finished. */
@@ -229,8 +236,9 @@ export type SessionExportOutcomeWithoutStartDefaults =
       /** For errors about space: how much is missing, if known. */
       missingBytes: number | null;
       /**
-       * The file or folder in which the person can clear what stopped the export (`showPathToFix`): a file of their own in
-       * the way, one open in another program, a folder without write access. Null: there is nothing to do in a folder.
+       * The file or folder in which the person can clear what stopped the export (`showPathToFix`): a file of their own
+       * in the way, one open in another program, a folder without write access. Null: there is nothing to do in a
+       * folder.
        */
       pathToFix: string | null;
     } & StoppedExportTarget);
@@ -262,8 +270,8 @@ export type ProjectExportSessionOutcome =
 export interface SessionInProjectExportOutcome {
   sessionId: string;
   title: string;
-  /** Calendar day, "2026-09-14". */
-  plainDateString: string;
+  /** Calendar day, "2026-09-14"; `null` while it waits for the material (`FieldSession.isDateUnknown`). */
+  plainDateString: string | null;
   outcome: ProjectExportSessionOutcome;
 }
 
@@ -303,8 +311,8 @@ export interface ProjectExportRequest {
 export interface SessionInProjectExportOverview {
   sessionId: string;
   title: string;
-  /** Calendar day, "2026-09-14". */
-  plainDateString: string;
+  /** Calendar day, "2026-09-14"; `null` while it waits for the material (`FieldSession.isDateUnknown`). */
+  plainDateString: string | null;
   exportState: ProjectExportState;
   /** For `empty`: why; otherwise null. */
   nothingToExportReason: NothingToExportReason | null;
@@ -332,9 +340,9 @@ export interface ProjectExportOverview {
 }
 
 /**
- * A check of an export folder against its checksum list that runs (“Prüfsummen einer Ausgabe prüfen…”). The main process holds it and
- * says it in full whenever it changes (`onExportFolderCheckRun`, `getExportFolderCheckRun`); at most one runs at a
- * time.
+ * A check of an export folder against its checksum list that runs (“Prüfsummen einer Ausgabe prüfen…”). The main
+ * process holds it and says it in full whenever it changes (`onExportFolderCheckRun`, `getExportFolderCheckRun`); at
+ * most one runs at a time.
  */
 export interface ExportFolderCheckRun {
   folder: string;
@@ -354,9 +362,14 @@ const SESSION_EXPORTABILITIES = {
   onlyContext: true,
   /**
    * Something lies on the timeline, but the montage would be nothing but left-out pauses: every episode was taken out
-   * by hand. (Recordings in which Feldspur hears nothing form one episode.)
+   * by hand. (Recordings in which Feldspur finds no sound form one episode.)
    */
   onlyPauses: true,
+  /**
+   * Something has a time of day, but the date follows the material, and nothing in the session says the day yet
+   * (`FieldSession.isDateUnknown`). Folder, documents and metadata would carry an invented day.
+   */
+  dateMissing: true,
 } as const satisfies Record<string, true>;
 /** Whether a session has something to export: a key of `SESSION_EXPORTABILITIES`. */
 export type SessionExportability = keyof typeof SESSION_EXPORTABILITIES;
@@ -368,6 +381,7 @@ const NOTHING_TO_EXPORT_REASONS = {
   nothingTimed: SESSION_EXPORTABILITIES.nothingTimed,
   onlyContext: SESSION_EXPORTABILITIES.onlyContext,
   onlyPauses: SESSION_EXPORTABILITIES.onlyPauses,
+  dateMissing: SESSION_EXPORTABILITIES.dateMissing,
 } as const satisfies Record<string, true>;
 /** Why a session has nothing to export: a key of `NOTHING_TO_EXPORT_REASONS`. */
 export type NothingToExportReason = keyof typeof NOTHING_TO_EXPORT_REASONS;

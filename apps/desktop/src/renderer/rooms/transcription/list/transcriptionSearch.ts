@@ -7,10 +7,10 @@
  * It walks everything once per query. Measured at 5 000 lines (test “stays fast”): a few milliseconds; the list reads
  * the query through `useDeferredValue`, so typing never waits for it.
  */
-import type { SessionView } from "../../../../shared/api.ts";
-import { normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
+import type { ContextView, SessionView } from "../../../../shared/api.ts";
+import { countSearchedWordsSideBySide, normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
 import { getPhotoSubjects, hasImageDescription } from "../photo/photoSubjectOrder.ts";
-import type { TranscriptionHighlight } from "../store.ts";
+import type { TranscriptionPlace } from "../store.ts";
 import type { TranscriptionSubjectSearch } from "../subject.ts";
 import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 
@@ -33,8 +33,8 @@ export interface TranscriptionSearchHit {
   text: string;
   /** Where the hit opens, as values of the room's address. */
   subjectSearch: TranscriptionSubjectSearch;
-  /** What the room points out after the jump; `null` for nothing. */
-  highlight: TranscriptionHighlight | null;
+  /** What the room points out after the jump. */
+  foundIn: TranscriptionPlace;
 }
 
 /** What a search came to. */
@@ -45,10 +45,12 @@ export interface TranscriptionSearchResult {
   hitCount: number;
 }
 
-/** Something that can be found: the hit it would be, and the text the words are looked for in. */
+/** Something that can be found. */
 interface SearchCandidate {
-  hit: TranscriptionSearchHit;
-  searchedText: string;
+  /** The text the words are looked for in. */
+  textToSearch: string;
+  /** The hit it is, once the words are found: which of its texts shows them best is worth finding out only then. */
+  createHit: () => TranscriptionSearchHit;
 }
 
 type SearchedSessionView = Pick<
@@ -57,7 +59,7 @@ type SearchedSessionView = Pick<
 >;
 
 /** From how many characters on the field searches; below, the list shows its sections. */
-const MIN_SEARCH_TEXT_LENGTH = 2;
+const MIN_SEARCH_QUERY_LENGTH = 2;
 
 /** How many hits the list shows at most; beyond that it asks to type more exactly. */
 export const MAX_SEARCH_HIT_COUNT = 200;
@@ -67,20 +69,17 @@ export const MAX_SEARCH_HIT_COUNT = 200;
  * short form or full text of an entry, in title or text of a context item, in a note); accents and case do not count,
  * as in the search of the header.
  *
- * @param listSearchText What stands in the field; shorter than `MIN_SEARCH_TEXT_LENGTH` finds nothing.
+ * @param searchQuery What stands in the field; shorter than `MIN_SEARCH_QUERY_LENGTH` finds nothing.
  */
-export function searchTranscription(
-  sessionView: SearchedSessionView,
-  listSearchText: string,
-): TranscriptionSearchResult {
-  const searchedWords = splitNormalizedWords(listSearchText);
-  if (!isSearching(listSearchText) || searchedWords.length === 0) return { hits: [], hitCount: 0 };
-  const matchingHits = getSearchCandidates(sessionView)
-    .filter(({ searchedText }) => {
-      const normalizedText = normalizeForComparing(searchedText);
+export function searchTranscription(sessionView: SearchedSessionView, searchQuery: string): TranscriptionSearchResult {
+  const searchedWords = splitNormalizedWords(searchQuery);
+  if (!isSearching(searchQuery) || searchedWords.length === 0) return { hits: [], hitCount: 0 };
+  const matchingHits = getSearchCandidates(sessionView, searchedWords)
+    .filter(({ textToSearch }) => {
+      const normalizedText = normalizeForComparing(textToSearch);
       return searchedWords.every((searchedWord) => normalizedText.includes(searchedWord));
     })
-    .map(({ hit }) => hit);
+    .map(({ createHit }) => createHit());
   // Stable: hits at the same time, and all without one, keep the order lines, notes, entries, photos, context.
   const sortedHits = matchingHits.toSorted(
     (a, b) => (a.plainDateTimeMs ?? Number.POSITIVE_INFINITY) - (b.plainDateTimeMs ?? Number.POSITIVE_INFINITY),
@@ -89,19 +88,19 @@ export function searchTranscription(
 }
 
 /** Whether a text of the field is long enough to search for. */
-export function isSearching(listSearchText: string) {
-  return listSearchText.trim().length >= MIN_SEARCH_TEXT_LENGTH;
+export function isSearching(searchQuery: string) {
+  return searchQuery.trim().length >= MIN_SEARCH_QUERY_LENGTH;
 }
 
 /** Everything of the session that can be found: lines, notes, diary entries, photos, context items, in this order. */
-function getSearchCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
+function getSearchCandidates(sessionView: SearchedSessionView, searchedWords: readonly string[]): SearchCandidate[] {
   const labelBySourceId = new Map(sessionView.sources.map((source) => [source.id, source.label]));
   return [
     ...getTranscriptLineCandidates(sessionView, labelBySourceId),
     ...getSourceNoteCandidates(sessionView, labelBySourceId),
-    ...getDiaryEntryCandidates(sessionView),
+    ...getDiaryEntryCandidates(sessionView, searchedWords),
     ...getPhotoCandidates(sessionView),
-    ...getContextCandidates(sessionView),
+    ...getContextCandidates(sessionView, searchedWords),
   ];
 }
 
@@ -111,7 +110,7 @@ function getTranscriptLineCandidates(
   labelBySourceId: Map<string, string>,
 ): SearchCandidate[] {
   return sessionView.transcriptLines.map((transcriptLine) => ({
-    hit: {
+    createHit: () => ({
       id: `transcriptLine:${transcriptLine.id}`,
       label: labelBySourceId.get(transcriptLine.sourceId) ?? "",
       plainDateTimeMs: transcriptLine.plainDateTimeMs,
@@ -119,9 +118,9 @@ function getTranscriptLineCandidates(
       speaker: transcriptLine.speaker,
       text: transcriptLine.text,
       subjectSearch: { source: transcriptLine.sourceId, at: transcriptLine.atMediaMs },
-      highlight: { kind: "transcriptLine", transcriptLineId: transcriptLine.id },
-    },
-    searchedText: `${transcriptLine.speaker} ${transcriptLine.text}`,
+      foundIn: { kind: "transcriptLine", transcriptLineId: transcriptLine.id },
+    }),
+    textToSearch: `${transcriptLine.speaker} ${transcriptLine.text}`,
   }));
 }
 
@@ -137,7 +136,7 @@ function getSourceNoteCandidates(
     const sourceStartPlainDateTimeMs = startPlainDateTimeMsBySourceId.get(sourceNote.sourceId) ?? null;
     const hasPlainDateTime = sourceStartPlainDateTimeMs !== null && sourceNote.fromMediaMs !== null;
     return {
-      hit: {
+      createHit: () => ({
         id: `sourceNote:${sourceNote.id}`,
         label: labelBySourceId.get(sourceNote.sourceId) ?? "",
         plainDateTimeMs: hasPlainDateTime ? sourceStartPlainDateTimeMs + sourceNote.fromMediaMs! : null,
@@ -148,36 +147,52 @@ function getSourceNoteCandidates(
           source: sourceNote.sourceId,
           ...(sourceNote.fromMediaMs === null ? undefined : { at: sourceNote.fromMediaMs }),
         },
-        highlight: { kind: "sourceNote", sourceNoteId: sourceNote.id },
-      },
-      searchedText: sourceNote.text,
+        foundIn: { kind: "sourceNote", sourceNoteId: sourceNote.id },
+      }),
+      textToSearch: sourceNote.text,
     };
   });
 }
 
 /**
- * The diary entries, found by short form and full text; shown is the text of the form chosen for the entry, the other
- * one where that is empty. A context item with an entry is found as context (with its title), not here a second time.
+ * The diary entries, found by short form and full text; shown is the text of the entry mode chosen for the entry, the
+ * other one where that is empty or alone holds what was searched for. A context item with an entry is found as context
+ * (with its title), not here a second time.
  */
-function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
+function getDiaryEntryCandidates(
+  sessionView: SearchedSessionView,
+  searchedWords: readonly string[],
+): SearchCandidate[] {
   return sessionView.diaryEntries
     .filter((diaryEntry) => diaryEntry.diaryEntryKind !== "context")
     .map((diaryEntry) => ({
-      hit: {
+      createHit: () => ({
         id: `diaryEntry:${diaryEntry.id}`,
         label: diaryEntry.label,
         plainDateTimeMs: diaryEntry.lookbackRange?.endPlainDateTimeMs ?? null,
         atMediaMs: null,
         speaker: "",
-        text:
-          diaryEntry.diaryEntryMode === "short"
-            ? diaryEntry.shortText || diaryEntry.fullText
-            : diaryEntry.fullText || diaryEntry.shortText,
+        text: getFoundEntryText(diaryEntry, searchedWords),
         subjectSearch: { diaryEntry: diaryEntry.id },
-        highlight: null,
-      },
-      searchedText: `${diaryEntry.shortText} ${diaryEntry.fullText}`,
+        foundIn: { kind: "diaryEntry", diaryEntryId: diaryEntry.id },
+      }),
+      textToSearch: `${diaryEntry.shortText} ${diaryEntry.fullText}`,
     }));
+}
+
+/**
+ * The text of an entry to show as a hit: the chosen entry mode, or the other one if more searched words stand side by
+ * side there.
+ */
+function getFoundEntryText(
+  { diaryEntryMode, shortText, fullText }: SearchedSessionView["diaryEntries"][number],
+  searchedWords: readonly string[],
+): string {
+  const [chosenText, otherText] = diaryEntryMode === "short" ? [shortText, fullText] : [fullText, shortText];
+  const isFoundBetterInOtherText =
+    countSearchedWordsSideBySide(otherText, searchedWords.join(" ")) >
+    countSearchedWordsSideBySide(chosenText, searchedWords.join(" "));
+  return isFoundBetterInOtherText ? otherText : chosenText || otherText;
 }
 
 /** The photo subjects, found by what the description says of them. */
@@ -185,7 +200,7 @@ function getPhotoCandidates(sessionView: SearchedSessionView): SearchCandidate[]
   return getPhotoSubjects(sessionView)
     .filter(hasImageDescription)
     .map((photoSubject) => ({
-      hit: {
+      createHit: () => ({
         id: `photo:${photoSubject.id}`,
         label: photoSubject.label,
         plainDateTimeMs: photoSubject.startPlainDateTimeMs,
@@ -193,16 +208,16 @@ function getPhotoCandidates(sessionView: SearchedSessionView): SearchCandidate[]
         speaker: "",
         text: photoSubject.imageDescription,
         subjectSearch: { source: photoSubject.id },
-        highlight: null,
-      },
-      searchedText: photoSubject.imageDescription,
+        foundIn: { kind: "imageDescription", imageSourceId: photoSubject.id },
+      }),
+      textToSearch: photoSubject.imageDescription,
     }));
 }
 
 /** The context items, found by title and text; they have no time. */
-function getContextCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
+function getContextCandidates(sessionView: SearchedSessionView, searchedWords: readonly string[]): SearchCandidate[] {
   return sessionView.context.map((context) => ({
-    hit: {
+    createHit: () => ({
       id: `context:${context.key}`,
       label: getContextLabel(context),
       plainDateTimeMs: null,
@@ -210,8 +225,29 @@ function getContextCandidates(sessionView: SearchedSessionView): SearchCandidate
       speaker: "",
       text: [context.title, context.text].filter(Boolean).join(": "),
       subjectSearch: getContextSubjectSearch(context),
-      highlight: null,
-    },
-    searchedText: `${context.title} ${context.text}`,
+      foundIn: getContextFoundIn(context, sessionView, searchedWords),
+    }),
+    textToSearch: `${context.title} ${context.text}`,
   }));
+}
+
+/**
+ * What the room points out for a found context item: the text field of its entry, for an image the field
+ * “Bildbeschreibung” unless more searched words stand side by side in its title, otherwise the file (its title or the
+ * text it holds).
+ */
+function getContextFoundIn(
+  context: ContextView,
+  sessionView: SearchedSessionView,
+  searchedWords: readonly string[],
+): TranscriptionPlace {
+  if (context.diaryEntryId !== null) return { kind: "diaryEntry", diaryEntryId: context.diaryEntryId };
+  const imageDescription = sessionView.sources.find((source) => source.id === context.sourceId)?.imageDescription ?? "";
+  const descriptionWordCount = countSearchedWordsSideBySide(imageDescription, searchedWords.join(" "));
+  const isFoundInDescription =
+    descriptionWordCount > 0 &&
+    descriptionWordCount >= countSearchedWordsSideBySide(context.title, searchedWords.join(" "));
+  return context.sourceId !== null && isFoundInDescription
+    ? { kind: "imageDescription", imageSourceId: context.sourceId }
+    : { kind: "context", contextKey: context.key };
 }

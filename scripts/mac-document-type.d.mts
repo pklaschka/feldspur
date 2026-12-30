@@ -5,7 +5,7 @@
 export const PROJECT_UTI: string;
 export const PROJECT_EXTENSION: string;
 export const PROJECT_ICON_FILE: string;
-export function macDocumentTypes(): {
+export function getMacDocumentTypeEntries(): {
   UTExportedTypeDeclarations: Array<{
     UTTypeIdentifier: string;
     UTTypeDescription: string;

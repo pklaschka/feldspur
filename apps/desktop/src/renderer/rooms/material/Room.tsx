@@ -12,14 +12,14 @@ import { useCommand } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
   getCollectedQuery,
-  keepOtherDay,
+  keepOtherDate,
   getSessionViewQuery,
   setCollected,
   usePlatform,
 } from "../../platform/index.ts";
 import { CommandButton } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
-import { Collected } from "./Collected.tsx";
+import { ImportResultNotes } from "./ImportResultNotes.tsx";
 import { Collecting } from "./Collecting.tsx";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FileDialogs } from "./FileDialogs.tsx";
@@ -81,17 +81,17 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
         {!isEmpty && <ListToolbar sources={sessionView.sources} isCovered={isChoosing} />}
         {collectingRunHere && <Collecting collectingRun={collectingRunHere} onCancel={cancelCollecting} />}
         {collected && (
-          <Collected
+          <ImportResultNotes
             collected={collected}
             sessionPlainDateString={sessionView.session.date}
-            presentSourceIds={new Set(sessionView.sources.map((source) => source.id))}
+            sources={sessionView.sources}
             onClose={() => setCollected(queryClient, sessionId, null)}
-            onKeepDay={(otherDay) => keepOtherDay(queryClient, sessionId, otherDay.plainDateString)}
+            onKeepOtherDateFiles={(otherDate) => keepOtherDate(queryClient, sessionId, otherDate.plainDateString)}
             onRetry={(paths) => startCollecting(sessionId, paths)}
-            onMoveDay={(otherDay) =>
+            onMoveOtherDateFiles={(otherDate) =>
               material.send({
                 type: "openFileDialog",
-                dialog: { kind: "sessionMoveDialog", sourceIds: otherDay.sourceIds, startOnNew: true },
+                dialog: { kind: "sessionMoveDialog", sourceIds: otherDate.sourceIds, startOnNew: true },
               })
             }
           />

@@ -84,8 +84,8 @@ export interface TranscriptionApi {
     input: { title: string; text: string },
   ): Promise<{ sessionView: SessionView; key: string }>;
   /**
-   * Say whether an entry counts as typed up (= „abgetippt“). `patchDiaryEntry` already sets it when the form is chosen
-   * or text is saved; this is for confirming an entry as it is, or taking that back.
+   * Say whether an entry counts as typed up (= „abgetippt“). `patchDiaryEntry` already sets it when the entry mode is
+   * chosen or text is saved; this is for confirming an entry as it is, or taking that back.
    */
   setDiaryEntryTranscribed(diaryEntryId: string, isTranscribed: boolean): Promise<SessionView>;
   /**
@@ -112,8 +112,8 @@ export interface TranscriptionApi {
   deleteTranscriptLine(transcriptLineId: string): Promise<SessionView>;
   /**
    * Split a line into two (= „Hier teilen“) in one undo step; both keep the speaker. Also returns the id of the second.
-   * Fails with `main/recording-transcript.splitOutsideTranscriptLine` if the second begins before the first or a half has no
-   * text.
+   * Fails with `main/recording-transcript.splitOutsideTranscriptLine` if the second begins before the first or a half
+   * has no text.
    */
   splitTranscriptLine(
     transcriptLineId: string,
@@ -148,6 +148,14 @@ export interface TimelineApi {
   addEpisodeAround(sessionId: string, plainDateTimeMs: number): Promise<SessionView>;
   /** Discard all manual adjustments to the episodes. */
   resetEpisodes(sessionId: string): Promise<SessionView>;
-  /** Envelopes of the analysed audio tracks, four values per second (0–250, logarithmic). */
+  /** Envelopes of the analysed audio tracks, `TIMELINE_ENVELOPE_RATE` values per second (0–250, logarithmic). */
   getEnvelopes(sessionId: string): Promise<Record<string, { rate: number; loudnessValues: Uint8Array }>>;
+  /**
+   * The envelope of one recording as in `getEnvelopes`, read from the file itself for a sound track nobody analysed
+   * yet. Takes some seconds for a long recording and stores nothing: the track does not count as analysed after it.
+   */
+  readEnvelope(sourceId: string): Promise<{ rate: number; loudnessValues: Uint8Array }>;
 }
+
+/** So many values per second the envelopes have that the UI gets of the audio tracks (`getEnvelopes`). */
+export const TIMELINE_ENVELOPE_RATE = 4;

@@ -1,24 +1,23 @@
 /**
  * The lines below “Seitdem geändert” in the room “Ausgabe”: why the last export no longer matches. The main process
- * says each reason as keys and values (`StaleExportReason`); the sentence is written here.
+ * says each reason as keys and values (`StaleExportReason`); the sentence is written here, and for what changed in the
+ * session itself in `sessionChangeText.ts`.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { StaleExportReason, ExportSettingChange, ExportSettings, LastSessionExport } from "../../../shared/api.ts";
-import { formatDurationDigitsWithDays, formatLabelList, formatStepName } from "../../i18n/index.ts";
+import { formatLabelList, formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
 import { EXPORT_FILE_ROWS } from "./exportFileRows.ts";
-import { formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
 import { formatMontageCut } from "./exportTexts.ts";
-
-/** The shape of a reason by its `staleReasonKind`; two kinds share one (`originalsChanged`, `originalsMissing`). */
-type StaleReasonOfKind<StaleReasonKind extends StaleExportReason["staleReasonKind"]> =
-  StaleExportReason extends infer Reason
-    ? Reason extends { staleReasonKind: infer ReasonKind }
-      ? StaleReasonKind extends ReasonKind
-        ? Reason
-        : never
-      : never
-    : never;
+import {
+  formatDeviceClockAnchorsChange,
+  formatDeviceClockChange,
+  formatFileDetailChange,
+  formatSessionPartChange,
+  formatTranscriptLinesChange,
+  joinCountTexts,
+  type StaleReasonOfKind,
+} from "./sessionChangeText.ts";
 
 /** The name of each setting of an export, as the list of files and the video settings name it. */
 const SETTING_NAME = {
@@ -56,47 +55,16 @@ const REASON_TEXT = {
         message: "Die letzte Ausgabe ist nicht fertig geworden.",
       }),
     ),
-  changeLogSteps: ({ newestStep, stepCount }, i18n) => {
-    const stepName = formatStepName(newestStep, i18n);
-    if (stepCount <= 1) return stepName;
-    return i18n._(
-      msg({
-        comment:
-          "Room “Ausgabe”, “Seitdem geändert”: a kind of change that happened several times; {stepName}: its name as in the change log; {stepCount}: how often",
-        message: `${stepName} (${stepCount}-mal)`,
-      }),
-    );
-  },
-  transcriptLinesChanged: ({ sourceLabel, ...lineCounts }, i18n) => {
-    const lineCountText = formatLineCounts(lineCounts, i18n);
-    return i18n._(
-      msg({
-        comment:
-          "Room “Ausgabe”, “Seitdem geändert”: the transcript of a recording changed; {sourceLabel}: its short label like V-02; {lineCountText}: like “12 Zeilen neu, 1 Zeile geändert”",
-        message: `Transkript von ${sourceLabel} (${lineCountText})`,
-      }),
-    );
-  },
-  deviceClockChanged: ({ deviceLabel, beforeOffsetMs, nowOffsetMs }, i18n) => {
-    const nowOffset = formatClockOffset(nowOffsetMs, i18n);
-    const beforeOffset =
-      // “2:47 vor statt 2:45”: the direction is said once where it stayed.
-      Math.sign(nowOffsetMs) === Math.sign(beforeOffsetMs)
-        ? formatDurationDigitsWithDays(beforeOffsetMs, i18n.locale)
-        : formatClockOffset(beforeOffsetMs, i18n);
-    return i18n._(
-      msg({
-        comment:
-          "Room “Ausgabe”, “Seitdem geändert”: the clock of a device was set anew; {deviceLabel}: like “Kamera Stativ”; {nowOffset}: like “2:47 vor”; {beforeOffset}: like “2:45” or “0:10 nach”",
-        message: `Uhr von ${deviceLabel} (${nowOffset} statt ${beforeOffset})`,
-      }),
-    );
-  },
+  transcriptLinesChanged: formatTranscriptLinesChange,
+  deviceClockChanged: formatDeviceClockChange,
+  deviceClockAnchorsChanged: formatDeviceClockAnchorsChange,
+  fileDetailChanged: formatFileDetailChange,
+  sessionPartChanged: formatSessionPartChange,
   moreChangeLogSteps: ({ stepCount }, i18n) =>
     i18n._(
       msg({
         comment: "Room “Ausgabe”, “Seitdem geändert”: last line when there are more changes than listed",
-        message: plural(stepCount, { one: "und # weitere Änderung", other: "und # weitere Änderungen" }),
+        message: plural(stepCount, { one: "und eine weitere Änderung", other: "und # weitere Änderungen" }),
       }),
     ),
   contentChanged: (_reason, i18n) =>
@@ -148,7 +116,7 @@ const REASON_TEXT = {
           message: plural(removedCount, { one: "# Datei entfernt", other: "# Dateien entfernt" }),
         }),
     ];
-    return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+    return joinCountTexts(countTexts, i18n);
   },
 } as const satisfies {
   [StaleReasonKind in StaleExportReason["staleReasonKind"]]: (
@@ -212,59 +180,4 @@ function formatSettingValue(setting: keyof ExportSettings, value: ExportSettings
       ? i18n._(msg({ comment: "Room “Ausgabe”, “Seitdem geändert”: a switch of the export is on", message: "an" }))
       : i18n._(msg({ comment: "Room “Ausgabe”, “Seitdem geändert”: a switch of the export is off", message: "aus" }));
   return String(value);
-}
-
-/** How many lines of a transcript are new, changed and gone: “12 Zeilen neu, 1 Zeile geändert”. */
-function formatLineCounts(
-  lineCounts: Pick<
-    StaleReasonOfKind<"transcriptLinesChanged">,
-    "addedLineCount" | "changedLineCount" | "removedLineCount"
-  >,
-  i18n: I18n,
-): string {
-  const { addedLineCount, changedLineCount, removedLineCount } = lineCounts;
-  const countTexts = [
-    addedLineCount > 0 &&
-      msg({
-        comment: "Room “Ausgabe”, “Seitdem geändert”: lines added to a transcript, inside brackets",
-        message: plural(addedLineCount, { one: "# Zeile neu", other: "# Zeilen neu" }),
-      }),
-    changedLineCount > 0 &&
-      msg({
-        comment: "Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets",
-        message: plural(changedLineCount, { one: "# Zeile geändert", other: "# Zeilen geändert" }),
-      }),
-    removedLineCount > 0 &&
-      msg({
-        comment: "Room “Ausgabe”, “Seitdem geändert”: lines deleted from a transcript, inside brackets",
-        message: plural(removedLineCount, { one: "# Zeile gelöscht", other: "# Zeilen gelöscht" }),
-      }),
-  ];
-  return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
-}
-
-/** How far a clock is off, as a phrase inside brackets: “2:47 vor”, “0:10 nach”, “richtig”. */
-function formatClockOffset(offsetMs: number, i18n: I18n): string {
-  const clockOffsetDigits = formatDurationDigitsWithDays(offsetMs, i18n.locale);
-  if (offsetMs === 0)
-    return i18n._(
-      msg({
-        comment:
-          "Room “Ausgabe”, “Seitdem geändert”: a clock that shows the right time, as in “2:47 vor statt richtig”",
-        message: "richtig",
-      }),
-    );
-  return offsetMs > 0
-    ? i18n._(
-        msg({
-          comment: "Room “Ausgabe”, “Seitdem geändert”: a clock runs ahead by {clockOffsetDigits} (m:ss)",
-          message: `${clockOffsetDigits} vor`,
-        }),
-      )
-    : i18n._(
-        msg({
-          comment: "Room “Ausgabe”, “Seitdem geändert”: a clock runs behind by {clockOffsetDigits} (m:ss)",
-          message: `${clockOffsetDigits} nach`,
-        }),
-      );
 }

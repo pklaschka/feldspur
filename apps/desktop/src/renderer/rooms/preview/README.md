@@ -37,8 +37,9 @@ Bildschirme `vorschau` und `vorschau-kontext`).
 
 `embedded-viewer.html` (neben `index.html`) ist eine eigene Seite mit eigenem Einstieg im Build (`vite.config.ts`,
 `vite.gallery.config.ts`). Sie lädt weder React noch die Stores der App: aus anderen Modulen holt sie nur, was ohne
-beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublenden ist) und die schmale Tür
-`platform/volume/index.ts` (Lautstärke anwenden). Über die große Tür von `platform` kämen Stores und Brücke mit.
+beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublenden ist) und die schmalen Türen
+`platform/volume/index.ts` (Lautstärke anwenden) und `session/mediaSync/index.ts` (Gleichlauf). Über die großen Türen
+von `platform` und `session` kämen Stores, Brücke und React mit.
 
 | Datei in `embeddedViewer/page/`                    | Was sie tut                                                                                                                                                                                                                                                                                                                                     |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,7 +50,7 @@ beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublende
 | `videoStandIn.ts`                                  | was das Skript für sein `<video>` hält: Eigenschaften, Methoden und Ereignisse, hinter denen der Player steht                                                                                                                                                                                                                                   |
 | `montagePlayheadController.ts`, `montageMoment.ts` | reine Rechnung: die Stelle der Montage über die Zeit; welche Originale an einer Stelle laufen und wo in ihrer Datei                                                                                                                                                                                                                             |
 | `contextColumn.ts`                                 | die Spalte „Kontext“: öffnen, schließen und melden, dass es geschah                                                                                                                                                                                                                                                                             |
-| `montageMediaElements.ts`, `montageStage.ts`       | die `<video>`- und `<audio>`-Elemente der Originale (Kachel, Stelle, Lautstärke, Abweichung nachziehen); darüber die Schildchen (`packages/media/src/viewer/style/stageTags.css`): Uhrzeit, Montage-ID, Aufnahme und Hinweise je Kachel                                                                                                         |
+| `montageMediaElements.ts`, `montageStage.ts`       | die `<video>`- und `<audio>`-Elemente der Originale (Kachel, Stelle, Lautstärke, Gleichlauf, nächster Abschnitt im Voraus); `assignElements.ts` verteilt die Originale auf sie; darüber die Schildchen (`packages/media/src/viewer/style/stageTags.css`): Uhrzeit, Montage-ID, Aufnahme und Hinweise je Kachel                                  |
 | `keyForwarding.ts`                                 | bietet jeden Tastendruck zuerst der App an; die Regeln, welche Tasten im Rahmen bleiben (Tippen, Knöpfe, Regler, offener Dialog)                                                                                                                                                                                                                |
 | `viewReporting.ts`                                 | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile, Suchtext oder Ausschnitt der Zeitleiste ändern                                                                                                                                                                                                                            |
 | `lineRequests.ts`                                  | Stift, „Uhr abgleichen“ und „Alle Tasten“: hält an, macht die Zeile zur aktuellen, meldet die Ansicht und bittet dann den Raum                                                                                                                                                                                                                  |
@@ -115,6 +116,12 @@ des Fensters (damit die Marke gleitet) und alle 100 ms ein Abgleich mit den Orig
 das Fenster minimiert oder verdeckt ist; wer nur zuhört, hört die nächste Aufnahme trotzdem rechtzeitig. Ein Sprung im
 Original, der noch läuft, wird nicht wiederholt, und der nächste zielt um seine Dauer voraus: Auf einer langsamen
 Festplatte folgte sonst Sprung auf Sprung.
+
+Mehrere Originale laufen im Gleichlauf wie auf der Zeitachse (`session/mediaSync`, Regeln in `session/README.md`): Nach
+„Abspielen“ und nach einem Sprung beginnen sie gemeinsam, und die Marke wartet so lange, höchstens eine halbe Sekunde
+(`hold` und `letGo` in `montagePlayheadController.ts`). Für den Viewer läuft die Wiedergabe da schon. Die Originale des
+nächsten Abschnitts laden fünf Sekunden vorher in freien Elementen (`findUpcomingMoment`); läuft ein Original über die
+Grenze weiter, behält es sein Element (`assignElements.ts`).
 
 ## Viele Aufnahmen zugleich
 
@@ -184,6 +191,16 @@ Rahmen verbraucht. Was beim Tippen im Suchfeld, an Knöpfen und Reglern im Rahme
 kommen Menükürzel nicht als Taste, sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/menu.ts`) schaut
 dafür in den Rahmen hinein. Die Ziffern `1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine
 Zeile (`keySheet.hint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
+
+F4 (Abspielen, neben der Leertaste) sowie F8, F9, F3 und F5 (5 Sekunden zurück und vor, neben ← und →) gelten auch beim
+Tippen im Suchfeld und solange im Rahmen ein Bild groß oder ein Dialog offen ist. F3, F4 und F5 gibt es nur im Raum, nicht
+in der ausgegebenen HTML-Datei: Im Browser sucht F3 weiter, und F5 lädt neu.
+
+`G` (zu einer Uhrzeit springen), `J` und `L` (30 Sekunden zurück und vor) und `?` (Tastenliste) tun im Raum dasselbe wie
+in der ausgegebenen HTML-Datei (`ACTION_OF_KEY` in `packages/media/src/viewer/runtime.ts`): `?` öffnet hier das Blatt
+„Alle Tasten“ der App wie F1, denn die Tastenliste des Viewers gibt es im Raum nicht. `+`, `-` und `?` sind als Zeichen
+gebunden, Buchstaben und Ziffern als Lage. Auf AZERTY tippt die Zifferntaste 6 das `-` und verkleinert; „Nur Spur 6 hören“
+liegt dort auf Umschalt und der Taste, wie in der HTML-Datei. Eine Ziffer ohne Spur oder ohne Ton tut nichts.
 
 ## Näher am Entwurf als der ausgegebene Viewer
 

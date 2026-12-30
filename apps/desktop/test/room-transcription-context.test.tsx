@@ -131,6 +131,23 @@ describe("room “Transkription”: context items", () => {
     expect(setContextDetails).toHaveBeenLastCalledWith(`source:${CONTEXT_PHOTO_ID}`, { made: "im Frühjahr" });
     expect(setContextDetails).toHaveBeenCalledTimes(2);
   });
+
+  it.each`
+    fieldName       | fieldIndex | details
+    ${"Titel"}      | ${0}       | ${{ title: "Neu" }}
+    ${"Entstanden"} | ${1}       | ${{ made: "Neu" }}
+  `("Esc leaves “$fieldName” of a file kept as context and saves what was typed", async ({ fieldIndex, details }) => {
+    // Given
+    const { setContextDetails } = await openRoom(`source=${CONTEXT_PHOTO_ID}`, VIEW_WITH_CONTEXT_FILE);
+    const field = [...getSheet().querySelectorAll<HTMLInputElement>("input")][fieldIndex]!;
+    await type(field, "Neu");
+    // When
+    await fire(field, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+    // Then
+    expect(setContextDetails).toHaveBeenCalledExactlyOnceWith(`source:${CONTEXT_PHOTO_ID}`, details);
+    expect(field.value).toBe("Neu");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Angaben zum Kontext");
+  });
 });
 
 describe("room “Transkription”: dragging a context item by its handle", () => {
@@ -150,7 +167,7 @@ describe("room “Transkription”: dragging a context item by its handle", () =
     HTMLElement.prototype.setPointerCapture ??= () => {};
   }
 
-  const getHandle = (row: HTMLElement) => row.querySelector<HTMLElement>("[title]")!;
+  const getHandle = (row: HTMLElement) => row.querySelector<HTMLElement>("span[data-tooltip]")!;
   const firePointer = (handle: HTMLElement, type: string, clientY: number) =>
     fire(handle, new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientY }));
 

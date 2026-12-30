@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import type { ScanPageView } from "../../../../shared/api.ts";
 import { isOpenScanPage } from "./diaryProgress.ts";
 import type { DiaryPlace, ScanGroup } from "./scanPages.ts";
+import { getCutTextTooltipProps } from "../../../ui/index.ts";
 import styles from "./ScanPageList.module.css";
 
 /** Properties of `ScanPageList`. */
@@ -56,7 +57,7 @@ export function ScanPageList(props: ScanPageListProps) {
     >
       {props.scanGroups.map(({ scan, scanPages }) => (
         <section key={scan.id} className={styles.group}>
-          <h3 className={styles.groupHeading} title={scan.fileName}>
+          <h3 className={styles.groupHeading} {...getCutTextTooltipProps(`${scan.label} ${scan.fileName}`)}>
             <b className={styles.scanLabel}>{scan.label}</b> {scan.fileName}
           </h3>
           <ul className={styles.items}>
@@ -160,7 +161,8 @@ function getStatus(scanPage: ScanPageView, timedDiaryEntryIds: ReadonlySet<strin
   const ownTimedCount = scanPage.diaryEntryIds.filter(
     (diaryEntryId) => timedDiaryEntryIds.has(diaryEntryId) && !continuedDiaryEntryIds.has(diaryEntryId),
   ).length;
-  // Marked as holding no diary entry, but a frame was drawn on it after all: the frames count, as they do for its state.
+  // Marked as holding no diary entry, but a frame was drawn on it after all: the frames count, as they do for its
+  // state.
   if (scanPage.hasNoDiaryEntry && scanPage.diaryEntryIds.length === 0) {
     return (
       <Trans comment="Status of a scan page in the list of the task “Tagebuch”: it was marked as holding no diary entry">

@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /**
  * Room “Transkription”, the lines of a recording: the row for a new line (Enter, order, failure, the speaker label
- * in front), a line being edited (click, Enter, Esc, Alt + arrow, “Zeit hierher”, “Hier teilen”, delete), “Zeit hierher” on closed lines, the rows of
- * other tracks, the mark of imported lines, and a recording whose original is missing.
+ * in front), a line being edited (click, Enter, Esc, Alt + arrow, “Zeit hierher”, “Hier teilen”, delete), “Zeit
+ * hierher” on closed lines, the rows of other tracks, the mark of imported lines, and a recording whose original is
+ * missing.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -242,11 +243,11 @@ describe("room “Transkription”: the lines of a recording", () => {
     expect(getTranscriptLineText("second").textContent).toBe("Das war nie ein Thema.");
   });
 
-  it("goes on playing when Esc finishes the edited line, and pauses with the next Esc", async () => {
+  it("goes on playing when Esc finishes the edited line, and also with the next Esc", async () => {
     // Given V-02 playing while its second line is being edited
     await openRecording();
     const medium = document.querySelector<HTMLMediaElement>("main video")!;
-    await pressKey({ key: "Escape" });
+    await pressKey({ key: "F4" });
     expect(medium.paused).toBe(false);
     await click(getTranscriptLineText("second"));
     // When Esc is pressed
@@ -254,8 +255,10 @@ describe("room “Transkription”: the lines of a recording", () => {
     // Then the line is finished, and the recording still plays
     expect(transcription.get().editedTranscriptLineId).toBeNull();
     expect(medium.paused).toBe(false);
-    // And only the next Esc pauses it
+    // And the next Esc leaves it alone too; F4 pauses it
     await pressKey({ key: "Escape" });
+    expect(medium.paused).toBe(false);
+    await pressKey({ key: "F4" });
     expect(medium.paused).toBe(true);
   });
 
@@ -388,7 +391,8 @@ describe("room “Transkription”: the lines of a recording", () => {
     });
     // When Shift + Enter is pressed
     await pressKey({ key: "Enter", shiftKey: true });
-    // Then one call splits it, the time mark of the second half guessed from the 19 characters of the first, and nothing else is stored
+    // Then one call splits it, the time mark of the second half guessed from the 19 characters of the first, and
+    // nothing else is stored
     const secondTranscriptLine = TRANSCRIPT_LINES.find((transcriptLine) => transcriptLine.id === "second")!;
     expect(backend.splitTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
       firstText: "Das war kein Thema.",
@@ -521,8 +525,8 @@ describe("room “Transkription”: the lines of a recording", () => {
     await pressKey({ key: "Escape" });
     expect(transcription.get().editedTranscriptLineId).toBeNull();
     expect(getPlaybackButton("Anhalten")).toBeTruthy();
-    // When: Esc again, Then
-    await pressKey({ key: "Escape" });
+    // When: F4, Then
+    await pressKey({ key: "F4" });
     expect(getPlaybackButton("Abspielen")).toBeTruthy();
   });
 

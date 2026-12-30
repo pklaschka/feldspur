@@ -39,7 +39,7 @@ function getSessionInProjectExportOverview(store: ProjectStore, session: FieldSe
   return {
     sessionId: session.id,
     title: session.title,
-    plainDateString: session.date,
+    plainDateString: nextSessionExport.sessionTranscript.header.isDateUnknown ? null : session.date,
     exportState: getExportState(),
     nothingToExportReason,
     sizeBytes: isEmpty ? null : estimateExportBytes(nextSessionExport),

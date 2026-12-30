@@ -23,13 +23,13 @@ const VIEW_WITH_NOTE: SessionView = { ...TRANSCRIPTION_VIEW, sourceNotes: [NOTE]
 
 describe("search of the room “Transkription”", () => {
   it.each`
-    listSearchText | searches
-    ${""}          | ${false}
-    ${" a "}       | ${false}
-    ${"ab"}        | ${true}
-  `("searches for “$listSearchText”: $searches", ({ listSearchText, searches }) => {
-    expect(isSearching(listSearchText)).toBe(searches);
-    if (!searches) expect(searchTranscription(TRANSCRIPTION_VIEW, listSearchText).hitCount).toBe(0);
+    transcriptSearchQuery | searches
+    ${""}                 | ${false}
+    ${" a "}              | ${false}
+    ${"ab"}               | ${true}
+  `("searches for “$transcriptSearchQuery”: $searches", ({ transcriptSearchQuery, searches }) => {
+    expect(isSearching(transcriptSearchQuery)).toBe(searches);
+    if (!searches) expect(searchTranscription(TRANSCRIPTION_VIEW, transcriptSearchQuery).hitCount).toBe(0);
   });
 
   it("finds lines by every word typed, whatever its case and accents, and opens them at their point", () => {
@@ -40,8 +40,7 @@ describe("search of the room “Transkription”", () => {
     expect(hitCount).toBeGreaterThan(0);
     const firstHit = hits[0]!;
     const transcriptLine = TRANSCRIPTION_VIEW.transcriptLines.find(
-      (candidate) =>
-        firstHit.highlight?.kind === "transcriptLine" && candidate.id === firstHit.highlight.transcriptLineId,
+      (candidate) => firstHit.foundIn.kind === "transcriptLine" && candidate.id === firstHit.foundIn.transcriptLineId,
     )!;
     expect(firstHit).toMatchObject({
       subjectSearch: { source: transcriptLine.sourceId, at: transcriptLine.atMediaMs },
@@ -54,6 +53,38 @@ describe("search of the room “Transkription”", () => {
     const { hits } = searchTranscription(TRANSCRIPTION_VIEW, "b1 kollegin");
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every((hit) => hit.speaker === "B1")).toBe(true);
+  });
+
+  it.each(["short", "full"] as const)(
+    "shows of a diary entry the text the word stands in, also with the other entry mode chosen (%s)",
+    (diaryEntryMode) => {
+      // Given: an entry whose two forms share no word
+      const texts = { shortText: "Regen am Tor", fullText: "Die Händlerin packt ein" };
+      const diaryEntries = TRANSCRIPTION_VIEW.diaryEntries.map((diaryEntry) =>
+        diaryEntry.id === "e1" ? { ...diaryEntry, ...texts, diaryEntryMode } : diaryEntry,
+      );
+      // When
+      const [shortHit, fullHit] = ["regen", "händlerin"].map((searchQuery) =>
+        searchTranscription({ ...TRANSCRIPTION_VIEW, diaryEntries }, searchQuery).hits.find(
+          (hit) => hit.label === "T-01 · 1",
+        ),
+      );
+      // Then
+      expect(shortHit!.text).toBe(texts.shortText);
+      expect(fullHit!.text).toBe(texts.fullText);
+    },
+  );
+
+  it("shows of a diary entry the text where the words stand side by side, not the chosen entry mode", () => {
+    // Given
+    const texts = { shortText: "Regen, das Tor zu", fullText: "Vor dem Tor Regen" };
+    const diaryEntries = TRANSCRIPTION_VIEW.diaryEntries.map((diaryEntry) =>
+      diaryEntry.id === "e1" ? { ...diaryEntry, ...texts, diaryEntryMode: "short" as const } : diaryEntry,
+    );
+    // When
+    const { hits } = searchTranscription({ ...TRANSCRIPTION_VIEW, diaryEntries }, "regen tor");
+    // Then
+    expect(hits.find((hit) => hit.label === "T-01 · 1")!.text).toBe(texts.fullText);
   });
 
   it("finds diary entries, context items and notes, those without a time last", () => {
@@ -72,7 +103,7 @@ describe("search of the room “Transkription”", () => {
     expect(noteHits[0]).toMatchObject({
       label: "V-02",
       subjectSearch: { source: "v2", at: 60_000 },
-      highlight: { kind: "sourceNote", sourceNoteId: "n1" },
+      foundIn: { kind: "sourceNote", sourceNoteId: "n1" },
     });
   });
 
@@ -103,5 +134,26 @@ describe("search of the room “Transkription”", () => {
     // Then the one line is found well within a frame or two (generous, for slow test machines)
     expect(hitCount).toBe(1);
     expect(durationMs).toBeLessThan(100);
+  });
+
+  it("stays fast with 500 long diary entries that the search does not find", () => {
+    // Given entries with 2 000 characters in each of their two forms
+    const diaryEntry = TRANSCRIPTION_VIEW.diaryEntries.find(({ diaryEntryKind }) => diaryEntryKind !== "context")!;
+    const longText = "Die Hände schichten Körbe. ".repeat(75);
+    const diaryEntries = Array.from({ length: 500 }, (_, diaryEntryIndex) => ({
+      ...diaryEntry,
+      id: `many-${diaryEntryIndex}`,
+      shortText: longText,
+      fullText: `${longText} Nummer ${diaryEntryIndex}`,
+    }));
+    const sessionView = { ...TRANSCRIPTION_VIEW, diaryEntries };
+    searchTranscription(sessionView, "warm up");
+    // When they are searched
+    const startedAt = performance.now();
+    const { hitCount } = searchTranscription(sessionView, "nummer 499");
+    const durationMs = performance.now() - startedAt;
+    // Then only the entry found is looked at closely (generous, for slow test machines)
+    expect(hitCount).toBe(1);
+    expect(durationMs).toBeLessThan(300);
   });
 });

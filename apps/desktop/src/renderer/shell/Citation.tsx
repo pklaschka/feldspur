@@ -73,7 +73,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
 /**
  * The citation itself, selectable, with the DOI marked.
  *
- * @param props.isExact Whether the DOI is the one of this version; it is then marked in the accent colour.
+ * @param props.isExact Whether the DOI is the one of this version; it is then marked in the accent color.
  */
 function CitationText(props: { citationInput: CitationInput; isExact: boolean }) {
   return (

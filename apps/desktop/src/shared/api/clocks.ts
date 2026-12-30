@@ -8,7 +8,10 @@
  */
 import type { DeviceClock, SourceKind } from "@feldspur/core";
 import type { StampMeaning, SyncAnchor } from "@feldspur/core/model";
+import type { AnchorSearchIssue } from "@feldspur/media";
 import type { Precision } from "./material.ts";
+
+export type { AnchorSearchIssue };
 
 /** Confirmed or manually set anchor. */
 export interface AnchorView {
@@ -44,7 +47,7 @@ export interface AnchorView {
  * Result of “Einrasten” (snap): the best point in B for the point in A, within the search window around the previous
  * one.
  */
-export interface AlignResult {
+export interface AutomaticAlignmentResult {
   positionInBMediaMs: number;
   /** Correlation, 0 … 1. */
   score: number;
@@ -52,8 +55,8 @@ export interface AlignResult {
   distinctness: number;
 }
 
-/** Where fine alignment searches (`alignRefine`): a point in A, and around which point in B how far. */
-export interface AlignRefineInput {
+/** Where fine alignment searches (`findAutomaticAlignment`): a point in A, and around which point in B how far. */
+export interface AutomaticAlignmentRequest {
   aSourceId: string;
   positionInAMediaMs: number;
   bSourceId: string;
@@ -96,7 +99,7 @@ export interface DeviceClockState {
 export interface DeviceView {
   id: string;
   label: string;
-  /** Predominant source kind, for icon and colour. */
+  /** Predominant source kind, for icon and color. */
   sourceKind: SourceKind;
   /** The researcher who carried the device; null if nobody is named. */
   personId: string | null;
@@ -109,6 +112,11 @@ export interface DeviceView {
   offsetMs: number | null;
   /** What the offset follows from (anchor, manual entry …). */
   offsetBasis: DeviceClock["basis"];
+  /**
+   * The anchor that sets the offset, for the basis “anchor”; null for any other. An anchor between two devices of which
+   * neither is the reference says only through this whose clock it sets.
+   */
+  offsetAnchorId: string | null;
   sourceCount: number;
   /** Does a file of the device carry a timestamp marked as UTC? Then the setting exists. */
   hasUTCStamps: boolean;
@@ -142,6 +150,8 @@ export interface ProposalView {
   confidence: number | null;
   /** Resulting offset of the device in ms; the UI writes it (“+2:47”). null = not known. */
   anchorOffsetMs: number | null;
+  /** ± how exactly the two points show the same moment, in milliseconds (as `AnchorView.uncertaintyMs`). */
+  uncertaintyMs: number;
   deviceId: string | null;
   deviceLabel: string;
   a: AnchorPointView;

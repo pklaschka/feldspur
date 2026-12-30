@@ -72,14 +72,71 @@ describe("a picture shown large", () => {
     };
     const mounted = await mount(
       <Lightbox open onClose={() => {}} isMagnifiable title="T-01" rotationDegrees={rotationDegrees}>
-        <canvas ref={canvasRef} />
+        <canvas ref={canvasRef} role="img" aria-label="Scan heft.pdf" />
       </Lightbox>,
     );
     unmount = mounted.unmount;
     const area = document.querySelector("canvas")!.parentElement!;
     expect(Number(area.style.getPropertyValue("--picture-aspect-ratio"))).toBeCloseTo(shownAspectRatio);
   });
+
+  it("takes the magnifier away while the picture cannot be shown, and lays it over the picture again", async () => {
+    // Given: a picture under the magnifier
+    const { lightbox } = await mountLargePicture();
+    await interact(() => pressMagnifierKey(lightbox));
+    expect(getLens().hidden).toBe(false);
+
+    // When: it cannot be loaded
+    await interact(() => void lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
+
+    // Then
+    expect(getLens().hidden).toBe(true);
+
+    // When: it is loaded once more
+    await interact(() => getRetryButton(lightbox).click());
+
+    // Then
+    expect(getLens().hidden).toBe(false);
+  });
+
+  it("moves the focus to the heading when the control with the focus goes, so its keys go on working", async () => {
+    // Given: the focus on “Erneut laden”
+    const { lightbox } = await mountLargePicture();
+    await interact(() => void lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
+    getRetryButton(lightbox).focus();
+
+    // When: pressed, it makes way for the picture
+    await interact(() => getRetryButton(lightbox).click());
+
+    // Then
+    expect(lightbox.querySelector("button")?.textContent).not.toBe("Erneut laden");
+    expect(document.activeElement).toBe(lightbox.querySelector("h1"));
+  });
 });
+
+/** Mounts an image scan shown large. */
+async function mountLargePicture() {
+  const mounted = await mount(
+    <Lightbox open onClose={() => {}} isMagnifiable title="T-01">
+      <ScanPagePicture scan={IMAGE_SCAN} scanPageIndex={0} resolutionWidthPx={100} onMeasured={() => {}} />
+    </Lightbox>,
+  );
+  unmount = mounted.unmount;
+  return { lightbox: mounted.host.querySelector("dialog")! };
+}
+
+function pressMagnifierKey(lightbox: HTMLDialogElement): void {
+  lightbox.querySelector("h1")!.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyL", key: "l", bubbles: true }));
+}
+
+/** The lens of the magnifier: the canvas without a name. */
+function getLens(): HTMLCanvasElement {
+  return document.querySelector<HTMLCanvasElement>("canvas:not([role])")!;
+}
+
+function getRetryButton(lightbox: HTMLDialogElement): HTMLButtonElement {
+  return [...lightbox.querySelectorAll("button")].find((button) => button.textContent === "Erneut laden")!;
+}
 
 /** Mounts the picture of a page, PDF pages drawn by `paintPDFPage`. */
 async function mountPicture(props: Partial<ScanPagePictureProps>, paintPDFPage: PaintPDFPage = async () => {}) {

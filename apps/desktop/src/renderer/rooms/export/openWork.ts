@@ -5,7 +5,7 @@
 import { msg } from "@lingui/core/macro";
 import { isExportCurrent } from "@feldspur/media/export-files";
 import type { SessionView } from "../../../shared/api.ts";
-import { formatDay } from "../../i18n/index.ts";
+import { formatDate } from "../../i18n/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../../platform/index.ts";
 
 /**
@@ -20,7 +20,7 @@ export function getExportOpenWorkGroups(sessionView: SessionView, context: OpenW
   const exportPlainDate = Temporal.Instant.from(exportStatus.lastExport.exportedAt)
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())
     .toPlainDate();
-  const exportDateText = formatDay(exportPlainDate.toString(), context.locale);
+  const exportDateText = formatDate(exportPlainDate.toString(), context.locale, { isShort: true });
   return [
     {
       id: "export",

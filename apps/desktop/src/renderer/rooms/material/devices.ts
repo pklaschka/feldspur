@@ -6,6 +6,7 @@ import type { SourceKind } from "@feldspur/core";
 import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { FILTERS, type FilterId } from "./filter.ts";
 import { SOURCE_KINDS } from "../../i18n/index.ts";
+import { hasOpenConflict } from "../../session/index.ts";
 
 /** A device with the files the list shows for it. */
 export interface DeviceGroup {
@@ -30,7 +31,7 @@ export interface DeviceTally {
 }
 
 /** A file as the list shows it. */
-interface ListedFile {
+export interface ListedFile {
   source: SourceView;
   /** A further image of the page listed above it. */
   isNested: boolean;
@@ -38,6 +39,9 @@ interface ListedFile {
 
 /** From this many photos on, a device's photos fold, so that one camera does not push every other device away. */
 const PHOTO_FOLD_MIN_COUNT = 5;
+
+/** So many files of a device stay in view while others are dragged: enough to tell by their names whether those fit. */
+const FILES_ABOVE_FOLD_COUNT = 3;
 
 /**
  * The session's files grouped by device, in the order of the devices; files without a device come last. A device
@@ -72,6 +76,27 @@ export function getDeviceGroups(
     .filter((deviceGroup) => filter === "all" || deviceGroup.files.length > 0);
   const groupWithoutDevice = getDeviceGroup(null);
   return groupWithoutDevice.files.length ? [...deviceGroups, groupWithoutDevice] : deviceGroups;
+}
+
+/**
+ * Splits a device's files in two while files of other devices are dragged: the first few stay in view above the fold,
+ * all others are only counted below it, so that every device is within reach of the pointer. Where the list shows fewer
+ * than those few because its photos are folded (`DeviceGroup.foldedCount`, another fold), the next of its files fill it
+ * up.
+ *
+ * @returns Two parts without overlap, together all files of the device, each in the order of the list. `filesBelowFold`
+ *   is empty for a device with so few files that it stays whole.
+ */
+export function splitFilesAtFold({ files, shownFiles }: Pick<DeviceGroup, "files" | "shownFiles">): {
+  filesAboveFold: ListedFile[];
+  filesBelowFold: ListedFile[];
+} {
+  const leftOutFiles = files.filter((file) => !shownFiles.includes(file));
+  const chosenFiles = new Set([...shownFiles, ...leftOutFiles].slice(0, FILES_ABOVE_FOLD_COUNT));
+  return {
+    filesAboveFold: files.filter((file) => chosenFiles.has(file)),
+    filesBelowFold: files.filter((file) => !chosenFiles.has(file)),
+  };
 }
 
 /**
@@ -129,6 +154,10 @@ function foldPhotos(files: readonly ListedFile[]): ListedFile[] {
  * place. Such a file is never folded away.
  */
 function needsLook(source: SourceView): boolean {
-  const conflict = source.conflict.state === "open" || source.conflict.state === "stale";
-  return FILTERS.untimed(source) || FILTERS.originalMissing(source) || FILTERS.originalChanged(source) || conflict;
+  return (
+    FILTERS.untimed(source) ||
+    FILTERS.originalMissing(source) ||
+    FILTERS.originalChanged(source) ||
+    hasOpenConflict(source)
+  );
 }

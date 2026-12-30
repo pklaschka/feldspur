@@ -10,7 +10,13 @@ import type {
   TimeEvidenceInput,
   VolumeLevelsMeasurement,
 } from "./material.ts";
-import type { AlignRefineInput, AlignResult, AnchorInput, AnalysisRun } from "./clocks.ts";
+import type {
+  AutomaticAlignmentRequest,
+  AutomaticAlignmentResult,
+  AnalysisRun,
+  AnchorInput,
+  AnchorSearchIssue,
+} from "./clocks.ts";
 import type { OriginalsCheck, FileCheckRun, OriginalsSearchResult, ProjectOriginals } from "./originals.ts";
 import type { ImportResult, SessionMoved, SessionView } from "./session.ts";
 
@@ -88,7 +94,9 @@ export interface MaterialApi {
   setMainImage(sourceId: string, mainImageId: string | null): Promise<SessionView>;
   /** Stack photos that show the same (one undo step); the first lies on top. */
   stackPhotos(sourceIdsTopFirst: string[]): Promise<SessionView>;
-  /** Make another image the main image of its photo stack: it lies on top, and the stack has its time and short label. */
+  /**
+   * Make another image the main image of its photo stack: it lies on top, and the stack has its time and short label.
+   */
   setPhotoStackMainImage(sourceId: string): Promise<SessionView>;
   /** Treat an image as a diary page or as a photo (new short label, matching device). */
   setSourceKind(sourceId: string, sourceKind: ImageKind): Promise<SessionView>;
@@ -106,11 +114,16 @@ export interface MaterialApi {
    * Analyse audio tracks (envelope, idle gaps) and suggest anchors; how far it has come is said via `onAnalysisRun`.
    * `failed`: aggregate error (`main/ipc/sync.sourcesNotAnalyzed`) with one individual error per source not analysed;
    * null if all went through. Turn it into a `FeldspurError` with `restoreFromWire` before showing it. `cancelled`:
-   * cancelled; what was analysed until then stays stored, suggestions are not made.
+   * cancelled; what was analysed until then stays stored, suggestions are not made. `anchorSearchIssue`: why no two
+   * recordings were compared; null once some were.
    */
-  analyze(
-    sessionId: string,
-  ): Promise<{ sessionView: SessionView; analyzed: number; failed: WireError | null; cancelled?: boolean }>;
+  analyze(sessionId: string): Promise<{
+    sessionView: SessionView;
+    analyzed: number;
+    failed: WireError | null;
+    anchorSearchIssue: AnchorSearchIssue | null;
+    cancelled?: boolean;
+  }>;
   /** Cancel the running audio analysis; audio tracks already analysed stay stored. */
   cancelAnalyze(sessionId: string): Promise<void>;
   /** The audio analysis that runs right now; `null` while none runs. */
@@ -149,7 +162,7 @@ export interface MaterialApi {
   /** Replace an anchor or suggestion with a finely adjusted anchor. */
   replaceAnchor(anchorId: string, input: AnchorInput): Promise<SessionView>;
   /** Find the point in B that best matches the point in A (± `searchDurationMs` around `positionInBMediaMs`). */
-  alignRefine(input: AlignRefineInput): Promise<AlignResult | null>;
+  findAutomaticAlignment(input: AutomaticAlignmentRequest): Promise<AutomaticAlignmentResult | null>;
   /** Set the volume setting of a source. */
   setVolumeSetting(sourceId: string, volumeSetting: VolumeSetting): Promise<SessionView>;
   /** Measure the volume level of a source (decodes the whole file). */

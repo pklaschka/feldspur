@@ -139,7 +139,7 @@ function useFailedTranscriptLineTexts(sourceId: string) {
 
 /**
  * The lines on their way. Each stands in the list until the project's own line does: the answer reaches the cache
- * before the components hear of it, and a line forgotten right away would be gone for a moment.
+ * before the components are told, and a line forgotten right away would be gone for a moment.
  */
 function useTranscriptLinesBeingCreated(projectTranscriptLines: readonly TranscriptLineView[]) {
   const [linesBeingCreated, setLinesBeingCreated] = useState<readonly TranscriptLineBeingCreated[]>([]);

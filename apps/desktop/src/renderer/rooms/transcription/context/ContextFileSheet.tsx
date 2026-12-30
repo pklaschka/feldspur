@@ -2,20 +2,24 @@
  * The sheet of a file kept as context in the room “Transkription”: a photo, a PDF or a scan that stands in the
  * session transcript without a time. The design shows no screen for it; it follows the diary transcription sheet.
  */
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { ContextView, SessionView, SourceView } from "../../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
+import { countSearchedWordsSideBySide } from "../../../platform/index.ts";
 import { SavedMark, Sheet } from "../../../ui/index.ts";
 import { SheetBar } from "../diary/SheetBar.tsx";
 import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { useIsMountedRef } from "../leaving.ts";
+import { TextFieldGroup } from "../TextFieldGroup.tsx";
 import { MentionedBy } from "../diary/ReferenceLine.tsx";
 import { ImageDescriptionField } from "../photo/ImageDescriptionField.tsx";
 import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { useImageDescriptionDraft } from "../photo/useImageDescriptionDraft.ts";
+import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../SearchedText.tsx";
 import { getContextLabel } from "../subject.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import styles from "./ContextFileSheet.module.css";
@@ -26,6 +30,12 @@ export interface ContextFileSheetProps {
   /** The open context item, which is a file (`sourceId` is set). */
   context: ContextView;
 }
+
+const CONTEXT_DETAILS_GROUP_LABEL = msg({
+  comment:
+    "Name of the right half of the sheet of a file kept as context, read out only: title, origin and description of the item",
+  message: "Angaben zum Kontext",
+});
 
 /** How many device pixels wide the first page of a PDF is drawn: enough for the lightbox on a large screen. */
 const PDF_RESOLUTION_WIDTH_PX = 1800;
@@ -65,12 +75,8 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
       />
       <Sheet className={styles.sheet}>
         <div className={styles.picture}>{source && <ContextFilePicture source={source} />}</div>
-        <div className={styles.details}>
-          <ContextDetailField
-            label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}
-            savedText={context.title}
-            onSave={(title) => saveDetails({ title })}
-          />
+        <TextFieldGroup label={CONTEXT_DETAILS_GROUP_LABEL} className={styles.details}>
+          <ContextTitleField context={context} onSave={(title) => saveDetails({ title })} />
           <ContextDetailField
             label={t({
               comment:
@@ -84,23 +90,46 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
             savedText={context.made}
             onSave={(made) => saveDetails({ made })}
           />
-          <ContextFileText sessionId={sessionView.session.id} source={source} text={context.text} />
+          <ContextFileText sessionId={sessionView.session.id} source={source} context={context} />
           <div className={styles.belowDetails}>
             <MentionedBy sessionView={sessionView} context={context} />
             <SavedMark savedAt={sessionChangeMutation.submittedAt} isShown={sessionChangeMutation.isSuccess} />
           </div>
           {sessionChangeMutation.error !== null && <ErrorNote error={sessionChangeMutation.error} />}
-        </div>
+        </TextFieldGroup>
       </Sheet>
     </div>
   );
 }
 
+/** “Titel”: after a search hit in it, the words found are selected and the field is tinted for a moment. */
+function ContextTitleField({ context, onSave }: { context: ContextView; onSave: (title: string) => Promise<unknown> }) {
+  const { t } = useLingui();
+  const place = { kind: "context", contextKey: context.key } as const;
+  const searchQuery = useSearchQueryAt(place);
+  const isHighlighted = useIsPlaceHighlighted(place) && holdsSearchedWord(context.title, searchQuery);
+  return (
+    <ContextDetailField
+      label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}
+      savedText={context.title}
+      searchQuery={searchQuery}
+      isHighlighted={isHighlighted}
+      onSave={onSave}
+    />
+  );
+}
+
 /** What the file says in words: “Bildbeschreibung” for an image, for a text file its content (read only). */
-function ContextFileText(props: { sessionId: string; source: SourceView | undefined; text: string }) {
+function ContextFileText(props: { sessionId: string; source: SourceView | undefined; context: ContextView }) {
   const { source } = props;
+  const { key: contextKey, text } = props.context;
+  const searchQuery = useSearchQueryAt({ kind: "context", contextKey });
   if (source && isImage(source)) return <ContextImageDescription sessionId={props.sessionId} image={source} />;
-  return props.text === "" ? null : <p className={styles.text}>{props.text}</p>;
+  return text === "" ? null : (
+    <p className={styles.text}>
+      <SearchedText text={text} searchQuery={searchQuery} />
+    </p>
+  );
 }
 
 /** “Bildbeschreibung” of an image kept as context, as on the photo subject sheet; it saves by itself. */
@@ -108,6 +137,7 @@ function ContextImageDescription({ sessionId, image }: { sessionId: string; imag
   return (
     <ImageDescriptionField
       draftHandle={useImageDescriptionDraft(sessionId, image)}
+      imageSourceId={image.id}
       hasSavedDescription={hasImageDescription(image)}
       hint={
         <Trans comment="Hint below the field “Bildbeschreibung” of an image kept as context in the room “Transkription”">
@@ -167,6 +197,11 @@ function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
 
 /** The lightbox and the sheet read the picture's proportions from the picture itself. */
 function onMeasuredNoOp() {}
+
+/** Whether the title is where the search found something; the words may stand only in the text the file holds. */
+function holdsSearchedWord(title: string, searchQuery: string | null) {
+  return searchQuery !== null && countSearchedWordsSideBySide(title, searchQuery) > 0;
+}
 
 /** Whether a file is an image that can be described in words; a PDF is a document. */
 function isImage(source: SourceView) {

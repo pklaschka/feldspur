@@ -11,6 +11,11 @@
     max-block-size: none;
     font-size: var(--text-title);
     line-height: var(--leading-body);
+
+    /* Pointed out after a jump (a search hit), like a line or a note. */
+    &[data-highlighted] {
+      background-color: var(--warn-soft);
+    }
   }
 
   /* As high as its line also while it says nothing, so nothing below it moves. */

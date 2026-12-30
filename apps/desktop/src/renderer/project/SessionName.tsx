@@ -2,9 +2,9 @@
  * A session's name in the header: the heading that turns into a text field for renaming (F2), or into the fields of a
  * session just created (`NewSessionFields`).
  */
+import type { FieldSession } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
-import type { ProjectSession } from "../../shared/api.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { TextInput } from "../ui/index.ts";
 import { NewSessionFields } from "./NewSessionFields.tsx";
@@ -18,7 +18,7 @@ import styles from "./SessionName.module.css";
  * created, its name, date and place stand there as fields (`NewSessionFields`); the header leaves out its own date and
  * place meanwhile (`useSessionActions().newSessionId`).
  */
-export function SessionName(props: { session: ProjectSession }) {
+export function SessionName(props: { session: FieldSession }) {
   const { t } = useLingui();
   const sessionActions = useSessionActions();
   const { session } = props;
@@ -62,7 +62,7 @@ export function SessionName(props: { session: ProjectSession }) {
  * @returns The heading's ref, the field's key and blur handlers, and `markFinishedByKey` for fields that end by a key
  *   on their own (`NewSessionFields`).
  */
-function useSessionRenaming(session: ProjectSession, isRenaming: boolean) {
+function useSessionRenaming(session: FieldSession, isRenaming: boolean) {
   const showErrorToast = useErrorToast();
   const sessionActions = useSessionActions();
   const { updateSessionMutation } = useSessionMutations();

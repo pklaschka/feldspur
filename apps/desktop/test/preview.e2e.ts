@@ -320,7 +320,8 @@ try {
       const pictureElement = (await picture.elementHandle())!;
       await frame.waitForFunction((image) => (image as HTMLImageElement).naturalWidth > 0, pictureElement);
     }
-    // And: the photo stands with the other photo of its stack and says in words what it shows; the margin note stands with its entry
+    // And: the photo stands with the other photo of its stack and says in words what it shows; the margin note stands
+    // with its entry
     await photoLine.getByText(PHOTO_DESCRIPTION).waitFor();
     await photoLine.getByText("Stapel aus 2 Fotos").waitFor();
     await diaryEntryLine.getByText(`Randnotiz: ${MARGIN_NOTE_TEXT}`).waitFor();
@@ -357,7 +358,7 @@ try {
   });
 
   await step("V-07: What lies uncertain says so, and leads to the clock of the device", async () => {
-    await page.getByText("1 Foto liegt noch unsicher").waitFor();
+    await page.getByText("Ein Foto liegt noch unsicher").waitFor();
     const photoLine = getLines(frame, "F-001");
     await photoLine.getByText("Lage unsicher").waitFor();
     expectThat((await frame.getByText("Lage unsicher").count()) === 1, "More than the photo is marked as uncertain");

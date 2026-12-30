@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
-import { findAnchoredDevice } from "../../platform/index.ts";
+import { findAnchoredDevice, getProposedClockState } from "../../platform/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { hasFruitlessAnalysis, isClearProposal } from "./proposals.ts";
 import styles from "./DeviceClockBasis.module.css";
@@ -44,8 +44,20 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
     );
   }
   if (deviceClockState.kind === "proposed")
-    return <ProposedBasis deviceClockState={deviceClockState} proposal={proposal} />;
+    return (
+      <div className={styles.deviceClockBasis}>
+        <ProposedOffset deviceClockState={deviceClockState} proposal={proposal} />
+      </div>
+    );
   if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} sessionView={sessionView} />;
+  return <SyncedBasis device={device} sessionView={sessionView} proposal={proposal} isJustSynced={isJustSynced} />;
+}
+
+/**
+ * What a synced clock rests on: its anchors, an offset typed by hand or a time said aloud, and a suggestion beside it.
+ */
+function SyncedBasis(props: Omit<DeviceClockBasisProps, "deviceClockState">) {
+  const { device, sessionView, proposal, isJustSynced } = props;
   // “Anker setzen” with a time read or heard at the point: said in a recording (“spoken”), or read off a photo, which
   // sets the clock like an offset typed by hand (“manual”). Typing an offset in the table syncs nothing “just now”.
   const isFromObservedTime = device.offsetBasis === "spoken" || device.offsetBasis === "manual";
@@ -59,7 +71,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           {anchors.map((anchor) => (
             <li key={anchor.id} className={styles.anchor}>
               <Icon name="anchor" />
-              {/* One element, so the mark's gap does not part the words. */}
+              {/* plain: one element, so the mark's gap does not part the words */}
               <span>
                 <AnchorSentence anchor={anchor} sessionView={sessionView} />
               </span>
@@ -85,6 +97,8 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           </Trans>
         </p>
       )}
+      {/* An estimate stays until the suggestion beside it is accepted. */}
+      {proposal && <ProposedOffset deviceClockState={getProposedClockState(device, proposal)} proposal={proposal} />}
     </div>
   );
 }
@@ -107,10 +121,9 @@ function JustSyncedNote({ isSetByHand }: { isSetByHand: boolean }) {
 }
 
 /**
- * The cell of a clock a suggestion waits for: the suggested offset, and how well the audio tracks matched. A weak
- * match asks to listen first.
+ * The offset a suggestion gives a clock, and how well the audio tracks matched. A weak match asks to listen first.
  */
-function ProposedBasis({
+function ProposedOffset({
   deviceClockState,
   proposal,
 }: {
@@ -118,7 +131,7 @@ function ProposedBasis({
   proposal: ProposalView | null;
 }) {
   return (
-    <div className={styles.deviceClockBasis}>
+    <>
       <DeviceClockStatus deviceClockState={deviceClockState} />
       {proposal && (
         <p className={styles.sentence}>
@@ -133,7 +146,7 @@ function ProposedBasis({
           )}
         </p>
       )}
-    </div>
+    </>
   );
 }
 

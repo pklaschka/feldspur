@@ -5,7 +5,9 @@ import { LinkButton, Note } from "../../../ui/index.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
 import styles from "./ExportElsewhereNote.module.css";
 
-/** That the last export lies in another folder and stays there: when it was, where, and a link that shows the folder. */
+/**
+ * That the last export lies in another folder and stays there: when it was, where, and a link that shows the folder.
+ */
 export function ExportElsewhereNote(props: { exportElsewhere: LastSessionExport; actions: ExportRoomActions }) {
   const { i18n } = useLingui();
   const { folder, exportedAt } = props.exportElsewhere;
@@ -21,7 +23,8 @@ export function ExportElsewhereNote(props: { exportElsewhere: LastSessionExport;
     >
       <p>
         <Trans comment="Room “Ausgabe”, note on an export in another folder; {exportedAtText}: date and time; {folder}: path of the folder">
-          Ausgegeben am <time dateTime={exportedAt}>{exportedAtText}</time> nach {folder}. Feldspur ändert dort nichts.
+          Ausgegeben am <time dateTime={exportedAt}>{exportedAtText}</time> Uhr nach {folder}. Feldspur ändert dort
+          nichts.
         </Trans>{" "}
         <LinkButton onClick={() => props.actions.showSessionExportFolder(folder)}>
           <Trans comment="Room “Ausgabe”, note on an export in another folder: link that shows that folder in the file manager">

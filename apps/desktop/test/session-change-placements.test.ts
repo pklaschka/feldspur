@@ -144,6 +144,25 @@ describe("the reply to a change of the session", () => {
     expect(store.history.getState()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
   });
 
+  it("names the clock in the step that deletes the time it was set by", async () => {
+    // Given: a time seen in the video set the camera's clock
+    const seenTime = { sourceId: videoId, evidenceKind: "manual", plainTimeString: "10:16:00", precision: "exact" };
+    await call(IPC.addTimeEvidence, { ...seenTime, atMediaPosition: "", note: "", syncDevice: true });
+    const typedEvidence = requireStore()
+      .listEvidence(sessionId)
+      .find((evidence) => evidence.evidenceKind === "manual")!;
+
+    // When
+    const sessionView = await call<SessionView>(IPC.removeEvidence, typedEvidence.id);
+
+    // Then: the step carries which clock went along, for the message with “Rückgängig” and the change log
+    const video = sessionView.sources.find((source) => source.id === videoId)!;
+    const expectedStepLabel = `Zeitbeleg gelöscht: ${video.label}, 10:16:00, Uhr von Kamera`;
+    expect(requireStore().history.getState().undo).toBe(expectedStepLabel);
+    expect(requireStore().history.getChangeLog({ limit: 1 })[0]!.label).toBe(expectedStepLabel);
+    expect(video.startPlainDateTimeMs).toBe(VIDEO_START_PLAIN_DATE_TIME_MS);
+  });
+
   it("leaves data and history as the change left them", async () => {
     // When
     await setCameraOffset(12_000);

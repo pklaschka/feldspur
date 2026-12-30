@@ -46,7 +46,7 @@ export function FileMove(props: {
           <Plural
             comment="Moving several files: sentence below the heading; #: how many"
             value={fileCount}
-            one="# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr."
+            one="Eine Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr."
             other="# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr."
           />
         )

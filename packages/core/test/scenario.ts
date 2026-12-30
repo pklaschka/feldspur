@@ -39,6 +39,7 @@ export function createTestMarket() {
     extra: {},
     episodes: false,
     isDateFollowingMaterial: false,
+    isDateUnknown: false,
   };
   const createDevice = (id: string, label: string, extra: Partial<Device> = {}): Device => ({
     id,
@@ -118,6 +119,7 @@ export function createTestMarket() {
     clock: evidenceKind === "manual" || evidenceKind === "spoken" ? "reference" : "device",
     atMediaMs: 0,
     plainDateTimeMs,
+    isDateUnknown: false,
     epochMs: null,
     uncertaintyMs: unc,
     detail: evidenceKind,

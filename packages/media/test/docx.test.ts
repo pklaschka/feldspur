@@ -19,7 +19,7 @@ describe("Session transcript .docx: an f4 transcript", () => {
   it("ends each line with the time mark at which the next one begins; the first behind the beginning of the montage", async () => {
     expect(
       await getChronology([
-        createEntry({ kind: "start", head: "Audio A-01 beginnt", body: "ZOOM0001.m4a. Zeit: Metadaten" }),
+        createEntry({ kind: "start", head: "Ton A-01 beginnt", body: "ZOOM0001.m4a. Zeit: Metadaten" }),
         createLine(6000, "B1", "Guten Morgen."),
         createEntry({ montageMs: 22_500, kind: "photo", head: "Foto F-001", body: "IMG_1.jpg" }),
         END,
@@ -27,7 +27,7 @@ describe("Session transcript .docx: an f4 transcript", () => {
     ).toEqual([
       "Chronologie",
       "Beginn: Beginn der Montage #00:00:00-0#",
-      "Audio A-01 beginnt: ZOOM0001.m4a. Zeit: Metadaten (10:41:09 Uhr) #00:00:06-0#",
+      "Ton A-01 beginnt: ZOOM0001.m4a. Zeit: Metadaten (10:41:09 Uhr) #00:00:06-0#",
       "B1: Guten Morgen. (A-01, 10:41:09 Uhr) #00:00:22-5#",
       "Foto F-001: IMG_1.jpg (10:41:09 Uhr) #00:01:00-0#",
       "Ende: Ende der Montage",

@@ -7,6 +7,8 @@
     /* How tall the table may grow before it scrolls inside itself; set by the script (`maxHeight`). */
     --max-height: none;
 
+    /* Holds the text for screen readers only inside its cells (`[data-visually-hidden]` is positioned). */
+    position: relative;
     max-inline-size: 100%;
     max-block-size: var(--max-height);
     overflow: auto;
@@ -33,6 +35,15 @@
         text-align: end;
         font-variant-numeric: tabular-nums;
       }
+    }
+
+    /*
+     * Cells of unlike height, each centred in its row (`hasCenteredRows`). Where the rows are blocks, further down, the
+     * row holds the padding.
+     */
+    & > table[data-has-centered-rows] > tbody :is(th, td) {
+      padding-block: var(--space-3);
+      vertical-align: middle;
     }
 
     /* Lower rows for long lists. */
@@ -70,6 +81,68 @@
           background-color: Highlight;
           color: HighlightText;
           forced-color-adjust: none;
+        }
+      }
+    }
+
+    &[data-stacks-where-narrow] {
+      container: table-place / inline-size;
+    }
+
+    /*
+     * A row as a block. The browser keeps the roles of the table's elements, so screen readers still tell row and
+     * column; the head stays for them only.
+     */
+    &[data-stacks-where-narrow] > table {
+      @container table-place (inline-size < 40rem) {
+        display: block;
+
+        & > tbody {
+          display: block;
+        }
+
+        & > thead {
+          position: absolute;
+          clip-path: inset(50%);
+        }
+
+        & > tbody > tr {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: baseline;
+          gap: var(--space-1) var(--space-3);
+          border-block-end: var(--hairline) solid var(--line);
+          padding-block: var(--space-3);
+
+          &:last-child {
+            border-block-end: 0;
+          }
+
+          & > :is(th, td) {
+            display: block;
+            max-inline-size: 100%;
+            border: 0;
+            padding: 0;
+          }
+
+          & > [data-align="end"]:last-child {
+            margin-inline-start: auto;
+          }
+
+          & > [data-stacked="line"] {
+            flex: 1 0 100%;
+          }
+
+          & > [data-stacked="rest"] {
+            flex: 1 1 0;
+          }
+
+          & > [data-column-label]::before {
+            margin-inline-end: var(--space-2);
+            content: attr(data-column-label);
+            color: var(--muted);
+            font-size: var(--text-small);
+          }
         }
       }
     }

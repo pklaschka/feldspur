@@ -4,6 +4,7 @@ import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { Dialog, Progress } from "../../../ui/index.ts";
 import { ImportDialogActions } from "./ImportDialogActions.tsx";
+import { RecordingTranscriptFormatsHelp } from "./RecordingTranscriptFormatsHelp.tsx";
 import { ReplaceTranscriptLinesDialog } from "./ReplaceTranscriptLinesDialog.tsx";
 import { RecordingTranscriptImportForm } from "./RecordingTranscriptImportForm.tsx";
 import { UnusableFileMessage } from "./UnusableFileMessage.tsx";
@@ -21,7 +22,8 @@ export interface RecordingTranscriptImportDialogProps {
 /**
  * The dialog that takes a finished transcript file (SRT, VTT, JSON, TSV) over as lines of a recording. As it appears
  * it asks for the file with the system's dialog; once one is chosen it shows what the file holds and imports it as one
- * undo step, after asking back when the lines there are are to go. Cancelling the system's dialog closes it unseen.
+ * undo step, after asking back when the lines there are are to go. Its footer holds “Welche Formate gehen?” opposite
+ * the buttons. Cancelling the system's dialog closes it unseen.
  * The room draws it while its store names a recording (`recordingTranscriptImportSourceId`); whoever offers “Transkript
  * importieren…” sends `openRecordingTranscriptImport`.
  */
@@ -49,6 +51,7 @@ export function RecordingTranscriptImportDialog({
           message: "Transkript importieren",
         })}
         actions={<ImportDialogActions formId={formId} importDialog={importDialog} />}
+        explanationLink={<RecordingTranscriptFormatsHelp />}
       >
         {preview && (
           <RecordingTranscriptImportForm id={formId} source={source} preview={preview} importDialog={importDialog} />

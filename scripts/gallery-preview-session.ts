@@ -10,7 +10,7 @@ import { ENVELOPE_RATE, packEnvelope } from "@feldspur/media";
 
 /** The same as in the gallery's other fixtures (`renderer/gallery/fixtures.ts`), so both can stand in one case. */
 export const SESSION_ID = "session-1";
-const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
+const SESSION_DATE = Temporal.PlainDate.from("2026-09-14");
 
 /** How far the clocks of the devices run ahead (`clockOffsetMs`); the camera's (`camera`) is not synced. */
 const CLOCK_OFFSET_MS = {
@@ -26,7 +26,9 @@ const CLOCK_OFFSET_MS = {
 
 type DeviceId = keyof typeof CLOCK_OFFSET_MS;
 
-/** Loudness of the made-up recordings: talk in bursts over a quiet market, and what an idle gap sounds like, in dBFS. */
+/**
+ * Loudness of the made-up recordings: talk in bursts over a quiet market, and what an idle gap sounds like, in dBFS.
+ */
 const TALK_DB = -24;
 const MARKET_DB = -48;
 const IDLE_DB = -80;
@@ -134,7 +136,7 @@ export function createMarketStore(hasEpisodes: boolean): ProjectStore {
   store.addSession({
     id: SESSION_ID,
     title: "Wochenmarkt, zweiter Besuch",
-    date: SESSION_DAY.toString(),
+    date: SESSION_DATE.toString(),
     place: "Marktplatz",
     episodes: hasEpisodes,
   });
@@ -209,7 +211,7 @@ function addAudioAnalysis(
 function at(plainTimeString: string) {
   const [plainTime = "", daysLater = "0"] = plainTimeString.split("+");
   return toPlainDateTimeMs(
-    SESSION_DAY.add({ days: Number(daysLater) }).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
+    SESSION_DATE.add({ days: Number(daysLater) }).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
   );
 }
 

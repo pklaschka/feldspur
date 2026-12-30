@@ -1,0 +1,22 @@
+/*
+ * The time evidence entered for a file so far, in the dialog “Uhrzeit eintragen” (`EnteredTimeEvidenceList.tsx`): one
+ * below the other, each with its button beside it.
+ */
+@layer app {
+  .enteredTimeEvidenceList {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .enteredTimeEvidence {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .exactness {
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+}

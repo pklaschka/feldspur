@@ -11,11 +11,10 @@ import { AnchorCheckFlow } from "./AnchorCheckFlow.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
 import { AnchorRefinementFlow } from "./AnchorRefinementFlow.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
-import { DeviceClockTable, NoDeviceClockNote, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
+import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
 import { DeviceClockTaskTools } from "./DeviceClockTaskTools.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
-import { TaskLead } from "./TaskLead.tsx";
-import { isTimelineWorkDone } from "./timelineProgress.ts";
+import { TaskProgressLead } from "./TaskProgressLead.tsx";
 import { TaskPanelHeader } from "./TaskPanelHeader.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
@@ -28,9 +27,9 @@ import { useTaskSessionView } from "./useTaskSessionView.ts";
 /**
  * The task “Uhren”, the content of the task panel at `/session/<session>/timeline/clocks` (a child route of the room):
  * the head with the tabs, “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and the
- * button that folds the panel; below it a sentence on what the task is about, what went wrong in the last search, if
- * anything, and the table of clocks. Once all three tasks are done, the head says “Die Zeitachse steht.” in the place
- * of the search, and the sentence goes. While a suggestion is listened to (“Anhören” in its row), the pane
+ * button that folds the panel; below it a sentence on what the task is about or, once every clock is synced, on what
+ * is still open elsewhere (`TaskProgressLead`), what went wrong in the last search, if anything, and the table of
+ * clocks. While a suggestion is listened to (“Anhören” in its row), the pane
  * `ProposalCheckFlow` takes the place of the table and the head says “Zur Kontrolle anhören”; “Uhren” leads back. A set
  * anchor is listened to in the same place (`AnchorCheckFlow`). While an anchor is set (“Anker setzen” in a row),
  * `AnchorFlow` takes the place of head and table, and so does `AnchorRefinementFlow` while an anchor is finely aligned
@@ -104,8 +103,6 @@ function TableWithHeader(props: {
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const analysis = useAnalysis(sessionView.session.id);
-  // Once all three tasks are done, the head says so in the place of the search, unless a search still runs.
-  const isDone = isTimelineWorkDone(sessionView) && analysis.currentRun === null;
   // The suggestion or the set anchor that is listened to takes the place of the table.
   const proposalCheck = useProposalCheck(sessionView, (deviceId) => onDevicesSynced([deviceId]));
   const anchorCheck = useAnchorCheck(sessionView);
@@ -122,12 +119,7 @@ function TableWithHeader(props: {
         help={DeviceClockHelp}
         onShowClocks={showClocks}
         tools={
-          <DeviceClockTaskTools
-            sessionView={sessionView}
-            analysis={analysis}
-            isDone={isDone}
-            onProposalsAccepted={onDevicesSynced}
-          />
+          <DeviceClockTaskTools sessionView={sessionView} analysis={analysis} onProposalsAccepted={onDevicesSynced} />
         }
       />
       <div id={bodyId} hidden={isCollapsed}>
@@ -144,7 +136,6 @@ function TableWithHeader(props: {
           <DeviceClockTaskBody
             sessionView={sessionView}
             analysis={analysis}
-            isDone={isDone}
             justSyncedDeviceIds={justSyncedDeviceIds}
             onProposalsAccepted={onDevicesSynced}
             initialFocusDeviceId={lastListenedDeviceId ?? lastAnchorFlowDeviceId}
@@ -156,35 +147,29 @@ function TableWithHeader(props: {
 }
 
 /**
- * The body of the task “Uhren”: a sentence that says what it is about (not once all three tasks are done, when the head
- * says so), what went wrong in the last search for suggestions, if anything, and the table of clocks, or, in a session
- * without a device with a clock, a sentence in its place.
+ * The body of the task “Uhren”: the sentence of the task, what went wrong in the last search for suggestions, if
+ * anything, and the table of clocks. A session without a device with a clock has no table; the sentence then says so.
  */
-function DeviceClockTaskBody(
-  props: DeviceClockTableProps & {
-    analysis: ReturnType<typeof useAnalysis>;
-    /**
-     * Whether all three tasks of the room are done; the table then stands without the sentence above it, as in the
-     * design.
-     */
-    isDone: boolean;
-  },
-) {
+function DeviceClockTaskBody(props: DeviceClockTableProps & { analysis: ReturnType<typeof useAnalysis> }) {
   const { sessionView, analysis, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
+  const hasDeviceClocks = sessionView.devices.length > 0;
   return (
     <>
-      {!props.isDone && (
-        <TaskLead>
+      <TaskProgressLead taskId="clocks" sessionView={sessionView}>
+        {hasDeviceClocks ? (
           <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
             <b>Zuerst die Uhren.</b> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur
             den Anker vor.
           </Trans>
-        </TaskLead>
-      )}
+        ) : (
+          <Trans comment="In the task “Uhren” in place of the table of clocks, while the session has no file and so no device with a clock. The first sentence is set bold.">
+            <b>Dieser Einsatz hat noch kein Gerät mit Uhr.</b> Sobald im Material Dateien liegen, steht hier je Gerät
+            eine Zeile.
+          </Trans>
+        )}
+      </TaskProgressLead>
       {analysis.error != null && <AnalysisErrorNote error={analysis.error} onDismiss={analysis.dismissError} />}
-      {sessionView.devices.length === 0 ? (
-        <NoDeviceClockNote />
-      ) : (
+      {hasDeviceClocks && (
         <DeviceClockTable
           sessionView={sessionView}
           justSyncedDeviceIds={justSyncedDeviceIds}

@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useLayoutEffect, useRef, useState, type Ref, type RefObject } from "react";
 import type {
   ProjectExportDefaults,
   ExportFolderCheckRun,
@@ -6,7 +6,7 @@ import type {
   SessionView,
 } from "../../../shared/api.ts";
 import { useCommandInfo, type Command } from "../../commands/index.ts";
-import { Icon, LinkButton, type IconName } from "../../ui/index.ts";
+import { Icon, LinkButton, toCSSVars, type IconName } from "../../ui/index.ts";
 import type { CitedMoment } from "./citationText.ts";
 import { EXPORT_COMMANDS } from "./commands.ts";
 import { ExportFolderCheckLink } from "./ExportFolderCheckLink.tsx";
@@ -48,11 +48,18 @@ export interface ExportStatusColumnProps {
 /**
  * The right column of the room “Ausgabe”: the one card that says how the export of the session stands, chosen by the
  * room's state, and below it the small links to the folder of the last export (“Im Viewer ansehen”, “Ordner
- * zeigen”) and “Prüfsummen einer Ausgabe prüfen…”, which is always there. The column stays in view while the list of files scrolls.
+ * zeigen”) and “Prüfsummen einer Ausgabe prüfen…”, which is always there. The column stays in view while the list of
+ * files scrolls; where it is higher than the room, it scrolls along until its end is in view.
  */
 export function ExportStatusColumn(props: ExportStatusColumnProps) {
+  const columnRef = useRef<HTMLElement>(null);
+  const columnHeightPx = useHeightPx(columnRef);
   return (
-    <aside className={styles.exportStatusColumn}>
+    <aside
+      ref={columnRef}
+      className={styles.exportStatusColumn}
+      style={toCSSVars({ "column-height": `${columnHeightPx}px` })}
+    >
       <StatusCardOfState {...props} />
       <LinksOfState {...props} />
     </aside>
@@ -185,4 +192,21 @@ function CommandLink(props: { command: Command; icon?: IconName }) {
       {commandInfo.label}
     </LinkButton>
   );
+}
+
+/**
+ * How high an element is right now, in CSS pixels: the stylesheet cannot know it for where the column comes to rest.
+ */
+function useHeightPx(elementRef: RefObject<HTMLElement | null>): number {
+  const [heightPx, setHeightPx] = useState(0);
+  // Syncs the height with the layout: with the card of another state, a wrapped line and the size of the window.
+  useLayoutEffect(() => {
+    const element = elementRef.current!;
+    const measure = () => setHeightPx(element.offsetHeight);
+    measure();
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(element);
+    return () => resizeObserver.disconnect();
+  }, [elementRef]);
+  return heightPx;
 }

@@ -1,9 +1,9 @@
 /**
  * What the commands of the room “Vorschau” do while the embedded viewer shows a preview: nearly all only ask the frame
- * to do something (`runAction`); “Kontext ausblenden” on Esc closes the column.
+ * to do something (`runAction`); “Kontext ausblenden” on Esc closes the column, and “?” opens the sheet “Alle Tasten”.
  */
 import { useEffect, useEffectEvent } from "react";
-import { attachHandler, useEscapeCommand } from "../../commands/index.ts";
+import { attachHandler, HELP_COMMANDS, runCommand, useCommand, useEscapeCommand } from "../../commands/index.ts";
 import { PREVIEW_COMMANDS, SOLO_TRACK_COMMANDS, VIEWER_ACTION_BY_COMMAND } from "./commands.ts";
 import type { RoomToEmbeddedViewerMessage } from "./embeddedViewer/messages.ts";
 import { preview } from "./store.ts";
@@ -37,10 +37,12 @@ export function usePreviewViewerCommands(
       for (const detachHandler of detachHandlers) detachHandler();
     };
   }, [isShowingPreview]);
+  // “?” is the key of the exported HTML file for its list of keys; here it opens the app's sheet, as F1 does.
+  useCommand(PREVIEW_COMMANDS.showKeySheet, () => void runCommand(HELP_COMMANDS.keys), isShowingPreview);
   const isShowingContext = preview.useValue((state) => state.isShowingContext);
   useEscapeCommand(
     PREVIEW_COMMANDS.hideContext,
     () => sendToEmbeddedViewer({ type: "showContext", isShowing: false }),
-    isShowingPreview && isShowingContext,
+    { enabled: isShowingPreview && isShowingContext },
   );
 }

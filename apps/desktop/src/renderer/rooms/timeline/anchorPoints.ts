@@ -286,7 +286,7 @@ export function createObservedTimeEvidenceInput(
   note: string,
 ): TimeEvidenceInput {
   const { source, atMediaMs } = deviceClockPoint;
-  const typedTime = {
+  const typedTimeEvidence = {
     sourceId: source.id,
     plainTimeString: observedPlainTimeString.trim(),
     precision: observedTimePrecision,
@@ -295,7 +295,7 @@ export function createObservedTimeEvidenceInput(
     atMediaPosition: isRecording(source) ? toMediaPosition(atMediaMs) : "",
   };
   const observedTimeSense = findObservedTimeSenseOfFile(source) ?? chosenObservedTimeSense;
-  return { ...typedTime, ...OBSERVED_TIME_SENSES[observedTimeSense] };
+  return { ...typedTimeEvidence, ...OBSERVED_TIME_SENSES[observedTimeSense] };
 }
 
 /**

@@ -1,7 +1,7 @@
 /*
- * The episode track (`EpisodeTrack.tsx`): header and track lane in the two columns of the time axis (`Timeline.module.css`),
- * which the row takes over as a subgrid. What lies on the track lane is placed by its fraction of the axis: `--start-axis-fraction`,
- * `--length-axis-fraction`.
+ * The episode track (`EpisodeTrack.tsx`): header and track lane in the two columns of the time axis
+ * (`Timeline.module.css`), which the row takes over as a subgrid. What lies on the track lane is placed by its fraction
+ * of the axis: `--start-axis-fraction`, `--length-axis-fraction`.
  */
 @layer app {
   .episodeTrack {
@@ -60,10 +60,13 @@
 
   /*
    * One line for the episodes; what is still to measure stands in a second one below. Gaps, episodes and marks are all
-   * placed by their fraction of this line, so nothing between it and them may be positioned (the list of episodes is not).
+   * placed by their fraction of this line, so nothing between it and them may be positioned (the list of episodes is
+   * not).
    */
   .episodes {
     position: relative;
+    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    overflow-x: clip;
     flex: none;
     block-size: var(--row-height);
   }
@@ -75,8 +78,8 @@
 
     position: absolute;
     inset-block: var(--space-2);
-    inset-inline-start: var(--start-axis-fraction);
-    inline-size: var(--length-axis-fraction);
+    inset-inline-start: --axis-place(var(--start-axis-fraction));
+    inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     border-radius: var(--radius-row);
     background-color: var(--sunken);
   }
@@ -86,7 +89,7 @@
 
     position: absolute;
     inset-block: var(--space-2);
-    inset-inline-start: var(--axis-fraction);
+    inset-inline-start: --axis-place(var(--axis-fraction));
     inline-size: var(--loud-mark-width);
     border-radius: var(--hairline);
     background-color: var(--warn);

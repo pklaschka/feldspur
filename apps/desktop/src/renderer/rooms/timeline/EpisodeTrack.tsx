@@ -24,8 +24,8 @@ export interface EpisodeTrackProps {
  * The episode track above the tracks, for a session that forms episodes: in front the header “Episoden” with its
  * menu, then the track lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeTrackItem`, their
  * ends can be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it.
- * Before the sound tracks are measured there are no episodes yet, and while some are missing the episodes can change: the
- * track lane says so, then below the episodes, and offers to measure them (`PendingEpisodes`).
+ * Before the sound tracks are measured there are no episodes yet, and while some are missing the episodes can change:
+ * the track lane says so, then below the episodes, and offers to measure them (`PendingEpisodes`).
  */
 export function EpisodeTrack({ sessionView, axisRange, viewport }: EpisodeTrackProps) {
   const showErrorToast = useErrorToast();
@@ -117,7 +117,7 @@ function LoudSpotMark(props: { axisFraction: number; plainDateTimeMs: number; on
       aria-label={t({
         comment:
           "Name of a mark in the row “Episoden” at a loud spot between two episodes; a click makes a short episode there; {loudPlainTimeString}: time, hh:mm:ss",
-        message: `Laute Stelle um ${loudPlainTimeString}: Mini-Episode anlegen`,
+        message: `Laute Stelle um ${loudPlainTimeString} Uhr: Mini-Episode anlegen`,
       })}
       onClick={(event) => {
         event.stopPropagation();
@@ -146,7 +146,10 @@ function EpisodeTrackHeader({
   );
 }
 
-/** Where a stretch of time lies on the track lane, cut to the axis: `--start-axis-fraction` and `--length-axis-fraction` for the stylesheet. */
+/**
+ * Where a stretch of time lies on the track lane, cut to the axis: `--start-axis-fraction` and `--length-axis-fraction`
+ * for the stylesheet.
+ */
 function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
   const startAxisFraction = getAxisFraction(axisRange, Math.max(startPlainDateTimeMs, axisRange.startPlainDateTimeMs));
   const endAxisFraction = getAxisFraction(axisRange, Math.min(endPlainDateTimeMs, axisRange.endPlainDateTimeMs));

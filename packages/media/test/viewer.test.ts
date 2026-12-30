@@ -287,7 +287,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
         /<span class="line-title" title="Tagebuch T-01[^"]*"><span class="source source-diary">T-01 · 1<\/span><\/span> <span class="inline-plain-time tabular-digits">notiert 10:16\u00a0Uhr, bezieht sich auf \d\d:\d\d – 10:16\u00a0Uhr<\/span>/,
       );
       // And: the start of a recording names its file
-      expect(body).toMatch(/<span class="source source-audio">A-01<\/span> Audio ZOOM0001\.m4a beginnt<\/span>/);
+      expect(body).toMatch(/<span class="source source-audio">A-01<\/span> Ton ZOOM0001\.m4a beginnt<\/span>/);
       // And: the HTML file keeps the full wording of the session transcript
       const file = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() }).body;
       expect(file).toContain('<span class="line-title">Foto F-001: </span>');

@@ -22,11 +22,15 @@ sie wollen. Die Dialoge werden dort einmal gezeichnet, und die Befehle (`SESSION
 Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 
 - **Neuer Einsatz** (`SessionActions.tsx`, `NewSessionFields.tsx`; Entwurf `neu`): Der Befehl legt den Einsatz sofort
-  an, als „Neuer Einsatz“ ohne Datum, und öffnet ihn im Material. Sein Datum folgt dann dem Material: Bis eine Aufnahme
-  liegt, trägt er den Tag des Anlegens, danach den Tag der frühesten Aufnahme (`FieldSession.isDateFollowingMaterial`,
-  gesetzt im Hauptprozess, `main/material-date.ts`). Uhrzeiten, die vor der ersten Aufnahme eingetragen wurden
-  (Eintrag ohne Scan), ziehen beim ersten Mal mit. Im Kopf stehen dann Name (markiert zum Überschreiben), Datum und
-  Ort als Felder; das Datum bleibt leer und zeigt „aus dem Material“. Enter oder Verlassen speichert, was sich geändert
+  an, als „Neuer Einsatz“ ohne Datum, und öffnet ihn im Material. Sein Datum folgt dann dem Material: Bis eine Datei
+  sagt, welcher Tag es war, trägt er den Tag des Anlegens, danach den Tag der frühesten Aufnahme
+  (`FieldSession.isDateFollowingMaterial`, gesetzt im Hauptprozess, `main/material-date.ts`). Eine eingetippte Uhrzeit
+  nennt keinen Tag, auch nicht an einer Aufnahme: Solange das Datum unbekannt ist, wird sie so vermerkt
+  (`TimeEvidence.isDateUnknown`), und sobald es feststeht, zieht sie mit, wie die Notierzeit eines Eintrags ohne Scan.
+  Den Tag des Anlegens zeigt die App nirgends: Am Einsatz ist gespeichert, dass noch kein Datum da ist
+  (`FieldSession.isDateUnknown`, im selben Schritt nachgezogen wie das Datum), `SessionDate` aus `ui` schreibt dann
+  „Datum aus dem Material“, und ausgeben lässt sich der Einsatz erst mit Datum (`dateMissing`). Im Kopf stehen dann
+  Name (markiert zum Überschreiben), Datum und Ort als Felder; das Datum bleibt leer und zeigt „aus dem Material“. Enter oder Verlassen speichert, was sich geändert
   hat; ein eingetipptes Datum (hier oder in „Einsatzdaten“) gilt als von Hand gesetzt und folgt dem Material nicht
   mehr. Esc lässt den Einsatz, wie er angelegt wurde. Rückgängig nimmt den ganzen Einsatz zurück.
   In der Übersicht steht „Neuer Einsatz“ als letzter Eintrag des Feldkalenders (`FieldCalendar.tsx`). Im leeren Projekt
@@ -79,6 +83,10 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
   einem Eintrag zusammen. Hinzufügen und Ändern laufen über einen Dialog, den Namen und die ORCID iD prüft der
   Hauptprozess (`main/researchers.ts`). Entfernen fragt nicht nach, sondern meldet sich mit „Rückgängig“; die Geräte
   der Person bleiben und gehören dann niemandem.
+
+- **Tabellen** dieser Seite (Forschende, Sicherungen, Änderungsprotokoll, Originaldateien) passen in das kleinste
+  Fenster (1280 × 720) ohne seitliches Rollen; ist weniger Platz, steht jede Zeile als Block (`Table` mit
+  `stacksWhereNarrow`). Pfade brechen nur zwischen den Ordnern um (`PathText`).
 
 - **Originaldateien** (`Originals.tsx`, `OriginalsAtRisk.tsx`, `OriginalFolders.tsx`, `useProjectOriginals.ts`): wo
   die Originale aller Einsätze liegen, nach Ordnern, und wie sie stehen. „Alle Prüfsummen prüfen“ liest jede Datei

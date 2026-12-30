@@ -153,6 +153,7 @@ function createOverviewSession(index: number, part: Partial<OverviewSession>): O
     sessionId: session.id,
     title: session.title,
     date: session.date,
+    isDateUnknown: session.isDateUnknown,
     place: index === 2 ? "Elefantenhaus" : session.place,
     presentPersons: [],
     material: [],

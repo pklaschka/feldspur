@@ -72,6 +72,31 @@ describe("Source kind and device family", () => {
     expect(getFilenameFamily("/a/C0012.MP4")).toBe("C####.mp4");
     expect(getFilenameFamily("ZOOM0004.m4a")).toBe("ZOOM####.m4a");
   });
+
+  it.each`
+    copyName                       | originalName
+    ${"C0012 2.MP4"}               | ${"C0012.MP4"}
+    ${"C0012 (1).MP4"}             | ${"C0012.MP4"}
+    ${"C0012 Kopie.MP4"}           | ${"C0012.MP4"}
+    ${"C0012 Kopie 2.MP4"}         | ${"C0012.MP4"}
+    ${"C0012 copy.MP4"}            | ${"C0012.MP4"}
+    ${"C0012 - Kopie (2).MP4"}     | ${"C0012.MP4"}
+    ${"P1012 2.jpg"}               | ${"P1012.jpg"}
+    ${"Tag 1 Interview (2).m4a"}   | ${"Tag 1 Interview.m4a"}
+    ${"Tag 1 Interview Kopie.m4a"} | ${"Tag 1 Interview.m4a"}
+    ${"2026-09-14 10.40 2.m4a"}    | ${"2026-09-14 10.40.m4a"}
+  `("$copyName belongs to the device of $originalName", ({ copyName, originalName }) => {
+    expect(getFilenameFamily(copyName)).toBe(getFilenameFamily(originalName));
+  });
+
+  it.each`
+    fileName                       | family
+    ${"Interview 2.m4a"}           | ${"Interview #.m4a"}
+    ${"Tag 1 Interview 2.m4a"}     | ${"Tag # Interview #.m4a"}
+    ${"2026-09-14 Gespräch 3.m4a"} | ${"####-##-## Gespräch #.m4a"}
+  `("keeps the number that is part of the name in $fileName", ({ fileName, family }) => {
+    expect(getFilenameFamily(fileName)).toBe(family);
+  });
 });
 
 function probe(tags: Record<string, string>): MediaProbe {

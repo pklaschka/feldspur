@@ -5,7 +5,7 @@
  */
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { createProjectSession, PROJECT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
+import { createFieldSession, PROJECT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
 import { RESEARCHERS } from "./researchers.tsx";
@@ -299,9 +299,10 @@ function getKeepingDatasetCalls(): Partial<Platform> {
  */
 function getNewSessionCalls(): Partial<Platform> {
   const newSession = {
-    ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"),
+    ...createFieldSession("session-new", "Neuer Einsatz", "2026-09-28"),
     place: "",
     isDateFollowingMaterial: true,
+    isDateUnknown: true,
   };
   return {
     createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),

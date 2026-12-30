@@ -10,6 +10,7 @@ import { ErrorNote } from "../../../errors/index.ts";
 import { Button } from "../../../ui/index.ts";
 import { TaskLead } from "../TaskLead.tsx";
 import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
+import { TaskProgressLead } from "../TaskProgressLead.tsx";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
 import { DiaryHelp } from "./DiaryHelp.tsx";
@@ -36,9 +37,9 @@ interface DiaryTaskBodyProps {
 
 /**
  * The task “Tagebuch”, the content of the task panel at `/session/<session>/timeline/diary` (a child route of the
- * room): the head with the tabs, the sentence on what the task is about (“Dann das Tagebuch.”), “+ Eintrag ohne Scan”
- * and “Wie funktioniert das?” (coming from typing up, `?returnTo=transcription`: “Du kommst vom Abtippen.” and “←
- * Zurück zum Abtippen”); below it three columns, the scan pages of the session (`ScanPageList`), the scan page shown
+ * room): the head with the tabs, “+ Eintrag ohne Scan” and “Wie funktioniert das?” (coming from typing up,
+ * `?returnTo=transcription`, also “← Zurück zum Abtippen”); below it the sentence on what the task is about (“Dann das
+ * Tagebuch.”, `DiaryTaskLead`) and three columns, the scan pages of the session (`ScanPageList`), the scan page shown
  * with the frames of its entries (`ScanPageWorkspace`) and those entries with the card of the selected one
  * (`ScanPageDiaryEntryList`). Which scan page is shown and which entry is selected stands in the address
  * (`useDiaryPlace`). Not folded: the work is the panel itself. Reads the session's view itself; the room's route has
@@ -66,8 +67,8 @@ export function DiaryTask() {
         help={DiaryHelp}
         tools={
           <div className={styles.headerTools}>
-            <DiaryTaskLead selectedDiaryEntryLabel={selectedDiaryEntryLabel} />
-            <Button size="sm" icon="plus" className={styles.withoutScanButton} onClick={createDiaryEntryWithoutScan}>
+            <ReturnToTypingButton />
+            <Button size="sm" icon="plus" onClick={createDiaryEntryWithoutScan}>
               <Trans comment="Button in the head of the task “Tagebuch”: creates a diary entry that has no frame on a scan, to be typed up later">
                 Eintrag ohne Scan
               </Trans>
@@ -75,6 +76,7 @@ export function DiaryTask() {
           </div>
         }
       />
+      <DiaryTaskLead sessionView={sessionView} selectedDiaryEntryLabel={selectedDiaryEntryLabel} />
       <DiaryTaskBody
         sessionView={sessionView}
         diaryPlace={diaryPlace}
@@ -87,57 +89,65 @@ export function DiaryTask() {
 }
 
 /**
- * The sentence in the head of the task, and the way back where someone came from typing up
- * (`?returnTo=transcription`): “Du kommst vom Abtippen. Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.” and
- * the main button “← Zurück zum Abtippen”, which opens the room the address names at the selected entry. Otherwise
- * “Dann das Tagebuch. …”.
+ * The sentence of the task: for someone who came from typing up (`?returnTo=transcription`) “Du kommst vom Abtippen.
+ * Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.”, otherwise “Dann das Tagebuch. …” or how far the room has
+ * come (`TaskProgressLead`).
  */
-function DiaryTaskLead({ selectedDiaryEntryLabel }: { selectedDiaryEntryLabel: string | null }) {
+function DiaryTaskLead(props: { sessionView: SessionView; selectedDiaryEntryLabel: string | null }) {
+  const { selectedDiaryEntryLabel } = props;
+  const { returnTo }: DiaryTaskSearch = useSearch({ strict: false });
+  if (!returnTo) {
+    return (
+      <TaskProgressLead taskId="diary" sessionView={props.sessionView}>
+        <Trans comment="Below the head of the task panel: what the task “Tagebuch” is about. The first sentence is set bold.">
+          <b>Dann das Tagebuch.</b> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später.
+        </Trans>
+      </TaskProgressLead>
+    );
+  }
+  return (
+    <TaskLead>
+      {selectedDiaryEntryLabel === null ? (
+        <Trans comment="Below the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”. The first sentence is set bold.">
+          <b>Du kommst vom Abtippen.</b> Rück den Rahmen zurecht, dein Text bleibt.
+        </Trans>
+      ) : (
+        <Trans comment="Below the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedDiaryEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.">
+          <b>Du kommst vom Abtippen.</b> Rück den Rahmen von {selectedDiaryEntryLabel} zurecht, dein Text bleibt.
+        </Trans>
+      )}
+    </TaskLead>
+  );
+}
+
+/**
+ * “← Zurück zum Abtippen”, the main button in the head for someone who came from typing up
+ * (`?returnTo=transcription`): opens the room the address names at the selected entry. Nothing otherwise.
+ */
+function ReturnToTypingButton() {
   const navigate = useNavigate();
   const search: DiaryTaskSearch & { diaryEntry?: string } = useSearch({ strict: false });
   const sessionId = useParams({ strict: false }).sessionId ?? "";
-  if (!search.returnTo) {
-    return (
-      <TaskLead placement="inHeader">
-        <Trans comment="In the head of the task panel, after the tabs: what the task “Tagebuch” is about. The first sentence is set bold.">
-          <b>Dann das Tagebuch.</b> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später.
-        </Trans>
-      </TaskLead>
-    );
-  }
+  if (!search.returnTo) return null;
   const returnRoom = getDiaryReturnRoom(search.returnTo);
   const diaryEntry = search.diaryEntry;
   return (
-    <>
-      <TaskLead placement="inHeader">
-        {selectedDiaryEntryLabel === null ? (
-          <Trans comment="In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”. The first sentence is set bold.">
-            <b>Du kommst vom Abtippen.</b> Rück den Rahmen zurecht, dein Text bleibt.
-          </Trans>
-        ) : (
-          <Trans comment="In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedDiaryEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.">
-            <b>Du kommst vom Abtippen.</b> Rück den Rahmen von {selectedDiaryEntryLabel} zurecht, dein Text bleibt.
-          </Trans>
-        )}
-      </TaskLead>
-      <Button
-        size="sm"
-        variant="primary"
-        icon="back"
-        className={styles.returnButton}
-        onClick={() =>
-          void navigate({
-            to: "/session/$sessionId/$room",
-            params: { sessionId, room: returnRoom },
-            search: diaryEntry === undefined ? {} : { diaryEntry },
-          })
-        }
-      >
-        <Trans comment="Main button in the head of the task “Tagebuch” after coming from typing up: leads back to the room “Transkription”, to the entry being typed up">
-          Zurück zum Abtippen
-        </Trans>
-      </Button>
-    </>
+    <Button
+      size="sm"
+      variant="primary"
+      icon="back"
+      onClick={() =>
+        void navigate({
+          to: "/session/$sessionId/$room",
+          params: { sessionId, room: returnRoom },
+          search: diaryEntry === undefined ? {} : { diaryEntry },
+        })
+      }
+    >
+      <Trans comment="Main button in the head of the task “Tagebuch” after coming from typing up: leads back to the room “Transkription”, to the entry being typed up">
+        Zurück zum Abtippen
+      </Trans>
+    </Button>
   );
 }
 

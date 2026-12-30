@@ -1,5 +1,5 @@
 /**
- * The bar on the left (DESIGN.md, “Leiste”): which project is open, its overview, its sessions and, at the foot, the
+ * The bar on the left (DESIGN.md, “Leiste”): which project is open, its overview, its sessions and, at the bottom, the
  * project's own settings. It stays the same in every room, so it is the one fixed point of the window.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -9,13 +9,13 @@ import type { ReactNode } from "react";
 import iconUrl from "../../../../../packaging/icon.svg?url";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { HELP_COMMANDS, useCommand, useCommandInfo } from "../commands/index.ts";
-import { APP_NAME, formatDate } from "../i18n/index.ts";
+import { APP_NAME } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
 import { ExportRunCard } from "../rooms/export/index.ts";
 import { useOpenTask } from "../rooms/timeline/index.ts";
-import { Caption, toCSSVars, Icon, LinkButton } from "../ui/index.ts";
+import { Caption, Icon, LinkButton, SessionDate, toCSSVars } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { getHandbookUrl } from "./help.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
@@ -25,7 +25,7 @@ import styles from "./Rail.module.css";
 
 /**
  * The bar on the left of an open project, the same on every page: the project menu, the link to the overview, the
- * list of sessions (each with its date, name and menu) with “Neuer Einsatz”, and at the foot a card while files are
+ * list of sessions (each with its date, name and menu) with “Neuer Einsatz”, and at the bottom a card while files are
  * being collected, the link to “Projekt und Datensatz”, the handbook, the version and “Zitieren” (cite Feldspur).
  * Switching between sessions keeps the room, and in the room “Zeitachse” the task open there.
  *
@@ -66,7 +66,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
           <ExportRunCard sessions={props.project.sessions} />
           <Link to="/project" className={styles.entry}>
             <Icon name="settings" />
-            <Trans comment="Entry at the foot of the bar: settings of the project and details of the dataset">
+            <Trans comment="Entry at the bottom of the bar: settings of the project and details of the dataset">
               Projekt und Datensatz
             </Trans>
           </Link>
@@ -81,7 +81,6 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
 
 /** The sessions of the project, oldest first as the project lists them; the list scrolls when there are many. */
 function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
-  const { i18n } = useLingui();
   const openParams = useParams({ strict: false });
   // Switching the session keeps the room, and in the room “Zeitachse” the task: whoever compares clocks across days
   // stays at the clocks, whoever puts diaries in place stays at the diary.
@@ -105,9 +104,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
             className={styles.entry}
           >
             <span className={styles.session}>
-              <time className={styles.date} dateTime={session.date}>
-                {formatDate(session.date, i18n.locale)}
-              </time>
+              <SessionDate session={session} className={styles.date} />
               {/* plain: the link says what it leads to; this only cuts a long name off */}
               <span className={styles.sessionTitle}>{session.title}</span>
             </span>
@@ -138,7 +135,7 @@ function HandbookLink() {
       }}
     >
       <Icon name="help" />
-      <Trans comment="Entry at the foot of the bar: opens the handbook (the user guide, a web page) in the browser">
+      <Trans comment="Entry at the bottom of the bar: opens the handbook (the user guide, a web page) in the browser">
         Handbuch
       </Trans>
     </a>
@@ -146,7 +143,7 @@ function HandbookLink() {
 }
 
 /**
- * Name and version of the app at the very foot, the version once the main process has answered, and next to it
+ * Name and version of the app at the very bottom, the version once the main process has answered, and next to it
  * “Zitieren”, which opens the dialog “Feldspur zitieren” as the help menu does.
  */
 function VersionLine(): ReactNode {
@@ -158,7 +155,7 @@ function VersionLine(): ReactNode {
     <p className={styles.version}>
       {version && `${APP_NAME} ${version}`}
       <LinkButton className={styles.cite} onClick={citeCommand.run}>
-        <Trans comment="Link at the foot of the bar, next to the version: opens the dialog that says how to cite Feldspur">
+        <Trans comment="Link at the bottom of the bar, next to the version: opens the dialog that says how to cite Feldspur">
           Zitieren
         </Trans>
       </LinkButton>

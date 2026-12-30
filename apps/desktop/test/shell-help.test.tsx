@@ -12,13 +12,13 @@ import { ALL_COMMANDS, SHARED_APP_KEY_SHEET_ROWS } from "../src/renderer/shell/c
 import { getCommandsToldByKeySheetRow, getHandbookUrl, getKeySheetSections } from "../src/renderer/shell/help.ts";
 import { ROOMS, type RoomEntry } from "../src/renderer/shell/rooms.ts";
 import type { CitationLookup, ProjectInfo } from "../src/shared/api.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
 const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
-  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+  sessions: [createFieldSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 
 beforeEach(() => setLocale("de"));
@@ -56,13 +56,13 @@ describe("help menu", () => {
   });
 });
 
-describe("help at the foot of the bar", () => {
-  const getRailFoot = () => document.querySelector("nav")!;
+describe("help at the bottom of the bar", () => {
+  const getRailFooter = () => document.querySelector("nav")!;
 
   it("opens the handbook at the section of the open room, from a link that names its address", async () => {
     const openCitationLink = vi.fn(async () => {});
     await openApp("/session/s1/material", PROJECT, { openCitationLink });
-    const handbookLink = [...getRailFoot().querySelectorAll("a")].find((link) => link.textContent === "Handbuch");
+    const handbookLink = [...getRailFooter().querySelectorAll("a")].find((link) => link.textContent === "Handbuch");
     expect(handbookLink?.getAttribute("href")).toBe("https://purl.archive.org/feldspur#sec-einsammeln");
     await click(handbookLink);
     expect(openCitationLink).toHaveBeenCalledWith("https://purl.archive.org/feldspur#sec-einsammeln");
@@ -70,7 +70,7 @@ describe("help at the foot of the bar", () => {
 
   it("names the version and opens “Feldspur zitieren” from “Zitieren” next to it", async () => {
     await openApp("/overview", PROJECT);
-    const citeButton = [...getRailFoot().querySelectorAll("button")].find(
+    const citeButton = [...getRailFooter().querySelectorAll("button")].find(
       (button) => button.textContent === "Zitieren",
     );
     expect(citeButton?.parentElement?.textContent).toMatch(/^Feldspur \d+\.\d+\.\d+.*Zitieren$/);
@@ -86,12 +86,18 @@ describe("all keys", () => {
   const getRowKeys = (name: string) => {
     const row = getRows().find((keyRow) => keyRow.querySelector("dd")?.textContent === name);
     // One box per key, the keys pressed together inside one combination
-    return [...(row?.querySelectorAll("dt > kbd") ?? [])].map((combination) =>
-      combination.children.length > 0
-        ? [...combination.children].map((key) => key.textContent)
-        : [combination.textContent],
-    );
+    return [...(row?.querySelectorAll("dt kbd") ?? [])]
+      .filter((key) => !key.parentElement!.closest("kbd"))
+      .map((combination) =>
+        combination.children.length > 0
+          ? [...combination.children].map((key) => key.textContent)
+          : [combination.textContent],
+      );
   };
+  const getRowKeysText = (name: string) =>
+    getRows()
+      .find((keyRow) => keyRow.querySelector("dd")?.textContent === name)
+      ?.querySelector("dt")?.textContent;
   const getSectionNames = () =>
     [...(openDialog()?.querySelectorAll("section") ?? [])].map((section) => section.getAttribute("aria-label"));
   const getSection = (name: string) => openDialog()?.querySelector(`section[aria-label="${name}"]`);
@@ -138,6 +144,15 @@ describe("all keys", () => {
     expect(getRowKeys("Schließt, was gerade offen ist.")).toEqual([["Esc"]]);
   });
 
+  it("says “oder” between keys that do the same, and parts the keys of different commands with a comma", async () => {
+    await openApp("/session/s1/timeline", PROJECT);
+    await press({ key: "F1", code: "F1" });
+    expect(getRowKeysText("5 s zurück")).toBe("F8 oder F3");
+    expect(getRowKeysText("Abspielen oder anhalten")).toBe("Leertaste oder F4");
+    expect(getRowKeysText("Rückgängig, Wiederholen")).toBe("StrgZ, StrgUmschaltZ oder StrgY");
+    expect(getRowKeysText("Aufgabe: Uhren, Tagebuch, Zu entscheiden")).toBe("1, 2, 3");
+  });
+
   it("says when letter keys apply and how Tab moves, and offers nothing to print yet", async () => {
     await openApp("/overview", PROJECT);
     await click(getHelpItem("Alle Tasten"));
@@ -162,6 +177,7 @@ describe("all keys", () => {
       "In diesem Raum",
       "Beim Bearbeiten einer Zeile",
       "Beim Beschreiben eines Fotos",
+      "Beim Beschreiben und Abtippen",
       "In der Liste, auf einem Kontextstück",
       "Überall",
     ]);
@@ -172,10 +188,19 @@ describe("all keys", () => {
     await openApp("/session/s1/timeline", PROJECT);
     await press({ key: "F1", code: "F1" });
     expect(openDialog()?.querySelector("h1")?.textContent).toBe("Alle Tasten: Zeitachse");
-    expect(getSectionNames()).toEqual(["In diesem Raum", "Uhren", "Tagebuch", "Zu entscheiden", "Überall"]);
+    expect(getSectionNames()).toEqual([
+      "In diesem Raum",
+      "Uhren",
+      "Tagebuch",
+      "Zu entscheiden",
+      "In „Titel“ und „Begründung“",
+      "Überall",
+    ]);
     expect(getRowNames(getSection("In diesem Raum"))).toEqual([
       "Abspielen oder anhalten",
       "1 s zurück, vor. Mit Umschalt 10 s",
+      "5 s zurück",
+      "5 s vor",
       "Zu einer Uhrzeit springen, etwa 1432, dann Enter. Nicht in der Aufgabe „Tagebuch“.",
       "Zeitachse vergrößern, verkleinern. In der Aufgabe „Tagebuch“ den Scan.",
       "Anker löschen",
@@ -187,11 +212,32 @@ describe("all keys", () => {
       "Vorige, nächste Scanseite",
       "Scan vergrößern, verkleinern, ganz zeigen",
       "Lupe",
+      "Lupe ausschalten",
       "Rahmen löschen",
     ]);
     expect(getRowNames(getSection("Zu entscheiden"))).toEqual(["Nächster, voriger Punkt", "Festhalten und weiter"]);
     expect(getRowKeys("1 s zurück, vor. Mit Umschalt 10 s")).toEqual([["←"], ["→"]]);
     expect(getRowKeys("Aufgabe: Uhren, Tagebuch, Zu entscheiden")).toEqual([["1"], ["2"], ["3"]]);
+  });
+
+  it.each`
+    roomId             | rowName                                  | rowKeys
+    ${"timeline"}      | ${"Abspielen oder anhalten"}             | ${[["Leertaste"], ["F4"]]}
+    ${"timeline"}      | ${"5 s zurück"}                          | ${[["F8"], ["F3"]]}
+    ${"timeline"}      | ${"5 s vor"}                             | ${[["F9"], ["F5"]]}
+    ${"transcription"} | ${"Abspielen, Anhalten"}                 | ${[["F4"]]}
+    ${"transcription"} | ${"Zeile fertig"}                        | ${[["Esc"]]}
+    ${"transcription"} | ${"Textfeld verlassen, der Text bleibt"} | ${[["Esc"]]}
+    ${"timeline"}      | ${"Textfeld verlassen, der Text bleibt"} | ${[["Esc"]]}
+    ${"transcription"} | ${"5 s zurück"}                          | ${[["F8"], ["F3"]]}
+    ${"transcription"} | ${"5 s vor"}                             | ${[["F9"], ["F5"]]}
+    ${"preview"}       | ${"Abspielen oder anhalten"}             | ${[["Leertaste"], ["F4"]]}
+    ${"preview"}       | ${"5 Sekunden zurück"}                   | ${[["←"], ["F8"], ["F3"]]}
+    ${"preview"}       | ${"5 Sekunden vor"}                      | ${[["→"], ["F9"], ["F5"]]}
+  `("names $rowKeys for “$rowName” in the room $roomId", async ({ roomId, rowName, rowKeys }) => {
+    await openApp(`/session/s1/${roomId}`, PROJECT);
+    await press({ key: "F1", code: "F1" });
+    expect(getRowKeys(rowName)).toEqual(rowKeys);
   });
 
   it.each(ROOMS.map((room) => room.id))("tells of every key of the room “%s” exactly once", (roomId) => {

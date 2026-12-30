@@ -11,8 +11,10 @@ import { transcription } from "../store.ts";
 
 /** What the open editor tells about its draft. */
 interface EditedTranscriptLineDraft {
-  /** Stores what changed; does nothing for an unchanged line. */
+  /** Stores what changed as the line is left; an unchanged imported line then counts as read. */
   save: () => void;
+  /** Stores what changed while the line stays in work; does nothing for an unchanged line. */
+  saveChangesSoFar: () => void;
   hasChanges: () => boolean;
 }
 
@@ -29,6 +31,16 @@ let shownSourceId: string | null = null;
 export function finishTranscriptLineEdit(): void {
   editTranscriptLine(null);
   focusByAttribute(NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE);
+}
+
+/**
+ * Stores what the edited line holds so far and leaves it in work: for the moment the window goes to the background
+ * (Zuri, 26.12.2026) or a dialog opens over the room, so that what is typed is in the project whatever happens
+ * meanwhile, and one types on where one was. Does nothing while no line is in work or a change deals with the draft
+ * itself.
+ */
+export function saveEditedTranscriptLineChangesSoFar(): void {
+  editedTranscriptLineDraft?.saveChangesSoFar();
 }
 
 /** The editor that has just opened hands over its draft. There is one editor at a time; the next one replaces it. */
@@ -78,7 +90,7 @@ export function reopenTranscriptLineEditor(sourceId: string, transcriptLineId: s
 
 /**
  * Keeps the text cursor in the line in work while the pointer presses something that only acts on the playback: one
- * hears the place again and then sets “Zeit hierher”. For `onMouseDown`; does nothing while no line is in work.
+ * listens to the place again and then sets “Zeit hierher”. For `onMouseDown`; does nothing while no line is in work.
  */
 export function keepTranscriptLineInWorkOnPress(event: MouseEvent): void {
   if (transcription.get().editedTranscriptLineId !== null) event.preventDefault();

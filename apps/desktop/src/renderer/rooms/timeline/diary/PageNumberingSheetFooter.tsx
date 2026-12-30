@@ -1,5 +1,5 @@
 /**
- * The row of buttons at the foot of the sheet “Seitenzählung von …” (`PageNumberingSheet`).
+ * The row of buttons at the bottom of the sheet “Seitenzählung von …” (`PageNumberingSheet`).
  */
 import { Trans } from "@lingui/react/macro";
 import { Button } from "../../../ui/index.ts";

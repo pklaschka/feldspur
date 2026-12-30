@@ -24,7 +24,7 @@
     }
   }
 
-  /* One line at the foot of the frame; it stays in view while the room is scrolled. */
+  /* One line at the bottom of the frame; it stays in view while the room is scrolled. */
   .dropHint {
     position: sticky;
     inset-block-end: var(--space-6);

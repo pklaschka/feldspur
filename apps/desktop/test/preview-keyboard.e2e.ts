@@ -79,6 +79,37 @@ try {
     await waitUntil(async () => !(await readViewer(frame)).isPlaying, "the montage stands still");
   });
 
+  await step(
+    "F4 plays and stops too, also in the search field, F8 and F9 skip, and F5 loads nothing anew",
+    async () => {
+      await page.evaluate(() => void ((window as { isSamePage?: boolean }).isSamePage = true));
+      await page.keyboard.press("Control+f");
+      await frame.waitForFunction(() => document.activeElement?.id === "search-query");
+      await page.keyboard.press("F4");
+      await playOn(frame, 1);
+      await page.keyboard.press("F4");
+      await waitUntil(async () => !(await readViewer(frame)).isPlaying, "the montage stands still");
+      for (const [key, skippedSeconds] of [
+        ["F9", 5],
+        ["F8", -5],
+        ["F5", 5],
+        ["F3", -5],
+      ] as const) {
+        const startSeconds = (await readViewer(frame)).positionSeconds;
+        await page.keyboard.press(key);
+        await waitUntil(
+          async () => Math.abs((await readViewer(frame)).positionSeconds - startSeconds - skippedSeconds) < 0.5,
+          `${key} skips by ${skippedSeconds} s`,
+        );
+      }
+      expectThat(
+        await page.evaluate(() => (window as { isSamePage?: boolean }).isSamePage === true),
+        "The page was loaded anew",
+      );
+      await page.keyboard.press("Escape");
+    },
+  );
+
   await step("V-06: G, a time of day and Enter lead to the line of that time", async () => {
     await page.keyboard.press("g");
     await frame.waitForFunction(() => document.activeElement?.id === "current-plain-time");
@@ -99,6 +130,18 @@ try {
     await frame.locator("#transcript li", { hasText: TYPO_TEXT }).waitFor();
     await page.keyboard.press("Escape");
     await context.waitFor({ state: "hidden" });
+  });
+
+  await step("J and L skip 30 seconds, “?” opens the sheet “Alle Tasten”, as in the exported HTML file", async () => {
+    await page.keyboard.press("j");
+    await waitUntil(async () => (await readViewer(frame)).positionSeconds < 1, "the montage is back at its beginning");
+    await page.keyboard.press("l");
+    await waitUntil(async () => (await readViewer(frame)).positionSeconds > 25, "the montage is 30 seconds on");
+    await page.keyboard.press("?");
+    const keySheet = page.getByRole("dialog", { name: "Alle Tasten: Vorschau" });
+    await keySheet.getByText("30 Sekunden zurück").waitFor();
+    await page.keyboard.press("Escape");
+    await keySheet.waitFor({ state: "hidden" });
   });
 
   await step(
@@ -194,8 +237,8 @@ try {
           );
         }
       }
-      // Esc belongs to the column only once the room has heard from the frame that it is open; right after the click the
-      // key would find no command. Nobody is that fast, this walk is.
+      // Esc belongs to the column only once the room has heard from the frame that it is open; right after the click
+      // the key would find no command. Nobody is that fast, this walk is.
       await page.waitForFunction(() => localStorage.getItem("feldspur.preview.isShowingContext") === "true");
       await page.keyboard.press("Escape");
       // The key goes over the app and back to the frame, so the column does not close at once.

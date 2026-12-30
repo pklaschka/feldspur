@@ -87,7 +87,7 @@ describe("a change the project file does not take", () => {
     // When: the device is renamed
     const renamed = call(IPC.renameDevice, deviceId, "Handy");
 
-    // Then: the UI hears that the step was not saved, as values
+    // Then: the UI is told that the step was not saved, as values
     await expect(renamed).rejects.toEqual(
       expect.objectContaining({
         code: "core/db/save.changeNotSaved",

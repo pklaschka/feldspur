@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The overlays of the montage video (`apps/desktop/src/renderer/montage`): which texts stand where, how large the
- * pictures are, and that the colour scheme of the computer does not matter. happy-dom draws nothing, so the canvas is a
+ * pictures are, and that the color scheme of the computer does not matter. happy-dom draws nothing, so the canvas is a
  * stand-in that notes the texts; every character is 10 pixels wide.
  */
 import { readFileSync } from "node:fs";
@@ -216,7 +216,7 @@ describe("the pictures for the montage video", () => {
     },
   );
 
-  it("have the same colours in light and dark: the dark scheme changes none of the tokens they are made of", () => {
+  it("have the same colors in light and dark: the dark scheme changes none of the tokens they are made of", () => {
     const tokens = readFileSync(join(import.meta.dirname, "../src/renderer/styles/tokens.css"), "utf8");
     const darkTokens = tokens.slice(tokens.indexOf("@media (prefers-color-scheme: dark)"));
     const overlayColors = [...tokens.matchAll(/(--montage-overlay-[\w-]+):\s*([^;]+);/g)];

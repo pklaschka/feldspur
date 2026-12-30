@@ -87,6 +87,25 @@ describe("creation_time: start or end?", () => {
     expect(isStampAtEndForDevice(apart)).toBe(false);
   });
 
+  it("a name exact to the minute and without a year decides where only one reading fits", () => {
+    // Given: a recording of 52 s named after the minute it began in; the stamp lies just behind its end
+    const recording = (creationTime: string) =>
+      createCandidate("21. Sept. um 11-42.m4a", probe(52_400, { creation_time: creationTime }), "recorder");
+    expect(detectCreationTimeMeaning(recording("2026-09-21T09:43:54.000000Z"))).toBe("end");
+    expect(detectCreationTimeMeaning(recording("2026-09-21T09:42:15.000000Z"))).toBe("start");
+    // Both readings lie near that minute: nothing is decided.
+    expect(detectCreationTimeMeaning(recording("2026-09-21T09:43:00.000000Z"))).toBeNull();
+    // When: it is collected
+    const store = ProjectStore.open(":memory:");
+    const session = store.addSession({ title: "Test", date: "2026-09-21", timeZone: "Europe/Berlin" });
+    const [source] = applyImport(store, session.id, [recording("2026-09-21T09:43:54.000000Z")]).sources;
+    // Then: it begins its length before the stamp, and the name does not contradict
+    const placement = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source!.id)!;
+    expect(formatPlainDateTimeMs(placement.startPlainDateTimeMs)).toBe("2026-09-21T11:43:01.600");
+    expect(placement.conflicts).toEqual([]);
+    store.close();
+  });
+
   it("Pixel: name in UTC, no local-time device, no overlap, no contradiction", () => {
     // Given: the three Pixel clips
     const store = ProjectStore.open(":memory:");
@@ -523,10 +542,16 @@ function createCandidate(fileName: string, probe: MediaProbe, deviceKey = "model
     metadata: { media: probe },
     deviceKey,
     deviceLabel: "Testhandy",
-    evidence: [...getEvidenceFromMediaTags(probe), ...getEvidenceFromFilename(fileName)],
+    evidence: [...getEvidenceFromMediaTags(probe), ...getFilenameEvidence(fileName, probe)],
     warnings: [],
     pdfPageCount: null,
   };
+}
+
+/** As when collecting: a name without a year takes it from the metadata. */
+function getFilenameEvidence(fileName: string, probe: MediaProbe) {
+  const metadataPlainDateTimeMs = getEvidenceFromMediaTags(probe)[0]?.plainDateTimeMs;
+  return getEvidenceFromFilename(fileName, { metadataPlainDateTimeMs });
 }
 
 function findCreationTime(candidate: ImportCandidate) {

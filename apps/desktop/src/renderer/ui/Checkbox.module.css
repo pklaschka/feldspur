@@ -6,7 +6,7 @@
   /* Both blocks draw the same kind of mark; measures and shapes are set once for both. */
   .checkbox,
   .radioGroup {
-    /* Measures of box and dot, and the shapes drawn inside them (masks: the colour comes from the background). */
+    /* Measures of box and dot, and the shapes drawn inside them (masks: the color comes from the background). */
     --box-size: 18px; /* box and dot */
     --box-border-width: 1.5px; /* their border, a little stronger than a hairline so that it reads as a control */
     --tick-size: 12px; /* the tick in the box */
@@ -136,7 +136,7 @@
   }
 
   /* A choice as a card (`appearance="cards"`): framed, the chosen one tinted; its filled dot says the same without
-   * colour. */
+   * color. */
   .card {
     display: flex;
     align-items: flex-start;

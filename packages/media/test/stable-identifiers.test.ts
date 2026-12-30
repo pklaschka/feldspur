@@ -5,9 +5,12 @@
  * them unnoticed.
  *
  * The montage ID never changes because of a name: researchers cite it from saved exports. A renamed field it hashes
- * gets translated back where the hash is built (`toFrameAsInMontageId`). The fingerprint may change on purpose; then
- * raise `FINGERPRINT_VERSION` in the same pull request, so older exports say “older version” instead of “content
- * changed”, and update the value here.
+ * gets translated back where the hash is built (`toFrameAsInMontageId`). It does change when the wording of the
+ * transcript changes on purpose, as on 26.12.2026 (“Ton A-01 beginnt” for “Audio A-01 beginnt”): then every montage ID
+ * here was computed anew.
+ *
+ * The fingerprint may change on purpose; then raise `FINGERPRINT_VERSION` in the same pull request, so older exports
+ * say “older version” instead of “content changed”, and update the value here.
  */
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { createPlainDateTimeMs } from "@feldspur/core/time";
@@ -102,7 +105,7 @@ describe("identifiers that leave the app", () => {
     expect(
       sessionTranscript.entries.flatMap((entry) => entry.images.map((image) => image.diaryEntryFrame)),
     ).toContainEqual(expect.objectContaining({ x: 0.1, y: 0.2 }));
-    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
+    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-LC5G");
   });
 
   it("keep the montage ID of a frame with a diary page number typed by hand (stage 26 renamed `pageNo`)", () => {
@@ -111,17 +114,18 @@ describe("identifiers that leave the app", () => {
       frames: [{ sourceId: "page-1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25, diaryPageNumber: 7 }],
     });
 
-    // Then: the montage ID is the one Feldspur before stage 26 built for the same session, whose frame was stored as
-    // `regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25, pageNo: 7 }]` (computed with
-    // the code of main before #413; that stage 26 moves the stored keys is tested in `migrations.test.ts`)
+    // Then: the montage ID is the pinned one. Until the wording “Ton” (26.12.2026) the value here was the one Feldspur
+    // before stage 26 built for the same session, whose frame was stored as
+    // `regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25, pageNo: 7 }]`; since then it
+    // is computed with the current code. (That stage 26 moves the stored keys is tested in `migrations.test.ts`.)
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
-    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-RGLD");
+    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-FUBR");
   });
 
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = getExportFingerprint(store, SESSION_ID, SETTINGS);
-    expect(fingerprint.version).toBe(10);
-    expect(fingerprint.content).toBe("e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a");
+    expect(fingerprint.version).toBe(12);
+    expect(fingerprint.content).toBe("1d5e06f6e021cb9dbc0c1ab7afe9bd2de06f27f879e593b57194e3e162426cb8");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -135,18 +139,19 @@ describe("identifiers that leave the app", () => {
       uncertaintyMs: 1000,
       detail: "Von Hand",
     });
-    // Then: both identifiers are the ones the same session had with the clock stored as “true”
+    // Then: both identifiers are the pinned ones. Until the wording “Ton” (26.12.2026) the values here were the ones
+    // the same session had with the clock stored as “true”; since then they are computed with the current code.
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
-    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
+    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-84RF");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "669c3b328f819a9398c65868a7b2f3b0ff86702dc88db09e7f36ab3373fec348",
+      "1022897ed16c49318f0dda2ed89e16f9041dd27be0ca5bfc5422aff0b7a71ef7",
     );
   });
 
   it("keep the montage ID when someone is entered as present in the field (= „Forschende im Feld“)", () => {
     store.setPersonPresent(SESSION_ID, "person-1", true);
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
-    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
+    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-LC5G");
   });
 
   it("keep both when the session's date follows the material (migration 25)", () => {
@@ -155,9 +160,9 @@ describe("identifiers that leave the app", () => {
 
     // Then: whether the date was typed or read from the material says nothing about what is exported
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
-    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
+    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-LC5G");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a",
+      "1d5e06f6e021cb9dbc0c1ab7afe9bd2de06f27f879e593b57194e3e162426cb8",
     );
   });
 
@@ -169,7 +174,7 @@ describe("identifiers that leave the app", () => {
     // Then: LIESMICH and metadata name them, so the export is outdated; the montage is the same
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).not.toBe(before);
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
-    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
+    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-LC5G");
     // When: the entry is taken back, then the fingerprint is the pinned one again
     store.setPersonPresent(SESSION_ID, "person-1", false);
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(before);
@@ -179,7 +184,7 @@ describe("identifiers that leave the app", () => {
     "say nothing about the settings %j, which are compared on their own",
     (settings) => {
       expect(getExportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
-        "e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a",
+        "1d5e06f6e021cb9dbc0c1ab7afe9bd2de06f27f879e593b57194e3e162426cb8",
       );
     },
   );

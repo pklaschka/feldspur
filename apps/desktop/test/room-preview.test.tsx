@@ -34,7 +34,7 @@ import type {
 import { getPlainDateTimeMsAtMontageMs } from "../src/renderer/rooms/preview/montagePosition.ts";
 import { preview } from "../src/renderer/rooms/preview/store.ts";
 import type { SessionPreview, SessionView } from "../src/shared/api.ts";
-import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
+import { click, closeApps, createSessionView, fire, openApp, press, settle } from "./shell-app.tsx";
 
 /** What the room finds where the frame's window would be: it notes the messages and how often it was reloaded. */
 interface FrameStandIn {
@@ -70,7 +70,7 @@ describe("room “Vorschau”: the lead", () => {
     {
       files: "one photo",
       sources: [{ id: "f1", label: "F-01", sourceKind: "photo", fileName: "1.jpg" }],
-      badge: "1 Foto liegt noch unsicher",
+      badge: "Ein Foto liegt noch unsicher",
     },
     {
       files: "two recordings",
@@ -325,7 +325,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
       searchText: "",
       visibleTimelineRange: null,
     });
-    expect(playback.get()).toEqual({ positionPlainDateTimeMs, playing: false });
+    expect(playback.get()).toEqual({ positionPlainDateTimeMs, playing: false, isWarmingUp: false });
     expect(getFrame().hasAttribute("data-loaded")).toBe(true);
   });
 
@@ -486,6 +486,39 @@ describe("room “Vorschau”: the embedded viewer", () => {
   });
 
   it.each`
+    keyName | keyboardEvent                           | action
+    ${"G"}  | ${{ key: "g", code: "KeyG" }}           | ${"focusPlainTime"}
+    ${"J"}  | ${{ key: "j", code: "KeyJ" }}           | ${"skipFarBack"}
+    ${"L"}  | ${{ key: "l", code: "KeyL" }}           | ${"skipFarForward"}
+    ${"+"}  | ${{ key: "+", code: "BracketRight" }}   | ${"zoomIn"}
+    ${"-"}  | ${{ key: "-", code: "Slash" }}          | ${"zoomOut"}
+    ${"-"}  | ${{ key: "-", code: "NumpadSubtract" }} | ${"zoomOut"}
+  `(
+    "$keyName ($keyboardEvent.code) asks the frame for $action, as the key does in the exported HTML file",
+    async ({ keyboardEvent, action }) => {
+      const { frameStandIn } = await openRoomWithFrame();
+      await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState: createViewerViewState(0) });
+      await press(keyboardEvent);
+      expect(getSentMessages(frameStandIn).at(-1)).toEqual({ type: "runAction", action });
+    },
+  );
+
+  it("opens the sheet “Alle Tasten” on the key “?”, wherever the keyboard types it", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState: createViewerViewState(0) });
+    const sentMessageCount = getSentMessages(frameStandIn).length;
+    // When: “?” is typed on a German keyboard (Shift and ß)
+    await press({ key: "?", code: "Minus", shiftKey: true });
+    // Then: the app's sheet is open and lists the keys shared with the exported HTML file; the frame was asked for
+    // nothing
+    const keySheet = document.querySelector("dialog[open]")!;
+    expect(keySheet.querySelector("h1, h2")!.textContent).toBe("Alle Tasten: Vorschau");
+    expect(keySheet.textContent).toContain("30 Sekunden zurück");
+    expect(keySheet.textContent).toContain("Zu einer Uhrzeit springen");
+    expect(getSentMessages(frameStandIn)).toHaveLength(sentMessageCount);
+  });
+
+  it.each`
     montageMode   | plainTimeString | where                       | positionSeconds
     ${"realtime"} | ${"10:41:07"}   | ${"in an episode"}          | ${44 * 60 + 7}
     ${"episodes"} | ${"11:20:00"}   | ${"at the card of its gap"} | ${null}
@@ -499,7 +532,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
         history.push(`${ROOM}?plainDateTimeMs=${plainDateTimeMs}`);
         await settle();
       });
-      // Then: the frame hears it in its own scale, seconds of the montage; a skipped time is where its card begins
+      // Then: the frame is told in its own scale, seconds of the montage; a skipped time is where its card begins
       const gapCard = SESSION_PREVIEW_BY_EPISODES.montagePreview.shots.findLast(
         (shot) => shot.kind === "card" && shot.startPlainDateTimeMs <= plainDateTimeMs,
       )!;
@@ -532,6 +565,29 @@ describe("room “Vorschau”: the embedded viewer", () => {
       { type: "seek", positionSeconds: 44 * 60 + 7, sessionTranscriptEntryIndex: null },
       { type: "seek", positionSeconds: 44 * 60 + 7, sessionTranscriptEntryIndex: null },
     ]);
+  });
+
+  it.each`
+    key     | action
+    ${"F4"} | ${"togglePlayback"}
+    ${"F8"} | ${"skipBack"}
+    ${"F3"} | ${"skipBack"}
+    ${"F9"} | ${"skipForward"}
+    ${"F5"} | ${"skipForward"}
+  `("asks the frame for $action on $key, also while the focus is in a field of the app", async ({ key, action }) => {
+    // Given
+    const { frameStandIn } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState: createViewerViewState(0) });
+    const sentMessageCount = getSentMessages(frameStandIn).length;
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    // When
+    await fire(field, new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true }));
+    // And Space is typed there
+    await fire(field, new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }));
+    // Then
+    expect(getSentMessages(frameStandIn).slice(sentMessageCount)).toEqual([{ type: "runAction", action }]);
+    field.remove();
   });
 
   it("lets a held key play or pause only once", async () => {
@@ -895,10 +951,9 @@ describe("room “Vorschau”: the names of the actions", () => {
     const passedOnActionNames: string[] = VIEWER_ACTION_BY_COMMAND.map(([, actionName]) => actionName);
     // Then: no action hangs on two commands
     expect(new Set(passedOnActionNames).size).toBe(passedOnActionNames.length);
-    // And: without a command are only the loudspeaker button and what only the exported file has keys for
+    // And: without a command are only the loudspeaker button and the viewer's own list of keys (“?” opens the app's
+    // sheet instead)
     expect(actionNames.filter((name) => !passedOnActionNames.includes(name))).toEqual([
-      "skipFarBack",
-      "skipFarForward",
       "toggleMute",
       "showKeyboardShortcuts",
     ]);

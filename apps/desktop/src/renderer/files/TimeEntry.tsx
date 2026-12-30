@@ -2,6 +2,7 @@
  * The dialog “Uhrzeit eintragen” of a file: a time of day by hand for a file that has none in its data, or whose own
  * time is wrong. Says where the time comes from and how precise it is, because the accompanying log repeats both.
  */
+import type { FieldSession } from "@feldspur/core";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -28,9 +29,11 @@ import {
   Note,
   Segmented,
 } from "../ui/index.ts";
+import { EnteredTimeEvidenceList } from "./EnteredTimeEvidenceList.tsx";
 import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
+import { useDeleteTimeEvidenceFunction } from "./useDeleteTimeEvidenceFunction.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** Where the person knows the time from, in words, and how precise such a time usually is. */
@@ -49,7 +52,8 @@ const PRECISIONS = ["approx", "near", "rough"] as const satisfies readonly Preci
  * The dialog “Uhrzeit eintragen”: shows the file with what is known about when it was made, and asks for a time of
  * day, where it comes from and how precise it is. “Eintragen” saves as one undo step and closes; the file then lies
  * at that time on the timeline, marked as entered by hand. A file that may leave the chronology can be kept as
- * context instead. Open while `source` is given; the form starts fresh every time.
+ * context instead. Time evidence entered before stands above the fields, each with a button that deletes it and closes
+ * the dialog. Open while `source` is given; the form starts fresh every time.
  *
  * @param props.source The file to give a time; `undefined` keeps the dialog closed.
  */
@@ -145,16 +149,23 @@ function TimeEntryForm(props: {
     } as const;
     sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(manualTime), { onSuccess: props.onDone });
   };
+  const deleteTimeEvidence = useDeleteTimeEvidenceFunction(sessionView.session.id, sessionChangeMutation);
   return (
     <form id={props.id} noValidate onSubmit={submitForm}>
       <TimeEntrySubject source={source} sessionView={sessionView} />
       <div className={styles.entryFields}>
+        {/* Like “Lieber als Kontext führen” it acts at once and closes: the message with “Rückgängig” waits
+            for that. */}
+        <EnteredTimeEvidenceList
+          source={source}
+          onDelete={(evidenceId) => deleteTimeEvidence(evidenceId, { onSuccess: props.onDone })}
+        />
         <Field
           layout="row"
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
           error={hasTriedSubmit && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
         >
-          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionPlainDateString={sessionView.session.date} />
+          <PlainTimeField value={typedTime} onChange={setTypedTime} session={sessionView.session} />
         </Field>
         <OriginAndPrecisionChoices
           timeOrigin={timeOrigin}
@@ -171,17 +182,24 @@ function TimeEntryForm(props: {
   );
 }
 
-/** The time field with the day it is on beside it. */
-function PlainTimeField(props: { value: string; onChange: (value: string) => void; sessionPlainDateString: string }) {
+/** The time field with the day it is on beside it, or that nobody knows the day yet. */
+function PlainTimeField(props: { value: string; onChange: (value: string) => void; session: FieldSession }) {
   const { i18n } = useLingui();
-  const sessionDateText = formatDate(props.sessionPlainDateString, i18n.locale);
+  const { session } = props;
+  const sessionDateText = formatDate(session.date, i18n.locale);
   return (
     <span className={styles.plainTimeField}>
       <PlainTimeInput data-autofocus value={props.value} onChange={props.onChange} />
       <small className={styles.sessionDate}>
-        <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
-          am <time dateTime={props.sessionPlainDateString}>{sessionDateText}</time>
-        </Trans>
+        {session.isDateUnknown ? (
+          <Trans comment="Entering a time by hand, beside the time field: nobody knows yet what day the session was; a time of day does not say it">
+            Das Datum ist noch offen.
+          </Trans>
+        ) : (
+          <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
+            am <time dateTime={session.date}>{sessionDateText}</time>
+          </Trans>
+        )}
       </small>
     </span>
   );
@@ -243,7 +261,7 @@ function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; 
         <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
           Das Foto liegt dann bei{" "}
           <strong>
-            <time dateTime={plainTimeString}>{plainTimeString}</time>
+            <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </strong>{" "}
           auf der Zeitachse, als „von Hand, ± {uncertainty}
           “. So steht es auch im Begleitprotokoll.
@@ -252,7 +270,7 @@ function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; 
         <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
           Die Datei beginnt dann um{" "}
           <strong>
-            <time dateTime={plainTimeString}>{plainTimeString}</time>
+            <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </strong>{" "}
           auf der Zeitachse, als „von Hand, ± {uncertainty}
           “. So steht es auch im Begleitprotokoll.

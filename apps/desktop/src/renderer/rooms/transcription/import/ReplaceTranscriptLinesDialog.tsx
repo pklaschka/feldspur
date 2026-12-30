@@ -34,7 +34,7 @@ export function ReplaceTranscriptLinesDialog(props: ReplaceTranscriptLinesDialog
       title={t({
         comment:
           "Question before an import replaces the lines of a recording; {existingTranscriptLineCount}: lines it has now, {recordingLabel}: its short label like V-02",
-        message: `${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} von ${recordingLabel} ersetzen?`,
+        message: `${plural(existingTranscriptLineCount, { one: "Eine Zeile", other: "# Zeilen" })} von ${recordingLabel} ersetzen?`,
       })}
       description={t({
         comment:

@@ -10,12 +10,14 @@ afterEach(() => setLocale("de"));
 describe("durations of an export", () => {
   it.each`
     seconds | estimated        | estimatedEnglish | took
-    ${0}    | ${"5 Sekunden"}  | ${"5 seconds"}   | ${"1 Sek."}
-    ${13}   | ${"15 Sekunden"} | ${"15 seconds"}  | ${"13 Sek."}
-    ${57}   | ${"55 Sekunden"} | ${"55 seconds"}  | ${"57 Sek."}
-    ${58}   | ${"1 Minute"}    | ${"1 minute"}    | ${"58 Sek."}
-    ${89}   | ${"1 Minute"}    | ${"1 minute"}    | ${"1 Min."}
-    ${1140} | ${"19 Minuten"}  | ${"19 minutes"}  | ${"19 Min."}
+    ${0}    | ${"5 Sekunden"}  | ${"5 seconds"}   | ${"1\u00a0Sek."}
+    ${13}   | ${"15 Sekunden"} | ${"15 seconds"}  | ${"13\u00a0Sek."}
+    ${57}   | ${"55 Sekunden"} | ${"55 seconds"}  | ${"57\u00a0Sek."}
+    ${58}   | ${"1 Minute"}    | ${"1 minute"}    | ${"58\u00a0Sek."}
+    ${89}   | ${"1 Minute"}    | ${"1 minute"}    | ${"1\u00a0Min."}
+    ${1140} | ${"19 Minuten"}  | ${"19 minutes"}  | ${"19\u00a0Min."}
+    ${3600} | ${"60 Minuten"}  | ${"60 minutes"}  | ${"1\u00a0Std."}
+    ${3900} | ${"65 Minuten"}  | ${"65 minutes"}  | ${"1\u00a0Std.\u00a05\u00a0Min."}
   `("$seconds s are estimated as “$estimated” and took “$took”", ({ seconds, estimated, estimatedEnglish, took }) => {
     setLocale("de");
     expect(formatEstimatedDuration(seconds * 1000, i18n)).toBe(estimated);

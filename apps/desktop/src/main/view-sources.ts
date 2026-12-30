@@ -6,6 +6,7 @@
 import {
   getAppliedGainDb,
   getVolumeSetting,
+  isAnchorEvidenceId,
   type ConflictSummary,
   type DiaryEntry,
   type Id,
@@ -14,7 +15,7 @@ import {
   type Role,
   type Source,
 } from "@feldspur/core";
-import { getVolumeLevels, isRecordingWithSound } from "@feldspur/media";
+import { getVideoPictureSize, getVolumeLevels, isRecordingWithSound } from "@feldspur/media";
 import type { DecisionView, EvidenceView, PlacementBeforeChangeView, SourceView, VolumeView } from "../shared/api.ts";
 import { getQuickFileChecks } from "./originals.ts";
 import {
@@ -55,6 +56,7 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
     const device = source.deviceId ? basis.deviceById.get(source.deviceId) : undefined;
     return {
       durationMs: source.durationMs,
+      pictureSize: getVideoPictureSize(source),
       sizeBytes: source.sizeBytes,
       sha256: source.sha256,
       originalPath: source.originalPath,
@@ -144,7 +146,7 @@ function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Pl
       enabled: evidence.enabled,
       own:
         evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken" || evidence.evidenceKind === "checked",
-      derived: evidence.id.startsWith("anchor:"),
+      derived: isAnchorEvidenceId(evidence.id),
       uncertaintyMs: evidence.uncertaintyMs,
       compare: placement?.comparison.find((comparison) => comparison.evidenceId === evidence.id) ?? null,
     }))

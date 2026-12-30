@@ -188,7 +188,7 @@ describe("Typing up the diary", () => {
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
-  it("a new diary entry takes the form of the most recently created one, except “Nur Scan”", () => {
+  it("a new diary entry takes the entry mode of the most recently created one, except “Nur Scan”", () => {
     const { session, p1, p2 } = seed();
     // When: the first entry is created, then it is “Nur Scan”, because nobody has worked on one yet
     const firstDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry;
@@ -266,14 +266,14 @@ describe("Whether a diary entry counts as typed up", () => {
   }
 
   it.each`
-    action                                     | patch                                               | expected
-    ${"noting its time"}                       | ${{ notedAtPlainTimeString: "10:12" }}              | ${false}
-    ${"choosing “Nur Scan”"}                   | ${{ diaryEntryMode: "scan" }}                       | ${true}
-    ${"choosing “Volltext” without text"}      | ${{ diaryEntryMode: "full" }}                       | ${false}
-    ${"saving only whitespace"}                | ${{ diaryEntryMode: "full", fullText: " \n" }}      | ${false}
-    ${"saving text of the chosen form"}        | ${{ diaryEntryMode: "full", fullText: "Ankunft" }}  | ${true}
-    ${"saving text of the form not chosen"}    | ${{ diaryEntryMode: "full", shortText: "Ankunft" }} | ${false}
-    ${"saving text without choosing its form"} | ${{ fullText: "Ankunft" }}                          | ${false}
+    action                                           | patch                                               | expected
+    ${"noting its time"}                             | ${{ notedAtPlainTimeString: "10:12" }}              | ${false}
+    ${"choosing “Nur Scan”"}                         | ${{ diaryEntryMode: "scan" }}                       | ${true}
+    ${"choosing “Volltext” without text"}            | ${{ diaryEntryMode: "full" }}                       | ${false}
+    ${"saving only whitespace"}                      | ${{ diaryEntryMode: "full", fullText: " \n" }}      | ${false}
+    ${"saving text of the chosen entry mode"}        | ${{ diaryEntryMode: "full", fullText: "Ankunft" }}  | ${true}
+    ${"saving text of the entry mode not chosen"}    | ${{ diaryEntryMode: "full", shortText: "Ankunft" }} | ${false}
+    ${"saving text without choosing its entry mode"} | ${{ fullText: "Ankunft" }}                          | ${false}
   `("is $expected after $action", ({ patch, expected }) => {
     const { id, isTranscribed } = seedUntouchedDiaryEntry();
     expect(isTranscribed()).toBe(false);
@@ -290,7 +290,7 @@ describe("Whether a diary entry counts as typed up", () => {
     expect(isTranscribed()).toBe(false);
   });
 
-  it("is taken back by changing to a form without text, and comes back with a form that has one", () => {
+  it("is taken back by changing to an entry mode without text, and comes back with an entry mode that has one", () => {
     const { id, isTranscribed } = seedUntouchedDiaryEntry();
     // Given: “Nur Scan” was chosen
     patchDiaryEntry(store, id, { diaryEntryMode: "scan" });

@@ -9,7 +9,7 @@ import {
 } from "../src/renderer/gallery/transcription-photo-fixture.ts";
 import {
   findPhotoPlace,
-  getPhotoSubjectNeighbors,
+  getPhotoSubjectNeighbours,
   getPhotoSubjects,
 } from "../src/renderer/rooms/transcription/photo/photoSubjectOrder.ts";
 
@@ -26,23 +26,23 @@ describe("order of describing photos", () => {
       photoCount: 3,
     });
     expect(STACKED_PHOTO_IDS).not.toContain(
-      getPhotoSubjectNeighbors(photoSubjects, UNDESCRIBED_PHOTO_ID).nextPhotoSubject!.id,
+      getPhotoSubjectNeighbours(photoSubjects, UNDESCRIBED_PHOTO_ID).nextPhotoSubject!.id,
     );
   });
 
   it("ends at the first and the last subject", () => {
     const photoSubjects = getPhotoSubjects(PHOTO_VIEW);
-    expect(getPhotoSubjectNeighbors(photoSubjects, photoSubjects[0]!.id).previousPhotoSubject).toBeNull();
-    expect(getPhotoSubjectNeighbors(photoSubjects, photoSubjects.at(-1)!.id).nextPhotoSubject).toBeNull();
+    expect(getPhotoSubjectNeighbours(photoSubjects, photoSubjects[0]!.id).previousPhotoSubject).toBeNull();
+    expect(getPhotoSubjectNeighbours(photoSubjects, photoSubjects.at(-1)!.id).nextPhotoSubject).toBeNull();
   });
 
   it("finds the next one without a description, from the end back at the start", () => {
     const photoSubjects = getPhotoSubjects(PHOTO_VIEW);
-    expect(getPhotoSubjectNeighbors(photoSubjects, DESCRIBED_PHOTO_ID).nextPhotoSubjectWithoutDescription!.id).toBe(
+    expect(getPhotoSubjectNeighbours(photoSubjects, DESCRIBED_PHOTO_ID).nextPhotoSubjectWithoutDescription!.id).toBe(
       UNDESCRIBED_PHOTO_ID,
     );
     const firstWithoutDescription = photoSubjects.find((photoSubject) => photoSubject.imageDescription === "")!;
-    expect(getPhotoSubjectNeighbors(photoSubjects, photoSubjects.at(-1)!.id).nextPhotoSubjectWithoutDescription).toBe(
+    expect(getPhotoSubjectNeighbours(photoSubjects, photoSubjects.at(-1)!.id).nextPhotoSubjectWithoutDescription).toBe(
       firstWithoutDescription,
     );
   });

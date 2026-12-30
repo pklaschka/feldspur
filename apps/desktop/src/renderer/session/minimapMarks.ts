@@ -1,21 +1,21 @@
 /**
- * What the strip with the whole session (`Minimap`) draws of the files: a bar per recording, a dot per file at one
+ * What the minimap (`Minimap`) draws of the files: a bar per recording, a dot per file at one
  * moment. Pure calculation, tested in `apps/desktop/test/session-minimap.test.tsx`.
  */
 import type { SourceKind } from "@feldspur/core";
 import type { SourceView } from "../../shared/api.ts";
 
-/** A thing with a length on the strip. */
+/** A thing with a length on the minimap. */
 export interface MinimapBar {
   /** Unique among the bars, such as the id of the file. */
   id: string;
-  /** Decides row and colour. */
+  /** Decides row and color. */
   sourceKind: SourceKind;
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
 }
 
-/** A thing at one moment on the strip. */
+/** A thing at one moment on the minimap. */
 export interface MinimapDot {
   /** Unique among the dots, such as the id of the file. */
   id: string;
@@ -23,8 +23,8 @@ export interface MinimapDot {
 }
 
 /**
- * The marks of some files on the strip, in the order given: a bar for a file with a length, a dot for one at a single
- * moment. Files without a position and diary scans have none; whoever wants the entries of a diary on the strip adds
+ * The marks of some files on the minimap, in the order given: a bar for a file with a length, a dot for one at a single
+ * moment. Files without a position and diary scans have none; whoever wants the entries of a diary on the minimap adds
  * dots for them.
  */
 export function getMinimapMarks(

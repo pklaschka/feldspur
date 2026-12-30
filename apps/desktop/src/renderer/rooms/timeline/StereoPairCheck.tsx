@@ -18,7 +18,7 @@ export interface StereoPairCheckProps {
   pairPlayer: StereoPairPlayer;
   /** What is listened to, in a sentence: the text of the pane's heading. */
   heading: ReactNode;
-  /** What one hears and how to tell whether it fits, below the heading. */
+  /** What is to be heard and how to tell whether it fits, below the heading. */
   hint: ReactNode;
   /** A sentence that follows “… lässt sich nicht abspielen.”: what cannot be done without both recordings. */
   unplayableConsequenceSentence: ReactNode;
@@ -116,7 +116,9 @@ export function StereoPairCheckHeader() {
 
 /**
  * The two players of the pane, one per recording of the pair. The reference only sounds; the other recording shows its
- * picture when it is a video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
+ * picture when it is a video, with its name in the lower left corner and, while Feldspur only assumes where it lies
+ * (as long as a suggestion is not accepted), “Lage unsicher” in the lower right. Both allow `crossOrigin`, so each can
+ * be routed to one ear.
  */
 function StereoPairCheckPlayers(props: {
   pair: StereoPair;
@@ -142,6 +144,13 @@ function StereoPairCheckPlayers(props: {
           <figcaption className={styles.caption}>
             {pair.right.label} · {pair.right.deviceLabel}
           </figcaption>
+          {pair.right.isPlacementUncertain && (
+            <strong className={styles.uncertainPlacement}>
+              <Trans comment="On the picture of a video in the pane “Zur Kontrolle anhören”: Feldspur only assumes where the recording lies on the time axis">
+                Lage unsicher
+              </Trans>
+            </strong>
+          )}
         </figure>
       ) : (
         <audio {...rightPlayerProps} src={rightAddress} crossOrigin="anonymous" preload="auto" />

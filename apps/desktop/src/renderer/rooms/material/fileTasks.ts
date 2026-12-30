@@ -26,6 +26,11 @@ export function isImage(source: SourceView) {
   return Object.hasOwn(IMAGE_KIND_SWITCHES, source.sourceKind);
 }
 
+/** Whether the original can be read right now, so that its picture can be shown. */
+export function canReadOriginal({ file }: SourceView) {
+  return file !== "missing" && file !== "unreadable";
+}
+
 /** The pages an image can be a further image of: other diary pages that are not themselves a further image. */
 export function getPages(source: SourceView, sessionView: SessionView): SourceView[] {
   return sessionView.sources.filter(

@@ -62,8 +62,9 @@
     }
 
     /*
-     * In a window under some 1200 px the column goes on giving way (as the list does), down to the smallest window the
-     * app allows (900 px wide, the room then 684 px): the buttons take two lines, the lines keep room to be read.
+     * In a window under some 1200 px the column goes on giving way (as the list does), down to a room of 684 px (the
+     * smallest window the app allows, zoomed in to some 140 %): the buttons take two lines, the lines keep room to be
+     * read.
      */
     @container transcription-body (inline-size < 1000px) {
       --recording-pane-width-in-smallest-window: calc(62 * var(--grid));
@@ -104,7 +105,6 @@
       white-space: nowrap;
       font-size: var(--text-title);
       font-family: var(--font-reading);
-      text-overflow: ellipsis;
     }
 
     & .device {
@@ -112,7 +112,6 @@
       min-inline-size: 0;
       overflow: hidden;
       color: var(--muted);
-      text-overflow: ellipsis;
       font-size: var(--text-small);
     }
 

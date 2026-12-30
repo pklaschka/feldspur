@@ -24,8 +24,8 @@ export interface Peaks {
 export type WaveformScale = "linear" | "log";
 
 /**
- * At most this many bins per request for peaks: what `readPeaks` cuts a request down to, and so the widest a picture
- * of a waveform is drawn (five views of fine alignment on a screen 3200 device pixels wide).
+ * At most this many bins per request for peaks: what `readPeaks` cuts a request down to. Enough for one view of fine
+ * alignment with three bins per pixel on a screen 5120 device pixels wide.
  */
 export const MAX_PEAK_BUCKETS = 16_384;
 

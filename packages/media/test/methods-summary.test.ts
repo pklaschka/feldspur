@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { isNearDay } from "../src/field-calendar.ts";
+import { isNearDate } from "../src/field-calendar.ts";
 import { analyzeSession } from "../src/analyze.ts";
 import { getExportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
@@ -239,7 +239,7 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
     expect(summary.marks).toHaveLength(marks);
     expect(
       summary.marks.every(
-        (mark) => isNearDay(date, mark.startPlainDateTimeMs) && isNearDay(date, mark.endPlainDateTimeMs),
+        (mark) => isNearDate(date, mark.startPlainDateTimeMs) && isNearDate(date, mark.endPlainDateTimeMs),
       ),
     ).toBe(true);
     // And: the key figures name no length with five-digit hours

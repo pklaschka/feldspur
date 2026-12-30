@@ -1,15 +1,14 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useEffect, type RefObject } from "react";
 import { onPosition, playback, usePlayback } from "../../platform/index.ts";
+import { keepSilentVideoInStep } from "../../session/index.ts";
+import { AXIS_PLAYBACK_RATE } from "./axisSounds.ts";
 
 /** Where a recording lies on the time axis (`PlainDateTimeMs`). */
 interface RecordingRange {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
 }
-
-/** A picture further than this from the playhead is set anew; below it, the eye does not notice. */
-const MAX_DRIFT_SECONDS = 0.25;
 
 /**
  * Keeps a silent video in step with the playhead of the time axis (concept stage 5, §9): it shows the frame under the
@@ -21,7 +20,8 @@ const MAX_DRIFT_SECONDS = 0.25;
  *   frame.
  */
 export function useVideoAtPlayhead(video: RefObject<HTMLVideoElement | null>, range: RecordingRange | null): void {
-  const isPlaying = usePlayback((state) => state.playing);
+  // While the sounds of the axis warm up, the playhead waits, and the picture with it.
+  const isPlaying = usePlayback((state) => state.playing && !state.isWarmingUp);
   const startPlainDateTimeMs = range?.startPlainDateTimeMs ?? null;
   const endPlainDateTimeMs = range?.endPlainDateTimeMs ?? null;
   // Syncs the video element with the axis's playhead and playback: it follows them while the range is known.
@@ -48,16 +48,14 @@ function followPlayhead(video: HTMLVideoElement, range: RecordingRange | null, i
       range !== null &&
       positionPlainDateTimeMs >= range.startPlainDateTimeMs &&
       positionPlainDateTimeMs < range.endPlainDateTimeMs;
-    const targetSeconds = isInside ? (positionPlainDateTimeMs - range.startPlainDateTimeMs) / SECOND_DURATION_MS : 0;
-    if (Math.abs(video.currentTime - targetSeconds) > MAX_DRIFT_SECONDS) video.currentTime = targetSeconds;
-    if (isInside && isPlaying) {
-      // A video that cannot play (missing original, unknown format) simply stays on its frame; the axis says why. One
-      // that ended (its file a little shorter than its place on the axis) stays on its last frame: `play()` would start
-      // it over from the beginning.
-      if (video.paused && !video.ended) video.play().catch(() => {});
-    } else if (!video.paused) {
-      video.pause();
-    }
+    const positionMediaSeconds = isInside
+      ? (positionPlainDateTimeMs - range.startPlainDateTimeMs) / SECOND_DURATION_MS
+      : 0;
+    keepSilentVideoInStep(video, {
+      positionMediaSeconds,
+      isPlaying: isInside && isPlaying,
+      playbackRate: AXIS_PLAYBACK_RATE,
+    });
   };
   follow(playback.get().positionPlainDateTimeMs);
   const stopFollowing = onPosition(follow);

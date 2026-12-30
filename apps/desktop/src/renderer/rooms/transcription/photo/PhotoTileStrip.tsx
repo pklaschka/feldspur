@@ -1,6 +1,7 @@
 /** The strip above the photo subject sheet for a stack of photos: one tile per photo, to go straight to any of them. */
 import { useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
+import { getDescriptionProps, getSharedTooltipProps } from "../../../ui/index.ts";
 import styles from "./PhotoTileStrip.module.css";
 
 /** Properties of `PhotoTileStrip`. */
@@ -46,7 +47,8 @@ export function PhotoTileStrip(props: PhotoTileStripProps) {
                 className={styles.tile}
                 aria-current={isOpen || undefined}
                 aria-label={name}
-                title={`${name}\n${photo.label} ${photo.fileName}`}
+                {...getDescriptionProps(`${photo.label} ${photo.fileName}`)}
+                {...getSharedTooltipProps(`${name}\n${photo.label} ${photo.fileName}`)}
                 onClick={() => {
                   if (!isOpen) props.onOpenPhoto(photo.id);
                 }}

@@ -1,6 +1,6 @@
 /**
- * What the companion log (`formatCompanionLogCsv`, `packages/media/src/companion-log.ts`) says about each file beyond its
- * evidence: what is still open and what became of the original. With a project in memory and without media files.
+ * What the companion log (`formatCompanionLogCsv`, `packages/media/src/companion-log.ts`) says about each file beyond
+ * its evidence: what is still open and what became of the original. With a project in memory and without media files.
  */
 import { ExportSettings, ProjectExportDefaults, ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -136,7 +136,7 @@ describe("Companion log", () => {
     );
     expect(getColumn("Art")).toEqual(
       Object.fromEntries(
-        ["Audio", "Video", "Foto", "Tagebuch", "Notiz"].map((name, index) => [sources[index]!.label, name]),
+        ["Ton", "Video", "Foto", "Tagebuch", "Notiz"].map((name, index) => [sources[index]!.label, name]),
       ),
     );
   });

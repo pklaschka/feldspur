@@ -25,10 +25,18 @@ import type { SourceKind } from "./model.ts";
  * Names: a value of this type ends in `PlainDateTimeMs` (`startPlainDateTimeMs`, `notedAtPlainDateTimeMs`). Other
  * millisecond scales say theirs: `…EpochMs` (a moment, ms since 1970-01-01 00:00 UTC, as in
  * `Temporal.Instant.epochMilliseconds`), `…FromDayStartMs` (since midnight of the session's date), `…MediaMs` (position
- * in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in this file
- * (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`, `convertPlainDateTimeMsToEpochMs`).
+ * in a file, such as `atMediaMs`), `…MonotonicMs` (`MonotonicMs`), `…DurationMs` or a bare `…Ms` for a span. Convert
+ * only with the helpers in this file (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`,
+ * `convertPlainDateTimeMsToEpochMs`).
  */
 export type PlainDateTimeMs = number;
+
+/**
+ * A point on the clock of `performance.now()`: ms since the page was loaded. This clock only runs forward and is not
+ * set anew when someone corrects the time of the computer, so it suits measuring how much time has passed. The number
+ * alone says nothing, only the distance between two of them does (`nowMonotonicMs - startedAtMonotonicMs`).
+ */
+export type MonotonicMs = number;
 
 /** A span on the timeline from one point to another (both included). */
 export interface PlainDateTimeRange {
@@ -41,6 +49,12 @@ export interface PlacedFile {
   sourceKind: SourceKind;
   startPlainDateTimeMs: PlainDateTimeMs | null;
   endPlainDateTimeMs: PlainDateTimeMs | null;
+}
+
+/** A file with its place, and whether that place says the day too (`Placement.isDateUnknown`, `resolve.ts`). */
+export interface PlacedFileWithDateState extends PlacedFile {
+  /** The place rests on a time of day typed before the session's date was known. */
+  isDateUnknown: boolean;
 }
 
 const PLAIN_DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
@@ -115,20 +129,20 @@ export function getPlainDateTimeMsNear(
   plainTime: Temporal.PlainTimeLike,
   nearPlainDateTimeRange: PlainDateTimeRange | null,
 ): PlainDateTimeMs {
-  const sessionDayPlainDateTimeMs = toPlainDateTimeMs(
+  const onSessionDatePlainDateTimeMs = toPlainDateTimeMs(
     Temporal.PlainDate.from(sessionPlainDateString).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
   );
-  if (!nearPlainDateTimeRange) return sessionDayPlainDateTimeMs;
+  if (!nearPlainDateTimeRange) return onSessionDatePlainDateTimeMs;
   const { startPlainDateTimeMs, endPlainDateTimeMs } = nearPlainDateTimeRange;
   // Calendar days as "2026-09-14" compare in order as text.
   const firstPlainDateString = toPlainDateString(startPlainDateTimeMs - NEAR_DAY_MARGIN_DURATION_MS);
   const lastPlainDateString = toPlainDateString(endPlainDateTimeMs + NEAR_DAY_MARGIN_DURATION_MS);
   const getDistanceDurationMs = (candidatePlainDateTimeMs: PlainDateTimeMs) =>
     Math.max(startPlainDateTimeMs - candidatePlainDateTimeMs, candidatePlainDateTimeMs - endPlainDateTimeMs, 0);
-  let closestPlainDateTimeMs = sessionDayPlainDateTimeMs;
+  let closestPlainDateTimeMs = onSessionDatePlainDateTimeMs;
   for (const candidatePlainDateTimeMs of [
-    addDays(sessionDayPlainDateTimeMs, -1),
-    addDays(sessionDayPlainDateTimeMs, 1),
+    addDays(onSessionDatePlainDateTimeMs, -1),
+    addDays(onSessionDatePlainDateTimeMs, 1),
   ]) {
     const candidatePlainDateString = toPlainDateString(candidatePlainDateTimeMs);
     if (candidatePlainDateString < firstPlainDateString || candidatePlainDateString > lastPlainDateString) continue;
@@ -155,9 +169,34 @@ export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile
 }
 
 /**
+ * Whether a session's date still waits for its material: it follows the material, and none of the recordings says what
+ * day it was. A recording that lies only by a time of day someone typed does not: “10:15” names no day. Computes what
+ * `FieldSession.isDateUnknown` stores; whoever shows or prints a date reads it there.
+ *
+ * @param placedFiles The session's files with their places.
+ */
+export function isDateUnknown(
+  session: { isDateFollowingMaterial: boolean },
+  placedFiles: Iterable<PlacedFileWithDateState>,
+): boolean {
+  return session.isDateFollowingMaterial && getDatedRecordingsPlainDateTimeRange(placedFiles) === null;
+}
+
+/**
+ * The time range of those recordings whose place says the day too: what a session's date is read from.
+ *
+ * @returns `null` as long as no recording says what day it was.
+ */
+export function getDatedRecordingsPlainDateTimeRange(
+  placedFiles: Iterable<PlacedFileWithDateState>,
+): PlainDateTimeRange | null {
+  return getRecordingsPlainDateTimeRange([...placedFiles].filter((placedFile) => !placedFile.isDateUnknown));
+}
+
+/**
  * What a time of day typed for a point in a file is near (`getPlainDateTimeMsNear`): the point itself, by where its
- * file lies now; for a file without a place, the time range of the session's recordings. Main process and UI both take a
- * typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
+ * file lies now; for a file without a place, the time range of the session's recordings. Main process and UI both take
+ * a typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
  *
  * @param pointPlainDateTimeMs Where the point lies now; `null` while its file has no place.
  * @param placedFiles The session's files with their places, for a point without one.
@@ -316,6 +355,44 @@ export function formatDuration(durationMs: number, options: { sign?: boolean } =
   // From one day on (wrongly set clocks): „+3 Tage 2:00:00“.
   if (days) return `${sign}${days} ${days === 1 ? "Tag" : "Tage"} ${hours}:${pad(minutes)}:${pad(seconds)}`;
   return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds)}` : `${sign}${minutes}:${pad(seconds)}`;
+}
+
+/**
+ * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
+ * and times read 14:02, not 02:02 PM.
+ *
+ * @param locale UI language (`i18n.locale`).
+ */
+export function toIntlLocale(locale: string): string {
+  return locale === "en" ? "en-GB" : locale;
+}
+
+/**
+ * A calendar date for display: “14.09.2026” in German, “14 Sept 2026” in English.
+ *
+ * @param plainDateString Calendar date as ISO text, “2026-09-14”.
+ * @param locale UI language (`i18n.locale`).
+ * @param options.isShort Leaves out the year, where it goes without saying (sessions of one project): “14.09.”,
+ *   “14 Sept”.
+ * @returns The formatted date; the input unchanged if it is not a calendar date.
+ */
+export function formatDate(
+  plainDateString: string,
+  locale: string,
+  { isShort = false }: { isShort?: boolean } = {},
+): string {
+  const isGerman = locale === "de";
+  try {
+    return Temporal.PlainDate.from(plainDateString).toLocaleString(toIntlLocale(locale), {
+      // German writes both digits even without the year (“04.09.”, not “4.9.”).
+      day: isShort && !isGerman ? "numeric" : "2-digit",
+      // In English the month as a word, so the order cannot be misread.
+      month: isGerman ? "2-digit" : "short",
+      year: isShort ? undefined : "numeric",
+    });
+  } catch {
+    return plainDateString;
+  }
 }
 
 /**

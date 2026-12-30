@@ -1,4 +1,4 @@
-/** The sum at the foot of the dialog “Alle Einsätze ausgeben” (`ProjectExportDialog.tsx`). */
+/** The sum at the bottom of the dialog “Alle Einsätze ausgeben” (`ProjectExportDialog.tsx`). */
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionInProjectExportOverview } from "../../shared/api.ts";

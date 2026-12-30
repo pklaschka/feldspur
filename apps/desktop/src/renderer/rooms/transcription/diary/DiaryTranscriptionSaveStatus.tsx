@@ -38,13 +38,19 @@ export function DiaryTranscriptionSaveStatus(props: DiaryTranscriptionSaveStatus
         </LinkButton>
       </div>
     );
-  if (props.hasUnsavedChange || saveQueue.savingStatus === "saving")
-    return (
-      <small className={styles.diaryTranscriptionSaveStatus}>
-        <Trans comment="Status in the diary transcription sheet while the typed text is being saved">Speichert…</Trans>
-      </small>
-    );
+  const isSaving = props.hasUnsavedChange || saveQueue.savingStatus === "saving";
+  const isSaved = saveQueue.savingStatus === "saved" || props.hasSavedContent;
   return (
-    <SavedMark savedAt={saveQueue.savedAt} isShown={saveQueue.savingStatus === "saved" || props.hasSavedContent} />
+    <>
+      {isSaving && (
+        <small className={styles.diaryTranscriptionSaveStatus}>
+          <Trans comment="Status in the diary transcription sheet while the typed text is being saved">
+            Speichert…
+          </Trans>
+        </small>
+      )}
+      {/* Stays while the next save runs, unseen, so that it lights up when that arrives. */}
+      <SavedMark savedAt={saveQueue.savedAt} isShown={isSaved && !isSaving} />
+    </>
   );
 }

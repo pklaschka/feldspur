@@ -123,8 +123,12 @@ export const INTENDED_KEY_SHARINGS: readonly IntendedKeySharing[] = [
     reason: "`TimelineToolbar`, which zooms the axis, is not there while “Tagebuch” is open",
   },
   {
-    commands: [TRANSCRIPTION_COMMANDS.togglePlayback, TRANSCRIPTION_COMMANDS.finishTranscriptLineEdit],
-    reason: "`togglePlayback` leaves Esc alone while a line is edited",
+    commands: [TIMELINE_COMMANDS.closeFileInspector, TIMELINE_COMMANDS.leaveScanPageMagnifier],
+    reason: "while the magnifier is on, its command takes Esc first (`hasPriority` of `useEscapeCommand`)",
+  },
+  {
+    commands: [TIMELINE_COMMANDS.closeFileInspector, TIMELINE_COMMANDS.leaveTextField],
+    reason: "`leaveTextField` applies only in a text field, where `closeFileInspector` waits (no `inInputs`)",
   },
   {
     commands: [TRANSCRIPTION_COMMANDS.showPreviousTranscriptLine, TRANSCRIPTION_COMMANDS.moveContextUp],

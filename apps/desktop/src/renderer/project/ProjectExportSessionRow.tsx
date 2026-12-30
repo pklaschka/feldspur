@@ -3,7 +3,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ProjectExportState, SessionInProjectExportOverview } from "../../shared/api.ts";
-import { formatBytes, formatDay, formatExportSize } from "../i18n/index.ts";
+import { formatBytes, formatDate, formatExportSize } from "../i18n/index.ts";
 import { Checkbox, NoValue } from "../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportSessionRow.module.css";
@@ -50,7 +50,12 @@ export function ProjectExportSessionRow(props: {
         onChange={props.onChosenChange}
       >
         <strong className={styles.title}>
-          <time dateTime={plainDateString}>{formatDay(plainDateString, i18n.locale)}</time> {title}
+          {plainDateString !== null && (
+            <>
+              <time dateTime={plainDateString}>{formatDate(plainDateString, i18n.locale, { isShort: true })}</time>{" "}
+            </>
+          )}
+          {title}
         </strong>{" "}
         <small className={styles.state}>
           {i18n._(

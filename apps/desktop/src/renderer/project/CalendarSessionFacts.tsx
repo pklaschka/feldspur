@@ -70,7 +70,7 @@ function AttentionBadges(props: { session: OverviewSession }) {
           <Plural
             comment="Field calendar, badge of a session: how many device clocks are not synced yet"
             value={unsyncedCount}
-            one="# Uhr ohne Abgleich"
+            one="eine Uhr ohne Abgleich"
             other="# Uhren ohne Abgleich"
           />
         </Badge>

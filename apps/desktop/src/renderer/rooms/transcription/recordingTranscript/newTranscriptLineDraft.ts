@@ -24,9 +24,10 @@ export interface MovedSpeaker {
 export const EMPTY_NEW_TRANSCRIPT_LINE_DRAFT: NewTranscriptLineDraft = { speaker: "", text: "", atMediaMs: null };
 
 /**
- * The draft after its text was typed in. The time mark freezes with the first character (not at
- * Enter), and runs along again once the text is empty. A speaker label typed in front (“B1: ”) moves into the speaker
- * field.
+ * The draft after its text was typed in. The time mark freezes with the first character (not at Enter), and runs along
+ * again once the text is empty. White space alone counts as empty: Enter creates no line from it, and in the field it
+ * is not seen, so nobody would know what holds the mark. A speaker label typed in front (“B1: ”) moves into the
+ * speaker field.
  *
  * @param nextAtMediaMs The time mark a line begun right now gets (`getNewTranscriptLineAtMediaMs`).
  * @returns The new draft and, if a label has just moved, which (`movedSpeaker`, else `null`).
@@ -36,8 +37,11 @@ export function getNewTranscriptLineDraftWithText(
   typedText: string,
   nextAtMediaMs: number,
 ): { newTranscriptLineDraft: NewTranscriptLineDraft; movedSpeaker: MovedSpeaker | null } {
-  if (typedText === "")
-    return { newTranscriptLineDraft: { ...newTranscriptLineDraft, text: "", atMediaMs: null }, movedSpeaker: null };
+  if (typedText.trim() === "")
+    return {
+      newTranscriptLineDraft: { ...newTranscriptLineDraft, text: typedText, atMediaMs: null },
+      movedSpeaker: null,
+    };
   const atMediaMs = newTranscriptLineDraft.atMediaMs ?? nextAtMediaMs;
   const leadingSpeaker = parseLeadingSpeaker(typedText);
   if (!leadingSpeaker)

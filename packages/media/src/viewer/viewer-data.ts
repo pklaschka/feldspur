@@ -5,8 +5,9 @@
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { type Envelope, getStoredPercentile } from "../audio.ts";
 import { type Id, type MontagePlan } from "@feldspur/core";
-import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
-import { type SessionTranscript } from "../session-transcript.ts";
+import { formatDate, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
+import { OUTPUT_LOCALE } from "../output-locale.ts";
+import type { SessionTranscript, SessionTranscriptHeader } from "../session-transcript.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
 import { getDeviceTracks, planShots } from "../montage-shots.ts";
 
@@ -24,7 +25,10 @@ export interface ViewerData {
   montageId: string;
   mediaFile: string;
   durationMs: number;
-  /** Montage in real time (`MontagePlan.montageMode === "realtime"`): the time of day keeps running between recordings too. */
+  /**
+   * Montage in real time (`MontagePlan.montageMode === "realtime"`): the time of day keeps running between recordings
+   * too.
+   */
   realtime: boolean;
   /**
    * Sections of the montage (`MontagePlan.segments`, `packages/core/src/montage.ts`).
@@ -78,11 +82,11 @@ export function getViewerData(
 ): ViewerData {
   const { plan, header } = sessionTranscript;
   const audioTracks = options.audioTracks ?? [{ title: "Ton" }];
-  const [sessionStartText, sessionEndText] = formatSessionEdges(plan.segments);
+  const [sessionStartText, sessionEndText] = formatSessionEdges(plan.segments, header);
   return {
     v: VIEWER_DATA_VERSION,
     title: header.title,
-    date: formatDisplayDate(header.date),
+    date: formatSessionDate(header),
     montageId: header.montageId,
     mediaFile: options.mediaFileName,
     durationMs: Math.round(plan.durationMs),
@@ -134,33 +138,35 @@ export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number
     : segment.startPlainDateTimeMs;
 }
 
-/** “2026-09-14” → “14.09.2026”; everything else stays as it is. */
-export function formatDisplayDate(plainDateString: string): string {
-  const [year, month, day] = plainDateString.split("-");
-  return year && month && day ? `${day}.${month}.${year}` : plainDateString;
-}
-
-/** The day of a moment without its year, as it stands before a time of day: “14.09.”. */
-export function formatDisplayDay(plainDateTimeMs: number): string {
-  return formatDisplayDate(toPlainDateString(plainDateTimeMs)).slice(0, "14.09.".length);
+/** The session's day as the viewer names it, “14.09.2026”; empty while it is not known yet. */
+export function formatSessionDate(header: Pick<SessionTranscriptHeader, "date" | "isDateUnknown">): string {
+  return header.isDateUnknown ? "" : formatDate(header.date, OUTPUT_LOCALE);
 }
 
 /**
  * Start and end of a montage as time of day: “09:57” and “13:42”; both empty while nothing lies on the time axis. If it
  * runs past midnight, each with its day in front (“14.09. 22:57”), day and time not to be broken apart; if both lie in
  * the same minute, with seconds.
+ *
+ * @param header Says whether the session's day is known; while it is not, no day stands in front.
  */
 export function formatSessionEdges(
   segments: readonly Pick<MontagePlan["segments"][number], "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
+  { isDateUnknown }: Pick<SessionTranscriptHeader, "isDateUnknown">,
 ): [string, string] {
   const [firstSegment, lastSegment] = [segments[0], segments.at(-1)];
   if (!firstSegment || !lastSegment) return ["", ""];
   const { startPlainDateTimeMs } = firstSegment;
   const { endPlainDateTimeMs } = lastSegment;
-  const isWithinOneDay = toPlainDateString(startPlainDateTimeMs) === toPlainDateString(endPlainDateTimeMs);
+  const isDayNamed =
+    !isDateUnknown && toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
   const formatEdges = (smallestUnit: "minute" | "second"): [string, string] => {
-    const formatEdge = (plainDateTimeMs: number) =>
-      `${isWithinOneDay ? "" : `${formatDisplayDay(plainDateTimeMs)}\u00a0`}${toPlainTimeString(plainDateTimeMs, { smallestUnit })}`;
+    const formatEdge = (plainDateTimeMs: number) => {
+      const plainTimeString = toPlainTimeString(plainDateTimeMs, { smallestUnit });
+      if (!isDayNamed) return plainTimeString;
+      const dateText = formatDate(toPlainDateString(plainDateTimeMs), OUTPUT_LOCALE, { isShort: true });
+      return `${dateText}\u00a0${plainTimeString}`;
+    };
     return [formatEdge(startPlainDateTimeMs), formatEdge(endPlainDateTimeMs)];
   };
   const [startText, endText] = formatEdges("minute");

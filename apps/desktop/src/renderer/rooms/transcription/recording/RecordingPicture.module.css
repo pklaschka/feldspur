@@ -1,6 +1,7 @@
 /*
  * The picture of the open recording (`RecordingPicture.tsx`): a dark area in the shape of a video frame with the video
- * in it and time and point below; for a sound recording a flat dark area with icon, time and point side by side.
+ * in it (with “Groß ansehen” in its corner) and time and point below; for a sound recording a flat dark area with icon,
+ * time and point side by side.
  */
 @layer app {
   .recordingPicture {

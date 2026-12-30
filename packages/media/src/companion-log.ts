@@ -8,6 +8,8 @@ import {
   type AppliedVolume,
   type DiaryEntry,
   type Id,
+  type MontagePlan,
+  type Placement,
   type ProjectStore,
   type Source,
   type SourceKind,
@@ -18,6 +20,7 @@ import type { FileState } from "./integrity.ts";
 import { getOpenWorkTexts } from "./open-work.ts";
 import { formatHms } from "./methods-table.ts";
 import { formatShortOriginalPath } from "./original-path.ts";
+import { findMontageOmission, getClampedMontageMs } from "./recording-in-montage.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** What the companion log says beyond the session itself. */
@@ -30,7 +33,7 @@ export interface CompanionLogDetails {
 
 /** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
 const SOURCE_KIND_NAMES = {
-  audio: "Audio",
+  audio: "Ton",
   video: "Video",
   photo: "Foto",
   diary: "Tagebuch",
@@ -104,7 +107,6 @@ function getCompanionLogTable(
     const originalState = originalStates.get(source.id);
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
-    const montageStartMs = placement ? plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
       SOURCE_KIND_NAMES[source.sourceKind],
@@ -122,7 +124,7 @@ function getCompanionLogTable(
       formatTimeOrigin(source, sessionTranscript),
       placement && placement.deviceCorrectionMs ? formatDeviceCorrection(placement.deviceCorrectionMs) : "",
       openWorkTexts.get(source.id) ?? "",
-      montageStartMs === null ? "" : formatHms(montageStartMs),
+      placement ? formatMontageStart(source, placement, plan) : "",
       source.mainImageId ? (sourceLabels.get(source.mainImageId) ?? "") : "",
       source.continuesSourceId ? (sourceLabels.get(source.continuesSourceId) ?? "") : "",
       source.sourceKind === "audio" || source.sourceKind === "video"
@@ -134,7 +136,9 @@ function getCompanionLogTable(
   return [[...COLUMN_NAMES, ...(hasContext ? CONTEXT_COLUMN_NAMES : [])], ...rows];
 }
 
-/** The cells of the context columns: the role, which items of the context a source belongs to, and when they were made. */
+/**
+ * The cells of the context columns: the role, which items of the context a source belongs to, and when they were made.
+ */
 function getContextCells(source: Source, sessionTranscript: SessionTranscript): string[] {
   const role = formatSourceRole(source, sessionTranscript);
   if (source.mainImageId) return [role, "", ""];
@@ -163,7 +167,10 @@ function getDiaryEntriesOf(source: Source, { timelineInput }: SessionTranscript)
   );
 }
 
-/** Whether a source belongs to the chronology or to the context; a scan as its entries do, a further image as its main image. */
+/**
+ * Whether a source belongs to the chronology or to the context; a scan as its entries do, a further image as its main
+ * image.
+ */
 function formatSourceRole(source: Source, sessionTranscript: SessionTranscript): string {
   const { sources } = sessionTranscript.timelineInput;
   const mainSource = source.mainImageId ? sources.find(({ id }) => id === source.mainImageId) : source;
@@ -188,7 +195,21 @@ function formatTimeOrigin(source: Source, sessionTranscript: SessionTranscript):
   return `Kontext, bewusst ohne Uhrzeit${restingPlace}`;
 }
 
-/** “um +0:02:47”, as the table for the methods section says it. It begins with a word: “+…” would be a formula to Excel. */
+/** From where on a source is in the montage video; of a recording that is not, that it is left out. */
+function formatMontageStart(source: Source, placement: Placement, plan: MontagePlan): string {
+  const isRecording = source.sourceKind === "audio" || source.sourceKind === "video";
+  const montageOmission = isRecording ? findMontageOmission(plan, placement) : null;
+  if (montageOmission === "endsBeforeMontage" || montageOmission === "beginsAfterMontage")
+    return "nicht enthalten, Grund im Einsatztranskript";
+  const montageMs = isRecording
+    ? getClampedMontageMs(plan, placement.startPlainDateTimeMs)
+    : plan.toMontageMs(placement.startPlainDateTimeMs, source.id);
+  return montageMs === null ? "" : formatHms(montageMs);
+}
+
+/**
+ * “um +0:02:47”, as the table for the methods section says it. It begins with a word: “+…” would be a formula to Excel.
+ */
 function formatDeviceCorrection(deviceCorrectionMs: number): string {
   return `um ${deviceCorrectionMs < 0 ? "−" : "+"}${formatHms(Math.abs(deviceCorrectionMs))}`;
 }

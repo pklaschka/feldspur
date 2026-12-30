@@ -88,6 +88,8 @@
     font-size: var(--text-small);
     text-align: left;
     text-overflow: ellipsis;
+    /* Part of the button that opens the project. */
+    user-select: none;
     white-space: nowrap;
   }
 

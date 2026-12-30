@@ -3,10 +3,10 @@ import { useEffect, useRef } from "react";
 import type { SourceNoteView, SourceView } from "../../../../shared/api.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
-import { announce, Checkbox } from "../../../ui/index.ts";
+import { announce, Checkbox, getDescriptionProps } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { RecordingPointTime } from "../RecordingPointTime.tsx";
-import { transcription } from "../store.ts";
+import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../SearchedText.tsx";
 import { formatSourceNoteRange, type SourceNoteRange } from "./sourceNoteRange.ts";
 import styles from "./SourceNoteRow.module.css";
 
@@ -34,9 +34,7 @@ export function SourceNoteRow(props: SourceNoteRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(props.sessionId);
-  const isHighlighted = transcription.useValue(
-    ({ highlight }) => highlight?.kind === "sourceNote" && highlight.sourceNoteId === sourceNote.id,
-  );
+  const isHighlighted = useIsPlaceHighlighted({ kind: "sourceNote", sourceNoteId: sourceNote.id });
   // Syncs the keyboard focus (and with it the scroll position) with the note the room points out.
   useEffect(() => {
     if (isHighlighted) rowRef.current?.querySelector("input")?.focus();
@@ -73,6 +71,7 @@ export function SourceNoteRow(props: SourceNoteRowProps) {
 function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: SourceNoteRowProps) {
   const { t } = useLingui();
   const { fromMediaMs } = sourceNote;
+  const searchQuery = useSearchQueryAt({ kind: "sourceNote", sourceNoteId: sourceNote.id });
   const editLabel = t({
     comment: "What a click on the text of a work note does, read out after the text",
     message: "Notiz ändern",
@@ -89,7 +88,7 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
         className={styles.text}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- only as it comes back in place of the fields that had the focus
         autoFocus={takesFocus}
-        {...{ "aria-description": editLabel }}
+        {...getDescriptionProps(editLabel)}
         onClick={onEdit}
       >
         {fromMediaMs !== null && (
@@ -97,7 +96,7 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
             <SourceNoteRangeText source={source} sourceNoteRange={sourceNote} />
           </span>
         )}
-        {sourceNote.text}
+        <SearchedText text={sourceNote.text} searchQuery={searchQuery} />
       </button>
     </div>
   );

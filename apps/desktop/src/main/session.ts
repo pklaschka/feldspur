@@ -1,7 +1,8 @@
 /**
  * Create a session, and edit its details (title, date, place, time zone …) afterwards. Called from `ipc/sessions.ts`
- * (`session:create`, `session:update`), operated in the header of a new session (`src/renderer/project/NewSessionFields.tsx`)
- * and in `src/renderer/project/SessionDetails.tsx`. Without Electron, so it can be tested directly.
+ * (`session:create`, `session:update`), operated in the header of a new session
+ * (`src/renderer/project/NewSessionFields.tsx`) and in `src/renderer/project/SessionDetails.tsx`. Without Electron, so
+ * it can be tested directly.
  */
 import type { ProjectStore } from "@feldspur/core";
 import { countDaysBetween, isPlainDateString } from "@feldspur/core/time";
@@ -34,6 +35,7 @@ export function createSession(store: ProjectStore, newSession: NewSessionInput):
     ...details,
     date: plainDateString ?? Temporal.Now.plainDateISO().toString(),
     isDateFollowingMaterial: plainDateString === null,
+    isDateUnknown: plainDateString === null,
   });
 }
 

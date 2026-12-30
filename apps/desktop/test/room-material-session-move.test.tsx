@@ -28,7 +28,7 @@ describe("moving chosen files into another session", () => {
     await openRoom();
     await click(getCheckbox("v1"));
     await click(getButton(getBar()!, "Anderer Einsatz"));
-    expect(getOpenDialog()!.textContent).toContain("1 Datei zieht mit Zeitbelegen, Mitschrift und Notizen um");
+    expect(getOpenDialog()!.textContent).toContain("Eine Datei zieht mit Zeitbelegen, Mitschrift und Notizen um");
     expect(getChoiceLabels()).toEqual([
       expect.stringMatching(/^Zoo, zweiter Tag.*15\.09\.2026/),
       expect.stringMatching(/^Nachgespräch.*21\.09\.2026/),
@@ -108,7 +108,7 @@ describe("files of another day after collecting", () => {
     warnings: [],
     skipped: null,
     skippedPaths: [],
-    otherDays: [{ plainDateString: "2026-09-15", sourceIds }],
+    otherDates: [{ plainDateString: "2026-09-15", sourceIds }],
     sessionView,
   });
   const collect = async (result: ImportResult, calls: Parameters<typeof openApp>[2] = {}) => {
@@ -123,32 +123,32 @@ describe("files of another day after collecting", () => {
 
   it("asks whether they belong into a session of their own", async () => {
     await collect(createImportResult(["f9", "f10", "f14"]));
-    expect(getOtherDayNote()!.textContent).toContain("3 der neuen Dateien stammen vom 15.09.2026.");
-    expect(getOtherDayNote()!.textContent).toContain("Dieser Einsatz ist vom 14.09.2026.");
+    expect(getOtherDateNote()!.textContent).toContain("3 der neuen Dateien stammen vom 15.09.2026.");
+    expect(getOtherDateNote()!.textContent).toContain("Dieser Einsatz ist vom 14.09.2026.");
   });
 
   it("forgets the question with “Hier lassen”", async () => {
     await collect(createImportResult(["f9", "f10"]));
-    await click(getButton(getOtherDayNote()!, "Hier lassen"));
-    expect(getOtherDayNote()).toBeUndefined();
+    await click(getButton(getOtherDateNote()!, "Hier lassen"));
+    expect(getOtherDateNote()).toBeUndefined();
     expect(getStatusNoteTexts().join()).not.toContain("Ausblenden");
   });
 
   it("opens the dialog on a new session named like this one and moves exactly those files", async () => {
     const moveSourcesToSession = createMover();
     await collect(createImportResult(["f9", "f10"]), { moveSourcesToSession });
-    await click(getButton(getOtherDayNote()!, "In neuen Einsatz legen"));
+    await click(getButton(getOtherDateNote()!, "In neuen Einsatz legen"));
     expect(getRadioButtons().at(-1)!.checked).toBe(true);
     expect(getNewSessionNameField()!.value).toBe("Zoo, erster Tag");
     await submit();
     await act(settle);
     expect(moveSourcesToSession).toHaveBeenCalledWith(["f9", "f10"], { newTitle: "Zoo, erster Tag" });
-    expect(getOtherDayNote()).toBeUndefined();
+    expect(getOtherDateNote()).toBeUndefined();
   });
 
   it("does not ask about files that are no longer in the session", async () => {
     await collect(createImportResult(["weg-1", "weg-2"]));
-    expect(getOtherDayNote()).toBeUndefined();
+    expect(getOtherDateNote()).toBeUndefined();
   });
 });
 
@@ -187,7 +187,7 @@ function submit() {
 function getStatusNoteTexts() {
   return [...document.querySelectorAll('main [role="status"]')].map((note) => note.textContent);
 }
-function getOtherDayNote() {
+function getOtherDateNote() {
   return [...document.querySelectorAll('main [role="status"]')].find((note) => note.textContent.includes("stamm"));
 }
 

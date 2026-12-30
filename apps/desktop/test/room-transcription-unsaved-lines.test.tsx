@@ -10,7 +10,7 @@ import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { transcription } from "../src/renderer/rooms/transcription/store.ts";
-import { click, closeApps, settle, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, fire, settle, settleAfter, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 import {
   createTranscriptLineBackend,
@@ -278,6 +278,55 @@ describe("room “Transkription”: typed text the project did not take", () => 
     expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", { text: "Kurz vor dem Schließen." });
   });
 
+  it("stores the line in work as the window goes to the background and keeps it in work", async () => {
+    // Given a changed line in work
+    const backend = createTranscriptLineBackend();
+    await openRecording("v2", backend);
+    await click(getTranscriptLineText("second"));
+    await type(getEditedTextField(), "Getippt, dann das Fenster gewechselt.");
+    // When the window loses the focus to another one
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    await settleAfter(() => window.dispatchEvent(new Event("blur")));
+    // Then the text is in the project, and the line is still in work with what was typed
+    expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
+      text: "Getippt, dann das Fenster gewechselt.",
+    });
+    expect(transcription.get().editedTranscriptLineId).toBe("second");
+    expect(getEditedTextField().value).toBe("Getippt, dann das Fenster gewechselt.");
+    // When the window is hidden without anything new typed, then nothing is stored again
+    await settleAfter(() => window.dispatchEvent(new Event("blur")));
+    expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(1);
+    // When one comes back, types on and leaves the line, then only the newer text is stored
+    await type(getEditedTextField(), "Und weitergetippt.");
+    await pressKey({ key: "Escape" });
+    expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(2);
+    expect(backend.updateTranscriptLine).toHaveBeenLastCalledWith("second", { text: "Und weitergetippt." });
+  });
+
+  it.each`
+    way                              | showLarge
+    ${"a double click on the video"} | ${() => fire(getVideo(), new MouseEvent("dblclick", { bubbles: true }))}
+    ${"“Groß ansehen”"}              | ${() => press(getEnlargeButton())}
+  `("stores the line in work as $way shows the video large, and keeps it in work", async ({ showLarge }) => {
+    // Given a changed line in work
+    const backend = createTranscriptLineBackend();
+    await openRecording("v2", backend);
+    await click(getTranscriptLineText("second"));
+    await type(getEditedTextField(), "Getippt, dann das Video groß.");
+    getEditedTextField().focus();
+    // When the video is shown large
+    await showLarge();
+    const lightbox = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+    // happy-dom opens a dialog without moving the focus into it.
+    await settleAfter(() => lightbox.querySelector("h1")!.focus());
+    // Then the text is in the project, and the line is still in work with what was typed
+    expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
+      text: "Getippt, dann das Video groß.",
+    });
+    expect(transcription.get().editedTranscriptLineId).toBe("second");
+    expect(getEditedTextField().value).toBe("Getippt, dann das Video groß.");
+  });
+
   it("stores what the band holds before the window closes, and says so while that fails", async () => {
     // Given a changed line the storage has refused, so the band holds it
     const backend = createTranscriptLineBackend();
@@ -336,6 +385,19 @@ function getRecordingLink(sourceId: string) {
 }
 function getToast() {
   return document.querySelector("[data-tone]");
+}
+function getVideo() {
+  return document.querySelector("main video")!;
+}
+function getEnlargeButton() {
+  return document.querySelector<HTMLButtonElement>('main button[aria-label="Groß ansehen"]')!;
+}
+/** Presses a button like a pointer does: the focus goes to it, unless its `mousedown` was prevented. */
+async function press(button: HTMLButtonElement) {
+  const mouseDown = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  await fire(button, mouseDown);
+  if (!mouseDown.defaultPrevented) await settleAfter(() => button.focus());
+  await click(button);
 }
 function getButtonOfPage(name: string) {
   return [...document.querySelectorAll("button")].find((button) => button.textContent === name);

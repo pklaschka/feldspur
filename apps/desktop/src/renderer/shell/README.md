@@ -25,7 +25,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `useOpenWork.ts`                 | Sammelt die offenen Aufgaben der Räume (`RoomEntry.getOpenWorkGroups`) mit Ansicht und Ausgabestand des Einsatzes und zählt sie; `useOpenWorkCounts` zählt für alle Einsätze       |
 | `History.tsx`                    | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                                                                                                       |
 | `history.ts`                     | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                                                                                                             |
-| `Search.tsx`                     | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                                            |
+| `Search.tsx`                     | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“ (auch mit Tab im Feld), Tasten                                                                                     |
 | `SearchResults.tsx`              | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                                                       |
 | `search.ts`                      | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                                                       |
 | `searchQuery.ts`                 | Uhrzeiten in der Anfrage; Wörter vergleichen und Treffer markieren steht in `platform` (`text.ts`)                                                                                 |
@@ -63,6 +63,10 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Die Reiter sind Links, keine ARIA-Reiterliste.** Jeder Raum hat eine eigene Adresse (die Zeitachse eine eigene
   Route mit ihren Aufgaben als Kindern, `getRoomAddress` in `rooms.ts` führt hin); `aria-current="page"`
   markiert den offenen. Der Strich darunter gleitet über Anker-Positionierung (`SessionHead.module.css`).
+- **Der Hauptbereich hält Platz für seinen Rollbalken frei** (`scrollbar-gutter`), auch wenn der Inhalt kurz ist: Ein
+  Filter, der eine Liste kürzt, verschiebt nichts seitlich. Der Platz zählt zum Rand am Ende (`--page-end-padding`), so
+  steht der Inhalt links und rechts gleich weit vom Rand. Räume, die die Höhe füllen und in eigenen Bereichen rollen
+  (`doesContentFillHeight` in `rooms.ts`), halten keinen frei.
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
 - **Die Werkzeuge im Kopf stehen überall in derselben Reihenfolge:** Rückgängig, Wiederholen, Suche, Hilfe
   (`HeaderTools`); ein Hauptknopf der Seite steht zwischen Suche und Hilfe. So wünschte es Zuri für den Kopf eines Einsatzes (Entwurf `zeitachse-uebernommen`); die Übersicht
@@ -108,8 +112,12 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Die Suche** durchsucht, was in den Ansichten der Einsätze schon steht (Transkription, Notizen, Tagebuch, Quellen,
   Episoden), ohne Rücksicht auf Groß und Klein und Akzente; eine Uhrzeit findet alles aus dieser Minute. „Alle
   Einsätze“ lädt die Ansichten der übrigen Einsätze erst dann. Der Fokus bleibt im Feld (`combobox` mit
-  `aria-activedescendant`), das Ergebnis wird als Status angesagt. Enter führt an die Stelle im Raum, in dem man
+  `aria-activedescendant`), das Ergebnis wird als Status angesagt. Ein Treffer zeigt zwei Zeilen Text; steht die
+  Fundstelle weiter hinten, beginnen sie kurz davor (`getTextFromSearchedPlace`). Enter führt an die Stelle im Raum, in dem man
   daran arbeitet (`jumpTarget.ts`), Alt+Enter in die Vorschau, dort an seine Uhrzeit.
+  Ein Tagebucheintrag öffnet sich dabei in der Transkription, wo sein Text steht; „Zeigen“ nach Rückgängig führt
+  weiter zur Zeitachse, wo Rahmen und Uhrzeit stehen. Im Raum „Transkription“ sind die gesuchten Worte am Ziel
+  hervorgehoben (`toSearchMark` in `search.ts`).
 
 - **Das Anwendungsmenü** speist sich aus demselben Register wie Knöpfe und Tasten (`menu.ts`). Die Oberfläche schickt
   es fertig beschriftet an den Hauptprozess (`main/menu.ts`), neu bei jedem Wechsel der Sprache und immer, wenn ein

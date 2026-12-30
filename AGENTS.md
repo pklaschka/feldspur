@@ -56,6 +56,8 @@ release. Add a tool name to select part of the graph. For example, run
   `transcript_lines.is_unread_import`). Sie stehen in `WORK_STATE_COLUMNS` (`history.ts`) und werden mit
   `History.saveWorkState` gespeichert: kein Schritt, kein Eintrag im Änderungsprotokoll, der Verlauf bleibt, und
   Rückgängig lässt sie, wie sie sind. Was jemand festgehalten hat oder was die Ausgabe ändert, gehört nicht dazu.
+  Spalten, deren Wert aus anderen Zeilen folgt (`DERIVED_COLUMNS`, bisher `sessions.is_date_unknown`), gehen mit
+  Rückgängig mit, stehen aber nicht im Änderungsprotokoll.
 - ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `abortSignal` immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).
@@ -177,6 +179,8 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
   Liste in der `README.md` dort): welche Knöpfe und Bedienelemente es gibt, wo sie sitzen, was über, neben oder in
   was liegt, welche Navigation eine Seite hat, wie ein Ablauf Schritt für Schritt aussieht. Funktionssammlung,
   Bestandsliste und Szenarien sagen, _was_ da sein muss; die Attrappe sagt, _wie_ es aussieht und bedient wird.
+- **Ausnahmen stehen in `docs/redesign/entwurf/abweichungen.md`:** Dort hat Zuri in Stufe 8.5 jede bewusste Abweichung
+  einzeln entschieden, dort gilt die App. Kommt eine dazu oder fällt eine weg, die Datei im selben PR nachziehen.
 - **Nicht pixelgenau.** Größen, Abstände, Farben und Schrift kommen aus `styles/tokens.css`, auch wo die Attrappe
   andere Werte hat. Lieber ein gut passendes Token als Zeilen CSS für einen genauen Wert. Ergebnis soll sichtbar
   der Entwurf sein, keine andere App.
@@ -448,6 +452,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Entschiedene Wörter kommen nicht zurück.** Lehnt Zuri ein Wort ab, in einem Review oder in der Namens-App, kommt es im
   selben PR mit seinem Ersatz in `RETIRED_WORDS` (`scripts/lint/feldspur.mjs`). `feldspur/retired-words` meldet es dann
   in Namen und Dateinamen. Meint das Wort an einer Stelle etwas anderes, steht `// retired: <Grund>` darüber.
+- **Code hört nichts** (“Never call listening to an observable ‘hearing’”). Wer Ereignisse oder Änderungen bekommt,
+  _listens to_ sie, _is told_ oder _notices_; „hears“ sagt ein Kommentar nicht, auch nicht „hear of“. Das meldet
+  `feldspur/no-hearing-code` in jedem Kommentar; „is heard“ und „to hear“ bleiben für wirklichen Ton. Hört eine Person
+  etwas, wird es anders gesagt („what one listens to“, „is read out“). (#438)
 - **Parameter so eng wie die Werte, die eine Funktion versteht.** Nimmt eine Funktion nur bestimmte Werte (Tasten,
   Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
   Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes

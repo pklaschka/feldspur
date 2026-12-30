@@ -212,7 +212,7 @@
 
   /* ───── Picture ───── */
   .video-stage {
-    /* The viewer sets the colours of its dark stage here; in the app the stage is the window's ground. */
+    /* The viewer sets the colors of its dark stage here; in the app the stage is the window's ground. */
     --ink: inherit;
     --ink-2: inherit;
     --muted: inherit;

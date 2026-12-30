@@ -5,12 +5,11 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatBytes, formatDurationWithUnit } from "../../i18n/index.ts";
 import { useEscapeCommand } from "../../commands/index.ts";
 import { Caption, CommandIconButton, Disclosure } from "../../ui/index.ts";
+import { EvidenceList, FilePlacement } from "../../files/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { EvidenceList } from "./EvidenceList.tsx";
 import { FileActions } from "./FileActions.tsx";
 import { acceptsTimeEvidence } from "./fileInspector.ts";
 import { FilePreview } from "./FilePreview.tsx";
-import { FilePlacement } from "./FilePlacement.tsx";
 import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
 import { VOLUME_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
 import styles from "./FileInspector.module.css";
@@ -66,13 +65,11 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
         <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
-        <h2 className={styles.fileName} title={source.fileName}>
-          {source.fileName}
-        </h2>
+        <h2 className={styles.fileName}>{source.fileName}</h2>
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />
-      <FilePreview source={source} />
+      <FilePreview source={source} sessionView={sessionView} />
       <FileActions source={source} sessionId={sessionView.session.id} onRemoved={() => onRemoved(source.id)} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
@@ -90,7 +87,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
   );
 }
 
-/** The folded lines at the foot of the sidebar: the volume of a recording, and the original file. */
+/** The folded lines at the bottom of the sidebar: the volume of a recording, and the original file. */
 function FileDisclosures({ source, sessionId }: { source: SourceView; sessionId: string }) {
   const { i18n } = useLingui();
   return (

@@ -2,10 +2,12 @@
  * The sheet for describing a photo in words in the room “Transkription”. The design shows no screen for it; it is the
  * diary transcription sheet with fewer parts. Describing is optional: nothing here waits or counts as open.
  */
+import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { Sheet } from "../../../ui/index.ts";
+import { TextFieldGroup } from "../TextFieldGroup.tsx";
 import { JumpOriginBar } from "../JumpOriginBar.tsx";
 import { ImageDescriptionField } from "./ImageDescriptionField.tsx";
 import { PhotoSubjectBar } from "./PhotoSubjectBar.tsx";
@@ -28,6 +30,12 @@ export interface PhotoSubjectSheetProps {
   shownPhotoSource: SourceView;
 }
 
+const DESCRIPTION_GROUP_LABEL = msg({
+  comment:
+    "Name of the right half of the photo subject sheet, read out only: the field for the description and the buttons that lead on",
+  message: "Beschreibung des Motivs",
+});
+
 /**
  * The photo subject sheet over the whole width right of the list. Above it the bar (when the photo was taken, “Motiv 3
  * von 14”) and, for a stack of photos that show the same, a tile per photo with what can be done with the one shown; on
@@ -47,7 +55,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
   const { photo, photoSubject } = openPlace;
   const draftHandle = useImageDescriptionDraft(sessionId, photoSubject);
   const steps = usePhotoSubjectSteps(sessionView, openPlace, draftHandle);
-  const { previousPhotoSubject } = steps.neighbors;
+  const { previousPhotoSubject } = steps.neighbours;
   const stackChanges = usePhotoStackChanges(sessionView, openPlace, previousPhotoSubject, draftHandle);
   return (
     <div className={styles.photoSubjectSheet}>
@@ -72,10 +80,11 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
         )}
         <Sheet className={styles.sheet}>
           <PhotoPicture key={photo.id} sessionId={sessionId} photo={photo} />
-          <div className={styles.text}>
+          <TextFieldGroup label={DESCRIPTION_GROUP_LABEL} className={styles.text}>
             <ImageDescriptionField
               draftHandle={draftHandle}
               isFocusedOnOpening
+              imageSourceId={photoSubject.id}
               hasSavedDescription={hasImageDescription(photoSubject)}
               hint={<DescriptionHint photoCount={openPlace.photoCount} />}
               previousPhotoSubjectOffers={
@@ -87,15 +96,15 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
               }
             />
             <PhotoSubjectStepButtons
-              neighbors={steps.neighbors}
+              neighbours={steps.neighbours}
               isBlocked={draftHandle.saveQueue.savingStatus === "failed"}
             />
-          </div>
+          </TextFieldGroup>
         </Sheet>
         <PhotoSubjectFooter
           sessionId={sessionId}
           photoSubject={photoSubject}
-          nextPhotoSubject={steps.neighbors.nextPhotoSubject}
+          nextPhotoSubject={steps.neighbours.nextPhotoSubject}
         />
       </div>
     </div>

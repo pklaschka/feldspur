@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
+import { getDescriptionProps, getSharedTooltipProps } from "./SharedTooltip.tsx";
 import styles from "./Switch.module.css";
 
 /** Properties of `Switch`. */
@@ -14,7 +15,7 @@ export interface SwitchProps {
   disabled?: boolean;
   className?: string;
   /**
-   * What the switch does, in a sentence, for whoever wonders: shown on hover (the native tooltip of the label) and read
+   * What the switch does, in a sentence, for whoever wonders: shown as its tooltip and read
    * out as the description of the switch.
    */
   explanation?: string | undefined;
@@ -27,7 +28,7 @@ export interface SwitchProps {
 /** An on/off switch with its label. */
 export function Switch(props: SwitchProps) {
   return (
-    <label className={cx(styles.switch, props.className)} title={props.explanation}>
+    <label className={cx(styles.switch, props.className)} {...getSharedTooltipProps(props.explanation)}>
       <input
         type="checkbox"
         // eslint-disable-next-line jsx-a11y/role-has-required-aria-props -- the checkbox states its checked state itself; `aria-checked` on it is not allowed (ARIA in HTML)
@@ -35,8 +36,7 @@ export function Switch(props: SwitchProps) {
         className={styles.track}
         checked={props.checked}
         disabled={props.disabled}
-        // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- `aria-description` is a global attribute (ARIA 1.3), allowed on every role; the rule's table does not know it yet
-        aria-description={props.explanation}
+        {...getDescriptionProps(props.explanation)}
         aria-describedby={props.describedBy}
         onChange={(event) => props.onChange(event.target.checked)}
       />

@@ -6,13 +6,14 @@
  * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a range of plain times
  * in ms since midnight of each session's own date, so 10:00 stands at the same place in every row even though the
  * days differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place
- * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.startFromDayStartMs`, 100 % is `axis.endFromDayStartMs`.
+ * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.startFromDayStartMs`, 100 % is
+ * `axis.endFromDayStartMs`.
  *
  * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/field-calendar.ts`), with their
- * times as the timeline counts them (session time, `PlainDateTimeMs`). `getFromDayStartMs` turns such a time into ms since midnight of the
- * session's date, `getAxisPercent` that into a percentage. Recordings (audio, video) are bars from start to end, photos and
- * diary entries points; each kind has its own lane, a fixed height in the track. The graphic saved as SVG draws the
- * same marks with the same arithmetic.
+ * times as the timeline counts them (session time, `PlainDateTimeMs`). `getFromDayStartMs` turns such a time into ms
+ * since midnight of the session's date, `getAxisPercent` that into a percentage. Recordings (audio, video) are bars
+ * from start to end, photos and diary entries points; each kind has its own lane, a fixed height in the track. The
+ * graphic saved as SVG draws the same marks with the same arithmetic.
  *
  * **Columns:** the list (`.days` in `FieldCalendar.module.css`) sets the grid with named lines (`tick`, `day`,
  * `track`, `facts`); every row spans it and takes its columns over as a subgrid (`CalendarRow.module.css`). That keeps
@@ -24,8 +25,7 @@ import { Link } from "@tanstack/react-router";
 import { getFromDayStartMs } from "@feldspur/media/field-calendar";
 import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
-import { formatDate } from "../i18n/index.ts";
-import { Checkbox, toCSSVars } from "../ui/index.ts";
+import { Checkbox, formatSessionDate, SessionDate, toCSSVars } from "../ui/index.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { getPlainDateTimeMsAt, getAxisPercent, type Axis } from "./calendar.ts";
 import { CalendarSessionFacts } from "./CalendarSessionFacts.tsx";
@@ -61,8 +61,7 @@ interface CalendarRowProps {
 export function CalendarRow(props: CalendarRowProps) {
   const { i18n, t } = useLingui();
   const { session, isChosen } = props;
-  const sessionDateText = formatDate(session.date, i18n.locale);
-  const sessionLabel = `${sessionDateText} ${session.title}`;
+  const sessionLabel = `${formatSessionDate(session, i18n)} ${session.title}`;
   return (
     <li className={styles.calendarRow}>
       <Checkbox checked={isChosen} onChange={props.onChosenChange}>
@@ -77,7 +76,7 @@ export function CalendarRow(props: CalendarRowProps) {
       <Link to="/session/$sessionId" params={{ sessionId: session.sessionId }} className={styles.session}>
         <strong className={styles.title}>{session.title}</strong>
         <small className={styles.day}>
-          <time dateTime={session.date}>{sessionDateText}</time>
+          <SessionDate session={session} />
           {session.place && ` · ${session.place}`}
         </small>
       </Link>
@@ -89,8 +88,9 @@ export function CalendarRow(props: CalendarRowProps) {
 
 /**
  * The track of a session: a button over the whole width of the axis. Behind the marks a thin line for every hour of
- * `axis.ticks`, on top the line of the pointer (placed by the variable `--pointer-axis-percent` that the list sets). A click opens the
- * timeline at the time of day under the pointer (`getPlainDateTimeMsAt`); from the keyboard, which has no place, at the first mark.
+ * `axis.ticks`, on top the line of the pointer (placed by the variable `--pointer-axis-percent` that the list sets). A
+ * click opens the timeline at the time of day under the pointer (`getPlainDateTimeMsAt`); from the keyboard, which has
+ * no place, at the first mark.
  *
  * @param props.sessionLabel Date and name of the session, for the button's name.
  */
@@ -149,8 +149,8 @@ function CalendarTrack(props: CalendarRowProps & { sessionLabel: string }) {
 }
 
 /**
- * The marks of a session at their places in the track. A bar (audio, video) runs from the percentage of the axis where it
- * starts to the one where it ends; a point in time (photo, diary entry) has only a start. Lane, least width and
+ * The marks of a session at their places in the track. A bar (audio, video) runs from the percentage of the axis where
+ * it starts to the one where it ends; a point in time (photo, diary entry) has only a start. Lane, least width and
  * centring are decided in `CalendarMarkSign.module.css`.
  */
 function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNode {

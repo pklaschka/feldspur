@@ -3,7 +3,8 @@
  * CSS. Included in `stylelint.config.mjs`, explained in `apps/desktop/src/renderer/README.md`, tested in
  * `scripts/lint/stylelint-feldspur.test.ts`.
  *
- * - `feldspur/known-tokens`: a `var(--name)` names a variable from `styles/tokens.css` or one the file sets itself.
+ * - `feldspur/known-tokens`: a `var(--name)` names a variable from `styles/tokens.css`, one the file sets itself,
+ *   or a parameter of a `@function` in it.
  * - `feldspur/module-shape`: a CSS Module stands in its layer, has a class named after its building block, no class
  *   repeats that name as a prefix, and a second class on an element is only a variant, nested as `&.variant`.
  * - `feldspur/named-lengths`: a length in a CSS Module is a variable with a name, either a token or one the module
@@ -16,6 +17,7 @@ import stylelint from "stylelint";
 
 const TOKENS = new URL("../../apps/desktop/src/renderer/styles/tokens.css", import.meta.url);
 const DECLARED = /(--[\w-]+)\s*:/g;
+const CUSTOM_NAME = /--[\w-]+/g;
 const USED = /var\(\s*(--[\w-]+)/g;
 
 const knownTokensRule = "feldspur/known-tokens";
@@ -27,12 +29,15 @@ const knownTokensMessages = stylelint.utils.ruleMessages(knownTokensRule, {
 
 let tokens;
 
-/** Reports `var(--x)` where `--x` is neither a token nor set anywhere in the same file. */
+/** Reports `var(--x)` where `--x` is neither a token nor set anywhere in the same file, nor a parameter of its functions. */
 const knownTokensPlugin = stylelint.createPlugin(knownTokensRule, (on) => (root, result) => {
   if (!on) return;
   const own = new Set();
   root.walkDecls(/^--/, (decl) => own.add(decl.prop));
   root.walkAtRules("property", (rule) => own.add(rule.params.trim()));
+  root.walkAtRules("function", (rule) => {
+    for (const [name] of rule.params.matchAll(CUSTOM_NAME)) own.add(name);
+  });
   root.walkDecls((decl) => {
     for (const [, name] of decl.value.matchAll(USED)) {
       if (own.has(name) || knownTokens().has(name)) continue;

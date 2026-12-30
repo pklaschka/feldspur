@@ -59,6 +59,8 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
     expect(getMain().querySelector("progress")).toBeNull();
     expect(getMain().textContent).not.toContain("Für die Episoden misst");
     expect(getMain().querySelector('ul > li > [aria-label*="Episode 1"]')).not.toBeNull();
+    // And: the minimap above the tracks marks it too
+    expect(getMain().querySelectorAll('[class*="minimap" i] [class*="episode"]')).toHaveLength(1);
     expect(getToasts()).toEqual([]);
     expect(document.activeElement?.textContent).toBe("Episoden");
     // And: the heading that has the focus names the row

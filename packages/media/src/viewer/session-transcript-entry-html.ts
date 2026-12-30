@@ -1,6 +1,6 @@
 /** The lines of the session transcript as HTML for the viewer's page (`html.ts`), one `<li>` per entry. */
 import type { Id } from "@feldspur/core";
-import { SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
+import { formatDate, SECOND_DURATION_MS, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import { toLineTextWithClockWord, toTextWithClockWord } from "../clock-word.ts";
 import {
   type ImageRef,
@@ -22,7 +22,8 @@ import {
 } from "./html-parts.ts";
 import { formatImagesHtml } from "./images-html.ts";
 import { type ShortLine, getShortLine } from "./short-line.ts";
-import { formatDisplayDay, getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
+import { OUTPUT_LOCALE } from "../output-locale.ts";
+import { getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
 
 /** What the lines of the page share. */
 export interface SessionTranscriptEntriesInput {
@@ -78,18 +79,21 @@ export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntri
 }
 
 /**
- * The day before the time of the first line of each day (as the strip with the whole session names the day at midnight),
- * by the entry. Empty for a session on a single day: there the time alone says enough. The head of an episode carries
- * none, the line below it does.
+ * The day before the time of the first line of each day (as the minimap names the day at midnight),
+ * by the entry. Empty for a session on a single day, where the time alone says enough, and while nobody knows the
+ * session's day. The head of an episode carries none, the line below it does.
  */
-function getDayTextByEntry({ plan, entries }: SessionTranscript): ReadonlyMap<SessionTranscriptEntry, string> {
+function getDayTextByEntry({ header, plan, entries }: SessionTranscript): ReadonlyMap<SessionTranscriptEntry, string> {
   const dayTextByEntry = new Map<SessionTranscriptEntry, string>();
+  if (header.isDateUnknown) return dayTextByEntry;
   let lastDayText = "";
   for (const entry of entries) {
     if (entry.kind === "episode") continue;
     // By the line's own time where it has one: in a skipped gap the montage stands still at the gap's start.
-    const dayText = formatDisplayDay(
-      entry.origin?.plainDateTimeMs ?? getPlainDateTimeMsAtMontage(plan, entry.montageMs),
+    const dayText = formatDate(
+      toPlainDateString(entry.origin?.plainDateTimeMs ?? getPlainDateTimeMsAtMontage(plan, entry.montageMs)),
+      OUTPUT_LOCALE,
+      { isShort: true },
     );
     if (dayText !== lastDayText) dayTextByEntry.set(entry, dayText);
     lastDayText = dayText;
@@ -175,9 +179,9 @@ function formatLineContentHtml(input: SessionTranscriptEntriesInput, line: Sessi
     hasSpeaker ? `<span class="speaker">${escapeHtml(speakerPrefix)}</span>` : "",
     formatUncertainMarkHtml(input, entry),
     formatInlineTimeHtml(line),
-    // A diary entry, and what follows the title of a short photo line (photo stack, description), starts on a line of
-    // its own.
-    entry.kind === "diary" || (shortLine && entry.kind === "photo" && text) ? "<br>" : "",
+    // A diary entry, and what follows the title of a short line of a photo (photo stack, description) or a recording
+    // (why the montage leaves it out), starts on a line of its own.
+    entry.kind === "diary" || (shortLine && (entry.kind === "photo" || entry.kind === "start") && text) ? "<br>" : "",
     formatTextWithContextRefsHtml(input, line, text),
     formatImagesHtml(
       {
@@ -268,7 +272,7 @@ function formatShortLineDetailsHtml(shortLine: ShortLine) {
 }
 
 /**
- * The front of a short line (only in the app): the short label in the colour of its kind, then the few words of the
+ * The front of a short line (only in the app): the short label in the color of its kind, then the few words of the
  * title. What the short form leaves out is the tooltip, and stands hidden behind it for screen readers. A transcript
  * line carries only the label (nothing of it is left out, the tooltip names recording, device and file); at a diary
  * entry the times stand small behind the label, as the design shows them.

@@ -1,11 +1,15 @@
 /**
  * States of the gallery for the ways an export of a session can end that the design has no screen of: held by the
- * check of the originals, cancelled, failed for another reason, and finished beside the folder of an earlier export.
+ * check of the originals, cancelled, failed for another reason, and finished after hours, in a narrow
+ * window or beside the folder of an earlier export.
  */
+import { toMilliseconds } from "@feldspur/core/time";
+import { showInNarrowWindow } from "./acting.tsx";
 import {
   createExportFiles,
   createWireError,
   createPlannedExportFiles,
+  CURRENT_EXPORT,
   CURRENT_OVERVIEW,
   EXPORT_FOLDER,
   EXPORT_ELSEWHERE,
@@ -18,6 +22,26 @@ import type { GalleryState } from "./states.tsx";
 
 /** The ways an export can end, each with its card. */
 export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
+  {
+    id: "export-finished-after-hours",
+    group: "rooms/export",
+    title: "Ausgabe: just finished after more than an hour, “Der Ordner steht.” with the time it took",
+    render: showExportRoom({
+      sessionExportOverview: {
+        ...CURRENT_OVERVIEW,
+        lastExport: { ...CURRENT_EXPORT, tookDurationMs: toMilliseconds({ hours: 2, minutes: 7 }) },
+      },
+      sessionExportOutcome: { ...WRITTEN, tookDurationMs: toMilliseconds({ hours: 2, minutes: 7 }) },
+    }),
+  },
+  {
+    id: "export-finished-window-1024x576",
+    group: "rooms/export",
+    title: "Ausgabe in a narrow window: the finished card is higher than the room and scrolls along with it",
+    render: showInNarrowWindow(
+      showExportRoom({ sessionExportOverview: CURRENT_OVERVIEW, sessionExportOutcome: WRITTEN }),
+    ),
+  },
   {
     id: "export-held",
     group: "rooms/export",

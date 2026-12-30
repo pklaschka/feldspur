@@ -7,7 +7,7 @@ import type { TranscriptionSubject } from "../subject.ts";
 import { ContextSection } from "./ContextSection.tsx";
 import { DiarySection } from "./DiarySection.tsx";
 import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";
-import { ListSearchField } from "./ListSearchField.tsx";
+import { TranscriptSearchField } from "./TranscriptSearchField.tsx";
 import { PhotoSection } from "./PhotoSection.tsx";
 import { RecordingSection } from "./RecordingSection.tsx";
 import { isSearching } from "./transcriptionSearch.ts";
@@ -28,14 +28,14 @@ const ROW_STEP_BY_KEY = { ArrowUp: -1, ArrowDown: 1 } as const satisfies Record<
 export function TranscriptionList(props: { sessionView: SessionView; subject: TranscriptionSubject }) {
   const { t } = useLingui();
   const { sessionView, subject } = props;
-  const listSearchText = transcription.useValue((state) => state.listSearchText);
+  const transcriptSearchQuery = transcription.useValue((state) => state.transcriptSearchQuery);
   // The search walks every line of the session; deferred, a key press in the field never waits for it.
-  const deferredSearchText = useDeferredValue(listSearchText);
+  const deferredSearchQuery = useDeferredValue(transcriptSearchQuery);
   const headingId = useId();
   // Here, because the list is there as long as the room is.
   useUnopenedContextTextRemoval(sessionView.session.id);
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hears ↑ and ↓ that bubble up from its rows (links); the navigation itself is no control
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- listens to ↑ and ↓ that bubble up from its rows (links); the navigation itself is no control
     <nav className={styles.transcriptionList} aria-labelledby={headingId} onKeyDown={moveFocusWithArrowKeys}>
       {/* The sections' headings are third-level; this one, only for screen readers, is the level above them. */}
       <h2 id={headingId} data-visually-hidden>
@@ -44,9 +44,9 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
           message: "Aufnahmen, Tagebuch und Kontext",
         })}
       </h2>
-      <ListSearchField />
-      {isSearching(deferredSearchText) ? (
-        <SearchHitList sessionView={sessionView} searchText={deferredSearchText} />
+      <TranscriptSearchField />
+      {isSearching(deferredSearchQuery) ? (
+        <SearchHitList sessionView={sessionView} searchQuery={deferredSearchQuery} />
       ) : (
         <>
           <RecordingSection

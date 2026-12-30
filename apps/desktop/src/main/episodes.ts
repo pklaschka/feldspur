@@ -10,7 +10,7 @@
  */
 import { resolveTimeline, type EpisodeEdit, type Id, type ProjectStore } from "@feldspur/core";
 import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
-import type { EpisodeEdge } from "../shared/api.ts";
+import { TIMELINE_ENVELOPE_RATE, type EpisodeEdge } from "../shared/api.ts";
 import { createBugError, defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/episodes", {
@@ -67,21 +67,32 @@ export function getTimelineEnvelopes(
   store: ProjectStore,
   sessionId: Id,
 ): Record<string, { rate: number; loudnessValues: Uint8Array }> {
-  const envelopeBySourceId: Record<string, { rate: number; loudnessValues: Uint8Array }> = {};
-  for (const analysis of store.listAudioAnalyses(sessionId)) {
-    const step = Math.max(1, Math.round(analysis.envelopeRate / 4));
-    const bytes = analysis.envelope;
-    const loudnessValues = new Uint8Array(Math.ceil(bytes.length / step));
-    for (let valueIndex = 0; valueIndex < loudnessValues.length; valueIndex++) {
-      let peak = 0;
-      const endByteIndex = Math.min(bytes.length, (valueIndex + 1) * step);
-      for (let byteIndex = valueIndex * step; byteIndex < endByteIndex; byteIndex++)
-        if (bytes[byteIndex]! > peak) peak = bytes[byteIndex]!;
-      loudnessValues[valueIndex] = peak;
-    }
-    envelopeBySourceId[analysis.sourceId] = { rate: analysis.envelopeRate / step, loudnessValues };
+  return Object.fromEntries(
+    store
+      .listAudioAnalyses(sessionId)
+      .map((analysis) => [analysis.sourceId, getTimelineEnvelope(analysis.envelope, analysis.envelopeRate)]),
+  );
+}
+
+/**
+ * Thins out a packed envelope (`packEnvelope`) to about four values per second.
+ *
+ * @param envelopeRate Values per second of `packedEnvelope`.
+ */
+export function getTimelineEnvelope(
+  packedEnvelope: Uint8Array,
+  envelopeRate: number,
+): { rate: number; loudnessValues: Uint8Array } {
+  const step = Math.max(1, Math.round(envelopeRate / TIMELINE_ENVELOPE_RATE));
+  const loudnessValues = new Uint8Array(Math.ceil(packedEnvelope.length / step));
+  for (let valueIndex = 0; valueIndex < loudnessValues.length; valueIndex++) {
+    let peak = 0;
+    const endByteIndex = Math.min(packedEnvelope.length, (valueIndex + 1) * step);
+    for (let byteIndex = valueIndex * step; byteIndex < endByteIndex; byteIndex++)
+      if (packedEnvelope[byteIndex]! > peak) peak = packedEnvelope[byteIndex]!;
+    loudnessValues[valueIndex] = peak;
   }
-  return envelopeBySourceId;
+  return { rate: envelopeRate / step, loudnessValues };
 }
 
 /**

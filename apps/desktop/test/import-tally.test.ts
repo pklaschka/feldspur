@@ -1,8 +1,36 @@
 /** Numbers for the message after collecting (issue #197, `apps/desktop/src/main/import-tally.ts`). */
 import { describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
-import { getScanTally } from "../src/main/import-tally.ts";
+import { getImportedFileWarnings, getScanTally } from "../src/main/import-tally.ts";
 import type { SourceView } from "../src/shared/api.ts";
+
+describe("remarks after collecting", () => {
+  it("name the source a file became, found by its checksum, once per finding", () => {
+    const sources = [createSourceView({ id: "a", sha256: "aaa" }), createSourceView({ id: "b", sha256: "bbb" })];
+    expect(
+      getImportedFileWarnings(sources, [
+        { sha256: "bbb", fileName: "b.wav", warnings: ["durationUnreadable", "noTime"] },
+        { sha256: "aaa", fileName: "a.mp4", warnings: [] },
+      ]),
+    ).toEqual([
+      { sourceId: "b", fileName: "b.wav", warningKind: "durationUnreadable" },
+      { sourceId: "b", fileName: "b.wav", warningKind: "noTime" },
+    ]);
+  });
+
+  it("are said once for files with the same content, by the name of the first", () => {
+    const sources = [createSourceView({ id: "a", sha256: "aaa" })];
+    expect(
+      getImportedFileWarnings(sources, [
+        { sha256: "aaa", fileName: "a.wav", warnings: ["noTime"] },
+        { sha256: "aaa", fileName: "a-copy.wav", warnings: ["noTime", "durationUnreadable"] },
+      ]),
+    ).toEqual([
+      { sourceId: "a", fileName: "a.wav", warningKind: "noTime" },
+      { sourceId: "a", fileName: "a-copy.wav", warningKind: "durationUnreadable" },
+    ]);
+  });
+});
 
 describe("message after collecting", () => {
   // Given: two new recordings, a new diary and an already existing recording from a third device

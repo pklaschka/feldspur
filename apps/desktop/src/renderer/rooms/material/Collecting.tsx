@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatBytes } from "../../i18n/index.ts";
 import type { Collecting as CollectingRun } from "../../../shared/api.ts";
-import { Button, Progress, Sheet } from "../../ui/index.ts";
+import { Button, Progress, Sheet, getSharedTooltipProps } from "../../ui/index.ts";
 import { getReadingFraction, getFileName } from "./collect.ts";
 import { formatTallyList } from "./collectText.ts";
 import styles from "./Collecting.module.css";
@@ -10,7 +10,8 @@ import styles from "./Collecting.module.css";
  * The collecting run in the room “Material”: first Feldspur searches for files (the count grows), then it reads
  * each one. Says how many files are read and which one is being read, shows a bar that follows the bytes read (the
  * checksums of large videos decide the duration), counts what was found per kind so far, and offers “Abbrechen”.
- * Nothing reaches the session before everything is read, so cancelling leaves nothing behind.
+ * Nothing reaches the session before everything is read, so cancelling takes nothing over; the files themselves are
+ * never touched, and the text says so.
  *
  * @param props.onCancel Asks to stop; the button rests while the main process winds down.
  */
@@ -40,7 +41,10 @@ export function Collecting(props: { collectingRun: CollectingRun; onCancel: () =
             Bisher gelesen: {foundKindsText}.
           </Trans>
         )}{" "}
-        <Trans>Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Abbrechen hinterlässt nichts.</Trans>
+        <Trans comment="While collecting: what “Abbrechen” means. It takes nothing over; the files on the disk are not touched">
+          Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Brichst du ab, übernimmt Feldspur nichts.
+          Die Dateien bleiben, wo sie sind.
+        </Trans>
       </p>
     </Sheet>
   );
@@ -56,7 +60,7 @@ function CollectingHeadline(props: { collectingRun: CollectingRun }) {
       <Plural
         comment="While collecting, first step: files are being searched for in the chosen folders; the count grows"
         value={fileCount}
-        one="Feldspur sucht Dateien: # gefunden."
+        one="Feldspur sucht Dateien: eine gefunden."
         other="Feldspur sucht Dateien: # gefunden."
       />
     ) : (
@@ -67,7 +71,7 @@ function CollectingHeadline(props: { collectingRun: CollectingRun }) {
     <Plural
       comment="While collecting, second step: every file is read (kind, length, time of day, checksum)"
       value={fileCount}
-      one="Feldspur sammelt # Datei ein."
+      one="Feldspur sammelt eine Datei ein."
       other="Feldspur sammelt # Dateien ein."
     />
   );
@@ -89,7 +93,7 @@ function ReadingDetail(props: { progress: NonNullable<CollectingRun["progress"]>
           {" · "}
           <Trans comment="While collecting; {fileName}: name of the file being read right now">
             gerade{" "}
-            <code className={styles.fileInHand} title={path}>
+            <code className={styles.fileInHand} {...getSharedTooltipProps(path)}>
               {fileName}
             </code>
           </Trans>
@@ -101,7 +105,7 @@ function ReadingDetail(props: { progress: NonNullable<CollectingRun["progress"]>
           <Plural
             comment="While collecting: files that an earlier, cancelled attempt had read already"
             value={reusedCount}
-            one="# schon beim letzten Versuch gelesen"
+            one="eine schon beim letzten Versuch gelesen"
             other="# schon beim letzten Versuch gelesen"
           />
         </>

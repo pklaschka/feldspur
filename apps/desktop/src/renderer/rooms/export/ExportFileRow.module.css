@@ -30,11 +30,14 @@
     color: var(--muted);
   }
 
-  /* Name, ending and purpose run on as one text and break into a second line where the room is narrow. */
+  /*
+   * Name, ending and purpose run on as one text and break into a second line where the room is narrow. Then the two
+   * lines are balanced, so that no single word stands alone in the second (Zuri, 26.12.2026).
+   */
   .text {
     min-inline-size: 0;
     overflow-wrap: anywhere;
-    text-wrap: wrap;
+    text-wrap: balance;
   }
 
   .name {

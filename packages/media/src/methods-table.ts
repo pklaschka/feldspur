@@ -8,16 +8,18 @@
  * (`apps/desktop/src/renderer/project/Metrics.tsx`, via `apps/desktop/src/shared/methods-table.ts`), and the export's
  * LIESMICH (`packages/media/src/readme.ts`) inserts them for a single session.
  */
+import { formatDate } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
 import { MONTAGE_MODES } from "@feldspur/core/montage";
 import type { MethodsBasis, MethodsMaterialRow, MethodsSessionSummary } from "./methods-summary.ts";
 import { formatPresentPersonNames, formatPresentPersonShorts } from "./present-persons.ts";
 import { escapeHtml } from "./xml.ts";
+import { OUTPUT_LOCALE } from "./output-locale.ts";
 
 /** What the tables need from a session (without the export state). */
 export type MethodsNumbers = Pick<
   MethodsSessionSummary,
-  "title" | "date" | "material" | "expectedExportOutput" | "presentPersons"
+  "title" | "date" | "isDateUnknown" | "material" | "expectedExportOutput" | "presentPersons"
 >;
 
 /** A finished table as text: heading, header row, rows, lines below it. Markdown, HTML and text are made from it. */
@@ -65,12 +67,6 @@ const esc = escapeHtml;
 export function formatHms(durationMs: number): string {
   const seconds = Math.round(durationMs / 1000);
   return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
-}
-
-/** „2026-09-14“ → „14.09.2026“. */
-export function formatGermanDate(plainDateString: string): string {
-  const [year, month, day] = plainDateString.split("-");
-  return year && month && day ? `${day}.${month}.${year}` : plainDateString;
 }
 
 /**
@@ -148,9 +144,14 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   };
 }
 
-/** Sessions from which something can be exported (at least one source with a time of day). */
+/** Sessions from which something can be exported: at least one source with a time of day, and a date that is known. */
 export function filterSessionsWithExport<T extends MethodsNumbers>(sessions: T[]): T[] {
-  return sessions.filter((session) => session.expectedExportOutput.durationMs > 0);
+  return sessions.filter(hasSomethingToExport);
+}
+
+/** Whether something can be exported from a session, by the same rule as `filterSessionsWithExport`. */
+export function hasSomethingToExport(session: Pick<MethodsNumbers, "expectedExportOutput" | "isDateUnknown">): boolean {
+  return session.expectedExportOutput.durationMs > 0 && !session.isDateUnknown;
 }
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
@@ -162,7 +163,7 @@ export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
     const output = session.expectedExportOutput;
     const lines = count(output.sessionTranscriptLineCount, "Zeile", "Zeilen");
     rows.push([
-      `${formatGermanDate(session.date)} ${session.title}`,
+      `${formatDate(session.date, OUTPUT_LOCALE)} ${session.title}`,
       "Einsatztranskript",
       ".docx",
       output.context ? `${lines}, ${count(output.context, "Kontextstück", "Kontextstücke")}` : lines,
@@ -252,19 +253,27 @@ function count(amount: number, one: string, many: string) {
   return `${amount} ${amount === 1 ? one : many}`;
 }
 
-/** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
+/** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”; days not known yet are left out. */
 function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
-  const dates = sessions.map((session) => session.date).sort();
+  if (sessions.length === 0) return "keinem Einsatz";
+  const sessionCountText = sessions.length === 1 ? "einem Einsatz" : `${sessions.length} Einsätzen`;
+  const dates = sessions
+    .filter((session) => !session.isDateUnknown)
+    .map((session) => session.date)
+    .sort();
   const first = dates[0];
   const last = dates.at(-1);
-  if (!first || !last) return "keinem Einsatz";
-  const days = first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
-  return sessions.length === 1 ? `einem Einsatz (${days})` : `${sessions.length} Einsätzen (${days})`;
+  if (!first || !last) return sessionCountText;
+  const days =
+    first === last
+      ? formatDate(first, OUTPUT_LOCALE)
+      : `${formatDate(first, OUTPUT_LOCALE)} bis ${formatDate(last, OUTPUT_LOCALE)}`;
+  return `${sessionCountText} (${days})`;
 }
 
 /**
- * Line below the input: who was in the field (= „Forschende im Feld“). One session names people in full, several list the
- * short labels per session; sessions without an entry are left out.
+ * Line below the input: who was in the field (= „Forschende im Feld“). One session names people in full, several list
+ * the short labels per session; sessions without an entry are left out.
  *
  * @returns No line if nobody is entered in any session.
  */
@@ -276,11 +285,12 @@ function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
   const allPresentPersons = sessions.flatMap((session) => session.presentPersons);
   const isInOneYear = new Set(sessions.map((session) => session.date.slice(0, 4))).size === 1;
   const formatSessionLabel = (session: MethodsNumbers) => {
-    const day = formatGermanDate(session.date);
-    const isOnlySessionOfDay = sessions.filter((other) => other.date === session.date).length === 1;
+    if (session.isDateUnknown) return session.title;
+    const dateText = formatDate(session.date, OUTPUT_LOCALE);
+    const isOnlySessionOnDate = sessions.filter((other) => other.date === session.date).length === 1;
     // The caption of the table names the year already.
-    if (isOnlySessionOfDay) return isInOneYear ? day.replace(/\d{4}$/, "") : day;
-    return `${day} ${session.title}`;
+    if (isOnlySessionOnDate) return isInOneYear ? dateText.replace(/\d{4}$/, "") : dateText;
+    return `${dateText} ${session.title}`;
   };
   const presentShortsBySession = sessions
     .filter((session) => session.presentPersons.length)

@@ -20,6 +20,7 @@ import {
   WRITTEN,
 } from "./export-fixture.ts";
 import { ENDED_EXPORT_STATES } from "./export-ended.tsx";
+import { STALE_EXPORT_STATES } from "./export-stale.tsx";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/export`;
@@ -88,7 +89,7 @@ const DESIGN_STATES: readonly GalleryState[] = [
     render: showExportRoom({
       sessionExportOverview: {
         montageId: "FS-53SQ-KK2P-MSXX",
-        plannedExportFiles: createPlannedExportFiles(["documentVariables", "companionLog", "montageVideo"]),
+        plannedExportFiles: createPlannedExportFiles(["companionLog", "montageVideo"]),
         montageVideoEstimate: { sizeBytes: 2.1e9, renderDurationMs: toMilliseconds({ minutes: 19 }) },
         nextExportDurationMs: toMilliseconds({ minutes: 1 }),
         lastExport: LAST_EXPORT_ONLY_TEXT,
@@ -114,28 +115,6 @@ const FURTHER_STATES: readonly GalleryState[] = [
     group: "rooms/export",
     title: "Ausgabe: exported and still current, opened later",
     render: showExportRoom({ sessionExportOverview: CURRENT_OVERVIEW }),
-  },
-  {
-    id: "export-stale-deletes",
-    group: "rooms/export",
-    title: "Ausgabe: outdated, files are gone from the folder and others will be deleted",
-    render: showExportRoom({
-      projectExportDefaults: { video: false, viewer: false },
-      sessionExportOverview: {
-        montageId: LAST_EXPORT.montageId,
-        plannedExportFiles: createPlannedExportFiles(["documentVariables"]).map((plannedExportFile) =>
-          plannedExportFile.exportFileKind === "montageVideo" || plannedExportFile.exportFileKind === "viewer"
-            ? { ...plannedExportFile, isChosen: false, nextAction: "remove" }
-            : plannedExportFile,
-        ),
-        lastExport: {
-          ...LAST_EXPORT,
-          staleReasons: [],
-          missingFileNames: ["2026-09-14_Wochenmarkt.docx", "LIESMICH.html"],
-          montageIdChange: { videoBlocks: false, textBlock: false },
-        },
-      },
-    }),
   },
   {
     id: "export-new-folder",
@@ -216,6 +195,17 @@ const FURTHER_STATES: readonly GalleryState[] = [
     group: "rooms/export",
     title: "Ausgabe: nothing to export, no file has a time of day",
     render: showExportRoom({ sessionExportOverview: { exportability: "nothingTimed" } }),
+  },
+  {
+    id: "export-date-missing",
+    group: "rooms/export",
+    title: "Nothing to export yet: the date of the session waits for the material, so the folder has no name either",
+    render: showExportRoom({
+      sessionExportOverview: {
+        exportability: "dateMissing",
+        sessionExportFolder: { parentFolder: "/Volumes/Feld/Ausgabe", folderName: null },
+      },
+    }),
   },
   {
     id: "export-only-context",
@@ -307,5 +297,6 @@ const FURTHER_STATES: readonly GalleryState[] = [
 export const EXPORT_GALLERY_STATES: readonly GalleryState[] = [
   ...DESIGN_STATES,
   ...ENDED_EXPORT_STATES,
+  ...STALE_EXPORT_STATES,
   ...FURTHER_STATES,
 ];

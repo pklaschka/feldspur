@@ -1,0 +1,26 @@
+/*
+ * The round sign of a contradiction between two pieces of time evidence (`ConflictSign.tsx`), the same on the time
+ * axis and in the legend.
+ */
+@layer app {
+  .conflictSign {
+    --conflict-sign-size: calc(4 * var(--grid));
+
+    display: grid;
+    place-items: center;
+    inline-size: var(--conflict-sign-size);
+    block-size: var(--conflict-sign-size);
+    border-radius: var(--radius-round);
+    background-color: var(--warn);
+    color: var(--panel);
+    font-size: var(--text-label);
+    font-style: normal;
+    font-weight: var(--weight-strong);
+    line-height: 1;
+
+    /* The sign is a picture, not part of anyone's words. */
+    &::before {
+      content: "≠";
+    }
+  }
+}

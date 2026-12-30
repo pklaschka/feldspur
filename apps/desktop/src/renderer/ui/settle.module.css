@@ -7,10 +7,22 @@
     animation: settle var(--motion-settle) var(--ease-out);
   }
 
+  /* A small place asks for more than the soft ground: it sets a stronger one and a ring around it (`SavedMark`). */
+  @property --settle-ground-color {
+    syntax: "*";
+    inherits: false;
+  }
+
+  @property --settle-ring-color {
+    syntax: "*";
+    inherits: false;
+  }
+
   @keyframes settle {
     0%,
     35% {
-      background-color: var(--good-soft);
+      background-color: var(--settle-ground-color, var(--good-soft));
+      box-shadow: 0 0 0 var(--focus-width) var(--settle-ring-color, transparent);
     }
   }
 }

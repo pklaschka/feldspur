@@ -21,7 +21,7 @@ const OVERVIEW_HEIGHT_PX = 8;
 /**
  * The slim strip below the waveform that stands for the whole file: filled up to the point of the playback
  * (`--file-progress-fraction`, set by the waveform as the playback moves), with a stroke per line and a band per
- * note. It is part of the waveform's slider, which hears the presses on it; nothing of its own for the keyboard.
+ * note. It is part of the waveform's slider, which listens to the presses on it; nothing of its own for the keyboard.
  */
 export function WaveformOverview({ recordingDurationMs, waveformMarks }: WaveformOverviewProps) {
   const canvasRef = usePaintedCanvas((canvasElement, renderingContext) =>
@@ -41,7 +41,7 @@ export function WaveformOverview({ recordingDurationMs, waveformMarks }: Wavefor
   );
 }
 
-/** Paints the notes as paler bands and the lines as strokes over the whole file, in the canvas's text colour. */
+/** Paints the notes as paler bands and the lines as strokes over the whole file, in the canvas's text color. */
 function paintOverviewMarks(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,

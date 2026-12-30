@@ -11,7 +11,7 @@ import type {
   RecordingTranscriptImportPreview,
 } from "../../../../shared/api.ts";
 import { ROOM_ANNOUNCED_STEP } from "../../../../shared/steps.ts";
-import { formatDurationDigits } from "../../../i18n/index.ts";
+import { formatDurationDigitsWithHours } from "../../../i18n/index.ts";
 import type { UndoMessageText } from "../../../platform/index.ts";
 
 /** How each format of a transcript file is called in front of its numbers (“SubRip, 212 Zeilen …”). */
@@ -22,17 +22,20 @@ const FORMAT_NAME = {
   tsv: msg({ comment: "Name of the format of a transcript file: a table with tabs (.tsv)", message: "Tabelle" }),
 } as const satisfies Record<RecordingTranscriptImportFormat, MessageDescriptor>;
 
-/** What a transcript file holds for the recording, in one line: “SubRip, 212 Zeilen, 0:04 bis 18:51”. */
+/**
+ * What a transcript file holds for the recording, in one line: “SubRip, 212 Zeilen, 0:00:04 bis 0:18:51”. The points
+ * carry their hours, so they do not read like times of day.
+ */
 export function formatFileSummary(preview: RecordingTranscriptImportPreview, i18n: I18n): string {
   const formatName = i18n._(FORMAT_NAME[preview.format]);
   const { transcriptLineCount, firstAtMediaMs, lastAtMediaMs } = preview;
   if (firstAtMediaMs === null || lastAtMediaMs === null) return formatName;
-  const firstPoint = formatDurationDigits(firstAtMediaMs);
-  const lastPoint = formatDurationDigits(lastAtMediaMs);
+  const firstPoint = formatDurationDigitsWithHours(firstAtMediaMs);
+  const lastPoint = formatDurationDigitsWithHours(lastAtMediaMs);
   return i18n._(
     msg({
       comment:
-        "Below the name of a transcript file to import; {formatName}: its format like SubRip, {transcriptLineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, like 0:04",
+        "Below the name of a transcript file to import; {formatName}: its format like SubRip, {transcriptLineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, always with hours, like 0:00:04",
       message: `${formatName}, ${plural(transcriptLineCount, { one: "# Zeile", other: "# Zeilen" })}, ${firstPoint} bis ${lastPoint}`,
     }),
   );
@@ -101,7 +104,7 @@ export function getImportUndoMessageText(
             msg({
               comment:
                 "Second sentence of the message after importing a transcript file; {droppedTranscriptLineCount}: lines of the file that were not imported",
-              message: `${plural(droppedTranscriptLineCount, { one: "# lag hinter dem Ende der Aufnahme und fehlt.", other: "# lagen hinter dem Ende der Aufnahme und fehlen." })}`,
+              message: `${plural(droppedTranscriptLineCount, { one: "Eine lag hinter dem Ende der Aufnahme und fehlt.", other: "# lagen hinter dem Ende der Aufnahme und fehlen." })}`,
             }),
           ),
   };
@@ -116,9 +119,9 @@ function formatImportedSentence(
 ): string {
   /* lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before" */
   if (existingTranscriptLineCount === 0)
-    return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
+    return i18n._(msg`${plural(importedTranscriptLineCount, { one: "Eine Zeile", other: "# Zeilen" })} übernommen.`);
   if (mode === "replace")
-    return i18n._(msg`${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} ersetzt.`);
-  return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} eingeordnet.`);
+    return i18n._(msg`${plural(existingTranscriptLineCount, { one: "Eine Zeile", other: "# Zeilen" })} ersetzt.`);
+  return i18n._(msg`${plural(importedTranscriptLineCount, { one: "Eine Zeile", other: "# Zeilen" })} eingeordnet.`);
   /* lingui-reset */
 }

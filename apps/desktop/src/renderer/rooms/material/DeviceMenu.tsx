@@ -248,7 +248,7 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
           text: t({
             comment:
               "Message after re-reading time evidence; {missingCount}: how many original files were not found, {missingLabelsText}: their short names",
-            message: `${plural(missingCount, { one: "# Original", other: "# Originale" })} nicht gefunden: ${missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind.`,
+            message: `${plural(missingCount, { one: "Ein Original", other: "# Originale" })} nicht gefunden: ${missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind.`,
           }),
         });
       } else if (changed === 0) {

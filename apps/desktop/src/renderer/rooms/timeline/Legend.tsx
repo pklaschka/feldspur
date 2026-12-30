@@ -3,13 +3,14 @@ import { useRef, type ReactNode } from "react";
 import { HELP_COMMANDS, useCommand, useCommandInfo } from "../../commands/index.ts";
 import { Icon, IconButton, LinkButton } from "../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
+import { ConflictSign } from "./ConflictSign.tsx";
 import styles from "./Legend.module.css";
 
 /**
  * The legend of the time axis (“Zeichenerklärung”): a small sheet that floats below its button and says what the
  * shapes on the axis mean, each with a sample drawn the way the axis draws it. Opened by its button in the bar above
  * the axis (which names it by `id`) and by the command of the same name in the help menu; Esc, its close button and a
- * click elsewhere close it. Its foot leads on to the handbook, at the section of the open room.
+ * click elsewhere close it. Its footer leads on to the handbook, at the section of the open room.
  */
 export function Legend({ id }: { id: string }) {
   const { t } = useLingui();
@@ -50,14 +51,14 @@ export function Legend({ id }: { id: string }) {
 }
 
 /**
- * The foot of the legend: “Mehr dazu im Handbuch, Abschnitt Zeitachse.” The link runs the help's command “Handbuch”,
+ * The footer of the legend: “Mehr dazu im Handbuch, Abschnitt Zeitachse.” The link runs the help's command “Handbuch”,
  * which opens the handbook at the section of the open room, the time axis.
  */
 function HandbookLink() {
   const handbook = useCommandInfo(HELP_COMMANDS.handbook);
   return (
-    <p className={styles.foot}>
-      <Trans comment="Foot of the legend of the time axis; the part in tags is a link that opens the handbook at the section on the time axis">
+    <p className={styles.footer}>
+      <Trans comment="Footer of the legend of the time axis; the part in tags is a link that opens the handbook at the section on the time axis">
         Mehr dazu im{" "}
         <LinkButton disabled={!handbook.active} onClick={handbook.run}>
           Handbuch, Abschnitt Zeitachse
@@ -115,7 +116,7 @@ function LegendEntries() {
         }
         legendTerm={t`Anker`}
       >{t`Derselbe Moment in zwei Quellen. Die Linie verbindet beide.`}</LegendEntry>
-      <LegendEntry sample={<i className={styles.conflictSample} />} legendTerm={t`Widerspruch`}>
+      <LegendEntry sample={<ConflictSign />} legendTerm={t`Widerspruch`}>
         {t`Zwei Zeitbelege nennen verschiedene Uhrzeiten. Steht unter „Zu entscheiden“.`}
       </LegendEntry>
       <LegendEntry sample={<i className={styles.playheadSample} />} legendTerm={t`Abspielmarke`}>

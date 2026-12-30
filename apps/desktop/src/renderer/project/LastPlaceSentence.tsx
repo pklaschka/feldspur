@@ -5,7 +5,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { LastPlace } from "../../shared/api.ts";
-import { formatDay } from "../i18n/index.ts";
+import { formatDate } from "../i18n/index.ts";
 import { findProjectPartLabel } from "./ProjectSettings.tsx";
 
 /**
@@ -47,16 +47,28 @@ export function LastPlaceSentence(props: { lastPlace: LastPlace; findRoomPlaceLa
         });
   }
   const { sessionPlainDateString, sessionTitle } = lastPlace;
-  const sessionDayText = formatDay(sessionPlainDateString, i18n.locale);
   const roomLabel = props.findRoomPlaceLabel(lastPlace.room, lastPlace.sourceLabel, lastPlace.task);
   const roomName = roomLabel ? i18n._(roomLabel) : "";
+  if (sessionPlainDateString === null) {
+    return roomName
+      ? t({
+          comment:
+            "Recent projects: work last stopped in a session whose date is not known yet; {roomName}: the room, such as “Zeitachse”",
+          message: `zuletzt: ${sessionTitle} · ${roomName}`,
+        })
+      : t({
+          comment: "Recent projects: work last stopped in a session whose date is not known yet",
+          message: `zuletzt: ${sessionTitle}`,
+        });
+  }
+  const sessionDateText = formatDate(sessionPlainDateString, i18n.locale, { isShort: true });
   return roomName ? (
-    <Trans comment="Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”">
-      zuletzt: <time dateTime={sessionPlainDateString}>{sessionDayText}</time> {sessionTitle} · {roomName}
+    <Trans comment="Recent projects: work last stopped in a session; {sessionDateText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”">
+      zuletzt: <time dateTime={sessionPlainDateString}>{sessionDateText}</time> {sessionTitle} · {roomName}
     </Trans>
   ) : (
-    <Trans comment="Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.">
-      zuletzt: <time dateTime={sessionPlainDateString}>{sessionDayText}</time> {sessionTitle}
+    <Trans comment="Recent projects: work last stopped in a session; {sessionDateText}: its day like 14.09.">
+      zuletzt: <time dateTime={sessionPlainDateString}>{sessionDateText}</time> {sessionTitle}
     </Trans>
   );
 }

@@ -12,8 +12,8 @@ import styles from "./ExportFolderBar.module.css";
  * (shortened, the session's subfolder in bold, the whole path in the tooltip), and the link “Ausgabeordner ändern…”,
  * which changes the project's default. Without a chosen folder it says so and offers “Ausgabeordner wählen…”; a
  * folder that is not there or not writable gets a warning behind the path. While the next export goes into another
- * folder this one time, the bar is about that folder: “Einmaliger Ordner”, and the link leads back to the export folder.
- * The link is off while an export runs (the command does not apply then).
+ * folder this one time, the bar is about that folder: “Einmaliger Ordner”, and the link leads back to the export
+ * folder. The link is off while an export runs (the command does not apply then).
  */
 export function ExportFolderBar(props: { sessionExportOverview: SessionExportOverview; headingId: string }) {
   const changeExportFolder = useCommandInfo(EXPORT_COMMANDS.changeExportFolder);
@@ -70,13 +70,15 @@ export function ExportFolderBar(props: { sessionExportOverview: SessionExportOve
 
 /**
  * The path of the session's folder, shortened: “…/{export folder}/” muted, the session's subfolder in bold. A button,
- * so the whole path is at hand as its tooltip, with pointer and keyboard; pressing it does nothing.
+ * so the whole path is at hand as its tooltip, with pointer and keyboard; pressing it does nothing. While the subfolder
+ * has no name yet, a sentence behind the path says why.
  */
 function SessionExportFolderPath(props: {
   sessionExportFolder: NonNullable<SessionExportOverview["sessionExportFolder"]>;
 }) {
   const { t } = useLingui();
   const tooltipId = useId();
+  const { parentFolder, folderName } = props.sessionExportFolder;
   const sessionFolderPath = getSessionExportFolderPath(props.sessionExportFolder);
   return (
     <>
@@ -91,12 +93,19 @@ function SessionExportFolderPath(props: {
         {...getTooltipProps(tooltipId)}
       >
         <Icon name="folder" />
-        <span className={styles.shortenedPath}>
-          …/{getLastFolderName(props.sessionExportFolder.parentFolder)}/
-          <strong className={styles.sessionFolder}>{props.sessionExportFolder.folderName}</strong>
-        </span>
+        <code className={styles.shortenedPath}>
+          …/{getLastFolderName(parentFolder)}/
+          {folderName && <strong className={styles.sessionFolder}>{folderName}</strong>}
+        </code>
       </button>
       <Tooltip id={tooltipId}>{sessionFolderPath}</Tooltip>
+      {folderName === null && (
+        <p className={styles.noFolder}>
+          <Trans comment="Room “Ausgabe”, bar at the top, behind the export folder: the session's subfolder has no name yet, because the name begins with the date and that is not known yet">
+            Der Ordnername folgt mit dem Datum.
+          </Trans>
+        </p>
+      )}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { Button } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
@@ -7,6 +7,7 @@ import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts
 import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
 import type { TranscriptListItem } from "./externalTranscriptItems.ts";
 import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
+import { TranscriptLineTooltips } from "./TranscriptLineTooltips.tsx";
 import { useActiveTranscriptLineFollowing } from "./useActiveTranscriptLineFollowing.ts";
 import { useSetClosedTranscriptLineTimeToPosition } from "./useSetClosedTranscriptLineTimeToPosition.ts";
 import { useListScrollToTranscriptLines } from "./useListScrollToTranscriptLines.ts";
@@ -37,12 +38,14 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set(["PageUp", "PageDown", "Home", 
  * one list by time. The line at the point of the playback is marked, whether it plays or stands; while it plays, the
  * list rolls along, unless the focus is in the list or the person rolled it themselves; then “Zur Stelle” appears at
  * the lower right and switches following on again. A line just typed always rolls into view. As it opens, the list
- * shows the line at the point of the playback.
+ * shows the line at the point of the playback. The tooltips of the rows' controls stand once beside the rows
+ * (`TranscriptLineTooltips`).
  */
 export function TranscriptLineList(props: TranscriptLineListProps) {
   const { t } = useLingui();
   const { source, player, transcriptLines, sessionId } = props;
   const listRef = useRef<HTMLDivElement>(null);
+  const tooltipIdPrefix = useId();
   const [isFollowing, setIsFollowing] = useActiveTranscriptLineFollowing(listRef, player, transcriptLines);
   const setClosedTranscriptLineTime = useSetClosedTranscriptLineTimeToPosition(sessionId, source, player);
   const isPlaying = useRecordingPlayerValue(player, (snapshot) => snapshot.isPlaying);
@@ -81,10 +84,12 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
             source={source}
             player={player}
             transcriptListItem={transcriptListItem}
+            tooltipIdPrefix={tooltipIdPrefix}
             onSetTranscriptLineTimeToPosition={setClosedTranscriptLineTime}
           />
         ))}
       </ul>
+      <TranscriptLineTooltips tooltipIdPrefix={tooltipIdPrefix} />
       {isPlaying && !isFollowing && (
         <Button size="sm" className={styles.toHeardTranscriptLine} onClick={() => setIsFollowing(true)}>
           {t({
@@ -104,6 +109,7 @@ function TranscriptListItemRow(props: {
   source: SourceView;
   player: RecordingPlayer;
   transcriptListItem: TranscriptListItem;
+  tooltipIdPrefix: string;
   onSetTranscriptLineTimeToPosition: (transcriptLineId: string) => void;
 }) {
   const { transcriptListItem, sessionId, source } = props;
@@ -124,6 +130,7 @@ function TranscriptListItemRow(props: {
       nextTranscriptLineId={transcriptListItem.nextTranscriptLine?.id ?? null}
       nextAtMediaMs={transcriptListItem.nextTranscriptLine?.atMediaMs ?? null}
       isBeingCreated={transcriptListItem.isBeingCreated}
+      tooltipIdPrefix={props.tooltipIdPrefix}
       onSetTranscriptLineTimeToPosition={props.onSetTranscriptLineTimeToPosition}
     />
   );

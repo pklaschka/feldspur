@@ -27,7 +27,7 @@ import { transcription } from "./store.ts";
 import type { TranscriptionSubject } from "./subject.ts";
 import { RecordingTranscriptPane } from "./recordingTranscript/RecordingTranscriptPane.tsx";
 import { TranscriptionMinimap } from "./TranscriptionMinimap.tsx";
-import { useArrival, useHighlightEnd } from "./useArrival.ts";
+import { useArrival, useHighlightEnd, useSearchMarkEnd } from "./useArrival.ts";
 import { useTranscriptionSubject } from "./useTranscriptionSubject.ts";
 import styles from "./Room.module.css";
 
@@ -45,6 +45,7 @@ export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   const player = useRecordingPlayer(sessionView, subject.kind === "recording" ? subject.source : null);
   useArrival(player, atMediaMs);
   useHighlightEnd();
+  useSearchMarkEnd();
   useCommand(
     TRANSCRIPTION_COMMANDS.importRecordingTranscript,
     () => {

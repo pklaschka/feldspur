@@ -18,7 +18,7 @@ export function fakeWebContents(send: (channel: string, ...args: never[]) => unk
 }
 
 /**
- * Makes a stand-in the app's main window, which hears of the running export.
+ * Makes a stand-in the app's main window, which is told of the running export.
  *
  * @param setWindow From `main/state.ts`, which a test imports only once Electron is replaced.
  * @param onExportRun Told what the main process says about the run; null: it is over.

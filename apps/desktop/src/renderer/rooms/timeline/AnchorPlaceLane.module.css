@@ -1,0 +1,56 @@
+/*
+ * One recording on the strip of the places (`AnchorPlaceLane.tsx`): half as high as the strip, the one that stands
+ * still above, the dragged one below.
+ */
+@layer app {
+  .anchorPlaceLane {
+    position: absolute;
+    inset-block: 0 50%;
+    inset-inline: 0;
+    border-block-end: var(--hairline) solid var(--line-2);
+    pointer-events: none;
+
+    &[data-draggable] {
+      inset-block: 50% 0;
+      border-block-end: 0;
+    }
+  }
+
+  .picture {
+    display: block;
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    /*
+     * As the surface in the large area; the opacity lies on the whole, so the columns do not show through each other.
+     */
+    opacity: 0.55;
+    color: var(--ink-2);
+
+    [data-draggable] > & {
+      opacity: 1;
+      color: var(--accent);
+    }
+  }
+
+  /* Where the recording has not begun yet or is over, hatched as in the large area. */
+  .outsideRecording {
+    --outside-strip-fraction: 0%;
+    --hatch-distance: calc(1.5 * var(--grid));
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: var(--outside-strip-fraction);
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--line-2) 0 var(--hairline),
+      transparent var(--hairline) var(--hatch-distance)
+    );
+
+    &[data-after-end] {
+      inset-inline: auto 0;
+    }
+  }
+}

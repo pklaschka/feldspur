@@ -7,6 +7,8 @@
     /* A change's fields: the column of their names, and rows a little apart, closer than a step of the grid. */
     --field-name-width: 9rem;
     --field-gap: 2px;
+
+    container: step-changes / inline-size;
   }
 
   /* The number of changes, which opens the list of them; the chevron points down once it is open. */
@@ -66,6 +68,12 @@
       display: grid;
       grid-template-columns: subgrid;
       grid-column: 1 / -1;
+    }
+
+    /* In a narrow column the values go below the name of their field, so they are not squeezed into what it leaves. */
+    @container step-changes (inline-size < 22rem) {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-1);
     }
 
     & dt {

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`), the keys of the design's sheet “Alle Tasten”: the
- * arrow keys and `G` for the playhead, `+` and `−` for the zoom, and Enter, `H` and `A` in the task “Uhren”.
+ * arrow keys, the function keys and `G` for the playhead, `+` and `−` for the zoom, and Enter, `H` and `A` in the task
+ * “Uhren”.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
@@ -9,7 +10,7 @@ import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtu
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getContentRange } from "../src/renderer/session/axisRange.ts";
-import { closeApps, openApp, press, settleAfter, type } from "./shell-app.tsx";
+import { closeApps, fire, openApp, press, settleAfter, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -41,6 +42,11 @@ describe("keys for the playhead", () => {
     ${"ArrowLeft"}  | ${false} | ${-1}
     ${"ArrowRight"} | ${true}  | ${10}
     ${"ArrowLeft"}  | ${true}  | ${-10}
+    ${"F8"}         | ${false} | ${-5}
+    ${"F9"}         | ${false} | ${5}
+    ${"F3"}         | ${false} | ${-5}
+    ${"F5"}         | ${false} | ${5}
+    ${"F5"}         | ${true}  | ${0}
   `("$key (Shift: $shiftKey) moves the playhead by $movedSeconds s", async ({ key, shiftKey, movedSeconds }) => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
@@ -51,6 +57,33 @@ describe("keys for the playhead", () => {
 
     // Then
     expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 30 + movedSeconds));
+  });
+
+  it("plays and stops with F4, also while typing in a field, where Space is typed and F9 still skips", async () => {
+    // Given: the focus in the field with the time
+    standInForPlayersAndWebAudio();
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
+    await settleAfter(() => playback.seek(getSessionPlainDateTimeMs(11, 0, 30)));
+    await settleAfter(() => getTimeField().focus());
+
+    // When, Then
+    await pressInTimeField({ key: " ", code: "Space" });
+    expect(playback.get().playing).toBe(false);
+    await pressInTimeField({ key: "F9", code: "F9" });
+    expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 35));
+    await pressInTimeField({ key: "F4", code: "F4" });
+    expect(playback.get().playing).toBe(true);
+    await pressInTimeField({ key: "F4", code: "F4", repeat: true });
+    expect(playback.get().playing).toBe(true);
+    await pressInTimeField({ key: "F4", code: "F4" });
+    expect(playback.get().playing).toBe(false);
+
+    // When: Alt F4, which closes the window
+    const altKeyDown = await pressInTimeField({ key: "F4", code: "F4", altKey: true });
+
+    // Then
+    expect(altKeyDown.defaultPrevented).toBe(false);
+    expect(playback.get().playing).toBe(false);
   });
 
   it("stops at the start of what the session holds", async () => {
@@ -114,6 +147,84 @@ describe("keys for the playhead", () => {
 
     // Then
     expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 3));
+  });
+
+  it("G, digits and Enter lead to the time again and again, although the focus stays in the field", async () => {
+    // Given: the playhead was sent to 11:03 and moved on from there; the focus is still in the field
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
+    await press({ key: "g", code: "KeyG" });
+    await type(getTimeField(), "1103");
+    await pressInTimeField({ key: "Enter" });
+    await settleAfter(() => playback.seek(getSessionPlainDateTimeMs(11, 20)));
+    getTimeField().setSelectionRange(8, 8);
+
+    // When
+    const keyDown = await pressInTimeField({ key: "g", code: "KeyG" });
+
+    // Then: the letter is not typed, and the whole time is selected
+    expect(keyDown.defaultPrevented).toBe(true);
+    expect(getTimeField().selectionEnd! - getTimeField().selectionStart!).toBe("11:20:00".length);
+
+    // When
+    await type(getTimeField(), "1103");
+    await pressInTimeField({ key: "Enter" });
+
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 3));
+  });
+
+  it.each`
+    typedDigits
+    ${null}
+    ${"1103"}
+  `(
+    "Esc leaves the field for the time and drops what was not confirmed (typed: $typedDigits), and the keys apply at once",
+    async ({ typedDigits }) => {
+      // Given: the sidebar of a file is open, and G led into the field
+      standInForPlayersAndWebAudio();
+      const { history } = await openApp(`${ROOM}?source=a1`, PROJECT, { getSession: async () => SESSION_VIEW });
+      await settleAfter(() => playback.seek(getSessionPlainDateTimeMs(11, 0, 30)));
+      await press({ key: "g", code: "KeyG" });
+      if (typedDigits) await type(getTimeField(), typedDigits);
+
+      // When
+      await pressInTimeField({ key: "Escape" });
+
+      // Then: the time of the playhead stands there again, the focus lies beside it, and the sidebar is still open
+      expect(getTimeField().value).toBe("11:00:30");
+      expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+      expect(document.activeElement!.textContent).toMatch(/^Abspielen/);
+      expect(history.location.search).toContain("source=a1");
+
+      // When, Then: arrow, function key and Space work from there
+      await pressOnFocus({ key: "ArrowRight", code: "ArrowRight" });
+      await pressOnFocus({ key: "F9", code: "F9" });
+      expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 36));
+      await pressOnFocus({ key: " ", code: "Space" });
+      expect(playback.get().playing).toBe(true);
+    },
+  );
+
+  it("G works from the zoom's slider, but stays with another text field", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
+    const otherTextField = document.createElement("input");
+    getRoom().append(otherTextField);
+    await settleAfter(() => otherTextField.focus());
+
+    // When
+    await fire(otherTextField, new KeyboardEvent("keydown", { key: "g", code: "KeyG", bubbles: true }));
+
+    // Then
+    expect(document.activeElement).toBe(otherTextField);
+
+    // When
+    otherTextField.remove();
+    await settleAfter(() => getZoomSlider().focus());
+    await fire(getZoomSlider(), new KeyboardEvent("keydown", { key: "g", code: "KeyG", bubbles: true }));
+
+    // Then
+    expect(document.activeElement).toBe(getTimeField());
   });
 });
 
@@ -206,9 +317,21 @@ describe("keys of the task “Uhren”", () => {
 function getRoom() {
   return document.querySelector("main")!;
 }
+
+async function pressInTimeField(init: KeyboardEventInit) {
+  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  await fire(getTimeField(), event);
+  return event;
+}
+
+function pressOnFocus(init: KeyboardEventInit) {
+  return fire(document.activeElement!, new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+}
+
 function getTimeField() {
   return document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!;
 }
+
 function getZoomSlider() {
   return document.querySelector<HTMLInputElement>('main input[aria-label="Zeitachse vergrößern"]')!;
 }

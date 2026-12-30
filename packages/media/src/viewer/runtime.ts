@@ -64,7 +64,7 @@ export interface ViewerPlaybackSettings {
 
 /**
  * What is seen in the viewer, in seconds of the montage (the viewer's own scale): what the room “Vorschau” (preview)
- * hears from its embedded viewer and hands back with `ViewerHandle.restore`.
+ * is told by its embedded viewer and hands back with `ViewerHandle.restore`.
  */
 export interface ViewerViewState {
   /** Playback position, in seconds from the start of the montage. */
@@ -126,7 +126,9 @@ export interface ViewerHandle {
 interface SeekOptions {
   /** Switches “läuft mit” (follows) back on. */
   shouldFollow?: boolean;
-  /** The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one. */
+  /**
+   * The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one.
+   */
   lineIndex?: number;
 }
 
@@ -143,9 +145,9 @@ export const VIEWER_ACTION_NAMES = {
   skipBack: "skipBack",
   /** Five seconds forward. */
   skipForward: "skipForward",
-  /** Thirty seconds back. A key only in the exported file (J); the app has no command for it. */
+  /** Thirty seconds back (J). */
   skipFarBack: "skipFarBack",
-  /** Thirty seconds forward. A key only in the exported file (L); the app has no command for it. */
+  /** Thirty seconds forward (L). */
   skipFarForward: "skipFarForward",
   /** To the line of the session transcript before the current one. */
   showPreviousLine: "showPreviousLine",
@@ -189,7 +191,7 @@ export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
 
 /**
  * `data-action` of the button “Uhr abgleichen” at a line that lies uncertain. Only in the app, and nothing the script
- * does itself: the page of the room “Vorschau” (preview) hears the click and leads to the clock.
+ * does itself: the page of the room “Vorschau” (preview) gets the click and leads to the clock.
  */
 export const DEVICE_CLOCK_SYNC_ACTION_NAME = "syncDeviceClock";
 
@@ -370,9 +372,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   );
 
   /**
-   * A text as the search compares it: without case and accents, “ß” as “ss” (as the searches of the app do), the space
-   * that does not break before “Uhr” as the one people type. One letter can become two or none, so `starts` and `ends`
-   * say for each character where its letter stands in the text.
+   * A text as the search compares it: without case, accents and quotation marks, “ß” as “ss” (as the searches of the
+   * app do), the space that does not break before “Uhr” as the one people type. Unlike the app's search, which looks
+   * for the words one by one and leaves out the punctuation around them, the search here takes what is typed as one
+   * phrase. One letter can become two or none, so `starts` and `ends` say for each character where its letter stands in
+   * the text.
    */
   interface SearchableText {
     folded: string;
@@ -387,10 +391,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // A letter with the accents that follow it as characters of their own (names from a Mac are written so).
     for (const { 0: letter, index } of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
       const foldedLetter = letter
+        // Splits a letter from its accents, so that the next line can drop them.
         .normalize("NFD")
-        .replace(/\p{M}/gu, "")
+        // Drops accents, every kind of quotation mark and soft hyphens.
+        .replace(/\p{M}|["'`´„“”‟«»‚‘’‛‹›\u00ad]/gu, "")
+        // Turns every kind of dash into a plain hyphen.
+        .replace(/\p{Pd}/gu, "-")
         .toLowerCase()
+        // Treats “ß” like “ss”; lowercasing has already turned “ẞ” into “ß”.
         .replace(/ß/g, "ss")
+        // Turns a non-breaking space into an ordinary one.
         .replace(/\u00a0/g, " ");
       searchableText.folded += foldedLetter;
       for (let unitIndex = 0; unitIndex < foldedLetter.length; unitIndex++) {
@@ -402,7 +412,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return searchableText;
   }
   /**
-   * Where the search text stands in `text`, the text of `node`, as ranges that `highlight` colours.
+   * Where the search text stands in `text`, the text of `node`, as ranges that `highlight` colors.
    *
    * **Do not wrap the matches in `<mark>` elements, and never replace text nodes of a line once it is there.** That
    * crashed the whole window (December 2026, Electron 45.3.2, exit code 5), and only sometimes:
@@ -411,7 +421,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    *   replaced meanwhile, the laid-out text Chromium still keeps for them refers to nodes that are gone.
    * - If a program reads the page through the accessibility interface, Chromium describes every piece of text with its
    *   neighbours on the line, meets such a gap, and a check of its own ends the process:
-   *   `AXBlockFlowData::ComputeNeighborOnLine`, `ax_block_flow_iterator.cc:184`.
+   *   `AXBlockFlowData::ComputeNeighbourOnLine`, `ax_block_flow_iterator.cc:184`.
    * - Such a program need not be a screen reader. On the Mac where it was found, a grammar checker and a dictation
    *   program were running, and no VoiceOver.
    *
@@ -442,7 +452,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       matches.push(match);
     }
   }
-  /** Colours `matches` as `::highlight(name)` says. A browser without it still finds and counts, only uncoloured. */
+  /** Colors `matches` as `::highlight(name)` says. A browser without it still finds and counts, only uncolored. */
   function highlight(name: "search-match" | "current-search-match", matches: Range[]) {
     if (!("highlights" in CSS)) return;
     const highlighted = new Highlight(...matches);
@@ -487,7 +497,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     getElement("hidden-count").hidden = getElement("filtered").hidden = !uncheckedBoxes.length;
     getElement("hidden-count").textContent = `−${hiddenCount}`;
     getElement("filtered-text").textContent =
-      hiddenCount === 1 ? "1 Zeile ist ausgeblendet." : `${hiddenCount} Zeilen sind ausgeblendet.`;
+      hiddenCount === 1 ? "Eine Zeile ist ausgeblendet." : `${hiddenCount} Zeilen sind ausgeblendet.`;
   }
   getElement("show-all").addEventListener("click", () => {
     getElement("chips")
@@ -837,8 +847,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const line = createElement("i");
       line.style.left = `${tickX}px`;
       const plainDateTimeMs = getPlainDateTimeMsAt(time);
-      // Midnight names the day that begins, and stands out: it is not one more time of day.
-      const isMidnight = viewerData.realtime && plainDateTimeMs % DAY_MS === 0;
+      // Midnight names the day that begins, and stands out: it is not one more time of day. Without a date nobody knows
+      // the day yet.
+      const isMidnight = viewerData.realtime && viewerData.date !== "" && plainDateTimeMs % DAY_MS === 0;
       const plainTimeText = isMidnight ? formatDay(plainDateTimeMs) : toPlainTimeString(plainDateTimeMs, step < 60);
       const labelText = viewerData.realtime ? plainTimeText : formatVideoTime(time);
       const labelElement = createElement("span", "tabular-digits", labelText);
@@ -1413,10 +1424,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * possible: for a session from 22:00 to 02:00, 21:00 lies before it and 03:00 after it.
    */
   function isNearerToStart(fromDayStartMs: number, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
-    const getPlainDateTimeMsOnDayOf = (plainDateTimeMs: number) =>
+    const getPlainDateTimeMsOnDateOf = (plainDateTimeMs: number) =>
       Math.floor(plainDateTimeMs / DAY_MS) * DAY_MS + fromDayStartMs;
-    const beforeStartDurationMs = startPlainDateTimeMs - getPlainDateTimeMsOnDayOf(startPlainDateTimeMs);
-    const afterEndDurationMs = getPlainDateTimeMsOnDayOf(endPlainDateTimeMs) - endPlainDateTimeMs;
+    const beforeStartDurationMs = startPlainDateTimeMs - getPlainDateTimeMsOnDateOf(startPlainDateTimeMs);
+    const afterEndDurationMs = getPlainDateTimeMsOnDateOf(endPlainDateTimeMs) - endPlainDateTimeMs;
     if (beforeStartDurationMs < 0) return false;
     return afterEndDurationMs < 0 || beforeStartDurationMs <= afterEndDurationMs;
   }
@@ -1554,7 +1565,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("copy").addEventListener("click", async () => {
     // With a plain space before “Uhr”: the text goes into other documents, where one that does not break is not found
     // by a search for “10:41:07 Uhr”.
-    const citation = `${viewerData.title} ${viewerData.date} · ${toPlainTimeStringAt(state.time)} Uhr · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
+    const sessionName = [viewerData.title, viewerData.date].filter(Boolean).join(" ");
+    const citation = `${sessionName} · ${toPlainTimeStringAt(state.time)} Uhr · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
     try {
       history.replaceState(null, "", `#t=${Math.floor(state.time)}`);
     } catch {
@@ -2232,8 +2244,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
 
   /**
-   * The montage ID (its two blocks for the video) a montage video names in its comment (`formatChapterFile`); null for a
-   * montage video from before it did, undefined for a file that says nothing about it (re-encoded elsewhere).
+   * The montage ID (its two blocks for the video) a montage video names in its comment (`formatChapterFile`); null for
+   * a montage video from before it did, undefined for a file that says nothing about it (re-encoded elsewhere).
    */
   function findMontageVideoId({ comment }: Mp4AudioInfo): string | null | undefined {
     const montageComment = /^Feldspur-Montage(?:, Montage-ID (FS-\w+-\w+))?/.exec(comment);

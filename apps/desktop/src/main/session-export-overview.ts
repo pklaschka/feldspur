@@ -62,7 +62,10 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
     exportability: getSessionExportability(sessionTranscript),
     oneTimeExportFolder,
     sessionExportFolder: sessionExportFolder
-      ? { parentFolder: dirname(sessionExportFolder), folderName: basename(sessionExportFolder) }
+      ? {
+          parentFolder: dirname(sessionExportFolder),
+          folderName: sessionTranscript.header.isDateUnknown ? null : basename(sessionExportFolder),
+        }
       : null,
     exportFolderReadiness: getExportFolderReadiness(sessionExportFolder ? dirname(sessionExportFolder) : null),
     montageId,
@@ -127,7 +130,8 @@ export function getNextSessionExport(
 
 /** Whether a session has something to export, and if not, why. */
 export function getSessionExportability(sessionTranscript: SessionTranscript): SessionExportability {
-  if (sessionTranscript.plan.durationMs > 0) return "exportable";
+  if (sessionTranscript.plan.durationMs > 0)
+    return sessionTranscript.header.isDateUnknown ? "dateMissing" : "exportable";
   if (sessionTranscript.resolvedTimeline.placements.size > 0) return "onlyPauses";
   return sessionTranscript.context.length ? "onlyContext" : "nothingTimed";
 }

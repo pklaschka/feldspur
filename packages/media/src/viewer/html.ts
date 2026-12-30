@@ -16,6 +16,7 @@
  * (`context-html.ts`), dialogs (`dialogs-html.ts`), data for the script (`viewer-data.ts`). Described for researchers
  * in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
+import { formatDate } from "@feldspur/core/time";
 import { MONTAGE_MODE_EXPLANATIONS } from "../montage-mode-explanation.ts";
 import { type ImageRef, type SessionTranscript, type SessionTranscriptEntryOrigin } from "../session-transcript.ts";
 import { formatContextColumnHtml, getContextItemTargetByKey } from "./context-html.ts";
@@ -29,7 +30,8 @@ import { formatSheetHtml } from "./sheet-html.ts";
 import { formatStageHtml, formatViewerHeadHtml } from "./stage-html.ts";
 import { VIEWER_CSS, STANDALONE_VIEWER_TOKENS_CSS } from "./style.ts";
 import { attachTooltips } from "./tooltips.ts";
-import { formatDisplayDate, getViewerData } from "./viewer-data.ts";
+import { OUTPUT_LOCALE } from "../output-locale.ts";
+import { formatSessionDate, getViewerData } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
 /**
@@ -139,7 +141,7 @@ ${formatDialogsHtml({ mediaFileName: options.mediaFileName, hasContext: contextI
 
 <script type="application/json" id="feldspur-daten">${json}</script>`;
   return {
-    title: `${header.title} · ${formatDisplayDate(header.date)} – Einsatztranskript mit Video`,
+    title: `${header.title} · ${formatDate(header.date, OUTPUT_LOCALE)} – Einsatztranskript mit Video`,
     css: isApp ? VIEWER_CSS : `${formatFontCSS()}\n${STANDALONE_VIEWER_TOKENS_CSS}\n${VIEWER_CSS}`,
     body,
     images: imageRefsToLoad,
@@ -182,8 +184,9 @@ function getFacts(
 /** What stands above the first line, one sentence each: day and facts. */
 function getMeta({ header }: SessionTranscript, facts: readonly [string, string][], isApp: boolean): string[] {
   const { place, contextCount } = header;
+  const dateAndPlace = [formatSessionDate(header), place].filter(Boolean).join(", ");
   return [
-    `Feldtag: ${formatDisplayDate(header.date)}${place ? `, ${place}` : ""}`,
+    dateAndPlace && `Feldtag: ${dateAndPlace}`,
     ...facts.map(([label, value]) => `${label}: ${value}`),
     contextCount
       ? `Kontext: ${contextCount} ${contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, unter „Kontext“.`

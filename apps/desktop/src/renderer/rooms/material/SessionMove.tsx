@@ -7,9 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { formatDate } from "../../i18n/index.ts";
 import { getProjectQuery, usePlatform } from "../../platform/index.ts";
-import { Button, Dialog, Field, RadioGroup, TextInput } from "../../ui/index.ts";
+import { Button, Dialog, Field, RadioGroup, SessionDate, TextInput } from "../../ui/index.ts";
 import { material } from "./store.ts";
 import { useSessionMoveMutation } from "./useSessionMoveMutation.ts";
 import styles from "./SessionMove.module.css";
@@ -48,7 +47,7 @@ export function SessionMove(props: {
         <Plural
           comment="Moving files into another session: sentence below the heading; #: how many files"
           value={fileCount}
-          one="# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen."
+          one="Eine Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen."
           other="# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen."
         />
       }
@@ -192,7 +191,7 @@ function WhatIsLostSentence() {
  * @param sessionId The session the files are in; it is not offered.
  */
 function useSessionOptions(sessionId: string) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const platform = usePlatform();
   const { data: project } = useQuery(getProjectQuery(platform));
   const otherSessions = (project?.sessions ?? [])
@@ -200,7 +199,7 @@ function useSessionOptions(sessionId: string) {
     .map((otherSession) => ({
       value: otherSession.id,
       label: otherSession.title,
-      description: <time dateTime={otherSession.date}>{formatDate(otherSession.date, i18n.locale)}</time>,
+      description: <SessionDate session={otherSession} />,
     }));
   const newSessionOption = {
     value: NEW_SESSION_CHOICE,

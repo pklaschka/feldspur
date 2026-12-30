@@ -62,6 +62,7 @@ function StampIsEndCause(props: LikelyCauseNoteProps & { cause: Extract<LikelyCa
       </p>
       <Button
         size="sm"
+        className={styles.fixButton}
         disabled={isPending}
         onClick={() => onFix((platform) => platform.setDeviceStampMeaning(device.id, "end"))}
       >
@@ -99,6 +100,7 @@ function UTCCause({ device, onFix, isPending }: LikelyCauseNoteProps) {
       </p>
       <Button
         size="sm"
+        className={styles.fixButton}
         disabled={isPending}
         onClick={() => onFix((platform) => platform.setDeviceUTC(device.id, !readsAsUTC))}
       >

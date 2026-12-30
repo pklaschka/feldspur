@@ -321,6 +321,46 @@ describe("“Seitdem geändert”", () => {
       "Uhr von Kamera Stativ (0:10 vor statt richtig)",
     );
   });
+
+  it("says where a clock is set by hand only now, or not any more", () => {
+    expect(getText({ ...CLOCK, beforeOffsetMs: null, nowOffsetMs: 167_000 })).toBe(
+      "Uhr von Kamera Stativ (jetzt von Hand gestellt: 2:47 vor)",
+    );
+    expect(getText({ ...CLOCK, beforeOffsetMs: 165_000, nowOffsetMs: null })).toBe(
+      "Uhr von Kamera Stativ (nicht mehr von Hand gestellt)",
+    );
+  });
+
+  it("counts what became of the anchors that set a clock", () => {
+    const anchors = { staleReasonKind: "deviceClockAnchorsChanged", deviceLabel: "Kamera Stativ" } as const;
+    expect(getText({ ...anchors, addedAnchorCount: 2, changedAnchorCount: 0, removedAnchorCount: 1 })).toBe(
+      "Uhr von Kamera Stativ (2 Anker neu, 1 Anker gelöscht)",
+    );
+  });
+
+  it.each`
+    fileDetail            | sourceLabels        | text
+    ${"volume"}           | ${["A-01"]}         | ${"Lautstärke von A-01"}
+    ${"imageDescription"} | ${["F-01", "F-02"]} | ${"Bildbeschreibung von F-01 und F-02"}
+    ${"sourceKind"}       | ${["F-01"]}         | ${"Art von F-01"}
+    ${"device"}           | ${["A-01"]}         | ${"Gerät von A-01"}
+    ${"context"}          | ${["F-01"]}         | ${"Kontext bei F-01"}
+  `("names the $fileDetail of files that changed: $text", ({ fileDetail, sourceLabels, text }) => {
+    expect(getText({ staleReasonKind: "fileDetailChanged", fileDetail, sourceLabels })).toBe(text);
+  });
+
+  it.each`
+    sessionPart             | addedItemCount | changedItemCount | removedItemCount | text
+    ${"timeEvidence"}       | ${2}           | ${1}             | ${0}             | ${"Zeitbelege (2 neu, 1 geändert)"}
+    ${"timeEvidence"}       | ${0}           | ${0}             | ${1}             | ${"Zeitbelege (1 gelöscht)"}
+    ${"diaryEntries"}       | ${0}           | ${3}             | ${1}             | ${"Tagebucheinträge (3 geändert, 1 gelöscht)"}
+    ${"researchersInField"} | ${1}           | ${0}             | ${0}             | ${"Forschende im Feld (1 neu)"}
+    ${"files"}              | ${0}           | ${2}             | ${1}             | ${"Dateien (2 geändert, 1 entfernt)"}
+    ${"sessionDetails"}     | ${0}           | ${1}             | ${0}             | ${"Einsatzdaten (geändert)"}
+    ${"episodes"}           | ${3}           | ${0}             | ${0}             | ${"Episoden (von Hand angepasst)"}
+  `("says of $sessionPart what came of the changes, never the name of a step: $text", ({ text, ...partChange }) => {
+    expect(getText({ staleReasonKind: "sessionPartChanged", ...partChange })).toBe(text);
+  });
 });
 
 describe("the room against the main process", () => {

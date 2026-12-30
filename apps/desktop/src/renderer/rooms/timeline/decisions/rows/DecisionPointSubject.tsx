@@ -15,7 +15,7 @@ export interface DecisionPointSubjectProps {
 }
 
 /**
- * What a row of the list of decision points is about: the file's short label in the colour of its kind and a sentence,
+ * What a row of the list of decision points is about: the file's short label in the color of its kind and a sentence,
  * as one button that opens the decision point (selects the file on the axis). The open one says so to screen readers
  * (`aria-current`).
  */

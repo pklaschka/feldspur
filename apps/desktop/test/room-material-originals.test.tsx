@@ -66,7 +66,7 @@ describe("originals in the room", () => {
 
   it("counts missing and changed originals in one sentence", async () => {
     const { room } = await openOriginalsApp(createViewWithFile("v2", "changed"));
-    expect(room().textContent).toContain("Feldspur findet 2 Originaldateien nicht, 1 ist verändert.");
+    expect(room().textContent).toContain("Feldspur findet 2 Originaldateien nicht, eine ist verändert.");
   });
 
   it("reads every original again on “Originale prüfen”, with progress, and says when all are in order", async () => {
@@ -137,8 +137,8 @@ describe("originals in the room", () => {
 
     // Then
     expect(searchOriginals).toHaveBeenCalledWith(SESSION_ID);
-    expect(room().textContent).toContain("Feldspur findet 1 Originaldatei nicht.");
-    expect(room().textContent).toContain("1 Original wieder verknüpft: V-04.");
+    expect(room().textContent).toContain("Feldspur findet eine Originaldatei nicht.");
+    expect(room().textContent).toContain("Ein Original wieder verknüpft: V-04.");
     expect(room().textContent).toContain(
       "V-05: /Volumes/Neu/Kopie/C0004.MP4 nicht übernommen. Die Größe stimmt, aber die Prüfsumme passt nicht",
     );
@@ -157,8 +157,7 @@ describe("originals in the room", () => {
       .mockRejectedValueOnce(notTheOriginal)
       .mockResolvedValueOnce(createViewWithFile("v4", "ok"));
     const { room } = await openOriginalsApp(sessionView, { relinkOriginal });
-    const choose = () =>
-      room().querySelector<HTMLButtonElement>('#file-v4 button[aria-label="Originaldatei für V-04 wählen…"]');
+    const choose = () => room().querySelector<HTMLButtonElement>('#file-v4 button[aria-label="V-04: Datei wählen…"]');
 
     // When: the chosen file is another one
     await click(choose());

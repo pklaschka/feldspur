@@ -1,6 +1,6 @@
 /**
  * Field calendar (issue #205): one row per field day on a common time-of-day axis, with audio, video, photos and diary
- * as marks. Feldspur only stacks the days; recognizing patterns is left to the researchers. Colour stands for the kind
+ * as marks. Feldspur only stacks the days; recognizing patterns is left to the researchers. Color stands for the kind
  * of source, never for a quantity.
  *
  * The times are wall-clock times at the session's place (PlainDateTimeMs). The axis converts them to the time of day,
@@ -14,9 +14,9 @@
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
-import { formatGermanDate } from "./methods-table.ts";
 import { escapeHtml } from "./xml.ts";
-import { getDayStartPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
+import { OUTPUT_LOCALE } from "./output-locale.ts";
+import { formatDate, getDayStartPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 export type CalendarMarkKind = "audio" | "video" | "photo" | "diary";
 
@@ -32,6 +32,8 @@ export interface CalendarMark {
 export interface CalendarDay {
   /** Date of the session as “YYYY-MM-DD”. */
   date: string;
+  /** The date is not known yet: the row names no day. */
+  isDateUnknown: boolean;
   title: string;
   place: string;
   marks: CalendarMark[];
@@ -57,7 +59,7 @@ const DAY = toMilliseconds({ hours: 24 });
 const NEAR_FROM = toMilliseconds({ hours: -12 });
 const NEAR_TO = toMilliseconds({ hours: 36 });
 
-/** Colours of the kinds as in the app (light theme), for a graphic on a white background. */
+/** Colors of the kinds as in the app (light theme), for a graphic on a white background. */
 const CALENDAR_MARK_KIND_FILL: Record<CalendarMarkKind, string> = {
   video: "#3b5d85",
   audio: "#44692f",
@@ -68,7 +70,7 @@ const CALENDAR_MARK_KIND_FILL: Record<CalendarMarkKind, string> = {
 const esc = escapeHtml;
 
 /** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
-export function isNearDay(plainDateString: string, plainDateTimeMs: PlainDateTimeMs): boolean {
+export function isNearDate(plainDateString: string, plainDateTimeMs: PlainDateTimeMs): boolean {
   const fromDayStartMs = getFromDayStartMs(plainDateString, plainDateTimeMs);
   return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
 }
@@ -245,7 +247,7 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
     // Title at the top, date and place below (as in the app); both shortened so nothing reaches into the tracks.
     out.push(
       `<text x="16" y="${rowTop + 15}" fill="#26241f" font-weight="600">${esc(fit(day.title, MAX_CHARS))}</text>`,
-      `<text x="16" y="${rowTop + 30}" fill="#5b5d53">${esc(fit(day.place ? `${formatGermanDate(day.date)} · ${day.place}` : formatGermanDate(day.date), MAX_CHARS))}</text>`,
+      `<text x="16" y="${rowTop + 30}" fill="#5b5d53">${esc(fit(formatDateAndPlace(day), MAX_CHARS))}</text>`,
     );
     for (const calendarMark of day.marks) {
       const lane = CALENDAR_MARK_KINDS.indexOf(calendarMark.calendarMarkKind);
@@ -281,4 +283,9 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
 /** Shorten text to a number of characters; SVG does not wrap and knows no font width. */
 function fit(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
+
+/** The second line of a row, “14.09.2026 · Marktplatz”; a date not known yet and a place not entered are left out. */
+function formatDateAndPlace({ date, isDateUnknown, place }: CalendarDay): string {
+  return [isDateUnknown ? "" : formatDate(date, OUTPUT_LOCALE), place].filter(Boolean).join(" · ");
 }

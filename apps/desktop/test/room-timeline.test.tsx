@@ -3,7 +3,7 @@
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
-import { MINUTE_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
+import { addDays, MINUTE_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -14,13 +14,12 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   clampPxPerMinute,
-  findFirstOccurrenceInAxisRange,
+  findPlainTimeInAxisRange,
   getAxisWidthPx,
   getFitPxPerMinute,
   getPxPerMinuteAtSliderFraction,
-  getScrollLeftPx,
-  getTickStepDurationMs,
   getWheelZoomFactor,
+  getZoomRange,
   MAX_PX_PER_MINUTE,
   toSliderFraction,
 } from "../src/renderer/rooms/timeline/axis.ts";
@@ -30,7 +29,8 @@ import {
   EDGE_STEP_DURATION_MS,
   findEdgeStepDurationMs,
 } from "../src/renderer/rooms/timeline/episodes.ts";
-import { getEnvelopeShape } from "../src/renderer/rooms/timeline/envelope.ts";
+import { getEnvelopeShape, LOUDNESS_STEP_DB, MAX_LOUDNESS } from "../src/renderer/rooms/timeline/envelope.ts";
+import { packEnvelope, unpackEnvelope } from "../../../packages/media/src/audio.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
 import { applyTimelineEvent, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
@@ -53,10 +53,9 @@ import {
 } from "../src/renderer/session/axisRange.ts";
 import {
   findRecordingsAt,
+  findRecordingsNear,
+  getMediaSecondsAt,
   getPlayableRecordings,
-  stopSounds,
-  syncSounds,
-  type Sound,
 } from "../src/renderer/session/sounds.ts";
 
 const sessionView = SESSION_VIEW;
@@ -85,7 +84,7 @@ describe("range of the axis", () => {
     }));
 
     // Then
-    expect(getAxisRange({ sources, diaryEntries: [] })).toBeNull();
+    expect(getAxisRange({ ...sessionView, sources, diaryEntries: [] })).toBeNull();
   });
 
   it("turns a moment into a fraction of the axis and back", () => {
@@ -99,7 +98,7 @@ describe("range of the axis", () => {
     expect(axisFraction).toBeGreaterThan(0);
     expect(axisFraction).toBeLessThan(1);
     expect(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction)).toBeCloseTo(momentPlainDateTimeMs, 3);
-    expect(formatPercent(0.123456789)).toBe("12.3457%");
+    expect(formatPercent(0.123456789)).toBe("12.3456789%");
     expect(toHourMinutePlainTimeString(momentPlainDateTimeMs)).toBe("11:00");
   });
 });
@@ -113,8 +112,8 @@ describe("zoom of the axis", () => {
 
     // Then
     expect(fitPxPerMinute).toBe(10);
-    expect(clampPxPerMinute(2, fitPxPerMinute)).toBe(fitPxPerMinute);
-    expect(clampPxPerMinute(100_000, fitPxPerMinute)).toBe(MAX_PX_PER_MINUTE);
+    expect(clampPxPerMinute(2, getZoomRange(hourRange, 600))).toBe(fitPxPerMinute);
+    expect(clampPxPerMinute(100_000, getZoomRange(hourRange, 600))).toBe(MAX_PX_PER_MINUTE);
   });
 
   it("makes the axis as wide as its minutes take at the zoom", () => {
@@ -142,34 +141,21 @@ describe("zoom of the axis", () => {
     // Then
     expect(getOverviewTickStepDurationMs(hourRange)).toBe(15 * MINUTE_DURATION_MS);
     expect(getOverviewTickStepDurationMs(tenHourRange)).toBe(120 * MINUTE_DURATION_MS);
+    for (const dayCount of [9, 100, 3 * 365, 60 * 365]) {
+      const longRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: dayCount * 24 * 60 * MINUTE_DURATION_MS };
+      const tickStepDurationMs = getOverviewTickStepDurationMs(longRange);
+      expect(getTickPlainDateTimeMsList(longRange, tickStepDurationMs).length).toBeLessThanOrEqual(8);
+    }
   });
 
   it("maps the slider to the zoom and back, from “everything fits” to closest", () => {
     // Given
-    const fitPxPerMinute = 10;
+    const zoomRange = getZoomRange(hourRange, 600);
 
     // Then
-    expect(getPxPerMinuteAtSliderFraction(0, fitPxPerMinute)).toBeCloseTo(fitPxPerMinute);
-    expect(getPxPerMinuteAtSliderFraction(1, fitPxPerMinute)).toBeCloseTo(MAX_PX_PER_MINUTE);
-    expect(toSliderFraction(getPxPerMinuteAtSliderFraction(0.4, fitPxPerMinute), fitPxPerMinute)).toBeCloseTo(0.4);
-  });
-
-  it("scrolls so that a fraction of the axis stays under the pointer", () => {
-    // Then
-    expect(getScrollLeftPx(0.5, 200, 2000)).toBe(800);
-    expect(getScrollLeftPx(0.01, 200, 2000)).toBe(0);
-  });
-
-  it("names fewer times on the ruler the further one zooms out", () => {
-    // When
-    const closeStepDurationMs = getTickStepDurationMs(120);
-    const farStepDurationMs = getTickStepDurationMs(1);
-
-    // Then
-    expect(closeStepDurationMs).toBeLessThan(farStepDurationMs);
-    expect(getTickPlainDateTimeMsList(hourRange, 15 * MINUTE_DURATION_MS)).toEqual(
-      [0, 15, 30, 45].map((minutes) => minutes * MINUTE_DURATION_MS),
-    );
+    expect(getPxPerMinuteAtSliderFraction(0, zoomRange)).toBeCloseTo(10);
+    expect(getPxPerMinuteAtSliderFraction(1, zoomRange)).toBeCloseTo(MAX_PX_PER_MINUTE);
+    expect(toSliderFraction(getPxPerMinuteAtSliderFraction(0.4, zoomRange), zoomRange)).toBeCloseTo(0.4);
   });
 });
 
@@ -301,51 +287,40 @@ describe("time typed at the playhead", () => {
     };
 
     // Then
-    expect(findFirstOccurrenceInAxisRange(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
-    expect(findFirstOccurrenceInAxisRange(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
-    expect(findFirstOccurrenceInAxisRange(overnightRange, "01:00")).toBe(
+    expect(findPlainTimeInAxisRange(axisRange, "11:00", null)).toBe(getSessionPlainDateTimeMs(11, 0));
+    expect(findPlainTimeInAxisRange(axisRange, "11:00:30", null)).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+    expect(findPlainTimeInAxisRange(overnightRange, "01:00", null)).toBe(
       getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_DURATION_MS,
+    );
+  });
+
+  it("stays on the day the playhead stands on, where the axis reaches the time on it", () => {
+    // Given: an axis over a year, and the playhead at 9:00 a hundred days after its start
+    const dayDurationMs = 24 * 60 * MINUTE_DURATION_MS;
+    const yearRange = {
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 0),
+      endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 0) + 365 * dayDurationMs,
+    };
+    const playheadPlainDateTimeMs = getSessionPlainDateTimeMs(9, 0) + 100 * dayDurationMs;
+
+    // Then
+    expect(findPlainTimeInAxisRange(yearRange, "11:00", playheadPlainDateTimeMs)).toBe(
+      getSessionPlainDateTimeMs(11, 0) + 100 * dayDurationMs,
+    );
+    // The first day of the axis begins only at 10:00.
+    expect(findPlainTimeInAxisRange(yearRange, "09:00", getSessionPlainDateTimeMs(12, 0))).toBe(
+      getSessionPlainDateTimeMs(9, 0) + dayDurationMs,
     );
   });
 
   it("finds nothing for a time the axis never reaches, or for text that is no time", () => {
     // Then
-    expect(findFirstOccurrenceInAxisRange(axisRange, "03:00")).toBeNull();
-    expect(findFirstOccurrenceInAxisRange(axisRange, "soon")).toBeNull();
+    expect(findPlainTimeInAxisRange(axisRange, "03:00", null)).toBeNull();
+    expect(findPlainTimeInAxisRange(axisRange, "soon", null)).toBeNull();
   });
 });
 
-describe("sounds under the playhead", () => {
-  /** A stand-in for a media element that notes what was asked of it. */
-  const createFakeSound = () => {
-    const sound = {
-      currentTime: 0,
-      paused: true,
-      hasFile: true,
-      playCount: 0,
-      play: async () => {
-        sound.playCount += 1;
-        sound.paused = false;
-      },
-      pause: () => {
-        sound.paused = true;
-      },
-      removeAttribute: () => {
-        sound.hasFile = false;
-      },
-      load: () => {},
-    };
-    return sound;
-  };
-  /** A stand-in for a media element whose file cannot play. */
-  const createBrokenSound = () => {
-    const sound = createFakeSound();
-    sound.play = async () => {
-      sound.playCount += 1;
-      throw new DOMException("No file", "NotSupportedError");
-    };
-    return sound;
-  };
+describe("recordings under the playhead", () => {
   const recordings = getPlayableRecordings(sessionView);
   const recorder = recordings.find((recording) => recording.sourceId === "a1")!;
 
@@ -360,75 +335,19 @@ describe("sounds under the playhead", () => {
     expect(findRecordingsAt(recordings, recorder.endPlainDateTimeMs)).not.toContain(recorder);
   });
 
-  it("starts every recording under the playhead at the matching point of its file", () => {
-    // Given
-    const sounds = new Map<string, Sound>();
-    const positionPlainDateTimeMs = recorder.startPlainDateTimeMs + 90_000;
-
-    // When
-    syncSounds(sounds, recordings, positionPlainDateTimeMs, createFakeSound);
-
+  it("counts a recording as near five seconds before it begins, and until it ends", () => {
     // Then
-    expect([...sounds.keys()].toSorted()).toEqual(
-      findRecordingsAt(recordings, positionPlainDateTimeMs)
-        .map((recording) => recording.sourceId)
-        .toSorted(),
-    );
-    expect(sounds.get("a1")).toMatchObject({ currentTime: 90, paused: false });
+    const { startPlainDateTimeMs, endPlainDateTimeMs } = recorder;
+    expect(findRecordingsNear([recorder], startPlainDateTimeMs - 5_001)).toEqual([]);
+    expect(findRecordingsNear([recorder], startPlainDateTimeMs - 5_000)).toEqual([recorder]);
+    expect(findRecordingsNear([recorder], endPlainDateTimeMs - 1)).toEqual([recorder]);
+    expect(findRecordingsNear([recorder], endPlainDateTimeMs)).toEqual([]);
   });
 
-  it("leaves a sound alone that keeps step, sets one anew that drifted, and stops what the playhead left", () => {
-    // Given
-    const sounds = new Map<string, Sound>();
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 10_000, createFakeSound);
-    const sound = sounds.get("a1")!;
-
-    // When the sound is 0.1 s behind
-    sound.currentTime = 10;
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 10_100, createFakeSound);
+  it("says where in its file a recording stands, negative before it begins", () => {
     // Then
-    expect(sound.currentTime).toBe(10);
-
-    // When it is 2 s behind
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 12_000, createFakeSound);
-    // Then
-    expect(sound.currentTime).toBe(12);
-
-    // When the playhead leaves the recording
-    syncSounds(sounds, [recorder], recorder.endPlainDateTimeMs + 1, createFakeSound);
-    // Then it is stopped and lets go of its file
-    expect(sound).toMatchObject({ paused: true, hasFile: false });
-    expect(sounds.size).toBe(0);
-  });
-
-  it("tries a file that cannot play once, not again at every frame", async () => {
-    // Given
-    const sounds = new Map<string, Sound>();
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs, createBrokenSound);
-    const sound = sounds.get("a1") as ReturnType<typeof createBrokenSound>;
-    await Promise.resolve();
-
-    // When the next frames come
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 20, createBrokenSound);
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 2_000, createBrokenSound);
-
-    // Then
-    expect(sound.playCount).toBe(1);
-    expect(sound.paused).toBe(true);
-  });
-
-  it("stops everything at once", () => {
-    // Given
-    const sounds = new Map<string, Sound>();
-    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs, createFakeSound);
-    const sound = sounds.get("a1")!;
-
-    // When
-    stopSounds(sounds);
-
-    // Then
-    expect(sound).toMatchObject({ paused: true, hasFile: false });
-    expect(sounds.size).toBe(0);
+    expect(getMediaSecondsAt(recorder, recorder.startPlainDateTimeMs + 90_000)).toBe(90);
+    expect(getMediaSecondsAt(recorder, recorder.startPlainDateTimeMs - 1_500)).toBe(-1.5);
   });
 });
 
@@ -441,6 +360,12 @@ describe("envelope of a recording", () => {
     expect(getEnvelopeShape(data, 3)).toEqual([1, 0.08, 0.5]);
     expect(getEnvelopeShape(data, 100)).toHaveLength(6);
     expect(getEnvelopeShape(new Uint8Array(), 100)).toEqual([]);
+  });
+
+  it("reads the values on the scale the main process stores them in", () => {
+    expect(packEnvelope({ rate: 1, db: Float32Array.of(0) })[0]).toBe(MAX_LOUDNESS);
+    const [firstDb, secondDb] = unpackEnvelope(Uint8Array.of(100, 101)).db;
+    expect(secondDb! - firstDb!).toBeCloseTo(LOUDNESS_STEP_DB, 4);
   });
 });
 
@@ -684,6 +609,47 @@ describe("room “Zeitachse”", () => {
     );
   });
 
+  it.each`
+    zoomSliderPercentage
+    ${"0"}
+    ${"50"}
+    ${"100"}
+  `(
+    "draws no more times and lines for files years apart than one window holds (zoom at $zoomSliderPercentage %)",
+    async ({ zoomSliderPercentage }) => {
+      // Given: a recording three years after the others, and tracks 800 px wide behind headers 200 px wide
+      const recording = sessionView.sources.find((source) => source.sourceKind === "audio")!;
+      const laterRecording = {
+        ...recording,
+        id: "three-years-later",
+        startPlainDateTimeMs: addDays(recording.startPlainDateTimeMs!, 3 * 365),
+        endPlainDateTimeMs: addDays(recording.endPlainDateTimeMs!, 3 * 365),
+      };
+      await openApp(ROOM, PROJECT, {
+        getSession: async () => ({ ...sessionView, sources: [...sessionView.sources, laterRecording] }),
+      });
+      const scroller = document.querySelector<HTMLElement>('main section[aria-label="Zeitachse"] > div')!;
+      Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 1000 });
+      Object.defineProperty(scroller.querySelector("[data-track-header]"), "offsetWidth", {
+        configurable: true,
+        value: 200,
+      });
+      await fire(scroller, new Event("scroll"));
+
+      // When
+      await type(
+        document.querySelector<HTMLInputElement>('main input[aria-label="Zeitachse vergrößern"]')!,
+        zoomSliderPercentage,
+      );
+
+      // Then: some times are there, and with one line each at most four windows of 800 px at one per 48 px
+      const timeCount = scroller.querySelectorAll("time").length;
+      expect(timeCount).toBeGreaterThan(5);
+      expect(timeCount).toBeLessThan(100);
+      expect(document.querySelectorAll("main time").length).toBeLessThan(120);
+    },
+  );
+
   it("moves the visible part of a zoomed axis with the keys on the frame of the minimap, and says what it shows", async () => {
     // Given: tracks 800 px wide behind headers 200 px wide, zoomed in all the way
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
@@ -696,17 +662,19 @@ describe("room “Zeitachse”", () => {
     await fire(scroller, new Event("scroll"));
     await type(document.querySelector<HTMLInputElement>('main input[aria-label="Zeitachse vergrößern"]')!, "100");
     const frame = document.querySelector<HTMLElement>('main [role="scrollbar"]')!;
-    const axisRange = getAxisRange(sessionView)!;
+    const contentRange = getContentRange(sessionView)!;
+    // At this zoom the room beyond the first and the last file is some ten seconds.
+    const endRoomDurationMs = 10_000;
 
     // When
     await fire(frame, new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     await fire(scroller, new Event("scroll"));
 
-    // Then: the tracks show the end of the axis, and the frame says so
+    // Then: the tracks show the last file and a little beyond, and the frame says so
     expect(scroller.scrollLeft).toBeGreaterThan(0);
     expect(frame.getAttribute("aria-valuenow")).toBe("100");
     expect(frame.getAttribute("aria-valuetext")).toMatch(
-      new RegExp(`bis ${toHourMinutePlainTimeString(axisRange.endPlainDateTimeMs)}$`),
+      new RegExp(`bis ${toHourMinutePlainTimeString(contentRange.endPlainDateTimeMs + endRoomDurationMs)}$`),
     );
 
     // When
@@ -717,7 +685,9 @@ describe("room “Zeitachse”", () => {
     expect(scroller.scrollLeft).toBe(0);
     expect(frame.getAttribute("aria-valuenow")).toBe("0");
     expect(frame.getAttribute("aria-valuetext")).toMatch(
-      new RegExp(`^Sichtbar von ${toHourMinutePlainTimeString(axisRange.startPlainDateTimeMs)} bis`),
+      new RegExp(
+        `^Sichtbar von ${toHourMinutePlainTimeString(contentRange.startPlainDateTimeMs - endRoomDurationMs)} bis`,
+      ),
     );
   });
 
@@ -939,7 +909,7 @@ describe("room “Zeitachse”", () => {
       await openApp(ROOM, PROJECT, { getSession: async () => viewWithEpisodes, addEpisodeAround });
 
       // When
-      await click(getByLabel("Laute Stelle um 11:01:00: Mini-Episode anlegen"));
+      await click(getByLabel("Laute Stelle um 11:01:00 Uhr: Mini-Episode anlegen"));
 
       // Then
       expect(addEpisodeAround).toHaveBeenCalledWith(SESSION_ID, loudPlainDateTimeMs);

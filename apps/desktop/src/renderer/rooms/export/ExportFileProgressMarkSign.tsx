@@ -1,7 +1,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { Icon } from "../../ui/index.ts";
+import { getSharedTooltipProps, Icon } from "../../ui/index.ts";
 import type { ExportFileProgressMark } from "./exportFileListRows.ts";
 import styles from "./ExportFileProgressMarkSign.module.css";
 
@@ -18,8 +18,7 @@ export const EXPORT_FILE_PROGRESS_MARK_TEXT = {
 /**
  * The mark in front of a row of the list of files while an export runs or after it ended: a tick (in the folder), a
  * filled dot (being written), a ring (not written yet) or a cross (not written). What it means is read out and shows
- * over it as the browser's own tooltip (`title`): the tooltips from `ui` only attach to buttons and links, and a mark
- * is neither.
+ * over it as a tooltip.
  */
 export function ExportFileProgressMarkSign(props: {
   exportFileProgressMark: ExportFileProgressMark;
@@ -33,7 +32,7 @@ export function ExportFileProgressMarkSign(props: {
     <span
       role="img"
       aria-label={label}
-      title={label}
+      {...getSharedTooltipProps(label)}
       data-mark={exportFileProgressMark}
       className={styles.exportFileProgressMarkSign}
     >

@@ -5,7 +5,7 @@ import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcript
 import { useRecordingTranscriptFile, type RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
 import { useRecordingTranscriptImportMutation } from "./useRecordingTranscriptImportMutation.ts";
 
-/** State and handlers of the import dialog, as its form and its foot take them. */
+/** State and handlers of the import dialog, as its form and its footer take them. */
 export type ImportDialogState = ReturnType<typeof useImportDialog>;
 
 /**

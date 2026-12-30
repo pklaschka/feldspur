@@ -111,7 +111,7 @@ function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | n
     room,
     ...(typeof place.task === "string" && { task: place.task }),
     sessionTitle: session.title,
-    sessionPlainDateString: session.date,
+    sessionPlainDateString: session.isDateUnknown ? null : session.date,
     ...(diaryEntry ? { diaryEntryId: diaryEntry.id } : source && { sourceId: source.id }),
     ...(labelledSource && { sourceLabel: labelledSource.label }),
   };
@@ -172,9 +172,8 @@ function isLastPlace(value: unknown): value is LastPlace {
   const placeFields = value as Record<string, unknown>;
   return (
     value.kind === "session" &&
-    ["sessionId", "room", "sessionTitle", "sessionPlainDateString"].every(
-      (key) => typeof placeFields[key] === "string",
-    ) &&
+    ["sessionId", "room", "sessionTitle"].every((key) => typeof placeFields[key] === "string") &&
+    (placeFields.sessionPlainDateString === null || typeof placeFields.sessionPlainDateString === "string") &&
     ["task", "sourceId", "diaryEntryId", "sourceLabel"].every(
       (key) => placeFields[key] === undefined || typeof placeFields[key] === "string",
     )

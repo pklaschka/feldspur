@@ -1,5 +1,6 @@
 /**
- * How one likes to listen and read in the room “Transkription”: window of the waveform, tempo, “Andere Spuren zeigen”.
+ * How one likes to listen and read in the room “Transkription”: window of the waveform, tempo, “Andere Spuren zeigen”,
+ * the order of the recordings in the list.
  * Here are the values offered, the defaults and the transitions; the store that holds them is `transcriptionSettings`
  * in `store.ts`. Pure, tested in `apps/desktop/test/room-transcription-settings.test.ts`.
  */
@@ -13,6 +14,8 @@ export interface TranscriptionSettings {
   playbackRate: number;
   /** “Andere Spuren zeigen” is on: lines of other recordings, photos and diary entries stand between the own lines. */
   isShowingExternalTranscriptItems: boolean;
+  /** In which order the list on the left shows the recordings (“Reihenfolge”). */
+  recordingListOrder: RecordingListOrder;
 }
 
 /** What can change the settings. */
@@ -22,7 +25,20 @@ export type TranscriptionSettingsEvent =
   /** A tempo was chosen; a value that is not offered changes nothing. */
   | { type: "setPlaybackRate"; playbackRate: number }
   /** “Andere Spuren zeigen” was switched. */
-  | { type: "toggleExternalTranscriptItems" };
+  | { type: "toggleExternalTranscriptItems" }
+  /** An order of the recordings in the list was chosen. */
+  | { type: "setRecordingListOrder"; recordingListOrder: RecordingListOrder };
+
+/** The orders the list on the left offers for its recordings; the value is what `localStorage` holds. */
+export const RECORDING_LIST_ORDERS = {
+  /** By the time they begin, as in “Material” and on the time axis; recordings without a time last. The default. */
+  byTime: "byTime",
+  /** By their short label: “A-01”, “A-02”, “V-01”, …, numbers by their value. */
+  byLabel: "byLabel",
+} as const satisfies Record<string, string>;
+
+/** An order of the recordings in the list (`RECORDING_LIST_ORDERS`). */
+export type RecordingListOrder = keyof typeof RECORDING_LIST_ORDERS;
 
 /** How much time the waveform can show at once (“Ausschnitt”: 10 s, 30 s, 2 min), in ms, shortest first. */
 export const WAVEFORM_WINDOW_DURATIONS_MS: readonly number[] = [
@@ -34,11 +50,12 @@ export const WAVEFORM_WINDOW_DURATIONS_MS: readonly number[] = [
 /** The tempos the playback offers (“Tempo 0,5×” to “2,0×”), slowest first; 1 is the recording's own. */
 export const PLAYBACK_RATES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-/** The settings before anyone chose: 30 s, the recording's own tempo, other tracks shown. */
+/** The settings before anyone chose: 30 s, the recording's own tempo, other tracks shown, recordings by time. */
 export const DEFAULT_SETTINGS: TranscriptionSettings = {
   waveformWindowDurationMs: toMilliseconds({ seconds: 30 }),
   playbackRate: 1,
   isShowingExternalTranscriptItems: true,
+  recordingListOrder: "byTime",
 };
 
 /**
@@ -64,6 +81,9 @@ export function parseStoredSettings(storedSettings: string | null): Transcriptio
       typeof stored.isShowingExternalTranscriptItems === "boolean"
         ? stored.isShowingExternalTranscriptItems
         : DEFAULT_SETTINGS.isShowingExternalTranscriptItems,
+    recordingListOrder: isRecordingListOrder(stored.recordingListOrder)
+      ? stored.recordingListOrder
+      : DEFAULT_SETTINGS.recordingListOrder,
   };
 }
 
@@ -81,5 +101,12 @@ export function applyTranscriptionSettingsEvent(
       return PLAYBACK_RATES.includes(event.playbackRate) ? { ...settings, playbackRate: event.playbackRate } : settings;
     case "toggleExternalTranscriptItems":
       return { ...settings, isShowingExternalTranscriptItems: !settings.isShowingExternalTranscriptItems };
+    case "setRecordingListOrder":
+      return { ...settings, recordingListOrder: event.recordingListOrder };
   }
+}
+
+/** Whether a value, such as one read from `localStorage` or from a `<select>`, is an order the list offers. */
+export function isRecordingListOrder(value: unknown): value is RecordingListOrder {
+  return typeof value === "string" && Object.hasOwn(RECORDING_LIST_ORDERS, value);
 }

@@ -12,5 +12,6 @@
 @import "@fontsource-variable/source-serif-4/opsz.css";
 @import "@fontsource-variable/source-serif-4/opsz-italic.css";
 @import "./styles/tokens.css";
+@import "./styles/functions.css";
 @import "./styles/reset.css" layer(reset);
 @import "./styles/base.css" layer(base);

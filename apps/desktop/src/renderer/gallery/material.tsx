@@ -9,10 +9,17 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW, VIEW_WITH_PHOTO_STACK } from "./fixtures.ts";
 import { CHOSEN_STATES } from "./material-chosen.tsx";
 import { DEVICE_STATES } from "./material-devices.tsx";
-import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
+import { FILE_DETAILS_STATES } from "./material-file-details.tsx";
+import {
+  getFileEntrySelector,
+  getFileMenuSelector,
+  MATERIAL_ROOM_PATH as ROOM,
+  UNFOLD_SELECTOR,
+} from "./material-selectors.ts";
 import { ORIGINALS_STATES } from "./material-originals.tsx";
-import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
+import { WITH_OTHER_DATE, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "./states.tsx";
+import { VIEW_WITH_ENTERED_TIMES } from "./timeline-inspector.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
 
 /** “Dateien einsammeln…” in the empty room. */
@@ -86,7 +93,7 @@ const FILE_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [
         { click: getFileMenuSelector("v2") },
-        { click: getFileEntrySelector("v2", 2) },
+        { click: getFileEntrySelector("v2", 3) },
         { click: "dialog[open] fieldset label:last-of-type input" },
         { click: SEND },
       ],
@@ -98,7 +105,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the page an image belongs to",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 4) }],
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 6) }],
       showApp(ROOM),
     ),
   },
@@ -107,7 +114,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the photo another one is stacked onto",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 3) }],
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 5) }],
       showApp(ROOM),
     ),
   },
@@ -121,11 +128,20 @@ const FILE_STATES: readonly GalleryState[] = [
     ),
   },
   {
+    id: "material-file-large",
+    group: "rooms/material",
+    title: "Material: a photo of a stack shown large (“Groß ansehen” in its menu), with ‹ › to the others of the stack",
+    render: showAfterSteps(
+      [{ click: UNFOLD_SELECTOR }, { click: getFileMenuSelector("f3") }, { click: getFileEntrySelector("f3", 1) }],
+      withScanPictures(showApp(ROOM, { getSession: async () => VIEW_WITH_PHOTO_STACK })),
+    ),
+  },
+  {
     id: "material-file-follows",
     group: "rooms/material",
     title: "Material: choosing the recording another continues, sent without a choice",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 3) }, { click: SEND }],
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 4) }, { click: SEND }],
       showApp(ROOM),
     ),
   },
@@ -164,6 +180,15 @@ const FILE_STATES: readonly GalleryState[] = [
       showApp(ROOM),
     ),
   },
+  {
+    id: "material-file-time-entry-entered-times",
+    group: "rooms/material",
+    title: "Material: entering a time of day for a recording that has two entered before, each with “Löschen”",
+    render: showAfterSteps(
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_ENTERED_TIMES }),
+    ),
+  },
 ];
 
 /** All states of the room “Material”. */
@@ -194,6 +219,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
   },
   ...DEVICE_STATES,
   ...FILE_STATES,
+  ...FILE_DETAILS_STATES,
   ...ORIGINALS_STATES,
   ...CHOSEN_STATES,
   {
@@ -208,6 +234,15 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: nothing collected yet",
     render: showApp(ROOM, { getSession: async () => NO_FILES }),
+  },
+  {
+    id: "material-empty-formats",
+    group: "rooms/material",
+    title: "Material: nothing collected yet, with the sheet behind “Welche Formate gehen?”",
+    render: showAfterSteps(
+      [{ click: "main [command=toggle-popover]" }],
+      showApp(ROOM, { getSession: async () => NO_FILES }),
+    ),
   },
   {
     id: "material-collecting-search",
@@ -232,7 +267,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     id: "material-collected-days",
     group: "rooms/material",
     title: "Material: collected, three of the new files are from the day after the session",
-    render: showAfterSteps([{ click: COLLECT_SELECTOR }], showApp(ROOM, getCollectedCalls(WITH_OTHER_DAY))),
+    render: showAfterSteps([{ click: COLLECT_SELECTOR }], showApp(ROOM, getCollectedCalls(WITH_OTHER_DATE))),
   },
   {
     id: "material-cancelled",
@@ -261,12 +296,4 @@ function getCollectedCalls(result: ImportResult): Partial<Platform> {
     pickFiles: async () => ["/Volumes/Feld"],
     importPaths: async () => result,
   };
-}
-
-/** The menu of a file by its id in the fixture, and one of its entries by position. */
-function getFileMenuSelector(id: string) {
-  return `main #file-${id} button[aria-haspopup="menu"]`;
-}
-function getFileEntrySelector(id: string, position: number) {
-  return `main #file-${id} [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
 }

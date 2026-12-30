@@ -2,9 +2,10 @@
  * The header of a session that was just created (“Neuer Einsatz”, design screen `neu`): its name, date and place as
  * fields in the header itself, instead of a dialog in front of it. The date stays empty while it follows the material.
  */
+import type { FieldSession } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
 import { useId, useState, type FocusEvent, type KeyboardEvent } from "react";
-import type { ProjectSession, SessionPatch } from "../../shared/api.ts";
+import type { SessionPatch } from "../../shared/api.ts";
 import { Icon, TextInput } from "../ui/index.ts";
 import { HalfTypedDateError, OptionalSessionDateInput } from "./OptionalSessionDateInput.tsx";
 import { useSessionActions } from "./SessionActions.tsx";
@@ -19,7 +20,7 @@ import styles from "./NewSessionFields.module.css";
  * @param props.onFinishedByKey Called before the fields go because of Enter or Esc, so the heading that takes their
  *   place can take the focus.
  */
-export function NewSessionFields(props: { session: ProjectSession; onFinishedByKey: () => void }) {
+export function NewSessionFields(props: { session: FieldSession; onFinishedByKey: () => void }) {
   const { t } = useLingui();
   const { session } = props;
   const errorId = useId();
@@ -111,7 +112,7 @@ function NamingHintOrDateError({ dateErrorId }: { dateErrorId: string | null }) 
  * @param onFinishedByKey Called before the fields go because of Enter or Esc.
  * @returns The form's key and blur handlers.
  */
-function useFinishNaming(session: ProjectSession, onFinishedByKey: () => void) {
+function useFinishNaming(session: FieldSession, onFinishedByKey: () => void) {
   const { finishNewSession } = useSessionActions();
   // Esc passes no form.
   const finishNaming = (form: HTMLFormElement | null) => finishNewSession(form ? getNamingPatch(form, session) : {});
@@ -134,7 +135,7 @@ function useFinishNaming(session: ProjectSession, onFinishedByKey: () => void) {
  * What changed in the fields against the session as it was created; a name left empty keeps the old one. A date typed
  * into the empty field of a session that follows its material is set by hand, even if it is the day it carries.
  */
-function getNamingPatch(form: HTMLFormElement, session: ProjectSession): SessionPatch {
+function getNamingPatch(form: HTMLFormElement, session: FieldSession): SessionPatch {
   const formData = new FormData(form);
   const title = String(formData.get("title") ?? "").trim();
   const plainDateString = String(formData.get("date") ?? "");

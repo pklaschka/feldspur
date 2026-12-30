@@ -13,7 +13,7 @@ import { getAppMenus, getMenuAction } from "../src/renderer/shell/menu.ts";
 import { getNativeText, setNativeTexts } from "../src/main/native-texts.ts";
 import type { AppMenu, MenuEntry, ProjectInfo } from "../src/shared/api.ts";
 import { NATIVE_TEXT_KEYS, type NativeTexts } from "../src/shared/native-texts.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { closeApps, openApp, settle } from "./shell-app.tsx";
 
 type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
@@ -21,7 +21,7 @@ type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
 const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
-  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+  sessions: [createFieldSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 
 beforeEach(() => setLocale("de"));
@@ -104,11 +104,13 @@ describe("menus built from the commands", () => {
   });
 
   it.each`
-    platform   | commandId                          | accelerator
-    ${"linux"} | ${"rooms/timeline.togglePlayback"} | ${"Space"}
-    ${"mac"}   | ${"rooms/timeline.togglePlayback"} | ${undefined}
-    ${"mac"}   | ${"rooms/timeline.removeAnchor"}   | ${undefined}
-    ${"mac"}   | ${"app.undo"}                      | ${"CmdOrCtrl+Z"}
+    platform   | commandId                               | accelerator
+    ${"linux"} | ${"rooms/timeline.togglePlayback"}      | ${"Space"}
+    ${"mac"}   | ${"rooms/timeline.togglePlayback"}      | ${undefined}
+    ${"linux"} | ${"rooms/transcription.togglePlayback"} | ${"F4"}
+    ${"mac"}   | ${"rooms/transcription.togglePlayback"} | ${undefined}
+    ${"mac"}   | ${"rooms/timeline.removeAnchor"}        | ${undefined}
+    ${"mac"}   | ${"app.undo"}                           | ${"CmdOrCtrl+Z"}
   `(
     "on $platform shows $accelerator for $commandId, so the Mac's menu takes no key typed into a field",
     ({ platform, commandId, accelerator }) => {

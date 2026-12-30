@@ -6,7 +6,7 @@
  * are never open at once (`findConflicts`); so each key is pressed with the commands of one room attached, as in the
  * app.
  *
- * The layouts are given as what each key types without Shift, and for the signs + − = also where they are typed with
+ * The layouts are given as what each key types without Shift, and for the signs + − = ? also where they are typed with
  * Shift; nothing more is needed because the registration (`commands/define.ts`) allows only letters and these signs as
  * characters and requires everything else as a position. The rows match the keyboards measured in the project files
  * (`feldspur-design/redesign/stufe-0-proben/tasten`).
@@ -21,6 +21,7 @@ import {
   type Command,
   type KeyPlatform,
 } from "../src/renderer/commands/index.ts";
+import { PREVIEW_COMMANDS } from "../src/renderer/rooms/preview/index.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, INTENDED_KEY_SHARINGS, ROOM_COMMANDS } from "../src/renderer/shell/commands.ts";
 
@@ -62,17 +63,23 @@ const LAYOUTS: Record<string, string> = {
   Russian: "1234567890" + "йцукенгшщз" + "фывапролдж" + "ячсмитьбю." + "-=хъэ",
 };
 
-/** Where a layout types one of the signs + − = with Shift, by the code of the key. */
+/** Where a layout types one of the signs + − = ? with Shift, by the code of the key. */
 const SIGNS_WITH_SHIFT: Record<string, Record<string, string>> = {
-  German: { Digit0: "=" },
-  Swiss: { Digit1: "+", Digit0: "=" },
-  US: { Equal: "+" },
-  UK: { Equal: "+" },
-  "French (AZERTY)": { Equal: "+" },
-  "Nordic (Swedish)": { Digit0: "=" },
-  Dvorak: { BracketRight: "+" },
-  Russian: { Equal: "+" },
+  German: { Digit0: "=", Minus: "?" },
+  Swiss: { Digit1: "+", Digit0: "=", Minus: "?" },
+  US: { Equal: "+", Slash: "?" },
+  UK: { Equal: "+", Slash: "?" },
+  "French (AZERTY)": { Equal: "+", KeyM: "?" },
+  "Nordic (Swedish)": { Digit0: "=", Minus: "?" },
+  Dvorak: { BracketRight: "+", BracketLeft: "?" },
+  Russian: { Equal: "+", Digit7: "?" },
 };
+
+/** Stands for what Shift and a digit key type where it is none of the signs above (`&`, `§`): no command takes it. */
+const CHARACTER_WITHOUT_COMMAND = "&";
+
+/** The layouts that type the digits with Shift only. */
+const LAYOUTS_WITH_DIGITS_ON_SHIFT = ["French (AZERTY)"];
 
 const PLATFORMS: KeyPlatform[] = ["windows", "mac", "linux"];
 
@@ -98,6 +105,8 @@ describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
   it.each(cases)("$layout: $key triggers $command.id", ({ layout, command, key }) => {
     const target = findKeyCombination(key, layout);
     if (!target) return;
+    // The digits of the preview follow the character where it counts; “the digit keys of the preview” tests them.
+    if (/^(Shift\+)?\[Digit/.test(key)) return;
     expect(target.code, `${key} is not reachable on ${layout}`).not.toBe("");
     const firedTogether = press(layout, platform, target, getRoomScope(command)).filter((id) =>
       canApplyTogether(id, command.id),
@@ -151,11 +160,51 @@ describe("undo and redo are on the letter Z", () => {
   });
 });
 
+describe("the digit keys of the preview", () => {
+  let unbindKeys = () => {};
+  beforeAll(() => {
+    unbindKeys = bindKeys(ALL_COMMANDS, "windows");
+  });
+  afterAll(() => unbindKeys());
+
+  const digitCases = Object.keys(LAYOUTS).flatMap((layout) =>
+    "123456789"
+      .split("")
+      .map((digit) => ({ layout, digit, isTypedWithShift: LAYOUTS_WITH_DIGITS_ON_SHIFT.includes(layout) })),
+  );
+
+  it.each(digitCases)("$layout: typing $digit lets only that track be heard", ({ layout, digit, isTypedWithShift }) => {
+    expect(
+      press(
+        layout,
+        "windows",
+        { code: `Digit${digit}`, mod: false, shift: isTypedWithShift, alt: false },
+        "rooms/preview",
+      ),
+    ).toEqual([`rooms/preview.soloTrack${digit}`]);
+  });
+
+  it.each`
+    layout               | code        | shift    | command                        | reason
+    ${"French (AZERTY)"} | ${"Digit6"} | ${false} | ${PREVIEW_COMMANDS.zoomOut}    | ${"the key types “-”"}
+    ${"French (AZERTY)"} | ${"Digit6"} | ${true}  | ${PREVIEW_COMMANDS.soloTrack6} | ${"the key types “6”"}
+    ${"French (AZERTY)"} | ${"Digit5"} | ${false} | ${PREVIEW_COMMANDS.soloTrack5} | ${"no command takes “(”"}
+    ${"German"}          | ${"Digit6"} | ${false} | ${PREVIEW_COMMANDS.soloTrack6} | ${"the key types “6”"}
+    ${"German"}          | ${"Digit6"} | ${true}  | ${null}                        | ${"Shift types another character"}
+  `("$layout, $code (shift: $shift): $reason", ({ layout, code, shift, command }) => {
+    expect(press(layout, "windows", { code, mod: false, shift, alt: false }, "rooms/preview")).toEqual(
+      command === null ? [] : [command.id],
+    );
+  });
+});
+
 describe("the signs + and − of the number pad", () => {
   it.each`
     code                | key    | command
     ${"NumpadAdd"}      | ${"+"} | ${TIMELINE_COMMANDS.zoomIn}
     ${"NumpadSubtract"} | ${"-"} | ${TIMELINE_COMMANDS.zoomOut}
+    ${"NumpadAdd"}      | ${"+"} | ${PREVIEW_COMMANDS.zoomIn}
+    ${"NumpadSubtract"} | ${"-"} | ${PREVIEW_COMMANDS.zoomOut}
   `("$code triggers $command.id", ({ code, key, command }) => {
     // Given
     const fired: string[] = [];
@@ -184,7 +233,8 @@ describe("keys two commands share", () => {
  */
 function press(layout: string, platform: KeyPlatform, keyCombination: KeyCombination, roomScope: string): string[] {
   const plainKey = LAYOUTS[layout]![CODES.indexOf(keyCombination.code)] ?? "";
-  const shiftedKey = SIGNS_WITH_SHIFT[layout]![keyCombination.code] ?? plainKey.toUpperCase();
+  const shiftedKey =
+    SIGNS_WITH_SHIFT[layout]![keyCombination.code] ?? getShiftedCharacter(layout, keyCombination.code, plainKey);
   const key = keyCombination.shift ? shiftedKey : plainKey;
   const fired: string[] = [];
   const detachHandlers = ALL_COMMANDS.filter((command) => ["app", roomScope].includes(getRoomScope(command))).map(
@@ -206,9 +256,15 @@ function press(layout: string, platform: KeyPlatform, keyCombination: KeyCombina
   return fired;
 }
 
+/** What Shift and a key type in this layout, but for the signs in `SIGNS_WITH_SHIFT`. */
+function getShiftedCharacter(layout: string, code: string, plainKey: string): string {
+  if (!code.startsWith("Digit")) return plainKey.toUpperCase();
+  return LAYOUTS_WITH_DIGITS_ON_SHIFT.includes(layout) ? code.slice("Digit".length) : CHARACTER_WITHOUT_COMMAND;
+}
+
 /** The key a shortcut is on in this layout: by position, by character, otherwise at the US place. */
 function findKeyCombination(binding: string, layout: string): KeyCombination | null {
-  if (/^[+=-]$/.test(binding)) return findSignKey(binding, layout);
+  if (/^[+=?-]$/.test(binding)) return findSignKey(binding, layout);
   const parts = binding.split("+");
   const key = parts.pop()!;
   const mods = { mod: parts.includes("Mod"), shift: parts.includes("Shift"), alt: parts.includes("Alt") };
@@ -220,7 +276,7 @@ function findKeyCombination(binding: string, layout: string): KeyCombination | n
   return { code: at >= 0 ? CODES[at]! : latin ? "" : CODES[LAYOUTS.US!.indexOf(key.toLowerCase())]!, ...mods };
 }
 
-/** The key that types one of the signs + − = in this layout, with Shift or without. */
+/** The key that types one of the signs + − = ? in this layout, with Shift or without. */
 function findSignKey(sign: string, layout: string): KeyCombination {
   const at = LAYOUTS[layout]!.indexOf(sign);
   if (at >= 0) return { code: CODES[at]!, mod: false, shift: false, alt: false };

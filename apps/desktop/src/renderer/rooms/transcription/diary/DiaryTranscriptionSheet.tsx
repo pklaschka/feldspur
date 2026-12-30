@@ -2,10 +2,12 @@
  * The sheet for typing up a diary entry in the room “Transkription” (designs `text-tagebuch`, `text-tagebuch-seite`,
  * `text-abgetippt`); it also carries context items that have an entry: one framed on a scan, or a text without a scan.
  */
+import { msg } from "@lingui/core/macro";
 import type { ReactNode } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { Sheet } from "../../../ui/index.ts";
 import { ContextTextDeleteButton, useEmptyContextTextRemoval } from "../context/ContextTextRemoval.tsx";
+import { TextFieldGroup } from "../TextFieldGroup.tsx";
 import { JumpOriginBar } from "../JumpOriginBar.tsx";
 import { transcription } from "../store.ts";
 import { DiaryEntryRefs } from "./DiaryEntryRefs.tsx";
@@ -31,14 +33,20 @@ export interface DiaryTranscriptionSheetProps {
   diaryEntry: DiaryEntryView;
 }
 
+const DIARY_ENTRY_TEXT_GROUP_LABEL = msg({
+  comment:
+    "Name of the right half of the diary transcription sheet, read out only: how much is typed up, the text itself, the references and the buttons that lead on",
+  message: "Text und Verweise",
+});
+
 /**
  * The diary transcription sheet over the whole width right of the list. Above it the bar (“T-02 Eintrag 2 von 3”, when
- * it was noted, “Ganze Scanseite zeigen”) and the strip with a tile per entry of the scan; on the sheet the scan of the entry on the left and its text on the right
- * (“Nur Scan”, “Kurzform”, “Volltext”, the text field, “Verweist auf”, the state of saving, “Voriger” and “Nächster
- * Eintrag”); below it what comes after (“Danach:”) and the way to the time axis. The text saves itself; every step on
- * saves first. A context item shows its title above the text and “Erwähnt in” instead of “Verweist auf”; a context text
- * without a scan can be deleted here and vanishes when it is left empty. The room gives the sheet a `key` per entry, so
- * it starts fresh with each.
+ * it was noted, “Ganze Scanseite zeigen”) and the strip with a tile per entry of the scan; on the sheet the scan of the
+ * entry on the left and its text on the right (“Nur Scan”, “Kurzform”, “Volltext”, the text field, “Verweist auf”, the
+ * state of saving, “Voriger” and “Nächster Eintrag”); below it what comes after (“Danach:”) and the way to the time
+ * axis. The text saves itself; every step on saves first. A context item shows its title above the text and “Erwähnt
+ * in” instead of “Verweist auf”; a context text without a scan can be deleted here and vanishes when it is left empty.
+ * The room gives the sheet a `key` per entry, so it starts fresh with each.
  */
 export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTranscriptionSheetProps): ReactNode {
   const sessionId = sessionView.session.id;
@@ -77,7 +85,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
         </Sheet>
         <DiaryTranscriptionFooter
           sessionView={sessionView}
-          upcomingDiaryEntries={steps.neighbors.upcomingDiaryEntries}
+          upcomingDiaryEntries={steps.neighbours.upcomingDiaryEntries}
           isDoneShown={steps.isDoneShown}
           onEditOnTimeline={hasScan ? steps.editOnTimeline : undefined}
         />
@@ -101,7 +109,7 @@ function DiaryEntryTextHalf(props: {
   const markContextTextDeleted = useEmptyContextTextRemoval(sessionId, diaryEntry, draftHandle);
   const { saveQueue } = draftHandle;
   return (
-    <div className={styles.text}>
+    <TextFieldGroup label={DIARY_ENTRY_TEXT_GROUP_LABEL} className={styles.text}>
       <DiaryEntryTextFields
         diaryEntry={diaryEntry}
         isInSessionTranscript={isInSessionTranscript(sessionView, diaryEntry)}
@@ -126,7 +134,7 @@ function DiaryEntryTextHalf(props: {
           />
         )}
       </DiaryTranscriptionStepButtons>
-    </div>
+    </TextFieldGroup>
   );
 }
 

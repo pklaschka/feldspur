@@ -1,0 +1,16 @@
+/*
+ * “Zeitbelege” of a file (`EvidenceList.tsx`).
+ */
+@layer app {
+  .evidenceList {
+    display: grid;
+    /* Text, standing, button: the standings stay in one column where only some lines have a button. */
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    border-block-end: var(--hairline) solid var(--line);
+  }
+
+  .empty {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

@@ -19,8 +19,8 @@
  * description comes from `getExportDescription` (`dataset.ts`). The building blocks shared with the metadata of the
  * project folder (`ro-crate-project.ts`) are in `ro-crate-graph.ts`.
  */
+import { formatDate } from "@feldspur/core/time";
 import { RO_CRATE_NAME, type ExportDescription } from "./dataset.ts";
-import { formatGermanDate } from "./methods-table.ts";
 import {
   addCrateHead,
   addLicenseNode,
@@ -36,6 +36,7 @@ import {
   type Node,
   type NodeRef,
 } from "./ro-crate-graph.ts";
+import { OUTPUT_LOCALE } from "./output-locale.ts";
 
 /** What the metadata needs besides the description. */
 export interface RoCrateOptions {
@@ -109,7 +110,7 @@ function setSessionDatasetFields(
   // what the export was made from, and that no license is entered.
   root.description =
     description.description ??
-    `Ausgabe des Feldeinsatzes „${session.title}“ vom ${formatGermanDate(session.date)}${session.place ? ` (${session.place})` : ""}, mit Feldspur aus ${
+    `Ausgabe des Feldeinsatzes „${session.title}“ vom ${formatDate(session.date, OUTPUT_LOCALE)}${session.place ? ` (${session.place})` : ""}, mit Feldspur aus ${
       description.sources.length === 1 ? "einer Quelle" : `${description.sources.length} Quellen`
     } zusammengeführt.`;
   root.datePublished = exportedAt;

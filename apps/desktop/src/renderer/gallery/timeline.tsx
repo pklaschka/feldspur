@@ -6,7 +6,7 @@
  * tasks “Tagebuch” and “Zu entscheiden” in the task panel. The
  * states of the table of clocks, of anchors and of the sidebar live in their own files and are listed here.
  */
-import { toMilliseconds } from "@feldspur/core/time";
+import { addDays, toMilliseconds } from "@feldspur/core/time";
 import type { DiaryEntryView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
@@ -14,6 +14,7 @@ import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
+import { TIMELINE_FINE_ALIGNMENT_STATES } from "./timeline-fine-alignment.tsx";
 import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
 import { DIARY_ENTRY_WITHOUT_SCAN } from "./timeline-diary-fixture.ts";
 import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
@@ -130,6 +131,23 @@ const VIEW_WITH_MANY_FILES: SessionView = {
   sources: [...createManySources("video"), ...createManySources("photo"), ...createManySources("audio")],
 };
 
+/**
+ * How many days after the session's own the recorder of `VIEW_OVER_YEARS` was used again. A clock that was never set,
+ * or one folder for several stays, brings such days into one session.
+ */
+const LATER_DAY_OFFSETS_DAYS = [1, 180, 730, 1095] as const;
+
+/**
+ * A session whose files lie on days far apart, the last one three years after the first (for measuring too). Without an
+ * anchor: with the whole axis in sight, all of the first day lies at one place, and the mark of an anchor would lie
+ * over the one file Tab reaches, which axe takes for a target too small. That lasts until one zooms in.
+ */
+const VIEW_OVER_YEARS: SessionView = {
+  ...SESSION_VIEW,
+  anchors: [],
+  sources: [...SESSION_VIEW.sources, ...LATER_DAY_OFFSETS_DAYS.map(createRecordingOnLaterDay)],
+};
+
 /** The states of the room “Zeitachse”. */
 export const TIMELINE_STATES: GalleryState[] = [
   {
@@ -178,6 +196,7 @@ export const TIMELINE_STATES: GalleryState[] = [
   },
   ...TIMELINE_CLOCK_STATES,
   ...TIMELINE_ANCHOR_STATES,
+  ...TIMELINE_FINE_ALIGNMENT_STATES,
   ...TIMELINE_INSPECTOR_STATES,
   ...TIMELINE_DIARY_STATES,
   ...TIMELINE_DECISION_STATES,
@@ -256,7 +275,57 @@ export const TIMELINE_STATES: GalleryState[] = [
     title: "Time axis of a long day with 708 files",
     render: showApp(ROOM, { getSession: async () => VIEW_WITH_MANY_FILES }),
   },
+  {
+    id: "timeline-over-years",
+    group: "rooms/timeline",
+    title: "Time axis of a session whose files lie on days over three years, as it opens: all of it, with its months",
+    render: showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
+  },
+  {
+    id: "timeline-over-years-days",
+    group: "rooms/timeline",
+    title: "Time axis over three years, zoomed in to its days in the middle",
+    render: showAfterSteps(
+      [{ type: "40", into: ZOOM_SLIDER_SELECTOR }],
+      showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
+    ),
+  },
+  {
+    id: "timeline-over-years-closest",
+    group: "rooms/timeline",
+    title: "Time axis over three years at the closest zoom, at its last file",
+    render: showAfterSteps(
+      [{ type: "100", into: ZOOM_SLIDER_SELECTOR }, { focus: `[data-item-id="${getLaterDayId(1095)}"]` }],
+      showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
+    ),
+  },
+  {
+    id: "timeline-over-years-end",
+    group: "rooms/timeline",
+    title: "Time axis over three years, zoomed in and scrolled to its end: little empty axis after the last file",
+    render: showAfterSteps(
+      [{ type: "55", into: ZOOM_SLIDER_SELECTOR }, { focus: `[data-item-id="${getLaterDayId(1095)}"]` }],
+      showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
+    ),
+  },
 ];
+
+/** The session's sound recording once more, `dayOffsetDays` days later at the same time of day. */
+function createRecordingOnLaterDay(dayOffsetDays: number): SourceView {
+  const recording = SESSION_VIEW.sources.find((source) => source.sourceKind === "audio")!;
+  return {
+    ...recording,
+    id: getLaterDayId(dayOffsetDays),
+    label: `A-${dayOffsetDays}`,
+    startPlainDateTimeMs: addDays(recording.startPlainDateTimeMs!, dayOffsetDays),
+    endPlainDateTimeMs: addDays(recording.endPlainDateTimeMs!, dayOffsetDays),
+  };
+}
+
+/** The id of the recording that lies this many days after the session's own. */
+function getLaterDayId(dayOffsetDays: number) {
+  return `later-day-${dayOffsetDays}`;
+}
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */
 function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {

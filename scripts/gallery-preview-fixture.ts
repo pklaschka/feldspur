@@ -59,6 +59,9 @@ export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
     "preview-fixture-one-device.json": withStore(createOneDeviceStore(), (store) =>
       getSessionPreview(store, SESSION_ID, "realtime"),
     ),
+    "preview-fixture-silent-recording.json": withStore(createSilentRecordingStore(), (store) =>
+      getSessionPreview(store, SESSION_ID, "episodes"),
+    ),
     "preview-fixture-parallel-videos.json": withStore(createParallelVideosStore(), (store) =>
       getSessionPreview(store, SESSION_ID, "realtime"),
     ),
@@ -98,6 +101,26 @@ function createOneDeviceStore(): ProjectStore {
     },
     { id: "line-1", sourceId: "a1", atMediaMs: toMilliseconds({ seconds: 20 }), speaker: "B1", text: "Ja, es blinkt." },
   ]);
+  return store;
+}
+
+/** A recording of six minutes in which nothing can be heard, an hour before another one: the montage leaves it out. */
+function createSilentRecordingStore(): ProjectStore {
+  const store = createMarketStore(true);
+  addDevices(store);
+  addRecording(
+    store,
+    { id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
+    "13:20",
+    "13:26",
+    ["13:20", "13:26"],
+  );
+  addRecording(
+    store,
+    { id: "a2", label: "A-02", sourceKind: "audio", fileName: "ZOOM0002.WAV", deviceId: "recorder" },
+    "14:30",
+    "14:45",
+  );
   return store;
 }
 

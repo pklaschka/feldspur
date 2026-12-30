@@ -3,7 +3,7 @@
  * offers the next step. It stays until its reason is gone. For a message that follows an action and offers
  * “Rückgängig” (undo), see `Toast`.
  *
- * The tone colours it, icon and words say it. The note itself announces nothing: whoever shows it after an action
+ * The tone colors it, icon and words say it. The note itself announces nothing: whoever shows it after an action
  * passes `role="status"` (or `alert` for an error), so a note that was there from the start is not read out of turn.
  */
 import type { ReactNode } from "react";
@@ -25,11 +25,11 @@ export interface NoteProps {
 }
 
 /**
- * The tones of a note, each with the icon that says it (so a tone is never told by colour alone) and its class in
+ * The tones of a note, each with the icon that says it (so a tone is never told by color alone) and its class in
  * `Note.module.css`, set beside `.note`.
  */
 const TONES = {
-  /** Explains; the colours of `.note` itself. */
+  /** Explains; the colors of `.note` itself. */
   info: { icon: "info", look: undefined },
   /** Wants a look. */
   warn: { icon: "warning", look: styles.warn },
@@ -57,7 +57,7 @@ export function Note(props: NoteProps) {
   const tone = TONES[props.tone ?? "info"];
   return (
     <div role={props.role && NOTE_ROLES[props.role]} className={cx(styles.note, tone.look, props.className)}>
-      <Icon name={tone.icon} />
+      <Icon name={tone.icon} className={styles.icon} isCenteredOnFirstLine />
       <div className={styles.text}>
         {props.title && <p className={styles.title}>{props.title}</p>}
         {props.children}

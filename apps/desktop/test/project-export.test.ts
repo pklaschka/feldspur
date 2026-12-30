@@ -15,7 +15,8 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
-import { applyImport, scanPaths, setProjectDataset } from "@feldspur/media";
+import { createPlainDateTimeMs } from "@feldspur/core/time";
+import { applyImport, exportSession, scanPaths, setProjectDataset } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openExportWindow } from "./fake-webcontents.ts";
@@ -62,7 +63,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     }
     return { store, ids, raw, out: createExportFolder(folder, `out-${callCount}`) };
   };
-  /** Exports the sessions into the folder, with a window that hears of it. */
+  /** Exports the sessions into the folder, with a window that is told of it. */
   const exportAll = (
     store: ProjectStore,
     sessionIds: string[],
@@ -217,6 +218,34 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     expect(html).toContain("Ausgabe eines Projekts mit einem Einsatz, 14.09.2026");
     expect(html).toContain("aus einer früheren Ausgabe");
     expect(html).toContain("<code>2026-09-15_Flohmarkt/</code>");
+    store.close();
+  });
+
+  it("exports no session of which nobody knows the day", async () => {
+    // Given: a recording that lies by a typed time only, in a session that follows its material
+    const { store, ids, out } = await createProject();
+    const [sessionId] = ids;
+    store.updateSession(sessionId!, { isDateFollowingMaterial: true, isDateUnknown: true });
+    const [source] = store.listSources(sessionId!);
+    for (const { id } of store.listEvidence(sessionId!)) store.setEvidenceEnabled(id, false);
+    store.addEvidence({
+      sourceId: source!.id,
+      evidenceKind: "manual",
+      clock: "reference",
+      plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 15),
+      isDateUnknown: true,
+      uncertaintyMs: 1000,
+      detail: "",
+    });
+
+    // When
+    const result = await exportAll(store, [sessionId!], out, OPTS);
+
+    // Then
+    expect(result.sessions[0]!.outcome).toEqual({ outcomeKind: "empty", nothingToExportReason: "dateMissing" });
+    await expect(exportSession(store, sessionId!, join(out, "einzeln"), { video: false })).rejects.toMatchObject({
+      code: "media/export.dateMissing",
+    });
     store.close();
   });
 

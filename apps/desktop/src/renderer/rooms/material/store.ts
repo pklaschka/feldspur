@@ -60,6 +60,8 @@ export type MaterialEvent =
 
 /** The keys of the room's file dialogs, one per dialog; each dialog is about one file. */
 const FILE_DIALOG_KEYS = {
+  /** What is known about the file. */
+  fileDetailsDialog: "fileDetailsDialog",
   /** Putting the file under another device, or a new one. */
   deviceMoveDialog: "deviceMoveDialog",
   /** Making an image a further image of a diary page. */
@@ -68,6 +70,8 @@ const FILE_DIALOG_KEYS = {
   photoStackDialog: "photoStackDialog",
   /** Marking a recording as the continuation of another. */
   continuationDialog: "continuationDialog",
+  /** The file's picture shown large. */
+  largePictureDialog: "largePictureDialog",
   /** Entering a time of day by hand. */
   timeEntryDialog: "timeEntryDialog",
   /** Moving the file into another session, or a new one. */

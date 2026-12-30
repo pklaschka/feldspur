@@ -40,7 +40,7 @@ export function MinimapFrame(props: MinimapFrameProps) {
   const onFrameKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!Object.hasOwn(FRAME_KEY_TARGETS, event.key)) return;
     event.preventDefault();
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getViewState();
     const getTargetAxisFraction = FRAME_KEY_TARGETS[event.key as keyof typeof FRAME_KEY_TARGETS];
     viewport.scrollToAxisFraction(getTargetAxisFraction(viewportStartAxisFraction, viewportLengthAxisFraction));
   };
@@ -77,7 +77,7 @@ function useFrameFollowingViewport(viewport: TimelineViewport, axisRange: AxisRa
   // Syncs the frame's place, width and value with the zoom and scroll position, which live outside React.
   useEffect(() => {
     const writeFrame = () => {
-      const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+      const { viewportStartAxisFraction, viewportLengthAxisFraction, scrolledFraction } = viewport.getViewState();
       const frameElement = frameRef.current;
       if (!frameElement) return;
       frameElement.style.setProperty("--viewport-start-axis-fraction", formatPercent(viewportStartAxisFraction));
@@ -85,10 +85,7 @@ function useFrameFollowingViewport(viewport: TimelineViewport, axisRange: AxisRa
         "--viewport-length-axis-fraction",
         formatPercent(Math.min(1, viewportLengthAxisFraction)),
       );
-      const hiddenAxisFraction = 1 - viewportLengthAxisFraction;
-      const scrollbarValueNow =
-        hiddenAxisFraction <= 0 ? 0 : Math.round((viewportStartAxisFraction / hiddenAxisFraction) * 100);
-      frameElement.setAttribute("aria-valuenow", String(scrollbarValueNow));
+      frameElement.setAttribute("aria-valuenow", String(Math.round(scrolledFraction * 100)));
       const visibleStartMoment = formatMoment(
         getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction),
         axisRange,

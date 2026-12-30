@@ -37,7 +37,7 @@ export function WaveformTilePicture({ tileIndex, peaks }: WaveformTilePicturePro
   );
 }
 
-/** Paints one column per bin, as high as its loudest sample, in the canvas's text colour. */
+/** Paints one column per bin, as high as its loudest sample, in the canvas's text color. */
 function paintPeaks(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,

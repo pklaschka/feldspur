@@ -28,7 +28,7 @@ import {
 } from "@feldspur/core";
 import { computeEnvelope, detectIdle, packEnvelope, unpackEnvelope, type Envelope, type IdleOptions } from "./audio.ts";
 import { isRecordingWithSound } from "./probe.ts";
-import { proposeAnchors, type AnchorProposal } from "./sync.ts";
+import { searchAnchors, type AnchorProposal, type AnchorSearchIssue } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, defineOutsideError } from "@feldspur/core/errors";
 
@@ -51,6 +51,8 @@ export interface AnalyzeResult {
    */
   failed: { sourceId: Id; error: FeldspurError }[];
   proposals: AnchorProposal[];
+  /** Why no two recordings were compared; `null` once at least two were. */
+  anchorSearchIssue: AnchorSearchIssue | null;
 }
 
 /** The episodes a montage is planned from (`getMontageEpisodes`). */
@@ -118,7 +120,7 @@ export async function analyzeSession(
 
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
-  const proposals = proposeAnchors({ ...input, resolvedTimeline, envelopes });
+  const { proposals, anchorSearchIssue } = searchAnchors({ ...input, resolvedTimeline, envelopes });
   store.replaceProposedAnchors(
     sessionId,
     proposals.map((proposal) => ({
@@ -138,7 +140,7 @@ export async function analyzeSession(
       matchingClapCount: proposal.method === "clap" ? proposal.votes : null,
     })),
   );
-  return { analyzed, total: sources.length, failed, proposals };
+  return { analyzed, total: sources.length, failed, proposals, anchorSearchIssue };
 }
 
 /**
@@ -293,7 +295,9 @@ export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<
   return toAppliedVolumes(sources, getVolumeLevels(store, sessionId));
 }
 
-/** “Anhebung 12,0 dB, Kompressor” for the companion log. It begins with a word: “+12,0 dB” would be a formula to Excel. */
+/**
+ * “Anhebung 12,0 dB, Kompressor” for the companion log. It begins with a word: “+12,0 dB” would be a formula to Excel.
+ */
 export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | undefined): string {
   if (!appliedVolume) return "unverändert";
   const { gainDb } = appliedVolume;

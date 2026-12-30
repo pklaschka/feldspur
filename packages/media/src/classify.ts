@@ -66,6 +66,16 @@ const NOT_SHOWN_EXTENSIONS = new Set(["mts", "m2ts", "avi", "wma", "amr", "heic"
  */
 const SHOWN_VIDEO_CODECS = new Set(["h264", "hevc", "vp8", "vp9", "av1"]);
 
+/**
+ * What systems put behind the name of a copied file: “C0012 2.MP4” (macOS), “C0012 Kopie.MP4”, “C0012 - Kopie (2).MP4”
+ * (Windows), “C0012 (1).MP4” (browsers). A number in brackets only counts behind a name that already holds a number, a
+ * bare one only right behind a word that does: in “Interview 2.m4a” and “Tag 1 Interview 2.m4a” it belongs to the name.
+ * The name alone cannot always tell: macOS calls a copy of “Tag 1 Interview.m4a” the same, and “Tag 1 2.m4a” can be a
+ * second recording. The first then counts as a name of its own, the second as a copy.
+ */
+const COPY_MARK_PATTERN =
+  /(?:(?: -)? (?:Kopie|copy)(?: \d{1,2}| \(\d{1,2}\))?|(?<=\d.*) \(\d{1,2}\)|(?<=\d\S*) \d{1,2})$/i;
+
 /** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */
 const DIARY_HINT = /tagebuch|diary|feldnotiz|fieldnote|notizbuch|scan|seite[\s_-]?\d|s\d{2,3}(?!\d)/i;
 
@@ -105,12 +115,13 @@ export function isIgnored(fileName: string): boolean {
 
 /**
  * File name family: digit sequences become #. "C0012.MP4" → "C####.mp4".
- * Serves as a device guess when the metadata name no model.
+ * Serves as a device guess when the metadata name no model. The mark of a copy is left out (`COPY_MARK_PATTERN`), so
+ * that a copied file stays with its device.
  */
 export function getFilenameFamily(fileName: string): string {
   const base = fileName.replace(/^.*[\\/]/, "");
   const dot = base.lastIndexOf(".");
   const stem = dot > 0 ? base.slice(0, dot) : base;
   const extension = dot > 0 ? base.slice(dot).toLowerCase() : "";
-  return stem.replace(/\d/g, "#") + extension;
+  return stem.replace(COPY_MARK_PATTERN, "").replace(/\d/g, "#") + extension;
 }

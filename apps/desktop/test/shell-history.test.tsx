@@ -14,7 +14,7 @@ import {
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { showsUndoMessage, findShownPlace } from "../src/renderer/shell/history.ts";
 import type { DiaryEntryView, HistoryResult, ProjectInfo } from "../src/shared/api.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, getToasts } from "./shell-app.tsx";
 
@@ -27,7 +27,7 @@ vi.mock("pdfjs-dist", () => ({
 const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
-  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+  sessions: [createFieldSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 const sessionView = createSessionView("s1", {
   sources: [createSourceView({ id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV" })],

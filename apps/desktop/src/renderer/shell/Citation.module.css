@@ -1,7 +1,7 @@
 /* “Feldspur zitieren” (`Citation.tsx`): the citation, its buttons, and which DOI it carries. */
 @layer app {
   .citation {
-    /* The dialog has no buttons at its foot that would keep the last line off the edge. */
+    /* The dialog has no buttons at its bottom that would keep the last line off the edge. */
     padding-block-end: var(--space-3);
   }
 
@@ -17,6 +17,7 @@
     user-select: text;
 
     & > mark {
+      box-shadow: none;
       background-color: transparent;
       color: inherit;
     }

@@ -12,7 +12,7 @@ import styles from "./DiaryTranscriptionStepButtons.module.css";
 
 /** Properties of `DiaryTranscriptionStepButtons`. */
 export interface DiaryTranscriptionStepButtonsProps {
-  steps: Pick<DiaryTranscriptionSteps, "isFinishing" | "canShowNext" | "showNext" | "showPrevious" | "neighbors">;
+  steps: Pick<DiaryTranscriptionSteps, "isFinishing" | "canShowNext" | "showNext" | "showPrevious" | "neighbours">;
   /** Saving failed: going on waits until the text is saved. */
   isBlocked: boolean;
   /** A control between the two buttons, such as “Text löschen…” of a context text. */
@@ -33,7 +33,7 @@ export function DiaryTranscriptionStepButtons(props: DiaryTranscriptionStepButto
     <div className={styles.diaryTranscriptionStepButtons}>
       <Button
         icon="back"
-        disabled={steps.neighbors.previousDiaryEntry === null || props.isBlocked}
+        disabled={steps.neighbours.previousDiaryEntry === null || props.isBlocked}
         onClick={previousInfo.run}
       >
         {previousInfo.label}

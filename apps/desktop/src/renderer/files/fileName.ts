@@ -2,3 +2,8 @@
 export function getFileNameWithoutExtension(fileName: string) {
   return fileName.replace(/\.[^.]+$/, "");
 }
+
+/** The format of a file by its extension, in capitals as people write it (“MP4”); null for a name without one. */
+export function getFileFormatName(fileName: string): string | null {
+  return /[^.]\.([^.]+)$/.exec(fileName)?.[1]?.toUpperCase() ?? null;
+}

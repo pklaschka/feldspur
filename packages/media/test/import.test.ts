@@ -147,6 +147,35 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     expect(candidate!.warnings).toEqual(["noTime"]);
   });
 
+  it("takes the year of a name without one from the metadata of the file", async () => {
+    // Given: a recording named after day and time, without a year
+    const recording = join(folder, "21. Sept. um 11-42.m4a");
+    makeAudio(recording, { seconds: 1, creationTime: "2026-09-21T09:42:15.000000Z" });
+    // When: it is read
+    const [candidate] = await scanPaths([recording]);
+    // Then: the name is time evidence that says where the year is from
+    expect(candidate!.evidence.find(({ evidenceKind }) => evidenceKind === "filename")).toMatchObject({
+      plainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-21T11:42:30")),
+      uncertaintyMs: 30_000,
+      detail: "Dateiname „21. Sept. um 11-42“ (Jahr aus den Metadaten)",
+    });
+  });
+
+  it("puts a copied file on the device of the others", async () => {
+    // Given: two recordings of one camera, the second one renamed by the system when it was copied
+    const copyFolder = join(folder, "copies");
+    mkdirSync(copyFolder);
+    makeVideo(join(copyFolder, "C0021.MP4"), { seconds: 1, creationTime: "2026-09-14T08:00:00.000000Z" });
+    makeVideo(join(copyFolder, "C0022 2.MP4"), { seconds: 1, creationTime: "2026-09-14T09:00:00.000000Z" });
+    const candidates = await scanPaths([copyFolder]);
+    // When: they are collected
+    const store = ProjectStore.open(":memory:");
+    const session = store.addSession({ title: "Beispiel", date: "2026-09-14" });
+    // Then
+    expect(applyImport(store, session.id, candidates).devicesCreated).toHaveLength(1);
+    store.close();
+  });
+
   it("reads creation_time with “Z” as UTC and converts to local time", async () => {
     // Given: a video with creation_time 11:29:15 Z
     const utcFolder = join(folder, "utc");

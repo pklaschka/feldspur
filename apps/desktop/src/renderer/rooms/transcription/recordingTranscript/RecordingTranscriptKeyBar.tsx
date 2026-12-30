@@ -9,7 +9,7 @@ import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import styles from "./RecordingTranscriptKeyBar.module.css";
 
 /**
- * The bar of keys below the row for new lines: the keys one needs while transcribing (Esc plays and pauses, F8 and F9
+ * The bar of keys below the row for new lines: the keys one needs while transcribing (F4 plays and pauses, F8 and F9
  * skip, a speaker label typed in front sets who speaks), or, while a line is edited, which line that is and its keys
  * (“hier teilen”, “fertig”). At the right end “Alle Tasten” opens the sheet with every key. The keys
  * come from the command register, not from fixed texts. Where the bar is too narrow for all hints, the last ones are
@@ -40,12 +40,12 @@ export function RecordingTranscriptKeyBar(props: {
             <li>
               <CommandKey command={TRANSCRIPTION_COMMANDS.togglePlayback} />{" "}
               {t({
-                comment: "Key bar below the transcript, behind the key Esc: what it does while transcribing",
+                comment: "Key bar below the transcript, behind the key F4: what it does while transcribing",
                 message: "Abspielen, Anhalten",
               })}
             </li>
             <li>
-              <CommandKey command={TRANSCRIPTION_COMMANDS.skipBack} />{" "}
+              <CommandKey command={TRANSCRIPTION_COMMANDS.skipBack} />,{" "}
               <CommandKey command={TRANSCRIPTION_COMMANDS.skipForward} />{" "}
               {t({
                 comment:

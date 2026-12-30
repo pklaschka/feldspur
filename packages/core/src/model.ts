@@ -20,7 +20,7 @@ import { MONTAGE_QUALITIES, type MontageQuality } from "./montage.ts";
 import { toMilliseconds } from "./time.ts";
 
 /**
- * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three forms as a diary entry.
+ * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three modes as a diary entry.
  * A source with text counts as “full”, one without as “scan”.
  */
 export type ContextMode = DiaryEntryMode;
@@ -80,7 +80,10 @@ export type DatasetInfo = z.infer<typeof DatasetInfo>;
 export const FieldSession = z.object({
   id: Id,
   title: z.string().min(1),
-  /** Calendar day on which the session begins, "2026-09-14"; see `isDateFollowingMaterial` for where it comes from. */
+  /**
+   * Calendar day on which the session begins, "2026-09-14"; see `isDateFollowingMaterial` for where it comes from. No
+   * day in the field while it still waits for the material (`isDateUnknown`).
+   */
   date: z.iso.date(),
   place: z.string().default(""),
   /** IANA time zone of the place, to convert UTC timestamps into local time. */
@@ -106,6 +109,15 @@ export const FieldSession = z.object({
    * created. Becomes false once a date is set by hand; sessions from before migration 25 are all dated by hand.
    */
   isDateFollowingMaterial: z.boolean().default(false),
+  /**
+   * The date follows the material, and no recording says the date yet, also where a typed time of day places one:
+   * `date` is then only the day the session was created on. Nobody may take it for the day in the field: whoever shows,
+   * prints or names something by the date asks this first. Stored, although it follows from the places of the
+   * recordings, so that a session can be listed without resolving its timeline; every step that can change it brings it
+   * up to date (`apps/desktop/src/main/material-date.ts`), and the change log leaves it out (`DERIVED_COLUMNS`,
+   * `db/history.ts`).
+   */
+  isDateUnknown: z.boolean().default(false),
 });
 export type FieldSession = z.infer<typeof FieldSession>;
 
@@ -304,6 +316,13 @@ export const TimeEvidence = z.object({
   /** Date and time at the session's place that applied at this position (or that the device clock showed). */
   plainDateTimeMs: PlainDateTimeMs,
   /**
+   * Only the time of day was stated, and nobody knew the day: typed while the session's date still waited for its
+   * material (`FieldSession.isDateUnknown`). The day in `plainDateTimeMs` is then the one the session was created
+   * on, and says nothing about the day in the field. Once a file states the day, the time moves there and the mark goes
+   * (`apps/desktop/src/main/material-date.ts`); while the session's date is set by hand, the time counts on that day.
+   */
+  isDateUnknown: z.boolean().default(false),
+  /**
    * If the value was marked as UTC: the moment (ms since 1970-01-01 00:00 UTC), to convert depending on the device
    * setting.
    */
@@ -405,9 +424,9 @@ export const DiaryEntry = z.object({
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
   isEndConfirmed: z.boolean().default(false),
   /**
-   * It is decided how much of the entry stands as text (= „abgetippt“): its form was chosen or its text typed. `diaryEntryMode`
-   * alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work state only: it
-   * is not part of the export.
+   * It is decided how much of the entry stands as text (= „abgetippt“): its entry mode was chosen or its text typed.
+   * `diaryEntryMode` alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work
+   * state only: it is not part of the export.
    */
   isTranscribed: z.boolean().default(false),
 });

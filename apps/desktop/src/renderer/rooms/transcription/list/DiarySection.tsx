@@ -6,6 +6,7 @@ import { findDiaryEntryToOpen, getDiaryListItems, type DiaryListItem } from "./t
 import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
+import { getDescriptionProps, getSharedTooltipProps } from "../../../ui/index.ts";
 import styles from "./DiarySection.module.css";
 
 /**
@@ -47,14 +48,18 @@ export function DiarySection(props: { sessionView: SessionView; openDiaryEntryId
           params={{ sessionId, room: "transcription" }}
           search={{ diaryEntry: findDiaryEntryToOpen(diaryListItem)?.id }}
           isOpen={diaryListItem.diaryEntries.some((diaryEntry) => diaryEntry.id === props.openDiaryEntryId)}
+          {...getDescriptionProps(diaryListItem.scan?.fileName)}
+          {...getSharedTooltipProps(diaryListItem.scan?.fileName)}
         >
           <SourceKindMark sourceKind="diary" />
           {diaryListItem.scan && <b className={styles.label}>{diaryListItem.scan.label}</b>}
-          <span className={styles.name} title={diaryListItem.scan?.fileName}>
-            <DiaryRowName diaryListItem={diaryListItem} />
-          </span>
-          <span className={styles.state}>
-            <DiaryRowState diaryListItem={diaryListItem} />
+          <span className={styles.nameAndState}>
+            <span className={styles.name}>
+              <DiaryRowName diaryListItem={diaryListItem} />
+            </span>
+            <small className={styles.state}>
+              <DiaryRowState diaryListItem={diaryListItem} />
+            </small>
           </span>
         </ListRowLink>
       ))}

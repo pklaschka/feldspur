@@ -1,0 +1,40 @@
+/*
+ * Text cut in its middle (`MiddleTruncatedText.tsx`): the whole text gives the line its size and is not seen; what fits
+ * is drawn over it from `data-seen-text`, so that it is not found a second time. The empty text behind each `/` is what
+ * screen readers get of it: nothing.
+ */
+@layer ui {
+  .middleTruncatedText {
+    display: block;
+    position: relative;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-family: inherit;
+    /* Selected would be the whole text, which is not seen. */
+    user-select: none;
+    white-space: pre;
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+    }
+
+    &::before {
+      content: attr(data-seen-text) / "";
+    }
+
+    /* Only there to be measured. */
+    &::after {
+      visibility: hidden;
+      content: attr(data-ellipsis) / "";
+    }
+  }
+
+  .wholeText {
+    /* A box as wide as the text: its size tells when another font has come. */
+    display: inline-block;
+    opacity: 0;
+  }
+}

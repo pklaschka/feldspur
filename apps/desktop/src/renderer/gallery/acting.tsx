@@ -25,14 +25,21 @@ export type GalleryStep =
   | { click: string }
   | { type: string; into: string }
   | { leave: string }
+  /** Presses with the pointer at a fraction of the element's width, as on a slider. */
+  | { press: string; atWidthFraction: number }
+  /** Puts the focus on something the keyboard reaches, which may lie out of sight. */
+  | { focus: string }
   | { dragStart: string }
   /** Needs a `dragStart` before it: the drag carries what that start put into it. */
   | { dragOver: string }
   /** Opens a popover that otherwise only the pointer resting on its control opens (a hint). */
   | { showPopover: string };
 
-/** A window as narrow as the app allows (`minWidth` in `src/main/main.ts`), in pixels. */
-const NARROW_WINDOW_SIZE = { width: 900, height: 640 } as const;
+/**
+ * What the smallest window the app allows (`SMALLEST_WINDOW_SIZE_PX` in `src/main/window-size.ts`, 1280 × 720) leaves
+ * with the app enlarged to 125 % (Ctrl+Plus), in CSS pixels: the narrowest the app has to work in.
+ */
+const NARROW_WINDOW_SIZE = { width: 1024, height: 576 } as const;
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
@@ -94,7 +101,9 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
         nextStepIndex += 1;
         markWaitingStep();
         if ("click" in step) return target.click();
+        if ("press" in step) return pressAtWidthFraction(target, step.atWidthFraction);
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+        if ("focus" in step) return target.focus();
         if ("dragStart" in step) {
           draggedData = new DataTransfer();
           return void target.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: draggedData }));
@@ -127,17 +136,40 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
 }
 
 /**
- * A state of the whole app in a window as narrow as the app allows, so that whatever does not fit there is seen. Not
- * for states with an open dialog or menu, which measure the real window (`WindowFrame`).
+ * A state of the whole app in the smallest window with the app enlarged, so that whatever does not fit there is seen.
+ * Not for states with an open dialog or menu, which measure the real window (`WindowFrame`).
  */
 export function showInNarrowWindow(render: () => ReactNode): () => ReactNode {
-  return () => <WindowFrame {...NARROW_WINDOW_SIZE}>{render()}</WindowFrame>;
+  return showInWindow(NARROW_WINDOW_SIZE, render);
+}
+
+/** A state of the whole app in a window of this size; with the same limits as `showInNarrowWindow`. */
+export function showInWindow(windowSize: { width: number; height: number }, render: () => ReactNode): () => ReactNode {
+  return () => <WindowFrame {...windowSize}>{render()}</WindowFrame>;
+}
+
+/**
+ * Presses and releases the main button of a pointer at a fraction of an element's width, in the middle of its height.
+ */
+function pressAtWidthFraction(target: HTMLElement, widthFraction: number): void {
+  const box = target.getBoundingClientRect();
+  const pointerInit = {
+    bubbles: true,
+    clientX: box.left + box.width * widthFraction,
+    clientY: box.top + box.height / 2,
+  };
+  // The browser knows no pointer behind a made-up event and would refuse to capture it.
+  target.setPointerCapture = () => {};
+  target.dispatchEvent(new PointerEvent("pointerdown", pointerInit));
+  target.dispatchEvent(new PointerEvent("pointerup", pointerInit));
 }
 
 /** The element a step acts on, by its selector. */
 function getStepSelector(step: GalleryStep) {
   if ("click" in step) return step.click;
+  if ("press" in step) return step.press;
   if ("leave" in step) return step.leave;
+  if ("focus" in step) return step.focus;
   if ("dragStart" in step) return step.dragStart;
   if ("dragOver" in step) return step.dragOver;
   return "showPopover" in step ? step.showPopover : step.into;

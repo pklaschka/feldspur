@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { UnplayableRecordingStatus } from "../../../session/index.ts";
-import { CommandButton, Segmented } from "../../../ui/index.ts";
+import { CommandButton, MiddleTruncatedText, Segmented } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { MissingOriginalNote } from "../MissingOriginalNote.tsx";
 import { SourceNotes } from "../notes/SourceNotes.tsx";
@@ -33,13 +33,13 @@ export interface RecordingPaneProps {
 }
 
 /**
- * The playback column of the open recording (left of the lines, 380 px wide in the design's window and wider in a larger one): head with label, file name and device, the
- * picture with time and point, “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”,
- * “+ 5 s”, “Tempo”, “Ton hören von”, then the notes on the file (`SourceNotes`) and “Transkript importieren…”. While
- * the original is missing, a note stands in place of picture and waveform and nothing plays. It attaches the room's
- * playback commands, so it must be shown wherever a recording is open. In a wide column “Ton hören von” stands beside
- * the buttons and the import beside the notes, which leaves the video more height. The column scrolls as a whole when
- * the window is low.
+ * The playback column of the open recording (left of the lines, 380 px wide in the design's window and wider in a
+ * larger one): head with label, file name and device (long names cut in the middle), the picture with time and point,
+ * “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”, “+ 5 s”, “Tempo”, “Ton hören von”, then the
+ * notes on the file (`SourceNotes`) and “Transkript importieren…”. While the original is missing, a note stands in
+ * place of picture and waveform and nothing plays. It attaches the room's playback commands, so it must be shown
+ * wherever a recording is open. In a wide column “Ton hören von” stands beside the buttons and the import beside the
+ * notes, which leaves the video more height. The column scrolls as a whole when the window is low.
  */
 export function RecordingPane({ sessionView, source, player }: RecordingPaneProps): ReactNode {
   const { t } = useLingui();
@@ -112,18 +112,22 @@ function RecordingTranscriptImportOffer() {
   );
 }
 
-/** Head of the column: label, file name and device on one line; what does not fit is cut and stands in the tooltip. */
+/**
+ * Head of the column: label, file name and device on one line. A name that does not fit is cut in its middle, so its
+ * start and its end (running number, extension) stay readable; the whole name is there for screen readers, in the
+ * tooltip, in the row of the list and in the heading of “Groß ansehen”.
+ */
 function RecordingPaneHeader({ source }: { source: SourceView }) {
   return (
     <header className={styles.header}>
       <strong className={styles.label} data-kind={source.sourceKind}>
         {source.label}
       </strong>
-      <h3 className={styles.fileName} title={source.fileName}>
-        {source.fileName}
+      <h3 className={styles.fileName}>
+        <MiddleTruncatedText text={source.fileName} isReachableByKeyboard isFileName />
       </h3>
-      <small className={styles.device} title={source.deviceLabel}>
-        {source.deviceLabel}
+      <small className={styles.device}>
+        <MiddleTruncatedText text={source.deviceLabel} isReachableByKeyboard />
       </small>
     </header>
   );

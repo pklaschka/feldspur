@@ -45,7 +45,7 @@ export const TIMELINE_TASKS = {
           "Tooltip of the tab “Uhren” in the task panel, before its key: the first of three tasks and how many clocks still wait for a sync",
         message: plural(openCount, {
           0: "Zuerst: Jede Uhr ist abgeglichen",
-          one: "Zuerst: # Uhr noch nicht abgeglichen",
+          one: "Zuerst: eine Uhr noch nicht abgeglichen",
           other: "Zuerst: # Uhren noch nicht abgeglichen",
         }),
       }),
@@ -62,7 +62,7 @@ export const TIMELINE_TASKS = {
           "Tooltip of the tab “Tagebuch” in the task panel, before its key: the second of three tasks and how many scan pages of the diary are not yet sorted",
         message: plural(openCount, {
           0: "Dann: Jede Scanseite ist eingeordnet",
-          one: "Dann: # Scanseite noch nicht eingeordnet",
+          one: "Dann: eine Scanseite noch nicht eingeordnet",
           other: "Dann: # Scanseiten noch nicht eingeordnet",
         }),
       }),
@@ -82,7 +82,7 @@ export const TIMELINE_TASKS = {
           "Tooltip of the tab “Zu entscheiden” in the task panel, before its key: the last of three tasks and how many points wait for the researcher's decision",
         message: plural(openCount, {
           0: "Zuletzt: Nichts, das nur du entscheiden kannst",
-          one: "Zuletzt: # Punkt, den nur du entscheiden kannst",
+          one: "Zuletzt: ein Punkt, den nur du entscheiden kannst",
           other: "Zuletzt: # Punkte, die nur du entscheiden kannst",
         }),
       }),
@@ -91,3 +91,6 @@ export const TIMELINE_TASKS = {
 
 /** A task of the room “Zeitachse”, as it stands in the address: the keys of `TIMELINE_TASKS`. */
 export type TimelineTaskId = keyof typeof TIMELINE_TASKS;
+
+/** The tasks' ids in the order of `TIMELINE_TASKS`. */
+export const TIMELINE_TASK_IDS = Object.keys(TIMELINE_TASKS) as readonly TimelineTaskId[];

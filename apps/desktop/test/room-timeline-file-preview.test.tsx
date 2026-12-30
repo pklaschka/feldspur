@@ -196,6 +196,41 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().playing).toBe(false);
   });
 
+  it.each`
+    sourceKind | sourceId    | key             | movedSeconds
+    ${"video"} | ${VIDEO.id} | ${"F9"}         | ${5}
+    ${"video"} | ${VIDEO.id} | ${"F3"}         | ${-5}
+    ${"video"} | ${VIDEO.id} | ${"ArrowRight"} | ${1}
+    ${"photo"} | ${PHOTO.id} | ${"F8"}         | ${-5}
+    ${"photo"} | ${PHOTO.id} | ${"F5"}         | ${5}
+    ${"photo"} | ${PHOTO.id} | ${"ArrowRight"} | ${0}
+  `(
+    "$key moves the playhead by $movedSeconds s and F4 plays while a $sourceKind is shown large",
+    async ({ sourceId, key, movedSeconds }) => {
+      // Given: the playhead a minute into the video, and the file shown large
+      const startPlainDateTimeMs = VIDEO.startPlainDateTimeMs! + 60_000;
+      await openSidebarOf(sourceId);
+      await settleAfter(() => playback.seek(startPlainDateTimeMs));
+      await click(getEnlargeButton());
+      const heading = document.querySelector("dialog[open] h1")!;
+      const pressOnHeading = (pressedKey: string) =>
+        settleAfter(() =>
+          heading.dispatchEvent(
+            new KeyboardEvent("keydown", { key: pressedKey, code: pressedKey, bubbles: true, cancelable: true }),
+          ),
+        );
+      // When
+      await pressOnHeading(key);
+      // Then
+      expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs + movedSeconds * 1000);
+      // When, Then
+      await pressOnHeading("F4");
+      expect(playback.get().playing).toBe(true);
+      await pressOnHeading("F4");
+      expect(playback.get().playing).toBe(false);
+    },
+  );
+
   it("shows the first scan page of a PDF scan, drawn by pdf.js, and large with “Lupe”", async () => {
     // Given
     await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });

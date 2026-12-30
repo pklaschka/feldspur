@@ -18,7 +18,9 @@ export const SAVED = msg({
 });
 
 /**
- * The word “Gespeichert” with a tick; it settles anew with every save.
+ * The word “Gespeichert” with a tick. It lights up with every save, also when it stood there already, so that a second
+ * save is seen like the first. Keep it mounted between saves: a mark that appears anew cannot tell a new save from an
+ * old one.
  *
  * @param props.savedAt When the last save was sent (ms since 1970); changes with every save.
  * @param props.isShown Whether the last save has arrived.
@@ -27,7 +29,8 @@ export const SAVED = msg({
 export function SavedMark(props: { savedAt: number; isShown: boolean; className?: string }) {
   const { t } = useLingui();
   const savedMarkRef = useRef<HTMLSpanElement>(null);
-  useSettle(savedMarkRef, props.isShown ? props.savedAt : 0);
+  // `null` while there is nothing to say: only a save that arrived lights the word up.
+  useSettle(savedMarkRef, props.isShown && props.savedAt > 0 ? props.savedAt : null);
   return (
     <span ref={savedMarkRef} className={cx(styles.savedMark, props.className)}>
       {props.isShown && (

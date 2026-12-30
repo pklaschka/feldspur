@@ -9,6 +9,15 @@
     & button {
       margin-block: var(--space-2);
     }
+
+    /* “Bei Handy Testperson A immer als Ende lesen”: with a long device name on several lines. */
+    & .fixButton {
+      block-size: auto;
+      min-block-size: var(--control-height-small);
+      padding-block: var(--space-1);
+      text-align: start;
+      white-space: normal;
+    }
   }
 
   /* What the fix covers, below its button. */

@@ -1,5 +1,5 @@
 /*
- * The last column of fine alignment (`AnchorRefinementResult.tsx`): the result in the reading face, the offset, the
+ * The last column of fine alignment (`AnchorRefinementResult.tsx`): the outcome, the place and the offset, the
  * buttons. As wide as the last column of “Anker setzen”.
  */
 @layer app {
@@ -21,40 +21,35 @@
     }
   }
 
-  /* Always there, so screen readers announce what a move comes to. */
-  .outcome {
+  .facts {
     display: grid;
     gap: var(--space-1);
   }
 
-  .sentence {
-    font-family: var(--font-reading);
-    font-size: var(--text-title);
-  }
-
-  .consequence {
-    color: var(--muted);
-    font-size: var(--text-small);
-  }
-
-  .offset {
+  .fact {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-2);
+    gap: 0 var(--space-2);
   }
 
-  .offsetLabel {
+  .factLabel {
     color: var(--muted);
     font-size: var(--text-label);
   }
 
-  .offsetValue {
+  .factValue {
     font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
   }
 
-  .previousOffset {
+  .previousFactValue {
     color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .returnLink {
+    justify-self: start;
     font-size: var(--text-small);
   }
 

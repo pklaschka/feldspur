@@ -9,10 +9,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { ProjectStore, SCHEMA_VERSION } from "../src/index.ts";
+import { getPlacedFiles, ProjectStore, resolveTimeline, SCHEMA_VERSION } from "../src/index.ts";
 import { MIGRATIONS } from "../src/db/migrations.ts";
 import { getScanAndDiaryPageLabel, getLabelledScan, getLabelledScanPages } from "../src/diary-page-labels.ts";
-import { createPlainDateTimeMs } from "../src/time.ts";
+import { createPlainDateTimeMs, isDateUnknown } from "../src/time.ts";
 
 /**
  * Fingerprints of the migrations that are already part of published versions. Project files live in research archives
@@ -1008,6 +1008,96 @@ describe("migrations of the project file", () => {
       { id: "p1", mode: "exclude" },
     ]);
     expect(store.history.getNewestLoggedStepNumber()).toBeGreaterThanOrEqual(6);
+    store.close();
+  });
+
+  it("leave the times typed before stage 37 with a known day, so no session loses its date", () => {
+    // Given: a project file from stage 36, whose session follows its material and lies by a typed time only
+    const db = new Database(file);
+    for (const migration of MIGRATIONS.slice(0, 36)) db.exec(migration);
+    db.pragma("user_version = 36");
+    db.exec(`
+      INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms, is_date_following_material)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Europe/Berlin', 600000, 1);
+      INSERT INTO sources (id, session_id, label, source_kind, original_path, file_name, size_bytes, sha256, imported_at)
+        VALUES ('q1', 's1', 'A-01', 'audio', '/roh/1.wav', '1.wav', 1, '${"1".repeat(64)}', '2026-09-14T12:00:00.000Z');
+      INSERT INTO time_evidence (id, source_id, evidence_kind, clock, plain_date_time_ms, uncertainty_ms, detail)
+        VALUES ('e1', 'q1', 'manual', 'reference', ${Date.UTC(2026, 8, 14, 10, 15)}, 1000, 'Von Hand');
+    `);
+    db.close();
+
+    // When
+    const store = ProjectStore.open(file);
+
+    // Then
+    expect(store.getEvidence("e1").isDateUnknown).toBe(false);
+    const timelineInput = store.loadResolveInput("s1");
+    const placedFiles = getPlacedFiles(timelineInput.sources, resolveTimeline(timelineInput));
+    expect(isDateUnknown(timelineInput.session, placedFiles)).toBe(false);
+    expect(store.getSession("s1").isDateUnknown).toBe(false);
+    store.close();
+  });
+
+  it("say of every session whether its date is unknown, and rename the mark of typed times (stage 38)", () => {
+    // Given: a project file from stage 37 whose sessions differ in what is known about their day
+    const db = new Database(file);
+    for (const migration of MIGRATIONS.slice(0, 37)) db.exec(migration);
+    db.pragma("user_version = 37");
+    const insertSession = db.prepare(
+      `INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms, is_date_following_material)
+        VALUES (?, ?, '2026-09-14', 'Europe/Berlin', 600000, ?)`,
+    );
+    const insertSource = db.prepare(
+      `INSERT INTO sources (id, session_id, label, source_kind, original_path, file_name, size_bytes, sha256, imported_at)
+        VALUES (?, ?, 'A-01', 'audio', '/roh/1.wav', '1.wav', 1, '${"1".repeat(64)}', '2026-09-14T12:00:00.000Z')`,
+    );
+    const insertEvidence = db.prepare(
+      `INSERT INTO time_evidence
+        (id, source_id, evidence_kind, clock, plain_date_time_ms, uncertainty_ms, detail, is_day_open)
+        VALUES (?, ?, ?, 'reference', ${Date.UTC(2026, 8, 14, 10, 15)}, 1000, '', ?)`,
+    );
+    const addSession = (id: string, isFollowing: boolean, evidence?: { evidenceKind: string; isDayOpen: boolean }) => {
+      insertSession.run(id, id, Number(isFollowing));
+      if (!evidence) return;
+      insertSource.run(`${id}-source`, id);
+      insertEvidence.run(`${id}-evidence`, `${id}-source`, evidence.evidenceKind, Number(evidence.isDayOpen));
+    };
+    addSession("empty", true);
+    addSession("typed", true, { evidenceKind: "manual", isDayOpen: true });
+    addSession("dated", true, { evidenceKind: "metadata", isDayOpen: false });
+    addSession("by-hand", false, { evidenceKind: "manual", isDayOpen: true });
+    // And: a logged change of such a typed time, and one of a table that has no such mark
+    const insertLog = db.prepare(
+      `INSERT INTO change_log (step_number, at, label, table_name, op, row_key, before, after)
+        VALUES (?, '2026-09-16T16:00:00.000Z', 'Schritt', ?, 'update', 'x', ?, ?)`,
+    );
+    insertLog.run(1, "time_evidence", '{"id":"e1","is_day_open":1}', '{"id":"e1","is_day_open":0}');
+    insertLog.run(2, "devices", '{"label":"is_day_open"}', '{"label":"Kamera"}');
+    db.close();
+
+    // When
+    const store = ProjectStore.open(file);
+
+    // Then
+    const isDateUnknownBySessionId = store.listSessions().map((session) => [session.id, session.isDateUnknown]);
+    expect(Object.fromEntries(isDateUnknownBySessionId)).toEqual({
+      empty: true,
+      typed: true,
+      dated: false,
+      "by-hand": false,
+    });
+    expect(store.getEvidence("typed-evidence").isDateUnknown).toBe(true);
+    expect(store.getEvidence("dated-evidence").isDateUnknown).toBe(false);
+    expect(store.history.getLoggedChanges("time_evidence")).toMatchObject([
+      { before: { id: "e1", is_date_unknown: 1 }, after: { id: "e1", is_date_unknown: 0 } },
+    ]);
+    expect(store.history.getLoggedChanges("time_evidence")[0]!.before).not.toHaveProperty("is_day_open");
+    expect(store.history.getLoggedChanges("devices")).toMatchObject([
+      { before: { label: "is_day_open" }, after: { label: "Kamera" } },
+    ]);
+    // And: working the value out is neither an entry of the change log nor a step to undo
+    expect(store.history.getLoggedChanges("sessions")).toEqual([]);
+    expect(store.history.getState().undo).toBeNull();
     store.close();
   });
 

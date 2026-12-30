@@ -1,0 +1,26 @@
+/*
+ * What fine alignment came to so far (`AnchorRefinementOutcome.tsx`): the headline in the reading face, what it means
+ * for the anchor, and the pointer to the strip.
+ */
+@layer app {
+  .anchorRefinementOutcome {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .headline {
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+  }
+
+  .consequence {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .advice {
+    margin-block-start: var(--space-1);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+}

@@ -7,6 +7,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TimeEvidenceInput } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { VIEW_WITH_ENTERED_TIMES, VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { acceptsTimeEvidence, getTimedNeighbours } from "../src/renderer/files/index.ts";
@@ -43,11 +44,11 @@ describe("the dialog for a time by hand", () => {
     await click(getRowLink("f14", 0));
     expect(getOpenDialog()!.textContent).toContain("Uhrzeit für F-014 eintragen");
     expect(getOpenDialog()!.textContent).toContain("Davor liegt F-013");
-    expect(getChosen()).toEqual(["Geschätzt", "auf 5 Min."]);
+    expect(getChosen()).toEqual(["Geschätzt", "auf 5\u00a0Min."]);
 
     // When: a time is typed as digits and sent
     await type(getField(), "1105");
-    expect(getOpenDialog()!.textContent).toContain("± 5 Min.");
+    expect(getOpenDialog()!.textContent).toContain("± 5\u00a0Min.");
     await submit();
     await act(settle);
 
@@ -64,6 +65,18 @@ describe("the dialog for a time by hand", () => {
     expect(getOpenDialog()).toBeNull();
   });
 
+  it("says beside the time that the date is open while nobody knows the day, and names it afterwards", async () => {
+    await openRoom({
+      getSession: async () => ({
+        ...sessionView,
+        session: { ...sessionView.session, isDateFollowingMaterial: true, isDateUnknown: true },
+      }),
+    });
+    await click(getRowLink("f14", 0));
+    expect(getOpenDialog()!.textContent).toContain("Das Datum ist noch offen.");
+    expect(getOpenDialog()!.querySelector(`time[datetime="${sessionView.session.date}"]`)).toBeNull();
+  });
+
   it("follows the origin with the usual precision until one is chosen", async () => {
     const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => sessionView);
     await openRoom({ addTimeEvidence });
@@ -77,12 +90,12 @@ describe("the dialog for a time by hand", () => {
 
     // When: the time was read off a clock
     await click(getChoice("Abgelesen"));
-    expect(getChosen()).toEqual(["Abgelesen", "auf 1 Min."]);
+    expect(getChosen()).toEqual(["Abgelesen", "auf 1\u00a0Min."]);
 
     // When: a precision is chosen, another origin leaves it alone
-    await click(getChoice("auf 15 Min."));
+    await click(getChoice("auf 15\u00a0Min."));
     await click(getChoice("Aus dem Tagebuch"));
-    expect(getChosen()).toEqual(["Aus dem Tagebuch", "auf 15 Min."]);
+    expect(getChosen()).toEqual(["Aus dem Tagebuch", "auf 15\u00a0Min."]);
     await type(getField(), "0930");
     await submit();
     await act(settle);
@@ -118,15 +131,37 @@ describe("the dialog for a time by hand", () => {
     expect(setContext).toHaveBeenLastCalledWith("source:f14", true);
   });
 
+  it("lists the times entered before and deletes one of them, which closes the dialog", async () => {
+    // Given: a video with two times by hand
+    const removeEvidence = vi.fn(async (_evidenceId: string) => VIEW_WITH_EVIDENCE);
+    await openRoom({ getSession: async () => VIEW_WITH_ENTERED_TIMES, removeEvidence });
+    await openTimeEntryFromMenu("v2");
+    const enteredTimeEvidenceList = [...getOpenDialog()!.querySelectorAll("fieldset li")];
+    expect(
+      enteredTimeEvidenceList.map((enteredTimeEvidence) => enteredTimeEvidence.querySelector("time")!.textContent),
+    ).toEqual(["10:33:12", "10:21:12"]);
+    // When
+    await click(enteredTimeEvidenceList[1]!.querySelector("button"));
+    await act(settle);
+    // Then
+    expect(removeEvidence).toHaveBeenCalledExactlyOnceWith("ev-v2-manual-first");
+    expect(getOpenDialog()).toBeNull();
+  });
+
   it("opens from the menu of a recording, which cannot become context", async () => {
     await openRoom();
-    await click(getFileRow("v2").querySelector('button[aria-haspopup="menu"]'));
-    await click(getFileRow("v2").querySelector('[role="menuitem"]'));
+    await openTimeEntryFromMenu("v2");
     expect(getOpenDialog()!.textContent).toContain("Uhrzeit für V-02 eintragen");
     expect(getOpenDialog()!.textContent).toContain("liegt bisher bei 10:33:12");
+    expect(getOpenDialog()!.textContent).not.toContain("Schon eingetragen");
     expect(getOpenDialog()!.textContent).not.toContain("Lieber als Kontext führen");
   });
 });
+
+async function openTimeEntryFromMenu(id: string) {
+  await click(getFileRow(id).querySelector('button[aria-haspopup="menu"]'));
+  await click(getFileRow(id).querySelector('[role="menuitem"]'));
+}
 
 function getSource(id: string) {
   return sessionView.sources.find((candidate) => candidate.id === id)!;

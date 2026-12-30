@@ -10,6 +10,7 @@
     display: none;
     flex-direction: column;
     gap: var(--space-2);
+    margin: auto;
     inline-size: calc(100vw - var(--window-gap));
     max-inline-size: none;
     block-size: calc(100dvh - var(--window-gap));
@@ -84,8 +85,9 @@
     inline-size: min(var(--room-width), var(--room-height) * var(--picture-aspect-ratio));
     aspect-ratio: var(--picture-aspect-ratio);
 
+    /* A PDF page is a canvas with a name; the lens is one without and keeps its own size. */
     & img,
-    & canvas {
+    & canvas[role="img"] {
       display: block;
       inline-size: 100%;
       block-size: 100%;

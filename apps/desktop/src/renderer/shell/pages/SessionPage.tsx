@@ -39,6 +39,7 @@ export function SessionPage() {
     <AppPage
       label={openRoom ? i18n._(openRoom.label) : notFound}
       header={<SessionHead session={session} room={room} />}
+      doesContentFillHeight={openRoom?.doesContentFillHeight}
     >
       <Outlet />
     </AppPage>

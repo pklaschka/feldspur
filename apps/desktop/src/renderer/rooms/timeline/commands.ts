@@ -4,6 +4,7 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { msg } from "@lingui/core/macro";
+import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
 import { defineCommands } from "../../commands/index.ts";
 
 /** How far the arrow keys move the playhead, in ms. */
@@ -11,12 +12,15 @@ export const SKIP_DURATION_MS = toMilliseconds({ seconds: 1 });
 /** How far the arrow keys move the playhead with Shift, in ms. */
 export const FAR_SKIP_DURATION_MS = toMilliseconds({ seconds: 10 });
 
+/** Position of the key that leads to the field with the time (`KeyboardEvent.code`); the field listens to it too. */
+export const FOCUS_PLAYBACK_TIME_KEY_CODE = "KeyG";
+
 /**
- * What applies in the whole room: playing what lies under the playhead, moving the playhead by a second (← →, with
- * Shift by ten) or to a time of day (`G`), zooming the axis (as characters, so
- * that `+` and `−` work wherever the layout or the number pad has them), the legend of the axis, deleting the anchor
- * whose card is open, closing the sidebar of the selected file, and going to one of the room's tasks (`1`, `2`, `3`, in
- * the order of the tabs; as positions, since digits lie behind Shift on some layouts).
+ * What applies in the whole room: playing what lies under the playhead (Space; F4 also in a text field), moving the
+ * playhead by a second (← →, with Shift by ten), by five (F8 and F9) or to a time of day (`G`), zooming the axis (as
+ * characters, so that `+` and `−` work wherever the layout or the number pad has them), the legend of the axis,
+ * deleting the anchor whose card is open, closing the sidebar of the selected file, and going to one of the room's
+ * tasks (`1`, `2`, `3`, in the order of the tabs; as positions, since digits lie behind Shift on some layouts).
  */
 const ROOM_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
@@ -25,7 +29,10 @@ const ROOM_COMMANDS = defineCommands("rooms/timeline", {
         "Command in the room “Zeitachse”: starts playing all recordings under the playhead, or stops when they play",
       message: "Abspielen oder anhalten",
     }),
-    keys: ["Space"],
+    keys: ["Space", ...PLAYBACK_KEYS.togglePlayback],
+    // Space is typed there.
+    inInputs: PLAYBACK_KEYS.togglePlayback,
+    ignoresKeyRepeat: true,
   },
   skipBack: {
     label: msg({
@@ -55,6 +62,22 @@ const ROOM_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["Shift+ArrowRight"],
   },
+  skipFiveSecondsBack: {
+    label: msg({
+      comment: "Command in the room “Zeitachse”: moves the playhead five seconds back",
+      message: "5 s zurück",
+    }),
+    keys: PLAYBACK_KEYS.skipBack,
+    inInputs: true,
+  },
+  skipFiveSecondsForward: {
+    label: msg({
+      comment: "Command in the room “Zeitachse”: moves the playhead five seconds on",
+      message: "5 s vor",
+    }),
+    keys: PLAYBACK_KEYS.skipForward,
+    inInputs: true,
+  },
   focusPlaybackTime: {
     label: msg({
       comment:
@@ -62,7 +85,7 @@ const ROOM_COMMANDS = defineCommands("rooms/timeline", {
       message: "Zu einer Uhrzeit springen",
     }),
     // As a position: a bare letter is refused by `defineCommands`; on QWERTZ and QWERTY it is the same key.
-    keys: ["[KeyG]"],
+    keys: [`[${FOCUS_PLAYBACK_TIME_KEY_CODE}]`],
   },
   zoomIn: {
     label: msg({
@@ -209,6 +232,14 @@ const DIARY_COMMANDS = defineCommands("rooms/timeline/diary", {
     // As a position: a bare letter is refused by `defineCommands`; on QWERTZ and QWERTY it is the same key.
     keys: ["[KeyL]"],
   },
+  leaveScanPageMagnifier: {
+    label: msg({
+      comment:
+        "Command in the task “Tagebuch”, on the key Esc while the magnifier is on: switches the round lens over the scan off, before Esc does anything else",
+      message: "Lupe ausschalten",
+    }),
+    keys: ["Escape"],
+  },
   removeDiaryEntryFrame: {
     label: msg({
       comment:
@@ -255,6 +286,19 @@ const DECISIONS_COMMANDS = defineCommands("rooms/timeline/decisions", {
   },
 });
 
+/** For the text fields in which Esc keeps what was typed: the title of a context item and the reason for a decision. */
+const TEXT_FIELD_COMMANDS = defineCommands("rooms/timeline/textField", {
+  leaveTextField: {
+    label: msg({
+      comment:
+        "Command in the room “Zeitachse”, on the key Esc: the text cursor leaves the field for the title of a context item or for the reason of a decision; what was typed stays, and the letter keys work again",
+      message: "Textfeld verlassen, der Text bleibt",
+    }),
+    keys: ["Escape"],
+    inInputs: true,
+  },
+});
+
 /**
  * All commands of the room. Those of a task are registered in a scope of their own (`rooms/timeline/<task>`): the
  * sheet “Alle Tasten” lists them under the task's name, and `+` and `−` may zoom the scan in “Tagebuch” and the axis
@@ -265,4 +309,5 @@ export const TIMELINE_COMMANDS = {
   ...CLOCKS_COMMANDS,
   ...DIARY_COMMANDS,
   ...DECISIONS_COMMANDS,
+  ...TEXT_FIELD_COMMANDS,
 };

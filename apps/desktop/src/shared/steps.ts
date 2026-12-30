@@ -25,7 +25,7 @@ export const NOTIFYING_STEP = {
   proposalConfirmed: "Vorschlag übernommen",
   proposalsConfirmed: "Vorschläge übernommen",
   placementConfirmed: "Lage bestätigt",
-  evidenceDeleted: "Zeitbeleg gelöscht",
+  timeEvidenceDeleted: "Zeitbeleg gelöscht",
   diaryEntryDeleted: "Tagebucheintrag gelöscht",
   contextDeleted: "Kontext gelöscht",
   noteDeleted: "Notiz gelöscht",
@@ -45,7 +45,9 @@ export const NOTIFYING_STEP = {
  * places where the step needs no message. The room names the step by this value, the main process labels it with it.
  */
 export const ROOM_ANNOUNCED_STEP = {
-  /** A time typed by hand: in the room “Material”, in the inspector, or as the observed time of “Anker setzen”. */
+  /**
+   * A time evidence typed by hand: in the room “Material”, in the inspector, or as the observed time of “Anker setzen”.
+   */
   timeEntered: "Uhrzeit eingetragen",
   /** The lines of a transcript file joined those of a recording, or are its first. */
   recordingTranscriptImported: "Transkript importiert",

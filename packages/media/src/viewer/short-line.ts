@@ -93,13 +93,16 @@ export function getShortLine(
       body: furtherLines.join("\n"),
     };
   }
-  if (entry.kind === "start")
+  if (entry.kind === "start") {
+    // That the recording cannot be heard from its beginning must be read without the tooltip.
+    const { montageOmissionText = "" } = entry;
     return {
       shortLabel,
-      title: `${source.sourceKind === "video" ? "Video" : "Audio"} ${source.fileName} beginnt`,
-      details: lineText,
-      body: "",
+      title: `${source.sourceKind === "video" ? "Video" : "Ton"} ${source.fileName} beginnt`,
+      details: montageOmissionText ? lineText.replace(` ${montageOmissionText}`, "") : lineText,
+      body: montageOmissionText,
     };
+  }
   return null;
 }
 

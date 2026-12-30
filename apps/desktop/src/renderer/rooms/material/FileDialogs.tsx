@@ -1,17 +1,19 @@
 /**
- * The dialogs about one file of the room “Material”: another device, another session, a time of day by hand, a page
- * for an image, a recording to continue.
- * Drawn once by the room; which one is open and for which file is in the room's store (`shownFileDialog`), set by the
- * file's menu. A list of several hundred files would otherwise carry three dialogs per row.
+ * The dialogs about one file of the room “Material”: its details, another device, another session, a time of day by
+ * hand, a page for an image, a recording to continue. Drawn once by the room; which one is open and for which file is
+ * in the room's store (`shownFileDialog`), set by the file's menu. A list of several hundred files would otherwise
+ * carry three dialogs per row.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
+import { FileDetails } from "./FileDetails.tsx";
 import { FileMove } from "./FileMove.tsx";
 import { getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
 import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
 
+import { FilePictureLightbox } from "../../session/index.ts";
 import { TimeEntry, useSessionChangeMutation } from "../../files/index.ts";
 
 /** The call to the main process that changes the session. */
@@ -31,10 +33,10 @@ interface FileChoiceDialogProps {
 }
 
 /**
- * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
- * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln” and “Setzt
- * eine Aufnahme fort”. Place it once in the room. Each dialog acts as one undo step and closes; an error stays inside
- * it.
+ * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Details zu …”, “Anderes Gerät”,
+ * “In anderen Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln”,
+ * “Setzt eine Aufnahme fort” and “Groß ansehen”. Place it once in the room. Each dialog acts as one undo step and
+ * closes; an error stays inside it.
  */
 export function FileDialogs(props: { sessionView: SessionView }) {
   const { sessionView } = props;
@@ -57,6 +59,11 @@ export function FileDialogs(props: { sessionView: SessionView }) {
   };
   return (
     <>
+      <FileDetails
+        source={dialogKind === "fileDetailsDialog" ? source : undefined}
+        sessionView={sessionView}
+        onClose={closeDialog}
+      />
       <FileMove
         sources={dialogKind === "deviceMoveDialog" ? sources : []}
         startOnNewDevice={shownDialog?.startOnNew}
@@ -71,6 +78,12 @@ export function FileDialogs(props: { sessionView: SessionView }) {
       />
       <TimeEntry
         source={dialogKind === "timeEntryDialog" ? source : undefined}
+        sessionView={sessionView}
+        onClose={closeDialog}
+      />
+      <FilePictureLightbox
+        open={dialogKind === "largePictureDialog"}
+        source={dialogKind === "largePictureDialog" ? source : undefined}
         sessionView={sessionView}
         onClose={closeDialog}
       />
@@ -106,7 +119,9 @@ function PageImageDialog({ source, sessionView, onChange, ...dialogProps }: File
   );
 }
 
-/** “Auf ein anderes Foto stapeln”: the photo goes below the chosen one, with which it then shares time and description. */
+/**
+ * “Auf ein anderes Foto stapeln”: the photo goes below the chosen one, with which it then shares time and description.
+ */
 function PhotoStackDialog({ source, sessionView, onChange, ...dialogProps }: FileChoiceDialogProps) {
   const { t } = useLingui();
   const fileLabel = source?.label ?? "";

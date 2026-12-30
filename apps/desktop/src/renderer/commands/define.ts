@@ -4,7 +4,7 @@
  * (`apps/desktop/test/commands-layouts.test.ts`) can read it. What a command does is attached by the component
  * currently open (`useCommand.ts`).
  *
- * Every key says how it is meant: as a character (`Mod+Z`, `+`: whatever key types it) or as a position
+ * Every key says how it is meant: as a character (`Mod+Z`, `+`, `?`: whatever key types it) or as a position
  * (`Mod+[Digit1]`, the key at this place on the keyboard, named after `KeyboardEvent.code`). `Mod` is Ctrl, on the Mac
  * the Command key.
  */
@@ -30,8 +30,17 @@ export interface CommandInput {
    * so that on a US keyboard the key that carries both works without Shift.
    */
   unshownKeys?: readonly string[];
-  /** Also applies while typing in a text field. If not set, text input takes precedence. */
-  inInputs?: boolean;
+  /**
+   * Further keys that run the command only within a dialog that names it (`getDialogCommandsProps`), and not while a
+   * button there has the focus: Space for the video shown large, where the room itself types with Space. No label names
+   * them.
+   */
+  keysInDialog?: readonly string[];
+  /**
+   * Also applies while typing in a text field: `true` with all its keys, or only with the keys listed (F4 plays there,
+   * Space of the same command is typed). If not set, text input takes precedence.
+   */
+  inInputs?: boolean | readonly string[];
   /**
    * Runs once per press: a key held down does not repeat it until all its keys were let go. For commands that store
    * something and move on (“Festhalten und weiter”), where a held key would settle point after point, and for switches
@@ -41,7 +50,7 @@ export interface CommandInput {
   /**
    * Applies while a popover is open, though the keys of the rooms wait then: for a command that acts on what the
    * popover shows (“Anker löschen” on the card of the anchor). Without effect on a command that applies everywhere,
-   * which no popover holds back.
+   * which no popover blocks.
    */
   appliesOverPopover?: boolean;
   /**
@@ -68,7 +77,10 @@ export interface KeyConflict {
 /** Two commands that share a key on purpose, though their scopes overlap. */
 export interface IntendedKeySharing {
   commands: readonly [Command, Command];
-  /** What makes sure that only one of the two acts. */
+  /**
+   * For humans only, no code reads it: explains what makes sure that only one of the two commands acts. Required, so
+   * that whoever adds a pair has to think that through.
+   */
   reason: string;
 }
 
@@ -90,30 +102,30 @@ export type KeyPlatform = keyof typeof KEY_JOINER;
 
 const MODIFIERS = new Set(["Mod", "Shift", "Alt"]);
 /** Named keys that are directly reachable at the same place on every layout. */
-const NAMED_KEYS =
+const NAMED_KEY_PATTERN =
   /^(Enter|Escape|Space|Tab|Backspace|Delete|Home|End|PageUp|PageDown|Arrow(Up|Down|Left|Right)|F([1-9]|1[0-2]))$/;
 /**
  * Signs that may be given as a character, without a modifier: every layout types them, on the main keys or with Shift,
- * and so does the number pad. As positions they would sit on whatever the layout has there (`´` and `ß` on a German
- * keyboard).
+ * and the number pad types `+` and `-` too. As positions they would sit on whatever the layout has there (`´` and `ß`
+ * on a German keyboard; `?` is Shift and `ß` there, Shift and `/` on a US one).
  */
-const SIGN_KEY = /^[+=-]$/;
-const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash|Minus|Equal|Backquote)\]$/;
+const SIGN_CHARACTER_PATTERN = /^[+=?-]$/;
+const PHYSICAL_KEY_PATTERN = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash|Minus|Equal|Backquote)\]$/;
 
 /**
  * Checks a key against the rules for keyboard layouts and returns the reason if it does not work. As characters only
- * letters, named keys and, without a modifier, the signs `+`, `-` and `=` are allowed: digits and other punctuation lie
- * behind Shift or AltGr depending on the layout (on AZERTY, for instance, all digits) and therefore must be given as a
- * position.
+ * letters, named keys and, without a modifier, the signs `+`, `-`, `=` and `?` are allowed: digits and other
+ * punctuation lie behind Shift or AltGr depending on the layout (on AZERTY, for instance, all digits) and therefore
+ * must be given as a position.
  */
 export function findKeyProblem(binding: string): string | null {
-  if (SIGN_KEY.test(binding)) return null;
+  if (isSignCharacter(binding)) return null;
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
   const unknown = parts.find((part) => !MODIFIERS.has(part));
   if (unknown) return `“${unknown}” is not an allowed modifier key (Mod, Shift, Alt)`;
   if (new Set(parts).size !== parts.length) return "a modifier key appears twice";
-  if (/^[A-Z]$/.test(key) || NAMED_KEYS.test(key) || PHYSICAL_KEY.test(key)) {
+  if (/^[A-Z]$/.test(key) || NAMED_KEY_PATTERN.test(key) || PHYSICAL_KEY_PATTERN.test(key)) {
     const bare = parts.every((part) => part === "Shift");
     if (bare && /^[A-Z]$/.test(key)) return "a letter without Mod or Alt would trigger while typing";
     return null;
@@ -145,6 +157,11 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
   return commands as { readonly [K in keyof T & string]: Command };
 }
 
+/** Whether a character is one of the signs `+`, `-`, `=` and `?`, which commands take as a character. */
+export function isSignCharacter(character: string): boolean {
+  return SIGN_CHARACTER_PATTERN.test(character);
+}
+
 /** The keys of a command on one system that button, menu and key sheet name, the one shown on a button first. */
 export function getKeysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
   return [...command.keys, ...(command.extraKeys?.[platform] ?? [])];
@@ -153,6 +170,12 @@ export function getKeysOn(command: CommandInput, platform: KeyPlatform): readonl
 /** Every key that runs a command on one system: those of `getKeysOn` and the ones named nowhere (`unshownKeys`). */
 export function getBoundKeysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
   return [...getKeysOn(command, platform), ...(command.unshownKeys ?? [])];
+}
+
+/** Whether a key of the command also applies while typing in a text field (`CommandInput.inInputs`). */
+export function isKeyInInputs(command: CommandInput, key: string): boolean {
+  const { inInputs = false } = command;
+  return typeof inInputs === "boolean" ? inInputs : inInputs.includes(key);
 }
 
 /**
@@ -201,7 +224,12 @@ export function findConflicts(
 
 /** All keys of a command across all systems, also those named nowhere. */
 function getAllKeys(command: CommandInput): string[] {
-  return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat(), ...(command.unshownKeys ?? [])];
+  return [
+    ...command.keys,
+    ...Object.values(command.extraKeys ?? {}).flat(),
+    ...(command.unshownKeys ?? []),
+    ...(command.keysInDialog ?? []),
+  ];
 }
 
 /** Modifier keys in a fixed order so that `Shift+Mod+Z` and `Mod+Shift+Z` are recognised as equal. */

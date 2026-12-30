@@ -8,24 +8,30 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restoreFromWire } from "@feldspur/core/errors";
 import {
+  findDeviceProposal,
   getAnalysisErrorQuery,
   getAnalysisRunQuery,
   invalidateEnvelopes,
   setAnalysisError,
   setSessionView,
   usePlatform,
+  type Platform,
 } from "../../platform/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { showToast } from "../../ui/index.ts";
+import { getAnchorSearchIssueMessage } from "./anchorSearchIssueMessage.ts";
+
+/** What the main process answers when a run has ended. */
+type AnalysisResult = Awaited<ReturnType<Platform["analyze"]>>;
 
 /** Names the mutation in the cache, so that a second start can see the first before any report has come back. */
 const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
 
 /**
  * The audio analysis for the task panel: asks the main process to compare the session's audio tracks and puts its
- * answer into the cache (the new view with the suggestions, what went wrong). A run that went through says at the
- * upper edge how many suggestions wait now; so does a cancelled one. What runs meanwhile is the main process's to
- * say; it arrives in the cache through `platform`.
+ * answer into the cache (the new view with the suggestions, what went wrong). At its end it says at the upper edge how
+ * many suggestions wait now, why the search could not find any (`anchorSearchIssue`), or that it was cancelled. What
+ * runs meanwhile is the main process's to say; it arrives in the cache through `platform`.
  *
  * @param sessionId The session whose audio tracks are compared.
  * @returns `currentRun`: the run, whichever session it belongs to (`null`: none); `error`: what went wrong last time
@@ -35,7 +41,7 @@ const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
 export function useAnalysis(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { t } = useLingui();
+  const showAnalysisResult = useShowAnalysisResultFunction();
   const showErrorToast = useErrorToast();
   const currentRun = useQuery(getAnalysisRunQuery(platform)).data ?? null;
   const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
@@ -46,28 +52,10 @@ export function useAnalysis(sessionId: string) {
     onMutate: (analyzedSessionId) => setAnalysisError(client, analyzedSessionId, null),
     onSuccess: (result, analyzedSessionId) => {
       setSessionView(client, analyzedSessionId, result.sessionView);
-      if (result.cancelled) {
-        showToast({
-          tone: "info",
-          text: t({
-            comment: "Toast after “Abbrechen” while the audio tracks were compared",
-            message: "Suche abgebrochen. Was schon verglichen ist, bleibt.",
-          }),
-        });
-        return;
-      }
-      setAnalysisError(client, analyzedSessionId, result.failed ? restoreFromWire(result.failed) : null);
-      const proposalCount = result.sessionView.proposals.length;
-      showToast({
-        text: t({
-          comment: "Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table",
-          message: plural(proposalCount, {
-            0: "Tonspuren verglichen: kein Vorschlag.",
-            one: "Tonspuren verglichen: # Vorschlag.",
-            other: "Tonspuren verglichen: # Vorschläge.",
-          }),
-        }),
-      });
+      // What went wrong before a run was cancelled is not told: the person stopped it.
+      if (!result.cancelled)
+        setAnalysisError(client, analyzedSessionId, result.failed ? restoreFromWire(result.failed) : null);
+      showAnalysisResult(result);
     },
     onError: (analysisError, analyzedSessionId) => setAnalysisError(client, analyzedSessionId, analysisError),
     // Also after a cancelled or failed run: what was analysed until then is stored, with its envelope.
@@ -85,5 +73,41 @@ export function useAnalysis(sessionId: string) {
       if (currentRun && !currentRun.cancelling) platform.cancelAnalyze(currentRun.sessionId).catch(showErrorToast);
     },
     dismissError: () => setAnalysisError(client, sessionId, null),
+  };
+}
+
+/** Gives the function that says in a toast what a run of the analysis came to. */
+function useShowAnalysisResultFunction() {
+  const { i18n, t } = useLingui();
+  return (result: AnalysisResult) => {
+    if (result.cancelled) {
+      showToast({
+        tone: "info",
+        text: t({
+          comment: "Toast after “Abbrechen” while the audio tracks were compared",
+          message: "Suche abgebrochen. Was schon verglichen ist, bleibt.",
+        }),
+      });
+      return;
+    }
+    if (result.anchorSearchIssue) {
+      const text = i18n._(getAnchorSearchIssueMessage(result.anchorSearchIssue, result.sessionView, i18n.locale));
+      showToast({ tone: "info", text });
+      return;
+    }
+    // One suggestion per clock counts, as in the table; the search finds one per recording.
+    const proposalCount = result.sessionView.devices.filter(
+      (device) => findDeviceProposal(device, result.sessionView) !== null,
+    ).length;
+    showToast({
+      text: t({
+        comment: "Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table",
+        message: plural(proposalCount, {
+          0: "Tonspuren verglichen: kein Vorschlag.",
+          one: "Tonspuren verglichen: ein Vorschlag.",
+          other: "Tonspuren verglichen: # Vorschläge.",
+        }),
+      }),
+    });
   };
 }

@@ -17,6 +17,7 @@ import type { FieldSession, ProjectStore } from "@feldspur/core";
 import {
   createSessionTranscriptForExport,
   getProjectFileName,
+  hasSomethingToExport,
   isSameFile,
   log,
   README_NAME,
@@ -142,7 +143,7 @@ function getWorkloadInFolder(
     targetExportFolder,
     options.exportSettings,
   );
-  if (sessionInFolder || methodsSummary.expectedExportOutput.durationMs <= 0) return null;
+  if (sessionInFolder || !hasSomethingToExport(methodsSummary)) return null;
   return planSessionExport(store, session.id, { chosenSettings: options.exportSettings, targetExportFolder })
     .exportWorkload;
 }
@@ -169,8 +170,8 @@ async function exportProjectInRun(
 }
 
 /**
- * Makes the export folder ready: refuses one in which the export would have to replace files that are not its own, those
- * of another project, or the open project file with its copy, and takes away the top of an earlier export.
+ * Makes the export folder ready: refuses one in which the export would have to replace files that are not its own,
+ * those of another project, or the open project file with its copy, and takes away the top of an earlier export.
  */
 function prepareProjectFolder(store: ProjectStore, folder: string, options: ProjectExportOptions): void {
   requireExportFolder(folder);
@@ -234,7 +235,7 @@ async function exportSessionIntoFolder(
       folder,
       projectExportOptions.exportSettings,
     );
-    if (methodsSummary.expectedExportOutput.durationMs <= 0) {
+    if (!hasSomethingToExport(methodsSummary)) {
       const sessionTranscript = createSessionTranscriptForExport(
         store,
         session.id,
@@ -363,7 +364,7 @@ function getPendingSessions(chosenSessions: readonly ChosenSession[]): SessionIn
   return chosenSessions.map(({ session }) => ({
     sessionId: session.id,
     title: session.title,
-    plainDateString: session.date,
+    plainDateString: session.isDateUnknown ? null : session.date,
     outcome: { outcomeKind: "pending" },
   }));
 }

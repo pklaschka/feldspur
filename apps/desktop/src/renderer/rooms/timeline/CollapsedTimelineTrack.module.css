@@ -39,6 +39,8 @@
 
   .trackLane {
     position: relative;
+    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    overflow-x: clip;
   }
 
   .recordingLine {
@@ -47,8 +49,8 @@
 
     position: absolute;
     inset-block-start: var(--audio-line-top);
-    inset-inline-start: var(--start-axis-fraction);
-    inline-size: var(--length-axis-fraction);
+    inset-inline-start: --axis-place(var(--start-axis-fraction));
+    inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     min-inline-size: var(--hairline);
     block-size: var(--recording-line-height);
     border-radius: var(--radius-round);

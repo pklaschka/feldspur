@@ -69,10 +69,10 @@ export interface RecentProject {
 
 /**
  * A place inside the open project as the UI reports it (`rememberPlace`): the overview, a part of “Projekt und
- * Datensatz” (`projectPart`, such as `log`) or a room of a session (`room`, such as `timeline`), in a room with tasks in its
- * address also the task (`task`, such as `diary` in `timeline`), in a room that works on one file at a time also that
- * file (`sourceId`, the `?source=` of the transcription room) or the diary entry typed up there (`diaryEntryId`, its
- * `?diaryEntry=`). Part, room and task are the UI's ids; the main process keeps them as they come.
+ * Datensatz” (`projectPart`, such as `log`) or a room of a session (`room`, such as `timeline`), in a room with tasks
+ * in its address also the task (`task`, such as `diary` in `timeline`), in a room that works on one file at a time also
+ * that file (`sourceId`, the `?source=` of the transcription room) or the diary entry typed up there (`diaryEntryId`,
+ * its `?diaryEntry=`). Part, room and task are the UI's ids; the main process keeps them as they come.
  */
 export type PlaceInProject =
   | { kind: "overview" }
@@ -97,12 +97,10 @@ export type LastPlace =
   | Exclude<PlaceInProject, { kind: "session" }>
   | (Extract<PlaceInProject, { kind: "session" }> & {
       sessionTitle: string;
-      sessionPlainDateString: string;
+      /** The session's day; `null` while it still waits for the material (`FieldSession.isDateUnknown`). */
+      sessionPlainDateString: string | null;
       sourceLabel?: string;
     });
-
-/** One session of the open project, as the bar, the header and the dialogs about a session show it. */
-export type ProjectSession = FieldSession;
 
 /** The open project: the file and its sessions (`FieldSession`), from which the UI builds the tabs. */
 export interface ProjectInfo {

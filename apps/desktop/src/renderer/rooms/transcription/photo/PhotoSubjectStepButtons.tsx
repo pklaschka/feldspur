@@ -2,12 +2,12 @@
 import { useCommandInfo } from "../../../commands/index.ts";
 import { Button, Kbd } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import type { PhotoSubjectNeighbors } from "./photoSubjectOrder.ts";
+import type { PhotoSubjectNeighbours } from "./photoSubjectOrder.ts";
 import styles from "./PhotoSubjectStepButtons.module.css";
 
 /** Properties of `PhotoSubjectStepButtons`. */
 export interface PhotoSubjectStepButtonsProps {
-  neighbors: PhotoSubjectNeighbors;
+  neighbours: PhotoSubjectNeighbours;
   /** Saving failed: going on waits until the text is saved. */
   isBlocked: boolean;
 }
@@ -17,7 +17,7 @@ export interface PhotoSubjectStepButtonsProps {
  * (Mod + Enter, Mod + Shift + Enter).
  */
 export function PhotoSubjectStepButtons(props: PhotoSubjectStepButtonsProps) {
-  const { previousPhotoSubject, nextPhotoSubject } = props.neighbors;
+  const { previousPhotoSubject, nextPhotoSubject } = props.neighbours;
   const previousInfo = useCommandInfo(TRANSCRIPTION_COMMANDS.showPreviousPhotoSubject);
   const nextInfo = useCommandInfo(TRANSCRIPTION_COMMANDS.showNextPhotoSubject);
   return (

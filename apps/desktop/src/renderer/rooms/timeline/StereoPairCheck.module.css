@@ -13,7 +13,7 @@
     padding: var(--space-3) var(--space-4);
   }
 
-  /* The picture of the video with its name in the lower corner. */
+  /* The picture of the video with its name in the lower left corner and “Lage unsicher” in the lower right. */
   .picture {
     position: relative;
     flex: none;
@@ -30,15 +30,24 @@
       object-fit: contain;
     }
 
-    & .caption {
+    & .caption,
+    & .uncertainPlacement {
       position: absolute;
       inset-block-end: var(--space-2);
-      inset-inline-start: var(--space-2);
       border-radius: var(--radius-control);
       padding: var(--hairline) var(--space-2);
       background-color: var(--panel);
       color: var(--ink);
       font-size: var(--text-label);
+      font-weight: var(--weight-normal);
+    }
+
+    & .caption {
+      inset-inline-start: var(--space-2);
+    }
+
+    & .uncertainPlacement {
+      inset-inline-end: var(--space-2);
     }
   }
 

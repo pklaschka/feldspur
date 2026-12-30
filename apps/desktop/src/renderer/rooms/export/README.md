@@ -62,7 +62,7 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 | `MontageVideoSettings.tsx`, `MontageAudioMenu.tsx`                                                                    | Auflösung, Bilder je Sekunde, Qualität, Schnitt und Ton an der Zeile „Montagevideo“          |
 | `OriginalsCheckedRow.tsx`                                                                                             | die Zeile „Originale geprüft“ während und direkt nach einer Ausgabe                          |
 | `MontageIdText.tsx`                                                                                                   | die Montage-ID, geänderte Blöcke hervorgehoben                                               |
-| `staleReasonText.ts`                                                                                                  | die Sätze unter „Seitdem geändert“, auch zu fehlenden Dateien                                |
+| `staleReasonText.ts`, `sessionChangeText.ts`                                                                          | die Sätze unter „Seitdem geändert“: was aus den Änderungen wurde, nie Schrittnamen           |
 | `citationText.ts`, `useCitation.ts`                                                                                   | das Zitat einer Stelle                                                                       |
 | `exportTexts.ts`, `exportStepText.ts`                                                                                 | geschätzte und gebrauchte Dauer, Videoeinstellungen, Namen der Arbeitsschritte               |
 | `useSessionExport.ts`                                                                                                 | eine Ausgabe starten, verfolgen, abbrechen, ihr Ende schließen                               |
@@ -78,6 +78,10 @@ In `status/` steht je Zustand eine Karte: `NothingToExportCard`, `NeverExportedC
 gemeinsamer Rahmen, `OriginalsFinding.tsx` eine Gruppe von Originalen in `HeldCard`, `ExportAgainButton.tsx` der Knopf
 „Erneut ausgeben“, `TimelineOpenWorkNote.tsx` der Satz zu offenen Punkten der Zeitachse, `DeletedFilesNote.tsx` der zu
 Dateien, die die nächste Ausgabe löscht.
+
+Die Karte bleibt beim Rollen neben der Auswahl stehen, solange sie in den Raum passt. Ist sie höher, rollt sie so weit
+mit, bis ihr unteres Ende zu sehen ist (`ExportStatusColumn.tsx`). Der letzte Knopf der Karte „Ausgabe abgebrochen.“
+heißt „Verstanden“: Sie ist eine Nachricht, kein Fenster, das sich schließt.
 
 **Die Restzeit** steht in `RunningCard` in der Zeile mit der Zahl der fertigen Dateien. Sie kommt fertig aus dem
 Hauptprozess: `export-workload.ts` schätzt nach der Rechenarbeit der Abschnitte (eine Minute ohne laufendes Video kostet

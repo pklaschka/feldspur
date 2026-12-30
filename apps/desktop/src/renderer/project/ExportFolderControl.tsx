@@ -4,7 +4,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { shortenHomeFolder } from "../../shared/folder.ts";
-import { Button, cx, Icon, TextInput } from "../ui/index.ts";
+import { Button, cx, getSharedTooltipProps, Icon, TextInput } from "../ui/index.ts";
 import styles from "./ExportFolderControl.module.css";
 
 /** How the control looks in each place it stands in: the size of its button and whether it shows the folder's icon. */
@@ -39,7 +39,7 @@ export function ExportFolderControl(props: {
         <TextInput
           readOnly
           value={exportFolder ? shortenHomeFolder(exportFolder) : ""}
-          title={exportFolder ?? undefined}
+          {...getSharedTooltipProps(exportFolder ?? undefined)}
           placeholder={t({
             comment: "In the field of the export folder while the project has none",
             message: "noch keiner gewählt",

@@ -8,7 +8,7 @@
  * `../notes.ts`, `../diary.ts` and `../context.ts`.
  */
 import { contextKey, getDiaryEntryKind, type ProjectStore } from "@feldspur/core";
-import { FINE_MAX_PEAK_SAMPLE_RATE, readPeaks } from "@feldspur/media";
+import { computeEnvelope, getDrawnPeakSampleRate, packEnvelope, readPeaks } from "@feldspur/media";
 import {
   IPC,
   type ContextDetails,
@@ -50,7 +50,7 @@ import {
   setScanPageRotation,
 } from "../scan-pages.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
-import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
+import { addEpisodeAround, getTimelineEnvelope, getTimelineEnvelopes, moveEpisodeEdge } from "../episodes.ts";
 import { setDiaryEntryTranscribed } from "../diary-transcribed.ts";
 import { getSessionView } from "../view.ts";
 import { requireStore } from "../state.ts";
@@ -104,6 +104,10 @@ function registerEpisodeIpc(): void {
     return sessionId;
   });
   handle(IPC.getEnvelopes, (_event, sessionId: string) => getTimelineEnvelopes(requireStore(), sessionId));
+  handle(IPC.readEnvelope, async (_event, sourceId: string) => {
+    const envelope = await computeEnvelope(requireStore().getSource(sourceId).originalPath);
+    return getTimelineEnvelope(packEnvelope(envelope), envelope.rate);
+  });
 }
 
 /** Work notes on the files, and the waveform to transcribe along. */
@@ -120,10 +124,10 @@ function registerNoteAndWaveformIpc(): void {
   handle(IPC.getWaveformPeaks, (_event, sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number) => {
     const source = requireStore().getSource(sourceId);
     if (source.sourceKind !== "audio" && source.sourceKind !== "video") throw E.noSoundTrack({ label: source.label });
-    // The UI draws these peaks column by column (fine alignment down to a fifth of a second): decoded as finely as
-    // the columns ask for, not capped at the rate that is enough for comparing.
+    // The UI draws these peaks: decoded so finely that a short click keeps its height, not at the rate that is enough
+    // for comparing two recordings.
     return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets, {
-      maxSampleRate: FINE_MAX_PEAK_SAMPLE_RATE,
+      sampleRate: getDrawnPeakSampleRate(toMediaMs - fromMediaMs, buckets),
     });
   });
 }

@@ -81,6 +81,26 @@ describe("playhead of the montage player", () => {
     montagePlayheadController.advanceTo(1700);
     expect(montagePlayheadController).toMatchObject({ positionMontageMs: 20_500, isPlaying: true });
   });
+
+  it("waits while it is held, counts as playing, and runs once it is let go", () => {
+    const montagePlayheadController = new MontagePlayheadController(60_000);
+    montagePlayheadController.start(0);
+    montagePlayheadController.hold();
+    montagePlayheadController.advanceTo(300);
+    expect(montagePlayheadController).toMatchObject({ positionMontageMs: 0, isPlaying: true, isHeld: true });
+    // When: let go at 400 ms
+    montagePlayheadController.letGo(400);
+    montagePlayheadController.advanceTo(1400);
+    expect(montagePlayheadController).toMatchObject({ positionMontageMs: 1000, isHeld: false });
+  });
+
+  it("is not held any more after it was stopped while waiting", () => {
+    const montagePlayheadController = new MontagePlayheadController(60_000);
+    montagePlayheadController.start(0);
+    montagePlayheadController.hold();
+    montagePlayheadController.stop(200);
+    expect(montagePlayheadController).toMatchObject({ positionMontageMs: 0, isPlaying: false, isHeld: false });
+  });
 });
 
 const RECORDER = createMontagePreviewMedia("a1", "audio", 0);
@@ -92,6 +112,7 @@ const MONTAGE_PREVIEW: MontagePreview = {
   durationMs: 43_000,
   format: { height: 720, fps: 25, quality: "balanced" },
   header: { title: "Test", montageId: "FS-AAAA-BBBB", montageModeLabel: "Echtzeit", timeZone: "Europe/Berlin" },
+  isDateUnknown: false,
   shots: [
     createShot(0, 10_000, { audios: [RECORDER] }),
     createShot(10_000, 30_000, {

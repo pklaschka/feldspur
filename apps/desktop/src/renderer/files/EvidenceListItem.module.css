@@ -1,0 +1,37 @@
+/*
+ * One piece of a file's time evidence (`EvidenceListItem.tsx`): switch and text, standing, and
+ * the button that deletes an entered time evidence. The columns are the list's (`EvidenceList.module.css`).
+ */
+@layer app {
+  .evidenceListItem {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: start;
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block: var(--space-2);
+    font-size: var(--text-small);
+  }
+
+  .text {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .evidenceSentence {
+    color: var(--muted);
+  }
+
+  .standing {
+    margin-inline-start: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-label);
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .deleteButton {
+    margin-inline-start: var(--space-2);
+  }
+}

@@ -27,11 +27,10 @@
     }
   }
 
-  /* On the picture, so it reads as belonging to it; the panel's colour keeps it legible on any picture. */
+  /* Always there (`EnlargeButton` otherwise waits for the pointer), and in the lower corner. */
   .enlargeButton {
-    position: absolute;
-    inset-block-end: var(--space-2);
+    inset-block: auto var(--space-2);
     inset-inline-end: var(--space-2);
-    background-color: var(--panel);
+    opacity: 1;
   }
 }

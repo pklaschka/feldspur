@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /**
- * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one and naming it in the header, the dialog “Einsatzdaten”, renaming in the
- * header, deleting with the question before it, and the overview that lists them.
+ * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one and naming it in the header, the dialog
+ * “Einsatzdaten”, renaming in the header, deleting with the question before it, and the overview that lists them.
  */
+import type { FieldSession } from "@feldspur/core";
 import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -26,8 +27,8 @@ import {
 } from "../src/renderer/platform/index.ts";
 import { mount, interact } from "./ui-render.tsx";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
-import type { ProjectInfo, ProjectSession } from "../src/shared/api.ts";
-import { createProjectSession, SESSION_VIEW as GALLERY_SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
+import type { ProjectInfo } from "../src/shared/api.ts";
+import { createFieldSession, SESSION_VIEW as GALLERY_SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { click, closeApps, createSessionView, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
 
@@ -465,8 +466,8 @@ describe("session details", () => {
   it.each`
     isDateFollowingMaterial | sources                         | dateOrigin
     ${false}                | ${[]}                           | ${"Von Hand eingetragen."}
-    ${true}                 | ${[]}                           | ${"Wird aus dem Material gelesen, sobald eine Datei eine Uhrzeit hat."}
-    ${true}                 | ${GALLERY_SESSION_VIEW.sources} | ${"Aus dem Material gelesen: erste Datei um 10:02."}
+    ${true}                 | ${[]}                           | ${"Wird aus dem Material gelesen, sobald eine Datei ein Datum hat."}
+    ${true}                 | ${GALLERY_SESSION_VIEW.sources} | ${"Aus dem Material gelesen: erste Datei um 10:02 Uhr."}
   `(
     "says below the date where it comes from: “$dateOrigin”",
     async ({ isDateFollowingMaterial, sources, dateOrigin }) => {
@@ -478,6 +479,45 @@ describe("session details", () => {
       );
     },
   );
+
+  it("leaves the date empty while it waits for the material, without complaining about it", async () => {
+    // Given: created without a date, and nothing collected says yet what day it was
+    const session = { ...S1, isDateFollowingMaterial: true, isDateUnknown: true };
+    const updateSession = vi.fn();
+    await openPage({
+      getSession: async () => ({ ...createView(session), sources: GALLERY_SESSION_VIEW.sources }),
+      updateSession,
+    });
+    // Then: the time typed on its recordings is no origin of the date either
+    expect(getField("Datum").value).toBe("");
+    expect(document.getElementById(getField("Datum").getAttribute("aria-describedby")!)?.textContent).toContain(
+      "Wird aus dem Material gelesen, sobald eine Datei ein Datum hat.",
+    );
+    // When: the field is left as it is
+    await leave(getField("Datum"));
+    // Then
+    expect(getErrors()).toEqual([]);
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("lights “Gespeichert” up again at every save", async () => {
+    // Given: a first save, whose light has gone out
+    const updateSession = vi.fn(async () => ({ sessionView: createView(S1), project: PROJECT }));
+    await openPage({ updateSession });
+    const getSavedMark = () =>
+      [...openDialog()!.querySelectorAll("span")].find((mark) => mark.textContent === "Gespeichert")!;
+    await type(getField("Ort"), "Gehege");
+    await leave(getField("Ort"));
+    getSavedMark().className = "";
+
+    // When
+    await type(getField("Ort"), "Teich");
+    await leave(getField("Ort"));
+
+    // Then
+    expect(updateSession).toHaveBeenCalledTimes(2);
+    expect(getSavedMark().className).toMatch(/settle/);
+  });
 
   it("saves a field when it is left, says so, and can restore what was there on opening", async () => {
     const after = { ...S1, place: "Gehege" };
@@ -658,7 +698,7 @@ describe("the cache after a session is deleted", () => {
     ] as const) {
       setSessionView(client, sessionId, createView(of));
       client.setQueryData(getEnvelopesQuery(platform, sessionId, 1).queryKey, {});
-      setCollected(client, sessionId, { kind: "done", warnings: [], skipped: null, skippedPaths: [], otherDays: [] });
+      setCollected(client, sessionId, { kind: "done", warnings: [], skipped: null, skippedPaths: [], otherDates: [] });
       setAnalysisError(client, sessionId, new Error("Testfehler"));
       setFileCheckOutcome(client, sessionId, { kind: "checked" });
     }
@@ -692,15 +732,15 @@ describe("the cache after a session is deleted", () => {
 });
 
 /** A session of the sample project, at the given place (none unless given). */
-function createSessionAt(id: string, title: string, date: string, place = ""): ProjectSession {
+function createSessionAt(id: string, title: string, date: string, place = ""): FieldSession {
   return {
-    ...createProjectSession(id, title, date),
+    ...createFieldSession(id, title, date),
     place,
   };
 }
 
 /** What deleting a session answers: the project without it, its name and how many files it had. */
-function createSessionDeletion(deleted: ProjectSession, deletedSessionSourceCount: number, ...rest: ProjectSession[]) {
+function createSessionDeletion(deleted: FieldSession, deletedSessionSourceCount: number, ...rest: FieldSession[]) {
   return {
     project: createProjectWith(...rest),
     deletedSessionTitle: deleted.title,
@@ -708,7 +748,7 @@ function createSessionDeletion(deleted: ProjectSession, deletedSessionSourceCoun
   };
 }
 
-function createProjectWith(...sessions: ProjectSession[]): ProjectInfo {
+function createProjectWith(...sessions: FieldSession[]): ProjectInfo {
   return {
     path: "/tmp/zoo.feldspur",
     name: "Zoobesuche",
@@ -717,7 +757,7 @@ function createProjectWith(...sessions: ProjectSession[]): ProjectInfo {
 }
 
 /** The view of a session in which nothing has been collected, with these extra fields. */
-function createView(of: ProjectSession, extra: Record<string, string> = {}) {
+function createView(of: FieldSession, extra: Record<string, string> = {}) {
   return createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMinutes: 30 });
 }
 

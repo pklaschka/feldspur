@@ -1,7 +1,7 @@
 import type { SourceKind } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
 import { toCSSVars } from "../../../ui/index.ts";
-import { getEvidenceKindName } from "../evidenceKindText.ts";
+import { getEvidenceKindName } from "../../../files/index.ts";
 import type { ConflictChoice } from "./conflictChoices.ts";
 import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./EvidenceBand.module.css";
@@ -10,7 +10,7 @@ import styles from "./EvidenceBand.module.css";
 export interface EvidenceBandProps {
   /** The pieces of evidence that name different times; at least two for the band to say anything. */
   choices: readonly ConflictChoice[];
-  /** The kind of the file: the mark of the piece its place rests on bears that colour. */
+  /** The kind of the file: the mark of the piece its place rests on bears that color. */
   sourceKind: SourceKind;
 }
 
@@ -29,7 +29,7 @@ const MAX_MARKS_IN_A_ROW = 2;
  * The band in the sidebar of a contradiction: the times the pieces of evidence name, earliest first, each as a mark
  * with its kind and time (“Dateiname 10:24:12”, “Metadaten 10:31:40”). The marks stand in the order of time at even
  * steps, not to scale: two times seconds apart would else fall onto each other. More than two stand one below the
- * other. The mark of the piece the place rests on bears the colour of the file's kind, the others the warning colour;
+ * other. The mark of the piece the place rests on bears the color of the file's kind, the others the warning color;
  * a list for screen readers.
  */
 export function EvidenceBand({ choices, sourceKind }: EvidenceBandProps) {

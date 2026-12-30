@@ -1,16 +1,22 @@
 /**
- * One file in a device's table (`DeviceCard.tsx`), and the words for what the row says: where the position comes from
- * (“Zeitbeleg”) and how the original stands.
+ * One file in a device's table (`DeviceCard.tsx`).
  */
-import type { MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
-import { Badge, Checkbox, Icon, LinkButton, NoValue, type BadgeTone } from "../../ui/index.ts";
+import { hasOpenConflict } from "../../session/index.ts";
+import {
+  Badge,
+  Checkbox,
+  NoValue,
+  getCutTextTooltipProps,
+  getDescriptionProps,
+  getSharedTooltipProps,
+} from "../../ui/index.ts";
+import { ConflictBadge } from "./ConflictBadge.tsx";
 import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
@@ -20,8 +26,8 @@ import {
   hidePicturePreview,
   showPicturePreview,
 } from "./FileNameWithPicturePreview.tsx";
+import { OriginalState } from "./OriginalState.tsx";
 import { OtherEvidence } from "./OtherEvidence.tsx";
-import { needsRelink, useRelink } from "./relink.ts";
 import styles from "./FileRow.module.css";
 import { material } from "./store.ts";
 import { UntimedLinks } from "./UntimedLinks.tsx";
@@ -39,31 +45,14 @@ export interface FileRowProps {
   sessionView: SessionView;
   /** The file is among the chosen ones. */
   isChosen: boolean;
+  /** The row is one of those that fold away while files of other devices are dragged (`DeviceCard`). */
+  isFoldedAway: boolean;
   /**
    * The file was clicked to be chosen, or no longer (its box or anywhere else in the row); `extendRange` (Shift) asks
    * for everything from the file chosen last up to this one.
    */
   onToggleChosen: (sourceId: string, extendRange: boolean) => void;
 }
-
-/**
- * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
- * full check with checksums is the button “Originale prüfen”.
- */
-const ORIGINAL_STATE = {
-  // lingui-set comment="Column “Original” of the files' table: how the original file stands"
-  /** There, and size and checksum are those from collecting. */
-  ok: { text: msg`unverändert`, tone: undefined },
-  /** There with the right size; the checksum has not been computed again. */
-  unchecked: { text: msg`da, noch nicht geprüft`, tone: undefined },
-  /** There, but no longer the file that was collected. */
-  changed: { text: msg`verändert`, tone: "warn" },
-  /** Not at its place; often only the disk is not attached. */
-  missing: { text: msg`fehlt`, tone: "bad" },
-  /** At its place, but Feldspur may not read it. */
-  unreadable: { text: msg`nicht lesbar`, tone: "bad" },
-  // lingui-reset
-} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
 
 /**
  * One row of a device's table of files: a box to choose it, short label, file name (for a photo or an image scan with
@@ -82,6 +71,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       className={styles.fileRow}
       aria-current={props.isCurrent ? "true" : undefined}
       data-chosen={props.isChosen || undefined}
+      data-folded-away={props.isFoldedAway || undefined}
       // Every row can be dragged onto another device: a chosen one takes all chosen files with it, any other goes
       // alone.
       draggable
@@ -104,7 +94,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
     >
       <ChooseCell source={source} isChosen={props.isChosen} onToggleChosen={props.onToggleChosen} />
       <th scope="row" className={styles.fileLabel} data-kind={sourceKind} data-nested={props.isNested || undefined}>
-        {fileLabel}
+        <FileDetailsButton sourceId={source.id} fileLabel={fileLabel} />
       </th>
       <FileNameCell source={source} onToggleChosen={(extendRange) => props.onToggleChosen(source.id, extendRange)} />
       <td data-align="end">
@@ -160,6 +150,32 @@ function ChooseCell(props: Pick<FileRowProps, "source" | "isChosen" | "onToggleC
 }
 
 /**
+ * The file's short label as a button that opens its details (`FileDetails`): the way to them that needs no menu. A
+ * click on it does not choose the file; a click anywhere else in the row does.
+ */
+function FileDetailsButton({ sourceId, fileLabel }: { sourceId: string; fileLabel: string }) {
+  const { t } = useLingui();
+  const hint = t({
+    comment: "Tooltip of a file's short label (V-01) in the room “Material”: a click opens the file's details",
+    message: "Details ansehen",
+  });
+  return (
+    <button
+      type="button"
+      className={styles.fileDetailsButton}
+      aria-haspopup="dialog"
+      {...getDescriptionProps(hint)}
+      {...getSharedTooltipProps(hint)}
+      onClick={() =>
+        material.send({ type: "openFileDialog", dialog: { kind: "fileDetailsDialog", sourceIds: [sourceId] } })
+      }
+    >
+      {fileLabel}
+    </button>
+  );
+}
+
+/**
  * The column “Datei”: the file's name, cut where it is too long. The name of a photo or an image scan shows the image
  * larger while the pointer rests on it (`FileNameWithPicturePreview`); every other name has the whole name as its
  * tooltip.
@@ -168,7 +184,7 @@ function FileNameCell(props: { source: SourceView; onToggleChosen: (extendRange:
   const { source } = props;
   if (!canShowPicturePreview(source)) {
     return (
-      <td className={styles.fileName} title={source.fileName}>
+      <td className={styles.fileName} {...getCutTextTooltipProps(source.fileName)}>
         {source.fileName}
       </td>
     );
@@ -204,36 +220,8 @@ function BasisCell(props: { source: SourceView; linkedFileLabel: string; session
         </Trans>
       )}
       <OtherEvidence source={source} linkedFileLabel={props.linkedFileLabel} />{" "}
-      {(source.conflict.state === "open" || source.conflict.state === "stale") && (
-        <Badge tone="bad">
-          <Trans comment="Badge on a file whose pieces of time evidence contradict each other">Widerspruch</Trans>
-        </Badge>
-      )}
+      {hasOpenConflict(source) && <ConflictBadge />}
     </>
-  );
-}
-
-/** The column “Original”: how the original file stands, as a badge when that needs a look. */
-function OriginalState(props: { source: SourceView; sessionId: string }) {
-  const { i18n } = useLingui();
-  const { file } = props.source;
-  const originalState = ORIGINAL_STATE[file];
-  if (needsRelink(props.source)) {
-    return (
-      <RelinkableState
-        source={props.source}
-        sessionId={props.sessionId}
-        stateText={i18n._(originalState.text)}
-        stateTone={originalState.tone}
-      />
-    );
-  }
-  if (originalState.tone) return <Badge tone={originalState.tone}>{i18n._(originalState.text)}</Badge>;
-  return (
-    <p className={styles.originalState}>
-      {file === "ok" && <Icon name="check" />}
-      {i18n._(originalState.text)}
-    </p>
   );
 }
 
@@ -263,38 +251,6 @@ function PlacementCell(props: { source: SourceView }) {
       <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
       <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>
     </Trans>
-  );
-}
-
-/**
- * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
- * so only they carry the call.
- */
-function RelinkableState(props: {
-  source: SourceView;
-  sessionId: string;
-  stateText: string;
-  stateTone: BadgeTone | undefined;
-}) {
-  const { t } = useLingui();
-  const { relink, isPending } = useRelink(props.sessionId);
-  const fileLabel = props.source.label;
-  return (
-    <span className={styles.relinkableState}>
-      <Badge tone={props.stateTone}>{props.stateText}</Badge>
-      <LinkButton
-        disabled={isPending}
-        onClick={() => relink(props.source)}
-        aria-label={t({
-          comment: "Name of the link “Datei wählen…” for screen readers; {fileLabel}: the file's short label",
-          message: `Originaldatei für ${fileLabel} wählen…`,
-        })}
-      >
-        <Trans comment="Link beside the state of an original that is missing or changed: choose the file in the system's dialog">
-          Datei wählen…
-        </Trans>
-      </LinkButton>
-    </span>
   );
 }
 

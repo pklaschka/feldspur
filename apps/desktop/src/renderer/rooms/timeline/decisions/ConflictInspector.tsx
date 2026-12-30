@@ -7,12 +7,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
-import { useEscapeCommand } from "../../../commands/index.ts";
+import { useEscapeCommand, useLeaveTextFieldCommand } from "../../../commands/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { formatDateTime } from "../../../i18n/index.ts";
 import { announce, Badge, Button, CommandIconButton } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
-import { getEvidenceKindName } from "../evidenceKindText.ts";
+import { getEvidenceKindName } from "../../../files/index.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { getConflictChoices, type ConflictChoice } from "./conflictChoices.ts";
 import type { InspectedDecisionPoint } from "./decisionPoints.ts";
@@ -48,19 +48,21 @@ export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kin
  * of evidence name on a band, their distance, the probable cause with the button that sets it right for the device, and
  * “Welche Uhrzeit gilt?” (`ConflictDecisionForm`). A decided decision point shows what applies with its reason and
  * “Entscheidung zurücknehmen”; one to be looked at anew says what changed. After a decision the selection moves on to
- * the next open decision point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it. Give
- * it the decision point's id as `key`, so the form starts fresh for each decision point.
+ * the next open decision point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it;
+ * from the reason being typed Esc leads to the sidebar first. Give it the decision point's id as `key`, so the form
+ * starts fresh for each decision point.
  */
 export function ConflictInspector({ decisionPoint, sessionView, onClose }: ConflictInspectorProps) {
   const { t } = useLingui();
   useEscapeCommand(TIMELINE_COMMANDS.closeFileInspector, onClose);
+  const textFieldsAreaProps = useLeaveTextFieldCommand(TIMELINE_COMMANDS.leaveTextField);
   const ref = useInspectorFocus(decisionPoint.id);
   const { source } = decisionPoint;
   const choices = getConflictChoices(source);
   return (
     <aside
       ref={ref}
-      tabIndex={-1}
+      {...textFieldsAreaProps}
       className={styles.conflictInspector}
       aria-label={t({
         comment: "Name of the sidebar that shows the decision point shown in the task “Zu entscheiden”",
@@ -72,9 +74,7 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
         <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
-        <code className={styles.fileName} title={source.fileName}>
-          {source.fileName}
-        </code>
+        <code className={styles.fileName}>{source.fileName}</code>
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       {decisionPoint.kind === "decided" ? (
@@ -145,7 +145,7 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
       {decision?.at != null && (
         <p className={styles.summary}>
           <Trans comment="Sidebar of a decided decision point; {decidedAtText}: day and time of the decision">
-            Entschieden am <time dateTime={decision.at}>{decidedAtText}</time>
+            Entschieden am <time dateTime={decision.at}>{decidedAtText}</time> Uhr
           </Trans>
         </p>
       )}

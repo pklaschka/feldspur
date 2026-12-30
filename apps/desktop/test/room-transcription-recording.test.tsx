@@ -105,20 +105,46 @@ describe("room “Transkription”: playback column", () => {
       expect(transcription.get().positionMediaMsBySourceId.v2).toBe(501_000);
     });
 
-    it("plays and pauses with Esc, also while the focus is in a text field", async () => {
+    it("plays and pauses with F4, also while the focus is in a text field, going a second back on resuming", async () => {
       await openRoom("source=v2&at=502000");
       document.querySelector<HTMLInputElement>('main nav input[type="search"]')!.focus();
-      await pressKey("Escape");
+      await pressKey("F4");
       expect(players.isPlaying(getMedium())).toBe(true);
-      await pressKey("Escape");
+      expect(getPositionMediaMs()).toBe(501_000);
+      // A held key does not flicker
+      await pressKey("F4", { repeat: true });
+      expect(players.isPlaying(getMedium())).toBe(true);
+      await pressKey("F4");
       expect(players.isPlaying(getMedium())).toBe(false);
     });
 
-    it("leaves Esc to the line while one is being edited", async () => {
+    it("plays with F4 while a line is being edited, and leaves the line in work", async () => {
       await openRoom("source=v2&at=502000");
       await settleAfter(() => transcription.send({ type: "editTranscriptLine", transcriptLineId: "line-v2-0" }));
-      await pressKey("Escape");
+      await pressKey("F4");
+      expect(players.isPlaying(getMedium())).toBe(true);
+      expect(transcription.get().editedTranscriptLineId).toBe("line-v2-0");
+    });
+
+    it.each`
+      key         | modifiers
+      ${"Escape"} | ${{}}
+      ${"F4"}     | ${{ altKey: true }}
+      ${"F4"}     | ${{ shiftKey: true }}
+      ${"F4"}     | ${{ ctrlKey: true }}
+    `("plays nothing with $key and $modifiers", async ({ key, modifiers }) => {
+      await openRoom("source=v2&at=502000");
+      await pressKey(key, modifiers);
       expect(players.isPlaying(getMedium())).toBe(false);
+    });
+
+    it("names F4 at “Abspielen” and F8 and F9 at the skips, not F3 and F5", async () => {
+      await openRoom("source=v2");
+      expect(["Abspielen", "− 5 s", "+ 5 s"].map((text) => getButton(text).getAttribute("aria-keyshortcuts"))).toEqual([
+        "F4",
+        "F8",
+        "F9",
+      ]);
     });
 
     it.each`
@@ -127,6 +153,8 @@ describe("room “Transkription”: playback column", () => {
       ${"the button “+ 5 s”"} | ${() => click(getButton("+ 5 s"))} | ${507_000}
       ${"F8"}                 | ${() => pressKey("F8")}            | ${497_000}
       ${"F9"}                 | ${() => pressKey("F9")}            | ${507_000}
+      ${"F3"}                 | ${() => pressKey("F3")}            | ${497_000}
+      ${"F5"}                 | ${() => pressKey("F5")}            | ${507_000}
     `("skips five seconds with $control", async ({ act, positionMediaMs }) => {
       await openRoom("source=v2&at=502000");
       document.querySelector<HTMLInputElement>('main nav input[type="search"]')!.focus();
@@ -162,6 +190,95 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2");
       await click(getButton("Transkript importieren…"));
       expect(transcription.get().recordingTranscriptImportSourceId).toBe("v2");
+    });
+  });
+
+  describe("“Groß ansehen”", () => {
+    it.each`
+      way                              | open
+      ${"a double click on the video"} | ${() => fire(getMedium(), new MouseEvent("dblclick", { bubbles: true }))}
+      ${"the button in its corner"}    | ${() => click(getEnlargeButton())}
+    `("shows the video large with $way, at the point of the playback", async ({ open }) => {
+      // Given V-02 at 8:22
+      await openRoom("source=v2&at=502000");
+      expect(getLargeVideo()).toBeNull();
+      // When
+      await open();
+      // Then the lightbox names the file and shows a silent picture at the same point
+      expect(getLightbox()!.querySelector("h1")!.textContent).toBe("V-02 · C0002.MP4");
+      expect(getLargeVideo()!.muted).toBe(true);
+      expect(Math.round(getLargeVideo()!.currentTime * 1000)).toBe(502_000);
+    });
+
+    it("plays and pauses from the lightbox, by its button and by the space bar, both pictures together", async () => {
+      // Given the video of V-02 shown large
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      // When “Abspielen” in the heading is clicked
+      await click(getLightboxButton("Abspielen"));
+      // Then the room's player plays, and the large picture runs along
+      expect(players.isPlaying(getMedium())).toBe(true);
+      expect(players.isPlaying(getLargeVideo()!)).toBe(true);
+      // When the space bar is pressed in the lightbox
+      await pressInLightbox(" ", "Space");
+      // Then both stand
+      expect(players.isPlaying(getMedium())).toBe(false);
+      expect(players.isPlaying(getLargeVideo()!)).toBe(false);
+      expect(getLightboxButton("Abspielen")).toBeDefined();
+    });
+
+    it("takes the room's keys for playing, skipping and the tempo, but none of its other keys", async () => {
+      // Given the video of V-02 shown large
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      // When, Then: F4 plays from a second before and pauses
+      await pressInLightbox("F4");
+      expect(players.isPlaying(getMedium())).toBe(true);
+      await pressInLightbox("F4");
+      expect(players.isPlaying(getMedium())).toBe(false);
+      expect(getPositionMediaMs()).toBe(501_000);
+      // And the skips move both pictures
+      for (const [key, positionMediaMs] of [
+        ["F9", 506_000],
+        ["F5", 511_000],
+        ["F8", 506_000],
+        ["F3", 501_000],
+      ] as const) {
+        await pressInLightbox(key);
+        expect(getPositionMediaMs()).toBe(positionMediaMs);
+        expect(Math.round(getLargeVideo()!.currentTime * 1000)).toBe(positionMediaMs);
+      }
+      // And F7 slows down (the tempo before is the one the last recording was left with)
+      const playbackRateBefore = getMedium().playbackRate;
+      await pressInLightbox("F7");
+      expect(getMedium().playbackRate).toBeLessThan(playbackRateBefore);
+      // And the search of the room waits behind the dialog
+      const focusedElement = document.activeElement;
+      await pressInLightbox("f", "KeyF", { ctrlKey: true });
+      expect(document.activeElement).toBe(focusedElement);
+    });
+
+    it("leaves Space to the cross and to the row for new lines, and names F4 at “Abspielen”", async () => {
+      await openRoom("source=v2&at=502000");
+      // Outside the large video Space is typed, or presses what has the focus
+      await pressKey(" ", { code: "Space" });
+      expect(players.isPlaying(getMedium())).toBe(false);
+      await click(getEnlargeButton());
+      expect(getLightboxButton("Abspielen").getAttribute("aria-keyshortcuts")).toBe("F4");
+      // When Space goes down on the cross
+      const closeButton = getLightbox()!.querySelector<HTMLElement>('button[aria-label="Schließen"]')!;
+      closeButton.focus();
+      await fire(
+        closeButton,
+        new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }),
+      );
+      // Then nothing plays: the press is the button's
+      expect(players.isPlaying(getMedium())).toBe(false);
+    });
+
+    it("is not offered for a sound recording", async () => {
+      await openRoom("source=a1");
+      expect(getEnlargeButton()).toBeNull();
     });
   });
 
@@ -249,8 +366,8 @@ describe("room “Transkription”: playback column", () => {
       };
       await openRoom("source=v2&at=502000", {}, { ...TRANSCRIPTION_VIEW, sourceNotes: [note] });
       const noteBand = getWaveform().querySelector<HTMLElement>("[data-source-note-id]")!;
-      expect(noteBand.title).toBe("noch mitschreiben");
-      expect(getWaveform().querySelectorAll('[title="Zeile"]').length).toBeGreaterThan(0);
+      expect(noteBand.dataset.tooltip).toBe("noch mitschreiben");
+      expect(getWaveform().querySelectorAll('[data-tooltip="Zeile"]').length).toBeGreaterThan(0);
       // When the band is pressed
       await pressPointerOnWaveform("pointerdown", 0.5, noteBand);
       // Then the note is pointed out in the list
@@ -329,8 +446,8 @@ describe("room “Transkription”: playback column", () => {
       expect(getButton("Abspielen").disabled).toBe(true);
       expect(getButton("+ 5 s").disabled).toBe(true);
       expect(getButton("Tempo").disabled).toBe(true);
-      // And Esc starts nothing
-      await pressKey("Escape");
+      // And F4 starts nothing
+      await pressKey("F4");
       expect(players.play).not.toHaveBeenCalled();
     });
 
@@ -384,6 +501,34 @@ describe("room “Transkription”: playback column", () => {
 
 function getButton(text: string) {
   return [...getPane().querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.includes(text),
+  )!;
+}
+
+/** “Groß ansehen” in the corner of the video; `null` where it is not offered. */
+function getEnlargeButton() {
+  return getPane().querySelector<HTMLButtonElement>('button[aria-label="Groß ansehen"]');
+}
+
+/** The second, large picture of the recording; `null` while it is not shown large. */
+function getLargeVideo() {
+  return getLightbox()?.querySelector<HTMLVideoElement>("video") ?? null;
+}
+
+function getLightbox() {
+  return document.querySelector<HTMLDialogElement>("dialog[open]");
+}
+
+/** Presses a key with the focus on the heading of the large video, where it starts. */
+function pressInLightbox(key: string, code = key, modifiers: KeyboardEventInit = {}) {
+  return fire(
+    getLightbox()!.querySelector("h1")!,
+    new KeyboardEvent("keydown", { key, code, ...modifiers, bubbles: true, cancelable: true }),
+  );
+}
+
+function getLightboxButton(text: string) {
+  return [...getLightbox()!.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
     button.textContent.includes(text),
   )!;
 }

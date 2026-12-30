@@ -150,7 +150,10 @@ function showNotes(sessionView: SessionView, steps: readonly GalleryStep[] = [],
       showApp(`/session/${SESSION_ID}/transcription?source=v2&at=502000`, {
         getSession: async () => sessionView,
         getWaveformPeaks: async (_sourceId, fromMediaMs, toMediaMs, bucketCount) =>
-          createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, LOUD_MOMENT_MEDIA_MS),
+          createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, {
+            loudMomentMediaMs: LOUD_MOMENT_MEDIA_MS,
+            loudness: 1,
+          }),
         ...calls,
       }),
     ),

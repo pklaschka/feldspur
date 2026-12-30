@@ -1,0 +1,43 @@
+/*
+ * Functions of the stylesheets, with the variables they read.
+ */
+
+/*
+ * Which part of the time axis is laid out: where it starts (a percentage), and how many times it goes into the axis (a
+ * number). Without a type on purpose: Chromium rounds a typed value to six digits as it inherits, which puts everything
+ * on an axis over years half a minute off.
+ */
+@property --laid-out-start-axis-fraction {
+  syntax: "*";
+  inherits: true;
+  initial-value: 0%;
+}
+
+@property --axis-per-laid-out-part {
+  syntax: "*";
+  inherits: true;
+  initial-value: 1;
+}
+
+/*
+ * Where a fraction of the time axis lies in the element that shows the axis. The track lanes only lay out
+ * the part of the axis one can scroll to, and of an axis over months or years only a stretch of that
+ * (`rooms/timeline/timelineViewport.ts`), as Chromium lays out nothing beyond 33.5 million pixels of the screen. Where
+ * nobody sets the two variables above (the minimap) the whole axis is laid out, and a fraction of the axis is the same
+ * fraction of the element. What lies far outside the part is held back beside it, so no length on the way gets too long
+ * either.
+ */
+@function --axis-place(--axis-fraction) {
+  result: clamp(
+    -200%,
+    (var(--axis-fraction) - var(--laid-out-start-axis-fraction)) * var(--axis-per-laid-out-part),
+    300%
+  );
+}
+
+/* How long a stretch of the axis is in the element that shows the axis, from where it starts and how long it is. */
+@function --axis-stretch(--start-axis-fraction, --length-axis-fraction) {
+  result: calc(
+    --axis-place(var(--start-axis-fraction) + var(--length-axis-fraction)) - --axis-place(var(--start-axis-fraction))
+  );
+}

@@ -3,8 +3,9 @@
  * itself and the saved graphic come from `packages/media/src/field-calendar.ts`.
  *
  * Two ways of counting time meet here. The marks of a session carry times as the timeline counts them (session time,
- * `PlainDateTimeMs`). The axis counts clock times: ms since midnight of each session's own date, so all days share it. A clock time
- * may be negative (the evening before) or above 24 h (the night after). `getDayStart(date)` converts between the two.
+ * `PlainDateTimeMs`). The axis counts clock times: ms since midnight of each session's own date, so all days share it.
+ * A clock time may be negative (the evening before) or above 24 h (the night after). `getDayStart(date)` converts
+ * between the two.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { getCalendarAxis, getDayStart, formatHourLabel, type CalendarDay } from "@feldspur/media/field-calendar";
@@ -21,6 +22,7 @@ export type Axis = ReturnType<typeof getCalendarAxis>;
 export function getCalendarDays(sessions: readonly OverviewSession[]): CalendarDay[] {
   return sessions.map((session) => ({
     date: session.date,
+    isDateUnknown: session.isDateUnknown,
     title: session.title,
     place: session.place,
     marks: session.marks,
@@ -73,8 +75,8 @@ export function getAxisPercent(axis: Axis, fromDayStartMs: number): number {
 /**
  * The point on the timeline (`PlainDateTimeMs`) a click into its track means.
  *
- * @param axisFraction Where in the track the click landed, as a fraction of the axis: 0 at its left edge, 1 at its right
- *   edge; `null` for the keyboard, which has no place.
+ * @param axisFraction Where in the track the click landed, as a fraction of the axis: 0 at its left edge, 1 at its
+ *   right edge; `null` for the keyboard, which has no place.
  * @returns The point as the timeline counts it (`PlainDateTimeMs`: date and time of day); for the keyboard the
  *   session's first mark, and `undefined` when there is none.
  */

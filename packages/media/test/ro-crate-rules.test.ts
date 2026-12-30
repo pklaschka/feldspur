@@ -217,6 +217,7 @@ function createSession(dayOfMonth: number): ProjectFolderSession {
     methodsNumbers: {
       title: "Straßenfest",
       date: `2026-09-${dayOfMonth}`,
+      isDateUnknown: false,
       material: [],
       expectedExportOutput: {
         sessionTranscriptLineCount: 1,

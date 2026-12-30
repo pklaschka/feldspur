@@ -2,7 +2,7 @@
  * Lint rules for Feldspur's UI (`apps/desktop/src/renderer`), included as a JS plugin for Oxlint in
  * `vite.config.ts`. They check what the implementation plan for the redesign (#251) lays down: module boundaries, the
  * one
- * bridge to the main process, Temporal instead of Date, guideline lengths, colours only via variables and libraries in
+ * bridge to the main process, Temporal instead of Date, guideline lengths, colors only via variables and libraries in
  * their place.
  * Some rules apply to the app's whole code: errors with a code instead of `new Error`, IPC only via `handle`, code in
  * English and names that say what something is (no single letters).
@@ -36,6 +36,9 @@ const MAY_IMPORT = {
   platform: ["i18n"],
 };
 
+/** Comments that let code hear something (`no-hearing-code`); a sound that “is heard” is meant literally. */
+const HEARING_MARKER = /\bhears\b|\bhear\s+(?:\*\s*)?of\b/i;
+
 /**
  * Words that Zuri turned down in a review or in the naming proposals, with what stands for them now. A new decision
  * against a word is a new line here, in the same PR. Written in camel case; other spellings (`OpenPoints`,
@@ -46,6 +49,7 @@ const RETIRED_WORDS = {
   share: "a fraction that names its whole: `axisFraction` (#385)",
   thumb: "`thumbnail`; a thumb is the handle of a slider (#408)",
   heft: "`diary` (#415)",
+  obstacle: "`issue` (#438)",
   openPoint: "`decisionPoint`, `openWork` (#413)",
   openPoints: "`decisionPoints`, `openWork` (#413)",
   timeOfDay: "`plainTime`, as in Temporal (#376)",
@@ -156,7 +160,7 @@ const rules = {
     meta: { type: "problem", schema: [] },
     create(context) {
       if (!inRenderer(context)) return {};
-      // Hex with 6 or 8 digits, short form only with letters (“#251” is an issue number, “#fa0” a colour).
+      // Hex with 6 or 8 digits, short form only with letters (“#251” is an issue number, “#fa0” a color).
       const COLOR =
         /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|#(?=[0-9a-fA-F]{3,4}\b)[0-9]*[a-fA-F][0-9a-fA-F]*\b|\b(?:rgba?|hsla?|oklch|oklab)\(/;
       const check = (node, text) => {
@@ -164,7 +168,7 @@ const rules = {
         context.report({
           node,
           message:
-            "Colour value in code. Colours come only from the variables in styles/tokens.css (DESIGN.md), so light and dark, contrasts and branding are right in one place. If no variable fits, a new one belongs there.",
+            "Color value in code. Colors come only from the variables in styles/tokens.css (DESIGN.md), so light and dark, contrasts and branding are right in one place. If no variable fits, a new one belongs there.",
         });
       };
       return {
@@ -789,7 +793,9 @@ const rules = {
         identifier.parent.shorthand &&
         declarator?.init?.type === "CallExpression" &&
         declarator.init.callee.name === "useLingui";
-      /** A function with exactly the parameters `(a, b)` that sorts: passed to `sort`/`toSorted` or named `compare…`. */
+      /**
+       * A function with exactly the parameters `(a, b)` that sorts: passed to `sort`/`toSorted` or named `compare…`.
+       */
       const isComparator = (fn) => {
         const names = fn.params.map((param) => param.name);
         if (names.length !== 2 || names[0] !== "a" || names[1] !== "b") return false;
@@ -947,6 +953,23 @@ const rules = {
         TSMethodSignature: (node) => check(node.key),
         PropertyDefinition: (node) => check(node.key),
         MethodDefinition: (node) => check(node.key),
+      };
+    },
+  },
+
+  "no-hearing-code": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      return {
+        Program() {
+          for (const comment of context.sourceCode.getAllComments())
+            if (HEARING_MARKER.test(comment.value))
+              context.report({
+                loc: comment.loc,
+                message:
+                  "Code does not hear: a function or component that gets events or changes *listens to* them, *is told* or *notices* (AGENTS.md, “Code hört nichts”). If a person hears something here, word it without “hears” and “hear of” (“is heard”, “read out”).",
+              });
+        },
       };
     },
   },

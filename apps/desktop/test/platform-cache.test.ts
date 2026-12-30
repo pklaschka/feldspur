@@ -19,7 +19,7 @@ import {
   setSessionView,
 } from "../src/renderer/platform/index.ts";
 import type { SessionPreview } from "../src/shared/api.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSessionView } from "./shell-app.tsx";
 
 /** What the stand-in answers for a preview; only that it lies in the cache matters here. */
@@ -30,6 +30,7 @@ const SESSION_PREVIEW: SessionPreview = {
     durationMs: 0,
     format: { height: 720, fps: 25, quality: "balanced" },
     header: { title: "", montageId: "", montageModeLabel: "", timeZone: "Europe/Berlin" },
+    isDateUnknown: false,
     shots: [],
   },
   imageRefs: [],
@@ -59,8 +60,8 @@ describe("the cache after a step that moves a session's date", () => {
   it("lists the session in the project with its new day, in the order of the days", () => {
     // Given: two sessions, the second on 21 September with a date that follows its material
     const client = createQueryClient();
-    const first = createProjectSession("s1", "Zoo, erster Tag", "2026-09-14");
-    const second = { ...createProjectSession("s2", "Zoo, zweiter Tag", "2026-09-21"), isDateFollowingMaterial: true };
+    const first = createFieldSession("s1", "Zoo, erster Tag", "2026-09-14");
+    const second = { ...createFieldSession("s2", "Zoo, zweiter Tag", "2026-09-21"), isDateFollowingMaterial: true };
     setProject(client, { path: "/Zoo.feldspur", name: "Zoo", sessions: [first, second] });
 
     // When: a step places a recording of the second session on 10 September

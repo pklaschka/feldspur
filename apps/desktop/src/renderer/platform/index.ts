@@ -2,7 +2,7 @@
 export { getAnalysisErrorQuery, getAnalysisRunQuery, setAnalysisError } from "./analysis.ts";
 export { getVolumeLevelsMeasurementQuery, resetVolumeLevelsMeasurement } from "./volume-measurement.ts";
 export { getBridge } from "./bridge.ts";
-export { getCollectedQuery, getCollectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
+export { getCollectedQuery, getCollectingQuery, keepOtherDate, setCollected, type Collected } from "./collecting.ts";
 export {
   FILE_CHECK_MUTATION_KEY,
   getFileCheckOutcomeQuery,
@@ -11,7 +11,7 @@ export {
   type FileCheckOutcome,
 } from "./file-check.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
-export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
+export { findAnchoredDevice, findDeviceProposal, getDeviceClockState, getProposedClockState } from "./device-clock.ts";
 export { createFakePlatform } from "./fake.ts";
 export { createTranscriptionStandIns } from "./fakeTranscription.ts";
 export { createExportStandIns, type ExportStandInOptions } from "./fakeExport.ts";
@@ -63,6 +63,7 @@ export {
   getCitationQuery,
   createQueryClient,
   getEnvelopesQuery,
+  getReadEnvelopeQuery,
   getHistoryQuery,
   invalidateEnvelopes,
   invalidateProjectOriginals,
@@ -81,6 +82,13 @@ export {
   invalidateOtherSessionViews,
   removeSessionQueries,
 } from "./queries.ts";
+export {
+  countSearchedWordsSideBySide,
+  findBestSearchedPlace,
+  getTextFromSearchedPlace,
+  shortenTextBefore,
+  type SearchedPlace,
+} from "./searchedPlace.ts";
 export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";

@@ -33,7 +33,7 @@ export function getMaterialOpenWorkGroups(sessionView: SessionView, context: Ope
             comment:
               "Open work item in the list “Offen”: originals Feldspur does not find; {labelsText}: their short labels like V-04 und V-05; <0>…</0> is bold",
             message: plural(missingCount, {
-              one: `<0>#</0> Originaldatei fehlt, ${labelsText}`,
+              one: `<0>Eine</0> Originaldatei fehlt, ${labelsText}`,
               other: `<0>#</0> Originaldateien fehlen, ${labelsText}`,
             }),
           }),

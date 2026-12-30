@@ -38,13 +38,25 @@ export interface NewTranscriptLineDraft {
 }
 
 /**
- * What a jump led to and the room points out for a moment (`HIGHLIGHT_DURATION_MS`): a transcript line
- * (`transcriptLine`, rolled to the middle of the list) or a note on the file (`sourceNote`, the focus goes to its
- * checkbox).
+ * A place in the room a jump can lead to and a search can find words in: a transcript line (`transcriptLine`), a note
+ * on the file (`sourceNote`), the description of an image (`imageDescription`), the texts of a diary entry
+ * (`diaryEntry`), or title and text of a file kept as context (`context`). Pointed out (`highlight`), it is tinted for
+ * a moment (`HIGHLIGHT_DURATION_MS`); a line also rolls to the middle of the list, a note gets the focus on its
+ * checkbox.
  */
-export type TranscriptionHighlight =
+export type TranscriptionPlace =
   | { kind: "transcriptLine"; transcriptLineId: string }
-  | { kind: "sourceNote"; sourceNoteId: string };
+  | { kind: "sourceNote"; sourceNoteId: string }
+  | { kind: "imageDescription"; imageSourceId: string }
+  | { kind: "diaryEntry"; diaryEntryId: string }
+  | { kind: "context"; contextKey: string };
+
+/** The words a search found, and where: they are marked there, or selected in a field, until the next key or press. */
+export interface TranscriptionSearchMark {
+  foundIn: TranscriptionPlace;
+  /** What was typed into the search. */
+  searchQuery: string;
+}
 
 /** What the room remembers while a session is open. */
 export interface TranscriptionState {
@@ -72,7 +84,7 @@ export interface TranscriptionState {
   /** The section “Fotos” of the list on the left shows a row per photo instead of the line that counts them. */
   isPhotoSectionExpanded: boolean;
   /** What stands in the field “Im Transkript suchen”; from two characters on the list shows hits. */
-  listSearchText: string;
+  transcriptSearchQuery: string;
   /**
    * The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. Survives a session
    * switch and, once it has a text, the restart.
@@ -80,7 +92,7 @@ export interface TranscriptionState {
   newTranscriptLineDraftBySourceId: Record<string, NewTranscriptLineDraft>;
   /** The recording the dialog “Transkript importieren” is open for; `null`: closed. */
   recordingTranscriptImportSourceId: string | null;
-  /** The transcript line being edited (“Zeile in Arbeit”); `null`: none. Esc then finishes it before it plays. */
+  /** The transcript line being edited (“Zeile in Arbeit”); `null`: none. Esc then finishes it. */
   editedTranscriptLineId: string | null;
   /**
    * The recording a jump to another recording or a diary entry came from: “Zurück zu A-01” leads there
@@ -88,7 +100,9 @@ export interface TranscriptionState {
    */
   jumpOriginSourceId: string | null;
   /** What is pointed out for a moment; `null`: nothing. */
-  highlight: TranscriptionHighlight | null;
+  highlight: TranscriptionPlace | null;
+  /** The words of the search hit that was opened last; `null` once the work has gone on. */
+  searchMark: TranscriptionSearchMark | null;
   /**
    * The recording for which a new note is to be opened with its start at the point heard (“Notiz” in the sidebar of
    * the time axis led here); `null`: none asked for. The notes take it once (`takeNewNoteRequest`).
@@ -118,7 +132,7 @@ export type TranscriptionEvent =
   /** A photo was opened: its row is to be in sight. */
   | { type: "expandPhotoSection" }
   /** The search field of the list changed; the empty text ends the search. */
-  | { type: "setListSearchText"; listSearchText: string }
+  | { type: "setTranscriptSearchQuery"; transcriptSearchQuery: string }
   /** The draft of a recording's new line changed; `null`: the line was created or emptied (the speaker is kept). */
   | { type: "setNewTranscriptLineDraft"; sourceId: string; newTranscriptLineDraft: NewTranscriptLineDraft | null }
   /** “Transkript importieren…” for a recording: opens the dialog. */
@@ -132,7 +146,11 @@ export type TranscriptionEvent =
   /** “Rückweg ausblenden”. */
   | { type: "forgetJumpOrigin" }
   /** A jump led to something that is to be pointed out. */
-  | { type: "showHighlight"; highlight: TranscriptionHighlight }
+  | { type: "showHighlight"; highlight: TranscriptionPlace }
+  /** A search hit was opened: its place is pointed out and the words found in it are marked. */
+  | { type: "showSearchHit"; searchMark: TranscriptionSearchMark }
+  /** The work goes on: the words found need no marks any more. */
+  | { type: "endSearchMark" }
   /** The moment of pointing out is over. */
   | { type: "endHighlight" }
   /** A new note is asked for from outside the notes. */
@@ -153,12 +171,13 @@ const START_STATE: TranscriptionState = {
   isShowingRecordingsWithoutTranscriptLinesOnly: false,
   isShowingWholeScanPage: false,
   isPhotoSectionExpanded: false,
-  listSearchText: "",
+  transcriptSearchQuery: "",
   newTranscriptLineDraftBySourceId: readNewTranscriptLineDrafts(),
   recordingTranscriptImportSourceId: null,
   editedTranscriptLineId: null,
   jumpOriginSourceId: null,
   highlight: null,
+  searchMark: null,
   newNoteRequestSourceId: null,
   scanScrollTopByDiaryEntryId: {},
 };
@@ -213,8 +232,8 @@ export function applyTranscriptionEvent(state: TranscriptionState, event: Transc
     case "expandPhotoSection":
       state.isPhotoSectionExpanded = true;
       break;
-    case "setListSearchText":
-      state.listSearchText = event.listSearchText;
+    case "setTranscriptSearchQuery":
+      state.transcriptSearchQuery = event.transcriptSearchQuery;
       break;
     case "openRecordingTranscriptImport":
       state.recordingTranscriptImportSourceId = event.sourceId;
@@ -233,6 +252,13 @@ export function applyTranscriptionEvent(state: TranscriptionState, event: Transc
       break;
     case "showHighlight":
       state.highlight = event.highlight;
+      break;
+    case "showSearchHit":
+      state.highlight = event.searchMark.foundIn;
+      state.searchMark = event.searchMark;
+      break;
+    case "endSearchMark":
+      state.searchMark = null;
       break;
     case "endHighlight":
       state.highlight = null;

@@ -36,7 +36,7 @@ import {
   type Id,
   type SourceKind,
 } from "../model.ts";
-import type { ResolveInput } from "../resolve.ts";
+import { isSessionDateUnknown, type ResolveInput } from "../resolve.ts";
 import { FILE_FORMAT, getNextBackupPath, rotateBackups, SCHEMA_VERSION, vacuumInto } from "./backup.ts";
 import { History } from "./history.ts";
 import { MIGRATIONS } from "./migrations.ts";
@@ -73,6 +73,9 @@ const E = defineErrors("core/db", {
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type DbErrors = ErrorsOf<typeof E>;
+
+/** The schema version whose migration added `sessions.is_date_unknown`; older files get the value computed. */
+const SESSION_DATE_UNKNOWN_SCHEMA_VERSION = 38;
 
 /** Short label per kind of source: letter and number of digits of the running number (V-01, F-001). */
 const LABEL_PREFIX: Record<SourceKind, { prefix: string; digits: number }> = {
@@ -118,7 +121,10 @@ export class ProjectStore {
   static open(path: string, options: OpenOptions = {}): ProjectStore {
     const sqlite = new Database(path, options.nativeBinding ? { nativeBinding: options.nativeBinding } : {});
     try {
-      updateSchema(sqlite, path, options);
+      updateSchema(sqlite, path, options, (previousSchemaVersion) => {
+        if (previousSchemaVersion < SESSION_DATE_UNKNOWN_SCHEMA_VERSION)
+          new ProjectStore(sqlite, path).fillSessionDateUnknown();
+      });
     } catch (error) {
       // Otherwise the file would stay open, and on Windows locked, with nobody holding it.
       sqlite.close();
@@ -127,6 +133,16 @@ export class ProjectStore {
     const store = new ProjectStore(sqlite, path);
     if (store.getMeta("format") === undefined) store.setMeta("format", FILE_FORMAT);
     return store;
+  }
+
+  /**
+   * Computes for every session of a file from before migration 38 whether its date is unknown
+   * (`FieldSession.isDateUnknown`): that takes the whole time resolution, so SQL cannot do it.
+   */
+  private fillSessionDateUnknown(): void {
+    for (const session of this.listSessions())
+      if (isSessionDateUnknown(this.loadResolveInput(session.id)))
+        this.updateSession(session.id, { isDateUnknown: true });
   }
 
   close(): void {
@@ -153,8 +169,8 @@ export class ProjectStore {
   }
 
   /**
-   * Read a detail of the project file (table `project_meta`): `project_name`, `format`, `created_at`, after “Als Kopie öffnen”
-   * (open as copy) also `restored_from` and `restored_at`.
+   * Read a detail of the project file (table `project_meta`): `project_name`, `format`, `created_at`, after “Als Kopie
+   * öffnen” (open as copy) also `restored_from` and `restored_at`.
    */
   getMeta(key: string): string | undefined {
     return this.db.select().from(schema.projectMeta).where(eq(schema.projectMeta.key, key)).get()?.value;
@@ -271,7 +287,8 @@ export class ProjectStore {
   }
 
   /**
-   * Ids of the sessions at which each person was present (= „Forschende im Feld“), by person id; absent persons are missing.
+   * Ids of the sessions at which each person was present (= „Forschende im Feld“), by person id; absent persons are
+   * missing.
    */
   getPresentSessionIdsByPerson(): Map<Id, Id[]> {
     const presence = new Map<Id, Id[]>();
@@ -505,13 +522,14 @@ export class ProjectStore {
     return evidence;
   }
 
-  /** Time evidence of all sources of a session, including switched-off evidence. */
+  /** Time evidence of all sources of a session in the order it was added, including switched-off evidence. */
   listEvidence(sessionId: Id): TimeEvidence[] {
     return this.db
       .select({ e: schema.evidence })
       .from(schema.evidence)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.evidence.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
+      .orderBy(sql`${schema.evidence}.rowid`)
       .all()
       .map((row) => TimeEvidence.parse(row.e));
   }
@@ -526,6 +544,11 @@ export class ProjectStore {
     this.db.update(schema.evidence).set({ enabled }).where(eq(schema.evidence.id, id)).run();
   }
 
+  /** Say whether the date of a piece of time evidence is still unknown (`TimeEvidence.isDateUnknown`). */
+  setTimeEvidenceDateUnknown(id: Id, isDateUnknown: boolean): void {
+    this.db.update(schema.evidence).set({ isDateUnknown }).where(eq(schema.evidence.id, id)).run();
+  }
+
   /** Shift the time of day of a piece of time evidence (e.g. when the session date is corrected). */
   updateEvidenceTime(id: Id, plainDateTimeMs: PlainDateTimeMs): void {
     this.db.update(schema.evidence).set({ plainDateTimeMs }).where(eq(schema.evidence.id, id)).run();
@@ -537,27 +560,10 @@ export class ProjectStore {
 
   // ── Sync-Anker ───────────────────────────────────────────────────────────
 
-  /** Create an anchor. The two sides `a` and `b` are stored as two columns each in the table. */
+  /** Create an anchor. */
   addAnchor(input: WithOptionalId<In<typeof SyncAnchor>>): SyncAnchor {
     const anchor = SyncAnchor.parse({ ...input, id: input.id ?? randomUUID() });
-    this.db
-      .insert(schema.anchors)
-      .values({
-        id: anchor.id,
-        sessionId: anchor.sessionId,
-        kind: anchor.kind,
-        aSourceId: anchor.a.sourceId,
-        aAtMediaMs: anchor.a.atMediaMs,
-        bSourceId: anchor.b.sourceId,
-        bAtMediaMs: anchor.b.atMediaMs,
-        uncertaintyMs: anchor.uncertaintyMs,
-        note: anchor.note,
-        enabled: anchor.enabled,
-        proposed: anchor.proposed,
-        confidence: anchor.confidence,
-        matchingClapCount: anchor.matchingClapCount,
-      })
-      .run();
+    this.db.insert(schema.anchors).values(toAnchorRow(anchor)).run();
     return anchor;
   }
 
@@ -570,6 +576,15 @@ export class ProjectStore {
         .run();
       return proposals.map((proposal) => this.addAnchor({ ...proposal, sessionId, proposed: true }));
     });
+  }
+
+  /**
+   * Replace what an anchor holds with new values. It keeps its id, which decisions about conflicts name, and its place
+   * in the order of `listAnchors`: a device with several anchors takes its clock from the first of them.
+   */
+  updateAnchor(input: In<typeof SyncAnchor>): void {
+    const anchor = SyncAnchor.parse(input);
+    this.db.update(schema.anchors).set(toAnchorRow(anchor)).where(eq(schema.anchors.id, anchor.id)).run();
   }
 
   /** Accept a suggestion: from now on it counts for determining times. */
@@ -944,8 +959,16 @@ export class ProjectStore {
 /**
  * Brings a project file just opened to the schema of this version, after a backup if `options` ask for one. A file from
  * a newer version is refused; if anything fails, the file stays at its old state.
+ *
+ * @param fillComputedColumns Writes what a stage added but SQL cannot compute, given the version the file had. It runs
+ *   after all stages, so it works with today's tables, and in their transaction, so no file is left half filled.
  */
-function updateSchema(sqlite: Database.Database, path: string, options: OpenOptions): void {
+function updateSchema(
+  sqlite: Database.Database,
+  path: string,
+  options: OpenOptions,
+  fillComputedColumns: (previousSchemaVersion: number) => void,
+): void {
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
   const version = sqlite.pragma("user_version", { simple: true }) as number;
@@ -962,6 +985,18 @@ function updateSchema(sqlite: Database.Database, path: string, options: OpenOpti
   sqlite.transaction(() => {
     for (let migrationVersion = version; migrationVersion < SCHEMA_VERSION; migrationVersion++)
       sqlite.exec(MIGRATIONS[migrationVersion]!);
+    fillComputedColumns(version);
     sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
   })();
+}
+
+/** An anchor as its table holds it: each of the two sides `a` and `b` in two columns. */
+function toAnchorRow({ a: aPoint, b: bPoint, ...anchor }: SyncAnchor): typeof schema.anchors.$inferInsert {
+  return {
+    ...anchor,
+    aSourceId: aPoint.sourceId,
+    aAtMediaMs: aPoint.atMediaMs,
+    bSourceId: bPoint.sourceId,
+    bAtMediaMs: bPoint.atMediaMs,
+  };
 }

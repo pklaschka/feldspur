@@ -18,10 +18,10 @@ const COLLECT_KEY = ["rooms/material", "collect"] as const;
  * puts its answer into the cache (the new view, how it ended). What runs meanwhile is the main process's to say; it
  * arrives in the cache through `platform`.
  *
- * @returns `collectingRun`: the collecting run (`null`: none); `startCollecting`: reads files and folders into a session, a
- *   call while one runs does nothing; `pickAndCollect`: asks for files or folders in the system's dialog and starts with them (a
- *   failing dialog says so at the upper edge); `cancelCollecting`: asks the main process to stop, after which nothing is taken
- *   over.
+ * @returns `collectingRun`: the collecting run (`null`: none); `startCollecting`: reads files and folders into a
+ *   session, a call while one runs does nothing; `pickAndCollect`: asks for files or folders in the system's dialog and
+ *   starts with them (a failing dialog says so at the upper edge); `cancelCollecting`: asks the main process to stop,
+ *   after which nothing is taken over.
  */
 export function useCollect() {
   const platform = usePlatform();
@@ -38,8 +38,8 @@ export function useCollect() {
       if ("cancelled" in result)
         return setCollected(queryClient, sessionId, { kind: "cancelled", ...result.cancelled });
       setSessionView(queryClient, sessionId, result.sessionView);
-      const { warnings, skipped, skippedPaths, otherDays } = result;
-      setCollected(queryClient, sessionId, { kind: "done", warnings, skipped, skippedPaths, otherDays });
+      const { warnings, skipped, skippedPaths, otherDates } = result;
+      setCollected(queryClient, sessionId, { kind: "done", warnings, skipped, skippedPaths, otherDates });
       showToast({ text: formatCollectedText(result, i18n) });
     },
     onError: (error, { sessionId }) => setCollected(queryClient, sessionId, { kind: "failed", error }),

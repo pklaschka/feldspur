@@ -43,7 +43,7 @@ describe("dialog “Transkript importieren”", () => {
     // Given V-02 with 38 lines and a file without speakers
     const { importRecordingTranscript } = await openImport("v2");
     const dialogText = getImportDialog().textContent;
-    expect(dialogText).toContain("SubRip, 212 Zeilen, 0:04 bis 18:51");
+    expect(dialogText).toContain("SubRip, 212 Zeilen, 0:00:04 bis 0:18:51");
     expect(dialogText).toContain("V-02 hat schon 38 Zeilen");
     expect(dialogText).toContain("Die Datei nennt keine Sprecher.");
     expect(dialogText).toContain("Feldspur selbst transkribiert nicht.");
@@ -64,6 +64,22 @@ describe("dialog “Transkript importieren”", () => {
     expect(takePendingUndoMessageText(ROOM_ANNOUNCED_STEP.recordingTranscriptImported)?.lead).toBe(
       "212 Zeilen eingeordnet.",
     );
+  });
+
+  it("says which formats can be read in a small sheet at the link, not in the content of the dialog", async () => {
+    await openImport("v2");
+    const dialog = getImportDialog();
+    // Given the link in the footer of the dialog
+    const formatsLink = [...dialog.querySelectorAll("button")].find(
+      (button) => button.textContent === "Welche Formate gehen?",
+    )!;
+    // Then it opens a popover whose heading says what the list is
+    const formatsSheet = document.getElementById(formatsLink.getAttribute("commandfor")!)!;
+    expect(formatsSheet.getAttribute("popover")).toBe("auto");
+    expect(document.getElementById(formatsSheet.getAttribute("aria-labelledby")!)?.textContent).toBe(
+      "Unterstützte Formate",
+    );
+    expect(formatsSheet.querySelectorAll("li")).toHaveLength(3);
   });
 
   it("offers no choice for a recording without lines", async () => {
@@ -176,7 +192,7 @@ describe("the message after an import", () => {
   it.each`
     mode         | existingTranscriptLineCount | droppedTranscriptLineCount | lead                         | text
     ${"append"}  | ${0}                        | ${0}                       | ${"212 Zeilen übernommen."}  | ${""}
-    ${"append"}  | ${38}                       | ${1}                       | ${"212 Zeilen eingeordnet."} | ${"1 lag hinter dem Ende der Aufnahme und fehlt."}
+    ${"append"}  | ${38}                       | ${1}                       | ${"212 Zeilen eingeordnet."} | ${"Eine lag hinter dem Ende der Aufnahme und fehlt."}
     ${"replace"} | ${38}                       | ${3}                       | ${"38 Zeilen ersetzt."}      | ${"3 lagen hinter dem Ende der Aufnahme und fehlen."}
   `(
     "$mode over $existingTranscriptLineCount lines says “$lead”",

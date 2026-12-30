@@ -382,9 +382,9 @@ export const MIGRATIONS: readonly string[] = [
       json_extract(after, '$.level_compress'))
     WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_compress') IS NOT NULL;
   `,
-  // 21: who was present at a session (= „Forschende im Feld“ in the session's details): researchers of the project, chosen
-  // per session. Deleting a session or a person deletes these rows explicitly first (`ProjectStore`), so the history
-  // logs every deletion; the foreign keys only guard against rows without their session or person.
+  // 21: who was present at a session (= „Forschende im Feld“ in the session's details): researchers of the project,
+  // chosen per session. Deleting a session or a person deletes these rows explicitly first (`ProjectStore`), so the
+  // history logs every deletion; the foreign keys only guard against rows without their session or person.
   `
   CREATE TABLE session_persons (
     session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -569,10 +569,10 @@ export const MIGRATIONS: readonly string[] = [
     WHERE key = 'montage_format' AND json_valid(value) AND json_type(value) = 'object';
   DELETE FROM project_meta WHERE key = 'montage_format';
   `,
-  // 32: Role of a contributor (= „Rolle“): in the text of the contributors a tab now separates the person from the role.
-  // A tab that stood in there before was part of a name and becomes a space, so nobody gets a role they were not given.
-  // Everything else stays as it is. The stage also keeps an older Feldspur from opening the file: it would take the
-  // role for a part of the name.
+  // 32: Role of a contributor (= „Rolle“): in the text of the contributors a tab now separates the person from the
+  // role. A tab that stood in there before was part of a name and becomes a space, so nobody gets a role they were not
+  // given. Everything else stays as it is. The stage also keeps an older Feldspur from opening the file: it would take
+  // the role for a part of the name.
   `
   UPDATE project_meta SET value = json_set(value, '$.contributors', replace(json_extract(value, '$.contributors'), char(9), ' '))
     WHERE key = 'dataset' AND json_valid(value) AND instr(json_extract(value, '$.contributors'), char(9)) > 0;
@@ -637,7 +637,8 @@ export const MIGRATIONS: readonly string[] = [
   // what a decision weighed) and the evidence a decision rests on, how much of a diary entry stands as text, the
   // settings of an export, the number of a step and the name of the project. A bare “kind”, “mode” or “name” does not
   // say of what. The change log gets the same new names. Only names change, never a value; the montage ID contains none
-  // of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 in `packages/media/src/export-state.ts`).
+  // of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 at the time, in
+  // `packages/media/src/export-state.ts`).
   `
   ALTER TABLE sources RENAME COLUMN kind TO source_kind;
   ALTER TABLE time_evidence RENAME COLUMN kind TO evidence_kind;
@@ -725,5 +726,26 @@ export const MIGRATIONS: readonly string[] = [
     WHERE table_name = 'project_meta' AND json_valid(before) AND json_extract(before, '$.key') = 'name';
   UPDATE change_log SET after = json_set(after, '$.key', 'project_name')
     WHERE table_name = 'project_meta' AND json_valid(after) AND json_extract(after, '$.key') = 'name';
+  `,
+  // 37: a time of day typed while nobody knew the session's day yet is marked as such (`TimeEvidence.isDateUnknown`,
+  // `packages/core/src/model.ts`), so it no longer passes for the day in the field. Times from before start with 0:
+  // they already gave their session its date, and no date is taken away.
+  `
+  ALTER TABLE time_evidence ADD COLUMN is_day_open INTEGER NOT NULL DEFAULT 0;
+  `,
+  // 38: that mark is called as in the code (`TimeEvidence.isDateUnknown`), in the change log too; only the name
+  // changes, never a value. A session gets the same mark: it says that no recording tells the date yet
+  // (`FieldSession.isDateUnknown`). It follows from the places of all recordings, which SQL cannot compute; the store
+  // fills it in the same transaction, once all stages are through (`fillSessionDateUnknown` in `store.ts`). Neither
+  // the montage ID nor the export fingerprint contains either of them.
+  `
+  ALTER TABLE time_evidence RENAME COLUMN is_day_open TO is_date_unknown;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.is_day_open'), '$.is_date_unknown', json_extract(before, '$.is_day_open'))
+    WHERE table_name = 'time_evidence' AND json_valid(before) AND json_type(before, '$.is_day_open') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.is_day_open'), '$.is_date_unknown', json_extract(after, '$.is_day_open'))
+    WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.is_day_open') IS NOT NULL;
+  ALTER TABLE sessions ADD COLUMN is_date_unknown INTEGER NOT NULL DEFAULT 0;
   `,
 ];

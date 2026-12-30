@@ -20,8 +20,8 @@ export const WITH_REMARKS: ImportResult = {
     durationMs: 448_000,
   },
   warnings: [
-    { fileName: "IMG_0234.jpg", kind: "noTime" },
-    { fileName: "IMG_0418.HEIC", kind: "notShownInApp" },
+    { sourceId: "f14", fileName: "IMG_0234.jpg", warningKind: "noTime" },
+    { sourceId: "f9", fileName: "IMG_0418.HEIC", warningKind: "notShownInApp" },
   ],
   skipped: {
     code: "main/ipc/sessions.filesSkipped",
@@ -39,19 +39,19 @@ export const WITH_REMARKS: ImportResult = {
     ],
   },
   skippedPaths: ["/Volumes/Feld/DSC_0090.MOV"],
-  otherDays: [],
+  otherDates: [],
   sessionView: SESSION_VIEW,
 };
 
 /** Three photos taken over that the camera dates to the day after the session. */
-export const WITH_OTHER_DAY: ImportResult = {
+export const WITH_OTHER_DATE: ImportResult = {
   ...WITH_REMARKS,
   added: 3,
   duplicates: 0,
   warnings: [],
   skipped: null,
   skippedPaths: [],
-  otherDays: [{ plainDateString: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
+  otherDates: [{ plainDateString: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
 };
 
 function createUnreadableError(fileName: string, code: string, message: string): WireError {

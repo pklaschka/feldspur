@@ -1,12 +1,15 @@
 /* A line of chips that lead to other subjects of the room (`ReferenceLine.tsx`). */
 @layer app {
   .referenceLine {
+    /* Room for its label with a chip or two; where less is left beside others, it takes a line of its own. */
+    --min-width: 12rem;
+
     display: flex;
     flex: 1;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
     align-items: center;
-    min-inline-size: 0;
+    min-inline-size: min(100%, var(--min-width));
     font-size: var(--text-small);
   }
 
@@ -37,7 +40,7 @@
     white-space: nowrap;
   }
 
-  /* In the chip's own ink: the colours of the kinds do not carry on the chip's ground. */
+  /* In the chip's own ink: the colors of the kinds do not carry on the chip's ground. */
   .chipLabel {
     font-weight: var(--weight-strong);
   }

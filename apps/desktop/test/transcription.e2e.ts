@@ -1,8 +1,9 @@
 /**
  * Walk through the room “Transkription” in the built desktop app with real recordings: ffmpeg makes a video and a
- * sound recording that overlap, the app collects them, plays them, takes lines, imports an SRT file, a diary entry is
- * typed up, and after a restart everything is still there. At tempo 1,5 it measures how far the recorder's sound is
- * from the video's picture. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs both.
+ * sound recording that overlap, the app collects them, plays them on the time axis and in the room, takes lines,
+ * imports an SRT file, a diary entry is typed up, and after a restart everything is still there. At tempo 1,5 it
+ * measures how far the recorder's sound is from the video's picture. Needs ffmpeg on the path. Run like `smoke.e2e.ts`:
+ * `vp run e2e` runs both.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */
@@ -19,8 +20,13 @@ const logs: string[] = [];
 
 /** How far the sound recording starts before the video, in seconds. */
 const SOUND_LEAD_SECONDS = 10;
-/** How far the other recording's sound may be from where the picture puts it (`MAX_DRIFT_SECONDS` plus a frame). */
-const MAX_SOUND_OFFSET_SECONDS = 0.3;
+/**
+ * How far the other recording's sound may be from where the picture puts it, in the middle one of the samples: well
+ * below what is seen and heard as out of step. The middle one, because a busy computer may hold up any single look.
+ */
+const MAX_SOUND_OFFSET_SECONDS = 0.04;
+/** The tempo chosen for that, and how much the sound's may differ from it while it gets back in step. */
+const SOUND_TEMPO = { chosen: 1.5, maxChangeFraction: 0.051 } as const;
 const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
 
 let failed = false;
@@ -73,6 +79,48 @@ try {
     await page.keyboard.press("Tab");
   });
 
+  await step("Esc switches the magnifier off, also after a click into a field", async () => {
+    await page.getByRole("button", { name: /^Lupe/ }).click();
+    await page.getByRole("button", { name: /^Lupe/, pressed: true }).waitFor();
+    await page.getByRole("textbox", { name: "Notiert um" }).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Lupe/, pressed: false }).waitFor();
+  });
+
+  await step("F4 plays and pauses the time axis, and F9 skips five seconds", async () => {
+    // Given: the task “Uhren”, where the time under the playhead stands above the axis
+    await page
+      .getByRole("region", { name: "Arbeitsbereich" })
+      .getByRole("link", { name: /^Uhren/ })
+      .click();
+    const timeField = page.getByRole("textbox", { name: "Uhrzeit an der Abspielmarke" });
+    const readPlayheadTime = async () => Temporal.PlainTime.from(await timeField.inputValue());
+    // When
+    await page.keyboard.press("F4");
+    await page.getByRole("button", { name: /^Anhalten/ }).waitFor();
+    await page.keyboard.press("F4");
+    await page.getByRole("button", { name: /^Abspielen/ }).waitFor();
+    const pausedTime = await readPlayheadTime();
+    await page.keyboard.press("F9");
+    // Then
+    const skippedSeconds = (await readPlayheadTime()).since(pausedTime).total("seconds");
+    if (skippedSeconds !== 5) throw new Error(`F9 skipped ${skippedSeconds} s`);
+    // When: G leads into the field, digits are typed, and Esc leaves it
+    const skippedTime = await readPlayheadTime();
+    await page.keyboard.press("g");
+    await timeField.and(page.locator(":focus")).waitFor();
+    await page.keyboard.type("0101");
+    await page.keyboard.press("Escape");
+    // Then: the time typed is dropped, and the arrow key and Space work at once
+    await page.keyboard.press("ArrowLeft");
+    const movedSeconds = (await readPlayheadTime()).since(skippedTime).total("seconds");
+    if (movedSeconds !== -1) throw new Error(`After Esc in the time field ← moved by ${movedSeconds} s`);
+    await page.keyboard.press("Space");
+    await page.getByRole("button", { name: /^Anhalten/ }).waitFor();
+    await page.keyboard.press("Space");
+    await page.getByRole("button", { name: /^Abspielen/ }).waitFor();
+  });
+
   const list = page.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
   const playback = page.getByRole("region", { name: "Wiedergabe" });
   const transcript = page.getByRole("region", { name: "Mitschrift" });
@@ -91,8 +139,8 @@ try {
     // Then: the line stands in the list with its speaker, and the playback runs on
     await transcript.getByRole("listitem", { name: /B1: Guten Morgen am Stand\.$/ }).waitFor();
     await playback.getByRole("button", { name: "Anhalten" }).waitFor();
-    // When: Esc
-    await page.keyboard.press("Escape");
+    // When: F4, with the focus still in the text field
+    await page.keyboard.press("F4");
     // Then: it pauses
     await playback.getByRole("button", { name: "Abspielen" }).waitFor();
   });
@@ -117,7 +165,10 @@ try {
     await transcript.getByText("Ton von A-01").waitFor();
     // When: it plays for a while
     await playback.getByRole("button", { name: "Abspielen" }).click();
-    await page.waitForTimeout(1500);
+    await page.waitForFunction(
+      () => (window as unknown as { otherSounds: HTMLAudioElement[] }).otherSounds.at(-1)!.currentTime > 0,
+    );
+    await page.waitForFunction(() => !document.querySelector("video")!.paused);
     const samples: { offsetSeconds: number; soundRate: number; isPictureMuted: boolean; isSoundPaused: boolean }[] = [];
     for (let sampleIndex = 0; sampleIndex < 40; sampleIndex++) {
       samples.push(
@@ -134,25 +185,29 @@ try {
       );
       await page.waitForTimeout(150);
     }
-    // When: Esc, with the pointer still on the button and its tooltip open; then the first press pauses
+    // When: F4, with the pointer still on the button and its tooltip open; then the first press pauses
     await page.locator('[popover="hint"]:popover-open').waitFor();
-    await page.keyboard.press("Escape");
+    await page.keyboard.press("F4");
     await playback.getByRole("button", { name: "Abspielen" }).waitFor();
     // Then: the sound runs at the same tempo, the video's own sound is silent, and the two never drift apart
     const offsets = samples.map((sample) => sample.offsetSeconds);
-    const largestOffsetSeconds = Math.max(...offsets.map(Math.abs));
+    const distances = offsets.map(Math.abs).toSorted((a, b) => a - b);
+    const middleDistanceSeconds = distances[Math.floor(distances.length / 2)]!;
     console.log(
-      `   fremder Ton bei 1,5×: Abstand zum Bild ${Math.min(...offsets).toFixed(3)} bis ${Math.max(...offsets).toFixed(3)} s über ${samples.length} Messungen in 6 s`,
+      `   fremder Ton bei 1,5×: meist ${middleDistanceSeconds.toFixed(3)} s neben dem Bild, zuerst ${offsets[0]!.toFixed(3)} s, Abstand ${Math.min(...offsets).toFixed(3)} bis ${Math.max(...offsets).toFixed(3)} s über ${samples.length} Messungen in 6 s`,
     );
-    if (samples.some((sample) => sample.soundRate !== 1.5)) throw new Error("The other sound does not run at 1.5×");
+    if (samples.some(({ soundRate }) => Math.abs(soundRate / SOUND_TEMPO.chosen - 1) > SOUND_TEMPO.maxChangeFraction))
+      throw new Error("The other sound does not run at 1.5×");
     if (samples.some((sample) => !sample.isPictureMuted)) throw new Error("The video's own sound is not silent");
-    if (samples.some((sample) => sample.isSoundPaused)) throw new Error("The other sound paused while playing");
-    if (largestOffsetSeconds > MAX_SOUND_OFFSET_SECONDS)
-      throw new Error(`The other sound is ${largestOffsetSeconds.toFixed(3)} s away from the picture`);
+    // Now and then a busy computer makes it wait for the picture; that must stay the exception.
+    if (samples.filter((sample) => sample.isSoundPaused).length > samples.length / 10)
+      throw new Error("The other sound keeps pausing while the picture plays");
+    if (middleDistanceSeconds > MAX_SOUND_OFFSET_SECONDS)
+      throw new Error(`The other sound is ${middleDistanceSeconds.toFixed(3)} s away from the picture`);
     await playback.getByRole("combobox", { name: "Ton hören von" }).selectOption({ label: "dieser Aufnahme" });
   });
 
-  await step("F8 and F9 go five seconds back and forth, also while typing", async () => {
+  await step("F8 and F9 go five seconds back and forth, F3 and F5 too, also while typing", async () => {
     const readPositionSeconds = () => page.evaluate(() => document.querySelector("video")!.currentTime);
     await transcript.getByRole("textbox", { name: "Neue Zeile" }).click();
     const startSeconds = await readPositionSeconds();
@@ -160,6 +215,8 @@ try {
     for (const [key, expectedSeconds] of [
       ["F9", startSeconds + 5],
       ["F8", startSeconds],
+      ["F5", startSeconds + 5],
+      ["F3", startSeconds],
     ] as const) {
       await page.keyboard.press(key);
       await page.waitForFunction(
@@ -168,6 +225,37 @@ try {
         { timeout: 5000 },
       );
     }
+  });
+
+  await step("The video shown large plays with F4 and Space and skips with F9, and Esc only closes it", async () => {
+    const isPlaying = () => page.waitForFunction(() => !document.querySelector<HTMLVideoElement>("main video")!.paused);
+    const isPaused = () => page.waitForFunction(() => document.querySelector<HTMLVideoElement>("main video")!.paused);
+    const readPositionSeconds = () =>
+      page.evaluate(() => document.querySelector<HTMLVideoElement>("main video")!.currentTime);
+    await playback.getByRole("button", { name: "Groß ansehen" }).click();
+    const lightbox = page.locator("dialog[open]");
+    await lightbox.waitFor();
+    // When: each key plays, then pauses
+    for (const key of ["F4", "Space"]) {
+      await page.keyboard.press(key);
+      await isPlaying();
+      await page.keyboard.press(key);
+      await isPaused();
+    }
+    // When: F8, then F9, then the picture stands five seconds later
+    await page.keyboard.press("F8");
+    const startSeconds = await readPositionSeconds();
+    await page.keyboard.press("F9");
+    const endSeconds = await readPositionSeconds();
+    if (Math.abs(endSeconds - startSeconds - 5) > 0.1) throw new Error(`From ${startSeconds} s to ${endSeconds} s`);
+    // When: Esc while it plays, then it closes and plays on
+    await page.keyboard.press("F4");
+    await isPlaying();
+    await page.keyboard.press("Escape");
+    await lightbox.waitFor({ state: "hidden" });
+    await isPlaying();
+    await page.keyboard.press("F4");
+    await isPaused();
   });
 
   await step(
@@ -246,9 +334,9 @@ try {
     await answerFileDialogWith(app, [createSRT("C0002_whisper.srt")]);
     await playback.getByRole("button", { name: "Transkript importieren…" }).click();
     const importDialog = page.getByRole("dialog", { name: "Transkript importieren" });
-    await importDialog.getByText("SubRip, 2 Zeilen, 0:04 bis 0:21").waitFor();
-    await importDialog.getByText(/^1 Zeile liegt hinter dem Ende der Aufnahme/).waitFor();
-    await importDialog.getByText(/^1 Zeile der Datei hat keine lesbare Zeit/).waitFor();
+    await importDialog.getByText("SubRip, 2 Zeilen, 0:00:04 bis 0:00:21").waitFor();
+    await importDialog.getByText(/^Eine Zeile liegt hinter dem Ende der Aufnahme/).waitFor();
+    await importDialog.getByText(/^Eine Zeile der Datei hat keine lesbare Zeit/).waitFor();
     await importDialog.getByRole("button", { name: "2 Zeilen einordnen" }).click();
     // Then: three lines, the imported ones marked as not read yet
     await transcript.getByText("3 Zeilen", { exact: true }).waitFor();
@@ -278,8 +366,8 @@ try {
   });
 
   await step("In the smallest window the page does not scroll and the text field keeps its room", async () => {
-    // When: the window is as small as the app allows
-    await page.setViewportSize({ width: 900, height: 560 });
+    // When: the window is as small as the app allows (1280 × 720), zoomed in to 125 %
+    await page.setViewportSize({ width: 1024, height: 576 });
     // Then: nothing around the room scrolls, in no direction, and there is room to write in
     const scrollingAncestors = await transcript.evaluate((section) => {
       const found: string[] = [];

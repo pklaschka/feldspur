@@ -4,12 +4,12 @@
  * the dataset details say for this session only (`SessionDataset.tsx`). The form itself is `SessionDetailsForm.tsx`,
  * what it holds and saves `sessionDetailsDraft.ts`.
  *
- * Nothing waits for a “Speichern” button: a field is saved when it is left, and the foot says so. “Änderungen
+ * Nothing waits for a “Speichern” button: a field is saved when it is left, and the footer says so. “Änderungen
  * verwerfen” restores what was there when the dialog opened. Every save is one step of the history.
  */
+import type { FieldSession } from "@feldspur/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { ProjectSession } from "../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { SessionDetailsForm } from "./SessionDetailsForm.tsx";
 
@@ -23,7 +23,7 @@ import { SessionDetailsForm } from "./SessionDetailsForm.tsx";
  * @param props.onDelete Called with the session's id when “Einsatz löschen…” is chosen; the caller asks.
  */
 export function SessionDetails(props: {
-  session: ProjectSession | undefined;
+  session: FieldSession | undefined;
   onClose: () => void;
   onDelete: (sessionId: string) => void;
 }) {

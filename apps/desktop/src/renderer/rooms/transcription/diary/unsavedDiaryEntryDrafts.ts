@@ -9,7 +9,7 @@ import { getSavedDiaryEntryDraft, isSameDiaryEntryDraft, type DiaryEntryDraft } 
 /** A draft on its way to the project, or one that did not get there. */
 export interface UnsavedDiaryEntryDraft {
   draft: DiaryEntryDraft;
-  /** The form was chosen by a click; “Nur Scan” then still counts as chosen. */
+  /** The entry mode was chosen by a click; “Nur Scan” then still counts as chosen. */
   isDiaryEntryModeChosen: boolean;
   /** What the project held as the sheet was left: a draft made on another state of the entry is out of date. */
   savedDraft: DiaryEntryDraft;

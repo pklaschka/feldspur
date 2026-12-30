@@ -4,11 +4,15 @@
  */
 import type { SessionExportOverview } from "../../../shared/api.ts";
 
-/** The whole path of the session's folder, with the separator the parent folder uses. */
+/**
+ * The whole path of the session's folder, with the separator the parent folder uses; the parent folder alone while the
+ * session's folder has no name yet, for want of a date.
+ */
 export function getSessionExportFolderPath(
   sessionExportFolder: NonNullable<SessionExportOverview["sessionExportFolder"]>,
 ): string {
   const { parentFolder, folderName } = sessionExportFolder;
   const separator = parentFolder.includes("\\") ? "\\" : "/";
-  return `${parentFolder.replace(/[\\/]+$/, "")}${separator}${folderName}`;
+  const parentFolderPath = parentFolder.replace(/[\\/]+$/, "");
+  return folderName === null ? parentFolderPath : `${parentFolderPath}${separator}${folderName}`;
 }

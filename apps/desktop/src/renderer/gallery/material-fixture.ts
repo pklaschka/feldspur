@@ -7,7 +7,7 @@
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import type { EvidenceView, SourceView } from "../../shared/api.ts";
 
-const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
+const SESSION_DATE = Temporal.PlainDate.from("2026-09-14");
 
 const NO_CONFLICT: SourceView["conflict"] = {
   state: "none",
@@ -149,7 +149,7 @@ export const SOURCES: SourceView[] = [
 
 /** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
 export function getSessionPlainDateTimeMs(hour: number, minute: number, second = 0) {
-  return toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
+  return toPlainDateTimeMs(SESSION_DATE.toPlainDateTime({ hour, minute, second }));
 }
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
@@ -174,6 +174,7 @@ export function createSourceView(
     // correction.
     deviceClockStartPlainDateTimeMs: timed ? given.startPlainDateTimeMs! - correctionMs : null,
     durationMs: null,
+    pictureSize: given.sourceKind === "video" ? { widthPx: 3840, heightPx: 2160 } : null,
     sizeBytes: 48_000_000,
     sha256: "0".repeat(64),
     originalPath: `/Volumes/Feld/2026-09-14/${given.fileName}`,

@@ -1,6 +1,6 @@
 /*
  * The ground every view stands on: the page fills the window, the base type, headings in the serif, and the app's
- * colours on what the browser draws itself (selection, scrollbar, caret, focus ring). Imported into the layer `base`.
+ * colors on what the browser draws itself (selection, scrollbar, caret, focus ring). Imported into the layer `base`.
  */
 html,
 body,
@@ -88,6 +88,14 @@ output {
   &:hover {
     text-decoration: none;
   }
+}
+
+/* The words a search found. The line around them keeps them apart from a row that is itself tinted after a jump. */
+:where(mark) {
+  border-radius: var(--radius-row);
+  box-shadow: 0 0 0 var(--hairline) var(--warn);
+  background-color: var(--warn-soft);
+  color: var(--ink);
 }
 
 /* Keys, times and short names are set in the UI face, not in a technical monospace (DESIGN.md, “Typography”). */

@@ -70,7 +70,7 @@
         background-color: color-mix(in oklab, var(--panel) 16%, transparent);
       }
 
-      /* The ring in the colour of the text: the accent would be lost on the dark message. */
+      /* The ring in the color of the text: the accent would be lost on the dark message. */
       &:focus-visible {
         outline-color: var(--panel);
       }

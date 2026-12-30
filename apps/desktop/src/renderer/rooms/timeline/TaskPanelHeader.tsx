@@ -12,8 +12,9 @@ export interface TaskPanelHeaderProps {
   /** The session's view, from which each tab counts what is still open in its task. */
   sessionView: SessionView;
   /**
-   * What the task shown puts between the tabs and the help: for “Uhren” “Alle eindeutigen übernehmen” and the search
-   * (`TaskPanelTools`), or, once every clock is synced, “Die Zeitachse steht.” (`TimelineDoneSummary`).
+   * What the task shown puts between the tabs and the help, all of it things to do: for “Uhren” “Alle eindeutigen
+   * übernehmen” and the search (`DeviceClockTaskTools`). What there is to say stands below the head
+   * (`TaskProgressLead`).
    */
   tools?: ReactNode;
   /**

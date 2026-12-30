@@ -7,7 +7,7 @@ import type { TimelineViewport } from "./timelineViewport.ts";
  * middle jumps there first. The drag ends when the line loses the pointer.
  */
 export function startMinimapFrameDrag(event: PointerEvent<HTMLDivElement>, viewport: TimelineViewport) {
-  const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+  const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getViewState();
   const pointerAxisFraction = getPointerAxisFraction(event.nativeEvent, event.currentTarget);
   const isOnFrame =
     pointerAxisFraction >= viewportStartAxisFraction &&

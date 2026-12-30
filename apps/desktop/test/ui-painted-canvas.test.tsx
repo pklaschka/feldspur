@@ -10,8 +10,8 @@ import { mount } from "./ui-render.tsx";
 afterEach(() => vi.restoreAllMocks());
 
 describe("usePaintedCanvas", () => {
-  it("paints at once, again with every change of the colour scheme, and not after the canvas is gone", async () => {
-    // Given: a canvas that can be painted on, and a colour scheme the test can switch
+  it("paints at once, again with every change of the color scheme, and not after the canvas is gone", async () => {
+    // Given: a canvas that can be painted on, and a color scheme the test can switch
     const renderingContext = {} as CanvasRenderingContext2D;
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(renderingContext as never);
     const darkScheme = new EventTarget();
@@ -29,7 +29,7 @@ describe("usePaintedCanvas", () => {
 
     // When: the window turns dark
     darkScheme.dispatchEvent(new Event("change"));
-    // Then: it is painted in the new colour
+    // Then: it is painted in the new color
     expect(paint).toHaveBeenCalledOnce();
 
     // When: the canvas is gone and the window turns light again

@@ -20,6 +20,11 @@
     resize: none;
     font-size: var(--text-title);
     line-height: var(--leading-body);
+
+    /* Pointed out after a jump (a search hit), like a line or a note. */
+    &[data-highlighted] {
+      background-color: var(--warn-soft);
+    }
   }
 
   /* In the field's place with “Nur Scan”. */

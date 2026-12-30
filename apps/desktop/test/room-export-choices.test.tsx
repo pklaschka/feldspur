@@ -242,6 +242,29 @@ describe("another export folder", () => {
     },
   );
 
+  it.each`
+    outcomeKind    | sessionExportOutcome | heading                                     | mainButton                                | lastButton
+    ${"failed"}    | ${NO_SPACE}          | ${"Die Ausgabe ist nicht fertig geworden."} | ${"Einmalig in anderen Ordner ausgeben…"} | ${"Abbrechen"}
+    ${"cancelled"} | ${CANCELLED}         | ${"Ausgabe abgebrochen."}                   | ${"Erneut ausgeben"}                      | ${"Verstanden"}
+    ${"held"}      | ${HELD}              | ${"Die Ausgabe hält an."}                   | ${null}                                   | ${"Abbrechen"}
+  `(
+    "closes the card of a $outcomeKind export with “$lastButton”, the last of its buttons, not with a cross",
+    async ({ sessionExportOutcome, heading, mainButton, lastButton }) => {
+      await openRoom({ sessionExportOutcome });
+      expect(getMainText()).toContain(heading);
+      // Then: no cross, the way on comes first, the closing button last and never as the main button
+      expect(document.querySelector('main aside button[aria-label="Schließen"]')).toBeNull();
+      const cardButtonTexts = getCardButtonTexts();
+      if (mainButton !== null) expect(cardButtonTexts[0]).toBe(mainButton);
+      expect(cardButtonTexts.at(-1)).toBe(lastButton);
+      // When
+      await click(getButton(lastButton));
+      await act(settle);
+      // Then
+      expect(getMainText()).not.toContain(heading);
+    },
+  );
+
   it("does not repeat “dieses Mal in 540p” once the resolution was chosen anew", async () => {
     const exportSession = vi.fn(async () => null);
     await openRoom({ sessionExportOutcome: { ...NO_SPACE, overrides: { videoHeight: 540 } } }, () => ({
@@ -373,8 +396,10 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
       dismissSessionExportOutcome: async () => void (isDismissed = true),
     }));
     expect(getMainText()).toContain("Die Ausgabe ist nicht fertig geworden.");
-    // When
-    await click(document.querySelector<HTMLElement>('main aside button[aria-label="Schließen"]'));
+    // When: the card is closed with “Abbrechen”, its last button; it has no cross
+    expect(document.querySelector('main aside button[aria-label="Schließen"]')).toBeNull();
+    expect(getCardButtonTexts().at(-1)).toBe("Abbrechen");
+    await click(getButton("Abbrechen"));
     await act(settle);
     // Then
     expect(getMainText()).toContain("Einmalig in einen anderen Ordner");
@@ -415,6 +440,29 @@ describe("“Prüfsummen einer Ausgabe prüfen…”", () => {
     await openRoom(options, () => ({ checkExportFolder }));
     await click(getButton("Prüfsummen einer Ausgabe prüfen…"));
     expect(checkExportFolder).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a session whose date still waits for the material", () => {
+  it("cannot be exported, says why, and names no folder after a day nobody knows", async () => {
+    // Given: typed times of day, but no file that says which day it was
+    await openRoom({
+      sessionExportOverview: {
+        exportability: "dateMissing",
+        sessionExportFolder: { parentFolder: EXPORT_FOLDER, folderName: null },
+      },
+    });
+    // Then
+    expect(getMainText()).toContain(
+      "Feldspur weiß noch nicht, von welchem Tag dieser Einsatz ist: Keine Datei nennt ein Datum, und eine eingetippte Uhrzeit sagt nur, wie spät es war.",
+    );
+    expect(getMainText()).toContain("Der Ordnername folgt mit dem Datum.");
+    expect(getButton("Ausgeben")).toBeUndefined();
+
+    // When: the button of the card is pressed
+    await click(getButton("Einsatzdaten…"));
+    // Then: the dialog opens in which the date can be typed
+    expect(document.querySelector('dialog[open] input[type="date"]')).not.toBeNull();
   });
 });
 
@@ -463,6 +511,10 @@ async function openRoom(
 }
 function getMainText() {
   return document.querySelector("main")!.textContent.replace(/\s/g, " ");
+}
+/** The texts of the buttons of the status card, in their order from the top. */
+function getCardButtonTexts() {
+  return [...document.querySelectorAll("main aside section button")].map((button) => button.textContent);
 }
 function getButton(text: string) {
   return [...document.querySelectorAll<HTMLButtonElement>("main button")].find((button) => button.textContent === text);

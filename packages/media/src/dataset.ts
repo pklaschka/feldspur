@@ -15,10 +15,11 @@ import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
 // Subpath instead of package root: the UI loads this file too, and the root pulls in the project file (SQLite).
 import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
-import { isPlainDateString, convertPlainDateTimeMsToEpochMs } from "@feldspur/core/time";
+import { convertPlainDateTimeMsToEpochMs, formatDate } from "@feldspur/core/time";
 import { formatText, type MontageFormat } from "./layout.ts";
 import { toPresentPerson, type PresentPerson } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
+import { OUTPUT_LOCALE } from "./output-locale.ts";
 
 /** A person from the details: name, optionally with ORCID iD (only the 16 digits, without address). */
 export interface DatasetPerson {
@@ -485,7 +486,7 @@ export function getExportDescription(
   const segments = getSessionSegments(sessionTranscript.plan);
   const creators = parsePeople(dataset.creators);
   return {
-    title: dataset.title ?? `${header.title} · ${formatGermanDate(header.date)}`,
+    title: dataset.title ?? `${header.title} · ${formatDate(header.date, OUTPUT_LOCALE)}`,
     titleEntered: !!dataset.title,
     creators: creators.length ? creators : header.researchers.map((name) => ({ name })),
     creatorsEntered: creators.length > 0,
@@ -528,15 +529,4 @@ function formatContributorsForReadme(contributorsText: string): string {
 function formatContributorWithAdditions({ name, orcid, contributorRole }: DatasetContributor): string {
   const additions = [contributorRole, orcid && `ORCID ${orcid}`].filter(Boolean);
   return additions.length ? `${name} (${additions.join(", ")})` : name;
-}
-
-/** "2026-09-14" → "14.09.2026"; a date that is not a calendar date (older project files) stays as it is. */
-function formatGermanDate(plainDateString: string) {
-  return isPlainDateString(plainDateString)
-    ? Temporal.PlainDate.from(plainDateString).toLocaleString("de-DE", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      })
-    : plainDateString;
 }

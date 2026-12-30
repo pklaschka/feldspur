@@ -54,12 +54,6 @@
     &[aria-selected="true"] {
       background-color: var(--accent-soft);
     }
-
-    & mark {
-      border-radius: var(--radius-row);
-      background-color: var(--warn-soft);
-      color: var(--ink);
-    }
   }
 
   .kind {

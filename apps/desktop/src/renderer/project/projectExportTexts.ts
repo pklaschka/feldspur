@@ -1,4 +1,6 @@
-/** Words of “Alle Einsätze ausgeben” shared by the dialog before it, the one on how it ended and the message elsewhere. */
+/**
+ * Words of “Alle Einsätze ausgeben” shared by the dialog before it, the one on how it ended and the message elsewhere.
+ */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { NothingToExportReason, ProjectExportOutcome } from "../../shared/api.ts";
@@ -10,6 +12,7 @@ export const NOTHING_TO_EXPORT_TEXT = {
   nothingTimed: msg`nichts hat eine Uhrzeit`,
   onlyContext: msg`nur Kontext, nichts auf der Zeitachse`,
   onlyPauses: msg`nichts gehört mehr zu einer Episode`,
+  dateMissing: msg`noch kein Datum`,
   // lingui-reset
 } as const satisfies Record<NothingToExportReason, MessageDescriptor>;
 

@@ -108,7 +108,7 @@ function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; 
         <Plural
           comment="Below the result in “Anker setzen”: the device's files move later; {placementChangeDuration}: with its unit, like 0:12 Min."
           value={fileCount}
-          one={`# Datei rückt ${placementChangeDuration} später.`}
+          one={`Eine Datei rückt ${placementChangeDuration} später.`}
           other={`# Dateien rücken ${placementChangeDuration} später.`}
         />
       </p>
@@ -124,7 +124,7 @@ function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; 
         <Plural
           comment="Below the result in “Anker setzen”: the device's files move earlier; {placementChangeDuration}: with its unit, like 0:12 Min."
           value={fileCount}
-          one={`# Datei rückt ${placementChangeDuration} früher.`}
+          one={`Eine Datei rückt ${placementChangeDuration} früher.`}
           other={`# Dateien rücken ${placementChangeDuration} früher.`}
         />
       </p>

@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from "react";
 import styles from "./Place.module.css";
 
 /**
- * A line of text that stands for a place the app lands on, to show it changing its colour for a moment (“settles”).
+ * A line of text that stands for a place the app lands on, to show it changing its color for a moment (“settles”).
  *
  * @param props.ref The element, for the hook that lets it settle.
  */

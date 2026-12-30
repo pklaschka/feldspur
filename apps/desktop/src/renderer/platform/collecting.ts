@@ -10,8 +10,7 @@
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
-import type { ImportWarning } from "@feldspur/media";
-import type { Collecting, OtherDay } from "../../shared/api.ts";
+import type { Collecting, ImportedFileWarning, OtherDate } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
@@ -23,11 +22,12 @@ export type Collected =
    */
   | {
       kind: "done";
-      warnings: { fileName: string; kind: ImportWarning }[];
+      /** As reading found them; the room shows those that still stand. */
+      warnings: ImportedFileWarning[];
       skipped: WireError | null;
       /** Paths of the skipped files and folders, to try them again. */
       skippedPaths: string[];
-      otherDays: OtherDay[];
+      otherDates: OtherDate[];
     }
   /** Cancelled: nothing was taken over. */
   | { kind: "cancelled"; read: number; total: number }
@@ -74,15 +74,15 @@ export function setCollected(client: QueryClient, sessionId: string, collected: 
 
 /**
  * The files of another day stay in the session: forgets the question about that day. Whether the note has anything
- * left to say is for the note to judge (`Collected.tsx`).
+ * left to say is for the note to judge (`ImportResultNotes.tsx`).
  *
  * @param plainDateString The calendar day, “2026-09-15”.
  */
-export function keepOtherDay(client: QueryClient, sessionId: string, plainDateString: string): void {
+export function keepOtherDate(client: QueryClient, sessionId: string, plainDateString: string): void {
   const collected = client.getQueryData(getCollectedQuery(sessionId).queryKey);
   if (collected?.kind !== "done") return;
-  const otherDays = collected.otherDays.filter((day) => day.plainDateString !== plainDateString);
-  setCollected(client, sessionId, { ...collected, otherDays });
+  const otherDates = collected.otherDates.filter((day) => day.plainDateString !== plainDateString);
+  setCollected(client, sessionId, { ...collected, otherDates });
 }
 
 function getCollectedKey(sessionId: string) {

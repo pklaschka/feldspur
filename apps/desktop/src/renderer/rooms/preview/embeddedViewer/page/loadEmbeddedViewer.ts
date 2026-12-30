@@ -51,7 +51,7 @@ export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
 
 /**
  * Puts the viewer into the page of `frameWindow` and starts it at the view the room names. Call it once per
- * document. The room hears `viewChanged` as soon as the viewer shows the preview.
+ * document. The room gets `viewChanged` as soon as the viewer shows the preview.
  */
 export function loadEmbeddedViewer(
   frameWindow: Window,

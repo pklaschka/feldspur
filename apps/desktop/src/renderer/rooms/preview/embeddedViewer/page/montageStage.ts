@@ -43,7 +43,10 @@ export class MontageStage {
   constructor(stageElement: HTMLElement, montagePreview: MontagePreview) {
     this.#montagePreview = montagePreview;
     this.#stageLayout = getStageLayout(getMontageLayout(montagePreview.format));
-    this.#formatMoment = createMomentFormatter(montagePreview.header.timeZone, CLOCK_WORD_ON_SCREEN);
+    this.#formatMoment = createMomentFormatter(montagePreview.header.timeZone, {
+      clockWord: CLOCK_WORD_ON_SCREEN,
+      isDateUnknown: montagePreview.isDateUnknown,
+    });
     const stageTagsElement = this.#createElement(stageElement.ownerDocument, "div", "stage-tags");
     this.#plainTimeTagElement = this.#createElement(
       stageElement.ownerDocument,

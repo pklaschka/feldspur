@@ -1,6 +1,6 @@
 import { Plural, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
-import { Badge, Switch } from "../../../ui/index.ts";
+import { Badge, getSharedTooltipProps, Switch } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcriptionSettings } from "../store.ts";
@@ -33,13 +33,13 @@ export function RecordingTranscriptBar(props: RecordingTranscriptBarProps) {
       <b className={styles.label} data-kind={source.sourceKind}>
         {source.label}
       </b>
-      <span className={styles.transcriptLineCount}>
+      <small className={styles.transcriptLineCount}>
         {transcriptLineCount === 0 ? (
           t({ comment: "Bar above the transcript lines of a recording that has none yet", message: "Noch keine Zeile" })
         ) : (
           <Plural value={transcriptLineCount} one="# Zeile" other="# Zeilen" />
         )}
-      </span>
+      </small>
       {audioSourceLabel !== undefined && (
         <Badge>
           {t({
@@ -76,7 +76,7 @@ function ExternalTranscriptItemsSwitch({ source }: { source: SourceView }) {
         message: "Diese Aufnahme hat noch keinen Platz auf der Zeitachse.",
       });
   return (
-    <span className={styles.externalTranscriptItemsSwitch} title={tooltip}>
+    <span className={styles.externalTranscriptItemsSwitch} {...getSharedTooltipProps(tooltip)}>
       <Switch
         checked={isShowingExternalTranscriptItems && isOnTimeAxis}
         disabled={!isOnTimeAxis}
@@ -88,7 +88,8 @@ function ExternalTranscriptItemsSwitch({ source }: { source: SourceView }) {
           message: "Andere Spuren zeigen",
         })}
       </Switch>
-      {/* A disabled switch is not reached with Tab, and its tooltip not with a screen reader: the reason stands here too. */}
+      {/* A disabled switch is not reached with Tab, and its tooltip not with a screen reader: the reason stands here
+          too. */}
       {!isOnTimeAxis && <span data-visually-hidden>{tooltip}</span>}
     </span>
   );

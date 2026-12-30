@@ -41,9 +41,12 @@ import { compareShortLabels } from "./reading-order.ts";
 import {
   addDays,
   formatDuration,
+  isDateUnknown,
+  toPlainDateTime,
   convertPlainDateTimeMsToEpochMs,
   toMilliseconds,
   convertEpochMsToPlainDateTimeMs,
+  type PlacedFileWithDateState,
   type PlainDateTimeMs,
 } from "./time.ts";
 
@@ -70,7 +73,10 @@ export interface DeviceClock {
 
 /** What a position is based on; shown in the UI as the reason next to the source. */
 export interface PlacementBasis {
-  /** "follows": follow-up recording, begins at the end of the previous file; "mainImage": further image of a page or a photo stack. */
+  /**
+   * "follows": follow-up recording, begins at the end of the previous file; "mainImage": further image of a page or a
+   * photo stack.
+   */
   kind: EvidenceKind | "diary" | "follows" | "mainImage";
   /** The time evidence used; missing for "diary", "follows" and "mainImage". */
   evidenceId?: Id;
@@ -149,6 +155,11 @@ export interface ConflictSummary {
 export interface Placement {
   sourceId: Id;
   startPlainDateTimeMs: PlainDateTimeMs;
+  /**
+   * Only the time of day is known: the place rests on evidence whose date is unknown (`TimeEvidence.isDateUnknown`),
+   * and the session's date was not set by hand. Such a file does not say what day the session was.
+   */
+  isDateUnknown: boolean;
   /** Equal to `startPlainDateTimeMs` for photos; end of the lookback for diary pages. */
   endPlainDateTimeMs: PlainDateTimeMs;
   /** ± uncertainty of the position. */
@@ -286,6 +297,9 @@ export const contextKey = {
   source: (id: Id) => `source:${id}`,
 };
 
+/** Start of the id of evidence that an anchor yields (`getAnchorEvidenceId`); stored evidence has other ids. */
+const ANCHOR_EVIDENCE_ID_PREFIX = "anchor:";
+
 /** From this uncertainty on a position no longer counts as “certain”. */
 export const OK_UNCERTAINTY_MS = toMilliseconds({ seconds: 2 });
 /** Evidence may differ by its uncertainties plus this tolerance without counting as a contradiction. */
@@ -414,6 +428,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       placements.set(source.id, {
         sourceId: source.id,
         startPlainDateTimeMs: best.startPlainDateTimeMs,
+        isDateUnknown: best.evidence.isDateUnknown && session.isDateFollowingMaterial,
         endPlainDateTimeMs: best.startPlainDateTimeMs + (source.durationMs ?? 0),
         uncertaintyMs: best.uncertaintyMs,
         basis: {
@@ -449,10 +464,16 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         const own = placements.get(source.id);
         if (own && (own.basis.kind === "manual" || own.basis.kind === "checked")) continue;
         if (own?.basis.kind === "spoken" && !isChainBetterThanSpoken(own, previous, prevSrc.id)) continue;
-        if (own?.basis.kind === "follows" && own.startPlainDateTimeMs === previous.endPlainDateTimeMs) continue;
+        if (
+          own?.basis.kind === "follows" &&
+          own.startPlainDateTimeMs === previous.endPlainDateTimeMs &&
+          own.isDateUnknown === previous.isDateUnknown
+        )
+          continue;
         placements.set(source.id, {
           sourceId: source.id,
           startPlainDateTimeMs: previous.endPlainDateTimeMs,
+          isDateUnknown: previous.isDateUnknown,
           endPlainDateTimeMs: previous.endPlainDateTimeMs + (source.durationMs ?? 0),
           uncertaintyMs: previous.uncertaintyMs,
           basis: { kind: "follows", detail: `Folgeaufnahme von ${prevSrc.label}` },
@@ -494,14 +515,18 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   };
 
   // Announced times of day (“es ist zehn Uhr fünfzehn”) sync the device's clock
-  // if the same recording also carries a time from the device clock.
+  // if the same recording also carries a time from the device clock. Of several the most precise one does, of equally
+  // precise ones the one entered last, as for the place of the recording (`pickBest`).
   for (const unsyncedSource of input.sources) {
     const clock = unsyncedSource.deviceId ? clocks.get(unsyncedSource.deviceId) : undefined;
     if (!clock || clock.offsetMs !== null) continue;
     const enabledEvidence = (evidenceBySource.get(unsyncedSource.id) ?? []).filter((evidence) => evidence.enabled);
     const spoken = enabledEvidence
       .filter((evidence) => evidence.evidenceKind === "spoken" && evidence.clock === "reference")
-      .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
+      // The second order, among equally precise ones: the last entered first. Sorting keeps it, as `toSorted` is
+      // stable.
+      .toReversed()
+      .toSorted((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
     const device = deviceById.get(unsyncedSource.deviceId!);
     const deviceClockEvidence = findDeviceClockEvidence(enabledEvidence);
     if (!spoken || !deviceClockEvidence) continue;
@@ -509,7 +534,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, session.timeZone) + spoken.atMediaMs;
     clocks.set(clock.deviceId, {
       deviceId: clock.deviceId,
-      offsetMs: deviceShows - spoken.plainDateTimeMs,
+      offsetMs: getClockOffsetMs(
+        deviceShows,
+        spoken.plainDateTimeMs,
+        spoken.isDateUnknown && session.isDateFollowingMaterial,
+      ),
       uncertaintyMs: combineUncertainty(spoken.uncertaintyMs, deviceClockEvidence.uncertaintyMs),
       basis: "spoken",
       viaEvidenceId: deviceClockEvidence.id,
@@ -604,11 +633,14 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         // If the known side itself depends on the other device's clock, the anchor measures nothing new.
         const circular = !!otherSrc.deviceId && from.has(otherSrc.deviceId);
         const overManual = clock?.basis === "manual" && !!deviceClockEvidence && !knownOnManual && !circular;
-        const refines = viaSpokenClock || overManual;
+        // An announced time is as rough as a typed offset, also where the recording itself lies by a confirmation and
+        // not by its clock: the anchor still measures the clock, for all other recordings of the device.
+        const overSpoken = clock?.basis === "spoken" && !!deviceClockEvidence && !circular;
+        const refines = viaSpokenClock || overManual || overSpoken;
         // If the other recording is placed via the evidence this very anchor derived, that is not a contradiction:
         // the evidence moves along with the known side below (#228, photo without its own time).
         const ownDerived =
-          !deviceClockEvidence && otherPlacement?.basis.evidenceId === `anchor:${anchor.id}:${other.sourceId}`;
+          !deviceClockEvidence && otherPlacement?.basis.evidenceId === getAnchorEvidenceId(anchor.id, other.sourceId);
         if (otherPlacement && !refines && !ownDerived) {
           const diff = otherPlacement.startPlainDateTimeMs + other.atMediaMs - moment;
           if (
@@ -627,7 +659,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           setClock(
             {
               deviceId: clock.deviceId,
-              offsetMs: deviceShows - moment,
+              offsetMs: getClockOffsetMs(deviceShows, moment, knownPlacement.isDateUnknown),
               uncertaintyMs: combineUncertainty(unc, deviceClockEvidence.uncertaintyMs),
               basis: "anchor",
               viaAnchorId: anchor.id,
@@ -640,12 +672,18 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         } else if (!deviceClockEvidence) {
           // Derived evidence for a recording without its own time; if the known side has moved in the meantime (its
           // clock was re-measured), it moves along.
-          const id = `anchor:${anchor.id}:${other.sourceId}`;
+          const id = getAnchorEvidenceId(anchor.id, other.sourceId);
           const existing = derived.find((derivedEvidence) => derivedEvidence.id === id);
           derivedFrom.set(id, from);
           if (existing) {
-            if (existing.plainDateTimeMs === moment && existing.uncertaintyMs === unc) continue;
+            if (
+              existing.plainDateTimeMs === moment &&
+              existing.uncertaintyMs === unc &&
+              existing.isDateUnknown === knownPlacement.isDateUnknown
+            )
+              continue;
             existing.plainDateTimeMs = moment;
+            existing.isDateUnknown = knownPlacement.isDateUnknown;
             existing.uncertaintyMs = unc;
             changed = true;
             continue;
@@ -657,6 +695,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
             clock: "reference",
             atMediaMs: other.atMediaMs,
             plainDateTimeMs: moment,
+            isDateUnknown: knownPlacement.isDateUnknown,
             epochMs: null,
             uncertaintyMs: unc,
             detail: `${getAnchorLabel(anchor.kind)} mit ${sourceById.get(known.sourceId)?.label ?? "?"}`,
@@ -729,6 +768,38 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     derivedEvidence: derived,
     anchorConflicts,
   };
+}
+
+/**
+ * Whether a session's date still waits for its material, computed from everything that places its recordings
+ * (`isDateUnknown`, `time.ts`): the value `FieldSession.isDateUnknown` has to have.
+ */
+export function isSessionDateUnknown(input: ResolveInput): boolean {
+  // Costs a look at the whole session; a date set by hand needs none.
+  return (
+    input.session.isDateFollowingMaterial &&
+    isDateUnknown(input.session, getPlacedFiles(input.sources, resolveTimeline(input)))
+  );
+}
+
+/**
+ * The files with their places, as the questions about the session's day ask for them (`isDateUnknown`,
+ * `getPlainDateTimeRangeNearPoint`, `time.ts`).
+ */
+export function getPlacedFiles(
+  sources: readonly Source[],
+  { placements }: Pick<ResolveResult, "placements">,
+): (PlacedFileWithDateState & { sourceId: Id })[] {
+  return sources.map(({ id, sourceKind }) => {
+    const placement = placements.get(id);
+    return {
+      sourceId: id,
+      sourceKind,
+      startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
+      endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
+      isDateUnknown: placement?.isDateUnknown ?? false,
+    };
+  });
 }
 
 /** Limit up to which an offset still counts as rounding. */
@@ -808,8 +879,8 @@ export function getEffectivePlainDateTimeMs(
 
 /**
  * The evidence of a file that says best what its device's clock showed: of its switched-on evidence from the device
- * clock the most precise, at equal precision by kind (`EVIDENCE_KIND_RANK`). Syncing a clock measures against it (anchors,
- * announced times, a time read off and entered by hand), and the view tells the UI what it says
+ * clock the most precise, at equal precision by kind (`EVIDENCE_KIND_RANK`). Syncing a clock measures against it
+ * (anchors, announced times, a time read off and entered by hand), and the view tells the UI what it says
  * (`getDeviceClockStartPlainDateTimeMs`), so that what the UI shows and what is stored come from the same evidence.
  *
  * @param evidence The file's evidence, switched on or off.
@@ -822,6 +893,48 @@ export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): Time
       (a, b) =>
         a.uncertaintyMs - b.uncertaintyMs || EVIDENCE_KIND_RANK[a.evidenceKind] - EVIDENCE_KIND_RANK[b.evidenceKind],
     )[0];
+}
+
+/**
+ * The id of the evidence an anchor yields for a recording without a time of its own. It is derived anew each time and
+ * never stored.
+ *
+ * @param sourceId The recording the evidence places.
+ */
+export function getAnchorEvidenceId(anchorId: Id, sourceId: Id): Id {
+  return `${ANCHOR_EVIDENCE_ID_PREFIX}${anchorId}:${sourceId}`;
+}
+
+/** Whether a piece of evidence is one an anchor yields (`getAnchorEvidenceId`), and not a stored one. */
+export function isAnchorEvidenceId(evidenceId: Id): boolean {
+  return evidenceId.startsWith(ANCHOR_EVIDENCE_ID_PREFIX);
+}
+
+/**
+ * By how much a device's clock is ahead: what it showed at a point, less the time that applied there.
+ *
+ * @param isDateUnknown Only the time of day that applied is known (`Placement.isDateUnknown`). Then the clock is taken
+ *   to show the right day, or its offset would carry the days since into every file of the device.
+ */
+export function getClockOffsetMs(
+  shownPlainDateTimeMs: PlainDateTimeMs,
+  appliedPlainDateTimeMs: PlainDateTimeMs,
+  isDateUnknown: boolean,
+): number {
+  if (!isDateUnknown) return shownPlainDateTimeMs - appliedPlainDateTimeMs;
+  const { days } = toPlainDateTime(appliedPlainDateTimeMs).until(toPlainDateTime(shownPlainDateTimeMs), {
+    smallestUnit: "day",
+    roundingMode: "halfCeil",
+  });
+  return shownPlainDateTimeMs - addDays(appliedPlainDateTimeMs, days);
+}
+
+/**
+ * Whether two offsets of a clock are the same but for whole days. That is how far the offset of a time typed while the
+ * date was unknown (`getClockOffsetMs`) can lie from the one it yields once the date is known.
+ */
+export function differsByWholeDaysOnly(offsetMs: number, otherOffsetMs: number): boolean {
+  return Number.isInteger(Temporal.Duration.from({ milliseconds: offsetMs - otherOffsetMs }).total("days"));
 }
 
 /**
@@ -989,7 +1102,13 @@ function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
       : "von dir geprüft";
   const others = candidates.filter((candidate) => candidate !== best);
   if (!others.length) return "einziger Zeitbeleg";
-  if (best.evidence.evidenceKind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
+  if (best.evidence.evidenceKind === "manual") {
+    const nextByHand = pickBest(others.filter((candidate) => candidate.evidence.evidenceKind === "manual"));
+    if (!nextByHand) return "von Hand eingetragen, das geht vor gelesenen Zeiten";
+    return best.uncertaintyMs < nextByHand.uncertaintyMs
+      ? "genaueste von Hand eingetragene Zeit"
+      : "zuletzt von Hand eingetragen, bei gleicher Genauigkeit";
+  }
   const next = pickBest(others)!;
   if (best.trusted && !next.trusted) return "einzige Angabe, die nicht an einer unabgeglichenen Uhr hängt";
   if (best.uncertaintyMs < next.uncertaintyMs) {
@@ -1000,12 +1119,17 @@ function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
   }
   if (best.evidence.evidenceKind !== next.evidence.evidenceKind)
     return `bei gleicher Genauigkeit gehen ${EVIDENCE_KIND_SENTENCE[best.evidence.evidenceKind]} vor ${EVIDENCE_KIND_SENTENCE[next.evidence.evidenceKind]}`;
-  return "erste von gleich guten Angaben";
+  return best.evidence.evidenceKind === "spoken"
+    ? "zuletzt eingetragen, bei gleicher Genauigkeit"
+    : "erste von gleich guten Angaben";
 }
 
 /**
  * Choose the evidence that applies: confirmed, then by hand, then trustworthy before unsynced, then the most precise,
- * finally by kind (`EVIDENCE_KIND_RANK`).
+ * finally by kind (`EVIDENCE_KIND_RANK`). Of several times entered by hand (typed or announced) that are equally
+ * precise, the one entered last applies: whoever enters another one corrects the one before.
+ *
+ * @param candidates In the order the evidence was entered (`ProjectStore.listEvidence`).
  */
 function pickBest(candidates: Candidate[]): Candidate | undefined {
   return candidates.toSorted((candidateA, candidateB) => {
@@ -1016,7 +1140,13 @@ function pickBest(candidates: Candidate[]): Candidate | undefined {
     if (candidateA.trusted !== candidateB.trusted) return candidateA.trusted ? -1 : 1;
     if (candidateA.uncertaintyMs !== candidateB.uncertaintyMs)
       return candidateA.uncertaintyMs - candidateB.uncertaintyMs;
-    return EVIDENCE_KIND_RANK[candidateA.evidence.evidenceKind] - EVIDENCE_KIND_RANK[candidateB.evidence.evidenceKind];
+    if (candidateA.evidence.evidenceKind !== candidateB.evidence.evidenceKind)
+      return (
+        EVIDENCE_KIND_RANK[candidateA.evidence.evidenceKind] - EVIDENCE_KIND_RANK[candidateB.evidence.evidenceKind]
+      );
+    // Times read from the file keep their order.
+    if (candidateA.evidence.evidenceKind !== "manual" && candidateA.evidence.evidenceKind !== "spoken") return 0;
+    return candidates.indexOf(candidateB) - candidates.indexOf(candidateA);
   })[0];
 }
 
@@ -1153,6 +1283,8 @@ function placeDiaryPages(
       startPlainDateTimeMs: Math.min(
         ...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs),
       ),
+      // Diary pages never say what day the session was (`RECORDINGS_RANGE_SOURCE_KINDS`, `time.ts`).
+      isDateUnknown: false,
       endPlainDateTimeMs: Math.max(...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs)),
       uncertaintyMs: toMilliseconds({ minutes: 1 }),
       clock: "reference",

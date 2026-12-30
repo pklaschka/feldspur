@@ -1,16 +1,14 @@
 /**
  * Fine alignment of an anchor (“Feinabgleich”): the two recordings of the anchor as two waveforms laid over each other
- * in one area, the lower one moved until the peaks coincide. Which end stands still and which moves, what part of each file the
- * waveforms show, how far the device's clock is off after the move, and how the refined anchor is handed to the main
- * process.
+ * in one area, one of them moved until the peaks coincide. Which end stands still and which moves, the anchor at
+ * another place of both recordings, what part of each file the waveforms show, how far the device's clock is off after
+ * the move, and how the refined anchor is handed to the main process. What can be chosen as the place is in
+ * `anchorPlace.ts`, what was changed so far in `refinementDraft.ts`.
  */
-import { roundToMultiple } from "@feldspur/core/round";
 import { toMilliseconds } from "@feldspur/core/time";
-import { getPeakLevel, MAX_PEAK_BUCKETS, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { findAnchoredDevice } from "../../platform/index.ts";
 import type { AnchorEndName } from "./anchors.ts";
-import type { DevicePixelSize } from "./devicePixelSize.ts";
 import { isRecording, toMediaPosition, type AnchorPoint } from "./anchorPoints.ts";
 import { getStereoPairSide, type StereoPair } from "./stereoPair.ts";
 
@@ -27,6 +25,8 @@ export interface AnchorRefinement {
   device: DeviceView;
   /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
   previousAnchorOffsetMs: number | null;
+  /** ± how exactly the anchor hits the moment as it stands, in ms (`AnchorView.uncertaintyMs`). */
+  previousUncertaintyMs: number;
   note: string;
 }
 
@@ -41,31 +41,12 @@ export const VISIBLE_DURATIONS_MS = {
 /** A choice of “Ausschnitt”: the keys of `VISIBLE_DURATIONS_MS`. */
 export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
 
-/**
- * A waveform is drawn over five times what is visible, two parts to each side of it, so that moving the waveform shifts
- * a finished picture instead of drawing a new one.
- */
-export const WAVEFORM_PICTURE_OVERSCAN_FACTOR = 5;
-
-/**
- * The visible part of a picture is this many pixel columns wide while the size of the area is not known (before it is
- * laid out, and in tests without layout).
- */
-const UNMEASURED_VISIBLE_COLUMN_COUNT = 600;
-
-/** A picture is this many pixels high while the size of the area is not known. */
-const UNMEASURED_PICTURE_HEIGHT_PX = 160;
-
-/**
- * The visible part of a picture grows in steps of this many pixel columns, so resizing the window by a little does not
- * fetch every waveform anew.
- */
-const VISIBLE_COLUMN_COUNT_STEP = 256;
-
 /** How exactly a finely aligned anchor hits the moment: the “two hundredths of a second” the result names. */
-const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
+export const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
 
-/** From this distinctness on, the match found by “Automatisch ausrichten” counts as clear (`AlignResult`). */
+/**
+ * From this distinctness on, the match found by “Automatisch ausrichten” counts as clear (`AutomaticAlignmentResult`).
+ */
 export const CLEAR_DISTINCTNESS = 1.5;
 
 /** Listening starts this long before the anchor's moment and ends as long after it. */
@@ -81,7 +62,7 @@ export const LISTEN_DURATION_MS = 2 * LISTEN_MARGIN_DURATION_MS;
  * @returns `null` when one of the two files is gone, is no recording, or the device the anchor sets is not known.
  */
 export function findAnchorRefinement(
-  anchor: Pick<AnchorView, "id" | "a" | "b" | "note">,
+  anchor: Pick<AnchorView, "id" | "a" | "b" | "note" | "uncertaintyMs">,
   sessionView: Pick<SessionView, "sources" | "allDevices">,
   previousAnchorOffsetMs: number | null,
 ): AnchorRefinement | null {
@@ -99,27 +80,27 @@ export function findAnchorRefinement(
     deviceClockEndName,
     device,
     previousAnchorOffsetMs,
+    previousUncertaintyMs: anchor.uncertaintyMs,
     note: anchor.note,
   };
 }
 
 /**
- * How many pixels the picture of a waveform has, so that it is as sharp as the screen: a column for every device pixel
- * of the area (rounded up to the next `VISIBLE_COLUMN_COUNT_STEP`), times `WAVEFORM_PICTURE_OVERSCAN_FACTOR`, and the
- * area's height.
+ * The anchor as if it tied its recordings at another place: both points are the same span later, so the recordings lie
+ * to each other as before. Everything fine alignment shows, plays and searches starts from it.
  *
- * @param areaSize The size of the area the waveforms lie in, in device pixels; `null` or zeros while it is not known.
- * @returns `columnCount`: the picture's width, at most `MAX_PEAK_BUCKETS`, since each column asks for a peak of its
- *   own; `heightPx`: its height.
+ * @param anchorPlaceOffsetMs How far the place lies after the anchor's own (`anchorPlace.ts`). The device's point may
+ *   then lie outside its file; with the outline moved as it was when the place was chosen, it does not.
  */
-export function getWaveformPictureSize(areaSize: DevicePixelSize | null) {
-  const visibleColumnCount =
-    areaSize && areaSize.widthPx > 0
-      ? Math.ceil(areaSize.widthPx / VISIBLE_COLUMN_COUNT_STEP) * VISIBLE_COLUMN_COUNT_STEP
-      : UNMEASURED_VISIBLE_COLUMN_COUNT;
+export function getAnchorRefinementAtPlace(
+  refinement: AnchorRefinement,
+  anchorPlaceOffsetMs: number,
+): AnchorRefinement {
+  const { referencePoint, deviceClockPoint } = refinement;
   return {
-    columnCount: Math.min(MAX_PEAK_BUCKETS, visibleColumnCount * WAVEFORM_PICTURE_OVERSCAN_FACTOR),
-    heightPx: areaSize && areaSize.heightPx > 0 ? Math.round(areaSize.heightPx) : UNMEASURED_PICTURE_HEIGHT_PX,
+    ...refinement,
+    referencePoint: { ...referencePoint, atMediaMs: referencePoint.atMediaMs + anchorPlaceOffsetMs },
+    deviceClockPoint: { ...deviceClockPoint, atMediaMs: deviceClockPoint.atMediaMs + anchorPlaceOffsetMs },
   };
 }
 
@@ -132,49 +113,19 @@ export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinem
 }
 
 /**
- * The part of a file the picture of a waveform covers: `WAVEFORM_PICTURE_OVERSCAN_FACTOR` times what is visible, around
- * a centre that jumps in steps of what is visible. So the picture is fetched anew only when the waveform was moved a
- * whole view further.
+ * How much of the view stays empty before a recording starts and after it ends: time in which it has no sound, so there
+ * is nothing to see or to compare.
  *
- * @param pointMediaMs The point of the file under the middle line.
- * @returns Start and length of that part, in ms from the start of the file; the start may lie before the file.
+ * @param durationMs The length of the file; `null` while it is not known.
+ * @returns Both as fractions of the view's width, 0 where the recording fills it.
  */
-export function getPictureMediaRange(pointMediaMs: number, visibleDurationMs: number) {
-  const centerMediaMs = roundToMultiple(pointMediaMs, visibleDurationMs);
-  const pictureDurationMs = WAVEFORM_PICTURE_OVERSCAN_FACTOR * visibleDurationMs;
-  return { startMediaMs: centerMediaMs - pictureDurationMs / 2, pictureDurationMs };
-}
-
-/**
- * The shape of a waveform as its picture shows it: how high the waveform stands in each pixel column, 0 … 1, the
- * loudest column at 1, so devices that record at different levels compare equally well.
- *
- * @param peaks The peaks of the file around the picture; `null` while they load.
- * @param pictureMediaRange The part of the file the picture covers (`getPictureMediaRange`); pixel columns outside
- *   the peaks stay empty.
- * @param pixelWidth How many pixel columns the picture is wide.
- */
-export function getWaveformShape(
-  peaks: Peaks | null,
-  pictureMediaRange: ReturnType<typeof getPictureMediaRange>,
-  pixelWidth: number,
-  scale: WaveformScale,
-): Float32Array {
-  const { startMediaMs, pictureDurationMs } = pictureMediaRange;
-  const waveformShape = new Float32Array(pixelWidth);
-  if (!peaks || peaks.bucketMs <= 0) return waveformShape;
-  const columnDurationMs = pictureDurationMs / pixelWidth;
-  for (let bucket = 0; bucket < peaks.max.length; bucket++) {
-    const bucketStartMediaMs = peaks.fromMediaMs + bucket * peaks.bucketMs;
-    const firstColumn = Math.floor((bucketStartMediaMs - startMediaMs) / columnDurationMs);
-    const lastColumn = Math.ceil((bucketStartMediaMs + peaks.bucketMs - startMediaMs) / columnDurationMs) - 1;
-    const level = getPeakLevel(Math.max(-peaks.min[bucket]!, peaks.max[bucket]!), scale);
-    for (let column = Math.max(0, firstColumn); column <= Math.min(pixelWidth - 1, lastColumn); column++) {
-      if (level > waveformShape[column]!) waveformShape[column] = level;
-    }
-  }
-  const highestLevel = waveformShape.reduce((highest, level) => Math.max(highest, level), 0);
-  return highestLevel > 0 ? waveformShape.map((level) => level / highestLevel) : waveformShape;
+export function getEmptyViewFractions(middleLineMediaMs: number, visibleDurationMs: number, durationMs: number | null) {
+  const toViewFraction = (emptyDurationMs: number) => Math.min(1, Math.max(0, emptyDurationMs / visibleDurationMs));
+  return {
+    emptyBeforeStartViewFraction: toViewFraction(visibleDurationMs / 2 - middleLineMediaMs),
+    emptyAfterEndViewFraction:
+      durationMs === null ? 0 : toViewFraction(middleLineMediaMs + visibleDurationMs / 2 - durationMs),
+  };
 }
 
 /** The point of the device's recording under the middle line once its waveform is moved. */
@@ -193,7 +144,7 @@ export function isRefinedPointInFile(refinement: AnchorRefinement, refinementOff
 }
 
 /**
- * How far the lower waveform can be moved: as far as its recording reaches under the middle line.
+ * How far the waveform can be moved: as far as its recording reaches under the middle line.
  *
  * @returns The move that puts the start of the file under the line, and the one for its end; `null` for the end while
  *   the length of the file is not known.
@@ -206,18 +157,33 @@ export function getRefinementOffsetLimits(refinement: AnchorRefinement) {
   };
 }
 
-/** A move of the lower waveform kept inside its recording (`getRefinementOffsetLimits`), in whole ms. */
+/**
+ * A move of the waveform kept inside its recording (`getRefinementOffsetLimits`). Not rounded: at the closest view a
+ * millisecond is several pixels wide, and the waveform would jump instead of following the hand.
+ */
 export function clampRefinementOffsetMs(refinement: AnchorRefinement, refinementOffsetMs: number): number {
   const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(refinement);
-  const atLeastMinimum = Math.max(minRefinementOffsetMs, Math.round(refinementOffsetMs));
-  return maxRefinementOffsetMs === null ? atLeastMinimum : Math.min(maxRefinementOffsetMs, atLeastMinimum);
+  const offsetClampedToMinMs = Math.max(minRefinementOffsetMs, refinementOffsetMs);
+  return maxRefinementOffsetMs === null ? offsetClampedToMinMs : Math.min(maxRefinementOffsetMs, offsetClampedToMinMs);
+}
+
+/** Whether a move counts: an anchor is stored in whole ms, rounded as here (`toRefinedAnchorInput`). */
+export function isWaveformMoved(refinementOffsetMs: number): boolean {
+  return Math.round(refinementOffsetMs) !== 0;
 }
 
 /**
  * The refined anchor as the main process takes it (`platform.replaceAnchor`): the same two files in the same order,
- * the device's point moved, exact to two hundredths of a second.
+ * the device's point moved.
+ *
+ * @param refinement The anchor at the place it is to tie (`getAnchorRefinementAtPlace`).
+ * @param uncertaintyMs ± how exactly the two points then show the same moment (`getDraftUncertaintyMs`).
  */
-export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOffsetMs: number): AnchorInput {
+export function toRefinedAnchorInput(
+  refinement: AnchorRefinement,
+  refinementOffsetMs: number,
+  uncertaintyMs: number,
+): AnchorInput {
   const { referencePoint, deviceClockPoint, deviceClockEndName } = refinement;
   const refinedPoint = {
     source: deviceClockPoint.source,
@@ -231,7 +197,7 @@ export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOff
     bSourceId: secondPoint.source.id,
     bAtMediaPosition: toMediaPosition(secondPoint.atMediaMs),
     precision: "exact",
-    uncertaintyMs: REFINED_UNCERTAINTY_MS,
+    uncertaintyMs,
     note: refinement.note,
   };
 }

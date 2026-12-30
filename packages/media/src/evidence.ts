@@ -10,6 +10,7 @@ import {
   createPlainDateTimeMs,
   isValidPlainDateTime,
   parseTimeFromFilename,
+  parseYearlessTimeFromFilename,
   type SourceKind,
   type TimeEvidence,
 } from "@feldspur/core";
@@ -17,7 +18,7 @@ import type { ImageExif, MediaProbe } from "./probe.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 /** Time evidence (`TimeEvidence`) before storing: still without id and without source. */
-export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled">;
+export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled" | "isDateUnknown">;
 
 export interface ParsedStamp {
   /** Wall-clock time as written, in ms (as if it were UTC, like `PlainDateTimeMs` in the core). */
@@ -196,10 +197,23 @@ export function getEvidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
 /**
  * Time evidence from a time of day in the file name (patterns in `packages/core/src/filename.ts`); empty if the name
  * carries none.
+ *
+ * @param metadataPlainDateTimeMs The time in the file's metadata, for a name without a year (“21. Sept. um 11-42”);
+ *   without it such a name yields nothing.
  */
-export function getEvidenceFromFilename(fileName: string, customPattern?: string | null): EvidenceDraft[] {
-  const filenameTime = parseTimeFromFilename(fileName, customPattern);
+export function getEvidenceFromFilename(
+  fileName: string,
+  {
+    customPattern,
+    metadataPlainDateTimeMs,
+  }: { customPattern?: string; metadataPlainDateTimeMs?: PlainDateTimeMs } = {},
+): EvidenceDraft[] {
+  const datedFilenameTime = parseTimeFromFilename(fileName, customPattern);
+  const filenameTime =
+    datedFilenameTime ??
+    (metadataPlainDateTimeMs === undefined ? null : parseYearlessTimeFromFilename(fileName, metadataPlainDateTimeMs));
   if (!filenameTime) return [];
+  const timeOriginNote = filenameTime.utc ? " (UTC)" : datedFilenameTime ? "" : " (Jahr aus den Metadaten)";
   return [
     {
       evidenceKind: "filename",
@@ -209,7 +223,7 @@ export function getEvidenceFromFilename(fileName: string, customPattern?: string
       // Pixel names carry UTC: converted like metadata marked as UTC.
       epochMs: filenameTime.utc ? filenameTime.plainDateTimeMs : null,
       uncertaintyMs: filenameTime.uncertaintyMs,
-      detail: filenameTime.utc ? `Dateiname „${filenameTime.matched}“ (UTC)` : `Dateiname „${filenameTime.matched}“`,
+      detail: `Dateiname „${filenameTime.matched}“${timeOriginNote}`,
       raw: fileName,
     },
   ];

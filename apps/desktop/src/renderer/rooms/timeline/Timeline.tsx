@@ -1,18 +1,9 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useId, useRef, type MouseEvent } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { playback } from "../../platform/index.ts";
-import { toCSSVars } from "../../ui/index.ts";
-import {
-  formatPercent,
-  getAxisFraction,
-  getPlainDateTimeMsAtAxisFraction,
-  getTickPlainDateTimeMsList,
-  Playhead,
-  toHourMinutePlainTimeString,
-  type AxisRange,
-} from "../../session/index.ts";
+import { getPlainDateTimeMsAtAxisFraction, Playhead, type AxisRange } from "../../session/index.ts";
 import { AnchorCard } from "./AnchorCard.tsx";
 import { CollapsedTimelineTrack } from "./CollapsedTimelineTrack.tsx";
 import { getScanPageCounts } from "./diary/diaryProgress.ts";
@@ -20,12 +11,13 @@ import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewpor
 import type { Envelope } from "./envelope.ts";
 import { EpisodeTrack } from "./EpisodeTrack.tsx";
 import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
+import { Ruler } from "./Ruler.tsx";
 import { getOpenTarget, getOpenTargetAddress } from "./open.ts";
 import { TimelineTrack } from "./TimelineTrack.tsx";
 import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
-import { useOpenAnchorId } from "./useOpenAnchor.ts";
+import { useOpenAnchorId } from "./useAnchorCard.ts";
 import { useGetPlacementPreview } from "./useGetPlacementPreview.ts";
 import styles from "./Timeline.module.css";
 
@@ -61,11 +53,9 @@ export interface TimelineProps {
 export function Timeline(props: TimelineProps) {
   const { t } = useLingui();
   const { axisRange, viewport, sessionView, focus } = props;
-  const tracks = focus === "diary" ? props.tracks.filter(isDiaryTrack) : props.tracks;
-  const scroller = useRef<HTMLDivElement>(null);
-  // Syncs the viewport (outside React) with the element that scrolls.
-  useEffect(() => viewport.attach(scroller.current!), [viewport]);
-
+  const isDiaryOpen = focus === "diary";
+  const tracks = isDiaryOpen ? props.tracks.filter(isDiaryTrack) : props.tracks;
+  const scroller = useScroller(viewport);
   const { selectedItemId, selectItem, openItem } = useSelectedItem(sessionView.session.id, focus);
   const { openAnchorId, openAnchor } = useOpenAnchorId();
   const anchorCardId = useId();
@@ -73,8 +63,7 @@ export function Timeline(props: TimelineProps) {
   const currentDeviceId = useCurrentDeviceId(sessionView);
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
-  const seekToPointer = getSeekToPointer(viewport, axisRange);
-  const itemFocus = useItemFocus(tracks, selectedItemId);
+  const { tabStopItemId, trackListProps, focusTabStop } = useItemFocus(tracks, selectedItemId);
   return (
     <section
       className={styles.timeline}
@@ -84,31 +73,27 @@ export function Timeline(props: TimelineProps) {
       })}
     >
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the axis is a shortcut for the pointer; by keyboard, the playback commands move the playhead */}
-      <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
+      <div ref={scroller} id={props.id} className={styles.scroller} onClick={getSeekToPointer(viewport, axisRange)}>
         <RowsAboveTracks {...props} />
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys and focus of the items inside are handled once for the list (roving tabindex, useItemFocus) */}
-        <ul ref={trackElements} className={styles.tracks} {...itemFocus.trackListProps}>
+        <ul ref={trackElements} className={styles.tracks} {...trackListProps}>
           {tracks.map((track) => {
-            const hasOpenAnchor = track.anchorPointPlacements.some(({ anchor }) => anchor.id === openAnchorId);
-            const holdsDiary = track.device?.sourceKind === "diary";
-            const scanPageCounts = holdsDiary ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
+            const isCurrent = isDiaryOpen || track.device?.id === currentDeviceId;
             return (
               <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}
                 track={track}
-                selectedItemId={isItemOnTrack(track, selectedItemId) ? selectedItemId : null}
-                tabStopItemId={isItemOnTrack(track, itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
+                {...getItemIdsOnTrack(track, { selectedItemId, tabStopItemId })}
                 onSelect={selectItem}
                 onOpen={openItem}
                 envelopes={props.envelopes}
                 hoverCardId={hoverCardId}
-                openAnchorId={hasOpenAnchor ? openAnchorId : null}
+                openAnchorId={getAnchorIdOnTrack(track, openAnchorId)}
                 anchorCardId={anchorCardId}
                 onOpenAnchor={openAnchor}
                 placementPreview={getPlacementPreview(track)}
-                isCurrent={focus === "diary" || track.device?.id === currentDeviceId}
-                scanPageCount={scanPageCounts?.scanPageCount}
-                openScanPageCount={scanPageCounts?.openScanPageCount}
+                isCurrent={isCurrent}
+                {...getTrackScanPageCounts(track, sessionView)}
               />
             );
           })}
@@ -119,7 +104,12 @@ export function Timeline(props: TimelineProps) {
       </div>
       {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
       <TimelineItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
-      <AnchorCard id={anchorCardId} sessionView={sessionView} onDeleted={itemFocus.focusTabStop} />
+      <AnchorCard
+        id={anchorCardId}
+        sessionView={sessionView}
+        onDeleted={focusTabStop}
+        revealMark={viewport.revealUnlessLaidOut}
+      />
     </section>
   );
 }
@@ -130,90 +120,23 @@ export function Timeline(props: TimelineProps) {
  */
 function RowsAboveTracks(props: TimelineProps) {
   const { sessionView, axisRange, viewport, focus } = props;
+  const isDiaryOpen = focus === "diary";
+  const isEpisodeTrackShown = !isDiaryOpen && sessionView.session.episodes;
   return (
     <>
       <Ruler axisRange={axisRange} viewport={viewport} focus={focus} />
-      {focus === "diary" ? (
-        <CollapsedTimelineTrack tracks={props.tracks} />
-      ) : (
-        sessionView.session.episodes && (
-          <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
-        )
-      )}
+      {isDiaryOpen && <CollapsedTimelineTrack tracks={props.tracks} />}
+      {isEpisodeTrackShown && <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />}
     </>
   );
 }
 
-/**
- * The ruler above the tracks: the heading of the headers' column, the times, and the lines of the times down over
- * all tracks. Of the zoom, React hears only the step between two times; the rest is one CSS variable on the scrolling
- * element.
- */
-function Ruler({ axisRange, viewport, focus }: Pick<TimelineProps, "axisRange" | "viewport" | "focus">) {
-  const tickStepDurationMs = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStepDurationMs);
-  const tickPlainDateTimeMsList =
-    tickStepDurationMs > 0 ? getTickPlainDateTimeMsList(axisRange, tickStepDurationMs) : [];
-  return (
-    <>
-      <div className={styles.ruler}>
-        <h2 className={styles.rulerHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
-          {focus === "diary" ? (
-            <VisibleRange axisRange={axisRange} viewport={viewport} />
-          ) : (
-            <Trans comment="Heading of the column with the devices in front of the time axis">Gerät und Uhr</Trans>
-          )}
-        </h2>
-        <div className={styles.times} aria-hidden="true">
-          {tickPlainDateTimeMsList.map((tickPlainDateTimeMs) => (
-            <time
-              key={tickPlainDateTimeMs}
-              className={styles.time}
-              dateTime={toHourMinutePlainTimeString(tickPlainDateTimeMs)}
-              style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
-            >
-              {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
-            </time>
-          ))}
-        </div>
-      </div>
-      <div className={styles.gridLines} aria-hidden="true">
-        {tickPlainDateTimeMsList.map((tickPlainDateTimeMs) => (
-          <span
-            key={tickPlainDateTimeMs}
-            className={styles.gridLine}
-            style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-/**
- * The stretch of time in sight, “10:00 – 11:00”, in the ruler's head while the task “Tagebuch” is open. It follows
- * zooming and scrolling; React draws it anew only when one of the two times changes.
- */
-function VisibleRange({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewport">) {
-  const startPlainTimeString = useSyncExternalStore(viewport.subscribe, () =>
-    toHourMinutePlainTimeString(
-      getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getSnapshot().viewportStartAxisFraction),
-    ),
-  );
-  const endPlainTimeString = useSyncExternalStore(viewport.subscribe, () => {
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
-    return toHourMinutePlainTimeString(
-      getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction + viewportLengthAxisFraction),
-    );
-  });
-  return (
-    // plain: one element, so that the times and the dash stay one line of text in the flex row of the ruler's head
-    <span className={styles.timesInSight}>
-      <Trans comment="Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”">
-        <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
-        <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>
-      </Trans>
-    </span>
-  );
+/** The ref for the element that scrolls. */
+function useScroller(viewport: TimelineViewport) {
+  const scroller = useRef<HTMLDivElement>(null);
+  // Syncs the viewport (outside React) with the element that scrolls.
+  useEffect(() => viewport.attach(scroller.current!), [viewport]);
+  return scroller;
 }
 
 /**
@@ -251,9 +174,24 @@ function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
   return { selectedItemId, selectItem, openItem };
 }
 
-/** Whether the item with this id lies on the track; `null` lies on none. */
-function isItemOnTrack(track: Track, itemId: string | null) {
-  return track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
+/** Which of these items lie on the track, by their ids; `null` for one that lies on another or that there is not. */
+function getItemIdsOnTrack(track: Track, itemIds: { selectedItemId: string | null; tabStopItemId: string | null }) {
+  const isOnTrack = (itemId: string | null) => track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
+  return {
+    selectedItemId: isOnTrack(itemIds.selectedItemId) ? itemIds.selectedItemId : null,
+    tabStopItemId: isOnTrack(itemIds.tabStopItemId) ? itemIds.tabStopItemId : null,
+  };
+}
+
+/** How many scan pages a track of the diary holds, for its header (`getScanPageCounts`); nothing for another track. */
+function getTrackScanPageCounts(track: Track, sessionView: SessionView) {
+  return track.device?.sourceKind === "diary" ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
+}
+
+/** The id of an anchor if a point of it lies on the track, else `null`. */
+function getAnchorIdOnTrack(track: Track, anchorId: string | null): string | null {
+  const isOnTrack = track.anchorPointPlacements.some(({ anchor }) => anchor.id === anchorId);
+  return isOnTrack ? anchorId : null;
 }
 
 /**

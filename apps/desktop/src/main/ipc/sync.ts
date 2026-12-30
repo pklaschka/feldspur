@@ -14,14 +14,20 @@ import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
 import {
   IPC,
-  type AlignRefineInput,
+  type AutomaticAlignmentRequest,
   type AnchorInput,
   type DecideInput,
   type DecideManyInput,
   type TimeEvidenceInput,
   type VolumeLevelsMeasurement,
 } from "../../shared/api.ts";
-import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } from "../edits.ts";
+import {
+  addTimeEvidence,
+  findDeviceSyncedByTimeEvidence,
+  removeEvidence,
+  setVolumeSetting,
+  toggleEvidence,
+} from "../edits.ts";
 import { confirmPlacement, decideMany, decidePlacement } from "../decisions.ts";
 import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
@@ -86,7 +92,13 @@ function registerAnalysisIpc(): void {
       // A switched project stops the analysis too; then the UI is told of that.
       requireStillOpen(store);
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
-      return { sessionView: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
+      return {
+        sessionView: getSessionView(store, sessionId),
+        analyzed: 0,
+        failed: null,
+        anchorSearchIssue: null,
+        cancelled: true,
+      };
     } finally {
       runningAnalyses.delete(sessionId);
       reportAnalysisRun(null);
@@ -94,6 +106,7 @@ function registerAnalysisIpc(): void {
     return {
       sessionView: getSessionView(requireStillOpen(store), sessionId),
       analyzed: analysis.analyzed,
+      anchorSearchIssue: analysis.anchorSearchIssue,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
       failed: analysis.failed.length
         ? toWire(
@@ -189,28 +202,32 @@ function registerPlacementIpc(): void {
     (store, evidenceId: string, enabled: boolean) => toggleEvidence(store, evidenceId, enabled),
   );
 
-  handleSessionChange(
-    IPC.removeEvidence,
-    (store, evidenceId: string) => {
-      const evidenceLabels = getEvidenceLabel(store, evidenceId);
-      return evidenceLabels.checked
-        ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
-        : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.evidenceKindName}`;
-    },
-    (store, evidenceId: string) => removeEvidence(store, evidenceId),
+  handleSessionChange(IPC.removeEvidence, getEvidenceRemovedLabel, (store, evidenceId: string) =>
+    removeEvidence(store, evidenceId),
   );
 }
 
+/**
+ * The label of the step that deletes a time evidence (“Zeitbeleg gelöscht: F-003, 11:05”) or withdraws a decision. It
+ * names the device whose clock had been set by the evidence (“Zeitbeleg gelöscht: F-003, 11:05, Uhr von Kamera”); what
+ * follows from that is said by the UI (`useDeleteTimeEvidenceFunction`). Steps from before carry a sentence there and
+ * are shown as stored.
+ */
+function getEvidenceRemovedLabel(store: ProjectStore, evidenceId: string): string {
+  const evidence = store.getEvidence(evidenceId);
+  const sourceLabel = store.getSource(evidence.sourceId).label;
+  if (evidence.evidenceKind === "checked") return `${NOTIFYING_STEP.decisionWithdrawn}: ${sourceLabel}`;
+  const syncedDevice = findDeviceSyncedByTimeEvidence(store, evidence);
+  const syncedClock = syncedDevice ? `, Uhr von ${syncedDevice.label}` : "";
+  return `${NOTIFYING_STEP.timeEvidenceDeleted}: ${sourceLabel}, ${evidence.raw}${syncedClock}`;
+}
+
 /** “F-003, file name” for labels in the history. */
-function getEvidenceLabel(
-  store: ProjectStore,
-  evidenceId: string,
-): { source: string; evidenceKindName: string; checked: boolean } {
+function getEvidenceLabel(store: ProjectStore, evidenceId: string): { source: string; evidenceKindName: string } {
   const evidence = store.getEvidence(evidenceId);
   return {
     source: store.getSource(evidence.sourceId).label,
     evidenceKindName: getEvidenceKindName(evidence.evidenceKind),
-    checked: evidence.evidenceKind === "checked",
   };
 }
 
@@ -248,14 +265,14 @@ function registerFineAlignmentAndVolumeIpc(): void {
     NOTIFYING_STEP.anchorChanged,
     (store, anchorId: string, anchorInput: AnchorInput) => replaceAnchor(store, anchorId, anchorInput),
   );
-  handle(IPC.alignRefine, (_event, alignRefineInput: AlignRefineInput) => {
+  handle(IPC.findAutomaticAlignment, (_event, automaticAlignmentRequest: AutomaticAlignmentRequest) => {
     const store = requireStore();
     return refineAlignment({
-      aPath: store.getSource(alignRefineInput.aSourceId).originalPath,
-      positionInAMediaMs: alignRefineInput.positionInAMediaMs,
-      bPath: store.getSource(alignRefineInput.bSourceId).originalPath,
-      positionInBMediaMs: alignRefineInput.positionInBMediaMs,
-      searchDurationMs: alignRefineInput.searchDurationMs,
+      aPath: store.getSource(automaticAlignmentRequest.aSourceId).originalPath,
+      positionInAMediaMs: automaticAlignmentRequest.positionInAMediaMs,
+      bPath: store.getSource(automaticAlignmentRequest.bSourceId).originalPath,
+      positionInBMediaMs: automaticAlignmentRequest.positionInBMediaMs,
+      searchDurationMs: automaticAlignmentRequest.searchDurationMs,
     });
   });
   // Volume. The measured volume level is an intermediate result and not an undo step.

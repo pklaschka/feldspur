@@ -5,6 +5,9 @@ Bedienkonzept und Layout** der neuen Oberfläche: welche Bedienelemente es gibt,
 aussehen. Größen, Abstände und Farben kommen dagegen aus `apps/desktop/src/renderer/styles/tokens.css`; pixelgenau muss
 nichts sein. Regeln: AGENTS.md, „Entwurf umsetzen“.
 
+**Ausnahmen:** Wo die App nach User-Tests und dem Abgleich in Stufe 8.5 bewusst anders ist, gilt die App. Diese Stellen
+stehen in [`abweichungen.md`](abweichungen.md).
+
 **Ansehen:** `mock.html?s=<Bildschirm>` im Browser öffnen (direkt als Datei, ohne Server), `&dark=1` für dunkel.
 Gezeichnet für 1440 × 900. Neben die Galerie legen: `FELDSPUR_DESIGN_COMPARE=<Ordner> xvfb-run -a vp run gallery` in
 `apps/desktop`.

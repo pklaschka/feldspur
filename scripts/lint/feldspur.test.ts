@@ -285,6 +285,20 @@ export const wingspanAndShared = 2;
 // retired: the attribute of the table cell is called this
 export const rowSpan = 3;
 `,
+      // Reported: the present tense and the phrase with “of”, also over a line break. Allowed: “is heard”, “to hear
+      // it”.
+      "hearing.ts": `/** Hears every change of the zoom. */
+export const first = 1;
+// The components hear of it later.
+export const second = 2;
+/**
+ * They hear
+ * of it at once.
+ */
+export const third = 3;
+/** The sound is heard, and it takes a moment to hear it. */
+export const fourth = 4;
+`,
       // Reported: the text, the macro, the value and the text beside an element. Allowed: arrangement, children,
       // elements out of an expression, a fitting element, text for screen readers only and a reason above.
       "ui/Semantic.tsx": `import { Trans } from "@lingui/react/macro";
@@ -417,6 +431,7 @@ ${big}`,
       "effect-comment",
       "generic-names",
       "retired-words",
+      "no-hearing-code",
       "semantic-elements",
       "module-functions",
       "module-order",
@@ -488,6 +503,7 @@ ${big}`,
     ${"effects.ts"}              | ${"effect-comment"}          | ${3}
     ${"generic.ts"}              | ${"generic-names"}           | ${5}
     ${"open-points.ts"}          | ${"retired-words"}           | ${5}
+    ${"hearing.ts"}              | ${"no-hearing-code"}         | ${3}
     ${"RowOrder.tsx"}            | ${"module-order"}            | ${3}
     ${"constant-functions.ts"}   | ${"module-functions"}        | ${2}
     ${"constant-functions.ts"}   | ${"module-order"}            | ${0}

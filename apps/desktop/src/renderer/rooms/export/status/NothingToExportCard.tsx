@@ -4,6 +4,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { Ref } from "react";
 import type { SessionExportability } from "../../../../shared/api.ts";
+import { SESSION_DETAILS_COMMANDS } from "../../../commands/index.ts";
+import { CommandButton } from "../../../ui/index.ts";
 import { StatusCard } from "./StatusCard.tsx";
 
 /** Every state of a session in which it has nothing to export. */
@@ -25,11 +27,18 @@ const NOTHING_TO_EXPORT_REASON_TEXT = {
     message:
       "Nach deinen Anpassungen auf der Zeitachse gehört in diesem Einsatz nichts mehr zu einer Episode. „Anpassungen zurücksetzen“ im Menü der Episoden holt sie zurück.",
   }),
+  dateMissing: msg({
+    comment:
+      "Room “Ausgabe”, card of a session with nothing to export: nobody typed its date, and no file says what day it was, only typed times of day; the button “Einsatzdaten…” follows",
+    message:
+      "Feldspur weiß noch nicht, von welchem Tag dieser Einsatz ist: Keine Datei nennt ein Datum, und eine eingetippte Uhrzeit sagt nur, wie spät es war. Trag das Datum in den Einsatzdaten ein.",
+  }),
 } as const satisfies Record<SessionNotExportable, MessageDescriptor>;
 
 /**
  * The card of a session with nothing to export: “Hier gibt es noch nichts auszugeben.”, why (no piece has a time of
- * day, there is only context, or every episode was taken out by hand), and the link “Zur Zeitachse”.
+ * day, there is only context, every episode was taken out by hand, or nothing says what day it was), and the way on: to
+ * the session's details where only its date is missing, otherwise to the time axis.
  */
 export function NothingToExportCard(props: {
   sessionId: string;
@@ -48,11 +57,15 @@ export function NothingToExportCard(props: {
     >
       <p>{t(NOTHING_TO_EXPORT_REASON_TEXT[props.exportability])}</p>
       <p>
-        <Link to="/session/$sessionId/timeline" params={{ sessionId: props.sessionId }}>
-          <Trans comment="Room “Ausgabe”, card of a session with nothing to export: link to the room “Zeitachse”">
-            Zur Zeitachse
-          </Trans>
-        </Link>
+        {props.exportability === "dateMissing" ? (
+          <CommandButton command={SESSION_DETAILS_COMMANDS.sessionDetails} variant="primary" icon="pen" />
+        ) : (
+          <Link to="/session/$sessionId/timeline" params={{ sessionId: props.sessionId }}>
+            <Trans comment="Room “Ausgabe”, card of a session with nothing to export: link to the room “Zeitachse”">
+              Zur Zeitachse
+            </Trans>
+          </Link>
+        )}
       </p>
     </StatusCard>
   );

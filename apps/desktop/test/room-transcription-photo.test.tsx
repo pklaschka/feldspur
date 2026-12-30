@@ -29,6 +29,7 @@ import {
   click,
   closeApps,
   closeToasts,
+  fire,
   getToasts,
   leave,
   openApp,
@@ -80,6 +81,41 @@ describe("room “Transkription”: photo subject sheet", () => {
     // The blank at the end stays in the field while one types on
     expect(getField().value).toBe("Zwei Kinder am Zaun ");
     expect(getPhotoTally().textContent).toBe("14 Motive, 3 beschrieben");
+  });
+
+  it("Esc leaves the description, keeps and saves what was typed", async () => {
+    // Given
+    const { setImageDescription } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await type(getField(), "Zwei Kinder am Zaun");
+    // When
+    await fire(
+      getField(),
+      new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+    );
+    // Then
+    expect(setImageDescription).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, "Zwei Kinder am Zaun");
+    expect(getField().value).toBe("Zwei Kinder am Zaun");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Beschreibung des Motivs");
+  });
+
+  it("Esc that ends the choice of an input method (IME) stays with the description", async () => {
+    // Given
+    const { setImageDescription } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await type(getField(), "Zwei Kinder");
+    // When
+    await fire(
+      getField(),
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        code: "Escape",
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    // Then
+    expect(document.activeElement).toBe(getField());
+    expect(setImageDescription).not.toHaveBeenCalled();
   });
 
   it("removes a description that is emptied", async () => {
@@ -263,10 +299,88 @@ describe("room “Transkription”: a description elsewhere", () => {
     const { hits } = searchTranscription(PHOTO_VIEW, "drehkreuz schlange");
     expect(hits).toMatchObject([{ text: PHOTO_DESCRIPTION, subjectSearch: { source: DESCRIBED_PHOTO_ID } }]);
   });
+
+  it("is pointed out on the sheet a hit of the search opens", async () => {
+    await openRoom("source=v2");
+    await type(getSearchField(), "drehkreuz schlange");
+    await act(settle);
+    await click(getList().querySelector<HTMLAnchorElement>(`a[href*="source=${DESCRIBED_PHOTO_ID}"]`)!);
+    await act(settle);
+    expect(getField().value).toBe(PHOTO_DESCRIPTION);
+    expect(getField().hasAttribute("data-highlighted")).toBe(true);
+    // And the first of the searched words in it is the selection of the field
+    expect(document.activeElement).toBe(getField());
+    expect(getSelectedText(getField()).toLowerCase()).toBe("schlange");
+  });
+
+  it("is pointed out after the search over everything (Ctrl+K) too, though a photo has no player", async () => {
+    // Given the room with another photo open
+    const { history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    // When a hit of that search leads to the photo
+    await settleAfter(() =>
+      history.push(`${ROOM}?source=${DESCRIBED_PHOTO_ID}`, {
+        searchMark: {
+          foundIn: { kind: "imageDescription", imageSourceId: DESCRIBED_PHOTO_ID },
+          searchQuery: "drehkreuz",
+        },
+      }),
+    );
+    // Then its field is highlighted and the word in it selected
+    expect(getField().hasAttribute("data-highlighted")).toBe(true);
+    expect(getSelectedText(getField()).toLowerCase()).toBe("drehkreuz");
+  });
+
+  it("is pointed out on the sheet of an image kept as context, unless only its title was found", async () => {
+    // Given an image kept as context, with a title and a description
+    const view = {
+      ...VIEW_WITH_CONTEXT_FILE,
+      sources: VIEW_WITH_CONTEXT_FILE.sources.map((source) =>
+        source.id === CONTEXT_PHOTO_ID ? { ...source, imageDescription: "Gelber Zettel am Zaun" } : source,
+      ),
+      context: VIEW_WITH_CONTEXT_FILE.context.map((context) =>
+        context.sourceId === CONTEXT_PHOTO_ID
+          ? { ...context, title: "Aushang", text: "Gelber Zettel am Zaun" }
+          : context,
+      ),
+    };
+    expect(searchTranscription(view, "aushang").hits[0]!.foundIn.kind).toBe("context");
+    await openRoom("source=v2", view);
+    // When a word of its description is searched and the hit opened
+    await type(getSearchField(), "zettel");
+    await act(settle);
+    await click(getList().querySelector<HTMLAnchorElement>(`a[href*="source=${CONTEXT_PHOTO_ID}"]`)!);
+    await act(settle);
+    // Then the word is selected in the field
+    expect(getField().hasAttribute("data-highlighted")).toBe(true);
+    expect(getSelectedText(getField())).toBe("Zettel");
+    // When a word of its title is searched
+    await type(getSearchField(), "aushang");
+    await act(settle);
+    await click(getList().querySelector<HTMLAnchorElement>(`a[href*="source=${CONTEXT_PHOTO_ID}"]`)!);
+    await act(settle);
+    // Then the title is tinted, with the word selected
+    const titleField = document.activeElement as HTMLInputElement;
+    expect(titleField.value).toBe("Aushang");
+    expect(titleField.hasAttribute("data-highlighted")).toBe(true);
+    expect(getSelectedText(titleField)).toBe("Aushang");
+  });
+
+  it("is not pointed out on a sheet opened from the list", async () => {
+    await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
+    expect(getField().hasAttribute("data-highlighted")).toBe(false);
+  });
 });
+
+function getSelectedText(field: HTMLTextAreaElement | HTMLInputElement) {
+  return field.value.slice(field.selectionStart!, field.selectionEnd!);
+}
 
 function getField() {
   return getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
+}
+
+function getSearchField() {
+  return getList().querySelector<HTMLInputElement>('input[type="search"]')!;
 }
 
 function getSheet() {

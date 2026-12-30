@@ -28,11 +28,12 @@ export function BackupCopy(props: { backup: ListedBackup }) {
   return (
     <>
       <LinkButton
+        className={styles.openButton}
         {...getInvokerProps(sheetId, "show-popover")}
         aria-label={t({
           comment:
             "Backups: name of the button of one row; {backupDateTime}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated",
-          message: `Sicherung vom ${backupDateTime} als Kopie öffnen`,
+          message: `Sicherung vom ${backupDateTime} Uhr als Kopie öffnen`,
         })}
       >
         <Trans comment="Backups: button of one row; a sheet asks where the copy goes">Als Kopie öffnen</Trans>
@@ -85,7 +86,7 @@ function BackupCopyForm(props: {
     <>
       <h2 id={props.headingId} className={styles.heading}>
         <Trans comment="Backups: heading of the sheet that opens a backup as a copy; {backupDateTime}: date and time of the backup">
-          Sicherung vom <time dateTime={props.backup.createdAt}>{backupDateTime}</time> öffnen
+          Sicherung vom <time dateTime={props.backup.createdAt}>{backupDateTime}</time> Uhr öffnen
         </Trans>
       </h2>
       <p className={styles.copyExplanation}>

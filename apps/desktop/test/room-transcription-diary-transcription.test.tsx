@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Room “Transkription”, the diary transcription sheet of a diary entry: what is typed saves itself, the form of the
- * text, the steps to the next and the previous entry by button and by key, the tally after “Fertig”, the references to
- * context items, the whole scan page, and the way to the timeline's diary task and back.
+ * Room “Transkription”, the diary transcription sheet of a diary entry: what is typed saves itself, the entry mode of
+ * the text, the steps to the next and the previous entry by button and by key, the tally after “Fertig”, the references
+ * to context items, the whole scan page, and the way to the timeline's diary task and back.
  */
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -21,7 +21,19 @@ import { resetRoomStores, type Platform } from "../src/renderer/platform/index.t
 import { TYPING_PAUSE_DURATION_MS } from "../src/renderer/rooms/transcription/diary/useDiaryEntryDraft.ts";
 import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
-import { click, closeApps, closeToasts, fire, getToasts, leave, openApp, press, settle, type } from "./shell-app.tsx";
+import {
+  click,
+  closeApps,
+  closeToasts,
+  fire,
+  getToasts,
+  leave,
+  openApp,
+  press,
+  settle,
+  settleAfter,
+  type,
+} from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 
@@ -39,7 +51,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the entry with its place, its form and its text", async () => {
+  it("shows the entry with its place, its entry mode and its text", async () => {
     await openSheet();
     expect(getSheet().textContent).toContain("T-02");
     expect(getSheet().textContent).toContain("Eintrag 2 von 3");
@@ -50,7 +62,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(getSheet().textContent).toContain("Danach:");
   });
 
-  it("saves what is typed after a pause, together with the form", async () => {
+  it("saves what is typed after a pause, together with the entry mode", async () => {
     const { patchDiaryEntry } = await openSheet();
     await type(getTextField()!, "Neuer Text");
     expect(patchDiaryEntry).not.toHaveBeenCalled();
@@ -63,6 +75,25 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(getTextField()!.value).toBe("Neuer Text");
   });
 
+  it("lights “Gespeichert” up again with the next save", async () => {
+    // Given: a first save, whose light has gone out
+    await openSheet();
+    await type(getTextField()!, "Neuer Text");
+    await leave(getTextField()!);
+    const getSavedMark = () =>
+      [...getSheet().querySelectorAll("span")].find((mark) => mark.textContent === "Gespeichert")!;
+    expect(getSavedMark().className).toMatch(/settle/);
+    getSavedMark().className = "";
+
+    // When: more is typed and saved
+    await type(getTextField()!, "Neuer Text, weiter");
+    expect(getSheet().textContent).not.toContain("Gespeichert");
+    await leave(getTextField()!);
+
+    // Then
+    expect(getSavedMark().className).toMatch(/settle/);
+  });
+
   it("saves at once when the field is left", async () => {
     const { patchDiaryEntry } = await openSheet();
     await type(getTextField()!, "Neuer Text");
@@ -73,7 +104,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     });
   });
 
-  it("keeps both texts when the form is switched, and saves the form at once", async () => {
+  it("keeps both texts when the entry mode is switched, and saves the entry mode at once", async () => {
     const { patchDiaryEntry } = await openSheet();
     // When “Kurzform” is chosen and a short text typed
     await click(findDiaryEntryModeButton("Kurzform"));
@@ -94,6 +125,134 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await click(findDiaryEntryModeButton("Nur Scan"));
     expect(getTextField()).toBeNull();
     expect(getSheet().textContent).toContain("Kein Text. Der Scan steht für sich.");
+  });
+
+  it.each`
+    chosenEntryMode | shownText
+    ${"Kurzform"}   | ${"Kurz: Standplan"}
+    ${"Nur Scan"}   | ${null}
+  `(
+    "shows a search hit in the full text while “$chosenEntryMode” is chosen, and selects the word once the entry mode is chosen",
+    async ({ chosenEntryMode, shownText }) => {
+      // Given: the search finds a word of the full text, but the entry stands with another form
+      const { history, patchDiaryEntry } = await openSheet(
+        OPEN_DIARY_ENTRY_ID,
+        getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+          [OPEN_DIARY_ENTRY_ID]: {
+            diaryEntryMode: chosenEntryMode === "Kurzform" ? "short" : "scan",
+            shortText: "Kurz: Standplan",
+            isTranscribed: true,
+          },
+        }),
+      );
+
+      // When: the hit is opened, and with the next key its marks end
+      await settleAfter(() => history.push(history.location.href, createDiarySearchHitState("feuerwehr brunnen")));
+      await press({ key: "Shift" });
+
+      // Then: the word stands in a note, and nothing is changed by itself
+      const getMarks = () => [...getSheet().querySelectorAll("mark")].map((mark) => mark.textContent);
+      expect(getSheet().textContent).toContain("Der Treffer steht im Volltext:");
+      expect(getMarks()).toEqual(["Brunnen"]);
+      expect(getTextField()?.value ?? null).toBe(shownText);
+      expect(patchDiaryEntry).not.toHaveBeenCalled();
+
+      // When
+      await click(findButton("Volltext wählen"));
+
+      // Then
+      expect(document.activeElement).toBe(getTextField());
+      expect(getSelectedText()).toBe("Brunnen");
+      expect(getMarks()).toEqual([]);
+      expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, { diaryEntryMode: "full" });
+    },
+  );
+
+  it("selects the whole phrase of a search, and points to the entry mode where it stands together", async () => {
+    // Given: the words stand apart in “Volltext”, which is chosen, and side by side in “Kurzform”
+    const { history } = await openSheet(
+      OPEN_DIARY_ENTRY_ID,
+      getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+        [OPEN_DIARY_ENTRY_ID]: {
+          diaryEntryMode: "full",
+          shortText: "Skizze: Farben der Tür",
+          fullText: "Die Farben sind blass, auch an der Tür.",
+          isTranscribed: true,
+        },
+      }),
+    );
+
+    // When
+    await settleAfter(() => history.push(history.location.href, createDiarySearchHitState("tür farben der")));
+
+    // Then: the field selects what stands together there, the note shows the better place
+    expect(getSelectedText()).toBe("der Tür");
+    expect(getSheet().textContent).toContain("Der Treffer steht in der Kurzform:Skizze: Farben der Tür");
+
+    // When
+    await click(findButton("Kurzform wählen"));
+
+    // Then
+    expect(getSelectedText()).toBe("Farben der Tür");
+  });
+
+  it.each(["short", "full"] as const)(
+    "Esc leaves the text of the entry mode “%s”, saves what was typed and stays on the sheet",
+    async (diaryEntryMode) => {
+      // Given
+      const { patchDiaryEntry, history } = await openSheet(
+        OPEN_DIARY_ENTRY_ID,
+        getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+          [OPEN_DIARY_ENTRY_ID]: { diaryEntryMode, isTranscribed: true },
+        }),
+      );
+      const address = history.location.href;
+      await type(getTextField()!, "Neuer Text");
+
+      // When
+      await pressEscapeIn(getTextField()!);
+
+      // Then
+      expect(getTextField()!.value).toBe("Neuer Text");
+      expect(patchDiaryEntry).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(getSheet().querySelector('[role="group"][aria-label="Text und Verweise"]'));
+      expect(history.location.href).toBe(address);
+    },
+  );
+
+  it("Esc that ends a composed character (Japanese, Chinese) stays in the text", async () => {
+    await openSheet();
+    await pressEscapeIn(getTextField()!, { isComposing: true });
+    expect(document.activeElement).toBe(getTextField());
+  });
+
+  it("Esc belongs to what lies open on top and leaves the text field only with the next press", async () => {
+    // Given: something lies open on top while the text has the focus
+    await openSheet();
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("open", "");
+    document.body.append(dialog);
+
+    // When, then
+    await pressEscapeIn(getTextField()!);
+    expect(document.activeElement).toBe(getTextField());
+
+    // When, then
+    dialog.remove();
+    await pressEscapeIn(getTextField()!);
+    expect(document.activeElement).not.toBe(getTextField());
+  });
+
+  it("selects one search hit after the other in an entry that is open", async () => {
+    const { history } = await openSheet();
+    for (const searchQuery of ["standplan", "brunnen", "brunnen"]) {
+      // When
+      await press({ key: "Enter" });
+      await settleAfter(() => history.push(history.location.href, createDiarySearchHitState(searchQuery)));
+      // Then
+      expect(getSelectedText().toLowerCase()).toBe(searchQuery);
+      getTextField()!.setSelectionRange(0, 0);
+    }
   });
 
   it("opens an entry nobody touched with “Volltext” and leaves it open when it is passed", async () => {
@@ -376,19 +535,16 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 });
 
-function getTextField() {
-  return getSheet().querySelector<HTMLTextAreaElement>("textarea");
+function findButton(text: string, within: Element = getSheet()) {
+  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.startsWith(text),
+  );
 }
 
 function getSheet() {
   return document.querySelector("main nav ~ section")!;
 }
 
-function findButton(text: string, within: Element = getSheet()) {
-  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
-    button.textContent.startsWith(text),
-  );
-}
 function findDiaryEntryModeButton(text: string) {
   return [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
     (choice) => (choice.closest("label") ?? choice).textContent === text,
@@ -428,6 +584,28 @@ async function openSheet(
     ...calls,
   });
   return { ...app, ...watched };
+}
+
+/** What the search over everything gives the navigation to a word it found in the open entry. */
+function createDiarySearchHitState(searchQuery: string) {
+  return { searchMark: { foundIn: { kind: "diaryEntry", diaryEntryId: OPEN_DIARY_ENTRY_ID }, searchQuery } } as const;
+}
+
+/** Presses Esc in a field, as the browser hands it out: to the field first, then to the key binding of the window. */
+function pressEscapeIn(field: HTMLElement, init: KeyboardEventInit = {}) {
+  return fire(
+    field,
+    new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true, ...init }),
+  );
+}
+
+function getSelectedText() {
+  const { value, selectionStart, selectionEnd } = getTextField()!;
+  return value.slice(selectionStart, selectionEnd);
+}
+
+function getTextField() {
+  return getSheet().querySelector<HTMLTextAreaElement>("textarea");
 }
 
 /** Waits until the pause after typing has passed and the save has answered. */

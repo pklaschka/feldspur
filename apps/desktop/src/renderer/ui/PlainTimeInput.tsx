@@ -7,7 +7,7 @@
  * with `onCommit`; an entry that is no time stays as typed and is marked invalid, and nothing is committed.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import {
   getPlainTimeStringLength,
   maskPlainTimeString,
@@ -28,6 +28,8 @@ export interface PlainTimeInputProps {
    * returns the promise of a save, a failed one lets the same time be committed again; the caller shows the error.
    */
   onCommit?: (value: string) => void | Promise<unknown>;
+  /** Gets a key before the field does; where it prevents the default, the field leaves the key alone. */
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   /** The field's element, for a caller that puts the focus into it. */
   ref?: RefObject<HTMLInputElement | null>;
   /** Seconds allowed (“hh:mm:ss”). */
@@ -40,27 +42,24 @@ export interface PlainTimeInputProps {
   className?: string;
 }
 
+/** With Shift, ↑ and ↓ step by this many minutes instead of one. */
+const FAR_STEP_MINUTES = 10;
+
 /** A field for a time of day with a mask. */
 export function PlainTimeInput(props: PlainTimeInputProps) {
   const { t } = useLingui();
-  const { value, onChange, onCommit, seconds, className, ref, ...rest } = props;
-  const options = { seconds: seconds ?? false };
-  const valid = normalizePlainTimeString(value, options) !== null;
+  const { value, onChange, onCommit, onKeyDown, seconds, className, ref, ...rest } = props;
+  const plainTimeStringOptions = { seconds: seconds ?? false };
+  const valid = normalizePlainTimeString(value, plainTimeStringOptions) !== null;
   const field = useFieldAttributes({ "aria-invalid": !valid || undefined });
   const { inputRef, caretRef } = useCaretAfterMask(value, ref);
-  // What Enter already reported, so leaving the field afterwards does not report the same time again.
-  const reportedTimeRef = useRef<string | null>(null);
-  const commit = () => {
-    const normalized = normalizePlainTimeString(value, options);
-    if (normalized === null) return; // no time: leave it and mark it, commit nothing
-    if (normalized === value && normalized === reportedTimeRef.current) return;
-    reportedTimeRef.current = normalized;
-    onChange(normalized);
-    Promise.resolve(onCommit?.(normalized)).catch(() => {
-      if (reportedTimeRef.current === normalized) reportedTimeRef.current = null;
-    });
+  const { commit, forgetReportedTime } = useTimeReport({ value, plainTimeStringOptions, onChange, onCommit });
+  const stepTime = (event: KeyboardEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    forgetReportedTime();
+    const stepMinutes = event.shiftKey ? FAR_STEP_MINUTES : 1;
+    onChange(stepPlainTimeString(value, event.key === "ArrowUp" ? stepMinutes : -stepMinutes, plainTimeStringOptions));
   };
-
   return (
     <input
       {...rest}
@@ -77,25 +76,29 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
           ? t({ comment: "Placeholder of a time field: hours, minutes, seconds", message: "hh:mm:ss" })
           : t({ comment: "Placeholder of a time field: hours, minutes", message: "hh:mm" })
       }
-      maxLength={getPlainTimeStringLength(options) + 1}
+      maxLength={getPlainTimeStringLength(plainTimeStringOptions) + 1}
       value={value}
       onChange={(event) => {
         const element = event.target;
-        const masked = maskPlainTimeString(element.value, element.selectionStart ?? element.value.length, options);
+        const masked = maskPlainTimeString(
+          element.value,
+          element.selectionStart ?? element.value.length,
+          plainTimeStringOptions,
+        );
         caretRef.current = masked.caret;
-        reportedTimeRef.current = null;
+        forgetReportedTime();
         onChange(masked.value);
       }}
       onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.defaultPrevented) return;
         // Enter of an input method (IME) only confirms its suggestion.
         if (event.key === "Enter" && !event.nativeEvent.isComposing) {
           // Enter completes and reports the time like leaving the field does, but focus stays: a field that let go of
           // it would drop keyboard and screen reader at the start of the page. Inside a form Enter also submits it.
           commit();
         } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-          event.preventDefault();
-          reportedTimeRef.current = null;
-          onChange(stepPlainTimeString(value, (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1), options));
+          stepTime(event);
         }
       }}
       onBlur={commit}
@@ -104,11 +107,41 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
 }
 
 /**
+ * Reports the time in the field, completed, and each time only once: what Enter reported, leaving the field afterwards
+ * does not report again.
+ *
+ * @returns `commit` reports the time, and does nothing where the entry is none; `forgetReportedTime` says that the
+ *   value changes, so whatever stands there next is reported anew.
+ */
+function useTimeReport(
+  field: Pick<PlainTimeInputProps, "value" | "onChange" | "onCommit"> & {
+    plainTimeStringOptions: { seconds: boolean };
+  },
+) {
+  const { value, plainTimeStringOptions, onChange, onCommit } = field;
+  const reportedTimeRef = useRef<string | null>(null);
+  const commit = () => {
+    const normalized = normalizePlainTimeString(value, plainTimeStringOptions);
+    if (normalized === null) return; // no time: leave it and mark it, commit nothing
+    if (normalized === value && normalized === reportedTimeRef.current) return;
+    reportedTimeRef.current = normalized;
+    onChange(normalized);
+    Promise.resolve(onCommit?.(normalized)).catch(() => {
+      if (reportedTimeRef.current === normalized) reportedTimeRef.current = null;
+    });
+  };
+  const forgetReportedTime = () => {
+    reportedTimeRef.current = null;
+  };
+  return { commit, forgetReportedTime };
+}
+
+/**
  * Puts the caret where the typing happened after the mask changed the value, instead of at the end.
  *
  * @param callerRef The ref the caller gave for the field; without one the field gets its own.
- * @returns The ref for the field, and `caretRef`: set its `current` to the caret's place before the value changes (`null`:
- *   nothing to do).
+ * @returns The ref for the field, and `caretRef`: set its `current` to the caret's place before the value changes
+ *   (`null`: nothing to do).
  */
 function useCaretAfterMask(value: string, callerRef: RefObject<HTMLInputElement | null> | undefined) {
   const ownRef = useRef<HTMLInputElement>(null);

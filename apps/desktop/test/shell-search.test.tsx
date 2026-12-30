@@ -10,7 +10,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { indexSession, search, searchSessions, toJumpTargetSearch } from "../src/renderer/shell/search.ts";
 import { getHighlightedParts } from "../src/renderer/platform/text.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createFieldSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
@@ -120,13 +120,16 @@ describe("what a search finds", () => {
   });
 
   it.each`
-    query                 | count | scenario
-    ${"STRASSE gesperrt"} | ${1}  | ${"ß as ss, both words in one line"}
-    ${"strasse brunnen"}  | ${0}  | ${"words in different lines"}
-    ${"gespräch"}         | ${1}  | ${"with umlaut"}
-    ${"gesprach"}         | ${1}  | ${"umlaut without dots"}
-    ${"s2"}               | ${1}  | ${"the speaker"}
-    ${"  "}               | ${0}  | ${"only white space"}
+    query                   | count | scenario
+    ${"STRASSE gesperrt"}   | ${1}  | ${"ß as ss, both words in one line"}
+    ${"strasse brunnen"}    | ${0}  | ${"words in different lines"}
+    ${"gespräch"}           | ${1}  | ${"with umlaut"}
+    ${"gesprach"}           | ${1}  | ${"umlaut without dots"}
+    ${"s2"}                 | ${1}  | ${"the speaker"}
+    ${'"strasse"'}          | ${1}  | ${"a word in straight quotation marks"}
+    ${"„Straße“ gesperrt!"} | ${1}  | ${"quotation marks and punctuation the text does not have"}
+    ${"„"}                  | ${0}  | ${"only a quotation mark"}
+    ${"  "}                 | ${0}  | ${"only white space"}
   `("“$query” gives $count hits: $scenario", ({ query, count }) => {
     expect(search(items, query, 60).hits).toHaveLength(count);
   });
@@ -208,14 +211,31 @@ describe("what a search finds", () => {
       { text: "Brunnen", hit: true },
     ]);
   });
+
+  it("marks a word without the quotation marks around it, however they were typed", () => {
+    expect(getHighlightedParts("Der „Brunnen“ dort", '"brunnen"')).toEqual([
+      { text: "Der „", hit: false },
+      { text: "Brunnen", hit: true },
+      { text: "“ dort", hit: false },
+    ]);
+  });
+
+  it("marks the match behind an “ß” too, which is longer once its case is ignored", () => {
+    expect(getHighlightedParts("Die Straße am Brunnen", "brunnen strasse")).toEqual([
+      { text: "Die ", hit: false },
+      { text: "Straße", hit: true },
+      { text: " am ", hit: false },
+      { text: "Brunnen", hit: true },
+    ]);
+  });
 });
 
 const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
   sessions: [
-    createProjectSession("s1", "Markt, erster Tag", "2026-09-07"),
-    createProjectSession("s2", "Markt, zweiter Tag", "2026-09-14"),
+    createFieldSession("s1", "Markt, erster Tag", "2026-09-07"),
+    createFieldSession("s2", "Markt, zweiter Tag", "2026-09-14"),
   ],
 };
 const otherSessionView: SessionView = {
@@ -249,9 +269,9 @@ describe("search dialog", () => {
     const getOptions = () => [...dialog.querySelectorAll('[role="option"]')];
     return { dialog, field, type, key: pressKey, options: getOptions };
   };
-  const openSearch = async (at: string) => {
+  const openSearch = async (at: string, openSessionView = sessionView) => {
     const app = await openApp(at, project, {
-      getSession: async (id) => (id === "s2" ? sessionView : otherSessionView),
+      getSession: async (id) => (id === "s2" ? openSessionView : otherSessionView),
     });
     return { ...app, ...(await openDialog(app.host)) };
   };
@@ -281,6 +301,23 @@ describe("search dialog", () => {
     expect(field.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("shows a long text from shortly before the words found, so they are seen in its two lines", async () => {
+    // Given
+    const text = `${"Wir gehen weiter. ".repeat(12)}Hier steht der Brunnen, und er läuft.`;
+    const { dialog, type, options } = await openSearch("/session/s2/material", {
+      ...sessionView,
+      transcriptLines: [{ ...sessionView.transcriptLines[0]!, text }],
+      diaryEntries: [],
+    });
+
+    // When
+    await type("brunnen");
+
+    // Then
+    expect(options()[0]!.textContent).toBe("A-0110:00:05S1… Wir gehen weiter. Hier steht der Brunnen, und er läuft.");
+    expect(dialog.querySelector("mark")?.textContent).toBe("Brunnen");
+  });
+
   it("searches all sessions when asked to, the open one first, each under its own heading", async () => {
     const { dialog, type, options } = await openSearch("/session/s2/material");
     await click(dialog.querySelectorAll("input[type=radio]")[1]);
@@ -289,6 +326,38 @@ describe("search dialog", () => {
       ["14.09.2026 Markt, zweiter Tag2 Treffer", "07.09.2026 Markt, erster Tag2 Treffer"],
     );
     expect(options()).toHaveLength(4);
+  });
+
+  it("changes between the open session and all with Tab in the field, which keeps the focus", async () => {
+    // Given
+    const { dialog, field, type, key, options } = await openSearch("/session/s2/material");
+    const getChosenScope = () =>
+      dialog.querySelector<HTMLInputElement>("input[type=radio]:checked")?.parentElement?.textContent;
+    await type("brunnen");
+
+    // Then: the hint about the key describes the field to screen readers
+    const searchScopeHint = document.getElementById(field.getAttribute("aria-describedby")!);
+    expect(searchScopeHint?.textContent).toBe("Tab wechselt, wo gesucht wird");
+
+    // When / Then
+    await key({ key: "Tab", cancelable: true });
+    expect(getChosenScope()).toBe("Alle Einsätze");
+    expect(options()).toHaveLength(4);
+    await key({ key: "Tab", cancelable: true });
+    expect(getChosenScope()).toBe("Dieser Einsatz");
+
+    // When: Shift+Tab, which leaves the field
+    await key({ key: "Tab", shiftKey: true, cancelable: true });
+    // Then
+    expect(getChosenScope()).toBe("Dieser Einsatz");
+  });
+
+  it("leaves Tab to the browser where only all sessions can be searched", async () => {
+    const { field } = await openSearch("/overview");
+    const tabKeyDown = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    await act(async () => field.dispatchEvent(tabKeyDown));
+    expect(tabKeyDown.defaultPrevented).toBe(false);
+    expect(field.hasAttribute("aria-describedby")).toBe(false);
   });
 
   it("searches all sessions from the overview, where no session is open", async () => {
@@ -314,7 +383,24 @@ describe("search dialog", () => {
     await key({ key: "Enter" });
     expect(history.location.pathname).toBe("/session/s2/transcription");
     expect(history.location.search).toBe("?source=a1&at=5000");
+    // The room is told what was found where, to mark it.
+    expect(history.location.state.searchMark).toEqual({
+      foundIn: { kind: "transcriptLine", transcriptLineId: "l1" },
+      searchQuery: "brunnen",
+    });
     expect(dialog.open).toBe(false);
+  });
+
+  it("leads from the text of a diary entry to its transcription, where the word is to be marked", async () => {
+    const { type, key, history } = await openSearch("/session/s2/material");
+    await type("brunnenfest");
+    await key({ key: "Enter" });
+    expect(history.location.pathname).toBe("/session/s2/transcription");
+    expect(history.location.search).toBe("?diaryEntry=e1");
+    expect(history.location.state.searchMark).toEqual({
+      foundIn: { kind: "diaryEntry", diaryEntryId: "e1" },
+      searchQuery: "brunnenfest",
+    });
   });
 
   it("opens the same hit a second time as a navigation of its own, so the room goes there again", async () => {

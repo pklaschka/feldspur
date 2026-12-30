@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
 import { formatDateTime, formatDurationWithUnit } from "../../../i18n/index.ts";
 import { NoValue, Note } from "../../../ui/index.ts";
-import { getEvidenceKindName } from "../evidenceKindText.ts";
+import { getEvidenceKindName } from "../../../files/index.ts";
 import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./StaleDecisionNote.module.css";
 
@@ -23,7 +23,7 @@ export function StaleDecisionNote({ source }: { source: SourceView }) {
           </Trans>
         ) : (
           <Trans comment="Sidebar of a contradiction whose decision needs a second look; {decidedAtText}: day and time of the decision">
-            Seit deiner Entscheidung vom <time dateTime={decidedAt}>{decidedAtText}</time> hat sich etwas geändert:
+            Seit deiner Entscheidung vom <time dateTime={decidedAt}>{decidedAtText}</time> Uhr hat sich etwas geändert:
           </Trans>
         )}
       </p>

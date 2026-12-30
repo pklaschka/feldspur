@@ -84,6 +84,13 @@ const CACHE_TABLES = new Set(["audio_analysis", "export_records", "scan_page_cou
 const WORK_STATE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   transcript_lines: ["is_unread_import"],
 };
+/**
+ * Columns whose value follows from other rows and is only stored to be at hand, by their table. Undo and redo take them
+ * along like any other column, but the change log leaves them out: what they follow from is in it already.
+ */
+const DERIVED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  sessions: ["is_date_unknown"],
+};
 /** The permanent change log itself: never undone, never logged. */
 const LOG_TABLE = "change_log";
 /** Keep at most this many steps. */
@@ -148,7 +155,9 @@ export class History {
           ${log(`${toSqlStringLiteral(`INSERT INTO main.${toSqlIdentifier(table)}(rowid,${columnNames.map(toSqlIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}
         END;
       `);
-      if (hasLog && !CACHE_TABLES.has(table)) this.changeTriggers(table, columnNames, undoneColumnNames);
+      if (!hasLog || CACHE_TABLES.has(table)) continue;
+      const isStatedColumn = (columnName: string) => !DERIVED_COLUMNS[table]?.includes(columnName);
+      this.changeTriggers(table, columnNames.filter(isStatedColumn), undoneColumnNames.filter(isStatedColumn));
     }
     this.seen = this.maxSeq();
   }
@@ -157,13 +166,14 @@ export class History {
    * Permanent log: every change to a row ends up in change_log with the columns before and after (JSON). record() or
    * undo()/redo() then set the label for all rows of their step.
    *
-   * @param loggedColumnNames The columns whose change is logged: all but work state (`WORK_STATE_COLUMNS`).
+   * @param columnNames The columns an entry holds: all but derived ones (`DERIVED_COLUMNS`).
+   * @param loggedColumnNames The columns whose change is logged: of these, all but work state (`WORK_STATE_COLUMNS`).
    */
-  private changeTriggers(table: string, cols: string[], loggedColumnNames: string[]): void {
+  private changeTriggers(table: string, columnNames: string[], loggedColumnNames: string[]): void {
     const toJsonObjectSql = (row: "OLD" | "NEW") =>
-      `json_object(${cols.map((columnName) => `${toSqlStringLiteral(columnName)}, ${row}.${toSqlIdentifier(columnName)}`).join(", ")})`;
+      `json_object(${columnNames.map((columnName) => `${toSqlStringLiteral(columnName)}, ${row}.${toSqlIdentifier(columnName)}`).join(", ")})`;
     const toRowKeySql = (row: "OLD" | "NEW") =>
-      cols.includes("id") ? `CAST(${row}."id" AS TEXT)` : `CAST(${row}.rowid AS TEXT)`;
+      columnNames.includes("id") ? `CAST(${row}."id" AS TEXT)` : `CAST(${row}.rowid AS TEXT)`;
     const toLogInsertSql = (operation: string, rowKeySql: string, before: string, after: string) =>
       `INSERT INTO main.${LOG_TABLE}(at, table_name, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${rowKeySql}, ${before}, ${after});`;
     this.sqlite.exec(`

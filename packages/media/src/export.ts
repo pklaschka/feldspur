@@ -80,6 +80,7 @@ export async function exportSession(
     });
   if (sessionTranscript.plan.durationMs <= 0)
     throw sessionTranscript.context.length ? EXPORT_ERRORS.onlyContext() : EXPORT_ERRORS.nothingTimed();
+  if (sessionTranscript.header.isDateUnknown) throw EXPORT_ERRORS.dateMissing();
   logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, exportOptions);
   // Levels are only measured for the montage video (decodes whole files); without video what has already been measured
   // applies. The app already measures before (`apps/desktop/src/main/export-preparation.ts`); only what was not

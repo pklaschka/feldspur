@@ -27,14 +27,15 @@ describe("Rules for stylesheets", () => {
   it.each`
     scenario                                 | file                      | code                                                                                                      | rules
     ${"a module as it should be"}            | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: var(--ink); & .label { margin: 0; } } }"}                                    | ${[]}
-    ${"a colour written out"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: #a4441f; } }"}                                                               | ${["color-no-hex"]}
-    ${"a colour function"}                   | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: rgb(1 2 3); } }"}                                                            | ${["function-disallowed-list"]}
+    ${"a color written out"}                 | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: #a4441f; } }"}                                                               | ${["color-no-hex"]}
+    ${"a color function"}                    | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: rgb(1 2 3); } }"}                                                            | ${["function-disallowed-list"]}
     ${"mixing two tokens is fine"}           | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: color-mix(in oklab, var(--ink) 40%, transparent); } }"}                      | ${[]}
     ${"a font size written out"}             | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { font-size: 13px; } }"}                                                              | ${["declaration-property-value-disallowed-list", "feldspur/named-lengths"]}
     ${"a rounding written out"}              | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { border-radius: 6px; } }"}                                                           | ${["declaration-property-value-disallowed-list", "feldspur/named-lengths"]}
     ${"a duration written out"}              | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { transition: color 150ms; } }"}                                                      | ${["declaration-property-value-disallowed-list"]}
     ${"a variable nobody declares"}          | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: var(--ikn); } }"}                                                            | ${["feldspur/known-tokens"]}
     ${"a variable the file sets itself"}     | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { --gap: 1ch; gap: var(--gap); } }"}                                                  | ${[]}
+    ${"the parameter of a function"}         | ${"styles/functions.css"} | ${"@function --twice(--part) { result: calc(2 * var(--part)); }"}                                         | ${[]}
     ${"a module outside its layer"}          | ${"ui/Tab.module.css"}    | ${".tab { margin: 0; }"}                                                                                  | ${["feldspur/module-shape"]}
     ${"a module in the wrong layer"}         | ${"shell/Tab.module.css"} | ${"@layer ui { .tab { margin: 0; } }"}                                                                    | ${["feldspur/module-shape"]}
     ${"a module without its main class"}     | ${"ui/Tab.module.css"}    | ${"@layer ui { .root { margin: 0; } }"}                                                                   | ${["feldspur/module-shape"]}

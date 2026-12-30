@@ -12,7 +12,7 @@
  * diary and context (`view-diary.ts`), scan pages (`view-scan-pages.ts`), transcript and work notes
  * (`view-notes.ts`). What they share is loaded once in `view-basis.ts`.
  */
-import type { Id, PlainDateTimeMs, ProjectStore } from "@feldspur/core";
+import { type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
 import { getProjectDataset, isRecordingWithSound } from "@feldspur/media";
 import type { SessionView } from "../shared/api.ts";
 import { getAnchorViews, getProposalViews } from "./view-anchors.ts";

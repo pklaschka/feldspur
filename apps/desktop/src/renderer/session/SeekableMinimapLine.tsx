@@ -25,7 +25,7 @@ const STEP_DURATION_MS = toMilliseconds({ minutes: 1 });
 /** How far Page Up and Page Down go. */
 const LARGE_STEP_DURATION_MS = toMilliseconds({ minutes: 10 });
 
-/** Which way a key on the strip steps through the session. */
+/** Which way a key on the minimap steps through the session. */
 const MINIMAP_SEEK_DIRECTIONS = {
   /** Towards the start of the session (←, ↓, Page Down). */
   earlier: -1,
@@ -34,12 +34,12 @@ const MINIMAP_SEEK_DIRECTIONS = {
 } as const satisfies Record<string, 1 | -1>;
 
 /**
- * Which way a key on the strip steps: a key of `MINIMAP_SEEK_DIRECTIONS`. Whoever hears `onSeek` can go on in that
- * direction where the time asked for is not one it takes (a stretch in which nothing was recorded).
+ * Which way a key on the minimap steps: a key of `MINIMAP_SEEK_DIRECTIONS`. Whoever listens to `onSeek` can go on in
+ * that direction where the time asked for is not one it takes (a stretch in which nothing was recorded).
  */
 export type MinimapSeekDirection = keyof typeof MINIMAP_SEEK_DIRECTIONS;
 
-/** The keys that step from the time the strip stands at: how far, and which way. */
+/** The keys that step from the time the minimap stands at: how far, and which way. */
 const STEP_KEYS = {
   ArrowLeft: { stepDurationMs: STEP_DURATION_MS, direction: "earlier" },
   ArrowDown: { stepDurationMs: STEP_DURATION_MS, direction: "earlier" },
@@ -50,7 +50,7 @@ const STEP_KEYS = {
 } as const satisfies Record<string, { stepDurationMs: number; direction: MinimapSeekDirection }>;
 
 /**
- * The keys that go to an end of the session's content, whatever the strip stands at, and which way it goes on from
+ * The keys that go to an end of the session's content, whatever the minimap stands at, and which way it goes on from
  * there: the session may begin with something other than a recording, and Home then means the first one.
  */
 const END_KEYS = {
@@ -103,7 +103,7 @@ export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
       aria-valuemax={toSliderSeconds(contentRange, contentRange.endPlainDateTimeMs)}
       aria-valuenow={0}
       aria-label={t({
-        comment: "Name of the slider on the strip with the whole session: the time of day one is at",
+        comment: "Name of the slider on the minimap: the time of day one is at",
         message: "Uhrzeit im Einsatz",
       })}
       onClick={seekToPointer}
@@ -122,7 +122,7 @@ export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
  * @returns The ref for the slider.
  */
 function useSliderValueFollowingPosition(
-  { startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange,
+  { startPlainDateTimeMs, endPlainDateTimeMs, isDateUnknown }: AxisRange,
   positionPlainDateTimeMs: number | null | undefined,
 ) {
   const { i18n, t } = useLingui();
@@ -131,14 +131,14 @@ function useSliderValueFollowingPosition(
   // shared playback, which lives outside React.
   useEffect(() => {
     let lastValueText: string | null = null;
-    const contentRange = { startPlainDateTimeMs, endPlainDateTimeMs };
+    const contentRange = { startPlainDateTimeMs, endPlainDateTimeMs, isDateUnknown };
     const writeValue = (plainDateTimeMs: number | null) => {
       const slider = sliderRef.current;
       if (!slider) return;
       const valueText =
         plainDateTimeMs === null
           ? t({
-              comment: "Read out for the slider on the strip with the whole session while it stands at no time",
+              comment: "Read out for the slider on the minimap while it stands at no time",
               message: "keine Uhrzeit",
             })
           : formatMoment(plainDateTimeMs, contentRange, i18n.locale);
@@ -153,7 +153,7 @@ function useSliderValueFollowingPosition(
     if (positionPlainDateTimeMs !== undefined) return writeValue(positionPlainDateTimeMs);
     writeValue(playback.get().positionPlainDateTimeMs);
     return onPosition(writeValue);
-  }, [startPlainDateTimeMs, endPlainDateTimeMs, positionPlainDateTimeMs, i18n, t]);
+  }, [startPlainDateTimeMs, endPlainDateTimeMs, isDateUnknown, positionPlainDateTimeMs, i18n, t]);
   return sliderRef;
 }
 

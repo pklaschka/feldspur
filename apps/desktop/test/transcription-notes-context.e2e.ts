@@ -1,8 +1,8 @@
 /**
  * Walk through the room “Transkription” in the built desktop app, the part without the playback: work notes on a
  * recording, context items written and put in order by dragging their handle, the way from a diary entry to the time
- * axis and back, a photo described in words, and the place the project opens at after a restart. Needs ffmpeg on the
- * path. Run like `smoke.e2e.ts`: `vp run e2e` runs all of them.
+ * axis and back, a photo described in words, the search over everything, the smallest window, and the place the project
+ * opens at after a restart. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs all of them.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */
@@ -17,6 +17,15 @@ const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-notes-context-"));
 const materialFolder = join(folder, "Material");
 const logs: string[] = [];
 const RECORDING_SECONDS = 30;
+/** More lines than the field for an image description shows. */
+const LONG_DESCRIPTION_LINE_COUNT = 60;
+/** The smallest window the app allows, and what is left of it zoomed in to 125 %. */
+const SMALLEST_WINDOW_SIZES = [
+  { width: 1280, height: 720 },
+  { width: 1024, height: 576 },
+];
+/** Lower than every card of the room “Ausgabe”. */
+const LOW_WINDOW_HEIGHT_PX = 400;
 
 const IMAGE_DESCRIPTION = "Eine leere Bühne mit bunten Balken";
 const DIARY_ENTRY_TEXT = "Der Aufbau dauert länger als sonst.";
@@ -102,7 +111,7 @@ try {
   await step(
     "Dragging the handle puts a context item in another place, up and down, and undo brings it back",
     async () => {
-      const getHandle = (rowIndex: number) => getContextRows(page).nth(rowIndex).locator("[title]").first();
+      const getHandle = (rowIndex: number) => getContextRows(page).nth(rowIndex).locator("span[data-tooltip]").first();
       const getMiddle = async (rowIndex: number) => {
         const box = (await getContextRows(page).nth(rowIndex).boundingBox())!;
         return { x: box.x + box.width / 2, top: box.y + 2, bottom: box.y + box.height - 2 };
@@ -140,6 +149,9 @@ try {
     await page.getByRole("button", { name: /Zurück zum Abtippen/ }).click();
     const diaryEntryText = await getSheet(page).getByRole("textbox").last().inputValue();
     if (diaryEntryText !== DIARY_ENTRY_TEXT) throw new Error(`Diary text after the way back: ${diaryEntryText}`);
+    // When Esc is pressed in the text, then the entry stays open and its half of the sheet has the focus
+    await getSheet(page).getByRole("textbox").last().press("Escape");
+    await getSheet(page).getByRole("group", { name: "Text und Verweise" }).and(page.locator(":focus")).waitFor();
   });
 
   await step("A photo is described, which its row in the list and the search show", async () => {
@@ -152,6 +164,13 @@ try {
     await getList(page).getByRole("searchbox").fill("leere bühne");
     await getList(page).getByRole("link", { name: /^F-/ }).filter({ hasText: IMAGE_DESCRIPTION }).waitFor();
     await getList(page).getByRole("searchbox").fill("");
+    // When Esc is pressed in the field and a letter key after it
+    await field.press("Escape");
+    await page.getByRole("group", { name: "Beschreibung des Motivs" }).and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("x");
+    // Then the text stands as it was typed
+    const imageDescription = await field.inputValue();
+    if (imageDescription !== IMAGE_DESCRIPTION) throw new Error(`Description after Esc: ${imageDescription}`);
   });
 
   await step("The next photo is stacked with it: one subject with two photos and one description", async () => {
@@ -163,6 +182,102 @@ try {
     await page.getByRole("button", { name: "Nach oben legen" }).click();
     await page.getByRole("heading", { name: "Motiv 1 von 1 · Foto 1 von 2" }).waitFor();
     await getList(page).getByRole("button", { name: "1 Motiv, 1 beschrieben" }).waitFor();
+    await getList(page).getByRole("link", { name: /^T-01/ }).click();
+  });
+
+  await step("The search over everything marks the word it found: selected in a field, marked in a note", async () => {
+    // Given a description so long that its end is out of sight
+    await getList(page).getByRole("link", { name: /^F-/ }).first().click();
+    const field = page.getByRole("textbox", { name: "Bildbeschreibung" });
+    await field.fill(`${IMAGE_DESCRIPTION}${"\n".repeat(LONG_DESCRIPTION_LINE_COUNT)}Schlusswort`);
+    await getList(page).getByRole("link", { name: /^T-01/ }).click();
+    // When a hit in it is opened with Enter
+    await openFirstSearchHit(page, "schlusswort");
+    // Then the field has the focus, the word is selected and scrolled into view
+    await field.and(page.locator(":focus")).waitFor();
+    const { selectedText, isEndInView } = await field.evaluate((element) => {
+      const { value, selectionStart, selectionEnd } = element as HTMLTextAreaElement;
+      return {
+        selectedText: value.slice(selectionStart, selectionEnd),
+        isEndInView: element.getBoundingClientRect().bottom <= innerHeight,
+      };
+    });
+    if (selectedText !== "Schlusswort") throw new Error(`Selected in the description: “${selectedText}”`);
+    if (!isEndInView) throw new Error("The found word is out of sight in the description");
+    // And a hit in a diary entry leads from another room to its text, not to the time axis
+    await getRooms(page).getByRole("link", { name: "Zeitachse" }).click();
+    await openFirstSearchHit(page, "Aufbau");
+    const diaryEntryField = getSheet(page).getByRole("textbox").last();
+    await diaryEntryField.and(page.locator(":focus")).waitFor();
+    const selectedDiaryText = await getSelectedText(diaryEntryField);
+    if (selectedDiaryText !== "Aufbau") throw new Error(`Selected in the diary entry: “${selectedDiaryText}”`);
+    // And words that stand side by side are selected together, in whatever order they were typed
+    await openFirstSearchHit(page, "länger dauert");
+    await diaryEntryField.and(page.locator(":focus")).waitFor();
+    const selectedPlace = await getSelectedText(diaryEntryField);
+    if (selectedPlace !== "dauert länger") throw new Error(`Selected in the diary entry: “${selectedPlace}”`);
+    // And a hit in the entry mode that is not chosen stands in a note, whose button chooses the entry mode and selects
+    // the word
+    await getSheet(page).getByText("Nur Scan", { exact: true }).click();
+    await diaryEntryField.waitFor({ state: "detached" });
+    await openFirstSearchHit(page, "Aufbau");
+    await getSheet(page).locator("mark", { hasText: "Aufbau" }).waitFor();
+    await getSheet(page).getByRole("button", { name: "Volltext wählen" }).click();
+    await diaryEntryField.and(page.locator(":focus")).waitFor();
+    if ((await getSelectedText(diaryEntryField)) !== "Aufbau")
+      throw new Error("The word is not selected after “Volltext wählen”");
+    // And a hit in a note marks the word there, until the next key
+    await openFirstSearchHit(page, "filtern");
+    const mark = notes.locator("mark", { hasText: "filtern" });
+    await mark.waitFor();
+    await page.keyboard.press("Shift");
+    await mark.waitFor({ state: "detached" });
+    await getList(page).getByRole("link", { name: /^T-01/ }).click();
+  });
+
+  await step("In the smallest window, also zoomed in, no table of the project scrolls sideways", async () => {
+    await page.getByRole("link", { name: "Projekt und Datensatz" }).click();
+    await page.getByRole("link", { name: "Sicherungen", exact: true }).click();
+    await page.getByRole("button", { name: "Jetzt sichern" }).click();
+    for (const windowSize of SMALLEST_WINDOW_SIZES) {
+      await page.setViewportSize(windowSize);
+      for (const pageName of ["Sicherungen", "Änderungsprotokoll", "Originaldateien"]) {
+        await page.getByRole("link", { name: pageName, exact: true }).click();
+        const tables = page.getByRole("main").getByRole("table");
+        await tables.first().waitFor();
+        const isScrollingSideways = await tables.evaluateAll((elements) =>
+          elements.some(({ parentElement }) => parentElement!.scrollWidth > parentElement!.clientWidth),
+        );
+        if (isScrollingSideways) throw new Error(`${pageName} scrolls sideways at ${windowSize.width} px`);
+      }
+    }
+  });
+
+  await step("The card of the room “Ausgabe” scrolls along where it is higher than the room", async () => {
+    await page.goBack();
+    await page.setViewportSize({ width: 1024, height: LOW_WINDOW_HEIGHT_PX });
+    await page
+      .getByRole("link", { name: /Testmarkt/ })
+      .first()
+      .click();
+    await getRooms(page).getByRole("link", { name: "Ausgabe" }).click();
+    const folderCheckLink = page.getByRole("complementary").getByText("Prüfsummen einer Ausgabe prüfen…");
+    await folderCheckLink.waitFor();
+    // When scrolled just as far as the column is higher than the room
+    const hiddenBelowPx = await folderCheckLink.evaluate((link) => {
+      const column = link.closest("aside")!;
+      let scroller = column.parentElement!;
+      while (!/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement!;
+      const getHiddenBelowPx = () => column.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+      const hiddenAtFirstPx = getHiddenBelowPx();
+      if (hiddenAtFirstPx <= 0) throw new Error("The column fits into the room: nothing is tested");
+      scroller.scrollBy(0, hiddenAtFirstPx);
+      return getHiddenBelowPx();
+    });
+    // Then its end is in view
+    if (hiddenBelowPx > 1) throw new Error(`${hiddenBelowPx} px of the card are out of sight`);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await getRooms(page).getByRole("link", { name: "Transkription" }).click();
     await getList(page).getByRole("link", { name: /^T-01/ }).click();
   });
 
@@ -260,6 +375,26 @@ async function drag(window: Page, from: Locator, to: { x: number; y: number }): 
   await window.mouse.down();
   await window.mouse.move(to.x, to.y, { steps: 12 });
   await window.mouse.up();
+}
+
+/** The words selected in a text field. */
+function getSelectedText(field: Locator): Promise<string> {
+  return field.evaluate((element) => {
+    const { value, selectionStart, selectionEnd } = element as HTMLTextAreaElement;
+    return value.slice(selectionStart, selectionEnd);
+  });
+}
+
+/** Opens the search over everything, types the words and goes to the first hit. */
+async function openFirstSearchHit(window: Page, searchQuery: string): Promise<void> {
+  await window.keyboard.press("Control+k");
+  await window.keyboard.type(searchQuery);
+  // The hits follow what is typed a moment later: until these words are marked in one, Enter opens a hit of less.
+  for (const word of searchQuery.split(" ")) {
+    const mark = window.getByRole("option").locator("mark", { hasText: new RegExp(`^${word}$`, "i") });
+    await mark.first().waitFor();
+  }
+  await window.keyboard.press("Enter");
 }
 
 function getRooms(window: Page) {

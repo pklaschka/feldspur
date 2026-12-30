@@ -1,17 +1,13 @@
 /**
  * States of the gallery for the room “Zeitachse” that are about anchors: the card of a set anchor on the axis, the
- * flow that sets one by hand, listening to a set anchor, and fine alignment. Listed by `timeline.tsx` among the room's
- * states.
+ * flow that sets one by hand, and listening to a set anchor. Listed by `timeline.tsx` among the room's states; those of
+ * fine alignment are in `timeline-fine-alignment.tsx`.
  */
 import type { DeviceView, SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
-import {
-  createPeaksWithLoudMoment,
-  withPicturesAndPlayableRecordings,
-  withPlayableRecordings,
-} from "./timeline-media.tsx";
+import { withPicturesAndPlayableRecordings, withPlayableRecordings } from "./timeline-media.tsx";
 import { getViewWithCameraAnchored } from "./timeline-views.ts";
 import { PHONE_ROW_SELECTOR, PHOTOS_ROW_SELECTOR, TRIPOD_ROW_SELECTOR } from "./timeline-clocks.tsx";
 
@@ -127,43 +123,6 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
         ],
         showApp(ROOM),
       ),
-    ),
-  },
-  {
-    id: "timeline-fine-alignment",
-    design: "zeitachse-fein",
-    group: "rooms/timeline",
-    title: "Work area with the fine alignment of the tripod camera's anchor, aligned automatically",
-    render: withPlayableRecordings(
-      showAfterSteps(
-        [
-          { click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-          { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(2)` },
-          // “Automatisch ausrichten”, the first button of the row that holds the two players.
-          { click: "main div:has(> audio) > button:first-of-type" },
-        ],
-        showApp(ROOM, {
-          // The loud moment of each file lies where the anchor ties it, the camera's a little off.
-          getWaveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
-            createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, sourceId === "a1" ? 370_000 : 300),
-          alignRefine: async () => ({ positionInBMediaMs: 300, score: 0.9, distinctness: 2.4 }),
-        }),
-      ),
-    ),
-  },
-  {
-    id: "timeline-fine-alignment-unplayable",
-    group: "rooms/timeline",
-    title: "Fine alignment whose recordings cannot be played (missing originals): it says so, and “Anhören” rests",
-    render: showAfterSteps(
-      [
-        { click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-        { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(2)` },
-      ],
-      showApp(ROOM, {
-        getWaveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
-          createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, sourceId === "a1" ? 370_000 : 300),
-      }),
     ),
   },
   {

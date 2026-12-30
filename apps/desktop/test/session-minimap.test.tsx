@@ -4,7 +4,7 @@
  * asks for a time (without `onSeek` it is the minimap, tested in `room-timeline.test.tsx`). Also the way from a point
  * of a file to the time axis.
  */
-import { MINUTE_DURATION_MS } from "@feldspur/core/time";
+import { MINUTE_DURATION_MS, toPlainDateTimeMs } from "@feldspur/core/time";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { playback } from "../src/renderer/platform/index.ts";
@@ -98,7 +98,7 @@ describe("strip with the whole session as a slider", () => {
     const { slider, playhead } = await mountSeekableMinimap(at(15));
     act(() => playback.seek(at(30)));
     expect(slider.getAttribute("aria-valuetext")).toBe("10:15");
-    expect(playhead.style.getPropertyValue("--axis-fraction")).toBe("28.5714%");
+    expect(playhead.style.getPropertyValue("--axis-fraction")).toBe("28.57142857%");
   });
 });
 
@@ -109,15 +109,41 @@ describe("from a point of a file to the time axis", () => {
   });
 });
 
+describe("episodes on the strip", () => {
+  it("draws one stroke per episode at its place, and none for a session without episodes", async () => {
+    // Given: a session from 10:00 to 11:00 with an episode from 10:00 to 10:30; the axis spans 9:55 to 11:05
+    const mounted = await mount(
+      <Minimap
+        contentRange={{ startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(60) }}
+        bars={[]}
+        dots={[]}
+        episodes={[{ index: 1, startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(30) }]}
+        onSeek={() => {}}
+      />,
+    );
+    unmount = mounted.unmount;
+    // Then: one stroke that starts where the session starts and is 30 of the axis' 70 minutes long
+    const strokes = [...mounted.host.querySelectorAll<HTMLElement>('[class*="episode"]')];
+    expect(strokes).toHaveLength(1);
+    expect(strokes[0]!.style.getPropertyValue("--axis-fraction")).toBe("7.14285714%");
+    expect(strokes[0]!.style.getPropertyValue("--length-axis-fraction")).toBe("42.85714286%");
+    // When: the same strip without episodes
+    mounted.unmount();
+    const { slider } = await mountSeekableMinimap(at(30));
+    // Then
+    expect(slider.querySelectorAll('[class*="episode"]')).toHaveLength(0);
+  });
+});
+
 describe("strip with a session past midnight", () => {
   it("names the days in front of the times, on the tick at midnight and for the slider", async () => {
     // Given: a session from 14.09. 12:29 to 15.09. 12:29
     const mounted = await mount(
       <Minimap
-        fromPlainDateTimeMs={at(149)}
-        toPlainDateTimeMs={at(149 + 24 * 60)}
+        contentRange={{ startPlainDateTimeMs: at(149), endPlainDateTimeMs: at(149 + 24 * 60) }}
         bars={[]}
         dots={[]}
+        episodes={null}
         positionPlainDateTimeMs={at(15 * 60)}
         onSeek={() => {}}
       />,
@@ -138,6 +164,48 @@ describe("strip with a session past midnight", () => {
     expect(tickTexts).not.toContain("00:00");
   });
 
+  it("names the days without a year while the content ends before New Year, though the axis reaches into it", async () => {
+    // Given: a session that ends on 31.12. a minute before midnight, and the margin of the axis in the new year
+    const startPlainDateTimeMs = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-12-30T12:00"));
+    const endPlainDateTimeMs = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-12-31T23:59"));
+    const mounted = await mount(
+      <Minimap
+        contentRange={{ startPlainDateTimeMs, endPlainDateTimeMs }}
+        bars={[]}
+        dots={[]}
+        episodes={null}
+        positionPlainDateTimeMs={startPlainDateTimeMs}
+        onSeek={() => {}}
+      />,
+    );
+    unmount = mounted.unmount;
+    // Then
+    const midnightTexts = [...mounted.host.querySelectorAll('[role="slider"] [aria-hidden] > time')]
+      .map((tick) => tick.textContent)
+      .filter((tickText) => tickText.includes("."));
+    expect(midnightTexts).toEqual(["31.12.", "01.01."]);
+  });
+
+  it("names no day while nobody knows the session's", async () => {
+    // Given: the same stretch of time, on a day that says nothing
+    const mounted = await mount(
+      <Minimap
+        contentRange={{ startPlainDateTimeMs: at(149), endPlainDateTimeMs: at(149 + 24 * 60), isDateUnknown: true }}
+        bars={[]}
+        dots={[]}
+        episodes={null}
+        positionPlainDateTimeMs={at(15 * 60)}
+        onSeek={() => {}}
+      />,
+    );
+    unmount = mounted.unmount;
+    // Then
+    expect(mounted.host.textContent).toContain("12:29");
+    expect(mounted.host.textContent).toContain("00:00");
+    expect(mounted.host.textContent).not.toMatch(/\d\d\.\d\d\./);
+    expect(mounted.host.querySelector('[role="slider"]')!.getAttribute("aria-valuetext")).toBe("01:00");
+  });
+
   it("names only times for a session on one day", async () => {
     const { slider } = await mountSeekableMinimap(at(30));
     expect(slider.parentElement!.querySelector("p > span:last-child")!.textContent).toBe("10:00\u00a0– 11:00");
@@ -149,10 +217,10 @@ async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
   const onSeek = vi.fn();
   const mounted = await mount(
     <Minimap
-      fromPlainDateTimeMs={at(0)}
-      toPlainDateTimeMs={at(60)}
+      contentRange={{ startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(60) }}
       bars={[]}
       dots={[]}
+      episodes={null}
       positionPlainDateTimeMs={positionPlainDateTimeMs}
       onSeek={onSeek}
     />,

@@ -1,6 +1,6 @@
 /*
- * The playhead (`Playhead.tsx`): a line in the accent colour at its fraction of the axis, `--axis-fraction`. What it lies on
- * must be positioned.
+ * The playhead (`Playhead.tsx`): a line in the accent color at its fraction of the axis, `--axis-fraction`. What it
+ * lies on must be positioned.
  */
 @layer app {
   .playhead {
@@ -9,7 +9,7 @@
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--axis-fraction);
+    inset-inline-start: --axis-place(var(--axis-fraction));
     z-index: 1;
     inline-size: var(--playhead-width);
     background-color: var(--accent);

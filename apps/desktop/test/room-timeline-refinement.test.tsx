@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, fine alignment of an anchor (`apps/desktop/src/renderer/rooms/timeline`): the flow in the task
- * panel. The reckoning behind it is tested in `anchor-refinement.test.ts`.
+ * panel. The strip on which another place is chosen is tested in `room-timeline-anchor-place.test.tsx`, the reckoning
+ * in `anchor-refinement.test.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
-import type { AlignResult, AnchorView, SessionView } from "../src/shared/api.ts";
+import type { AutomaticAlignmentResult, AnchorView, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { findAnchorRefinement } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
@@ -41,7 +42,7 @@ describe("fine alignment in the task panel", () => {
     [...getTaskPanel().querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
   const getMenuItem = (text: string) =>
     [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
-  const getSlider = () => getTaskPanel().querySelector<HTMLElement>('[role="slider"][aria-valuetext]')!;
+  const getSlider = () => getTaskPanel().querySelector<HTMLElement>('[role="slider"][aria-label^="Welle von"]')!;
   const getOutcome = () => getTaskPanel().querySelector(':scope section [role="status"]')!.textContent;
   const pressOnSlider = (key: string, shiftKey = false) =>
     fire(getSlider(), new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }));
@@ -69,7 +70,28 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-label")).toBe("Welle von V-01 verschieben");
   });
 
-  it("moves the lower waveform with the arrow keys, ten times as far with Shift, and says what the move comes to", async () => {
+  it("says on the recording whose waveform cannot be computed that it is missing, and only there", async () => {
+    // Given: the file of the recorder is gone
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    // When
+    await openRefinement({
+      getWaveformPeaks: async (sourceId, fromMediaMs) =>
+        sourceId === INNER_ANCHOR.a.sourceId
+          ? Promise.reject(new Error("the file is gone"))
+          : getWaveformPeaks(sourceId, fromMediaMs),
+    });
+
+    // Then
+    const getCaption = (text: string) =>
+      [...getTaskPanel().querySelectorAll("p")].find((paragraph) => paragraph.textContent.includes(text))!.textContent;
+    const missingText = "Die Wellenform lässt sich nicht berechnen.";
+    expect(getCaption("Rekorder · bleibt stehen")).toContain(missingText);
+    expect(getCaption("Kamera Stativ · ziehen")).not.toContain(missingText);
+    error.mockRestore();
+  });
+
+  it("moves the dragged waveform with the arrow keys, ten times as far with Shift, and says what the move comes to", async () => {
     // Given: 5 s are visible, a key step is 10 ms
     await openRefinement();
 
@@ -93,10 +115,10 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-10");
   });
 
-  it("shows a fifth of a second at its closest, where a key step is a single millisecond", async () => {
+  it("shows a fifth of a second at its closest, where a key step is a whole millisecond", async () => {
     // Given
-    const alignRefine = vi.fn(async () => null);
-    await openRefinement({ alignRefine });
+    const findAutomaticAlignment = vi.fn(async () => null);
+    await openRefinement({ findAutomaticAlignment });
 
     // When
     const closestLabel = [...getTaskPanel().querySelectorAll("label")].find(
@@ -105,26 +127,85 @@ describe("fine alignment in the task panel", () => {
     await click(closestLabel.querySelector("input")!);
     await pressOnSlider("ArrowLeft");
 
-    // Then
+    // Then: one press counts, though a five-hundredth of the view would be 0.4 ms
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-1");
+    expect(getButton("Übernehmen")!.getAttribute("aria-disabled")).toBeNull();
+
+    // When
+    await pressOnSlider("ArrowLeft", true);
+
+    // Then
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-11");
+
+    // When: back, and dragged by one pixel of 500, less than the whole millisecond an anchor is stored in
+    await pressOnSlider("ArrowRight", true);
+    await pressOnSlider("ArrowRight");
+    vi.spyOn(getSlider(), "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ width: 500 }));
+    await fire(getSlider(), new PointerEvent("pointerdown", { button: 0, clientX: 100, bubbles: true }));
+    await fire(getSlider(), new PointerEvent("pointermove", { button: 0, clientX: 99, bubbles: true }));
+    await fire(getSlider(), new PointerEvent("pointerup", { button: 0, clientX: 99, bubbles: true }));
+
+    // Then: nothing to accept, and the sentence says so too
+    expect(getOutcome()).toContain("Noch nichts verschoben.");
+    expect(getButton("Übernehmen")!.getAttribute("aria-disabled")).toBe("true");
+    expect(getTaskPanel().querySelector('[aria-label="Lage vor dem Feinabgleich"]')).toBeNull();
+
+    // When
+    await pressOnSlider("ArrowRight");
+    await pressOnSlider("ArrowLeft", true);
 
     // When: the search looks around the waveform, never closer than a quarter of a second
     await click(getButton("Automatisch ausrichten"));
 
     // Then
-    expect(alignRefine).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ searchDurationMs: 250 }));
+    expect(findAutomaticAlignment).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ searchDurationMs: 250 }));
   });
 
-  it("asks for the peaks of five views around each point, a peak for every column of the picture", async () => {
+  it("asks for the peaks of two views to each side of each point, four for every pixel column", async () => {
     // Given
     const getPeaks = vi.fn(getWaveformPeaks);
 
-    // When: 5 s are visible; without layout a picture is 3000 columns wide
+    // When: 5 s are visible; without layout the area counts as 600 pixels wide
     await openRefinement({ getWaveformPeaks: getPeaks });
 
     // Then: the recording that stands still around 6:10, the device's around 1:00
-    expect(getPeaks).toHaveBeenCalledWith(ANCHOR.a.sourceId, 357_500, 382_500, 3000);
-    expect(getPeaks).toHaveBeenCalledWith(ANCHOR.b.sourceId, 47_500, 72_500, 3000);
+    const getAskedStarts = (sourceId: string) =>
+      getPeaks.mock.calls
+        .filter(([askedSourceId]) => askedSourceId === sourceId)
+        .map(([, fromMediaMs]) => fromMediaMs)
+        .slice(-4)
+        .toSorted((a, b) => a - b);
+    expect(getAskedStarts(ANCHOR.a.sourceId)).toEqual([360_000, 365_000, 370_000, 375_000]);
+    expect(getAskedStarts(ANCHOR.b.sourceId)).toEqual([50_000, 55_000, 60_000, 65_000]);
+    expect(getPeaks).toHaveBeenCalledWith(ANCHOR.a.sourceId, 370_000, 375_000, 3072);
+  });
+
+  it("loads what is out of sight only once both waveforms are there", async () => {
+    // Given: peaks that do not come
+    const getPeaks = vi.fn(() => new Promise<Peaks>(() => {}));
+
+    // When
+    await openRefinement({ getWaveformPeaks: getPeaks });
+
+    // Then: of each view only the two tiles in sight are asked for, in both recordings
+    const askedRanges = getPeaks.mock.calls as unknown as [string, number, number][];
+    const askedInFiveSeconds = askedRanges.filter(([, fromMediaMs, toMediaMs]) => toMediaMs - fromMediaMs === 5_000);
+    expect(askedInFiveSeconds.map(([, fromMediaMs]) => fromMediaMs)).toEqual([365_000, 370_000, 55_000, 60_000]);
+  });
+
+  it("marks the times of the recording that stands still under the waveforms", async () => {
+    // When
+    await openRefinement();
+
+    // Then: five seconds are visible, the anchor's moment in the middle
+    const timeMarks = getSlider().parentElement!.nextElementSibling!;
+    expect([...timeMarks.children].map((mark) => mark.textContent)).toEqual([
+      "6:08,0",
+      "6:09,0",
+      "6:10,0",
+      "6:11,0",
+      "6:12,0",
+    ]);
   });
 
   it("lays both waveforms into the area that is dragged and names each beside it", async () => {
@@ -133,9 +214,70 @@ describe("fine alignment in the task panel", () => {
 
     // Then: two pictures in the slider, the dragged one marked; the captions outside, where they are read out
     const pictures = [...getSlider().querySelectorAll("canvas")];
-    expect(pictures.map((picture) => picture.hasAttribute("data-moved"))).toEqual([false, true]);
+    expect(pictures.map((picture) => picture.hasAttribute("data-draggable"))).toEqual([false, true]);
     expect(getSlider().textContent).toBe("");
-    expect(getSlider().parentElement!.textContent).toBe("A-01Rekorder · bleibt stehenV-01Kamera Stativ · ziehen");
+    const captions = [...getSlider().parentElement!.querySelectorAll(":scope > p")];
+    expect(captions.map((caption) => caption.textContent.trim())).toEqual([
+      "A-01Rekorder · bleibt stehen",
+      "V-01Kamera Stativ · ziehen",
+    ]);
+  });
+
+  it("paints both waveforms from the same middle to both sides: a surface, and an outline that runs along its edge", async () => {
+    // Given: both recordings hold the same sound
+    const surfaceEdgesPx: number[] = [];
+    const outlineLevelsPx: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () =>
+        ({
+          clearRect: () => {},
+          beginPath: () => {},
+          stroke: () => {},
+          fillRect: (_x: number, topPx: number, _widthPx: number, columnHeightPx: number) =>
+            surfaceEdgesPx.push(topPx, topPx + columnHeightPx),
+          lineTo: (_x: number, lineLevelPx: number) => outlineLevelsPx.push(lineLevelPx),
+        }) as unknown as CanvasRenderingContext2D,
+    );
+
+    // When: without envelopes nothing else is painted
+    await openRefinement({
+      getEnvelopes: async () => ({}),
+      getWaveformPeaks: async (_sourceId, fromMediaMs, toMediaMs) =>
+        createPeaks(fromMediaMs, [0.5, 0.5], (toMediaMs - fromMediaMs) / 2),
+    });
+    await settleAfter(() => {});
+
+    // Then: the surface reaches as far up as down, and the outline lies on both of its edges
+    const edges = new Set(surfaceEdgesPx);
+    expect(edges.size).toBe(2);
+    const [topPx, bottomPx] = [...edges] as [number, number];
+    expect(topPx).toBeLessThan(bottomPx);
+    const middlePx = getSlider().querySelector("canvas")!.height / 2;
+    expect(middlePx - topPx).toBeCloseTo(bottomPx - middlePx);
+    expect(new Set(outlineLevelsPx.filter((levelPx) => levelPx !== middlePx))).toEqual(edges);
+  });
+
+  it("says and hatches where the dragged recording has not begun yet, until it fills the view", async () => {
+    // Given: the anchor at the very start of the device's file, 1 s visible
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, getWaveformPeaks });
+    const getHatchWidths = () =>
+      [...getSlider().querySelectorAll<HTMLElement>("[style*=outside-area-fraction]:not([hidden])")].map((hatch) =>
+        hatch.style.getPropertyValue("--outside-area-fraction"),
+      );
+
+    // When
+    await click(getMenuItem("Fein abgleichen…"));
+
+    // Then
+    expect(getTaskPanel().textContent).toContain("Kamera Stativ · ziehen · Aufnahme beginnt erst hier");
+    expect(getHatchWidths()).toEqual(["50%"]);
+
+    // When: half a second further, 20 ms per step
+    for (let step = 0; step < 25; step++) await pressOnSlider("ArrowLeft", true);
+
+    // Then
+    expect(getTaskPanel().textContent).not.toContain("Aufnahme beginnt erst hier");
+    expect(getHatchWidths()).toEqual([]);
   });
 
   it("runs the playhead across the waveforms while “Anhören” sounds, and takes it away afterwards", async () => {
@@ -222,14 +364,14 @@ describe("fine alignment in the task panel", () => {
 
   it("lets Feldspur move the waveform onto the nearest match and says that the waveforms coincide", async () => {
     // Given
-    const alignRefine = vi.fn(async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }));
-    await openRefinement({ alignRefine });
+    const findAutomaticAlignment = vi.fn(async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }));
+    await openRefinement({ findAutomaticAlignment });
 
     // When
     await click(getButton("Automatisch ausrichten"));
 
     // Then: asked around where the waveform lies, half the view to each side
-    expect(alignRefine).toHaveBeenCalledExactlyOnceWith({
+    expect(findAutomaticAlignment).toHaveBeenCalledExactlyOnceWith({
       aSourceId: ANCHOR.a.sourceId,
       positionInAMediaMs: 370_000,
       bSourceId: ANCHOR.b.sourceId,
@@ -247,7 +389,7 @@ describe("fine alignment in the task panel", () => {
     ${null}                                                          | ${"Kein passender Ausschlag in der Nähe."}
   `("says “$sentence” when the search comes back with $found", async ({ found, sentence }) => {
     // Given
-    await openRefinement({ alignRefine: async () => found });
+    await openRefinement({ findAutomaticAlignment: async () => found });
 
     // When
     await click(getButton("Automatisch ausrichten"));
@@ -258,7 +400,9 @@ describe("fine alignment in the task panel", () => {
 
   it("forgets what the search found as the waveform is moved by hand again", async () => {
     // Given
-    await openRefinement({ alignRefine: async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }) });
+    await openRefinement({
+      findAutomaticAlignment: async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }),
+    });
     await click(getButton("Automatisch ausrichten"));
 
     // When
@@ -284,9 +428,9 @@ describe("fine alignment in the task panel", () => {
 
   it("drops a match that comes back after the waveform was moved by hand", async () => {
     // Given: the search is still looking
-    let finishSearch: (found: AlignResult | null) => void = () => {};
-    const search = new Promise<AlignResult | null>((resolve) => (finishSearch = resolve));
-    await openRefinement({ alignRefine: () => search });
+    let finishSearch: (found: AutomaticAlignmentResult | null) => void = () => {};
+    const search = new Promise<AutomaticAlignmentResult | null>((resolve) => (finishSearch = resolve));
+    await openRefinement({ findAutomaticAlignment: () => search });
     await click(getButton("Automatisch ausrichten"));
 
     // When: the waveform is moved by hand, then the search comes back
@@ -300,7 +444,7 @@ describe("fine alignment in the task panel", () => {
 
   it("names it in a message when the search fails", async () => {
     // Given
-    await openRefinement({ alignRefine: async () => Promise.reject(new Error("search failed")) });
+    await openRefinement({ findAutomaticAlignment: async () => Promise.reject(new Error("search failed")) });
 
     // When
     await click(getButton("Automatisch ausrichten"));
@@ -334,19 +478,42 @@ describe("fine alignment in the task panel", () => {
     expect(getTaskPanel().textContent).toContain("geht 2:46,7 vor");
   });
 
-  it("does not draw the waveforms anew while the lower one moves within its drawn part", async () => {
-    // Given
-    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
-    await openRefinement();
+  it("moves the outline by a fraction of a pixel, leaves the surface in place and loads nothing anew", async () => {
+    // Given: a move of 10 ms with → at five seconds on 600 pixels is 1.2 pixels
+    const surfaceColumnsPx: number[] = [];
+    const outlineColumnsPx: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () =>
+        ({
+          clearRect: () => {},
+          beginPath: () => {},
+          stroke: () => {},
+          fillRect: (columnPx: number) => surfaceColumnsPx.push(columnPx),
+          lineTo: (columnPx: number) => outlineColumnsPx.push(columnPx),
+        }) as unknown as CanvasRenderingContext2D,
+    );
+    const getPeaks = vi.fn(async (_sourceId: string, fromMediaMs: number) =>
+      createPeaks(
+        fromMediaMs,
+        Array.from({ length: 5000 }, () => 0.5),
+        1,
+      ),
+    );
+    await openRefinement({ getWaveformPeaks: getPeaks, getEnvelopes: async () => ({}) });
     await settleAfter(() => {});
-    const drawingsBeforeMove = getContext.mock.calls.length;
+    const getFraction = (columnPx: number) => columnPx - Math.floor(columnPx);
+    expect(getFraction(outlineColumnsPx.at(-1)!)).toBeCloseTo(0.5);
+    const paintedSurfaceCount = surfaceColumnsPx.length;
+    const askedCount = getPeaks.mock.calls.length;
 
     // When
-    await pressOnSlider("ArrowLeft", true);
+    await pressOnSlider("ArrowRight");
 
-    // Then
-    expect(drawingsBeforeMove).toBeGreaterThan(0);
-    expect(getContext).toHaveBeenCalledTimes(drawingsBeforeMove);
+    // Then: the middles of the columns lie 0.2 pixels further
+    expect(getFraction(outlineColumnsPx.at(-1)!)).toBeCloseTo(0.7);
+    expect(paintedSurfaceCount).toBeGreaterThan(0);
+    expect(surfaceColumnsPx).toHaveLength(paintedSurfaceCount);
+    expect(getPeaks).toHaveBeenCalledTimes(askedCount);
   });
 
   it("stops what the time axis played as it opens, so nothing sounds by itself", async () => {

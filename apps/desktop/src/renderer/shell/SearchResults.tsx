@@ -2,13 +2,12 @@
  * What the search shows below its field: the hits, kept apart by session, and the line that says how many there are or
  * that there are none. The field and the keys are in `Search.tsx`.
  */
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
-import { formatDate } from "../i18n/index.ts";
-import { getHighlightedParts } from "../platform/index.ts";
-import { NoValue, useOverflows } from "../ui/index.ts";
+import { getHighlightedParts, getTextFromSearchedPlace } from "../platform/index.ts";
+import { NoValue, SessionDateAndTitle, useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
 import { isPlainTimeStringQuery } from "./searchQuery.ts";
 import styles from "./SearchResults.module.css";
@@ -87,7 +86,7 @@ export function HitList(props: {
 
 /**
  * The line below the list: how many hits, that more exist than are shown, or that there are none and where was
- * searched. A live region, so a screen reader hears the result without leaving the field.
+ * searched. A live region, so a screen reader reads out the result without leaving the field.
  *
  * The region is one element that stays while only its text and look change: a region that is put in with its text
  * already inside is often not announced.
@@ -163,17 +162,12 @@ function HitGroupHeading(props: {
   session: ProjectInfo["sessions"][number] | undefined;
   groupHitCount: number;
 }) {
-  const { i18n } = useLingui();
   const { session, groupHitCount } = props;
   return (
     <div className={styles.heading}>
-      <span id={props.headingId} className={styles.session}>
-        {session && (
-          <>
-            <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time> {session.title}
-          </>
-        )}
-      </span>
+      <strong id={props.headingId} className={styles.session}>
+        {session && <SessionDateAndTitle session={session} isShort={false} />}
+      </strong>
       <small className={styles.count}>
         <Plural
           comment="Search: beside a session's name above its hits; #: how many hits it has"
@@ -188,7 +182,8 @@ function HitGroupHeading(props: {
 
 /**
  * One hit as an option of the list: its kind, its clock time (a dash without one) and its text with the query's words
- * marked. Moving the pointer over it makes it the active hit; a click picks it.
+ * marked, from where they stand if that lies further on. Moving the pointer over it makes it the active hit; a click
+ * picks it.
  */
 function HitRow(props: {
   id: string;
@@ -224,12 +219,13 @@ function HitRow(props: {
       </span>
       <span className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
-        {getHighlightedParts(hit.text, props.searchedQuery).map((textPart, partIndex) =>
-          textPart.hit ? (
-            <mark key={partIndex}>{textPart.text}</mark>
-          ) : (
-            <Fragment key={partIndex}>{textPart.text}</Fragment>
-          ),
+        {getHighlightedParts(getTextFromSearchedPlace(hit.text, props.searchedQuery), props.searchedQuery).map(
+          (textPart, partIndex) =>
+            textPart.hit ? (
+              <mark key={partIndex}>{textPart.text}</mark>
+            ) : (
+              <Fragment key={partIndex}>{textPart.text}</Fragment>
+            ),
         )}
       </span>
     </div>

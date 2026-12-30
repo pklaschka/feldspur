@@ -126,7 +126,7 @@ export const WRITTEN: Extract<SessionExportOutcomeWithoutStartDefaults, { outcom
 };
 
 /** An export that matches the session as it is. */
-const CURRENT_EXPORT: LastSessionExport = {
+export const CURRENT_EXPORT: LastSessionExport = {
   ...LAST_EXPORT,
   exportedAt: "2026-11-30T13:32:00Z",
   montageId: "FS-53SQ-NM6H-MSXX",

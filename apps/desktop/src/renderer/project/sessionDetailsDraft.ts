@@ -12,7 +12,10 @@ import { toExtraRecord, type ExtraPair } from "./ExtraFields.tsx";
 /** What the form holds while it is open. Texts as typed; `getSessionPatch` turns them into what is saved. */
 export interface SessionDetailsDraft {
   title: string;
-  /** The day in the field as the date input gives it (`2026-09-14`), empty while none is typed. */
+  /**
+   * The day in the field as the date input gives it (`2026-09-14`); empty while none is typed, also when the date waits
+   * for the material (`FieldSession.isDateUnknown`).
+   */
   plainDateString: string;
   /** The date follows the material until one is typed (`FieldSession.isDateFollowingMaterial`). */
   isDateFollowingMaterial: boolean;
@@ -33,7 +36,7 @@ export function toSessionDetailsDraft(sessionView: SessionView): SessionDetailsD
   const { session } = sessionView;
   return {
     title: session.title,
-    plainDateString: session.date,
+    plainDateString: session.isDateUnknown ? "" : session.date,
     isDateFollowingMaterial: session.isDateFollowingMaterial,
     place: session.place,
     timeZone: session.timeZone,

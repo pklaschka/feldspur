@@ -6,7 +6,7 @@
  * the other three act on the open session.
  */
 import { msg } from "@lingui/core/macro";
-import { defineCommands } from "../commands/index.ts";
+import { defineCommands, SESSION_DETAILS_COMMANDS } from "../commands/index.ts";
 
 /** Create a project, open one, open a backup as a copy; export all sessions, check an export folder. */
 export const PROJECT_COMMANDS = defineCommands("app", {
@@ -51,35 +51,31 @@ export const PROJECT_COMMANDS = defineCommands("app", {
 });
 
 /** Create a session; edit, rename and delete the open one. */
-export const SESSION_COMMANDS = defineCommands("app", {
-  newSession: {
-    label: msg({
-      comment:
-        "Command, button and menu entry: creates a session (one day in the field) and opens it with its name to type in the header",
-      message: "Neuer Einsatz",
-    }),
-    keys: ["Mod+Shift+N"],
-    inInputs: true,
-  },
-  sessionDetails: {
-    label: msg({
-      comment: "Command, button and menu entry: opens the dialog with a session's date, place and time zone",
-      message: "Einsatzdaten…",
-    }),
-    keys: [],
-  },
-  renameSession: {
-    label: msg({
-      comment: "Command and menu entry: turns the open session's name in the header into a text field",
-      message: "Einsatz umbenennen",
-    }),
-    keys: ["F2"],
-  },
-  deleteSession: {
-    label: msg({
-      comment: "Command and menu entry: asks whether to remove the session from the project",
-      message: "Einsatz löschen…",
-    }),
-    keys: [],
-  },
-});
+export const SESSION_COMMANDS = {
+  ...SESSION_DETAILS_COMMANDS,
+  ...defineCommands("app", {
+    newSession: {
+      label: msg({
+        comment:
+          "Command, button and menu entry: creates a session (one day in the field) and opens it with its name to type in the header",
+        message: "Neuer Einsatz",
+      }),
+      keys: ["Mod+Shift+N"],
+      inInputs: true,
+    },
+    renameSession: {
+      label: msg({
+        comment: "Command and menu entry: turns the open session's name in the header into a text field",
+        message: "Einsatz umbenennen",
+      }),
+      keys: ["F2"],
+    },
+    deleteSession: {
+      label: msg({
+        comment: "Command and menu entry: asks whether to remove the session from the project",
+        message: "Einsatz löschen…",
+      }),
+      keys: [],
+    },
+  }),
+};

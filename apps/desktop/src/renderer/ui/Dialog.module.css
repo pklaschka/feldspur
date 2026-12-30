@@ -136,11 +136,12 @@
     color: var(--ink-2);
   }
 
-  /* The foot with the buttons: a surface of its own below a line, as in the design. */
+  /* The footer with the buttons: a surface of its own below a line, as in the design. */
   .actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
+    align-items: center;
     gap: var(--space-2);
     margin-block-start: var(--space-2);
     border-block-start: var(--hairline) solid var(--line);
@@ -149,5 +150,15 @@
     border-end-end-radius: var(--radius-surface);
     padding: var(--space-3) var(--space-5);
     background-color: var(--panel-2);
+  }
+
+  /*
+   * The link that explains the dialog, at the start of the footer: it takes the room left of the buttons and stands on
+   * their middle line.
+   */
+  .explanationLink {
+    display: flex;
+    align-items: center;
+    margin-inline-end: auto;
   }
 }

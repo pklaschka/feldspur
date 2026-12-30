@@ -61,8 +61,8 @@ export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
   {
     id: "transcription-import-formats",
     group: "rooms/transcription",
-    title: "Import dialog with “Welche Formate gehen?” unfolded",
-    render: showImportDialog("v2", {}, [{ click: "dialog[open] [aria-expanded=false]" }]),
+    title: "Import dialog with the sheet behind “Welche Formate gehen?”",
+    render: showImportDialog("v2", {}, [{ click: "dialog[open] [command=toggle-popover]" }]),
   },
   {
     id: "transcription-import-error",

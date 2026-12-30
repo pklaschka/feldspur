@@ -1,8 +1,8 @@
 /**
  * States of the gallery for the room “Zeitachse” that are about the task panel with the table of clocks: the menu of
- * a device, an offset typed by hand, the help, the search for suggestions in the audio tracks (running, and without a
- * match for a device), and a suggestion that is weak, accepted, listened to, or cannot be played. Listed by
- * `timeline.tsx` among the room's states.
+ * a device, an offset typed by hand, the help, the search for suggestions in the audio tracks (running, without a match
+ * for a device, and with nothing to compare), and a suggestion that is weak, stands beside an estimate, is accepted,
+ * listened to, or cannot be played. Listed by `timeline.tsx` among the room's states.
  */
 import type { SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
@@ -38,6 +38,17 @@ const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
   ...SESSION_VIEW,
   proposals: SESSION_VIEW.proposals.map((proposal) => ({ ...proposal, confidence: 0.3 })),
 };
+
+/** “Uhr stimmt” for the phone, for which the search then found an offset: the suggestion stands beside the estimate. */
+const VIEW_WITH_PROPOSAL_BESIDE_ESTIMATE: SessionView = {
+  ...SESSION_VIEW,
+  devices: SESSION_VIEW.devices.map((device) =>
+    device.id === "phone" ? { ...device, offsetMs: 0, offsetBasis: "manual" } : device,
+  ),
+};
+
+/** “Vorschläge aus den Tonspuren suchen”, the first button in the tools of the task panel's head. */
+const SEARCH_BUTTON_SELECTOR = "main section:last-of-type header button:has(> svg)";
 
 /** The states of the room “Zeitachse” around the table of clocks, in the order the room lists them. */
 export const TIMELINE_CLOCK_STATES: GalleryState[] = [
@@ -92,6 +103,28 @@ export const TIMELINE_CLOCK_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Table of clocks after a search that found no match for a device",
     render: showApp(ROOM, { getSession: async () => VIEW_WITHOUT_PROPOSAL }),
+  },
+  {
+    id: "timeline-search-nothing-to-compare",
+    group: "rooms/timeline",
+    title: "Message of a search that had nothing to compare: the recorder has no time of day yet, and what helps",
+    render: showAfterSteps(
+      [{ click: SEARCH_BUTTON_SELECTOR }],
+      showApp(ROOM, {
+        analyze: async () => ({
+          sessionView: SESSION_VIEW,
+          analyzed: 0,
+          failed: null,
+          anchorSearchIssue: { issueKind: "referenceUntimed", sourceIds: ["a1"] },
+        }),
+      }),
+    ),
+  },
+  {
+    id: "timeline-proposal-beside-estimate",
+    group: "rooms/timeline",
+    title: "Table of clocks with a suggestion beside an offset that was only estimated by hand",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_PROPOSAL_BESIDE_ESTIMATE }),
   },
   {
     id: "timeline-proposal-weak",

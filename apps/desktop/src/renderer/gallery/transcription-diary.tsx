@@ -36,6 +36,9 @@ const WHOLE_SCAN_PAGE_SWITCH_SELECTOR = 'main section input[role="switch"]';
 const NEXT_BUTTON_SELECTOR = "main section button:has(kbd)";
 /** The text field of the sheet. */
 const TEXT_FIELD_SELECTOR = "main section textarea";
+const TRANSCRIPT_SEARCH_FIELD_SELECTOR = 'main nav input[type="search"]';
+/** The hit in the open diary entry, below the line that counts the hits. */
+const DIARY_SEARCH_HIT_SELECTOR = `main nav output ~ a[href*="diaryEntry=${OPEN_DIARY_ENTRY_ID}"]`;
 
 /** A session whose scan T-02 cannot be found. */
 const VIEW_WITH_MISSING_SCAN: SessionView = {
@@ -137,6 +140,33 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
       getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
         [OPEN_DIARY_ENTRY_ID]: { diaryEntryMode: "scan", fullText: "" },
       }),
+    ),
+  },
+  {
+    id: "transcription-diary-search-hit-several-words",
+    group: "rooms/transcription",
+    title:
+      "Diary transcription sheet after a search hit for several words that stand side by side: all of them selected in the text",
+    render: showAfterSteps(
+      [
+        { type: "blumenstand früher der", into: TRANSCRIPT_SEARCH_FIELD_SELECTOR },
+        { click: DIARY_SEARCH_HIT_SELECTOR },
+      ],
+      showSheet(),
+    ),
+  },
+  {
+    id: "transcription-diary-search-hit-in-other-entry-mode",
+    group: "rooms/transcription",
+    title:
+      "Diary transcription sheet after a search hit in the full text while “Kurzform” is chosen: the note with the word found, above the field",
+    render: showAfterSteps(
+      [{ type: "Blumenstand", into: TRANSCRIPT_SEARCH_FIELD_SELECTOR }, { click: DIARY_SEARCH_HIT_SELECTOR }],
+      showSheet(
+        getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+          [OPEN_DIARY_ENTRY_ID]: { diaryEntryMode: "short", shortText: "Testperson B erklärt den neuen Standplan." },
+        }),
+      ),
     ),
   },
   {

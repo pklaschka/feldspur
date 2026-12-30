@@ -7,6 +7,7 @@
  * so only what really changed re-renders.
  */
 import type { MontageMode } from "@feldspur/core/montage";
+import { toMilliseconds } from "@feldspur/core/time";
 import { infiniteQueryOptions, MutationCache, notifyManager, QueryClient, queryOptions } from "@tanstack/react-query";
 import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
@@ -32,6 +33,9 @@ const LOG_PAGE = 50;
  * (`export.ts`).
  */
 const EXPORT_COMPARISON = "exportComparison";
+
+/** How long the peaks of a part that is no longer shown are kept, for coming back to it without decoding again. */
+const UNUSED_PEAKS_KEPT_DURATION_MS = toMilliseconds({ minutes: 5 });
 
 /** One cache per window (and per test). */
 export function createQueryClient(): QueryClient {
@@ -205,7 +209,7 @@ export function invalidateExportComparisons(client: QueryClient): Promise<void> 
  */
 export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void;
 /**
- * Inserts the view of a session and runs `onShown` in the same moment in which the components hear of it: they hear of
+ * Inserts the view of a session and runs `onShown` in the same moment in which the components are told: they learn of
  * a new answer a moment later, and what stood in for it (a draft, a text on its way) must neither go before nor stay
  * behind.
  *
@@ -268,6 +272,19 @@ export function getEnvelopesQuery(platform: Platform, sessionId: string, analyze
 }
 
 /**
+ * The envelope of one recording whose sound track is not analysed, read from the file. Never stale: a file's sound does
+ * not change. Not asked for again on its own when it fails: a file that cannot be read stays so.
+ */
+export function getReadEnvelopeQuery(platform: Platform, sourceId: string) {
+  return queryOptions({
+    queryKey: ["readEnvelope", sourceId],
+    queryFn: () => platform.readEnvelope(sourceId),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+/**
  * Marks a session's envelopes as out of date, after an audio analysis: it may have analysed a track anew (a newer kind
  * of analysis) without the number of analysed tracks changing.
  */
@@ -299,6 +316,7 @@ export function getSessionPreviewQuery(platform: Platform, sessionId: string, mo
 
 /**
  * The waveform peaks of a part of a recording, for drawing its waveform. Never stale: a file's sound does not change.
+ * But dropped some minutes after they were last shown: whoever moves through a long recording asks for hundreds.
  *
  * @param fromMediaMs, toMediaMs The part, in ms from the start of the file.
  * @param bucketCount Into how many peaks the part is divided.
@@ -312,6 +330,7 @@ export function getWaveformPeaksQuery(
     queryKey: ["waveformPeaks", sourceId, fromMediaMs, toMediaMs, bucketCount],
     queryFn: () => platform.getWaveformPeaks(sourceId, fromMediaMs, toMediaMs, bucketCount),
     staleTime: Infinity,
+    gcTime: UNUSED_PEAKS_KEPT_DURATION_MS,
   });
 }
 
@@ -328,7 +347,9 @@ function insertSessionView(client: QueryClient, sessionId: string, sessionView: 
   invalidateSessionPreview(client, sessionId);
   const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
   const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
-  if (!project || !listedSession || listedSession.date === sessionView.session.date) return;
+  if (!project || !listedSession) return;
+  const { date, isDateUnknown } = sessionView.session;
+  if (listedSession.date === date && listedSession.isDateUnknown === isDateUnknown) return;
   setProject(client, {
     ...project,
     // In the order of their dates, as the main process lists them.

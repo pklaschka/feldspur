@@ -7,15 +7,16 @@
  * The steps are recorded by `packages/core/src/db/history.ts`. Areas, fields and values are named in the UI's language
  * (`i18n/changeLogTexts.ts`); the label a step was recorded with is stored in German and shown as it is.
  */
+import type { FieldSession } from "@feldspur/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { Fragment } from "react";
-import type { ChangeLogStep, ProjectSession } from "../../shared/api.ts";
+import type { ChangeLogStep } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { formatDateTime, formatDay, formatStepName } from "../i18n/index.ts";
+import { formatDateTime, formatStepName } from "../i18n/index.ts";
 import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
-import { Button, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
+import { Button, LinkButton, SessionDateAndTitle, Sheet, showToast, Table } from "../ui/index.ts";
 import { ChangeLogFilter, getChangeLogSearch } from "./ChangeLogFilter.tsx";
 import { ChangeLogStepChanges } from "./ChangeLogStepChanges.tsx";
 import { useProject } from "./useProject.ts";
@@ -90,11 +91,12 @@ export function ChangeLog() {
 }
 
 /** The steps as a table: when, which session, what was done, and the changes, folded in the last column. */
-function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: readonly ProjectSession[] }) {
+function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: readonly FieldSession[] }) {
   const { t } = useLingui();
   return (
     <Table
       className={styles.stepTable}
+      stacksWhereNarrow
       captionHidden
       caption={t({
         comment: "Change log: name of the table for screen readers",
@@ -161,7 +163,7 @@ function ChangeLogPurposeNote() {
 }
 
 /** One step as a row of the table; the last cell opens to show what the step changed. */
-function ChangeLogStepRow(props: { changeLogStep: ChangeLogStep; sessions: readonly ProjectSession[] }) {
+function ChangeLogStepRow(props: { changeLogStep: ChangeLogStep; sessions: readonly FieldSession[] }) {
   const { i18n } = useLingui();
   const { changeLogStep } = props;
   return (
@@ -173,10 +175,10 @@ function ChangeLogStepRow(props: { changeLogStep: ChangeLogStep; sessions: reado
         <SessionNames sessionIds={changeLogStep.sessionIds} sessions={props.sessions} />
       </td>
       {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
-      <td className={styles.stepLabel} data-derived={!changeLogStep.label || undefined}>
+      <td data-stacked="line" className={styles.stepLabel} data-derived={!changeLogStep.label || undefined}>
         {formatStepName(changeLogStep, i18n)}
       </td>
-      <td>
+      <td data-stacked="line">
         <ChangeLogStepChanges changes={changeLogStep.changes} />
       </td>
     </tr>
@@ -187,8 +189,7 @@ function ChangeLogStepRow(props: { changeLogStep: ChangeLogStep; sessions: reado
  * The sessions a step concerns, as the log names them: date and name (“14.09. Wochenmarkt”), “Projekt” for a step on
  * the whole project.
  */
-function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly ProjectSession[] }) {
-  const { i18n } = useLingui();
+function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly FieldSession[] }) {
   if (props.sessionIds.length === 0)
     return <Trans comment="Change log: the step concerns the whole project, not one session">Projekt</Trans>;
   return props.sessionIds.map((sessionId, sessionIndex) => {
@@ -197,9 +198,7 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
       <Fragment key={sessionId}>
         {sessionIndex > 0 && ", "}
         {session ? (
-          <>
-            <time dateTime={session.date}>{formatDay(session.date, i18n.locale)}</time> {session.title}
-          </>
+          <SessionDateAndTitle session={session} />
         ) : (
           <Trans comment="Change log: the step concerns a session deleted since">gelöschter Einsatz</Trans>
         )}

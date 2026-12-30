@@ -34,7 +34,7 @@
 
   /* Gives way to the title long before the title is cut off. */
   .detail {
-    flex-shrink: 10;
+    flex-shrink: 1000;
     min-inline-size: 0;
     overflow: hidden;
     color: var(--muted);
@@ -65,7 +65,7 @@
        * In a narrow header (`container-type` on `.pageHead` and on the session's header) the key gives way to the
        * title.
        */
-      @container (inline-size < 46rem) {
+      @container (inline-size < 54rem) {
         display: none;
       }
     }

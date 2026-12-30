@@ -45,16 +45,13 @@
     color: var(--muted);
   }
 
-  /* The folder with the backups, behind its icon: a path, which may break anywhere. */
+  /* The folder with the backups, behind its icon: a path. */
   .backupFolder {
     display: flex;
     align-items: baseline;
     gap: var(--space-1);
     color: var(--muted);
     font-size: var(--text-small);
-    overflow-wrap: anywhere;
-    /* A path, to find the backups by hand. */
-    user-select: text;
 
     & > svg {
       flex: none;

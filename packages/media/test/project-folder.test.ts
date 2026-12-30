@@ -253,6 +253,7 @@ function createSession(dayNumber: number, patch: Partial<ProjectFolderSession> =
     methodsNumbers: {
       title: `Markt ${dayNumber}`,
       date: `2026-09-1${3 + dayNumber}`,
+      isDateUnknown: false,
       material: [
         {
           sourceKind: "video",

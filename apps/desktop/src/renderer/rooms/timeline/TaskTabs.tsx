@@ -9,7 +9,7 @@ import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommandInfo } from "../../commands/index.ts";
 import { getTooltipProps, Kbd, SegmentedLink, SegmentedNav, Tooltip } from "../../ui/index.ts";
-import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
 import styles from "./TaskTabs.module.css";
 
 /** A tab: a link of the router drawn as a segment of a segmented row. */
@@ -25,13 +25,12 @@ const TaskLink = createLink(SegmentedLink);
  */
 export function TaskTabs(props: { sessionView: SessionView; onShowClocks?: () => void }) {
   const { t } = useLingui();
-  const taskIds = Object.keys(TIMELINE_TASKS) as TimelineTaskId[];
   return (
     <SegmentedNav
       className={styles.taskTabs}
       label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
     >
-      {taskIds.map((taskId) => (
+      {TIMELINE_TASK_IDS.map((taskId) => (
         <TaskTab
           key={taskId}
           taskId={taskId}

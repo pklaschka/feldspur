@@ -3,6 +3,7 @@
  * `ro-crate.ts`. Written by the main process (`apps/desktop/src/main/project-export-folder.ts`) next to the LIESMICH of
  * the project folder.
  */
+import { formatDate } from "@feldspur/core/time";
 import {
   cleanDataset,
   getFileRole,
@@ -14,7 +15,6 @@ import {
   RO_CRATE_NAME,
 } from "./dataset.ts";
 import { getSizeBytesFromStamp } from "./export-keep.ts";
-import { formatGermanDate } from "./methods-table.ts";
 import type { ProjectFolder } from "./project-folder.ts";
 import type { RoCrateOptions } from "./ro-crate.ts";
 import {
@@ -32,6 +32,7 @@ import {
   type Node,
   type NodeRef,
 } from "./ro-crate-graph.ts";
+import { OUTPUT_LOCALE } from "./output-locale.ts";
 
 /** The parts of the graph under construction that the steps below add to (`createGraph`). */
 type CrateGraph = ReturnType<typeof createGraph>;
@@ -179,7 +180,7 @@ function addSessionFolders(
     return add({
       "@id": sessionFolderId,
       "@type": "Dataset",
-      name: `${methodsNumbers.title} · ${formatGermanDate(methodsNumbers.date)}`,
+      name: `${methodsNumbers.title} · ${formatDate(methodsNumbers.date, OUTPUT_LOCALE)}`,
       description: `Ausgabe des Einsatzes, Montage-ID ${methodsNumbers.expectedExportOutput.montageId} (${methodsNumbers.expectedExportOutput.montageModeLabel})`,
       identifier: addMontageIdNode(crateGraph, methodsNumbers.expectedExportOutput.montageId),
       datePublished: session.exportedAt,

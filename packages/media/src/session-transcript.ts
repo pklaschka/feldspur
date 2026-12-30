@@ -12,7 +12,7 @@
  * The montage ID is also created here (`montage-id.ts`).
  */
 import { getMontageId, getTextBlock, toFrameAsInMontageId } from "./montage-id.ts";
-import type { PlainDateTimeMs, PlainDateTimeRange } from "@feldspur/core/time";
+import { type PlainDateTimeMs, type PlainDateTimeRange } from "@feldspur/core/time";
 import {
   planMontage,
   resolveTimeline,
@@ -100,6 +100,11 @@ export interface SessionTranscriptEntry {
    * them behind the text; missing if neither is known.
    */
   diaryDeviceAndPersonName?: string;
+  /**
+   * Start of a recording: that the montage leaves out its beginning or all of it, and why; also at the end of body. For
+   * the preview of the app, which shows the line in short but keeps this sentence.
+   */
+  montageOmissionText?: string;
   /** Diary: keys of the context items the entry refers to (also at the end of body). */
   contextRefs?: string[];
   /**
@@ -108,7 +113,9 @@ export interface SessionTranscriptEntry {
    * draws it as a bar in its timeline; goes into no document and not into the montage ID.
    */
   referredRangeMontageMs?: { from: number; to: number };
-  /** Diary: the same period as session time, uncut also where the montage skips a part; there exactly if the other is. */
+  /**
+   * Diary: the same period as session time, uncut also where the montage skips a part; there exactly if the other is.
+   */
   referredPlainDateTimeRange?: PlainDateTimeRange;
   /** Origin of the line; missing for cards and at the end. */
   origin?: SessionTranscriptEntryOrigin;
@@ -119,6 +126,8 @@ export interface SessionTranscriptHeader {
   title: string;
   /** Date of the session, “2026-09-14”. */
   date: string;
+  /** The date is not known yet (`isDateUnknown`): `date` is no day in the field, and nothing may show it. */
+  isDateUnknown: boolean;
   place: string;
   /** Names of the people assigned a device in the session. */
   researchers: string[];
@@ -160,8 +169,9 @@ export interface SessionTranscriptContext {
   /** 1 … n in the order of the context items. */
   contextPosition: number;
   /**
-   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed: it goes into the montage ID.
-   * The document writes “Kontext: Karte 2: Standplan”, as the diary entries that refer to it do (`f4-transcript.ts`).
+   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed: it goes into the montage
+   * ID. The document writes “Kontext: Karte 2: Standplan”, as the diary entries that refer to it do
+   * (`f4-transcript.ts`).
    */
   head: string;
   /** Grey after it: location, person, created, noted, mentioned at. */
@@ -290,6 +300,9 @@ export function createSessionTranscript(
     sourceById,
     getPersonName,
     getSourceLabel,
+    partlyCutSourceIds: new Set(
+      store.listEpisodeEdits(sessionId).flatMap(({ mode, sourceId }) => (mode === "exclude" ? [sourceId] : [])),
+    ),
   };
   const contextNameByKey = new Map(labelledItems.map((labelledItem) => [labelledItem.item.key, labelledItem.name]));
   const drafts: SessionTranscriptEntryDraft[] = [
@@ -309,19 +322,21 @@ export function createSessionTranscript(
       },
     },
   ];
-  // At the same position: card and episode head first, then by time of day, at the same time of day by kind.
-  const getSortRank = (entry: SessionTranscriptEntry) =>
-    entry.kind === "card" || entry.kind === "episode" ? 0 : entry.kind === "end" ? 2 : 1;
+  // At the same position: what lies before the montage, card and episode head, then by time of day, at the same time of
+  // day by kind.
+  const montageStartPlainDateTimeMs = plan.segments[0]?.startPlainDateTimeMs ?? -Infinity;
+  const getSortRank = ({ entry, plainDateTimeMs = Infinity }: SessionTranscriptEntryDraft) => {
+    if (plainDateTimeMs < montageStartPlainDateTimeMs) return 0;
+    if (entry.kind === "card" || entry.kind === "episode") return 1;
+    return entry.kind === "end" ? 3 : 2;
+  };
   const entries = drafts
     .toSorted(
-      (
-        { entry: entryA, plainDateTimeMs: plainDateTimeMsA = 0 },
-        { entry: entryB, plainDateTimeMs: plainDateTimeMsB = 0 },
-      ) =>
-        entryA.montageMs - entryB.montageMs ||
-        getSortRank(entryA) - getSortRank(entryB) ||
-        plainDateTimeMsA - plainDateTimeMsB ||
-        ORDER[entryA.kind] - ORDER[entryB.kind],
+      (draftA, draftB) =>
+        draftA.entry.montageMs - draftB.entry.montageMs ||
+        getSortRank(draftA) - getSortRank(draftB) ||
+        (draftA.plainDateTimeMs ?? 0) - (draftB.plainDateTimeMs ?? 0) ||
+        ORDER[draftA.entry.kind] - ORDER[draftB.entry.kind],
     )
     .map(({ entry }) => entry);
 
@@ -382,6 +397,8 @@ export function createSessionTranscript(
   return {
     header: {
       ...stated,
+      // Not part of the montage ID: it says nothing about the content.
+      isDateUnknown: timelineInput.session.isDateUnknown,
       montageId: `${montageVideoId}-${textBlock}`,
       montageVideoId,
       montageModeLabel: MONTAGE_MODES[plan.montageMode],

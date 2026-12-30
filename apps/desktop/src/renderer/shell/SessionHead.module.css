@@ -38,7 +38,8 @@
   }
 
   .sessionPlace {
-    flex: 0 1 auto;
+    /* Gives way long before the name is cut off. */
+    flex: 0 10 auto;
     min-inline-size: 0;
     overflow: hidden;
     color: var(--muted);
@@ -82,7 +83,7 @@
     display: flex;
     gap: var(--space-1);
 
-    /* The underline: a border, not a background, so forced colours keep it. */
+    /* The underline: a border, not a background, so forced colors keep it. */
     &::after {
       content: "";
       position: absolute;
@@ -101,7 +102,7 @@
   }
 
   .roomTab {
-    /* Narrower in a small window, so tabs and “Weiter zu …” still share one row at 900 px. */
+    /* Narrower in a small window, so tabs and “Weiter zu …” still share one row with the app enlarged. */
     --padding-min: 8px;
     --padding-max: 14px;
     --padding-preferred: 1.1vw;

@@ -14,8 +14,8 @@ import type { RecordingTranscriptImportFormat } from "@feldspur/media";
 import type { ContextMode, DiaryEntryKind, DiaryEntryMode, RotationDegrees, Role } from "@feldspur/core/model";
 
 /**
- * Form of a diary entry in the session transcript: “Nur Scan” (scan only), “Kurzform” (short form) or “Volltext” (full
- * text); the list is `DiaryEntryMode` in `packages/core/src/model.ts`.
+ * Entry mode of a diary entry in the session transcript: “Nur Scan” (scan only), “Kurzform” (short form) or “Volltext”
+ * (full text); the list is `DiaryEntryMode` in `packages/core/src/model.ts`.
  */
 export type { ContextMode, DiaryEntryMode } from "@feldspur/core/model";
 
@@ -224,7 +224,7 @@ export interface ContextView {
   /** Own title; empty = none. */
   title: string;
   personName: string;
-  /** Form of the text: scan only, short form, full text; for photos “scan”, for note files “full”. */
+  /** Mode of the text: scan only, short form, full text; for photos “scan”, for note files “full”. */
   contextMode: ContextMode;
   /** Text as it appears in the document (short form, full text or the content of a text file). */
   text: string;

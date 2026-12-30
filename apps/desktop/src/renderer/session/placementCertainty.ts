@@ -14,6 +14,15 @@ export function isPlacementUncertain(source: SourceView): boolean {
 }
 
 /**
+ * Whether the file's pieces of time evidence contradict each other and nobody has decided between them yet, or the
+ * decision is out of date (“Neu prüfen”): the time axis hangs the sign “≠” at the file, the task “Zu entscheiden”
+ * lists it.
+ */
+export function hasOpenConflict(source: SourceView): boolean {
+  return source.conflict.state === "open" || source.conflict.state === "stale";
+}
+
+/**
  * The device whose unsynced clock keeps a file's place uncertain: the place follows the device's clock, and that clock
  * has neither an offset nor is it the reference. Whether the file is uncertain at all says `isPlacementUncertain`.
  *

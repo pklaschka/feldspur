@@ -1,14 +1,16 @@
 /**
- * Colours and typeface of the overlays of the montage, read from `styles/tokens.css`: a canvas cannot resolve a CSS
+ * Colors and typeface of the overlays of the montage, read from `styles/tokens.css`: a canvas cannot resolve a CSS
  * variable by itself.
  */
 
-/** Colours and typeface the overlays are drawn with, as text a canvas understands. */
+/** Colors and typeface the overlays are drawn with, as text a canvas understands. */
 export type OverlayStyle = OverlayColors & { fontFamily: string };
 
-/** The colours of the overlays, each with its token. They are the same in light and dark, as the video is. */
+/** The colors of the overlays, each with its token. They are the same in light and dark, as the video is. */
 const OVERLAY_COLOR_TOKENS = {
-  /** Ground of the bars at the top and bottom and of the labels in the video cells; the video shows through a little. */
+  /**
+   * Ground of the bars at the top and bottom and of the labels in the video cells; the video shows through a little.
+   */
   barColor: "--montage-overlay-bar-color",
   /** Time, montage ID, names of the files. */
   inkColor: "--montage-overlay-ink-color",
@@ -24,7 +26,7 @@ const OVERLAY_COLOR_TOKENS = {
 
 type OverlayColors = Record<keyof typeof OVERLAY_COLOR_TOKENS, string>;
 
-/** Reads the overlays' colours and typeface from the page the canvas is drawn in; it must load `styles/tokens.css`. */
+/** Reads the overlays' colors and typeface from the page the canvas is drawn in; it must load `styles/tokens.css`. */
 export function getOverlayStyle(): OverlayStyle {
   const rootStyle = getComputedStyle(document.documentElement);
   const getToken = (token: string) => rootStyle.getPropertyValue(token).trim();

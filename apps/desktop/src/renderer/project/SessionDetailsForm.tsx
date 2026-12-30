@@ -21,7 +21,7 @@ import styles from "./SessionDetailsForm.module.css";
 type DraftChange = (changedFields: Partial<SessionDetailsDraft>, isComplete?: boolean) => void;
 
 /**
- * The open dialog “Einsatzdaten” for one session, with its fields and its foot. It keeps the draft of every field and
+ * The open dialog “Einsatzdaten” for one session, with its fields and its footer. It keeps the draft of every field and
  * saves what changed when a field is left, a choice is made or the dialog closes. Mount it anew for every opening
  * (`key`), so “Änderungen verwerfen” knows what was there when the dialog opened.
  *
@@ -63,10 +63,10 @@ export function SessionDetailsForm(props: {
       }
     >
       <div className={styles.dialogContent} onBlur={() => saveDraft()}>
-        <TitleAndDayFields
+        <TitleAndDateFields
           draft={draft}
           isFieldLeft={isFieldLeft}
-          sources={props.sessionView.sources}
+          sessionView={props.sessionView}
           onChange={changeDraft}
         />
         <PlaceField place={draft.place} onChange={(place) => changeDraft({ place })} />
@@ -92,17 +92,20 @@ export function SessionDetailsForm(props: {
  * The fields for the session's name and its day in the field, each with what is wrong once it was left. Below the day
  * stands where the date comes from and what changing it does.
  */
-function TitleAndDayFields(props: {
+function TitleAndDateFields(props: {
   draft: SessionDetailsDraft;
   isFieldLeft: boolean;
-  /** The session's files; the earliest one with a place on the clock says where the date comes from. */
-  sources: SessionView["sources"];
+  /** Its earliest file with a place on the clock says where the date comes from. */
+  sessionView: SessionView;
   onChange: DraftChange;
 }) {
   const { t } = useLingui();
   const { draft, isFieldLeft } = props;
-  const firstRecordingStartPlainDateTimeMs =
-    getRecordingsPlainDateTimeRange(props.sources)?.startPlainDateTimeMs ?? null;
+  // While the date is unknown, a recording with a typed time of day is there, but does not say where the date comes
+  // from.
+  const firstRecordingStartPlainDateTimeMs = props.sessionView.session.isDateUnknown
+    ? null
+    : (getRecordingsPlainDateTimeRange(props.sessionView.sources)?.startPlainDateTimeMs ?? null);
   return (
     <>
       <Field
@@ -119,7 +122,12 @@ function TitleAndDayFields(props: {
       <Field
         layout="row"
         label={t({ comment: "Session details: label of the field for the day in the field", message: "Datum" })}
-        error={isFieldLeft && !draft.plainDateString && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
+        error={
+          // An empty field is right while the date is to come from the material.
+          isFieldLeft &&
+          !draft.plainDateString &&
+          !draft.isDateFollowingMaterial && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>
+        }
         hint={
           <>
             <DateOriginSentence
@@ -145,8 +153,8 @@ function TitleAndDayFields(props: {
 
 /**
  * Where the session's date comes from, as a sentence below the date field: read from the material, with the time of
- * day at which its earliest recording starts (“Aus dem Material gelesen: erste Datei um 09:57.”), still to be read
- * while no recording has a place, or typed by hand.
+ * day at which its earliest recording starts (“Aus dem Material gelesen: erste Datei um 09:57 Uhr.”), still to be read
+ * while no file says what day it was, or typed by hand.
  */
 function DateOriginSentence(props: {
   isDateFollowingMaterial: boolean;
@@ -161,15 +169,15 @@ function DateOriginSentence(props: {
   }
   if (props.firstRecordingStartPlainDateTimeMs === null) {
     return (
-      <Trans comment="Session details, below the date: the date will follow the collected files once one of them has a time">
-        Wird aus dem Material gelesen, sobald eine Datei eine Uhrzeit hat.
+      <Trans comment="Session details, below the date: the date will follow the collected files once one of them says what day it was; a typed time of day does not">
+        Wird aus dem Material gelesen, sobald eine Datei ein Datum hat.
       </Trans>
     );
   }
   const firstPlainTimeString = toPlainTimeString(props.firstRecordingStartPlainDateTimeMs, { smallestUnit: "minute" });
   return (
     <Trans comment="Session details, below the date: the date is the day of the earliest recording; {firstPlainTimeString}: its time of day, hh:mm">
-      Aus dem Material gelesen: erste Datei um <time dateTime={firstPlainTimeString}>{firstPlainTimeString}</time>.
+      Aus dem Material gelesen: erste Datei um <time dateTime={firstPlainTimeString}>{firstPlainTimeString}</time> Uhr.
     </Trans>
   );
 }
@@ -237,7 +245,7 @@ function LookbackField(props: { draft: SessionDetailsDraft; isFieldLeft: boolean
 }
 
 /**
- * The foot of “Einsatzdaten”: “Einsatz löschen…” at the far left, the mark that the last change is saved, “Änderungen
+ * The footer of “Einsatzdaten”: “Einsatz löschen…” at the far left, the mark that the last change is saved, “Änderungen
  * verwerfen” and “Fertig”.
  *
  * @param props.savedAt When the last save was sent; the mark settles anew with every save.

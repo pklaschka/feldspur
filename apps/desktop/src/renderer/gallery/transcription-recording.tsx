@@ -1,8 +1,8 @@
 /**
  * States of the gallery for the room “Transkription”: the playback column of a recording: a video
  * and a sound recording, playing, with another recording's sound, with a missing original, with a file that cannot be
- * played, and while the medium loads. The session is `TRANSCRIPTION_VIEW` (`transcription-fixture.ts`); listed in
- * `states.tsx`.
+ * played, and while the media element loads. The session is `TRANSCRIPTION_VIEW` (`transcription-fixture.ts`); listed
+ * in `states.tsx`.
  */
 import { useLayoutEffect, type ReactNode } from "react";
 import type { SessionView, SourceNoteView } from "../../shared/api.ts";
@@ -21,6 +21,8 @@ const ROOM = `/session/${SESSION_ID}/transcription`;
 const RECORDING_PANE_SELECTOR = "main section section";
 /** “Abspielen”: the first button of the column that runs a command with a key. */
 const PLAYBACK_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} button[aria-keyshortcuts]:not(:disabled, [aria-disabled="true"])`;
+/** “Groß ansehen” in the corner of the video: the one button of the column that opens a dialog. */
+const ENLARGE_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} figure button[aria-haspopup="dialog"]`;
 /** The choice “Ton hören von”. */
 const AUDIO_SOURCE_SELECT_SELECTOR = `${RECORDING_PANE_SELECTOR} select`;
 
@@ -68,9 +70,13 @@ const SHORT_VIDEO_VIEW: SessionView = {
   sources: RECORDING_VIEW.sources.map((source) => (source.id === "v2" ? { ...source, durationMs: 12_000 } : source)),
 };
 
-/** What a medium reports when it has loaded: held back, the column stays as while a large file is being opened. */
+/**
+ * What a media element reports when it has loaded: held back, the column stays as while a large file is being opened.
+ */
 const REPORTS_OF_LOADING = ["loadedmetadata"] as const;
-/** What a medium reports when it stops: held back, the short stand-in recording seems to play on past its end. */
+/**
+ * What a media element reports when it stops: held back, the short stand-in recording seems to play on past its end.
+ */
 const REPORTS_OF_STOPPING = ["ended", "pause"] as const;
 
 const SHOW_VIDEO = showRecording("source=v2&at=502000");
@@ -94,6 +100,12 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
         {SHOW_VIDEO()}
       </WindowFrame>
     ),
+  },
+  {
+    id: "transcription-recording-video-large",
+    group: "rooms/transcription",
+    title: "Video of the open recording shown large (“Groß ansehen”): the lightbox with its name and “Abspielen”",
+    render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], SHOW_VIDEO),
   },
   {
     id: "transcription-recording-audio",
@@ -141,7 +153,7 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
   {
     id: "transcription-recording-loading",
     group: "rooms/transcription",
-    title: "Playback column while the medium is not ready yet: progress on the picture, buttons greyed out",
+    title: "Playback column while the media element is not ready yet: progress on the picture, buttons greyed out",
     render: withMediaReportsHeldBack(REPORTS_OF_LOADING, showRecording("source=v2&at=502000")),
   },
   {
@@ -177,7 +189,8 @@ function showRecording(search: string, sessionView: SessionView = RECORDING_VIEW
  */
 function withMediaReportsHeldBack(heldBackReports: readonly string[], render: () => ReactNode): () => ReactNode {
   function HoldingBack() {
-    // Before the first paint and before any medium can report: hears the report on its way down and stops it there.
+    // Before the first paint and before any media element can report: listens for the report on its way down and stops
+    // it there.
     useLayoutEffect(() => {
       const listening = new AbortController();
       const stopReport = (event: Event) => event.stopImmediatePropagation();

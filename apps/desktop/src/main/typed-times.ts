@@ -5,13 +5,13 @@
  * Used when entering times by hand and setting anchors (`edits.ts`, `anchors.ts`) and by the diary (`diary.ts`,
  * `ipc/review.ts`).
  */
-import { resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
+import { getPlacedFiles, resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
 import {
   getPlainDateTimeMsNear,
   getRecordingsPlainDateTimeRange,
   SECOND_DURATION_MS,
   toMilliseconds,
-  type PlacedFile,
+  type PlacedFileWithDateState,
   type PlainDateTimeMs,
   type PlainDateTimeRange,
 } from "@feldspur/core/time";
@@ -62,22 +62,16 @@ export function parsePlainTimeStringNear(
  * their position depends on times entered by hand. `null` as long as nothing is placed.
  */
 export function getSessionPlainDateTimeRange(store: ProjectStore, sessionId: Id): PlainDateTimeRange | null {
-  return getRecordingsPlainDateTimeRange(getPlacedFiles(store, sessionId));
+  return getRecordingsPlainDateTimeRange(getSessionPlacedFiles(store, sessionId));
 }
 
 /** The session's files with their current places, for the day of a typed time (`getPlainDateTimeRangeNearPoint`). */
-export function getPlacedFiles(store: ProjectStore, sessionId: Id): (PlacedFile & { sourceId: Id })[] {
-  const input = store.loadResolveInput(sessionId);
-  const { placements } = resolveTimeline(input);
-  return input.sources.map((source) => {
-    const placement = placements.get(source.id);
-    return {
-      sourceId: source.id,
-      sourceKind: source.sourceKind,
-      startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
-      endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
-    };
-  });
+export function getSessionPlacedFiles(
+  store: ProjectStore,
+  sessionId: Id,
+): (PlacedFileWithDateState & { sourceId: Id })[] {
+  const timelineInput = store.loadResolveInput(sessionId);
+  return getPlacedFiles(timelineInput.sources, resolveTimeline(timelineInput));
 }
 
 /**

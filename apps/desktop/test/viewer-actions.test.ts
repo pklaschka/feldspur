@@ -271,7 +271,7 @@ describe("Viewer: buttons « » and the timeline", () => {
 
   it.each`
     lineSecondsList | sentence
-    ${[60]}         | ${"1 Zeile ist ausgeblendet."}
+    ${[60]}         | ${"Eine Zeile ist ausgeblendet."}
     ${[60, 120]}    | ${"2 Zeilen sind ausgeblendet."}
   `(
     "says “$sentence” when their kind is hidden",
@@ -1119,6 +1119,7 @@ describe("Viewer: what the search finds", () => {
     ${"Café am Markt"}       | ${"Café".normalize("NFD")} | ${["Café"]}
     ${"Cafe\u0301 am Markt"} | ${"café am"}               | ${["Cafe\u0301 am"]}
     ${"Straße, Strasse"}     | ${"STRASSE"}               | ${["Straße", "Strasse"]}
+    ${"Er sagte „Ja“."}      | ${'sagte "ja'}             | ${["sagte „Ja"]}
     ${"Straße"}              | ${"s"}                     | ${["S", "ß"]}
     ${"a.b (50 %) <b>"}      | ${"(50 %) <b>"}            | ${["(50 %) <b>"]}
     ${"a.b, a-b"}            | ${"a.b"}                   | ${["a.b"]}
@@ -1178,7 +1179,7 @@ describe("Viewer in the app: playback settings", () => {
     getDeviceTrackRow(1).querySelector<HTMLElement>(".solo")!.click();
     getDeviceTrackRow(0).querySelector<HTMLElement>(".mute")!.click();
     getElement("mute").click();
-    // Then: the app hears it
+    // Then: the app is told
     const playbackSettings = onPlaybackSettingsChange.mock.lastCall![0];
     expect(playbackSettings).toEqual({
       playbackRate: 1.25,
@@ -1243,6 +1244,7 @@ function showViewer(
   const segments = SEGMENTS_BY_CUT[cut];
   const [sessionStartText, sessionEndText] = formatSessionEdges(
     segments.map(({ c0, c1 }) => ({ startPlainDateTimeMs: c0, endPlainDateTimeMs: c1 })),
+    { isDateUnknown: false },
   );
   const viewerData: ViewerData = {
     v: 2,

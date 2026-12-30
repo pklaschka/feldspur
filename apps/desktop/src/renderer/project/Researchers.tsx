@@ -93,7 +93,8 @@ function ResearcherList(props: {
   }
   return (
     <Table
-      className={styles.researcherTable}
+      hasCenteredRows
+      stacksWhereNarrow
       captionHidden
       caption={t({ comment: "Researchers: name of the table for screen readers", message: "Forschende des Projekts" })}
     >
@@ -141,22 +142,30 @@ function ResearcherListHeader() {
 
 /** One researcher as a row of the table; the name is the row's header. */
 function ResearcherRow(props: { researcher: ResearcherView; onEdit: () => void; onRemove: () => void }) {
+  const { t } = useLingui();
   const { researcher } = props;
   return (
     <tr>
       <td>
         <b className={styles.shortLabel}>{researcher.short}</b>
       </td>
-      <th scope="row" className={styles.researcherCell}>
+      <th scope="row" data-stacked="rest" className={styles.researcherCell}>
         <strong className={styles.researcherName}>{researcher.name}</strong>
         <ResearcherRemark researcher={researcher} />
       </th>
-      <td className={researcher.orcid ? styles.orcid : styles.absentValue}>
+      <td
+        className={researcher.orcid ? styles.orcid : styles.absentValue}
+        data-stacked="line"
+        data-column-label={t({
+          comment: "Researchers: in front of a person's ORCID iD where the list is narrow and has no column heads",
+          message: "ORCID iD",
+        })}
+      >
         {researcher.orcid || (
           <Trans comment="Researchers: stands where a person has no ORCID iD">nicht eingetragen</Trans>
         )}
       </td>
-      <td>
+      <td data-stacked="rest">
         <CarriedDevices devices={researcher.devices} />
       </td>
       <td data-align="end">

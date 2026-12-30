@@ -1,10 +1,9 @@
 /**
- * Which recordings sound at a moment of the time axis, and keeping their players in step with the playhead. The
- * playhead leads: it moves with the clock, and every recording under it is put at the matching point of its file.
- * So several devices play together as the axis lays them, which is how one hears whether the clocks fit.
+ * Which recordings sound at a moment of the time axis or soon after, and where in their files. Keeping them in step is
+ * up to `mediaSync`: `AxisSounds` (`rooms/timeline`) and `AudioSourcePlayer` (`rooms/transcription`) build on both.
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 import { isRecording } from "../files/index.ts";
 import { getAppliedVolumeOfSource } from "../platform/index.ts";
@@ -32,8 +31,8 @@ export interface Sound {
   load: () => void;
 }
 
-/** A sound further than this from where the playhead puts it is set anew; below it, the ear does not notice. */
-const MAX_DRIFT_SECONDS = 0.25;
+/** A recording is loaded this long before the playhead reaches it. */
+const PREPARATION_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /** The session's recordings that can sound: audio and video with a start and an end on the axis. */
 export function getPlayableRecordings(sessionView: Pick<SessionView, "sources">): PlayableRecording[] {
@@ -65,67 +64,31 @@ export function findRecordingsAt(
   );
 }
 
-/**
- * Brings the sounds in step with the playhead: starts one for every recording under it at the matching point of the
- * file, sets a sound anew that has drifted, and stops those the playhead has left. `sounds` is changed in place.
- * A sound is started once: one that cannot play (missing original, unknown format) or has reached the end of its
- * file stays silent until the playhead leaves the recording, instead of being started anew at every frame.
- *
- * @param sounds The sounds playing so far, by the id of their source.
- * @param createSound Makes the player for a recording; called once per recording that comes under the playhead.
- * @param onRelease Told every sound that was stopped and forgotten, for whoever holds more of it than its file.
- */
-export function syncSounds<PlayerSound extends Sound>(
-  sounds: Map<string, PlayerSound>,
+/** The recordings under the playhead and those it reaches soon, which are to be loaded by then. */
+export function findRecordingsNear(
   recordings: readonly PlayableRecording[],
   positionPlainDateTimeMs: number,
-  createSound: (recording: PlayableRecording) => PlayerSound,
-  onRelease?: (sound: PlayerSound) => void,
-): void {
-  const recordingsAtPosition = findRecordingsAt(recordings, positionPlainDateTimeMs);
-  const sourceIdsAtPosition = new Set(recordingsAtPosition.map((recording) => recording.sourceId));
-  for (const [sourceId, sound] of sounds) {
-    if (sourceIdsAtPosition.has(sourceId)) continue;
-    releaseSound(sound);
-    onRelease?.(sound);
-    sounds.delete(sourceId);
-  }
-  for (const recording of recordingsAtPosition) {
-    const mediaSeconds = (positionPlainDateTimeMs - recording.startPlainDateTimeMs) / SECOND_DURATION_MS;
-    const sound = sounds.get(recording.sourceId);
-    if (!sound) {
-      const newSound = createSound(recording);
-      sounds.set(recording.sourceId, newSound);
-      newSound.currentTime = mediaSeconds;
-      // A file that cannot play stays silent; the others go on.
-      void newSound.play().catch(() => {});
-    } else if (!sound.paused && Math.abs(sound.currentTime - mediaSeconds) > MAX_DRIFT_SECONDS) {
-      sound.currentTime = mediaSeconds;
-    }
-  }
+): PlayableRecording[] {
+  return recordings.filter(
+    (recording) =>
+      positionPlainDateTimeMs >= recording.startPlainDateTimeMs - PREPARATION_DURATION_MS &&
+      positionPlainDateTimeMs < recording.endPlainDateTimeMs,
+  );
 }
 
-/**
- * Stops all sounds and forgets them.
- *
- * @param onRelease Told every sound that was stopped, as in `syncSounds`.
- */
-export function stopSounds<PlayerSound extends Sound>(
-  sounds: Map<string, PlayerSound>,
-  onRelease?: (sound: PlayerSound) => void,
-): void {
-  for (const sound of sounds.values()) {
-    releaseSound(sound);
-    onRelease?.(sound);
-  }
-  sounds.clear();
+/** Where in the file of a recording a moment of the time axis lies, in seconds; negative before the recording begins. */
+export function getMediaSecondsAt(
+  recording: Pick<PlayableRecording, "startPlainDateTimeMs">,
+  plainDateTimeMs: number,
+): number {
+  return (plainDateTimeMs - recording.startPlainDateTimeMs) / SECOND_DURATION_MS;
 }
 
 /**
  * Stops a sound and lets go of its file. `pause()` alone keeps the media player in Chromium until the element is
  * collected, and a page may only hold a limited number of them: every start of playing makes new sounds.
  */
-function releaseSound(sound: Sound): void {
+export function releaseSound(sound: Sound): void {
   sound.pause();
   sound.removeAttribute("src");
   sound.load();

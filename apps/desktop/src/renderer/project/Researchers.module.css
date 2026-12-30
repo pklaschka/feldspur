@@ -8,15 +8,6 @@
     gap: var(--space-4);
   }
 
-  /*
-   * The rows hold content of unlike height (a framed label, a name with a remark, badges on two lines). On a shared
-   * baseline, as `Table` sets it, the frame hangs above its neighbours; here each cell is centred in its row instead.
-   */
-  .researcherTable tbody :is(th, td) {
-    padding-block: var(--space-3);
-    vertical-align: middle;
-  }
-
   .absentValue {
     color: var(--muted);
   }
