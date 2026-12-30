@@ -355,7 +355,7 @@ const rules = {
           test: (source) => source.startsWith("@tanstack/hotkeys"),
           allowed: file.endsWith("/commands/binding.ts"),
           message:
-            "TanStack Hotkeys appears only in commands/binding.ts. The library should stay replaceable in one place. Instead register commands via commands/index.ts (`defineCommands`) and attach them (`useCommand`).",
+            "TanStack Hotkeys appears only in commands/binding.ts. That way every key belongs to a registered command, which the checks for conflicts and keyboard layouts and the sheet “Alle Tasten” rely on. Instead register commands via commands/index.ts (`defineCommands`) and attach them (`useCommand`).",
         },
         {
           test: (source) => source === "immer" || source === "zustand" || source.startsWith("zustand/"),

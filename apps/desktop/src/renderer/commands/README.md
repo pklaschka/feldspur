@@ -167,8 +167,7 @@ Wer Esc ohne Befehl hört („Weiteren Rahmen ziehen“), fragt vorher `isEscape
 - `overlays.ts`: was offen liegt und Esc für sich nimmt; der Tooltip weicht
 - `dialogCommands.ts`: Befehle, deren Tasten in einem offenen Dialog gelten, und welche Dialoge offen sind
 - `active.ts`: welche Befehle gerade gelten, ausführen
-- `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,
-  hier austauschbar)
+- `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys
 - `label.ts`: Tastennamen in der Sprache der Oberfläche
 - `accelerator.ts`: dieselbe Taste in der Schreibweise des Anwendungsmenüs (`CmdOrCtrl+Shift+Z`)
 - `useCommand.ts`: die Hooks für Komponenten (`useKeyLabels` nennt alle Tasten eines Befehls, `useKeyLabelParts` eine Taste ohne
