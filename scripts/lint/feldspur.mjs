@@ -355,7 +355,7 @@ const rules = {
           test: (source) => source.startsWith("@tanstack/hotkeys"),
           allowed: file.endsWith("/commands/binding.ts"),
           message:
-            "TanStack Hotkeys appears only in commands/binding.ts. The library is a pre-release and should be replaceable in one place. Instead register commands via commands/index.ts (`defineCommands`) and attach them (`useCommand`).",
+            "TanStack Hotkeys appears only in commands/binding.ts. The library should stay replaceable in one place. Instead register commands via commands/index.ts (`defineCommands`) and attach them (`useCommand`).",
         },
         {
           test: (source) => source === "immer" || source === "zustand" || source.startsWith("zustand/"),
