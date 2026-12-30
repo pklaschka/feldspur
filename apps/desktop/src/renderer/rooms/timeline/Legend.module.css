@@ -46,7 +46,7 @@
   }
 
   /* The way on to the handbook, set apart from the entries by a line. */
-  .foot {
+  .footer {
     margin-block-start: var(--space-2);
     border-block-start: var(--hairline) solid var(--line);
     padding-block-start: var(--space-2);

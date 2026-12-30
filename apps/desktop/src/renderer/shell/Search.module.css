@@ -1,6 +1,6 @@
 /*
  * The search (`Search.tsx`): one row with the field and the choice where to search, below it the hits
- * (`SearchResults.tsx`) and at the foot what the keys do.
+ * (`SearchResults.tsx`) and at the bottom what the keys do.
  */
 @layer app {
   .search {

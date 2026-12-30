@@ -64,11 +64,11 @@ const EDGE_MARGIN_CSS_PX = 4;
  */
 export function WaveformPicture(props: WaveformPictureProps) {
   const { anchorPoint, pointOffsetMs, visibleDurationMs, scale, isDraggable, areaSize, isLoadingHeld } = props;
-  const pointMediaMs = anchorPoint.atMediaMs + pointOffsetMs;
+  const middleLineMediaMs = anchorPoint.atMediaMs + pointOffsetMs;
   const columnDurationMs = visibleDurationMs / areaSize.widthPx;
   const waveformShape = useWaveformShape(anchorPoint, {
-    pointMediaMs,
-    centerMediaMs: roundToMultiple(pointMediaMs, visibleDurationMs),
+    middleLineMediaMs,
+    centerMediaMs: roundToMultiple(middleLineMediaMs, visibleDurationMs),
     visibleDurationMs,
     visibleColumnCount: areaSize.widthPx,
     scale,
@@ -103,7 +103,7 @@ export function WaveformPicture(props: WaveformPictureProps) {
  * The shape of the waveform as it is loaded (`getWaveformShape`), reckoned anew only when its tiles, the view or the
  * scale change, not with every move.
  *
- * @param view.pointMediaMs The point under the middle line as the waveform lies now; `anchorPoint` is where it lay
+ * @param view.middleLineMediaMs The point under the middle line as the waveform lies now; `anchorPoint` is where it lay
  *   unmoved.
  * @param view.centerMediaMs That point rounded to whole views. Handed in as a number of its own, which most moves leave
  *   the same: only so the React Compiler keeps the shape.
@@ -111,7 +111,7 @@ export function WaveformPicture(props: WaveformPictureProps) {
 function useWaveformShape(
   anchorPoint: AnchorPoint,
   view: {
-    pointMediaMs: number;
+    middleLineMediaMs: number;
     centerMediaMs: number;
     visibleDurationMs: number;
     visibleColumnCount: number;
@@ -119,9 +119,9 @@ function useWaveformShape(
     isLoadingHeld: boolean;
   },
 ): WaveformShape {
-  const { pointMediaMs, centerMediaMs, visibleDurationMs, visibleColumnCount, scale } = view;
+  const { middleLineMediaMs, centerMediaMs, visibleDurationMs, visibleColumnCount, scale } = view;
   const tiles = useWaveformTiles(anchorPoint.source, {
-    pointMediaMs,
+    middleLineMediaMs,
     visibleDurationMs,
     visibleColumnCount,
     isLoadingHeld: view.isLoadingHeld,

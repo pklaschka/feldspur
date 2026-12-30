@@ -21,7 +21,7 @@ const HANDBOOK_FIRST_STEPS = getHandbookSectionUrl("sec-erste-schritte");
 
 /**
  * The start page, shown while no project is open: what Feldspur is for in one sentence, the two ways in (“Neues
- * Projekt…” and “Projekt öffnen…”), the recently opened projects and, at the foot, the way out when a project does
+ * Projekt…” and “Projekt öffnen…”), the recently opened projects and, at the bottom, the way out when a project does
  * not open (“Sicherung als Kopie öffnen…”, the handbook). If opening a project just failed, the page says why.
  *
  * @param props.findRoomPlaceLabel The name of a session's room as a place, for where work stopped in a recent project

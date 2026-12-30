@@ -155,7 +155,7 @@ function ExportFolderErrorSection(props: { exportFolderError: WireError; onShowP
   );
 }
 
-/** The buttons at the foot: into the folder, once more while something is missing, and “Schließen”. */
+/** The buttons at the bottom: into the folder, once more while something is missing, and “Schließen”. */
 function OutcomeActions(props: {
   projectExportOutcome: ProjectExportOutcome;
   folderLinks: ReturnType<typeof useFolderLinks>;

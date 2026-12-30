@@ -17,7 +17,7 @@ interface PlayheadState {
  * How often the sounds are looked after while the window draws nothing (minimized or covered): the next recording
  * comes in all the same for someone who only listens, and no tempo stays corrected for longer than it should.
  */
-const UNSEEN_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
+const HIDDEN_WINDOW_UPDATE_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
 /**
  * Plays the time axis while the shared playback runs: lets every recording under the playhead sound with the volume
@@ -73,9 +73,9 @@ export function usePlayer(
       playheadState.isWarmingUp = true;
       playback.setWarmingUp(true);
     };
-    // Runs with every frame while the axis plays, and every `UNSEEN_INTERVAL_DURATION_MS` while the window draws none.
-    // Starts the sounds again when someone else has moved the playhead, then moves the playhead on and brings the
-    // sounds along.
+    // Runs with every frame while the axis plays, and every `HIDDEN_WINDOW_UPDATE_INTERVAL_DURATION_MS` while the
+    // window draws none. Starts the sounds again when someone else has moved the playhead, then moves the playhead on
+    // and brings the sounds along.
     const update = () => {
       if (!playback.get().playing) return;
       const storedPosition = playback.get().positionPlainDateTimeMs;
@@ -163,7 +163,7 @@ function startUpdateLoop(update: () => void): () => void {
     animationFrameId = requestAnimationFrame(updateWithFrame);
   };
   animationFrameId = requestAnimationFrame(updateWithFrame);
-  const intervalId = setInterval(update, UNSEEN_INTERVAL_DURATION_MS);
+  const intervalId = setInterval(update, HIDDEN_WINDOW_UPDATE_INTERVAL_DURATION_MS);
   return () => {
     cancelAnimationFrame(animationFrameId);
     clearInterval(intervalId);

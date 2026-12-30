@@ -58,15 +58,19 @@ export interface RecordingPlayer {
   setPlaybackRate(playbackRate: number): void;
   /** Chooses whose sound is heard; the recording's own id for its own sound. */
   setAudioSource(audioSourceId: string): void;
-  /** Loads the medium once more after it could not be played (“Erneut laden”); nothing without a medium. */
+  /**
+   * Loads the media element once more after it could not be played (“Erneut laden”); nothing without a media element.
+   */
   reload(): void;
-  /** Stops and lets go of the medium. A medium handed over later (`attach`) makes the player work again. */
+  /**
+   * Stops and lets go of the media element. A media element handed over later (`attach`) makes the player work again.
+   */
   dispose(): void;
 }
 
-/** In which state the medium of a recording is. */
+/** In which state the media element of a recording is. */
 const RECORDING_PLAYER_STATUSES = {
-  /** The medium is not ready yet; a `seek` is kept and applied once it is. */
+  /** The media element is not ready yet; a `seek` is kept and applied once it is. */
   loading: true,
   /** It can play. */
   ready: true,
@@ -76,5 +80,5 @@ const RECORDING_PLAYER_STATUSES = {
   missing: true,
 } as const satisfies Record<string, true>;
 
-/** State of a recording's medium: a key of `RECORDING_PLAYER_STATUSES`. */
+/** State of a recording's media element: a key of `RECORDING_PLAYER_STATUSES`. */
 export type RecordingPlayerStatus = keyof typeof RECORDING_PLAYER_STATUSES;

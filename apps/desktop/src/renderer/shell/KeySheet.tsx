@@ -112,13 +112,13 @@ function LetterKeysNote({ saysModEnterRecords }: { saysModEnterRecords: boolean 
   );
 }
 
-/** The foot of the sheet: how Tab moves. Printing the cheat sheet comes with stage 10. */
+/** The footer of the sheet: how Tab moves. Printing the cheat sheet comes with stage 10. */
 function KeySheetFooter() {
   const forwardKeyParts = useKeyLabelParts("Tab");
   const backwardKeyParts = useKeyLabelParts("Shift+Tab");
   return (
     <p className={styles.footer}>
-      <Trans comment="Foot of the sheet with all keyboard shortcuts; <0/>: the key Tab, <1/>: the keys Shift + Tab, as printed on the keyboard">
+      <Trans comment="Footer of the sheet with all keyboard shortcuts; <0/>: the key Tab, <1/>: the keys Shift + Tab, as printed on the keyboard">
         <Kbd keys={forwardKeyParts} /> und <Kbd keys={backwardKeyParts} /> gehen durch alle Bedienelemente.
       </Trans>
     </p>

@@ -6,7 +6,7 @@ import type { DiaryEntryView, DiaryEntryMode, DiaryEntryPatch } from "../../../.
 
 /** The fields of a diary entry the diary transcription sheet changes. */
 export interface DiaryEntryDraft {
-  /** The form chosen under “Wie viel tippst du ab?”. */
+  /** The entry mode chosen under “Wie viel tippst du ab?”. */
   diaryEntryMode: DiaryEntryMode;
   shortText: string;
   fullText: string;
@@ -14,7 +14,7 @@ export interface DiaryEntryDraft {
   title: string;
 }
 
-/** The form a new entry has before anyone chose: its scan alone. */
+/** The entry mode a new entry has before anyone chose: its scan alone. */
 const UNTOUCHED_DIARY_ENTRY_MODE: DiaryEntryMode = "scan";
 
 /** The fields of the draft that are typed text. */
@@ -30,7 +30,7 @@ const DRAFT_TEXT_FIELDS = {
 /** A typed field of the draft: a key of `DRAFT_TEXT_FIELDS`. */
 export type DraftTextField = keyof typeof DRAFT_TEXT_FIELDS;
 
-/** The text field of the draft a form shows; `null` for “Nur Scan”, which has none. */
+/** The text field of the draft an entry mode shows; `null` for “Nur Scan”, which has none. */
 export const TEXT_FIELD_BY_DIARY_ENTRY_MODE = {
   scan: null,
   short: "shortText",
@@ -58,8 +58,8 @@ export function isSameDiaryEntryDraft(one: DiaryEntryDraft, other: DiaryEntryDra
 }
 
 /**
- * The form the sheet shows before a choice. An entry nobody touched (not typed up, still “Nur Scan”, no text) opens
- * with “Volltext” and an empty field, although the project still says “Nur Scan”: one starts typing at once, and
+ * The entry mode the sheet shows before a choice. An entry nobody touched (not typed up, still “Nur Scan”, no text)
+ * opens with “Volltext” and an empty field, although the project still says “Nur Scan”: one starts typing at once, and
  * “Nur Scan” is a deliberate click.
  */
 export function getShownDiaryEntryMode(diaryEntry: DiaryEntryView): DiaryEntryMode {
@@ -75,11 +75,12 @@ export function getShownDiaryEntryMode(diaryEntry: DiaryEntryView): DiaryEntryMo
  * The change that brings the project to the draft.
  *
  * @param saved The fields as the project holds them.
- * @param isDiaryEntryModeChosen The form was chosen by a click since the sheet opened: “Nur Scan” is then saved even where the
+ * @param isDiaryEntryModeChosen The entry mode was chosen by a click since the sheet opened: “Nur Scan” is then saved
+ * even where the
  *   project already says so, because the choice is what makes the entry count as typed up.
  * @param isTranscribed Whether the entry counts as typed up in the project.
  * @returns The fields to send, or `null` when the project already holds the draft. A changed text always takes the
- *   form along, so the main process sees text and form together.
+ *   entry mode along, so the main process sees text and entry mode together.
  */
 export function getDiaryEntryPatch(
   draft: DiaryEntryDraft,
@@ -100,9 +101,9 @@ export function getDiaryEntryPatch(
 }
 
 /**
- * Whether going on from the entry leaves it typed up once the draft is saved: the form shown has a text, or it is “Nur
- * Scan” (shown as chosen, so going on confirms it), or the entry is typed up already and stays in its form (changing
- * to a form without text takes it back, `shared/diary-transcribed.ts`).
+ * Whether going on from the entry leaves it typed up once the draft is saved: the entry mode shown has a text, or it is
+ * “Nur Scan” (shown as chosen, so going on confirms it), or the entry is typed up already and stays in its entry mode
+ * (changing to an entry mode without text takes it back, `shared/diary-transcribed.ts`).
  */
 export function isTranscribedAfterSaving(
   draft: DiaryEntryDraft,

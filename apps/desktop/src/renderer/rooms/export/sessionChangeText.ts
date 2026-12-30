@@ -128,17 +128,17 @@ export function formatFileDetailChange(
  * where it holds several things.
  */
 export function formatSessionPartChange(
-  { sessionPart, ...rowCounts }: StaleReasonOfKind<"sessionPartChanged">,
+  { sessionPart, ...itemCounts }: StaleReasonOfKind<"sessionPartChanged">,
   i18n: I18n,
 ): string {
   if (isUncountedSessionPart(sessionPart)) return i18n._(UNCOUNTED_SESSION_PART_TEXT[sessionPart]);
   const sessionPartName = i18n._(COUNTED_SESSION_PART_NAME[sessionPart]);
-  const rowCountText = formatRowCounts(sessionPart, rowCounts, i18n);
+  const itemCountText = formatSessionPartItemCounts(sessionPart, itemCounts, i18n);
   return i18n._(
     msg({
       comment:
-        "Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Geräte”; {rowCountText}: like “2 neu, 1 geändert”",
-      message: `${sessionPartName} (${rowCountText})`,
+        "Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Geräte”; {itemCountText}: like “2 neu, 1 geändert”",
+      message: `${sessionPartName} (${itemCountText})`,
     }),
   );
 }
@@ -210,19 +210,21 @@ function formatAnchorCounts(
   return joinCountTexts(countTexts, i18n);
 }
 
-/** How many rows of a part of the session are new, changed and gone: “2 neu, 1 geändert, 1 gelöscht”. */
-function formatRowCounts(
+/** How many items of a part of the session are new, changed and gone: “2 neu, 1 geändert, 1 gelöscht”. */
+function formatSessionPartItemCounts(
   sessionPart: ChangedSessionPart,
-  rowCounts: Pick<StaleReasonOfKind<"sessionPartChanged">, "addedRowCount" | "changedRowCount" | "removedRowCount">,
+  itemCounts: Pick<StaleReasonOfKind<"sessionPartChanged">, "addedItemCount" | "changedItemCount" | "removedItemCount">,
   i18n: I18n,
 ): string {
-  const { addedRowCount, changedRowCount, removedRowCount } = rowCounts;
+  const { addedItemCount, changedItemCount, removedItemCount } = itemCounts;
   // lingui-set comment="Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”"
   const countTexts = [
-    addedRowCount > 0 && msg`${addedRowCount} neu`,
-    changedRowCount > 0 && msg`${changedRowCount} geändert`,
-    removedRowCount > 0 &&
-      (DELETABLE_SESSION_PARTS.has(sessionPart) ? msg`${removedRowCount} gelöscht` : msg`${removedRowCount} entfernt`),
+    addedItemCount > 0 && msg`${addedItemCount} neu`,
+    changedItemCount > 0 && msg`${changedItemCount} geändert`,
+    removedItemCount > 0 &&
+      (DELETABLE_SESSION_PARTS.has(sessionPart)
+        ? msg`${removedItemCount} gelöscht`
+        : msg`${removedItemCount} entfernt`),
   ];
   // lingui-reset
   return joinCountTexts(countTexts, i18n);

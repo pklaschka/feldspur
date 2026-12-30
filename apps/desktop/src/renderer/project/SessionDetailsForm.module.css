@@ -1,6 +1,6 @@
 /*
  * The dialog “Einsatzdaten” (`SessionDetailsForm.tsx`): a form whose labels stand in a column at the left, and in its
- * foot the way to delete the session, set apart from the buttons that close the dialog.
+ * footer the way to delete the session, set apart from the buttons that close the dialog.
  */
 @layer app {
   .sessionDetailsForm {

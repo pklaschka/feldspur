@@ -7,12 +7,12 @@ import type { ImportDialogState } from "./useImportDialog.ts";
 export interface ImportDialogActionsProps {
   /** Id of the form the main button sends. */
   formId: string;
-  /** State and handlers of the dialog whose foot this is. */
+  /** State and handlers of the dialog whose footer this is. */
   importDialog: ImportDialogState;
 }
 
 /**
- * The buttons in the foot of the import dialog: “Abbrechen” and the main button, which says how many lines it puts in
+ * The buttons in the footer of the import dialog: “Abbrechen” and the main button, which says how many lines it puts in
  * (“212 Zeilen einordnen”). While the chosen file has nothing to import, “Andere Datei…” is the main button.
  */
 export function ImportDialogActions({ formId, importDialog }: ImportDialogActionsProps) {

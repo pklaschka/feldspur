@@ -1,6 +1,6 @@
 /**
  * The fields of the right half of the diary transcription sheet: for a context item its title, the choice “Wie viel
- * tippst du ab?”, and the text of the chosen form.
+ * tippst du ab?”, and the text of the chosen entry mode.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
@@ -8,8 +8,8 @@ import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextArea, TextInput } from "../../../ui/index.ts";
 import { useIsPlaceHighlighted, useSearchQueryAt, useSearchedPlaceSelection } from "../SearchedText.tsx";
 import { countSearchedWordsSideBySide } from "../../../platform/index.ts";
-import { SearchHitInOtherFormNote } from "./SearchHitInOtherFormNote.tsx";
-import { useSearchHitInOtherForm } from "./useSearchHitInOtherForm.ts";
+import { SearchHitInOtherEntryModeNote } from "./SearchHitInOtherEntryModeNote.tsx";
+import { useSearchHitInOtherEntryMode } from "./useSearchHitInOtherEntryMode.ts";
 import { TEXT_FIELD_BY_DIARY_ENTRY_MODE } from "./diaryEntryDraft.ts";
 import { DiaryEntryModeChoice } from "./DiaryEntryModeChoice.tsx";
 import { isContextDiaryEntry, isContextTextWithoutScan } from "./diaryTranscriptionOrder.ts";
@@ -25,13 +25,13 @@ export interface DiaryEntryTextFieldsProps {
 }
 
 /**
- * Title (context items only), the choice of the form, and the text field that fills the height. “Kurzform” and
+ * Title (context items only), the choice of the entry mode, and the text field that fills the height. “Kurzform” and
  * “Volltext” are two texts; switching shows the other one and loses nothing. With “Nur Scan” the field gives way to
  * “Kein Text. Der Scan steht für sich.” A context text without a scan has no choice: it is always its full text.
  * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
- * title. A search hit that lies in the form not chosen is shown in a note above the text, whose button chooses that
- * form and selects the words there (`SearchHitInOtherFormNote`). Whatever is typed saves itself after a pause and when
- * the field is left.
+ * title. A search hit that lies in the entry mode not chosen is shown in a note above the text, whose button chooses
+ * that entry mode and selects the words there (`SearchHitInOtherEntryModeNote`). Whatever is typed saves itself after a
+ * pause and when the field is left.
  */
 export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const { diaryEntry, draftHandle } = props;
@@ -47,11 +47,8 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
     isContext && isSearchedPlaceBetterInTitle(draft.title, textField && draft[textField], searchQuery);
   useSearchedPlaceSelection(titleRef, isSearchedPlaceInTitle ? searchQuery : null);
   useSearchedPlaceSelection(textRef, isSearchedPlaceInTitle ? null : searchQuery);
-  const { searchHitInOtherForm, changeText, chooseDiaryEntryMode, chooseFormOfSearchHit } = useSearchHitInOtherForm(
-    draftHandle,
-    searchQuery,
-    textRef,
-  );
+  const { searchHitInOtherEntryMode, changeText, chooseDiaryEntryMode, chooseEntryModeOfSearchHit } =
+    useSearchHitInOtherEntryMode(draftHandle, searchQuery, textRef);
   return (
     <div className={styles.diaryEntryTextFields}>
       {isContext && (
@@ -70,10 +67,10 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
           onChoose={chooseDiaryEntryMode}
         />
       )}
-      {!isTextOnly && searchHitInOtherForm && (
-        <SearchHitInOtherFormNote
-          searchHit={searchHitInOtherForm}
-          onChoose={() => chooseFormOfSearchHit(searchHitInOtherForm)}
+      {!isTextOnly && searchHitInOtherEntryMode && (
+        <SearchHitInOtherEntryModeNote
+          searchHit={searchHitInOtherEntryMode}
+          onChoose={() => chooseEntryModeOfSearchHit(searchHitInOtherEntryMode)}
         />
       )}
       {textField === null ? (
@@ -83,7 +80,7 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
           ref={textRef}
           text={draft[textField]}
           isContext={isContext}
-          isHighlighted={isHighlighted && searchHitInOtherForm === null}
+          isHighlighted={isHighlighted && searchHitInOtherEntryMode === null}
           onChange={(text) => changeText(textField, text)}
           onLeave={() => void draftHandle.saveNow()}
         />
@@ -92,7 +89,7 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   );
 }
 
-/** The title of a context item, above the choice of the form. */
+/** The title of a context item, above the choice of the entry mode. */
 function ContextTitleField({
   ref,
   title,
@@ -112,7 +109,7 @@ function ContextTitleField({
   );
 }
 
-/** The text of the chosen form; it fills the height, and is tinted for a moment after a jump led to it. */
+/** The text of the chosen entry mode; it fills the height, and is tinted for a moment after a jump led to it. */
 function DiaryEntryTextArea({
   ref,
   text,

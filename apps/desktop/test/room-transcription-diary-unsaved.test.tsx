@@ -112,8 +112,8 @@ describe("a diary entry's text that could not be saved as its sheet was left", (
   });
 });
 
-describe("the form of a diary entry", () => {
-  it("waits again after a change to a form without text", async () => {
+describe("the entry mode of a diary entry", () => {
+  it("waits again after a change to an entry mode without text", async () => {
     const { patchDiaryEntry } = await openRoom(`diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
     const getIsTranscribed = async () =>
       ((await patchDiaryEntry.mock.results.at(-1)!.value) as SessionView).diaryEntries.find(

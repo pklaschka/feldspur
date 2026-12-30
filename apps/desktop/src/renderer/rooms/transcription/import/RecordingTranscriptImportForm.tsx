@@ -14,7 +14,7 @@ import styles from "./RecordingTranscriptImportForm.module.css";
 
 /** Properties of `RecordingTranscriptImportForm`. */
 export interface RecordingTranscriptImportFormProps {
-  /** Id of the form, for the button that sends it from the dialog's foot. */
+  /** Id of the form, for the button that sends it from the dialog's footer. */
   id: string;
   /** The recording the lines are for. */
   source: SourceView;

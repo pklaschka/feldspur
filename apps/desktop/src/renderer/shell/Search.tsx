@@ -34,7 +34,7 @@ declare module "@tanstack/react-router" {
      * When a hit was opened. It makes every opening a navigation of its own: the router drops one to the address that
      * is open already, and the same hit chosen again would lead nowhere.
      */
-    searchHitOpenedAtMs?: number;
+    searchHitOpenedAtEpochMs?: number;
   }
 }
 
@@ -145,7 +145,8 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
 /**
  * The search field with the choice where to search and the key that closes the dialog. The field is a combobox that
  * controls the list of hits and names its active option. While a session is open, Tab in the field changes where to
- * search and says so to screen readers; the key hint at the foot of the dialog, which tells of it, describes the field.
+ * search and says so to screen readers; the key hint at the bottom of the dialog, which tells of it, describes the
+ * field.
  *
  * @param props.onKeyDown Called for every other key in the field.
  * @param props.activeOptionId The id of the active hit's option; `undefined` while there are no hits.
@@ -206,8 +207,8 @@ function SearchField(props: {
 }
 
 /**
- * What the keys do, at the foot of the dialog; the keys for hits only while there are some, the one for where to search
- * only while a session is open.
+ * What the keys do, at the bottom of the dialog; the keys for hits only while there are some, the one for where to
+ * search only while a session is open.
  */
 function KeyHints(props: { hasHits: boolean; canSearchOpenSession: boolean }) {
   const { t } = useLingui();
@@ -242,7 +243,7 @@ function KeyHints(props: { hasHits: boolean; canSearchOpenSession: boolean }) {
         </li>
       )}
       <li className={styles.plainTimeHint}>
-        <Trans comment="Search, at the foot of the dialog: how to search by time of day">
+        <Trans comment="Search, at the bottom of the dialog: how to search by time of day">
           Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.
         </Trans>
       </li>
@@ -269,7 +270,7 @@ function useOpenHit(onClose: () => void, searchedQuery: string) {
     void navigate({
       ...roomPlaceAddress,
       state: {
-        searchHitOpenedAtMs: Date.now(),
+        searchHitOpenedAtEpochMs: Date.now(),
         searchMark: inPreview ? undefined : toSearchMark(hit, searchedQuery),
       },
     });

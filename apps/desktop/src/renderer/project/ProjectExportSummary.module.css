@@ -1,6 +1,6 @@
-/* The sum at the foot of the dialog “Alle Einsätze ausgeben” (`ProjectExportSummary.tsx`). */
+/* The sum at the bottom of the dialog “Alle Einsätze ausgeben” (`ProjectExportSummary.tsx`). */
 @layer app {
-  /* At the left of the foot, the buttons at its right. */
+  /* At the left of the footer, the buttons at its right. */
   .projectExportSummary {
     flex: 1;
     align-self: center;

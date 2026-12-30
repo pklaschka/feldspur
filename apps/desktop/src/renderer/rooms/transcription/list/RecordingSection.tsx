@@ -15,7 +15,7 @@ import {
   Select,
 } from "../../../ui/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
-import { isRecordingOrder, RECORDING_ORDERS, type RecordingOrder } from "../transcriptionSettings.ts";
+import { isRecordingListOrder, RECORDING_LIST_ORDERS, type RecordingListOrder } from "../transcriptionSettings.ts";
 import { getTableKeys } from "../tableKeys.ts";
 import {
   countRecordingsWithoutTranscriptLines,
@@ -37,7 +37,7 @@ const STATE_MARK_LOOKS = {
 } as const satisfies Record<string, string>;
 
 /** How each order of the recordings is called in the choice “Reihenfolge” under the heading “Aufnahmen”. */
-const RECORDING_ORDER_TEXT = {
+const RECORDING_LIST_ORDER_TEXT = {
   byTime: msg({
     comment:
       "Choice of the order of the recordings in the list of the room “Transkription”, after the label “Reihenfolge”: by the time each recording begins",
@@ -48,7 +48,7 @@ const RECORDING_ORDER_TEXT = {
       "Choice of the order of the recordings in the list of the room “Transkription”, after the label “Reihenfolge”: by the short label of each recording, like A-01, V-02",
     message: "nach Kürzel",
   }),
-} as const satisfies Record<RecordingOrder, MessageDescriptor>;
+} as const satisfies Record<RecordingListOrder, MessageDescriptor>;
 
 /** From how many recordings on the list offers to choose their order: one alone has none. */
 const MIN_RECORDING_COUNT_FOR_ORDER_CHOICE = 2;
@@ -69,8 +69,8 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
   const isShowingRecordingsWithoutTranscriptLinesOnly = transcription.useValue(
     (state) => state.isShowingRecordingsWithoutTranscriptLinesOnly,
   );
-  const recordingOrder = transcriptionSettings.useValue((settings) => settings.recordingOrder);
-  const recordingListItems = getRecordingListItems(props.sessionView, recordingOrder);
+  const recordingListOrder = transcriptionSettings.useValue((settings) => settings.recordingListOrder);
+  const recordingListItems = getRecordingListItems(props.sessionView, recordingListOrder);
   if (recordingListItems.length === 0) return null;
   const withoutTranscriptLinesCount = countRecordingsWithoutTranscriptLines(recordingListItems);
   const shownRecordingListItems = filterRecordingListItems(
@@ -92,7 +92,7 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
         )}
       </ListSectionHeader>
       {recordingListItems.length >= MIN_RECORDING_COUNT_FOR_ORDER_CHOICE && (
-        <RecordingOrderChoice recordingOrder={recordingOrder} />
+        <RecordingListOrderChoice recordingListOrder={recordingListOrder} />
       )}
       {shownRecordingListItems.map((recordingListItem) => (
         <RecordingRow
@@ -110,11 +110,11 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
  * “Reihenfolge” under the heading “Aufnahmen”: whether the recordings stand by time (the default) or by their short
  * label. The choice is one of the room's settings and holds across sessions and restarts.
  */
-function RecordingOrderChoice(props: { recordingOrder: RecordingOrder }) {
+function RecordingListOrderChoice(props: { recordingListOrder: RecordingListOrder }) {
   const { t } = useLingui();
   const selectId = useId();
   return (
-    <p className={styles.recordingOrderChoice}>
+    <p className={styles.recordingListOrderChoice}>
       <label htmlFor={selectId}>
         {t({
           comment:
@@ -124,17 +124,17 @@ function RecordingOrderChoice(props: { recordingOrder: RecordingOrder }) {
       </label>
       <Select
         id={selectId}
-        className={styles.recordingOrderSelect}
-        value={props.recordingOrder}
+        className={styles.recordingListOrderSelect}
+        value={props.recordingListOrder}
         onChange={(event) => {
-          const chosenRecordingOrder = event.target.value;
-          if (isRecordingOrder(chosenRecordingOrder))
-            transcriptionSettings.send({ type: "setRecordingOrder", recordingOrder: chosenRecordingOrder });
+          const chosenRecordingListOrder = event.target.value;
+          if (isRecordingListOrder(chosenRecordingListOrder))
+            transcriptionSettings.send({ type: "setRecordingListOrder", recordingListOrder: chosenRecordingListOrder });
         }}
       >
-        {getTableKeys(RECORDING_ORDERS).map((offeredRecordingOrder) => (
-          <option key={offeredRecordingOrder} value={offeredRecordingOrder}>
-            {t(RECORDING_ORDER_TEXT[offeredRecordingOrder])}
+        {getTableKeys(RECORDING_LIST_ORDERS).map((offeredRecordingListOrder) => (
+          <option key={offeredRecordingListOrder} value={offeredRecordingListOrder}>
+            {t(RECORDING_LIST_ORDER_TEXT[offeredRecordingListOrder])}
           </option>
         ))}
       </Select>

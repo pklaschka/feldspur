@@ -103,23 +103,23 @@ function PlaceMarks({ stripView }: { stripView: StripView }) {
   return (
     <>
       {anchorPlaceOffsetMs !== 0 && (
-        <span
+        <div
           className={styles.previousPlaceLine}
           style={toCSSVars({ "strip-fraction": formatPercent(getStripFraction(stripRange, 0)) })}
         />
       )}
-      <span
+      <div
         className={styles.visiblePart}
         style={toCSSVars({ "part-left": `${placeFrame.leftPx}px`, "part-width": `${placeFrame.widthPx}px` })}
       />
-      <span className={styles.placeLine} style={toCSSVars({ "strip-fraction": formatPercent(placeStripFraction) })} />
-      <span
+      <div className={styles.placeLine} style={toCSSVars({ "strip-fraction": formatPercent(placeStripFraction) })} />
+      <div
         {...PLACE_MARK_PROPS}
         className={styles.placeMark}
         style={toCSSVars({ "strip-fraction": formatPercent(placeStripFraction) })}
       >
         <Icon name="anchor" className={styles.placeMarkIcon} />
-      </span>
+      </div>
     </>
   );
 }

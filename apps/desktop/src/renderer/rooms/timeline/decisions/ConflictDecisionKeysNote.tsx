@@ -1,5 +1,5 @@
 /**
- * The line at the foot of the sidebar of a contradiction (`ConflictDecisionForm`): taking back, and the keys.
+ * The line at the bottom of the sidebar of a contradiction (`ConflictDecisionForm`): taking back, and the keys.
  */
 import { Trans } from "@lingui/react/macro";
 import { useCommandInfo } from "../../../commands/index.ts";
@@ -17,7 +17,7 @@ export function ConflictDecisionKeysNote() {
   const previousKeys = useCommandInfo(TIMELINE_COMMANDS.showPreviousDecisionPoint).keyParts;
   return (
     <p className={styles.conflictDecisionKeysNote}>
-      <Trans comment="Foot of the sidebar of a contradiction; <0/>, <1/>, <2/>: keys">
+      <Trans comment="Footer of the sidebar of a contradiction; <0/>, <1/>, <2/>: keys">
         Lässt sich jederzeit zurücknehmen. Festhalten mit <Kbd keys={recordKeys} />, nächster Punkt mit{" "}
         <Kbd keys={nextKeys} />, zurück mit <Kbd keys={previousKeys} />
       </Trans>

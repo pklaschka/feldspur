@@ -1,7 +1,7 @@
 /**
- * When a diary entry counts as typed up (= „abgetippt“, `DiaryEntry.isTranscribed`): decided by the change of form or
- * text itself. The main process stores it (`main/diary.ts`), and the diary transcription sheet and the stand-ins of
- * gallery and tests foresee it with the same rule.
+ * When a diary entry counts as typed up (= „abgetippt“, `DiaryEntry.isTranscribed`): decided by the change of entry
+ * mode or text itself. The main process stores it (`main/diary.ts`), and the diary transcription sheet and the
+ * stand-ins of gallery and tests foresee it with the same rule.
  */
 import type { DiaryEntry } from "@feldspur/core/model";
 import type { DiaryEntryPatch } from "./api.ts";
@@ -11,8 +11,8 @@ export type DiaryEntryForm = Pick<DiaryEntry, "diaryEntryMode" | "shortText" | "
 
 /**
  * Whether an entry counts as typed up once a patch is applied. “Nur Scan” (`scan`) chosen makes it so, and so does
- * text in the form it then has. Changing to a form without text takes it back: nothing of the entry is typed up in
- * that form yet. Emptying the text of the form it already has changes nothing.
+ * text in the entry mode it then has. Changing to an entry mode without text takes it back: nothing of the entry is
+ * typed up in that entry mode yet. Emptying the text of the entry mode it already has changes nothing.
  *
  * @param diaryEntry The entry before the patch.
  */

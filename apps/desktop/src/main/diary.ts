@@ -46,9 +46,10 @@ const E = defineErrors("main/diary", {
 export type DiaryErrors = ErrorsOf<typeof E>;
 
 /**
- * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or
- * full text) from the most recently created entry of the session being typed up; before one is, it is “Nur Scan” (scan
- * only), the form of an entry nobody has worked on (the room “Transkription” opens it with “Volltext”).
+ * New entry with a frame on a page (which then no longer counts as having no entry). It takes its entry mode (short
+ * form or full text) from the most recently created entry of the session being typed up; before one is, it is “Nur
+ * Scan” (scan only), the entry mode of an entry nobody has worked on (the room “Transkription” opens it with
+ * “Volltext”).
  */
 export function createDiaryEntry(
   store: ProjectStore,
@@ -161,8 +162,9 @@ export function deleteDiaryEntry(store: ProjectStore, diaryEntryId: Id): Id {
 }
 
 /**
- * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
- * a time of day without a date and is assigned to the matching day (`parsePlainTimeNear`). Returns the session id.
+ * Change noted-at time, lookback, title, entry mode and text of an entry; only the fields given. The noted-at time
+ * arrives as a time of day without a date and is assigned to the matching day (`parsePlainTimeNear`). Returns the
+ * session id.
  */
 export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: DiaryEntryPatch): Id {
   const diaryEntry = store.getDiaryEntry(diaryEntryId);
@@ -195,8 +197,8 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
 
 /**
  * New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“), e.g. for a note that was never scanned. It takes
- * its form from the most recently created typed-up entry, as `createDiaryEntry` does; before one is, it is full text,
- * because there is no scan to show.
+ * its entry mode from the most recently created typed-up entry, as `createDiaryEntry` does; before one is, it is full
+ * text, because there is no scan to show.
  */
 export function createDiaryEntryWithoutScan(store: ProjectStore, sessionId: Id): DiaryEntry {
   store.getSession(sessionId);

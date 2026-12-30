@@ -12,7 +12,7 @@ import { addTranscriptLine } from "../src/main/recording-transcript.ts";
 const LAST_EXPORT = { exportedAt: "2020-01-01T00:00:00Z", tookDurationMs: 0 } as ExportRecord;
 
 /** The counts of a part of the session of which one row differs. */
-const ONE_ROW_CHANGED = { addedRowCount: 0, changedRowCount: 1, removedRowCount: 0 };
+const ONE_ITEM_CHANGED = { addedItemCount: 0, changedItemCount: 1, removedItemCount: 0 };
 
 let store: ProjectStore;
 let sessionId: string;
@@ -149,8 +149,8 @@ describe("what changed since the last export", () => {
       record("Gerät umbenannt", () => store.updateDevice(deviceId, { label: "Kamera" }));
     });
     expect(reasons).toEqual([
-      { staleReasonKind: "sessionPartChanged", sessionPart: "devices", ...ONE_ROW_CHANGED },
-      { staleReasonKind: "sessionPartChanged", sessionPart: "sessionDetails", ...ONE_ROW_CHANGED },
+      { staleReasonKind: "sessionPartChanged", sessionPart: "devices", ...ONE_ITEM_CHANGED },
+      { staleReasonKind: "sessionPartChanged", sessionPart: "sessionDetails", ...ONE_ITEM_CHANGED },
     ]);
   });
 
@@ -294,7 +294,7 @@ describe("what changed since the last export", () => {
     const reasons = getReasonsAfter(changePlace, { exportedAt });
     // Then only what the step after it changed is said
     expect(reasons).toEqual([
-      { staleReasonKind: "sessionPartChanged", sessionPart: "sessionDetails", ...ONE_ROW_CHANGED },
+      { staleReasonKind: "sessionPartChanged", sessionPart: "sessionDetails", ...ONE_ITEM_CHANGED },
     ]);
   });
 

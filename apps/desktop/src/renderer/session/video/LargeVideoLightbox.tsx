@@ -45,19 +45,19 @@ export interface LargeVideoLightboxProps {
   /** Length of the recording in ms. */
   recordingDurationMs: number;
   /**
-   * Whether the playback can play at the moment; while not (the medium loads, the video has no place on the time axis),
-   * the buttons, the keys and the strip rest.
+   * Whether the playback can play at the moment; while not (the media element loads, the video has no place on the time
+   * axis), the buttons, the keys and the strip rest.
    */
   canPlay: boolean;
   /**
-   * How far the medium is. While it is “unplayable”, the stage says so in the place of the picture, with “Erneut laden”
-   * and, for a missing original, “Originale suchen…”; strip and buttons are gone. They come back once it is “ready”: a
-   * video loaded once more stays behind the sentence until then.
+   * How far the media element is. While it is “unplayable”, the stage says so in the place of the picture, with “Erneut
+   * laden” and, for a missing original, “Originale suchen…”; strip and buttons are gone. They come back once it is
+   * “ready”: a video loaded once more stays behind the sentence until then.
    */
   videoLoadState: LargeVideoLoadState;
   /**
-   * Tries a video that cannot be played once more (“Erneut laden”): the room sets the medium to “loading”, which mounts
-   * `children` anew.
+   * Tries a video that cannot be played once more (“Erneut laden”): the room sets the media element to “loading”, which
+   * mounts `children` anew.
    */
   onRetry: () => void;
   /**

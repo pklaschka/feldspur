@@ -12,7 +12,7 @@ interface LargeVideoTrouble {
   isRetrying: boolean;
 }
 
-/** How far the medium of a video shown large is. */
+/** How far the media element of a video shown large is. */
 const LARGE_VIDEO_LOAD_STATES = {
   /** The browser has begun to load it and has not said yet whether it can play it. */
   loading: true,
@@ -22,14 +22,14 @@ const LARGE_VIDEO_LOAD_STATES = {
   unplayable: true,
 } as const satisfies Record<string, true>;
 
-/** How far the medium of a video shown large is: a key of `LARGE_VIDEO_LOAD_STATES`. */
+/** How far the media element of a video shown large is: a key of `LARGE_VIDEO_LOAD_STATES`. */
 export type LargeVideoLoadState = keyof typeof LARGE_VIDEO_LOAD_STATES;
 
 /**
  * What to say in the place of the video, `null` while the video itself (or its loading) is shown. Once something was
- * said, it stays word for word until the medium is ready: “Erneut laden” for a file that is still missing fails within
- * a moment, and strip and buttons would flash up in between. A video whose original is known to be missing begins with
- * the sentence for the same reason.
+ * said, it stays word for word until the media element is ready: “Erneut laden” for a file that is still missing fails
+ * within a moment, and strip and buttons would flash up in between. A video whose original is known to be missing
+ * begins with the sentence for the same reason.
  *
  * @param isShownLarge While not, nothing is said, and what was said is forgotten.
  */

@@ -33,21 +33,21 @@ const SMALLEST_STEP_IN_TENTHS_DURATION_MS = toMilliseconds({ milliseconds: 100 }
  * The marks for the visible stretch, on round times: as close as their times can be read. Before the start of the file
  * and after its end there are none.
  *
- * @param stretch.pointMediaMs The point of the recording under the middle line.
+ * @param stretch.middleLineMediaMs The point of the recording under the middle line.
  * @param stretch.durationMs The length of the file; `null` while it is not known.
  * @param areaWidthPx How wide the area is, in CSS pixels.
  * @returns The marks from left to right, and with how many decimals their times are written.
  */
 export function getRefinementTicks(
-  stretch: { pointMediaMs: number; visibleDurationMs: number; durationMs: number | null },
+  stretch: { middleLineMediaMs: number; visibleDurationMs: number; durationMs: number | null },
   areaWidthPx: number,
 ): { ticks: RefinementTick[]; fractionDigits: number } {
-  const { pointMediaMs, visibleDurationMs, durationMs } = stretch;
+  const { middleLineMediaMs, visibleDurationMs, durationMs } = stretch;
   const stepDurationMs =
     TICK_STEP_DURATIONS_MS.find(
       (tickStepDurationMs) => (tickStepDurationMs / visibleDurationMs) * areaWidthPx >= TICK_MIN_DISTANCE_PX,
     ) ?? TICK_STEP_DURATIONS_MS.at(-1)!;
-  const startMediaMs = pointMediaMs - visibleDurationMs / 2;
+  const startMediaMs = middleLineMediaMs - visibleDurationMs / 2;
   const firstTickMediaMs = Math.ceil(Math.max(0, startMediaMs) / stepDurationMs) * stepDurationMs;
   const lastMediaMs = Math.min(startMediaMs + visibleDurationMs, durationMs ?? Infinity);
   const ticks: RefinementTick[] = [];

@@ -14,7 +14,7 @@ import type { DiaryEntryMode } from "../src/shared/api.ts";
 
 const SAVED: DiaryEntryDraft = { diaryEntryMode: "scan", shortText: "", fullText: "", title: "" };
 
-describe("the form a diary entry opens with", () => {
+describe("the entry mode a diary entry opens with", () => {
   it.each`
     isTranscribed | diaryEntryMode | shortText | fullText  | shownDiaryEntryMode
     ${false}      | ${"scan"}      | ${""}     | ${""}     | ${"full"}
@@ -42,18 +42,18 @@ describe("the change that saves a draft", () => {
     expect(getDiaryEntryPatch(SAVED, SAVED, false, false)).toBeNull();
   });
 
-  it("sends nothing for the form an untouched entry is merely shown with", () => {
+  it("sends nothing for the entry mode an untouched entry is merely shown with", () => {
     expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "full" }, SAVED, false, false)).toBeNull();
   });
 
-  it("sends a changed text together with its form", () => {
+  it("sends a changed text together with its entry mode", () => {
     expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "full", fullText: "Text" }, SAVED, false, false)).toEqual({
       diaryEntryMode: "full",
       fullText: "Text",
     });
   });
 
-  it("sends a form chosen by a click", () => {
+  it("sends an entry mode chosen by a click", () => {
     expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "short" }, SAVED, true, false)).toEqual({
       diaryEntryMode: "short",
     });
@@ -64,7 +64,7 @@ describe("the change that saves a draft", () => {
     expect(getDiaryEntryPatch(SAVED, SAVED, true, true)).toBeNull();
   });
 
-  it("sends a changed title alone, without the form", () => {
+  it("sends a changed title alone, without the entry mode", () => {
     expect(getDiaryEntryPatch({ ...SAVED, title: "Lageplan" }, SAVED, false, true)).toEqual({ title: "Lageplan" });
   });
 });

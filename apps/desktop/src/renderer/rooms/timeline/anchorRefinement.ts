@@ -119,12 +119,12 @@ export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinem
  * @param durationMs The length of the file; `null` while it is not known.
  * @returns Both as fractions of the view's width, 0 where the recording fills it.
  */
-export function getEmptyViewFractions(pointMediaMs: number, visibleDurationMs: number, durationMs: number | null) {
+export function getEmptyViewFractions(middleLineMediaMs: number, visibleDurationMs: number, durationMs: number | null) {
   const toViewFraction = (emptyDurationMs: number) => Math.min(1, Math.max(0, emptyDurationMs / visibleDurationMs));
   return {
-    emptyBeforeStartViewFraction: toViewFraction(visibleDurationMs / 2 - pointMediaMs),
+    emptyBeforeStartViewFraction: toViewFraction(visibleDurationMs / 2 - middleLineMediaMs),
     emptyAfterEndViewFraction:
-      durationMs === null ? 0 : toViewFraction(pointMediaMs + visibleDurationMs / 2 - durationMs),
+      durationMs === null ? 0 : toViewFraction(middleLineMediaMs + visibleDurationMs / 2 - durationMs),
   };
 }
 

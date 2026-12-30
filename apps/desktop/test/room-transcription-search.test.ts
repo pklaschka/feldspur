@@ -23,13 +23,13 @@ const VIEW_WITH_NOTE: SessionView = { ...TRANSCRIPTION_VIEW, sourceNotes: [NOTE]
 
 describe("search of the room “Transkription”", () => {
   it.each`
-    listSearchQuery | searches
-    ${""}           | ${false}
-    ${" a "}        | ${false}
-    ${"ab"}         | ${true}
-  `("searches for “$listSearchQuery”: $searches", ({ listSearchQuery, searches }) => {
-    expect(isSearching(listSearchQuery)).toBe(searches);
-    if (!searches) expect(searchTranscription(TRANSCRIPTION_VIEW, listSearchQuery).hitCount).toBe(0);
+    transcriptSearchQuery | searches
+    ${""}                 | ${false}
+    ${" a "}              | ${false}
+    ${"ab"}               | ${true}
+  `("searches for “$transcriptSearchQuery”: $searches", ({ transcriptSearchQuery, searches }) => {
+    expect(isSearching(transcriptSearchQuery)).toBe(searches);
+    if (!searches) expect(searchTranscription(TRANSCRIPTION_VIEW, transcriptSearchQuery).hitCount).toBe(0);
   });
 
   it("finds lines by every word typed, whatever its case and accents, and opens them at their point", () => {
@@ -56,7 +56,7 @@ describe("search of the room “Transkription”", () => {
   });
 
   it.each(["short", "full"] as const)(
-    "shows of a diary entry the text the word stands in, also with the other form chosen (%s)",
+    "shows of a diary entry the text the word stands in, also with the other entry mode chosen (%s)",
     (diaryEntryMode) => {
       // Given: an entry whose two forms share no word
       const texts = { shortText: "Regen am Tor", fullText: "Die Händlerin packt ein" };
@@ -75,7 +75,7 @@ describe("search of the room “Transkription”", () => {
     },
   );
 
-  it("shows of a diary entry the text where the words stand side by side, not the chosen form", () => {
+  it("shows of a diary entry the text where the words stand side by side, not the chosen entry mode", () => {
     // Given
     const texts = { shortText: "Regen, das Tor zu", fullText: "Vor dem Tor Regen" };
     const diaryEntries = TRANSCRIPTION_VIEW.diaryEntries.map((diaryEntry) =>

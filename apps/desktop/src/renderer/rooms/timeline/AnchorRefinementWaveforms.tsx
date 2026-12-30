@@ -85,9 +85,9 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
             isDraggable
           />
           {areaSize !== null && <WaveformPictures {...props} areaSize={pictureSize} />}
-          <span className={styles.middleLine} />
+          <div className={styles.middleLine} />
           <PreviousAlignmentMark refinementOffsetMs={refinementOffsetMs} visibleDurationMs={visibleDurationMs} />
-          <span className={styles.momentLine} />
+          <div className={styles.momentLine} />
           <ListenPlayhead referencePoint={referencePoint} visibleDurationMs={visibleDurationMs} />
         </div>
         {/* Beside the slider, not in it: what lies inside a slider is not read out. */}
@@ -129,13 +129,13 @@ function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isDraggable }
   );
   return (
     <>
-      <span
+      <div
         className={styles.outsideRecording}
         data-draggable={isDraggable || undefined}
         style={toCSSVars({ "outside-area-fraction": formatPercent(emptyBeforeStartViewFraction) })}
         hidden={emptyBeforeStartViewFraction === 0}
       />
-      <span
+      <div
         className={styles.outsideRecording}
         data-draggable={isDraggable || undefined}
         data-after-end
@@ -157,7 +157,7 @@ function WaveformCaption(props: WaveformPlaceProps & { visibleColumnCount: numbe
   const { anchorPoint, visibleDurationMs, visibleColumnCount, isDraggable } = props;
   const deviceLabel = anchorPoint.source.deviceLabel;
   const isWaveformMissing = useIsWaveformMissing(anchorPoint.source, {
-    pointMediaMs: anchorPoint.atMediaMs,
+    middleLineMediaMs: anchorPoint.atMediaMs,
     visibleDurationMs,
     visibleColumnCount,
   });

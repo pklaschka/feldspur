@@ -306,7 +306,7 @@ describe("room “Transkription”: playback column", () => {
       await fire(getMedium(), new Event("error"));
       // Then
       expect(getLightbox()!.querySelector('[role="alert"]')!.textContent).toContain("V-02 lässt sich nicht abspielen.");
-      // When “Erneut laden”, then the room's player loads its medium once more
+      // When “Erneut laden”, then the room's player loads its media element once more
       const load = vi.spyOn(getMedium(), "load").mockImplementation(() => undefined);
       await click(getLightboxButton("Erneut laden"));
       expect(load).toHaveBeenCalledTimes(1);

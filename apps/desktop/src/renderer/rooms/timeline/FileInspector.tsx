@@ -90,7 +90,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
   );
 }
 
-/** The folded lines at the foot of the sidebar: the volume of a recording, and the original file. */
+/** The folded lines at the bottom of the sidebar: the volume of a recording, and the original file. */
 function FileDisclosures({ source, sessionId }: { source: SourceView; sessionId: string }) {
   const { i18n } = useLingui();
   return (

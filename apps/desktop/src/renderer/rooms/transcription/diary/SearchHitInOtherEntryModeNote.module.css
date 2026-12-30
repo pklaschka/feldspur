@@ -1,6 +1,6 @@
-/* The note above the text about a search hit in the form not chosen (`SearchHitInOtherFormNote.tsx`). */
+/* The note above the text about a search hit in the entry mode not chosen (`SearchHitInOtherEntryModeNote.tsx`). */
 @layer app {
-  .searchHitInOtherFormNote {
+  .searchHitInOtherEntryModeNote {
     /* Any text may stand in the excerpt, also a word longer than the line. */
     overflow-wrap: anywhere;
   }

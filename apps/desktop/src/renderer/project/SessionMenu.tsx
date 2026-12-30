@@ -11,7 +11,7 @@ import { useSessionActions } from "./SessionActions.tsx";
 
 /**
  * The menu on a session's row in the bar on the left (“Mehr zu …”): opens the session's details (“Einsatzdaten…”,
- * with what they hold beside it), renames it or deletes it; a sentence at its foot says what deleting does. The menu
+ * with what they hold beside it), renames it or deletes it; a sentence at its bottom says what deleting does. The menu
  * only says what is wanted; the dialogs belong to the session actions (`SessionActionsProvider`).
  *
  * @param props.className Classes for the button, which the bar shows only on the row in use.
@@ -33,7 +33,7 @@ export function SessionMenu(props: { session: FieldSession; className?: string }
         message: `Mehr zu „${sessionTitle}“`,
       })}
       note={t({
-        comment: "Sentence at the foot of a session's menu, below the entry “Einsatz löschen…”",
+        comment: "Sentence at the bottom of a session's menu, below the entry “Einsatz löschen…”",
         message: "Löschen nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind.",
       })}
     >

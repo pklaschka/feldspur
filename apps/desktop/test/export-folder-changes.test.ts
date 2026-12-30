@@ -142,9 +142,9 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       {
         staleReasonKind: "sessionPartChanged",
         sessionPart: "sessionDetails",
-        addedRowCount: 0,
-        changedRowCount: 1,
-        removedRowCount: 0,
+        addedItemCount: 0,
+        changedItemCount: 1,
+        removedItemCount: 0,
       },
     ]);
   });

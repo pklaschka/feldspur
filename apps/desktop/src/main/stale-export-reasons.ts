@@ -223,10 +223,7 @@ function getChangeSubjects(
   if (sourceId !== null && addedOrRemovedSourceIds.has(sourceId)) return [];
   if (table === "devices") return getDeviceSubjects(rowChange, sessionLabelLookups);
   if (table === "sources") return getFileSubjects(rowChange, sessionLabelLookups);
-  if (table === "sync_anchors") {
-    const anchorSubjects = getAnchorSubjects(rowChange, sessionLabelLookups);
-    if (anchorSubjects.length) return anchorSubjects;
-  }
+  if (table === "sync_anchors") return getAnchorSubjects(rowChange, sessionLabelLookups);
   const sessionPart = SESSION_PART_BY_TABLE.get(table);
   return [sessionPart ? { subjectKind: "sessionPart", sessionPart } : { subjectKind: "unnamed" }];
 }
@@ -268,7 +265,10 @@ function getDeviceSubjects(deviceChange: RowChange, { syncedDeviceLabelById }: S
   return isChangedOtherwise ? [clockSubject, devicesSubject] : [clockSubject];
 }
 
-/** The device clocks an anchor sets: those of its two recordings, without the reference clock. */
+/**
+ * The device clocks an anchor sets: those of its two recordings, without the reference clock. The anchors of the
+ * session as a whole if it sets none of them, for example because its recordings are no longer in the session.
+ */
 function getAnchorSubjects(
   anchorChange: RowChange,
   { deviceIdBySourceId, syncedDeviceLabelById }: SessionLabelLookups,
@@ -279,10 +279,13 @@ function getAnchorSubjects(
     return deviceId === undefined ? [] : [deviceId];
   });
   // Once per device: an anchor between two recordings of the same device is still one anchor.
-  return [...new Set(deviceIds)].flatMap((deviceId): ChangeSubject[] => {
+  const deviceClockSubjects = [...new Set(deviceIds)].flatMap((deviceId): ChangeSubject[] => {
     const deviceLabel = syncedDeviceLabelById.get(deviceId);
     return deviceLabel === undefined ? [] : [{ subjectKind: "deviceClockAnchors", deviceId, deviceLabel }];
   });
+  return deviceClockSubjects.length > 0
+    ? deviceClockSubjects
+    : [{ subjectKind: "sessionPart", sessionPart: "anchors" }];
 }
 
 /** The line for what was changed about one subject, as it came out; null: in the end nothing differs. */
@@ -292,8 +295,7 @@ function getStaleReason(
 ): StaleExportReason | null {
   if (changeSubject.subjectKind === "manualDeviceClock")
     return getManualDeviceClockReason(changeSubject.deviceLabel, netRowChanges[0]);
-  const netRowChangeCounts = countNetRowChanges(netRowChanges);
-  const { addedRowCount, changedRowCount, removedRowCount } = netRowChangeCounts;
+  const { addedRowCount, changedRowCount, removedRowCount } = countNetRowChanges(netRowChanges);
   if (addedRowCount + changedRowCount + removedRowCount === 0) return null;
   switch (changeSubject.subjectKind) {
     case "transcript":
@@ -325,7 +327,9 @@ function getStaleReason(
       return {
         staleReasonKind: "sessionPartChanged",
         sessionPart: changeSubject.sessionPart,
-        ...netRowChangeCounts,
+        addedItemCount: addedRowCount,
+        changedItemCount: changedRowCount,
+        removedItemCount: removedRowCount,
       };
     case "unnamed":
       return { staleReasonKind: "contentChanged" };

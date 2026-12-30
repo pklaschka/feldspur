@@ -126,15 +126,15 @@ msgstr "{addedAnchorCount, plural, one {# Anker neu} other {# Anker neu}}"
 msgid "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}"
 msgstr "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}"
 
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{addedItemCount} neu"
+msgstr "{addedItemCount} neu"
+
 #. Room “Ausgabe”, “Seitdem geändert”: lines added to a transcript, inside brackets
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{addedLineCount, plural, one {# Zeile neu} other {# Zeilen neu}}"
 msgstr "{addedLineCount, plural, one {# Zeile neu} other {# Zeilen neu}}"
-
-#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
-#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
-msgid "{addedRowCount} neu"
-msgstr "{addedRowCount} neu"
 
 #. Result of exporting all sessions: the check of the originals stopped this one before writing
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeRow.tsx
@@ -211,15 +211,15 @@ msgstr "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln.
 msgid "{changedCount} geändert, {missingCount, plural, one {# fehlt} other {# fehlen}}, {okCount} unverändert"
 msgstr "{changedCount} geändert, {missingCount, plural, one {# fehlt} other {# fehlen}}, {okCount} unverändert"
 
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{changedItemCount} geändert"
+msgstr "{changedItemCount} geändert"
+
 #. Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{changedLineCount, plural, one {# Zeile geändert} other {# Zeilen geändert}}"
 msgstr "{changedLineCount, plural, one {# Zeile geändert} other {# Zeilen geändert}}"
-
-#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
-#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
-msgid "{changedRowCount} geändert"
-msgstr "{changedRowCount} geändert"
 
 #. Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
@@ -1276,20 +1276,20 @@ msgstr "{removedAnchorCount, plural, one {# Anker gelöscht} other {# Anker gel�
 msgid "{removedCount, plural, one {# Datei entfernt} other {# Dateien entfernt}}"
 msgstr "{removedCount, plural, one {# Datei entfernt} other {# Dateien entfernt}}"
 
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{removedItemCount} entfernt"
+msgstr "{removedItemCount} entfernt"
+
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{removedItemCount} gelöscht"
+msgstr "{removedItemCount} gelöscht"
+
 #. Room “Ausgabe”, “Seitdem geändert”: lines deleted from a transcript, inside brackets
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{removedLineCount, plural, one {# Zeile gelöscht} other {# Zeilen gelöscht}}"
 msgstr "{removedLineCount, plural, one {# Zeile gelöscht} other {# Zeilen gelöscht}}"
-
-#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
-#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
-msgid "{removedRowCount} entfernt"
-msgstr "{removedRowCount} entfernt"
-
-#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
-#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
-msgid "{removedRowCount} gelöscht"
-msgstr "{removedRowCount} gelöscht"
 
 #. Screen reader: {removedTag} is the tag just removed
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -1363,10 +1363,10 @@ msgstr "{sessionLabel}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
 msgid "{sessionLabel}: Zeitachse an der angeklickten Uhrzeit öffnen"
 msgstr "{sessionLabel}: Zeitachse an der angeklickten Uhrzeit öffnen"
 
-#. Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Geräte”; {rowCountText}: like “2 neu, 1 geändert”
+#. Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Geräte”; {itemCountText}: like “2 neu, 1 geändert”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
-msgid "{sessionPartName} ({rowCountText})"
-msgstr "{sessionPartName} ({rowCountText})"
+msgid "{sessionPartName} ({itemCountText})"
+msgstr "{sessionPartName} ({itemCountText})"
 
 #. Room “Ausgabe”, list of files: what the session transcript is for; #: number of its lines
 #: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
@@ -1665,7 +1665,7 @@ msgstr "± {seconds} s"
 msgid "<0/> gilt auch dort: „festhalten und weiter“."
 msgstr "<0/> gilt auch dort: „festhalten und weiter“."
 
-#. Foot of the sheet with all keyboard shortcuts; <0/>: the key Tab, <1/>: the keys Shift + Tab, as printed on the keyboard
+#. Footer of the sheet with all keyboard shortcuts; <0/>: the key Tab, <1/>: the keys Shift + Tab, as printed on the keyboard
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
 msgid "<0/> und <1/> gehen durch alle Bedienelemente."
 msgstr "<0/> und <1/> gehen durch alle Bedienelemente."
@@ -4097,13 +4097,13 @@ msgstr "Der Titel darf nicht leer sein."
 msgid "Der Ton klingt genau wie in der Datei."
 msgstr "Der Ton klingt genau wie in der Datei."
 
-#. Diary transcription sheet, after a search hit was opened: the word found stands in the full text (choice “Volltext”) of the entry, but another form is chosen, so the field does not show it; the words around it follow below
-#: apps/desktop/src/renderer/rooms/transcription/diary/SearchHitInOtherFormNote.tsx
+#. Diary transcription sheet, after a search hit was opened: the word found stands in the full text (choice “Volltext”) of the entry, but another entry mode is chosen, so the field does not show it; the words around it follow below
+#: apps/desktop/src/renderer/rooms/transcription/diary/SearchHitInOtherEntryModeNote.tsx
 msgid "Der Treffer steht im Volltext:"
 msgstr "Der Treffer steht im Volltext:"
 
-#. Diary transcription sheet, after a search hit was opened: the word found stands in the summary (choice “Kurzform”) of the entry, but another form is chosen, so the field does not show it; the words around it follow below
-#: apps/desktop/src/renderer/rooms/transcription/diary/SearchHitInOtherFormNote.tsx
+#. Diary transcription sheet, after a search hit was opened: the word found stands in the summary (choice “Kurzform”) of the entry, but another entry mode is chosen, so the field does not show it; the words around it follow below
+#: apps/desktop/src/renderer/rooms/transcription/diary/SearchHitInOtherEntryModeNote.tsx
 msgid "Der Treffer steht in der Kurzform:"
 msgstr "Der Treffer steht in der Kurzform:"
 
@@ -5006,7 +5006,7 @@ msgstr "Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge."
 msgid "Eine Uhr wurde korrigiert, Aufnahmen liegen jetzt anders."
 msgstr "Eine Uhr wurde korrigiert, Aufnahmen liegen jetzt anders."
 
-#. Search, at the foot of the dialog: how to search by time of day
+#. Search, at the bottom of the dialog: how to search by time of day
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgstr "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
@@ -6407,7 +6407,7 @@ msgstr "Grün ist Ton, Blau ist Video. Die Länge ist die Dauer."
 msgid "Haben beide Geräte Ton, schlägt Feldspur den Anker vor und du hörst nach. Ohne Ton zeigst du den Moment selbst. Fertig ist die Aufgabe, wenn bei jedem Gerät eine Abweichung steht oder „Uhr stimmt“."
 msgstr "Haben beide Geräte Ton, schlägt Feldspur den Anker vor und du hörst nach. Ohne Ton zeigst du den Moment selbst. Fertig ist die Aufgabe, wenn bei jedem Gerät eine Abweichung steht oder „Uhr stimmt“."
 
-#. Entry at the foot of the bar: opens the handbook (the user guide, a web page) in the browser
+#. Entry at the bottom of the bar: opens the handbook (the user guide, a web page) in the browser
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Handbuch"
 msgstr "Handbuch"
@@ -7191,8 +7191,8 @@ msgstr "Kürzel"
 msgid "Kurzform"
 msgstr "Kurzform"
 
-#. Button in the note about a search hit in the diary transcription sheet: chooses the form “Kurzform”, like the switch above it
-#: apps/desktop/src/renderer/rooms/transcription/diary/SearchHitInOtherFormNote.tsx
+#. Button in the note about a search hit in the diary transcription sheet: chooses the entry mode “Kurzform”, like the switch above it
+#: apps/desktop/src/renderer/rooms/transcription/diary/SearchHitInOtherEntryModeNote.tsx
 msgid "Kurzform wählen"
 msgstr "Kurzform wählen"
 
@@ -7271,7 +7271,7 @@ msgstr "Langsamer"
 msgid "Lässt sich ein Projekt nicht öffnen?"
 msgstr "Lässt sich ein Projekt nicht öffnen?"
 
-#. Foot of the sidebar of a contradiction; <0/>, <1/>, <2/>: keys
+#. Footer of the sidebar of a contradiction; <0/>, <1/>, <2/>: keys
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionKeysNote.tsx
 msgid "Lässt sich jederzeit zurücknehmen. Festhalten mit <0/>, nächster Punkt mit <1/>, zurück mit <2/>"
 msgstr "Lässt sich jederzeit zurücknehmen. Festhalten mit <0/>, nächster Punkt mit <1/>, zurück mit <2/>"
@@ -7438,7 +7438,7 @@ msgstr "Lizenziert unter der EUPL-1.2"
 msgid "Löschen"
 msgstr "Löschen"
 
-#. Sentence at the foot of a session's menu, below the entry “Einsatz löschen…”
+#. Sentence at the bottom of a session's menu, below the entry “Einsatz löschen…”
 #: apps/desktop/src/renderer/project/SessionMenu.tsx
 msgid "Löschen nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 msgstr "Löschen nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
@@ -7508,7 +7508,7 @@ msgstr "MAXQDA fragt dann nach dem Montagevideo."
 msgid "Mehr als {MAX_SEARCH_HIT_COUNT} Treffer. Tipp genauer."
 msgstr "Mehr als {MAX_SEARCH_HIT_COUNT} Treffer. Tipp genauer."
 
-#. Foot of the legend of the time axis; the part in tags is a link that opens the handbook at the section on the time axis
+#. Footer of the legend of the time axis; the part in tags is a link that opens the handbook at the section on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Mehr dazu im <0>Handbuch, Abschnitt Zeitachse</0>."
 msgstr "Mehr dazu im <0>Handbuch, Abschnitt Zeitachse</0>."
@@ -8990,7 +8990,7 @@ msgstr "Projekt"
 msgid "Projekt öffnen…"
 msgstr "Projekt öffnen…"
 
-#. Entry at the foot of the bar: settings of the project and details of the dataset
+#. Entry at the bottom of the bar: settings of the project and details of the dataset
 #. Heading of the page with the project's settings and the details of the dataset
 #: apps/desktop/src/renderer/shell/pages/ProjectPage.tsx
 #: apps/desktop/src/renderer/shell/Rail.tsx
@@ -10642,8 +10642,8 @@ msgstr "Vollbild an, aus"
 msgid "Volltext"
 msgstr "Volltext"
 
-#. Button in the note about a search hit in the diary transcription sheet: chooses the form “Volltext”, like the switch above it
-#: apps/desktop/src/renderer/rooms/transcription/diary/SearchHitInOtherFormNote.tsx
+#. Button in the note about a search hit in the diary transcription sheet: chooses the entry mode “Volltext”, like the switch above it
+#: apps/desktop/src/renderer/rooms/transcription/diary/SearchHitInOtherEntryModeNote.tsx
 msgid "Volltext wählen"
 msgstr "Volltext wählen"
 
@@ -11591,7 +11591,7 @@ msgstr "Zitat der Stelle kopieren"
 msgid "Zitat kopieren"
 msgstr "Zitat kopieren"
 
-#. Link at the foot of the bar, next to the version: opens the dialog that says how to cite Feldspur
+#. Link at the bottom of the bar, next to the version: opens the dialog that says how to cite Feldspur
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Zitieren"
 msgstr "Zitieren"

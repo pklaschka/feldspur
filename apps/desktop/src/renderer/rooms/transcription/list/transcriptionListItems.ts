@@ -8,7 +8,7 @@ import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
 import { isContextDiaryEntry } from "../diary/diaryTranscriptionOrder.ts";
 import { getPhotosOfSubject, getPhotoSubjects } from "../photo/photoSubjectOrder.ts";
 import { getRecordings } from "../subject.ts";
-import type { RecordingOrder } from "../transcriptionSettings.ts";
+import type { RecordingListOrder } from "../transcriptionSettings.ts";
 
 /** A recording as a row of the list. */
 export interface RecordingListItem {
@@ -53,7 +53,7 @@ export interface PhotoSubjectListItem {
  */
 export function getRecordingListItems(
   sessionView: Pick<SessionView, "sources" | "transcriptLines" | "sourceNotes">,
-  recordingOrder: RecordingOrder,
+  recordingListOrder: RecordingListOrder,
 ): RecordingListItem[] {
   const transcriptLineCountBySourceId = new Map<string, number>();
   const unreadImportTranscriptLineCountBySourceId = new Map<string, number>();
@@ -73,7 +73,7 @@ export function getRecordingListItems(
     if (!sourceNote.done)
       openNoteCountBySourceId.set(sourceNote.sourceId, (openNoteCountBySourceId.get(sourceNote.sourceId) ?? 0) + 1);
   let isTranscriptLineWordGiven = false;
-  return getRecordingsInOrder(sessionView, recordingOrder).map((source) => {
+  return getRecordingsInOrder(sessionView, recordingListOrder).map((source) => {
     const transcriptLineCount = transcriptLineCountBySourceId.get(source.id) ?? 0;
     const isOriginalMissing = source.file === "missing";
     const hasTranscriptLineWord = transcriptLineCount > 0 && !isOriginalMissing && !isTranscriptLineWordGiven;
@@ -167,9 +167,12 @@ export function getPhotoSubjectListItems(
  * The session's recordings in the order chosen. By label, numbers count by their value (“V-2” before “V-10”), whatever
  * the UI language.
  */
-function getRecordingsInOrder(sessionView: Pick<SessionView, "sources">, recordingOrder: RecordingOrder): SourceView[] {
+function getRecordingsInOrder(
+  sessionView: Pick<SessionView, "sources">,
+  recordingListOrder: RecordingListOrder,
+): SourceView[] {
   const recordings = getRecordings(sessionView);
-  if (recordingOrder === "byTime") return recordings;
+  if (recordingListOrder === "byTime") return recordings;
   const labelCollator = new Intl.Collator(undefined, { numeric: true });
   return recordings.toSorted((a, b) => labelCollator.compare(a.label, b.label));
 }

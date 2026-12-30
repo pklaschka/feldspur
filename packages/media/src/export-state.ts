@@ -78,9 +78,9 @@ export type StaleExportReason =
   | {
       staleReasonKind: "sessionPartChanged";
       sessionPart: ChangedSessionPart;
-      addedRowCount: number;
-      changedRowCount: number;
-      removedRowCount: number;
+      addedItemCount: number;
+      changedItemCount: number;
+      removedItemCount: number;
     }
   /** Further steps beyond the changes listed. */
   | { staleReasonKind: "moreChangeLogSteps"; stepCount: number }

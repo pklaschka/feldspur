@@ -10,7 +10,7 @@
 export const NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE = "data-new-transcript-line-text-field";
 
 /** Marks the field “Im Transkript suchen” above the list on the left; `focusSearch` (Mod + F) leads to it. */
-export const LIST_SEARCH_FIELD_ATTRIBUTE = "data-list-search-field";
+export const TRANSCRIPT_SEARCH_FIELD_ATTRIBUTE = "data-transcript-search-field";
 
 /**
  * Marks the text of each own line in the list by the line's id: the focus goes there after the line before was deleted,
