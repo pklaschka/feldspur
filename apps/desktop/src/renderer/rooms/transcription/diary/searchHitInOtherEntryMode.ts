@@ -1,6 +1,6 @@
 /**
- * A search hit in the form of a diary entry that is not chosen: “Kurzform” and “Volltext” are two texts, the search
- * finds words in both, and the sheet shows one of them or, with “Nur Scan”, none. Pure calculation, tested in
+ * A search hit in an entry mode that is not chosen for the diary entry: “Kurzform” and “Volltext” are two texts, the
+ * search finds words in both, and the sheet shows one of them or, with “Nur Scan”, none. Pure calculation, tested in
  * `apps/desktop/test/room-transcription-diary-search-hit.test.ts`.
  */
 import type { DiaryEntryMode } from "../../../../shared/api.ts";
@@ -13,12 +13,12 @@ import {
 import { getTableKeys } from "../tableKeys.ts";
 import { TEXT_FIELD_BY_DIARY_ENTRY_MODE, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 
-/** The forms that have a text. */
+/** The entry modes that have a text. */
 export type DiaryEntryTextMode = Exclude<DiaryEntryMode, "scan">;
 
 /** Where the words of a search hit stand that the sheet does not show. */
-export interface SearchHitInOtherForm {
-  /** The form whose text holds them. */
+export interface SearchHitInOtherEntryMode {
+  /** The entry mode whose text holds them. */
   diaryEntryTextMode: DiaryEntryTextMode;
   /** The searched words to mark there: all of them, or those that only this text has. */
   searchQuery: string;
@@ -28,8 +28,8 @@ export interface SearchHitInOtherForm {
   excerpt: string;
 }
 
-/** The text of a form not chosen, with the best place of the searched words in it. */
-interface FoundFormText {
+/** The text of an entry mode not chosen, with the best place of the searched words in it. */
+interface FoundText {
   diaryEntryTextMode: DiaryEntryTextMode;
   text: string;
   searchedPlace: SearchedPlace;
@@ -39,46 +39,50 @@ interface FoundFormText {
 const EXCERPT_SIDE_CHARACTER_COUNT = 40;
 
 /**
- * Finds the text of a form that is not chosen where it shows the hit better than the sheet does: more of the searched
- * words stand side by side there, or it holds words that title and text shown lack.
+ * Finds the text of an entry mode that is not chosen where it shows the hit better than the sheet does: more of the
+ * searched words stand side by side there, or it holds words that title and text shown lack.
  *
- * @param draft The texts as they stand in the sheet, with the form chosen.
+ * @param draft The texts as they stand in the sheet, with the entry mode chosen.
  * @param searchQuery What was typed into the search.
- * @returns `null` when the sheet shows the hit as well as any other form would.
+ * @returns `null` when the sheet shows the hit as well as any other entry mode would.
  */
-export function findSearchHitInOtherForm(draft: DiaryEntryDraft, searchQuery: string): SearchHitInOtherForm | null {
+export function findSearchHitInOtherEntryMode(
+  draft: DiaryEntryDraft,
+  searchQuery: string,
+): SearchHitInOtherEntryMode | null {
   const shownTextField = TEXT_FIELD_BY_DIARY_ENTRY_MODE[draft.diaryEntryMode];
   const shownTexts = [draft.title, shownTextField === null ? "" : draft[shownTextField]];
   const shownWordCount = Math.max(...shownTexts.map((text) => countSearchedWordsSideBySide(text, searchQuery)));
-  const bestFormText = findBestTextOfOtherForms(draft, searchQuery);
-  if (bestFormText && bestFormText.searchedPlace.searchedWordCount > shownWordCount)
-    return toSearchHitInOtherForm(bestFormText, searchQuery);
+  const bestFoundText = findBestTextOfOtherEntryModes(draft, searchQuery);
+  if (bestFoundText && bestFoundText.searchedPlace.searchedWordCount > shownWordCount)
+    return toSearchHitInOtherEntryMode(bestFoundText, searchQuery);
   const missingWords = searchQuery
     .split(/\s+/)
     .filter((word) => shownTexts.every((shownText) => countSearchedWordsSideBySide(shownText, word) === 0))
     .join(" ");
-  const formTextOfMissingWords = findBestTextOfOtherForms(draft, missingWords);
-  return formTextOfMissingWords && toSearchHitInOtherForm(formTextOfMissingWords, missingWords);
+  const foundTextOfMissingWords = findBestTextOfOtherEntryModes(draft, missingWords);
+  return foundTextOfMissingWords && toSearchHitInOtherEntryMode(foundTextOfMissingWords, missingWords);
 }
 
 /**
- * The best place of the searched words among the texts of the forms not chosen; between equals “Kurzform” goes first.
+ * The best place of the searched words among the texts of the entry modes not chosen; between equals “Kurzform” goes
+ * first.
  */
-function findBestTextOfOtherForms(draft: DiaryEntryDraft, searchQuery: string): FoundFormText | null {
-  let bestFormText: FoundFormText | null = null;
+function findBestTextOfOtherEntryModes(draft: DiaryEntryDraft, searchQuery: string): FoundText | null {
+  let bestFoundText: FoundText | null = null;
   for (const diaryEntryMode of getTableKeys(TEXT_FIELD_BY_DIARY_ENTRY_MODE)) {
     if (diaryEntryMode === "scan" || diaryEntryMode === draft.diaryEntryMode) continue;
     const text = draft[TEXT_FIELD_BY_DIARY_ENTRY_MODE[diaryEntryMode]];
     const searchedPlace = findBestSearchedPlace(text, searchQuery);
-    if (searchedPlace && searchedPlace.searchedWordCount > (bestFormText?.searchedPlace.searchedWordCount ?? 0))
-      bestFormText = { diaryEntryTextMode: diaryEntryMode, text, searchedPlace };
+    if (searchedPlace && searchedPlace.searchedWordCount > (bestFoundText?.searchedPlace.searchedWordCount ?? 0))
+      bestFoundText = { diaryEntryTextMode: diaryEntryMode, text, searchedPlace };
   }
-  return bestFormText;
+  return bestFoundText;
 }
 
 /** What the note shows of a text found. */
-function toSearchHitInOtherForm(formText: FoundFormText, searchQuery: string): SearchHitInOtherForm {
-  const { diaryEntryTextMode, text, searchedPlace } = formText;
+function toSearchHitInOtherEntryMode(foundText: FoundText, searchQuery: string): SearchHitInOtherEntryMode {
+  const { diaryEntryTextMode, text, searchedPlace } = foundText;
   return { diaryEntryTextMode, searchQuery, excerpt: getExcerpt(text, searchedPlace) };
 }
 

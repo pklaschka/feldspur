@@ -9,7 +9,7 @@ import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 /**
  * Attaches what the room's playback commands do while a recording is open: “Abspielen, Anhalten” (F4, also while a line
  * is being edited), “5 s zurück” and “5 s vor” (F8, F9), “Langsamer” and “Schneller” (F7, Shift + F7). They apply only
- * while the medium can play.
+ * while the media element can play.
  */
 export function usePlaybackCommands(player: RecordingPlayer): void {
   const { i18n } = useLingui();

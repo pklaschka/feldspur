@@ -216,7 +216,8 @@ try {
     await diaryEntryField.and(page.locator(":focus")).waitFor();
     const selectedPlace = await getSelectedText(diaryEntryField);
     if (selectedPlace !== "dauert länger") throw new Error(`Selected in the diary entry: “${selectedPlace}”`);
-    // And a hit in the form that is not chosen stands in a note, whose button chooses the form and selects the word
+    // And a hit in the entry mode that is not chosen stands in a note, whose button chooses the entry mode and selects
+    // the word
     await getSheet(page).getByText("Nur Scan", { exact: true }).click();
     await diaryEntryField.waitFor({ state: "detached" });
     await openFirstSearchHit(page, "Aufbau");

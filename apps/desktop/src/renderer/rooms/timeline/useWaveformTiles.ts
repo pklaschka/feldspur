@@ -12,7 +12,7 @@ import { getTilePeakCount, getWaveformTileRanges, overlapsMediaRange, type Media
 /** The part of a waveform that is in view. */
 interface WaveformView {
   /** The point under the middle line. */
-  pointMediaMs: number;
+  middleLineMediaMs: number;
   visibleDurationMs: number;
   /** How many device pixels wide the visible stretch is. */
   visibleColumnCount: number;
@@ -70,13 +70,13 @@ export function useIsWaveformMissing(source: AnchorPoint["source"], view: Wavefo
 
 /** The query of every tile around the point, in the order of the file, and whether any of the tile is in view. */
 function getTileQueries(platform: Platform, source: AnchorPoint["source"], view: WaveformView) {
-  const { pointMediaMs, visibleDurationMs, visibleColumnCount } = view;
+  const { middleLineMediaMs, visibleDurationMs, visibleColumnCount } = view;
   const visibleMediaRange: MediaRange = {
-    fromMediaMs: pointMediaMs - visibleDurationMs / 2,
-    toMediaMs: pointMediaMs + visibleDurationMs / 2,
+    fromMediaMs: middleLineMediaMs - visibleDurationMs / 2,
+    toMediaMs: middleLineMediaMs + visibleDurationMs / 2,
   };
   const bucketCount = getTilePeakCount(visibleColumnCount);
-  return getWaveformTileRanges(pointMediaMs, visibleDurationMs, source.durationMs).map((tileRange) => ({
+  return getWaveformTileRanges(middleLineMediaMs, visibleDurationMs, source.durationMs).map((tileRange) => ({
     tileQuery: getWaveformPeaksQuery(platform, source.id, { ...tileRange, bucketCount }),
     isInView: overlapsMediaRange(tileRange, visibleMediaRange),
   }));

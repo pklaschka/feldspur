@@ -20,7 +20,7 @@ import { MONTAGE_QUALITIES, type MontageQuality } from "./montage.ts";
 import { toMilliseconds } from "./time.ts";
 
 /**
- * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three forms as a diary entry.
+ * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three modes as a diary entry.
  * A source with text counts as “full”, one without as “scan”.
  */
 export type ContextMode = DiaryEntryMode;
@@ -424,7 +424,7 @@ export const DiaryEntry = z.object({
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
   isEndConfirmed: z.boolean().default(false),
   /**
-   * It is decided how much of the entry stands as text (= „abgetippt“): its form was chosen or its text typed.
+   * It is decided how much of the entry stands as text (= „abgetippt“): its entry mode was chosen or its text typed.
    * `diaryEntryMode` alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work
    * state only: it is not part of the export.
    */

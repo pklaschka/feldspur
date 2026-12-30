@@ -127,7 +127,7 @@ describe("work of the room “Transkription”", () => {
     expect(isTranscriptionWorkDone(TRANSCRIPTION_VIEW)).toBe(false);
   });
 
-  it("is done once every entry and framed context item is typed up, whatever the form", () => {
+  it("is done once every entry and framed context item is typed up, whatever the entry mode", () => {
     const sessionView = getViewWithDiaryEntries((diaryEntries) =>
       diaryEntries.map((diaryEntry) => ({ ...diaryEntry, isTranscribed: true })),
     );

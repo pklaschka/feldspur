@@ -58,13 +58,13 @@ export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
       paintLane(canvasElement, renderingContext, { columnHeights, isDraggable, laneHeightPx, pixelRatio });
   });
   return (
-    <span className={styles.anchorPlaceLane} data-draggable={isDraggable || undefined}>
-      <span
+    <div className={styles.anchorPlaceLane} data-draggable={isDraggable || undefined}>
+      <div
         className={styles.outsideRecording}
         style={toCSSVars({ "outside-strip-fraction": formatPercent(emptyBeforeStartViewFraction) })}
         hidden={emptyBeforeStartViewFraction === 0}
       />
-      <span
+      <div
         className={styles.outsideRecording}
         data-after-end
         style={toCSSVars({ "outside-strip-fraction": formatPercent(emptyAfterEndViewFraction) })}
@@ -73,7 +73,7 @@ export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
       {columnHeights && (
         <canvas ref={canvasRef} className={styles.picture} width={widthPx} height={laneHeightPx} aria-hidden="true" />
       )}
-    </span>
+    </div>
   );
 }
 

@@ -391,11 +391,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // A letter with the accents that follow it as characters of their own (names from a Mac are written so).
     for (const { 0: letter, index } of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
       const foldedLetter = letter
+        // Splits a letter from its accents, so that the next line can drop them.
         .normalize("NFD")
+        // Drops accents, every kind of quotation mark and soft hyphens.
         .replace(/\p{M}|["'`´„“”‟«»‚‘’‛‹›\u00ad]/gu, "")
+        // Turns every kind of dash into a plain hyphen.
         .replace(/\p{Pd}/gu, "-")
         .toLowerCase()
+        // Treats “ß” like “ss”; lowercasing has already turned “ẞ” into “ß”.
         .replace(/ß/g, "ss")
+        // Turns a non-breaking space into an ordinary one.
         .replace(/\u00a0/g, " ");
       searchableText.folded += foldedLetter;
       for (let unitIndex = 0; unitIndex < foldedLetter.length; unitIndex++) {

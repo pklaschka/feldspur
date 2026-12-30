@@ -1,12 +1,13 @@
 /*
  * The mark in the waveform where the next line will begin (`NewTranscriptLineMark.tsx`), in the film of
- * `RecordingWaveform.module.css`: a broken line with a foot, so it is told apart from the mark of the playback.
+ * `RecordingWaveform.module.css`: a dashed line with a small triangle at its lower end, which tells it apart
+ * from the mark of the playback.
  */
 @layer app {
   .newTranscriptLineMark {
     /* Where it lies, counted in tiles from the start of the file; written by the component. */
     --mark-start-tiles: 0;
-    --foot-size: calc(2 * var(--grid));
+    --triangle-size: calc(2 * var(--grid));
 
     position: absolute;
     inset-block: 0;
@@ -20,8 +21,8 @@
       inset-block-end: 0;
       inset-inline-start: calc(-1 * var(--hairline));
       background-color: var(--accent);
-      inline-size: var(--foot-size);
-      block-size: var(--foot-size);
+      inline-size: var(--triangle-size);
+      block-size: var(--triangle-size);
       clip-path: polygon(0 0, 100% 100%, 0 100%);
       content: "";
     }

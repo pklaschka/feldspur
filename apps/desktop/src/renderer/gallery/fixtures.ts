@@ -53,7 +53,7 @@ export const RECENT: readonly RecentProject[] = [
   createRecentProject("Verschwunden", true),
 ];
 
-/** The running app as the bar's foot names it. */
+/** The running app as the bar's footer names it. */
 export const CITATION: CitationInfo = { version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null };
 
 /** The sample session's sound and video recordings: all of them analysed. */

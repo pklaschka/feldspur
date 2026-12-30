@@ -32,9 +32,9 @@ export function PreviousPhotoSubjectOffers(props: PreviousPhotoSubjectOffersProp
   const isTakeOverOffered = onTakeOverDescription !== null && hasImageDescription(previousPhotoSubject);
   if (!onStack && !isTakeOverOffered) return null;
   return (
-    <div className={styles.previousPhotoSubjectOffers}>
+    <ul className={styles.previousPhotoSubjectOffers}>
       {onStack && (
-        <div className={styles.offer}>
+        <li className={styles.offer}>
           <Button size="sm" className={styles.button} disabled={props.isStackingBlocked} onClick={onStack}>
             {t({
               comment:
@@ -47,10 +47,10 @@ export function PreviousPhotoSubjectOffers(props: PreviousPhotoSubjectOffersProp
               zeigt dasselbe: ein Motiv, eine Beschreibung
             </Trans>
           </small>
-        </div>
+        </li>
       )}
       {isTakeOverOffered && (
-        <div className={styles.offer}>
+        <li className={styles.offer}>
           <Button size="sm" className={styles.button} onClick={onTakeOverDescription}>
             {t({
               comment:
@@ -59,8 +59,8 @@ export function PreviousPhotoSubjectOffers(props: PreviousPhotoSubjectOffersProp
             })}
           </Button>
           <small className={styles.explanation}>{imageDescription}</small>
-        </div>
+        </li>
       )}
-    </div>
+    </ul>
   );
 }

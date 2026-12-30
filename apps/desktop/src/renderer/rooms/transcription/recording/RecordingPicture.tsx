@@ -23,8 +23,8 @@ export interface RecordingPictureProps {
  * pauses, a double click or “Groß ansehen” in its corner shows it large, `LargeRecordingVideo`), for a sound recording
  * a flat area with the icon of its kind. With it, large, the time of day at the point
  * and the point (“10:41:34 Stelle 8:22”; without a place on the time axis only the point): below a video, so nothing
- * of it is covered, and in the flat area of a sound recording. A progress bar shows while the medium loads. It holds
- * the one media element the player plays; the element must be in the page for anything to sound, so this stands
+ * of it is covered, and in the flat area of a sound recording. A progress bar shows while the media element loads. It
+ * holds the one media element the player plays; the element must be in the page for anything to sound, so this stands
  * wherever a recording that has its original is open.
  */
 export function RecordingPicture({ source, player }: RecordingPictureProps) {

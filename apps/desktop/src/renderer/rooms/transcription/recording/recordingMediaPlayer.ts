@@ -16,22 +16,22 @@ import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } 
 const RESUME_BACK_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
- * How often the medium is looked at while the window draws nothing (minimized or covered): another recording's sound
- * is kept in step all the same.
+ * How often the media element is looked at while the window draws nothing (minimized or covered): another recording's
+ * sound is kept in step all the same.
  */
-const UNSEEN_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
+const HIDDEN_WINDOW_UPDATE_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
 /**
- * `HTMLMediaElement.readyState` from which a medium knows its length and can be sought (`HAVE_METADATA`); written
- * out, since the constant is missing where there is no real media element (tests).
+ * `HTMLMediaElement.readyState` from which a media element knows its length and can be sought (`HAVE_METADATA`);
+ * written out, since the constant is missing where there is no real media element (tests).
  */
 const READY_STATE_WITH_METADATA = 1;
 
 /**
  * The player of one open recording. It stands at the point it was made with until it is sent elsewhere; a point asked
- * for before the medium is ready is kept and applied once it is. `updateSession` hands it every new view of the
- * session. `dispose` stops everything and lets go of the medium, and leaves the player usable, so a component may
- * attach again after it. Its members are bound: `player.subscribe` can be handed on as it is.
+ * for before the media element is ready is kept and applied once it is. `updateSession` hands it every new view of the
+ * session. `dispose` stops everything and lets go of the media element, and leaves the player usable, so a component
+ * may attach again after it. Its members are bound: `player.subscribe` can be handed on as it is.
  */
 export class RecordingMediaPlayer implements RecordingPlayer {
   readonly #options: RecordingMediaPlayerOptions;
@@ -41,7 +41,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   #mediaElement: HTMLMediaElement | null = null;
   #mediaListening: AbortController | null = null;
   #mediaStatus: RecordingPlayerStatus = "loading";
-  /** Length the medium itself reports, in ms; 0 until it has. */
+  /** Length the media element itself reports, in ms; 0 until it has. */
   #mediaDurationMs = 0;
   #positionMediaMs: number;
   /** Where the playback was last sent to; `listeningStartMediaMs` of the snapshot. */
@@ -56,7 +56,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   /** The other recording whose player reported that it cannot play; its sound counts as not there. */
   #failedAudioSourceId: string | null = null;
   #animationFrameId = 0;
-  #unseenTimer: ReturnType<typeof setTimeout> | undefined;
+  #hiddenWindowTimer: ReturnType<typeof setTimeout> | undefined;
   #snapshot: RecordingPlayerSnapshot;
 
   constructor(options: RecordingMediaPlayerOptions) {
@@ -91,10 +91,10 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#detach();
     if (mediaElement) {
       this.#mediaElement = mediaElement;
-      this.#listenToMedium(mediaElement);
+      this.#listenToMediaElement(mediaElement);
       this.#options.applyVolume(mediaElement, this.#session.appliedVolume);
       if (mediaElement.error) this.#mediaStatus = "unplayable";
-      else if (mediaElement.readyState >= READY_STATE_WITH_METADATA) this.#takeUpMedium(mediaElement);
+      else if (mediaElement.readyState >= READY_STATE_WITH_METADATA) this.#takeUpMediaElement(mediaElement);
     }
     this.#refresh();
   };
@@ -106,7 +106,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     if (this.#positionMediaMs >= this.#getRecordingDurationMs())
       this.#moveTo(this.#getRecordingDurationMs() - RESUME_BACK_DURATION_MS);
     this.#isPlaying = true;
-    this.#startMedium(mediaElement);
+    this.#startMediaElement(mediaElement);
     this.#scheduleFollowing();
     this.#refresh();
   };
@@ -181,13 +181,16 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#refresh();
   }
 
-  /** While playing: starts anew from the point where the medium was put, with the sound that is chosen now. */
+  /** While playing: starts anew from the point where the media element was put, with the sound that is chosen now. */
   #startAgain(): void {
-    if (this.#isPlaying && this.#mediaElement) this.#startMedium(this.#mediaElement);
+    if (this.#isPlaying && this.#mediaElement) this.#startMediaElement(this.#mediaElement);
   }
 
-  /** Starts the medium from where it stands: together with another recording's sound where that runs, else at once. */
-  #startMedium(mediaElement: HTMLMediaElement): void {
+  /**
+   * Starts the media element from where it stands: together with another recording's sound where that runs, else at
+   * once.
+   */
+  #startMediaElement(mediaElement: HTMLMediaElement): void {
     this.#audioSourcePlayer.pause();
     const audioSourceRecording = this.#findAudioSourceRecording();
     const picturePosition = this.#getPicturePosition();
@@ -197,14 +200,14 @@ export class RecordingMediaPlayer implements RecordingPlayer {
       isRecordingCovering(audioSourceRecording, picturePosition.positionPlainDateTimeMs)
     )
       this.#audioSourcePlayer.startWith(mediaElement, audioSourceRecording, picturePosition);
-    else if (mediaElement.paused) this.#playMedium(mediaElement);
+    else if (mediaElement.paused) this.#playMediaElement(mediaElement);
   }
 
   /**
-   * A medium that refuses to play (the file went away meanwhile) leaves the playback paused. A start cut short by a
-   * pause is no refusal: by the time it is reported, the medium may play again.
+   * A media element that refuses to play (the file went away meanwhile) leaves the playback paused. A start cut short
+   * by a pause is no refusal: by the time it is reported, the media element may play again.
    */
-  #playMedium(mediaElement: HTMLMediaElement): void {
+  #playMediaElement(mediaElement: HTMLMediaElement): void {
     void mediaElement.play().catch((error: unknown) => {
       const wasCutShort = error instanceof DOMException && error.name === "AbortError";
       if (!wasCutShort && this.#mediaElement === mediaElement) this.pause();
@@ -228,7 +231,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
 
   /**
    * Where the picture stands, for another recording's sound; `null` without a place on the time axis. Read from the
-   * medium itself: `#positionMediaMs` is rounded.
+   * media element itself: `#positionMediaMs` is rounded.
    */
   #getPicturePosition(): PicturePosition | null {
     const { startPlainDateTimeMs } = this.#session;
@@ -304,33 +307,33 @@ export class RecordingMediaPlayer implements RecordingPlayer {
 
   #stopPlaying(): void {
     cancelAnimationFrame(this.#animationFrameId);
-    clearTimeout(this.#unseenTimer);
+    clearTimeout(this.#hiddenWindowTimer);
     this.#audioSourcePlayer.pause();
     this.#isPlaying = false;
     this.#resumedAtMediaMs = null;
     if (this.#mediaElement && !this.#mediaElement.paused) this.#mediaElement.pause();
   }
 
-  /** Looks at the medium again with the next frame, or after a while when the window draws none. */
+  /** Looks at the media element again with the next frame, or after a while when the window draws none. */
   #scheduleFollowing(): void {
     cancelAnimationFrame(this.#animationFrameId);
-    clearTimeout(this.#unseenTimer);
-    this.#animationFrameId = requestAnimationFrame(this.#followMedium);
-    this.#unseenTimer = setTimeout(this.#followMedium, UNSEEN_INTERVAL_DURATION_MS);
+    clearTimeout(this.#hiddenWindowTimer);
+    this.#animationFrameId = requestAnimationFrame(this.#followMediaElement);
+    this.#hiddenWindowTimer = setTimeout(this.#followMediaElement, HIDDEN_WINDOW_UPDATE_INTERVAL_DURATION_MS);
   }
 
   /**
-   * Goes on with the warm-up, then reads the point from the medium once per frame while it plays; at the end of the
-   * file the playback stops.
+   * Goes on with the warm-up, then reads the point from the media element once per frame while it plays; at the end of
+   * the file the playback stops.
    */
-  #followMedium = (): void => {
+  #followMediaElement = (): void => {
     const mediaElement = this.#mediaElement;
     if (!this.#isPlaying || !mediaElement) return;
     if (this.#audioSourcePlayer.isWarmingUp) {
       this.#audioSourcePlayer.updateWarmUp(performance.now());
       if (this.#audioSourcePlayer.isWarmingUp) return this.#scheduleFollowing();
-      // The medium was not ready in time: it starts as soon as it can.
-      if (mediaElement.paused && !mediaElement.ended) this.#playMedium(mediaElement);
+      // The media element was not ready in time: it starts as soon as it can.
+      if (mediaElement.paused && !mediaElement.ended) this.#playMediaElement(mediaElement);
     }
     const mediaMs = mediaElement.currentTime * SECOND_DURATION_MS;
     const recordingDurationMs = this.#getRecordingDurationMs();
@@ -344,26 +347,26 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#refresh();
   };
 
-  #listenToMedium(mediaElement: HTMLMediaElement): void {
+  #listenToMediaElement(mediaElement: HTMLMediaElement): void {
     this.#mediaListening = new AbortController();
     const { signal } = this.#mediaListening;
-    mediaElement.addEventListener("loadedmetadata", () => this.#takeUpMedium(mediaElement), { signal });
-    mediaElement.addEventListener("error", this.#giveUpMedium, { signal });
+    mediaElement.addEventListener("loadedmetadata", () => this.#takeUpMediaElement(mediaElement), { signal });
+    mediaElement.addEventListener("error", this.#giveUpMediaElement, { signal });
     mediaElement.addEventListener("pause", () => this.#followOutsidePause(mediaElement), { signal });
     mediaElement.addEventListener("ended", this.#standAtEnd, { signal });
   }
 
   /**
    * Paused from outside (a media key, the system): the player follows. Its own pause has cleared `#isPlaying`, and
-   * during the warm-up the medium is meant to stand. The medium reports a pause a moment late: where it plays again by
-   * then, the report is out of date.
+   * during the warm-up the media element is meant to stand. The media element reports a pause a moment late: where it
+   * plays again by then, the report is out of date.
    */
   #followOutsidePause(mediaElement: HTMLMediaElement): void {
     if (mediaElement.paused && !this.#audioSourcePlayer.isWarmingUp) this.pause();
   }
 
-  /** The medium is ready: it goes to the point kept for it, with the tempo chosen. */
-  #takeUpMedium(mediaElement: HTMLMediaElement): void {
+  /** The media element is ready: it goes to the point kept for it, with the tempo chosen. */
+  #takeUpMediaElement(mediaElement: HTMLMediaElement): void {
     this.#mediaStatus = "ready";
     if (Number.isFinite(mediaElement.duration))
       this.#mediaDurationMs = Math.round(mediaElement.duration * SECOND_DURATION_MS);
@@ -373,7 +376,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#refresh();
   }
 
-  #giveUpMedium = (): void => {
+  #giveUpMediaElement = (): void => {
     this.#stopPlaying();
     this.#mediaStatus = "unplayable";
     this.#refresh();

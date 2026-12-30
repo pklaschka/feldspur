@@ -24,10 +24,12 @@ export interface DialogProps {
   title: ReactNode;
   /** One or two sentences under the heading, read together with the name. */
   description?: ReactNode;
-  /** Buttons at the lower right, in a foot with a surface of its own below a line; the one that goes on stands last. */
+  /**
+   * Buttons at the lower right, in a footer with a surface of its own below a line; the one that goes on stands last.
+   */
   actions?: ReactNode;
   /**
-   * A link that explains something about the dialog, at the start of the foot opposite the buttons, such as “Welche
+   * A link that explains something about the dialog, at the start of the footer opposite the buttons, such as “Welche
    * Formate gehen?”. Only shown together with `actions`; what the link opens floats at it (`ExplanationPopover`) or
    * stands in the content.
    */
@@ -239,7 +241,7 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
       {props.actions && (
         <div className={styles.actions}>
           {props.explanationLink && (
-            // plain: only places the link the caller gives at the start of the foot; the link says what it is
+            // plain: only places the link the caller gives at the start of the footer; the link says what it is
             <div className={styles.explanationLink}>{props.explanationLink}</div>
           )}
           {props.actions}

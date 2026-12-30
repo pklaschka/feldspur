@@ -21,7 +21,7 @@ import styles from "./SessionDetailsForm.module.css";
 type DraftChange = (changedFields: Partial<SessionDetailsDraft>, isComplete?: boolean) => void;
 
 /**
- * The open dialog “Einsatzdaten” for one session, with its fields and its foot. It keeps the draft of every field and
+ * The open dialog “Einsatzdaten” for one session, with its fields and its footer. It keeps the draft of every field and
  * saves what changed when a field is left, a choice is made or the dialog closes. Mount it anew for every opening
  * (`key`), so “Änderungen verwerfen” knows what was there when the dialog opened.
  *
@@ -245,7 +245,7 @@ function LookbackField(props: { draft: SessionDetailsDraft; isFieldLeft: boolean
 }
 
 /**
- * The foot of “Einsatzdaten”: “Einsatz löschen…” at the far left, the mark that the last change is saved, “Änderungen
+ * The footer of “Einsatzdaten”: “Einsatz löschen…” at the far left, the mark that the last change is saved, “Änderungen
  * verwerfen” and “Fertig”.
  *
  * @param props.savedAt When the last save was sent; the mark settles anew with every save.

@@ -22,9 +22,9 @@ export interface AnchorRefinementTicksProps {
  */
 export function AnchorRefinementTicks({ referencePoint, visibleDurationMs, areaWidthPx }: AnchorRefinementTicksProps) {
   const { i18n } = useLingui();
-  const { source, atMediaMs: pointMediaMs } = referencePoint;
+  const { source, atMediaMs: middleLineMediaMs } = referencePoint;
   const { ticks, fractionDigits } = getRefinementTicks(
-    { pointMediaMs, visibleDurationMs, durationMs: source.durationMs },
+    { middleLineMediaMs, visibleDurationMs, durationMs: source.durationMs },
     areaWidthPx,
   );
   return (

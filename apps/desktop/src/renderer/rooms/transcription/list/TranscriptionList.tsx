@@ -7,7 +7,7 @@ import type { TranscriptionSubject } from "../subject.ts";
 import { ContextSection } from "./ContextSection.tsx";
 import { DiarySection } from "./DiarySection.tsx";
 import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";
-import { ListSearchField } from "./ListSearchField.tsx";
+import { TranscriptSearchField } from "./TranscriptSearchField.tsx";
 import { PhotoSection } from "./PhotoSection.tsx";
 import { RecordingSection } from "./RecordingSection.tsx";
 import { isSearching } from "./transcriptionSearch.ts";
@@ -28,9 +28,9 @@ const ROW_STEP_BY_KEY = { ArrowUp: -1, ArrowDown: 1 } as const satisfies Record<
 export function TranscriptionList(props: { sessionView: SessionView; subject: TranscriptionSubject }) {
   const { t } = useLingui();
   const { sessionView, subject } = props;
-  const listSearchQuery = transcription.useValue((state) => state.listSearchQuery);
+  const transcriptSearchQuery = transcription.useValue((state) => state.transcriptSearchQuery);
   // The search walks every line of the session; deferred, a key press in the field never waits for it.
-  const deferredSearchQuery = useDeferredValue(listSearchQuery);
+  const deferredSearchQuery = useDeferredValue(transcriptSearchQuery);
   const headingId = useId();
   // Here, because the list is there as long as the room is.
   useUnopenedContextTextRemoval(sessionView.session.id);
@@ -44,7 +44,7 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
           message: "Aufnahmen, Tagebuch und Kontext",
         })}
       </h2>
-      <ListSearchField />
+      <TranscriptSearchField />
       {isSearching(deferredSearchQuery) ? (
         <SearchHitList sessionView={sessionView} searchQuery={deferredSearchQuery} />
       ) : (

@@ -71,7 +71,7 @@ export class AudioSourcePlayer {
    * Begins the warm-up before picture and sound start together. Until `updateWarmUp` says that it is over, the picture
    * stands where it is.
    *
-   * @param mediaElement The medium of the open recording, at the point where it is to start; it is paused.
+   * @param mediaElement The media element of the open recording, at the point where it is to start; it is paused.
    */
   startWith(mediaElement: HTMLMediaElement, recording: PlayableRecording, picturePosition: PicturePosition): void {
     const { positionPlainDateTimeMs, playbackRate, nowMonotonicMs } = picturePosition;

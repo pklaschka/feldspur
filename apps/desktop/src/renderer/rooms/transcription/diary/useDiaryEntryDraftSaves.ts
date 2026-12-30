@@ -27,7 +27,7 @@ export interface DraftMemory {
    * anything else was changed from elsewhere.
    */
   ownReply: SavedDiaryEntryState;
-  /** The form was chosen by a click since the sheet opened. */
+  /** The entry mode was chosen by a click since the sheet opened. */
   isDiaryEntryModeChosen: boolean;
   /** Nothing is saved any more (the entry was deleted). */
   isSavingStopped: boolean;

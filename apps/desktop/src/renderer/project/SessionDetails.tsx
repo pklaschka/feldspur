@@ -4,7 +4,7 @@
  * the dataset details say for this session only (`SessionDataset.tsx`). The form itself is `SessionDetailsForm.tsx`,
  * what it holds and saves `sessionDetailsDraft.ts`.
  *
- * Nothing waits for a “Speichern” button: a field is saved when it is left, and the foot says so. “Änderungen
+ * Nothing waits for a “Speichern” button: a field is saved when it is left, and the footer says so. “Änderungen
  * verwerfen” restores what was there when the dialog opened. Every save is one step of the history.
  */
 import type { FieldSession } from "@feldspur/core";

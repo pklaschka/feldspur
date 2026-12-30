@@ -314,7 +314,7 @@ describe("the picture of a waveform", () => {
     ({ visibleDurationMs, areaWidthPx, stepMs, fractionDigits }) => {
       // When
       const refinementTicks = getRefinementTicks(
-        { pointMediaMs: 60_000, visibleDurationMs, durationMs: null },
+        { middleLineMediaMs: 60_000, visibleDurationMs, durationMs: null },
         areaWidthPx,
       );
 
@@ -328,7 +328,7 @@ describe("the picture of a waveform", () => {
 
   it("marks no time outside the file, and leaves out a time that the edge would cut off", () => {
     // When: a file of 700 ms, its point at 200 ms, half a second visible to each side
-    const { ticks } = getRefinementTicks({ pointMediaMs: 200, visibleDurationMs: 1_000, durationMs: 700 }, 900);
+    const { ticks } = getRefinementTicks({ middleLineMediaMs: 200, visibleDurationMs: 1_000, durationMs: 700 }, 900);
 
     // Then
     expect(ticks.map((tick) => tick.atMediaMs)).toEqual([0, 100, 200, 300, 400, 500, 600, 700]);
@@ -336,17 +336,17 @@ describe("the picture of a waveform", () => {
   });
 
   it.each`
-    pointMediaMs | durationMs | emptyBeforeStartViewFraction | emptyAfterEndViewFraction
-    ${0}         | ${60_000}  | ${0.5}                       | ${0}
-    ${300}       | ${60_000}  | ${0.2}                       | ${0}
-    ${30_000}    | ${60_000}  | ${0}                         | ${0}
-    ${60_000}    | ${60_000}  | ${0}                         | ${0.5}
-    ${60_000}    | ${null}    | ${0}                         | ${0}
-    ${100}       | ${200}     | ${0.4}                       | ${0.4}
+    middleLineMediaMs | durationMs | emptyBeforeStartViewFraction | emptyAfterEndViewFraction
+    ${0}              | ${60_000}  | ${0.5}                       | ${0}
+    ${300}            | ${60_000}  | ${0.2}                       | ${0}
+    ${30_000}         | ${60_000}  | ${0}                         | ${0}
+    ${60_000}         | ${60_000}  | ${0}                         | ${0.5}
+    ${60_000}         | ${null}    | ${0}                         | ${0}
+    ${100}            | ${200}     | ${0.4}                       | ${0.4}
   `(
-    "shows $emptyBeforeStartViewFraction of a second before and $emptyAfterEndViewFraction after a file of $durationMs ms at $pointMediaMs ms",
-    ({ pointMediaMs, durationMs, emptyBeforeStartViewFraction, emptyAfterEndViewFraction }) => {
-      const outside = getEmptyViewFractions(pointMediaMs, VISIBLE_DURATIONS_MS.oneSecond, durationMs);
+    "shows $emptyBeforeStartViewFraction of a second before and $emptyAfterEndViewFraction after a file of $durationMs ms at $middleLineMediaMs ms",
+    ({ middleLineMediaMs, durationMs, emptyBeforeStartViewFraction, emptyAfterEndViewFraction }) => {
+      const outside = getEmptyViewFractions(middleLineMediaMs, VISIBLE_DURATIONS_MS.oneSecond, durationMs);
       expect(outside.emptyBeforeStartViewFraction).toBeCloseTo(emptyBeforeStartViewFraction);
       expect(outside.emptyAfterEndViewFraction).toBeCloseTo(emptyAfterEndViewFraction);
     },
@@ -385,13 +385,13 @@ function getShape(
  * them of its samples.
  */
 function getShapeOfSound(getSample: (mediaMs: number) => number, visibleDurationMs: number) {
-  const pointMediaMs = 60_000;
+  const middleLineMediaMs = 60_000;
   const visibleColumnCount = 1417;
   const samplesPerMs = 48;
-  const originMediaMs = pointMediaMs - visibleDurationMs / 2;
+  const originMediaMs = middleLineMediaMs - visibleDurationMs / 2;
   const columnDurationMs = visibleDurationMs / visibleColumnCount;
   const peakCount = getTilePeakCount(visibleColumnCount);
-  const tiles = getWaveformTileRanges(pointMediaMs, visibleDurationMs, null).map(({ fromMediaMs, toMediaMs }) => {
+  const tiles = getWaveformTileRanges(middleLineMediaMs, visibleDurationMs, null).map(({ fromMediaMs, toMediaMs }) => {
     const levels = Array.from({ length: peakCount }, () => 0);
     const sampleCount = visibleDurationMs * samplesPerMs;
     for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
@@ -404,7 +404,7 @@ function getShapeOfSound(getSample: (mediaMs: number) => number, visibleDuration
   const { firstColumn, columnLevels } = getWaveformShape(
     tiles,
     { originMediaMs, columnDurationMs },
-    getReachableMediaRange(pointMediaMs, visibleDurationMs),
+    getReachableMediaRange(middleLineMediaMs, visibleDurationMs),
     "log",
   );
   const levelAt = (mediaMs: number) =>

@@ -84,8 +84,8 @@ export interface TranscriptionApi {
     input: { title: string; text: string },
   ): Promise<{ sessionView: SessionView; key: string }>;
   /**
-   * Say whether an entry counts as typed up (= „abgetippt“). `patchDiaryEntry` already sets it when the form is chosen
-   * or text is saved; this is for confirming an entry as it is, or taking that back.
+   * Say whether an entry counts as typed up (= „abgetippt“). `patchDiaryEntry` already sets it when the entry mode is
+   * chosen or text is saved; this is for confirming an entry as it is, or taking that back.
    */
   setDiaryEntryTranscribed(diaryEntryId: string, isTranscribed: boolean): Promise<SessionView>;
   /**

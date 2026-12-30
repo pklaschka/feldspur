@@ -30,16 +30,16 @@ const PEAK_COUNT_STEP = 1024;
 /**
  * The tiles to load for a waveform, in the order of the file. Tiles that lie entirely outside the file are left out.
  *
- * @param pointMediaMs The point of the file under the middle line.
+ * @param middleLineMediaMs The point of the file under the middle line.
  * @param visibleDurationMs How much time the area shows, and so the length of a tile.
  * @param durationMs The length of the file; `null` while it is not known.
  */
 export function getWaveformTileRanges(
-  pointMediaMs: number,
+  middleLineMediaMs: number,
   visibleDurationMs: number,
   durationMs: number | null,
 ): MediaRange[] {
-  const centerMediaMs = roundToMultiple(pointMediaMs, visibleDurationMs);
+  const centerMediaMs = roundToMultiple(middleLineMediaMs, visibleDurationMs);
   return Array.from({ length: 2 * LOADED_TILES_PER_SIDE }, (_, tileIndex) => {
     const fromMediaMs = centerMediaMs + (tileIndex - LOADED_TILES_PER_SIDE) * visibleDurationMs;
     return { fromMediaMs, toMediaMs: fromMediaMs + visibleDurationMs };
@@ -50,8 +50,8 @@ export function getWaveformTileRanges(
  * The stretch of the file that can come into view before other tiles are loaded: the one that decides how high the
  * waveform stands. It does not follow every move, so the waveform keeps its height while it is dragged.
  */
-export function getReachableMediaRange(pointMediaMs: number, visibleDurationMs: number): MediaRange {
-  const centerMediaMs = roundToMultiple(pointMediaMs, visibleDurationMs);
+export function getReachableMediaRange(middleLineMediaMs: number, visibleDurationMs: number): MediaRange {
+  const centerMediaMs = roundToMultiple(middleLineMediaMs, visibleDurationMs);
   return { fromMediaMs: centerMediaMs - visibleDurationMs, toMediaMs: centerMediaMs + visibleDurationMs };
 }
 

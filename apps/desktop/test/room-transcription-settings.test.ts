@@ -18,24 +18,24 @@ describe("settings of the room “Transkription”", () => {
       waveformWindowDurationMs: 30_000,
       playbackRate: 1,
       isShowingExternalTranscriptItems: true,
-      recordingOrder: "byTime",
+      recordingListOrder: "byTime",
     });
   });
 
   it("read what was stored, and fall back per setting on what is damaged or no longer offered", () => {
     expect(
       parseStoredSettings(
-        '{"waveformWindowDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false,"recordingOrder":"byLabel"}',
+        '{"waveformWindowDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false,"recordingListOrder":"byLabel"}',
       ),
     ).toEqual({
       waveformWindowDurationMs: 120_000,
       playbackRate: 0.75,
       isShowingExternalTranscriptItems: false,
-      recordingOrder: "byLabel",
+      recordingListOrder: "byLabel",
     });
     expect(
       parseStoredSettings(
-        '{"waveformWindowDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no","recordingOrder":"bySize"}',
+        '{"waveformWindowDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no","recordingListOrder":"bySize"}',
       ),
     ).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("{broken")).toEqual(DEFAULT_SETTINGS);
@@ -69,8 +69,10 @@ describe("settings of the room “Transkription”", () => {
 
   it("take the order of the recordings that was chosen", () => {
     expect(
-      applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, { type: "setRecordingOrder", recordingOrder: "byLabel" })
-        .recordingOrder,
+      applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, {
+        type: "setRecordingListOrder",
+        recordingListOrder: "byLabel",
+      }).recordingListOrder,
     ).toBe("byLabel");
   });
 

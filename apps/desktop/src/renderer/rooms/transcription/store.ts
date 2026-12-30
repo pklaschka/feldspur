@@ -84,7 +84,7 @@ export interface TranscriptionState {
   /** The section “Fotos” of the list on the left shows a row per photo instead of the line that counts them. */
   isPhotoSectionExpanded: boolean;
   /** What stands in the field “Im Transkript suchen”; from two characters on the list shows hits. */
-  listSearchQuery: string;
+  transcriptSearchQuery: string;
   /**
    * The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. Survives a session
    * switch and, once it has a text, the restart.
@@ -132,7 +132,7 @@ export type TranscriptionEvent =
   /** A photo was opened: its row is to be in sight. */
   | { type: "expandPhotoSection" }
   /** The search field of the list changed; the empty text ends the search. */
-  | { type: "setListSearchQuery"; listSearchQuery: string }
+  | { type: "setTranscriptSearchQuery"; transcriptSearchQuery: string }
   /** The draft of a recording's new line changed; `null`: the line was created or emptied (the speaker is kept). */
   | { type: "setNewTranscriptLineDraft"; sourceId: string; newTranscriptLineDraft: NewTranscriptLineDraft | null }
   /** “Transkript importieren…” for a recording: opens the dialog. */
@@ -171,7 +171,7 @@ const START_STATE: TranscriptionState = {
   isShowingRecordingsWithoutTranscriptLinesOnly: false,
   isShowingWholeScanPage: false,
   isPhotoSectionExpanded: false,
-  listSearchQuery: "",
+  transcriptSearchQuery: "",
   newTranscriptLineDraftBySourceId: readNewTranscriptLineDrafts(),
   recordingTranscriptImportSourceId: null,
   editedTranscriptLineId: null,
@@ -232,8 +232,8 @@ export function applyTranscriptionEvent(state: TranscriptionState, event: Transc
     case "expandPhotoSection":
       state.isPhotoSectionExpanded = true;
       break;
-    case "setListSearchQuery":
-      state.listSearchQuery = event.listSearchQuery;
+    case "setTranscriptSearchQuery":
+      state.transcriptSearchQuery = event.transcriptSearchQuery;
       break;
     case "openRecordingTranscriptImport":
       state.recordingTranscriptImportSourceId = event.sourceId;

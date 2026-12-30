@@ -1,6 +1,6 @@
-/* The search field above the list (`ListSearchField.tsx`): the lens lies inside the field's left end. */
+/* The search field above the list (`TranscriptSearchField.tsx`): the lens lies inside the field's left end. */
 @layer app {
-  .listSearchField {
+  .transcriptSearchField {
     --search-icon-inset: var(--space-3);
 
     position: relative;

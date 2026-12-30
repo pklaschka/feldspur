@@ -20,7 +20,7 @@ import type { RecordingPlayer } from "./recordingPlayer.ts";
  * store remembers for the recording (`positionMediaMsBySourceId`) with the tempo and the heard recording kept there.
  * The point is stored again whenever the playback pauses and as the recording is left; a chosen tempo and a chosen
  * “Ton hören von” are stored as they change. The shared playback of the session follows the point, so the minimap
- * shows it. A `seek` before the medium is ready is kept and applied once it is.
+ * shows it. A `seek` before the media element is ready is kept and applied once it is.
  *
  * @param source The open recording; `null` while the room shows something else.
  * @returns The player, the same object as long as the same recording is open; `null` without a recording.

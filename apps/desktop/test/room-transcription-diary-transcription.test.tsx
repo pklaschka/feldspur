@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Room “Transkription”, the diary transcription sheet of a diary entry: what is typed saves itself, the form of the
- * text, the steps to the next and the previous entry by button and by key, the tally after “Fertig”, the references to
- * context items, the whole scan page, and the way to the timeline's diary task and back.
+ * Room “Transkription”, the diary transcription sheet of a diary entry: what is typed saves itself, the entry mode of
+ * the text, the steps to the next and the previous entry by button and by key, the tally after “Fertig”, the references
+ * to context items, the whole scan page, and the way to the timeline's diary task and back.
  */
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -51,7 +51,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the entry with its place, its form and its text", async () => {
+  it("shows the entry with its place, its entry mode and its text", async () => {
     await openSheet();
     expect(getSheet().textContent).toContain("T-02");
     expect(getSheet().textContent).toContain("Eintrag 2 von 3");
@@ -62,7 +62,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(getSheet().textContent).toContain("Danach:");
   });
 
-  it("saves what is typed after a pause, together with the form", async () => {
+  it("saves what is typed after a pause, together with the entry mode", async () => {
     const { patchDiaryEntry } = await openSheet();
     await type(getTextField()!, "Neuer Text");
     expect(patchDiaryEntry).not.toHaveBeenCalled();
@@ -104,7 +104,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     });
   });
 
-  it("keeps both texts when the form is switched, and saves the form at once", async () => {
+  it("keeps both texts when the entry mode is switched, and saves the entry mode at once", async () => {
     const { patchDiaryEntry } = await openSheet();
     // When “Kurzform” is chosen and a short text typed
     await click(findDiaryEntryModeButton("Kurzform"));
@@ -128,18 +128,18 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it.each`
-    chosenForm    | shownText
-    ${"Kurzform"} | ${"Kurz: Standplan"}
-    ${"Nur Scan"} | ${null}
+    chosenEntryMode | shownText
+    ${"Kurzform"}   | ${"Kurz: Standplan"}
+    ${"Nur Scan"}   | ${null}
   `(
-    "shows a search hit in the full text while “$chosenForm” is chosen, and selects the word once the form is chosen",
-    async ({ chosenForm, shownText }) => {
+    "shows a search hit in the full text while “$chosenEntryMode” is chosen, and selects the word once the entry mode is chosen",
+    async ({ chosenEntryMode, shownText }) => {
       // Given: the search finds a word of the full text, but the entry stands with another form
       const { history, patchDiaryEntry } = await openSheet(
         OPEN_DIARY_ENTRY_ID,
         getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
           [OPEN_DIARY_ENTRY_ID]: {
-            diaryEntryMode: chosenForm === "Kurzform" ? "short" : "scan",
+            diaryEntryMode: chosenEntryMode === "Kurzform" ? "short" : "scan",
             shortText: "Kurz: Standplan",
             isTranscribed: true,
           },
@@ -168,7 +168,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     },
   );
 
-  it("selects the whole phrase of a search, and points to the form where it stands together", async () => {
+  it("selects the whole phrase of a search, and points to the entry mode where it stands together", async () => {
     // Given: the words stand apart in “Volltext”, which is chosen, and side by side in “Kurzform”
     const { history } = await openSheet(
       OPEN_DIARY_ENTRY_ID,
@@ -197,7 +197,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it.each(["short", "full"] as const)(
-    "Esc leaves the text of the form “%s”, saves what was typed and stays on the sheet",
+    "Esc leaves the text of the entry mode “%s”, saves what was typed and stays on the sheet",
     async (diaryEntryMode) => {
       // Given
       const { patchDiaryEntry, history } = await openSheet(

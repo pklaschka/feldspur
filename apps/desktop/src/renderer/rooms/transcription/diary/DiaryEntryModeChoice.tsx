@@ -1,5 +1,5 @@
 /**
- * “Wie viel tippst du ab?” in the diary transcription sheet: the three forms of a diary entry in the session
+ * “Wie viel tippst du ab?” in the diary transcription sheet: the three entry modes of a diary entry in the session
  * transcript.
  */
 import type { MessageDescriptor } from "@lingui/core";
@@ -10,15 +10,15 @@ import { Segmented } from "../../../ui/index.ts";
 import { getTableKeys } from "../tableKeys.ts";
 import styles from "./DiaryEntryModeChoice.module.css";
 
-/** What the choice shows for one form. */
+/** What the choice shows for one entry mode. */
 interface DiaryEntryModeTexts {
   /** The choice in the switch. */
   label: MessageDescriptor;
-  /** The sentence behind the switch: what stands in the session transcript with this form. */
+  /** The sentence behind the switch: what stands in the session transcript with this entry mode. */
   consequence: MessageDescriptor;
 }
 
-/** The forms in the order of the switch, each with its words. */
+/** The entry modes in the order of the switch, each with its words. */
 const DIARY_ENTRY_MODE_TEXTS = {
   scan: {
     label: msg({
@@ -62,7 +62,7 @@ const FULL_TEXT_WITHOUT_SCAN_CONSEQUENCE = msg({
   message: "Der ganze Text steht im Einsatztranskript.",
 });
 
-/** The sentence for an entry without a time, whatever its form. */
+/** The sentence for an entry without a time, whatever its entry mode. */
 const UNTIMED_CONSEQUENCE = msg({
   comment:
     "Sentence behind the choice “Nur Scan”, “Kurzform”, “Volltext” in the diary transcription sheet, for a diary entry that has no time of day",
@@ -71,13 +71,13 @@ const UNTIMED_CONSEQUENCE = msg({
 
 /**
  * The question “Wie viel tippst du ab?” with the switch [Nur Scan | Kurzform | Volltext] and, behind it, the sentence
- * on what the chosen form puts into the session transcript.
+ * on what the chosen entry mode puts into the session transcript.
  *
- * @param props.diaryEntryMode The form shown as chosen.
+ * @param props.diaryEntryMode The entry mode shown as chosen.
  * @param props.isInSessionTranscript Whether the entry stands there at all (`isInSessionTranscript`); if not, the
  *   sentence says why.
  * @param props.hasScanFrame Whether the entry is framed on a scan, so that a scan crop goes with its text.
- * @param props.onChoose Called with the form clicked; the sheet saves it at once.
+ * @param props.onChoose Called with the entry mode clicked; the sheet saves it at once.
  */
 export function DiaryEntryModeChoice(props: {
   diaryEntryMode: DiaryEntryMode;

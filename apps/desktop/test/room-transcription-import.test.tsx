@@ -69,7 +69,7 @@ describe("dialog “Transkript importieren”", () => {
   it("says which formats can be read in a small sheet at the link, not in the content of the dialog", async () => {
     await openImport("v2");
     const dialog = getImportDialog();
-    // Given the link in the foot of the dialog
+    // Given the link in the footer of the dialog
     const formatsLink = [...dialog.querySelectorAll("button")].find(
       (button) => button.textContent === "Welche Formate gehen?",
     )!;

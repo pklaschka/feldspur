@@ -1,6 +1,6 @@
 /*
  * The start page (`Start.tsx`): one column in the middle of the window with the name of the app, the two ways in, the
- * recent projects and a line of help at the foot.
+ * recent projects and a line of help at the bottom.
  */
 @layer app {
   .start {

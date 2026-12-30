@@ -29,7 +29,7 @@ export interface DiaryEntryDraftHandle {
   draft: DiaryEntryDraft;
   /** Changes a text or the title; it saves itself after a pause in typing. */
   changeText: (field: DraftTextField, text: string) => void;
-  /** Chooses the form (“Nur Scan”, “Kurzform”, “Volltext”) and saves it at once. */
+  /** Chooses the entry mode (“Nur Scan”, “Kurzform”, “Volltext”) and saves it at once. */
   chooseDiaryEntryMode: (diaryEntryMode: DiaryEntryMode) => void;
   /**
    * Saves what is not saved yet, now.

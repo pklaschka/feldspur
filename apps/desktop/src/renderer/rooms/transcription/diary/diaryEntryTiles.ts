@@ -5,7 +5,9 @@
 import type { DiaryEntryView, DiaryEntryMode, SessionView } from "../../../../shared/api.ts";
 import { getDiaryEntriesOfScan, getDiaryTranscriptionOrder, isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
 
-/** How much of an entry is typed up: its form once it is, `untranscribed` before, whatever form is preset. */
+/**
+ * How much of an entry is typed up: its entry mode once it is, `untranscribed` before, whatever entry mode is preset.
+ */
 export type DiaryEntryTileState = DiaryEntryMode | "untranscribed";
 
 /** One tile of the strip. */
