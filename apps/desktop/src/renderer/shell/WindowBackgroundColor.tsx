@@ -5,7 +5,10 @@
 import { useEffect } from "react";
 import { useErrorToast } from "../errors/index.ts";
 import { usePlatform } from "../platform/index.ts";
-import { DARK_SCHEME_QUERY, useIsPictureStageShown } from "../ui/index.ts";
+import { useIsPictureStageShown } from "../ui/index.ts";
+
+/** Matches when the window is dark. */
+const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
 /** The tokens of the two grounds the page can have at its edges. */
 const GROUND_COLOR_TOKENS = {

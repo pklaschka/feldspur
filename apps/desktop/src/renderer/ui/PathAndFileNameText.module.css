@@ -1,0 +1,21 @@
+/* A path or a file name that breaks behind its separators (`PathAndFileNameText.tsx`). */
+@layer ui {
+  .pathAndFileNameText {
+    /* To find the folder or file by hand. */
+    user-select: text;
+
+    /* In the face of the text around it, not in that of a `<code>`. */
+    &.fileName {
+      font-family: inherit;
+      /* Spaces at the end of a piece stay, as they are part of the name. */
+      white-space: pre-wrap;
+    }
+  }
+
+  /* A box of its own goes to the next line as a whole; a piece longer than the line breaks anywhere. */
+  .unbrokenPart {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+}

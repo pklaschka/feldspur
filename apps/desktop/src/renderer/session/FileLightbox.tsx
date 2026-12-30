@@ -10,8 +10,8 @@ import { SOURCE_KIND_ICON } from "../platform/index.ts";
 import { Icon, Lightbox, type LightboxProps } from "../ui/index.ts";
 import styles from "./FileLightbox.module.css";
 
-/** Properties of `FileLightbox`: those of `Lightbox`, with the file in place of sign, heading and facts. */
-export interface FileLightboxProps extends Omit<LightboxProps, "fileKindSign" | "title" | "facts"> {
+/** Properties of `FileLightbox`: those of `Lightbox`, with the file in place of icon, heading and facts. */
+export interface FileLightboxProps extends Omit<LightboxProps, "fileKindIcon" | "title" | "facts"> {
   /** The file that is shown; `undefined` while none is (the lightbox is closed then). */
   source: LightboxFile | undefined;
 }
@@ -23,7 +23,7 @@ type LightboxFile = Pick<
 >;
 
 /**
- * The lightbox of a file: in its top line the round sign of the file's kind, its short label in the kind's color, its
+ * The lightbox of a file: in its top line the round icon of the file's kind, its short label in the kind's color, its
  * name in the reading face, then the device it is from and when (“Kamera Stativ · 14.09.2026, 10:33:12 bis 10:47:22
  * Uhr”; a file without a place on the time axis names the device alone). Everything else is the `Lightbox` of `ui`.
  */
@@ -31,7 +31,7 @@ export function FileLightbox({ source, ...lightboxProps }: FileLightboxProps) {
   return (
     <Lightbox
       {...lightboxProps}
-      fileKindSign={
+      fileKindIcon={
         source && (
           <span className={styles.fileLightbox} data-kind={source.sourceKind} aria-hidden="true">
             <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />

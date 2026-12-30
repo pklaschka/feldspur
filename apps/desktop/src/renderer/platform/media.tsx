@@ -10,7 +10,7 @@ import { getMediaUrl } from "../../shared/api.ts";
  * Gives the address of a source's original for `<img>`, `<audio>` and `<video>`; with a number, one of its own under
  * which the file is read anew (`getMediaUrl`).
  */
-type MediaAddress = (sourceId: string, mediaAddressNumber?: number) => string;
+type MediaAddress = (sourceId: string, cacheBustingNumber?: number) => string;
 
 /**
  * Replaces the addresses of originals for everything below: wrap it around a view that runs without the main process
@@ -18,8 +18,8 @@ type MediaAddress = (sourceId: string, mediaAddressNumber?: number) => string;
  */
 export const MediaAddressProvider = createContext<MediaAddress>(getMediaUrl);
 
-/** Number of the last address given out by `useUncachedMediaAddress`. */
-let lastMediaAddressNumber = 0;
+/** The last number given out by `useUncachedMediaAddress`. */
+let lastCacheBustingNumber = 0;
 
 /**
  * The address of a source's original under which nothing has been read yet, for a player that has to find out whether
@@ -28,8 +28,8 @@ let lastMediaAddressNumber = 0;
  */
 export function useUncachedMediaAddress(sourceId: string): string {
   const getMediaAddress = useMediaAddress();
-  const [mediaAddressNumber] = useState(takeNextMediaAddressNumber);
-  return getMediaAddress(sourceId, mediaAddressNumber);
+  const [cacheBustingNumber] = useState(takeNextCacheBustingNumber);
+  return getMediaAddress(sourceId, cacheBustingNumber);
 }
 
 /** The address of a source's original, for the `src` of `<img>`, `<audio>` or `<video>`. */
@@ -37,7 +37,7 @@ export function useMediaAddress(): MediaAddress {
   return use(MediaAddressProvider);
 }
 
-function takeNextMediaAddressNumber(): number {
-  lastMediaAddressNumber += 1;
-  return lastMediaAddressNumber;
+function takeNextCacheBustingNumber(): number {
+  lastCacheBustingNumber += 1;
+  return lastCacheBustingNumber;
 }

@@ -24,7 +24,7 @@
     }
   }
 
-  /* The sign `chevron` points down; turned, it is ‹ and ›. Level with the middle of the small pictures. */
+  /* The icon `chevron` points down; turned, it is ‹ and ›. Level with the middle of the small pictures. */
   .stepButton {
     margin-block-start: calc(var(--ring-room) + (var(--thumbnail-height) - var(--control-height)) / 2);
 

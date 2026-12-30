@@ -24,8 +24,8 @@ export interface LightboxProps {
   open: boolean;
   /** Called when it was left: Esc or the cross. */
   onClose: () => void;
-  /** A sign in front of the heading that says what kind of file is shown; only for the eye. */
-  fileKindSign?: ReactNode;
+  /** An icon in front of the heading that says what kind of file is shown; only for the eye. */
+  fileKindIcon?: ReactNode;
   /** What is shown, such as the file's short label and name; the heading and the name for screen readers. */
   title: ReactNode;
   /** Where and when the file is from, in one quiet line after the heading; cut off at its end where room is short. */
@@ -83,7 +83,7 @@ const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
 
 /**
  * A picture or video shown large (“Groß ansehen”) on the dark picture ground, which fills the window: a top line with
- * sign, heading and facts of the file and the cross, below it the content as large as the room allows, then `footer`.
+ * icon, heading and facts of the file and the cross, below it the content as large as the room allows, then `footer`.
  * Esc and the cross close it; the focus then goes back to the control that opened it. The focus starts at the heading,
  * and returns there if the control that has it goes (“Erneut laden” in the place of a picture). With `isMagnifiable`,
  * “Lupe” in the top line (or the key L) lays a lens over the picture where the pointer stands; while the pointer is
@@ -126,7 +126,7 @@ export function Lightbox(props: LightboxProps) {
       }}
     >
       <header className={styles.header}>
-        {props.fileKindSign}
+        {props.fileKindIcon}
         {/* plain: heading and facts as one line of text, so the smaller facts stand on the heading's baseline */}
         <div className={styles.nameLine}>
           {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}

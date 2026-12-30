@@ -34,7 +34,7 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
 
 /**
  * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
- * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
+ * playhead, running along while the axis plays (silent; the sound comes from the axis), an icon for sound and anything
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
  * video has “Groß ansehen” in its corner (key F), which shows it large: a photo or a scan (image or PDF) in the
  * `FilePictureLightbox` with “Lupe” (key L), a video in `LargeTimelineVideo`, in step with the playhead too, with its

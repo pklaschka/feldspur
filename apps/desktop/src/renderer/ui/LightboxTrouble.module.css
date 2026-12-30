@@ -1,7 +1,7 @@
 /* What stands on the stage of the lightbox when the picture or video cannot be shown (`LightboxTrouble.tsx`). */
 @layer ui {
   .lightboxTrouble {
-    --sign-size: calc(7 * var(--grid));
+    --icon-size: calc(7 * var(--grid));
     /* As wide as a short paragraph reads well. */
     --explanation-measure: 52ch;
     /* How long a further try may take before the buttons fade. A wait, not a movement: it stays with less motion. */
@@ -21,9 +21,9 @@
     }
   }
 
-  .sign {
-    inline-size: var(--sign-size);
-    block-size: var(--sign-size);
+  .icon {
+    inline-size: var(--icon-size);
+    block-size: var(--icon-size);
     color: var(--bad);
   }
 
