@@ -10,7 +10,7 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
 import { useCommandInfo, useKeyLabelParts, type Command } from "../../commands/index.ts";
 import { getEnvelopesQuery, invalidateSessionView, usePlatform } from "../../platform/index.ts";
-import { Button, Kbd, LightboxKeyHints, LightboxTrouble } from "../../ui/index.ts";
+import { Button, Kbd, LightboxKeyHints, LightboxTrouble, setTroubleDisplayNameOnHalloween } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
 import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
 import {
@@ -93,6 +93,8 @@ const NO_COMMANDS: readonly Command[] = [];
 
 /** The entries of an open choice (“Ton hören von”): while the focus is on one, the keys are the choice's. */
 const OPEN_CHOICE_ENTRY_SELECTOR = "option";
+
+setTroubleDisplayNameOnHalloween(UnplayableVideoTrouble);
 
 /**
  * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the seek bar of

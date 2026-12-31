@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
+import { setTroubleDisplayNameOnHalloween } from "./troubleDisplayName.ts";
 import styles from "./LightboxTrouble.module.css";
 
 /** Properties of `LightboxTrouble`. */
@@ -18,6 +19,8 @@ export interface LightboxTroubleProps {
   isRetrying?: boolean;
 }
 
+setTroubleDisplayNameOnHalloween(LightboxTrouble);
+
 /**
  * What a `Lightbox` shows in the place of a picture or video that cannot be shown: a warning icon, the sentence that
  * says what does not work, below it what the app knows about it and the ways on. Stands in the middle of the stage as
@@ -27,7 +30,8 @@ export interface LightboxTroubleProps {
  * stage shows the picture in its place then.
  *
  * A plainer name such as `LightboxError` would probably be more accurate. We kept this one on purpose, because it has a
- * nice ring to it: a happy little accident, not an error.
+ * nice ring to it: a happy little accident, not an error. On Halloween the developer tools show it under another
+ * name (`setTroubleDisplayNameOnHalloween`).
  */
 export function LightboxTrouble(props: LightboxTroubleProps) {
   return (

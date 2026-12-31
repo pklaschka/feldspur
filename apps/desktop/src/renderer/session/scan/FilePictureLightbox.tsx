@@ -15,6 +15,7 @@ import {
   LightboxKeyHints,
   LightboxTrouble,
   LineClampedText,
+  setTroubleDisplayNameOnHalloween,
   type LightboxKeyHint,
 } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
@@ -78,6 +79,8 @@ const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
     ),
   },
 ];
+
+setTroubleDisplayNameOnHalloween(PictureTrouble);
 
 /**
  * The lightbox with the picture of a file, under the magnifier (“Lupe”, key L). When the file belongs to a diary page

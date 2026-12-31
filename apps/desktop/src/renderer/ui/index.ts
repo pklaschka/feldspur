@@ -36,6 +36,7 @@ export { hasModifierKey } from "./modifierKey.ts";
 export { MessagePage } from "./MessagePage.tsx";
 export { LineClampedText } from "./LineClampedText.tsx";
 export { MiddleTruncatedText } from "./MiddleTruncatedText.tsx";
+export { setTroubleDisplayNameOnHalloween } from "./troubleDisplayName.ts";
 export { FileNameText, PathText } from "./PathAndFileNameText.tsx";
 export { Placeholder } from "./Placeholder.tsx";
 export { Progress } from "./Progress.tsx";
