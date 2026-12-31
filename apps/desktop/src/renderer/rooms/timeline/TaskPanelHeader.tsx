@@ -10,15 +10,15 @@ import styles from "./TaskPanelHeader.module.css";
 
 /** Properties of `TaskPanelHeader`. */
 export interface TaskPanelHeaderProps {
-  /** The task shown, whose tools and help stand in the head. */
+  /** The task shown, whose tools and help the head shows. */
   taskId: TimelineTaskId;
   /** The session's view, from which each tab counts what is still open in its task. */
   sessionView: SessionView;
   /** Id of the body of the task panel, which the button at the right end folds away and unfolds again. */
   bodyId: string;
   /**
-   * While a flow stands in the place of the task (a suggestion or a set anchor is listened to): no tab is marked, the
-   * title of the flow stands in place of the tools, and “Uhren” leads back to the table of clocks.
+   * While a flow replaces the task (a suggestion or a set anchor is listened to): no tab is marked, the
+   * title of the flow replaces the tools, and “Uhren” leads back to the table of clocks.
    */
   isFlowShown: boolean;
 }
@@ -27,7 +27,7 @@ export interface TaskPanelHeaderProps {
  * The head line of the task panel (`TaskPanel`), the same for every task of the room: the tasks as tabs (links, each
  * with the number of what is still open in it), the tools of the task shown, “Wie funktioniert das?” with the task's
  * explanation, and, where the task can be folded, the button that folds the task panel to this line. While a
- * suggestion or a set anchor is listened to, no tab is marked, the title “Zur Kontrolle anhören” stands in place of the
+ * suggestion or a set anchor is listened to, no tab is marked, the title “Zur Kontrolle anhören” replaces the
  * tools, and help and folding follow right after its quiet word, as in the design.
  */
 export function TaskPanelHeader({ taskId, sessionView, bodyId, isFlowShown }: TaskPanelHeaderProps) {

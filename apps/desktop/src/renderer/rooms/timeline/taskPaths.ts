@@ -1,6 +1,6 @@
 /**
  * The addresses of the tasks of the room “Zeitachse”, which is all most of the room needs to know of them: to name a
- * task, to lead to it, to see which one is open. What a task is made of (its tab, tools, help and sentence) stands in
+ * task, to lead to it, to see which one is open. What a task is made of (its tab, tools, help and sentence) is in
  * `tasks.ts`, which only the task panel reads; so a task can point to another without either knowing the panel.
  */
 
@@ -14,7 +14,7 @@ export const TIMELINE_TASK_PATHS = {
   decisions: "/session/$sessionId/timeline/decisions",
 } as const satisfies Record<string, string>;
 
-/** A task of the room “Zeitachse”, as it stands in the address: the keys of `TIMELINE_TASK_PATHS`. */
+/** A task of the room “Zeitachse”, as the address names it: the keys of `TIMELINE_TASK_PATHS`. */
 export type TimelineTaskId = keyof typeof TIMELINE_TASK_PATHS;
 
 /** The tasks' ids in the order of `TIMELINE_TASK_PATHS`: that of the tabs, of the work and of the keys `1` to `3`. */

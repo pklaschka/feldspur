@@ -9,7 +9,7 @@ import { findAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
 import { findRefinementById } from "./useAnchorRefinement.ts";
 import { findListenedProposal } from "./useProposalCheck.ts";
 
-/** What the task panel needs to know of a flow that stands in the place of its task. */
+/** What the task panel needs to know of a flow that replaces its task. */
 export interface ShownFlow {
   /**
    * The flow brings a header of its own (`TaskPanelFlowHeader` with its way back), and the panel leaves out its head.

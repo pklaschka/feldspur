@@ -26,7 +26,7 @@ import { findShownFlow, type ShownFlow } from "./shownFlow.ts";
 import type { TaskPanelFlow } from "./store.ts";
 import type { TimelineTaskId } from "./taskPaths.ts";
 
-/** What the task panel needs to know of a task to offer it as a tab and a key and to draw what stands around it. */
+/** What the task panel needs to know of a task to offer it as a tab and a key and to draw what surrounds it. */
 export interface TimelineTask {
   /** Name on the tab; translated when shown. */
   label: MessageDescriptor;
@@ -44,7 +44,7 @@ export interface TimelineTask {
   /**
    * What the task puts between the tabs and the help, all of it things to do.
    *
-   * `isFlowShown`: a flow stands in the place of the task and leaves the head to the panel (`findShownFlow`); its title
+   * `isFlowShown`: a flow replaces the task and leaves the head to the panel (`findShownFlow`); its title
    * takes the place of the tools.
    */
   Tools: ComponentType<{ sessionView: SessionView; isFlowShown: boolean }>;
@@ -59,7 +59,7 @@ export interface TimelineTask {
   Lead: ComponentType<{ sessionView: SessionView; doneSentence: ReactNode }>;
   /** Whether the panel can be folded to its head. “Tagebuch” cannot: its body is the work itself. */
   isFoldable: boolean;
-  /** The flow that stands in the place of the task, if one does; left out by a task that has none. */
+  /** The flow that replaces the task, if any; left out by a task that has none. */
   findShownFlow?: (taskPanelFlow: TaskPanelFlow | null, sessionView: SessionView) => ShownFlow | null;
 }
 

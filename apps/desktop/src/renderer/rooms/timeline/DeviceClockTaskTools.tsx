@@ -17,7 +17,7 @@ export function DeviceClockTaskTools(props: { sessionView: SessionView; isFlowSh
 
 /**
  * “Alle eindeutigen übernehmen” while two clear suggestions wait, and the search for suggestions, which stays once every
- * clock is synced (a clock may be measured anew). They push help and folding to the right end of the head.
+ * clock is synced (a clock may be measured again). They push help and folding to the right end of the head.
  */
 function DeviceClockTableTools({ sessionView }: { sessionView: SessionView }) {
   const analysis = useAnalysis(sessionView.session.id);

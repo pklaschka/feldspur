@@ -25,7 +25,7 @@
     }
   }
 
-  /* What stands below the head: the sentence of the task and the task, or a flow in its place. */
+  /* Everything below the head: the sentence of the task and the task, or a flow in its place. */
   .body {
     [data-task="diary"] > & {
       display: flex;

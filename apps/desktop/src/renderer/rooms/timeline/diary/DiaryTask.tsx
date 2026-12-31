@@ -22,8 +22,8 @@ import styles from "./DiaryTask.module.css";
  * The task “Tagebuch”, the content of the task panel at `/session/<session>/timeline/diary` (a child route of the
  * room), below the panel's head and sentence (`TaskPanel`): three columns, the scan pages of the session
  * (`ScanPageList`), the scan page shown with the frames of its entries (`ScanPageWorkspace`) and those entries with the
- * card of the selected one (`ScanPageDiaryEntryList`). Which scan page is shown and which entry is selected stands in the
- * address (`useDiaryPlace`). What a handling in one column does to the others: a frame drawn on the scan becomes a new
+ * card of the selected one (`ScanPageDiaryEntryList`). The address holds which scan page is shown and which entry is
+ * selected (`useDiaryPlace`). What a handling in one column does to the others: a frame drawn on the scan becomes a new
  * entry that is selected and takes the focus; “Ja, Rahmen auf S. 4 fortsetzen” puts a frame at the top of the next scan
  * page and shows it; after “Weiteren Rahmen ziehen” the next frame drawn belongs to that entry (`useExtraFrame`);
  * deleting an entry leaves its scan page shown (`diaryTaskHandlers.ts`). A session without a diary says so. Reads the

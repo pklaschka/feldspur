@@ -11,7 +11,7 @@ export interface TaskPanelFlowHeaderProps {
   hint: ReactNode;
   /**
    * Leaves the flow for the table of clocks. With it the header is the whole head of the task panel: “Uhren” leads
-   * back, the title takes the focus as it appears, and “Wie funktioniert das?” (`Help`) stands at the end. Without it the
+   * back, the title takes the focus as it appears, and “Wie funktioniert das?” (`Help`) is at the end. Without it the
    * header stands inside the head of the task panel, whose tabs lead back.
    */
   onBack?: () => void;

@@ -15,7 +15,7 @@ import styles from "./TaskPanel.module.css";
  * route of the room: “Uhren” (`DeviceClockTask`), “Tagebuch” (`DiaryTask`) and “Zu entscheiden” (`DecisionsTask`).
  * Around every task the panel draws the same: the head (`TaskPanelHeader`: the tasks as tabs, the task's tools and help,
  * the button that folds the panel) and the sentence of the task (`TaskProgressLead`); what differs per task it finds in
- * `TIMELINE_TASKS`. While a flow of “Uhren” stands in the place of its table, there is no sentence, and a flow with a
+ * `TIMELINE_TASKS`. While a flow of “Uhren” replaces its table, there is no sentence, and a flow with a
  * header of its own takes the place of the head too (`TimelineTask.findShownFlow`). The keys `1` to `3` show the tasks
  * while the room is open. The sheet says which task it shows (`data-task`), since “Tagebuch” takes all the height the
  * window leaves. It remembers the task shown, which the room opens again when its address names none. Leaving the room
@@ -58,7 +58,7 @@ export function TaskPanel({ sessionView }: { sessionView: SessionView }) {
           isFlowShown={shownFlow !== null}
         />
       )}
-      {/* The same element for every task and flow: another one would mount the task anew, which ends its flow. */}
+      {/* The same element for every task and flow: another one would remount the task, which ends its flow. */}
       <div id={bodyId} className={styles.body} hidden={isBodyHidden}>
         {openTaskId && !shownFlow && <TaskProgressLead taskId={openTaskId} sessionView={sessionView} />}
         <Outlet />
