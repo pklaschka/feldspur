@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode,
 import { getDialogCommandsProps, useKeyLabelParts, type Command } from "../commands/index.ts";
 import { toCSSVars } from "./cssVars.ts";
 import { Button, IconButton } from "./Button.tsx";
+import { cx } from "./cx.ts";
 import { Kbd } from "./Kbd.tsx";
 import { IsLightboxMagnifierOnContext } from "./lightboxMagnifier.ts";
 import { hasModifierKey } from "./modifierKey.ts";
@@ -61,6 +62,11 @@ export interface LightboxProps {
    * An Esc that ended the magnifier arrives with its default prevented.
    */
   onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
+  /**
+   * Class for the `<dialog>` itself: the one named after the caller's file, as with `Dialog`. The caller's own parts
+   * in the top line and the footer are styled below it.
+   */
+  className?: string;
   /** The picture or video, which fills the room between heading and footer and keeps its proportions. */
   children: ReactNode;
 }
@@ -106,7 +112,7 @@ export function Lightbox(props: LightboxProps) {
       {...getDialogCommandsProps(props.commandsInLightbox ?? [])}
       closedby="any"
       aria-labelledby={titleId}
-      className={styles.lightbox}
+      className={cx(styles.lightbox, props.className)}
       data-picture-stage
       // A close request that did not come from the key (the system's gesture for “back”) ends the lens first as well.
       onCancel={(event) => {

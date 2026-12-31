@@ -9,6 +9,8 @@ import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { createQueryClient } from "../src/renderer/platform/index.ts";
 import { FilePictureLightbox } from "../src/renderer/session/index.ts";
+import fileLightboxStyles from "../src/renderer/session/FileLightbox.module.css";
+import lightboxStyles from "../src/renderer/ui/Lightbox.module.css";
 import { createSessionView } from "./shell-app.tsx";
 import { interact, mount } from "./ui-render.tsx";
 
@@ -43,6 +45,13 @@ describe("a picture of a file in the lightbox", () => {
     expect(lightbox.getPicturePositionText()).toBe("Bild 1 von 2");
   });
 
+  it("carries the class of the file's lightbox on the dialog itself, beside the lightbox's own", async () => {
+    const lightbox = await mountFilePictureLightbox({ open: true, source: TOP_PHOTO });
+    const dialogClasses = lightbox.getDialog().classList;
+    expect(dialogClasses.contains(lightboxStyles.lightbox!)).toBe(true);
+    expect(dialogClasses.contains(fileLightboxStyles.fileLightbox!)).toBe(true);
+  });
+
   it("tells its caller that it is closed when the file has no picture to show", async () => {
     const lightbox = await mountFilePictureLightbox({ open: true, source: SOUND_RECORDING });
     expect(lightbox.onClose).toHaveBeenCalledOnce();
@@ -73,6 +82,7 @@ async function mountFilePictureLightbox(given: { open: boolean; source: SourceVi
     onClose,
     update: (props: { open: boolean; source: SourceView | undefined }) =>
       mounted.update(createLightbox(props, SESSION_VIEW)),
+    getDialog: () => mounted.host.querySelector("dialog")!,
     getPictureButton: (pictureName: string) =>
       mounted.host.querySelector<HTMLButtonElement>(`button[aria-label="${pictureName}"]`)!,
     getPicturePositionText: () => mounted.host.querySelector("output")!.textContent,

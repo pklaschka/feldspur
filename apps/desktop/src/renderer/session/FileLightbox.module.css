@@ -3,10 +3,14 @@
  * short label in the kind's color, its name.
  */
 @layer app {
-  /* The round icon of the file's kind: the one thing this file adds to the lightbox's frame. */
+  /* The lightbox itself (`className` of `Lightbox`): holds the measures of the round icon in its top line. */
   .fileLightbox {
     --icon-frame-size: calc(7 * var(--grid));
     --icon-size: calc(4 * var(--grid));
+  }
+
+  /* The round icon of the file's kind. */
+  .kindIcon {
     --kind-color: var(--kind-other);
     --kind-ground-color: var(--sunken);
 

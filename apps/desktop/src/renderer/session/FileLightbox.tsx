@@ -11,7 +11,7 @@ import { Icon, Lightbox, type LightboxProps } from "../ui/index.ts";
 import styles from "./FileLightbox.module.css";
 
 /** Properties of `FileLightbox`: those of `Lightbox`, with the file in place of icon, heading and facts. */
-export interface FileLightboxProps extends Omit<LightboxProps, "fileKindIcon" | "title" | "facts"> {
+export interface FileLightboxProps extends Omit<LightboxProps, "fileKindIcon" | "title" | "facts" | "className"> {
   /** The file that is shown; `undefined` while none is (the lightbox is closed then). */
   source: LightboxFile | undefined;
 }
@@ -31,9 +31,10 @@ export function FileLightbox({ source, ...lightboxProps }: FileLightboxProps) {
   return (
     <Lightbox
       {...lightboxProps}
+      className={styles.fileLightbox}
       fileKindIcon={
         source && (
-          <span className={styles.fileLightbox} data-kind={source.sourceKind} aria-hidden="true">
+          <span className={styles.kindIcon} data-kind={source.sourceKind} aria-hidden="true">
             <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
           </span>
         )

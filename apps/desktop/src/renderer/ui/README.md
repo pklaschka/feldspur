@@ -138,7 +138,8 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
 - **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
 - **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`), der das Fenster füllt, für ein Bild oder
-  Video in groß („Groß ansehen“, Zeichen `enlarge`). Der Grund ist in beiden Farbschemata dunkel: `data-picture-stage`
+  Video in groß („Groß ansehen“, Zeichen `enlarge`). `className` setzt wie beim `Dialog` die Klasse des Aufrufers an den
+  `<dialog>` selbst (`fileLightbox` in `session`). Der Grund ist in beiden Farbschemata dunkel: `data-picture-stage`
   setzt die Farbtoken für alles darin um (`styles/tokens.css`), sodass Knöpfe, Tasten und Menüs ohne eigenes CSS
   passen. `useIsPictureStageShown()` sagt der übrigen App, ob gerade eine offen ist (`shell` gibt dem Fenster dann den Grund der Bühne). Oben steht die Kopfzeile (`fileKindIcon`, `title`, `facts`, rechts „Lupe“ und das Kreuz), unten der `footer` des
   Aufrufers; `LightboxKeyHints` ist die Zeile der Tasten darin, `LightboxTrouble` der Satz an der Stelle eines Bilds,
