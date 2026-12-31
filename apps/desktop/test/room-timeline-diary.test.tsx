@@ -584,6 +584,40 @@ describe("task “Tagebuch”", () => {
     expect(getDiaryEntryCard()!.querySelector('[role="alert"]')).not.toBeNull();
   });
 
+  it("says what went wrong when “+ Eintrag ohne Scan” in the head fails, until the next try or until the task is left", async () => {
+    // Given
+    const createDiaryEntryWithoutScan = vi
+      .fn<Platform["createDiaryEntryWithoutScan"]>()
+      .mockRejectedValueOnce(new TypeError("refused"))
+      .mockResolvedValueOnce({
+        sessionView: DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
+        diaryEntryId: DIARY_ENTRY_WITHOUT_SCAN.id,
+      })
+      .mockRejectedValueOnce(new TypeError("refused"));
+    await openDiaryTask(SCAN_SPREAD, { createDiaryEntryWithoutScan });
+
+    // When
+    await click(getButton("Eintrag ohne Scan"));
+
+    // Then
+    expect(getDiaryEntryColumn().querySelectorAll('[role="alert"]')).toHaveLength(1);
+
+    // When: the next try works, then the error is gone
+    await click(getButton("Eintrag ohne Scan"));
+    expect(getTaskPanel().querySelector('[role="alert"]')).toBeNull();
+
+    // When: it fails again, and the task is left and opened again
+    await click(getButton("Eintrag ohne Scan"));
+    expect(getTaskPanel().querySelector('[role="alert"]')).not.toBeNull();
+    await click(getTaskTab("Uhren"));
+    expect(getTaskPanel().querySelector("table")).not.toBeNull();
+    await click(getTaskTab("Tagebuch"));
+
+    // Then
+    expect(getDiaryEntryColumn()).not.toBeNull();
+    expect(getTaskPanel().querySelector('[role="alert"]')).toBeNull();
+  });
+
   it("says so in a session without a diary", async () => {
     // When
     await openDiaryTask(DIARY_TASK, {}, { ...DIARY_VIEW, scanPages: [], diaryEntries: [] });
@@ -600,6 +634,12 @@ function getScanPageButtons() {
 
 function getTaskPanel() {
   return document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+}
+
+function getTaskTab(name: string) {
+  return [...getTaskPanel().querySelectorAll('nav[aria-label="Aufgabe"] a')].find((tab) =>
+    tab.textContent.startsWith(name),
+  );
 }
 
 function getShownScanPageButton() {

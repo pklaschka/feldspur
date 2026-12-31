@@ -15,7 +15,7 @@ import {
 import { formatDurationDigitsWithDays, formatFileCount, formatLabelList } from "../../i18n/index.ts";
 import { getDecisionPoints, isOpenDecisionPoint, type DecisionPoint } from "./decisions/decisionPoints.ts";
 import { isOpenScanPage } from "./diary/diaryProgress.ts";
-import { TIMELINE_TASKS } from "./tasks.ts";
+import { TIMELINE_TASK_PATHS } from "./taskPaths.ts";
 
 /** The kinds of open decisions the list names, each with the words of its open work item: sentence and link. */
 const DECISION_POINT_TEXTS = {
@@ -111,7 +111,7 @@ export function getTimelineOpenWorkGroups(sessionView: SessionView, context: Ope
  * abgeglichen”.
  */
 function getClockOpenWorkItems(sessionView: SessionView, locale: string): OpenWorkItem[] {
-  const to = { to: TIMELINE_TASKS.clocks.to, params: { sessionId: sessionView.session.id } } as const;
+  const to = { to: TIMELINE_TASK_PATHS.clocks, params: { sessionId: sessionView.session.id } } as const;
   // Clocks without a suggestion first: they need the researcher's hand, a suggestion only a look (design).
   const devices = sessionView.devices.toSorted(
     (a, b) => Number(findDeviceProposal(a, sessionView) !== null) - Number(findDeviceProposal(b, sessionView) !== null),
@@ -199,7 +199,7 @@ function getScanPageOpenWorkItems(sessionView: SessionView): OpenWorkItem[] {
           message: "Einordnen",
         }),
         to: {
-          to: TIMELINE_TASKS.diary.to,
+          to: TIMELINE_TASK_PATHS.diary,
           params: { sessionId: sessionView.session.id },
           search: { scan: sourceId, scanPageIndex: firstOpenScanPage.scanPageIndex },
         },
@@ -222,7 +222,7 @@ function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWo
   return [...decisionPointsByKey.values()].flatMap((decisionPoints): OpenWorkItem[] => {
     const firstDecisionPoint = decisionPoints[0]!;
     const to = {
-      to: TIMELINE_TASKS.decisions.to,
+      to: TIMELINE_TASK_PATHS.decisions,
       params: { sessionId: sessionView.session.id },
       search: { source: firstDecisionPoint.id },
     } as const;

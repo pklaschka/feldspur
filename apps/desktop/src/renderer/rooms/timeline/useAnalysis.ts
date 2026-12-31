@@ -34,9 +34,9 @@ const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
  * runs meanwhile is the main process's to say; it arrives in the cache through `platform`.
  *
  * @param sessionId The session whose audio tracks are compared.
- * @returns `currentRun`: the run, whichever session it belongs to (`null`: none); `error`: what went wrong last time
- *   (`null`: nothing); `start`: starts a run, a call while one runs does nothing; `cancel`: asks the main process to
- *   stop, what is analysed until then stays; `dismissError`: takes the note about the last run away.
+ * @returns `currentRun`: the run, whichever session it belongs to (`null`: none); `start`: starts a run, a call while one
+ *   runs does nothing; `cancel`: asks the main process to stop, what is analysed until then stays. What went wrong:
+ *   `useAnalysisError`.
  */
 export function useAnalysis(sessionId: string) {
   const platform = usePlatform();
@@ -44,7 +44,6 @@ export function useAnalysis(sessionId: string) {
   const showAnalysisResult = useShowAnalysisResultFunction();
   const showErrorToast = useErrorToast();
   const currentRun = useQuery(getAnalysisRunQuery(platform)).data ?? null;
-  const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
   const analysisMutation = useMutation({
     mutationKey: ANALYSIS_MUTATION_KEY,
     mutationFn: (analyzedSessionId: string) => platform.analyze(analyzedSessionId),
@@ -63,7 +62,6 @@ export function useAnalysis(sessionId: string) {
   });
   return {
     currentRun,
-    error,
     start: () => {
       // Asked from the mutation cache too: two clicks in a row come before the main process has said that one runs.
       const isBusy = currentRun !== null || client.isMutating({ mutationKey: ANALYSIS_MUTATION_KEY }) > 0;
@@ -72,8 +70,18 @@ export function useAnalysis(sessionId: string) {
     cancel: () => {
       if (currentRun && !currentRun.cancelling) platform.cancelAnalyze(currentRun.sessionId).catch(showErrorToast);
     },
-    dismissError: () => setAnalysisError(client, sessionId, null),
   };
+}
+
+/**
+ * What went wrong in the last run of the audio analysis for a session, wherever it was started.
+ *
+ * @returns `error`: `null` for nothing; `dismissError`: takes the note about it away until the next run.
+ */
+export function useAnalysisError(sessionId: string) {
+  const client = useQueryClient();
+  const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
+  return { error, dismissError: () => setAnalysisError(client, sessionId, null) };
 }
 
 /** Gives the function that says in a toast what a run of the analysis came to. */

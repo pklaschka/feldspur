@@ -1,21 +1,33 @@
 /**
  * The tasks of the room “Zeitachse”, in the order they are worked through: first the clocks, then the diary, last
- * what only the researcher can decide. Each task is a part of the room's address (`/session/<session>/timeline/<task>`,
- * routes in `shell/router.tsx`), a tab in the head of the task panel (`TaskTabs`) and a key (`1`, `2`, `3`).
+ * what only the researcher can decide. Each task is a part of the room's address (`taskPaths.ts`), a tab in the head of
+ * the task panel (`TaskTabs`) and a key (`1`, `2`, `3`). What the panel draws around the content of a task (tools, help,
+ * sentence) it finds here; no task reads this list, since it knows all of them.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
+import type { ComponentType, ReactNode } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import type { Command } from "../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { countOpenDecisionPoints } from "./decisions/decisionPoints.ts";
+import { DecisionsHelp } from "./decisions/DecisionsHelp.tsx";
+import { DecisionsTaskLead } from "./decisions/DecisionsTaskLead.tsx";
+import { DecisionsTaskTools } from "./decisions/DecisionsTaskTools.tsx";
+import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { countOpenDeviceClocks } from "./deviceClockProgress.ts";
+import { DeviceClockTaskLead } from "./DeviceClockTaskLead.tsx";
+import { DeviceClockTaskTools } from "./DeviceClockTaskTools.tsx";
+import { DiaryHelp } from "./diary/DiaryHelp.tsx";
 import { countOpenScanPages } from "./diary/diaryProgress.ts";
+import { DiaryTaskLead } from "./diary/DiaryTaskLead.tsx";
+import { DiaryTaskTools } from "./diary/DiaryTaskTools.tsx";
+import { findShownFlow, type ShownFlow } from "./shownFlow.ts";
+import type { TaskPanelFlow } from "./store.ts";
+import type { TimelineTaskId } from "./taskPaths.ts";
 
-/** What the room needs to know of a task to offer it as a tab and a key. */
-interface TimelineTask {
-  /** The task's address below the session; the route of the same path shows it. */
-  to: string;
+/** What the task panel needs to know of a task to offer it as a tab and a key and to draw what stands around it. */
+export interface TimelineTask {
   /** Name on the tab; translated when shown. */
   label: MessageDescriptor;
   /** The command that shows the task, with its key. */
@@ -29,13 +41,32 @@ interface TimelineTask {
    * @param openCount What `countOpen` gave.
    */
   getTooltip: (openCount: number) => MessageDescriptor;
+  /**
+   * What the task puts between the tabs and the help, all of it things to do.
+   *
+   * `isFlowShown`: a flow stands in the place of the task and leaves the head to the panel (`findShownFlow`); its title
+   * takes the place of the tools.
+   */
+  Tools: ComponentType<{ sessionView: SessionView; isFlowShown: boolean }>;
+  /** The explanation behind “Wie funktioniert das?”: a `popover` with the given id, hung at the link (`TaskHelp`). */
+  Help: ComponentType<{ id: string }>;
+  /**
+   * The words of the sentence below the head (`TaskLead`).
+   *
+   * `doneSentence`: what the panel says once the task is done (`TaskProgressLead`); `null` while something of it is
+   * open: then the task says what it is about, its first sentence in `<b>`.
+   */
+  Lead: ComponentType<{ sessionView: SessionView; doneSentence: ReactNode }>;
+  /** Whether the panel can be folded to its head. “Tagebuch” cannot: its body is the work itself. */
+  isFoldable: boolean;
+  /** The flow that stands in the place of the task, if one does; left out by a task that has none. */
+  findShownFlow?: (taskPanelFlow: TaskPanelFlow | null, sessionView: SessionView) => ShownFlow | null;
 }
 
-/** The tasks in the order of their tabs; the order is that of the work and of the keys `1` to `3`. */
+/** The tasks, each with its tab and what the task panel draws around it; their order is that of `TIMELINE_TASK_IDS`. */
 export const TIMELINE_TASKS = {
   /** Sync the clocks of the devices: a table of clocks, suggestions from the sound tracks, anchors. */
   clocks: {
-    to: "/session/$sessionId/timeline/clocks",
     label: msg({ comment: "Tab in the task panel of the room “Zeitachse”: one of its tasks", message: "Uhren" }),
     command: TIMELINE_COMMANDS.showClocksTask,
     countOpen: countOpenDeviceClocks,
@@ -49,10 +80,14 @@ export const TIMELINE_TASKS = {
           other: "Zuerst: # Uhren noch nicht abgeglichen",
         }),
       }),
+    Tools: DeviceClockTaskTools,
+    Help: DeviceClockHelp,
+    Lead: DeviceClockTaskLead,
+    isFoldable: true,
+    findShownFlow,
   },
   /** Put the entries of the field diary in their places: scan pages, frames, times. */
   diary: {
-    to: "/session/$sessionId/timeline/diary",
     label: msg({ comment: "Tab in the task panel of the room “Zeitachse”: one of its tasks", message: "Tagebuch" }),
     command: TIMELINE_COMMANDS.showDiaryTask,
     countOpen: countOpenScanPages,
@@ -66,10 +101,13 @@ export const TIMELINE_TASKS = {
           other: "Dann: # Scanseiten noch nicht eingeordnet",
         }),
       }),
+    Tools: DiaryTaskTools,
+    Help: DiaryHelp,
+    Lead: DiaryTaskLead,
+    isFoldable: false,
   },
   /** Decide what only the researcher can: contradictions between time evidence, files without a time. */
   decisions: {
-    to: "/session/$sessionId/timeline/decisions",
     label: msg({
       comment: "Tab in the task panel of the room “Zeitachse”: one of its tasks",
       message: "Zu entscheiden",
@@ -86,11 +124,9 @@ export const TIMELINE_TASKS = {
           other: "Zuletzt: # Punkte, die nur du entscheiden kannst",
         }),
       }),
+    Tools: DecisionsTaskTools,
+    Help: DecisionsHelp,
+    Lead: DecisionsTaskLead,
+    isFoldable: true,
   },
-} as const satisfies Record<string, TimelineTask>;
-
-/** A task of the room “Zeitachse”, as it stands in the address: the keys of `TIMELINE_TASKS`. */
-export type TimelineTaskId = keyof typeof TIMELINE_TASKS;
-
-/** The tasks' ids in the order of `TIMELINE_TASKS`. */
-export const TIMELINE_TASK_IDS = Object.keys(TIMELINE_TASKS) as readonly TimelineTaskId[];
+} satisfies Record<TimelineTaskId, TimelineTask>;

@@ -95,7 +95,7 @@ export function ListenAgainButton({ pairPlayer }: { pairPlayer: StereoPairPlayer
 
 /**
  * The title in the head of the task panel while this pane is shown, for both flows (`ProposalCheckFlow`,
- * `AnchorCheckFlow`). Drawn by `TaskPanel`, which owns the head.
+ * `AnchorCheckFlow`), in place of the tools of the task (`DeviceClockTaskTools`).
  */
 export function StereoPairCheckHeader() {
   return (

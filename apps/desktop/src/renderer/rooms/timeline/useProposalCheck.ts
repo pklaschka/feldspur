@@ -1,7 +1,13 @@
 import { useEffect } from "react";
-import type { SessionView } from "../../../shared/api.ts";
-import { getStereoPair } from "./stereoPair.ts";
+import type { ProposalView, SessionView } from "../../../shared/api.ts";
+import { getStereoPair, type StereoPair } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
+
+/** A suggestion that is listened to, with its two recordings as they sound. */
+export interface ListenedProposal {
+  proposal: ProposalView;
+  pair: StereoPair;
+}
 
 /**
  * The suggestion that is listened to in the task panel (“Zur Kontrolle anhören”), as the room's store names it, with
@@ -17,10 +23,7 @@ import { timeline } from "./store.ts";
 export function useProposalCheck(sessionView: SessionView, onAccepted: (deviceId: string) => void) {
   const flow = timeline.useValue((state) => state.taskPanelFlow);
   const listenedProposalId = flow?.kind === "proposalCheck" ? flow.anchorId : null;
-  const proposal = sessionView.proposals.find((candidate) => candidate.anchorId === listenedProposalId) ?? null;
-  // The reference is the suggestion's first file: it sounds in the left ear.
-  const pair = proposal && getStereoPair({ left: proposal.a, right: proposal.b }, sessionView);
-  const listenedProposal = proposal && pair ? { proposal, pair } : null;
+  const listenedProposal = listenedProposalId === null ? null : findListenedProposal(sessionView, listenedProposalId);
   const isGone = listenedProposalId !== null && listenedProposal === null;
   // Syncs the open flow (the room's store) with the session: the flow ends when its suggestion is gone.
   useEffect(() => {
@@ -30,8 +33,17 @@ export function useProposalCheck(sessionView: SessionView, onAccepted: (deviceId
   return {
     listenedProposal,
     close: (isAccepted: boolean) => {
-      if (isAccepted && proposal?.deviceId) onAccepted(proposal.deviceId);
+      const deviceId = listenedProposal?.proposal.deviceId;
+      if (isAccepted && deviceId) onAccepted(deviceId);
       timeline.send({ type: "endFlow" });
     },
   };
+}
+
+/** A suggestion by the id of its anchor with its pair; `null` when it is gone or its files left the session. */
+export function findListenedProposal(sessionView: SessionView, anchorId: string): ListenedProposal | null {
+  const proposal = sessionView.proposals.find((candidate) => candidate.anchorId === anchorId);
+  // The reference is the suggestion's first file: it sounds in the left ear.
+  const pair = proposal && getStereoPair({ left: proposal.a, right: proposal.b }, sessionView);
+  return proposal && pair ? { proposal, pair } : null;
 }

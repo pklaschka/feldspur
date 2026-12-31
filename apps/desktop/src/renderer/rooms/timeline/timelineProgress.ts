@@ -7,7 +7,7 @@ import type { SessionView } from "../../../shared/api.ts";
 import { countDecidedDecisionPoints, countOpenDecisionPoints } from "./decisions/decisionPoints.ts";
 import { countSyncedDeviceClocks, isEveryDeviceClockSynced } from "./deviceClockProgress.ts";
 import { countOpenScanPages } from "./diary/diaryProgress.ts";
-import type { TimelineTaskId } from "./tasks.ts";
+import type { TimelineTaskId } from "./taskPaths.ts";
 
 /** What “Die Zeitachse steht.” counts after it: what each of the three tasks got done. */
 export interface TimelineDoneCounts {

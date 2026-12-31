@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { RefObject } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { announce } from "../../../ui/index.ts";
-import { TIMELINE_TASKS } from "../tasks.ts";
+import { TIMELINE_TASK_PATHS } from "../taskPaths.ts";
 import { useSessionChangeMutation, type SessionChange } from "../useSessionChangeMutation.ts";
 import type { useDecisionKeyHint } from "./DecisionKeyHint.tsx";
 import type { FileDecisionPoint } from "./decisionPoints.ts";
@@ -71,7 +71,7 @@ export function useDecisionPointActionsMutation(options: DecisionPointActionsOpt
       });
     },
     onClockIsRight: (deviceId) => sessionChangeMutation.mutate((platform) => platform.setDeviceOffset(deviceId, 0)),
-    onShowClocks: () => void navigate({ to: TIMELINE_TASKS.clocks.to, params: { sessionId } }),
+    onShowClocks: () => void navigate({ to: TIMELINE_TASK_PATHS.clocks, params: { sessionId } }),
   };
   return { decisionPointActions, confirmPlace, sessionChangeMutation };
 }

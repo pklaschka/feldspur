@@ -5,7 +5,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
-import { TIMELINE_TASKS, type TimelineTaskId } from "../rooms/timeline/index.ts";
+import { TIMELINE_TASK_PATHS, type TimelineTaskId } from "../rooms/timeline/index.ts";
 import type { RoomId } from "./rooms.ts";
 
 /** The part of a room's address after the `?`. All optional: a room without a jump target simply opens. */
@@ -71,7 +71,7 @@ export function getRoomPlace(kind: JumpTargetKind): RoomPlace {
  * @param search The jump target in the place; the empty object for none.
  */
 export function getRoomPlaceAddress(sessionId: string, roomPlace: RoomPlace, search: JumpTargetSearch) {
-  if (roomPlace.room === "timeline") return { to: TIMELINE_TASKS[roomPlace.task].to, params: { sessionId }, search };
+  if (roomPlace.room === "timeline") return { to: TIMELINE_TASK_PATHS[roomPlace.task], params: { sessionId }, search };
   return { to: "/session/$sessionId/$room", params: { sessionId, room: roomPlace.room }, search } as const;
 }
 

@@ -35,7 +35,7 @@ export function useAnchorCheck(sessionView: SessionView) {
 }
 
 /** A set anchor by its id with its pair; `null` unless it ties two recordings that are both in the session. */
-function findListenedAnchor(sessionView: SessionView, anchorId: string): ListenedAnchor | null {
+export function findListenedAnchor(sessionView: SessionView, anchorId: string): ListenedAnchor | null {
   const anchor = sessionView.anchors.find((candidate) => candidate.id === anchorId);
   const anchorRefinement = anchor ? findAnchorRefinement(anchor, sessionView, null) : null;
   if (!anchorRefinement) return null;

@@ -1,9 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useId, useRef, type ReactNode } from "react";
-import { Button, LinkButton } from "../../ui/index.ts";
-import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
+import { useEffect, useId, useRef, type ComponentType, type ReactNode } from "react";
+import { Button, getInvokerProps, LinkButton } from "../../ui/index.ts";
 import styles from "./TaskPanelFlowHeader.module.css";
-import { getInvokerProps } from "../../ui/index.ts";
 
 /** Properties of `TaskPanelFlowHeader`. */
 export interface TaskPanelFlowHeaderProps {
@@ -13,17 +11,22 @@ export interface TaskPanelFlowHeaderProps {
   hint: ReactNode;
   /**
    * Leaves the flow for the table of clocks. With it the header is the whole head of the task panel: “Uhren” leads
-   * back, the title takes the focus as it appears, and “Wie funktioniert das?” stands at the end. Without it the
+   * back, the title takes the focus as it appears, and “Wie funktioniert das?” (`Help`) stands at the end. Without it the
    * header stands inside the head of the task panel, whose tabs lead back.
    */
   onBack?: () => void;
+  /**
+   * The explanation behind “Wie funktioniert das?” at the end of a header that is the whole head: a component drawing a
+   * `popover` with the given id (`TaskHelp`). Without `onBack` it is not drawn: the head of the panel has its own.
+   */
+  Help?: ComponentType<{ id: string }>;
 }
 
 /**
  * The header of a flow in the task panel (`TaskPanelFlow`): its title with a quiet word beside it. A flow that takes
  * the place of the whole head gives `onBack`.
  */
-export function TaskPanelFlowHeader({ title, hint, onBack }: TaskPanelFlowHeaderProps) {
+export function TaskPanelFlowHeader({ title, hint, onBack, Help }: TaskPanelFlowHeaderProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const helpId = useId();
   const isWholeHead = onBack !== undefined;
@@ -50,12 +53,16 @@ export function TaskPanelFlowHeader({ title, hint, onBack }: TaskPanelFlowHeader
         {title}
       </h2>
       <p className={styles.hint}>{hint}</p>
-      <LinkButton className={styles.helpLink} aria-haspopup="dialog" {...getInvokerProps(helpId, "toggle-popover")}>
-        <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
-          Wie funktioniert das?
-        </Trans>
-      </LinkButton>
-      <DeviceClockHelp id={helpId} />
+      {Help && (
+        <>
+          <LinkButton className={styles.helpLink} aria-haspopup="dialog" {...getInvokerProps(helpId, "toggle-popover")}>
+            <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
+              Wie funktioniert das?
+            </Trans>
+          </LinkButton>
+          <Help id={helpId} />
+        </>
+      )}
     </div>
   );
 }

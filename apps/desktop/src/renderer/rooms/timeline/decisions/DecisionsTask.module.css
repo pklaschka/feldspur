@@ -14,29 +14,6 @@
     }
   }
 
-  /* “Nächster Punkt” in the head: it pushes itself, help and folding to the right end. */
-  .tools {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    justify-content: flex-end;
-    min-inline-size: 0;
-
-    & kbd {
-      margin-inline-start: var(--space-2);
-    }
-
-    /*
-     * At 1280 px with the sidebar the head line has no room for the key beside the button: it stays in the button's
-     * tooltip, and tabs, button, help and folding keep one line.
-     */
-    @container task-panel-header (inline-size < 40rem) {
-      & kbd {
-        display: none;
-      }
-    }
-  }
-
   .hint,
   .error {
     margin: 0 var(--space-4) var(--space-3);

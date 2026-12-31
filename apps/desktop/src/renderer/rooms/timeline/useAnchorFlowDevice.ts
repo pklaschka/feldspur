@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { timeline } from "./store.ts";
 
 /**
@@ -13,12 +13,16 @@ import { timeline } from "./store.ts";
 export function useAnchorFlowDevice(sessionView: SessionView) {
   const taskPanelFlow = timeline.useValue((state) => state.taskPanelFlow);
   const anchorFlowDeviceId = taskPanelFlow?.kind === "anchor" ? taskPanelFlow.deviceId : null;
-  const anchorFlowDevice =
-    sessionView.devices.find((device) => device.id === anchorFlowDeviceId && !device.isReference) ?? null;
+  const anchorFlowDevice = anchorFlowDeviceId === null ? null : findAnchorFlowDevice(sessionView, anchorFlowDeviceId);
   const isGone = anchorFlowDeviceId !== null && anchorFlowDevice === null;
   // Syncs the open flow (the room's store) with the session: the flow ends when its device is gone.
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
   return anchorFlowDevice;
+}
+
+/** A device an anchor can be set for, by its id; `null` when it is gone from the session or is the reference clock. */
+export function findAnchorFlowDevice(sessionView: SessionView, deviceId: string): DeviceView | null {
+  return sessionView.devices.find((device) => device.id === deviceId && !device.isReference) ?? null;
 }

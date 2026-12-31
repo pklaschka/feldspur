@@ -61,6 +61,7 @@ describe("what the room remembers about listening", () => {
       anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
       onlyAudibleSourceId: null,
+      freshDiaryEntryId: null,
     };
 
     // When

@@ -1,0 +1,16 @@
+/*
+ * What the task “Tagebuch” puts into the head of the task panel (`DiaryTaskTools.tsx`).
+ */
+@layer app {
+  /*
+   * “← Zurück zum Abtippen” and “+ Eintrag ohne Scan”: they push themselves and the help to the right end of the head.
+   */
+  .diaryTaskTools {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+}

@@ -1,5 +1,5 @@
 /*
- * The body of the task “Tagebuch” (`DiaryTask.tsx`): three columns below the head of the task panel, the list of scan
+ * The body of the task “Tagebuch” (`DiaryTask.tsx`): three columns below head and sentence of the task panel, the list of scan
  * pages, the scan page and its entries, each scrolling by itself. In a narrow panel the scan pages lie in one row above
  * the other two.
  */
@@ -25,18 +25,6 @@
       grid-template-columns: minmax(0, 1fr) var(--entry-list-width);
       grid-template-rows: auto minmax(0, 1fr);
     }
-  }
-
-  /*
-   * “← Zurück zum Abtippen” and “+ Eintrag ohne Scan”: they push themselves and the help to the right end of the head.
-   */
-  .headerTools {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-3);
-    min-inline-size: 0;
   }
 
   /* Without anything to list, the sentence takes the whole body. */

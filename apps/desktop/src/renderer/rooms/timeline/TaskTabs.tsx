@@ -9,7 +9,8 @@ import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommandInfo } from "../../commands/index.ts";
 import { getTooltipProps, Kbd, SegmentedLink, SegmentedNav, Tooltip } from "../../ui/index.ts";
-import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "./taskPaths.ts";
+import { TIMELINE_TASKS } from "./tasks.ts";
 import styles from "./TaskTabs.module.css";
 
 /** A tab: a link of the router drawn as a segment of a segmented row. */
@@ -63,7 +64,7 @@ function TaskTab(props: {
   return (
     <>
       <TaskLink
-        to={task.to}
+        to={TIMELINE_TASK_PATHS[props.taskId]}
         params={{ sessionId: props.sessionView.session.id }}
         label={i18n._(task.label)}
         count={openCount || undefined}

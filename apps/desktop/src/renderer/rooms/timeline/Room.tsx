@@ -109,7 +109,7 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
           ) : (
             <EmptyTimelineMessage sessionId={sessionView.session.id} hasFiles={sessionView.sources.length > 0} />
           )}
-          <TaskPanel sessionId={sessionView.session.id} />
+          <TaskPanel sessionView={sessionView} />
         </div>
         <RoomInspector sessionView={sessionView} />
       </div>

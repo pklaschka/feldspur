@@ -9,39 +9,25 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { TaskLead } from "./TaskLead.tsx";
-import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "./taskPaths.ts";
+import { TIMELINE_TASKS } from "./tasks.ts";
 import { getTimelineDoneCounts, isTaskDone, isTimelineWorkDone, type TimelineDoneCounts } from "./timelineProgress.ts";
 
 /**
- * The sentence of a task, by how far the task and the room have come:
+ * The sentence of the open task, by how far the task and the room have come:
  *
- * - something of the task is open: `children` (“Zuerst die Uhren. …”);
+ * - something of the task is open: what the task says of itself (`TimelineTask.Lead`: “Zuerst die Uhren. …”);
  * - the task is done, another is not: “Die Uhren sind abgeglichen. Offen sind noch 15 Scanseiten im Tagebuch.”, with a
  *   link to each task that waits;
  * - all three are done: “Die Zeitachse steht. 3 Uhren abgeglichen, 6 Scanseiten eingeordnet, 5 Punkte entschieden.”
  *
- * @param props.children What the task is about, its first sentence in `<b>`.
+ * The task has the last word: “Tagebuch” says “Du kommst vom Abtippen. …” however far it is.
  */
-export function TaskProgressLead(props: { taskId: TimelineTaskId; sessionView: SessionView; children: ReactNode }) {
-  const { taskId, sessionView } = props;
-  if (isTimelineWorkDone(sessionView))
-    return (
-      <TaskLead>
-        <b>
-          <Trans comment="Below the head of the task panel once all three tasks of the room “Zeitachse” are done; what each got done follows">
-            Die Zeitachse steht.
-          </Trans>
-        </b>{" "}
-        <DoneWorkSentence doneCounts={getTimelineDoneCounts(sessionView)} />
-      </TaskLead>
-    );
-  if (!isTaskDone(taskId, sessionView)) return <TaskLead>{props.children}</TaskLead>;
+export function TaskProgressLead({ taskId, sessionView }: { taskId: TimelineTaskId; sessionView: SessionView }) {
+  const { Lead } = TIMELINE_TASKS[taskId];
   return (
     <TaskLead>
-      <b>
-        <TaskDoneHeadline taskId={taskId} />
-      </b>{" "}
-      <OpenWorkSentence sessionView={sessionView} />
+      <Lead sessionView={sessionView} doneSentence={getDoneSentence(taskId, sessionView)} />
     </TaskLead>
   );
 }
@@ -100,7 +86,7 @@ function OpenWorkSentence({ sessionView }: { sessionView: SessionView }) {
 /** What a task still has open, as a link to the task: “15 Scanseiten im Tagebuch”. */
 function OpenTaskLink(props: { taskId: TimelineTaskId; openCount: number; sessionId: string }) {
   return (
-    <Link to={TIMELINE_TASKS[props.taskId].to} params={{ sessionId: props.sessionId }}>
+    <Link to={TIMELINE_TASK_PATHS[props.taskId]} params={{ sessionId: props.sessionId }}>
       <OpenTaskCount taskId={props.taskId} openCount={props.openCount} />
     </Link>
   );
@@ -159,4 +145,28 @@ function DoneWorkSentence({ doneCounts }: { doneCounts: TimelineDoneCounts }) {
   ].filter((doneWorkPart) => doneWorkPart !== false);
   // eslint-disable-next-line react/jsx-no-useless-fragment -- a string, or nothing
   return doneWorkParts.length === 0 ? null : <>{`${doneWorkParts.join(", ")}.`}</>;
+}
+
+/** What the panel says once the task, or the whole room, is done; `null` while something of the task is open. */
+function getDoneSentence(taskId: TimelineTaskId, sessionView: SessionView): ReactNode {
+  if (isTimelineWorkDone(sessionView))
+    return (
+      <>
+        <b>
+          <Trans comment="Below the head of the task panel once all three tasks of the room “Zeitachse” are done; what each got done follows">
+            Die Zeitachse steht.
+          </Trans>
+        </b>{" "}
+        <DoneWorkSentence doneCounts={getTimelineDoneCounts(sessionView)} />
+      </>
+    );
+  if (!isTaskDone(taskId, sessionView)) return null;
+  return (
+    <>
+      <b>
+        <TaskDoneHeadline taskId={taskId} />
+      </b>{" "}
+      <OpenWorkSentence sessionView={sessionView} />
+    </>
+  );
 }

@@ -6,7 +6,7 @@
 import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../../shared/api.ts";
 import { readStored, writeStored } from "../platform/index.ts";
 import { isProjectPart, type ProjectPart } from "../project/index.ts";
-import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "../rooms/timeline/index.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "../rooms/timeline/index.ts";
 import { findRoom } from "./rooms.ts";
 
 /**
@@ -24,7 +24,7 @@ export type Place =
       search: { source?: string; diaryEntry?: string };
     }
   | {
-      to: (typeof TIMELINE_TASKS)[TimelineTaskId]["to"];
+      to: (typeof TIMELINE_TASK_PATHS)[TimelineTaskId];
       params: { sessionId: string };
       search: Record<string, never>;
     };
@@ -68,7 +68,7 @@ export function findPlace(address: AddressInFrame, project: ProjectInfo): Place 
   // A room of the time axis without a task (a place kept by an older version) is the first task, as the router has it.
   if (room === "timeline") {
     const taskId = task ?? "clocks";
-    return isTimelineTaskId(taskId) ? { to: TIMELINE_TASKS[taskId].to, params: { sessionId }, search: {} } : null;
+    return isTimelineTaskId(taskId) ? { to: TIMELINE_TASK_PATHS[taskId], params: { sessionId }, search: {} } : null;
   }
   if (task !== undefined) return null;
   // Only a room that works on one file (or on an entry of the diary) keeps it; elsewhere `?source=` marks something
@@ -126,12 +126,12 @@ export function storeRailWidth(railWidth: number): void {
 
 /** Whether a word in an address names a task of the room “Zeitachse”. */
 function isTimelineTaskId(taskId: string): taskId is TimelineTaskId {
-  return Object.hasOwn(TIMELINE_TASKS, taskId);
+  return Object.hasOwn(TIMELINE_TASK_PATHS, taskId);
 }
 
 /** The task of the room “Zeitachse” whose address a place has, or `undefined` for a place elsewhere. */
 function findTimelineTaskOfPath(path: string): TimelineTaskId | undefined {
-  return TIMELINE_TASK_IDS.find((taskId) => TIMELINE_TASKS[taskId].to === path);
+  return TIMELINE_TASK_IDS.find((taskId) => TIMELINE_TASK_PATHS[taskId] === path);
 }
 
 /** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */

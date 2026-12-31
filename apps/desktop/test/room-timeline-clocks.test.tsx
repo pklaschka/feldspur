@@ -116,6 +116,7 @@ describe("what the room remembers about the task panel", () => {
       anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
       onlyAudibleSourceId: null,
+      freshDiaryEntryId: null,
     };
 
     // When

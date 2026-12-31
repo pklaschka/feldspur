@@ -11,6 +11,7 @@ import {
   type AnchorPoint,
 } from "./anchorPoints.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
+import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { ReferencePointPane } from "./ReferencePointPane.tsx";
@@ -204,6 +205,7 @@ function AnchorFlowHeader({ deviceLabel, onBack }: { deviceLabel: string; onBack
   return (
     <TaskPanelFlowHeader
       onBack={onBack}
+      Help={DeviceClockHelp}
       title={
         <Trans comment="Title of the task panel while an anchor is set; {deviceLabel}: name of the device">
           Anker für {deviceLabel}
