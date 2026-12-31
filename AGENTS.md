@@ -138,7 +138,9 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   `index.ts`. Räume kennen einander nicht.
 - **Ordner bleiben überschaubar und haben eine Tür** (gilt für allen Code, nicht nur die Oberfläche). Direkt in einem
   Ordner liegen höchstens 30 Dateien (`feldspur/max-folder-files`, Fehler); ab 21 schlägt
-  `feldspur/recommended-folder-files` vor, ihn zu teilen. Gezählt wird jede Datei, auch Stylesheets, Tests und die
+  `feldspur/recommended-folder-files` vor, ihn zu teilen. Ist er am Stück wirklich besser, steht der Grund in seiner
+  `README.md`: `<!-- many-files: <warum> -->`. Das ist eine bewusste Entscheidung und hebt nur den Hinweis auf, nie die
+  Grenze von 30; „gehört zusammen“ reicht als Begründung nicht. Gezählt wird jede Datei, auch Stylesheets, Tests und die
   `index.ts`, Unterordner nicht. Geteilt wird nach Aufgabe, nicht nach Art der Datei (`tasks/diary`, nicht `hooks`), und
   der Ordner heißt nach dem, was darin liegt. Zwischenüberschriften in einer Dateiliste sind das deutlichste Zeichen für
   einen eigenen Ordner. Jeder Ordner mit Code unter `src` zeigt nach außen nur seine `index.ts`, die nur nennt, was außerhalb

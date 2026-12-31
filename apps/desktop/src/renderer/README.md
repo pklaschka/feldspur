@@ -37,7 +37,8 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   Meldung `undefined`. Solche Werte gehören in eine lose Datei des gemeinsamen Ordners darüber (`itemElement.ts` im Raum
   „Zeitachse“).
 - **Größe eines Ordners** (`feldspur/max-folder-files`, `feldspur/recommended-folder-files`, gilt im ganzen Code):
-  höchstens 30 Dateien direkt in einem Ordner, ab 21 ein Hinweis. Geteilt wird nach Aufgabe (`AGENTS.md`, „Ordner
+  höchstens 30 Dateien direkt in einem Ordner, ab 21 ein Hinweis, den nur eine Begründung in der `README.md` des
+  Ordners aufhebt (`<!-- many-files: <warum> -->`). Geteilt wird nach Aufgabe (`AGENTS.md`, „Ordner
   bleiben überschaubar“).
 - **Brücke** (`feldspur/no-bridge`): `window.feldspur` steht nur in `platform/bridge.ts`. Alle anderen holen die
   Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `createMockPlatform()` ein.

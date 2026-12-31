@@ -1,4 +1,5 @@
 <!-- Erzeugt aus README.qmd und handbook/ (vp run readme). Bitte dort ändern, nicht hier. -->
+<!-- many-files: Git, GitHub, Zenodo und die Werkzeuge suchen ihre Dateien im obersten Ordner. -->
 <div align="center">
 
 <img src="packaging/icon.svg" alt="" width="112">

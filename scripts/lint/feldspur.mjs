@@ -12,7 +12,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { basename, dirname } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { findModuleFunctionConstants } from "./module-functions.mjs";
 import { checkModuleOrder } from "./module-order.mjs";
 
@@ -118,7 +118,8 @@ const rules = {
   ),
 
   "recommended-folder-files": createFolderSizeRule(
-    "This is a recommendation: check whether some of the files form a task of their own that deserves a subfolder.",
+    "This is a recommendation: check whether some of the files form a task of their own that deserves a subfolder. If the folder is better in one piece, say why in its README.md: `<!-- many-files: <why> -->`.",
+    { mayBeJustified: true },
   ),
 
   "max-lines": {
@@ -1334,18 +1335,21 @@ function inRenderer(context) {
 
 /**
  * Reports a folder that holds more files than the number in the options. Every file directly in it counts, stylesheets
- * and tests too; subfolders do not. One file speaks for its folder: the first by name that Oxlint checks.
+ * and tests too; subfolders do not. One file speaks for its folder: the first by name that Oxlint checks. With
+ * `mayBeJustified`, a reason in the folder's README silences the report.
  */
-function createFolderSizeRule(advice) {
+function createFolderSizeRule(advice, { mayBeJustified = false } = {}) {
   return {
     meta: { type: "suggestion", schema: [{ type: "integer" }] },
     create(context) {
       const [max] = context.options;
       return {
         Program(node) {
-          const names = listFileNames(dirname(context.filename));
+          const folder = dirname(context.filename);
+          const names = listFileNames(folder);
           if (names.length <= max || names.find((name) => LINTED_FILE.test(name)) !== basename(context.filename))
             return;
+          if (mayBeJustified && names.includes("README.md") && isFolderSizeJustified(join(folder, "README.md"))) return;
           context.report({
             node,
             loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
@@ -1355,6 +1359,11 @@ function createFolderSizeRule(advice) {
       };
     },
   };
+}
+
+/** Whether a README says why its folder holds many files: `<!-- many-files: <why> -->`. An empty reason does not count. */
+function isFolderSizeJustified(readme) {
+  return /<!--\s*many-files:\s*(?!-->)\S/.test(readFileSync(readme, "utf8"));
 }
 
 /** The files directly in a folder, by name; hidden ones (`.DS_Store`) do not count. */

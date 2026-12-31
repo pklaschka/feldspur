@@ -136,6 +136,12 @@ describe("Run in Oxlint", () => {
       ...createFiles("many", 29),
       "many/A.module.css": "",
       "many/notes.txt": "",
+      // A reason in the README silences the recommendation, but not the hard limit.
+      "many/README.md": "<!-- many-files: They all belong together. -->\n",
+      ...createFiles("justified", 21),
+      "justified/README.md": "# Justified\n\n<!-- many-files: They all belong together. -->\n",
+      ...createFiles("unexplained", 21),
+      "unexplained/README.md": "<!-- many-files: -->\n",
       // Just at the limit; the files of the subfolder and hidden ones do not count.
       ...createFiles("enough", 30),
       "enough/.hidden": "",
