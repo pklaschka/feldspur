@@ -118,7 +118,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
       onKeyDown={showPictureOnArrowKeyDown}
       commandsInLightbox={props.commandsInLightbox}
       footer={
-        <PictureFooter
+        <FilePictureLightboxFooter
           lightboxPictures={lightboxPictures}
           shownPictureIndex={shownPictureIndex}
           arePagesOfOnePDF={arePagesOfOnePDF(lightboxPictures)}
@@ -184,10 +184,11 @@ function PictureOnStage(props: {
 }
 
 /**
- * The footer below the picture: left what the photo shows in words, in the middle the thumbnail pager, right
- * which picture is shown and the keys. A single picture has neither thumbnail pager nor count, and keeps the footer's height.
+ * The footer of the lightbox, below the picture: left what the photo shows in words, in the middle the thumbnail
+ * pager, right which picture is shown and the keys. A single picture has neither thumbnail pager nor count, and keeps
+ * the footer's height.
  */
-function PictureFooter(props: {
+function FilePictureLightboxFooter(props: {
   lightboxPictures: readonly LightboxPicture[];
   shownPictureIndex: number;
   arePagesOfOnePDF: boolean;
