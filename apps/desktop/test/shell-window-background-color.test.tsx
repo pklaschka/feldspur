@@ -22,7 +22,7 @@ beforeEach(() => {
   colorSchemeQuery = Object.assign(new EventTarget(), { matches: false }) as MediaQueryList;
   vi.spyOn(window, "matchMedia").mockReturnValue(colorSchemeQuery);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
-    // The canvases in the page (the strip of a recording) stay unpainted, as in the other tests.
+    // The canvases in the page (the seek bar of a recording) stay unpainted, as in the other tests.
     return (this.isConnected ? null : createOnePixelContext()) as never;
   });
 });

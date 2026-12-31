@@ -50,13 +50,13 @@ const ARROW_KEY_COMMANDS = [
  * in the room “Transkription”: the picture in step with the playhead, below it the recording's own stretch of the
  * axis with its mark at the playhead, “Abspielen” (F4 or the space bar, which plays everything under the playhead as on
  * the axis, from the start of the video while the playhead is outside it), “− 5 s” and “+ 5 s” (F8, F9); ← and → go a
- * second, with Shift ten, as in the room. A press in the strip moves the playhead of the axis. The picture is silent;
+ * second, with Shift ten, as in the room. A press in the seek bar moves the playhead of the axis. The picture is silent;
  * the sound comes from the axis, which plays every recording under the playhead together. “Ton hören von” chooses that
  * (“allen Aufnahmen”, as it opens), the video alone (“dieser Aufnahme”) or another recording that runs at the same time
  * alone; closed, or once the chosen one can no longer be heard, the axis plays all of them again. The axis has one
  * tempo, so “Tempo” rests here and says that only the room “Transkription” offers another. A video the browser cannot
- * play says so in the place of the picture. The strip marks the recording's transcript lines as there. A video without
- * a place on the axis stays on its first frame, and its buttons and its strip rest. They rest as well while a flow of
+ * play says so in the place of the picture. The seek bar marks the recording's transcript lines as there. A video without
+ * a place on the axis stays on its first frame, and its buttons and its seek bar rest. They rest as well while a flow of
  * the task panel has players of its own (a suggestion is listened to, an anchor is set): the shared playback is theirs
  * then.
  */
@@ -154,7 +154,7 @@ function TimelineAudioSourceChoice({
 
 /**
  * The silent lightbox picture of the video, at the frame under the playhead and running along while the axis plays. Once
- * the playhead is past the recording it shows the last frame, where the mark in the strip stands. Every time it is
+ * the playhead is past the recording it shows the last frame, where the mark in the seek bar stands. Every time it is
  * mounted it reads the file anew.
  */
 function VideoAtPlayhead(props: {
@@ -210,8 +210,8 @@ function useOnlyAudibleSourceResetWhenUnavailable(sessionView: SessionView, sour
 
 /**
  * Keeps the skips of the room within the recording while it is in the lightbox: from wherever the playhead stands on the
- * axis they go on from the point the strip shows. The room's own skips (`useTimelinePlayback`) would move a playhead
- * outside the recording by five seconds, and nothing would move in the strip.
+ * axis they go on from the point the seek bar shows. The room's own skips (`useTimelinePlayback`) would move a playhead
+ * outside the recording by five seconds, and nothing would move in the seek bar.
  */
 function useSkipCommandsWithinRecording(recordingRange: RecordingRange | null, isInLightbox: boolean): void {
   const canSkip = recordingRange !== null && isInLightbox;
@@ -234,9 +234,9 @@ function useSkipCommandsWithinRecording(recordingRange: RecordingRange | null, i
 
 /**
  * Lets “Abspielen” of the room begin inside the recording while it is in the lightbox: with the playhead before the
- * recording or at or past its end, it plays from the recording's start, as the strip, which then stands at one of its
+ * recording or at or past its end, it plays from the recording's start, as the seek bar, which then stands at one of its
  * ends, suggests. The room's own command (`useTimelinePlayback`) would play from the playhead, and the axis would sound
- * while neither the picture nor the mark in the strip moved.
+ * while neither the picture nor the mark in the seek bar moved.
  */
 function useTogglePlaybackCommandWithinRecording(recordingRange: RecordingRange | null, isInLightbox: boolean): void {
   const hasRecordingToPlay = !timeline.useValue(hasNoRecordingToPlay);

@@ -1,6 +1,6 @@
 /**
  * The lightbox (“Groß ansehen”) of a video, the same in the rooms “Zeitachse”, “Transkription” and “Material”: the
- * picture on the stage, below it the recording's strip of the time axis and the controls of its playback.
+ * picture on the stage, below it the recording's seek bar of the time axis and the controls of its playback.
  */
 import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,8 +19,8 @@ import {
   type VideoLightboxPlayback,
 } from "./videoLightboxPlayback.ts";
 import { useVideoLightboxTrouble, type VideoLightboxLoadState } from "./videoLightboxTrouble.ts";
-import { RecordingStrip } from "./RecordingStrip.tsx";
-import { getTranscriptLinesOfRecording } from "./recordingStripTranscriptLines.ts";
+import { RecordingSeekBar } from "./RecordingSeekBar.tsx";
+import { getTranscriptLinesOfRecording } from "./recordingSeekBarTranscriptLines.ts";
 import { RestingAudioSourceChoice, RestingPlaybackRate } from "./RestingVideoControls.tsx";
 import styles from "./VideoLightbox.module.css";
 
@@ -32,11 +32,11 @@ export interface VideoLightboxProps {
   /** The recording, a video. */
   source: SourceView;
   /**
-   * The session it belongs to: says whether its sound has been analysed, and so drawn into the strip, and holds the
-   * recording's transcript lines, which the strip marks with a stroke each.
+   * The session it belongs to: says whether its sound has been analysed, and so drawn into the seek bar, and holds the
+   * recording's transcript lines, which the seek bar marks with a stroke each.
    */
   sessionView: Pick<SessionView, "session" | "analyzedCount" | "transcriptLines">;
-  /** The room's playback of this recording, which the strip and the readout follow and the strip moves. */
+  /** The room's playback of this recording, which the seek bar and the readout follow and the seek bar moves. */
   playback: VideoLightboxPlayback;
   /** What the buttons and their keys do; the room attaches it to the commands (`useCommand`). */
   playbackCommands: VideoLightboxPlaybackCommands;
@@ -46,12 +46,12 @@ export interface VideoLightboxProps {
   recordingDurationMs: number;
   /**
    * Whether the playback can play at the moment; while not (the media element loads, the video has no place on the time
-   * axis), the buttons, the keys and the strip rest.
+   * axis), the buttons, the keys and the seek bar rest.
    */
   canPlay: boolean;
   /**
    * How far the media element is. While it is “unplayable”, the stage says so in the place of the picture, with “Erneut
-   * laden” and, for a missing original, “Originale suchen…”; strip and buttons are gone. They come back once it is
+   * laden” and, for a missing original, “Originale suchen…”; seek bar and buttons are gone. They come back once it is
    * “ready”: a video loaded once more stays behind the sentence until then.
    */
   videoLoadState: VideoLightboxLoadState;
@@ -95,8 +95,8 @@ const NO_COMMANDS: readonly Command[] = [];
 const OPEN_CHOICE_ENTRY_SELECTOR = "option";
 
 /**
- * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the strip of
- * the recording (`RecordingStrip`: times of day, the bar with its sound, the playhead where the playback stands; a
+ * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the seek bar of
+ * the recording (`RecordingSeekBar`: times of day, the bar with its sound, the playhead where the playback stands; a
  * press or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; F4 or the space bar),
  * “− 5 s” (F8, also F3), “+ 5 s” (F9, also F5), the tempo, the time of day and the point in words (“10:41:34 Uhr ·
  * Stelle 8:22 von 14:10”), the choice of sound, and the keys. The tempo is the room's own control in the room
@@ -151,7 +151,7 @@ export function VideoLightbox(props: VideoLightboxProps) {
 }
 
 /**
- * Below the video: the strip of the recording and the row of its controls. A video that cannot be played has neither;
+ * Below the video: the seek bar of the recording and the row of its controls. A video that cannot be played has neither;
  * the keys alone stay.
  */
 function VideoLightboxFooter(props: VideoLightboxProps & { isInTrouble: boolean }) {
@@ -162,7 +162,7 @@ function VideoLightboxFooter(props: VideoLightboxProps & { isInTrouble: boolean 
     </div>
   ) : (
     <div className={styles.videoLightbox}>
-      <SessionRecordingStrip {...props} />
+      <SessionRecordingSeekBar {...props} />
       {/* plain: the row of the controls; what the room adds to it is a control of its own, not text */}
       <div className={styles.controls}>
         <VideoLightboxPlaybackButton playback={playback} command={playbackCommands.togglePlayback} canPlay={canPlay} />
@@ -196,13 +196,13 @@ function VideoLightboxFooter(props: VideoLightboxProps & { isInTrouble: boolean 
   );
 }
 
-/** The strip of the recording with the envelope the audio analysis has measured for it, if it has. */
-function SessionRecordingStrip(props: VideoLightboxProps) {
+/** The seek bar of the recording with the envelope the audio analysis has measured for it, if it has. */
+function SessionRecordingSeekBar(props: VideoLightboxProps) {
   const { source, sessionView } = props;
   const platform = usePlatform();
   const envelopes = useQuery(getEnvelopesQuery(platform, sessionView.session.id, sessionView.analyzedCount ?? 0)).data;
   return (
-    <RecordingStrip
+    <RecordingSeekBar
       playback={props.playback}
       canSeek={props.canPlay}
       recordingDurationMs={props.recordingDurationMs}

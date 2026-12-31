@@ -28,7 +28,7 @@ export type VideoLightboxLoadState = keyof typeof VIDEO_LIGHTBOX_LOAD_STATES;
 /**
  * What to say in the place of the video, `null` while the video itself (or its loading) is shown. Once something was
  * said, it stays word for word until the media element is ready: “Erneut laden” for a file that is still missing fails
- * within a moment, and strip and buttons would flash up in between. A video whose original is known to be missing
+ * within a moment, and seek bar and buttons would flash up in between. A video whose original is known to be missing
  * begins with the sentence for the same reason.
  *
  * @param isInLightbox While not, nothing is said, and what was said is forgotten.

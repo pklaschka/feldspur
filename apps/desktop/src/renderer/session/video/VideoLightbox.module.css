@@ -1,5 +1,5 @@
 /*
- * The footer of a video in the lightbox (`VideoLightbox.tsx`): the strip of the recording, below it one row with the
+ * The footer of a video in the lightbox (`VideoLightbox.tsx`): the seek bar of the recording, below it one row with the
  * buttons, where the playback stands, and at the end the choice of sound and the keys. In a narrow window the row
  * breaks into two; nothing is cut.
  */
@@ -61,7 +61,7 @@
     margin-inline-start: auto;
   }
 
-  /* A video that cannot be played has no strip and no buttons: the keys alone, at the window's edge. */
+  /* A video that cannot be played has no seek bar and no buttons: the keys alone, at the window's edge. */
   .keysOnly {
     flex: 1;
     min-inline-size: 0;

@@ -1,5 +1,5 @@
 /**
- * The strip of a recording in the lightbox of a video (`VideoLightbox`): a piece of the time axis that is
+ * The seek bar of a recording in the lightbox of a video (`VideoLightbox`): a piece of the time axis that is
  * exactly this recording.
  */
 import type { SourceKind } from "@feldspur/core";
@@ -12,24 +12,24 @@ import { getEnvelopeShape } from "../envelope.ts";
 import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
 import { useVideoLightboxPositionMediaSeconds, type VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 import { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "./recordingSeekKeys.ts";
-import { getRecordingStripTicks } from "./recordingStripTicks.ts";
-import type { StripTranscriptLine } from "./recordingStripTranscriptLines.ts";
+import { getRecordingSeekBarTicks } from "./recordingSeekBarTicks.ts";
+import type { SeekBarTranscriptLine } from "./recordingSeekBarTranscriptLines.ts";
 import {
   clampToRecording,
-  findStripPointerPlace,
-  StripPointerTooltip,
-  usePointedStripPosition,
-} from "./StripPointerTooltip.tsx";
-import styles from "./RecordingStrip.module.css";
+  findSeekBarPointerPlace,
+  SeekBarPointerTooltip,
+  usePointedSeekBarPosition,
+} from "./SeekBarPointerTooltip.tsx";
+import styles from "./RecordingSeekBar.module.css";
 
-/** Properties of `RecordingStrip`. */
-export interface RecordingStripProps {
+/** Properties of `RecordingSeekBar`. */
+export interface RecordingSeekBarProps {
   playback: VideoLightboxPlayback;
-  /** Whether a press, a drag or a key seeks; while not, the strip only shows where the playback stands. */
+  /** Whether a press, a drag or a key seeks; while not, the seek bar only shows where the playback stands. */
   canSeek: boolean;
   /** Length of the recording in ms. */
   recordingDurationMs: number;
-  /** When the recording starts on the time axis; `null` without a place: the strip then counts the file's own time. */
+  /** When the recording starts on the time axis; `null` without a place: the seek bar then counts the file's own time. */
   startPlainDateTimeMs: number | null;
   /** The recording's kind, whose color the bar wears. */
   sourceKind: SourceKind;
@@ -42,7 +42,7 @@ export interface RecordingStripProps {
    * The recording's transcript lines, in the order of their points: a mark each at the lower edge of the bar, with
    * the legend below, and the beginning of the line in the tooltip at the pointer. Empty for a recording without lines.
    */
-  transcriptLines: readonly StripTranscriptLine[];
+  transcriptLines: readonly SeekBarTranscriptLine[];
 }
 
 /** Width of the bar's drawings (waveform and marks) in canvas pixels; the style sheet stretches them to the window. */
@@ -64,20 +64,20 @@ const TRANSCRIPT_LINE_MARK_WIDTH_PX = 2;
  * The recording as on the time axis: times of day above, the bar in the color of its kind with its sound drawn in
  * (where the audio analysis has measured it), a mark per transcript line, and the playhead where the playback stands,
  * with a grip at its top. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a
- * drag in the strip goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the
+ * drag in the seek bar goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the
  * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows
- * the playback without React drawing anew. While the pointer is over the strip, a tooltip above it names the point
- * under it (“10:41:34 Uhr · Stelle 4:26”) and, on a mark, how that transcript line begins (`StripPointerTooltip`); for
- * the keyboard the tooltip stands at the playhead while the strip has the focus.
+ * the playback without React drawing anew. While the pointer is over the seek bar, a tooltip above it names the point
+ * under it (“10:41:34 Uhr · Stelle 4:26”) and, on a mark, how that transcript line begins (`SeekBarPointerTooltip`); for
+ * the keyboard the tooltip stands at the playhead while the seek bar has the focus.
  */
-export function RecordingStrip(props: RecordingStripProps) {
+export function RecordingSeekBar(props: RecordingSeekBarProps) {
   const { t } = useLingui();
   const { playback, canSeek, recordingDurationMs, startPlainDateTimeMs, transcriptLines } = props;
-  const strip = useRef<HTMLDivElement>(null);
+  const seekBar = useRef<HTMLDivElement>(null);
   const positionMediaSeconds = useVideoLightboxPositionMediaSeconds(playback);
-  usePlayheadFollowingPlayback(strip, playback, recordingDurationMs);
+  usePlayheadFollowingPlayback(seekBar, playback, recordingDurationMs);
   const dragHandlers = useSeekByDrag(playback, canSeek, recordingDurationMs);
-  const pointing = usePointedStripPosition(playback, recordingDurationMs);
+  const pointing = usePointedSeekBarPosition(playback, recordingDurationMs);
   const seekOnKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!canSeek) return;
     const targetMediaMs = getKeySeekTargetMediaMs(event, playback.getSnapshot().positionMediaMs, recordingDurationMs);
@@ -86,14 +86,14 @@ export function RecordingStrip(props: RecordingStripProps) {
     playback.seek(targetMediaMs);
     pointing.pointAtPlayhead();
   };
-  const valueText = useStripValueText(positionMediaSeconds, startPlainDateTimeMs, recordingDurationMs);
+  const valueText = useSeekBarValueText(positionMediaSeconds, startPlainDateTimeMs, recordingDurationMs);
   return (
-    <div className={styles.recordingStrip} data-kind={props.sourceKind}>
+    <div className={styles.recordingSeekBar} data-kind={props.sourceKind}>
       {/* An element with the role, not `<input type="range">`: the bar with its sound, the marks of the transcript
           lines and the playhead are themselves what is pressed and dragged, and the tooltip follows the pointer over
           them. */}
       <div
-        ref={strip}
+        ref={seekBar}
         className={styles.slider}
         role="slider"
         tabIndex={0}
@@ -114,25 +114,25 @@ export function RecordingStrip(props: RecordingStripProps) {
         }}
         onKeyDown={seekOnKeyDown}
       >
-        <StripTicks startPlainDateTimeMs={startPlainDateTimeMs} recordingDurationMs={recordingDurationMs} />
-        <StripBar {...props} />
+        <SeekBarTicks startPlainDateTimeMs={startPlainDateTimeMs} recordingDurationMs={recordingDurationMs} />
+        <SeekBarTrack {...props} />
         <div className={styles.playhead} aria-hidden="true">
           <i className={styles.grip} />
         </div>
       </div>
-      <StripPointerTooltip
-        {...pointing.stripPointing}
+      <SeekBarPointerTooltip
+        {...pointing.seekBarPointing}
         startPlainDateTimeMs={startPlainDateTimeMs}
         recordingDurationMs={recordingDurationMs}
         transcriptLines={transcriptLines}
       />
-      {transcriptLines.length > 0 && <StripLegend />}
+      {transcriptLines.length > 0 && <SeekBarLegend />}
     </div>
   );
 }
 
-/** The legend below the strip: what the marks at the lower edge of the bar stand for. */
-function StripLegend() {
+/** The legend below the seek bar: what the marks at the lower edge of the bar stand for. */
+function SeekBarLegend() {
   return (
     <p className={styles.legend}>
       <Trans comment="Legend below the strip of a video shown large: the small strokes at the lower edge of the bar stand for the lines of the transcript">
@@ -143,7 +143,7 @@ function StripLegend() {
 }
 
 /** The bar of the recording: its sound drawn in, where it was measured, and a mark per transcript line. */
-function StripBar(props: RecordingStripProps) {
+function SeekBarTrack(props: RecordingSeekBarProps) {
   const { recordingDurationMs, transcriptLines } = props;
   return (
     <div className={styles.bar}>
@@ -156,8 +156,8 @@ function StripBar(props: RecordingStripProps) {
 }
 
 /** The times of day above the bar (for a recording without a place on the time axis: the points in the file). */
-function StripTicks(props: { startPlainDateTimeMs: number | null; recordingDurationMs: number }) {
-  const ticks = getRecordingStripTicks(props.startPlainDateTimeMs, props.recordingDurationMs);
+function SeekBarTicks(props: { startPlainDateTimeMs: number | null; recordingDurationMs: number }) {
+  const ticks = getRecordingSeekBarTicks(props.startPlainDateTimeMs, props.recordingDurationMs);
   return (
     <ol className={styles.ticks} aria-hidden="true">
       {ticks.map((tick) => (
@@ -193,7 +193,7 @@ function RecordingWaveformDrawing({ loudnessValues }: { loudnessValues: Uint8Arr
 /** A mark per transcript line at the lower edge of the bar, in the ink of the stage. Only for the eye. */
 function TranscriptLineMarksDrawing(props: {
   recordingDurationMs: number;
-  transcriptLines: readonly StripTranscriptLine[];
+  transcriptLines: readonly SeekBarTranscriptLine[];
 }) {
   const { recordingDurationMs, transcriptLines } = props;
   const canvasRef = usePaintedCanvas((canvasElement, renderingContext) =>
@@ -214,8 +214,8 @@ function TranscriptLineMarksDrawing(props: {
 function useSeekByDrag(playback: VideoLightboxPlayback, canSeek: boolean, recordingDurationMs: number) {
   const isDragging = useRef(false);
   const seekToPointer = (event: PointerEvent<HTMLDivElement>) => {
-    const stripPointerPlace = findStripPointerPlace(event);
-    if (stripPointerPlace !== null) playback.seek(stripPointerPlace.recordingFraction * recordingDurationMs);
+    const seekBarPointerPlace = findSeekBarPointerPlace(event);
+    if (seekBarPointerPlace !== null) playback.seek(seekBarPointerPlace.recordingFraction * recordingDurationMs);
   };
   const endDrag = () => {
     isDragging.current = false;
@@ -239,13 +239,13 @@ function useSeekByDrag(playback: VideoLightboxPlayback, canSeek: boolean, record
 
 /** Keeps the playhead where the playback stands, without React drawing anew. */
 function usePlayheadFollowingPlayback(
-  strip: RefObject<HTMLDivElement | null>,
+  seekBar: RefObject<HTMLDivElement | null>,
   playback: VideoLightboxPlayback,
   recordingDurationMs: number,
 ) {
-  // Syncs the playhead with the playback, which lives outside React: its place is written to the strip at every report.
+  // Syncs the playhead with the playback, which lives outside React: its place is written to the seek bar at every report.
   useEffect(() => {
-    const element = strip.current;
+    const element = seekBar.current;
     if (!element) return;
     const writePosition = () => {
       const recordingFraction =
@@ -254,11 +254,11 @@ function usePlayheadFollowingPlayback(
     };
     writePosition();
     return playback.subscribe(writePosition);
-  }, [strip, playback, recordingDurationMs]);
+  }, [seekBar, playback, recordingDurationMs]);
 }
 
 /** The slider's value as it is read out: the time of day, where the recording has one, and the point in the file. */
-function useStripValueText(
+function useSeekBarValueText(
   positionMediaSeconds: number,
   startPlainDateTimeMs: number | null,
   recordingDurationMs: number,
@@ -310,7 +310,7 @@ function paintTranscriptLineMarks(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,
   recordingDurationMs: number,
-  transcriptLines: readonly StripTranscriptLine[],
+  transcriptLines: readonly SeekBarTranscriptLine[],
 ): void {
   const { width: widthPx, height: heightPx } = canvasElement;
   renderingContext.clearRect(0, 0, widthPx, heightPx);

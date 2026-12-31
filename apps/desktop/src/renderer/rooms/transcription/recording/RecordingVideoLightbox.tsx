@@ -20,7 +20,7 @@ export interface RecordingVideoLightboxProps {
   /** The open recording, a video. */
   source: SourceView;
   /**
-   * Its player, which the lightbox picture follows, which the strip moves and which the room's commands start, stop and
+   * Its player, which the lightbox picture follows, which the seek bar moves and which the room's commands start, stop and
    * move (`usePlaybackCommands`).
    */
   player: RecordingPlayer;
@@ -38,7 +38,7 @@ const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_C
 
 /**
  * The video of the open recording in the lightbox (“Groß ansehen”), in the same `VideoLightbox` as on the time axis:
- * the picture as large as the window allows, in step with the room's player, below it the recording's strip with a
+ * the picture as large as the window allows, in step with the room's player, below it the recording's seek bar with a
  * stroke per transcript line and the controls of the room's playback: “Abspielen” or “Anhalten” (F4 or the space bar),
  * “− 5 s” and “+ 5 s” (F8, F9), “Tempo” (F7, Shift + F7) and “Ton hören von”. Buttons and keys run the room's commands.
  * The lightbox picture is silent; the sound goes on coming from the player of the playback column, at its tempo and with

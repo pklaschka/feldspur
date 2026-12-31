@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, the picture in the sidebar of a file (`rooms/timeline/FilePreview.tsx`) and what “Groß ansehen”
- * or the key F opens from it: a video in `TimelineVideoLightbox` (in step with the playhead, its strip, the keys that play
+ * or the key F opens from it: a video in `TimelineVideoLightbox` (in step with the playhead, its seek bar, the keys that play
  * and skip, “Ton hören von”, a video that cannot be played and “Erneut laden”), a photo or scan in the
  * `FilePictureLightbox` (magnifier, paging through a stack or the pages of a PDF, a missing original).
  */
@@ -415,13 +415,13 @@ describe("the picture in a file's sidebar", () => {
     ${"before its start"} | ${-3_600_000}
     ${"past its end"}     | ${VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs! + 60_000}
   `("plays a video in the lightbox from its start while the playhead is $where", async ({ offsetFromStartMs }) => {
-    // Given: a video in the lightbox, the playhead outside it, so the strip stands at one of its ends
+    // Given: a video in the lightbox, the playhead outside it, so the seek bar stands at one of its ends
     await openSidebarOf(VIDEO.id);
     await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + offsetFromStartMs));
     await click(getEnlargeButton());
     // When
     await pressInLightbox("F4");
-    // Then: picture and strip run along from the first moment
+    // Then: picture and seek bar run along from the first moment
     expect(playback.get().playing).toBe(true);
     const movedMs = playback.get().positionPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
     expect(movedMs).toBeGreaterThanOrEqual(0);
@@ -504,23 +504,23 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().positionPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs! - 3000);
   });
 
-  it("moves the playhead to where the strip of a video in the lightbox is pressed, dragged, or stepped by key", async () => {
-    // Given: a video in the lightbox; its strip is 1000 px wide
+  it("moves the playhead to where the seek bar of a video in the lightbox is pressed, dragged, or stepped by key", async () => {
+    // Given: a video in the lightbox; its seek bar is 1000 px wide
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
-    const strip = getOpenLightbox().querySelector<HTMLElement>('[role="slider"]')!;
-    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 1000, 40));
+    const seekBar = getOpenLightbox().querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(seekBar, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 1000, 40));
     const recordingDurationMs = VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
     const getPositionMediaMs = () => playback.get().positionPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
     const firePointer = (eventType: string, clientX: number) =>
-      settleAfter(() => strip.dispatchEvent(new MouseEvent(eventType, { clientX, button: 0, bubbles: true })));
+      settleAfter(() => seekBar.dispatchEvent(new MouseEvent(eventType, { clientX, button: 0, bubbles: true })));
 
-    // When: pressed a quarter into the strip
+    // When: pressed a quarter into the seek bar
     await firePointer("pointerdown", 350);
     // Then
     expect(getPositionMediaMs()).toBeCloseTo(recordingDurationMs / 4, 0);
-    expect(strip.getAttribute("aria-label")).toBe("Stelle in der Aufnahme");
-    expect(strip.getAttribute("aria-valuetext")).toMatch(/^\d\d:\d\d:\d\d Uhr, Stelle [\d:]+ von [\d:]+$/);
+    expect(seekBar.getAttribute("aria-label")).toBe("Stelle in der Aufnahme");
+    expect(seekBar.getAttribute("aria-valuetext")).toMatch(/^\d\d:\d\d:\d\d Uhr, Stelle [\d:]+ von [\d:]+$/);
 
     // When: dragged past the end, then released and moved back without a press
     await firePointer("pointermove", 5000);
@@ -532,7 +532,7 @@ describe("the picture in a file's sidebar", () => {
 
     // When: the keys of the slider
     const pressKey = (key: string, shiftKey = false) =>
-      settleAfter(() => strip.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true })));
+      settleAfter(() => seekBar.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true })));
     await pressKey("Home");
     expect(getPositionMediaMs()).toBe(0);
     await pressKey("ArrowRight");
@@ -545,23 +545,23 @@ describe("the picture in a file's sidebar", () => {
     expect(getPositionMediaMs()).toBe(recordingDurationMs);
   });
 
-  it("names the point under the pointer above the strip of a video in the lightbox, and on a stroke the start of its transcript line", async () => {
-    // Given: a video in the lightbox with a transcript line at 6:50; its strip is 1000 px wide
+  it("names the point under the pointer above the seek bar of a video in the lightbox, and on a stroke the start of its transcript line", async () => {
+    // Given: a video in the lightbox with a transcript line at 6:50; its seek bar is 1000 px wide
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
-    const strip = lightbox.querySelector<HTMLElement>('[role="slider"]')!;
-    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 1000, 40));
-    const getMarkText = () => strip.parentElement!.querySelector("[popover]")!.textContent;
+    const seekBar = lightbox.querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(seekBar, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 1000, 40));
+    const getMarkText = () => seekBar.parentElement!.querySelector("[popover]")!.textContent;
     const movePointerTo = (clientX: number) =>
-      settleAfter(() => strip.dispatchEvent(new MouseEvent("pointermove", { clientX, bubbles: true })));
+      settleAfter(() => seekBar.dispatchEvent(new MouseEvent("pointermove", { clientX, bubbles: true })));
     const recordingDurationMs = VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
     const getPointText = (mediaMs: number) =>
       `${toPlainTimeString(VIDEO.startPlainDateTimeMs! + mediaMs)} Uhr · Stelle ${formatDuration(mediaMs)}`;
     expect(lightbox.textContent).toContain("Striche im Balken: Zeilen im Transkript");
     expect(getMarkText()).toBe("");
 
-    // When: the pointer is a quarter into the strip, where no stroke stands
+    // When: the pointer is a quarter into the seek bar, where no stroke stands
     await movePointerTo(350);
     // Then
     expect(getMarkText()).toBe(getPointText(recordingDurationMs / 4));
@@ -579,18 +579,18 @@ describe("the picture in a file's sidebar", () => {
     await movePointerTo(strokeClientX + 10);
     // Then: the point alone
     expect(getMarkText()).not.toContain("B2");
-    expect(strip.hasAttribute("title")).toBe(false);
+    expect(seekBar.hasAttribute("title")).toBe(false);
 
-    // When: the pointer leaves the strip
+    // When: the pointer leaves the seek bar
     const lastMarkText = getMarkText();
     await settleAfter(() =>
-      strip.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: document.body })),
+      seekBar.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: document.body })),
     );
     // Then: while the mark fades out it keeps its words
     expect(getMarkText()).toBe(lastMarkText);
 
-    // When: → on the strip
-    await settleAfter(() => strip.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    // When: → on the seek bar
+    await settleAfter(() => seekBar.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
     // Then: the mark stands at the playhead
     expect(getMarkText()).toBe(getPointText(1000));
   });
@@ -755,7 +755,7 @@ describe("the picture in a file's sidebar", () => {
     });
   });
 
-  it("says in the place of the picture that a video cannot be played, without strip and playback buttons", async () => {
+  it("says in the place of the picture that a video cannot be played, without seek bar and playback buttons", async () => {
     // Given: a video in the lightbox
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
@@ -811,7 +811,7 @@ describe("the picture in a file's sidebar", () => {
     await click(retryButton);
     await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("loadedmetadata")));
 
-    // Then: the video, its strip and its buttons
+    // Then: the video, its seek bar and its buttons
     expect(lightbox.querySelector('[role="alert"]')).toBeNull();
     expect(lightbox.querySelector('[role="slider"]')).not.toBeNull();
     expect(findButton(lightbox, "Abspielen")).toBeDefined();
@@ -919,7 +919,7 @@ describe("the picture in a file's sidebar", () => {
     // When: past the end
     await settleAfter(() => playback.seek(VIDEO.endPlainDateTimeMs! + 1000));
 
-    // Then: the picture is where the playhead in the strip stands
+    // Then: the picture is where the playhead in the seek bar stands
     expect(video.currentTime).toBe((VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!) / 1000);
 
     // When: before its start
@@ -938,15 +938,15 @@ describe("the picture in a file's sidebar", () => {
       getSession: async () => ({ ...VIEW_WITH_EVIDENCE, sources }),
     });
     await click(getEnlargeButton());
-    const strip = getOpenLightbox().querySelector<HTMLElement>('[role="slider"]')!;
-    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
+    const seekBar = getOpenLightbox().querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(seekBar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
     const { positionPlainDateTimeMs } = playback.get();
 
-    // When: the strip is pressed, and stepped by key
+    // When: the seek bar is pressed, and stepped by key
     await settleAfter(() =>
-      strip.dispatchEvent(new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true })),
+      seekBar.dispatchEvent(new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true })),
     );
-    await settleAfter(() => strip.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+    await settleAfter(() => seekBar.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
     // And: the keys of the buttons, which rest as well
     await pressInLightbox("F9");
     await pressInLightbox("F4");
@@ -955,7 +955,7 @@ describe("the picture in a file's sidebar", () => {
     expect(findButton(getOpenLightbox(), "Abspielen")!.disabled).toBe(true);
     expect(playback.get().playing).toBe(false);
     expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
-    expect(strip.getAttribute("aria-disabled")).toBe("true");
+    expect(seekBar.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("plays once while F4 is held down", async () => {

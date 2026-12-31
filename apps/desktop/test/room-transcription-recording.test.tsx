@@ -260,14 +260,14 @@ describe("room “Transkription”: playback column", () => {
       expect(lightbox.textContent).toContain("Striche im Balken: Zeilen im Transkript");
     });
 
-    it("seeks the room's playback where the strip of the video lightbox is pressed", async () => {
-      // Given the video of V-02 in the lightbox, its strip 1000 px wide
+    it("seeks the room's playback where the seek bar of the video lightbox is pressed", async () => {
+      // Given the video of V-02 in the lightbox, its seek bar 1000 px wide
       await openRoom("source=v2&at=502000");
       await click(getEnlargeButton());
-      const strip = getLightbox()!.querySelector<HTMLElement>('[role="slider"]')!;
-      vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
+      const seekBar = getLightbox()!.querySelector<HTMLElement>('[role="slider"]')!;
+      vi.spyOn(seekBar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
       // When pressed in its middle
-      await fire(strip, new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true }));
+      await fire(seekBar, new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true }));
       // Then the playback stands in the middle of the 19:04
       expect(getPositionMediaMs()).toBe(572_000);
     });

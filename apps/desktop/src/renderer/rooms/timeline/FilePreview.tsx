@@ -38,7 +38,7 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
  * video has “Groß ansehen” in its corner (key F), which opens it in the lightbox: a photo or a scan (image or PDF) in the
  * `FilePictureLightbox` with “Lupe” (key L), a video in `TimelineVideoLightbox`, in step with the playhead too, with its
- * strip of the time axis and the buttons that play and skip. The keys that play and move the axis (Space, F4, F8 and
+ * seek bar of the time axis and the buttons that play and skip. The keys that play and move the axis (Space, F4, F8 and
  * F9, for a video also the arrows) apply there too. A photo with others stacked below it, or a diary page with further
  * images, says in the lower left corner how many there are (`PictureCountBadge`); “Groß ansehen” pages through them.
  * The picture itself is hidden from screen readers: the heading names the file.

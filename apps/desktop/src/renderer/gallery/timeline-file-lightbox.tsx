@@ -64,7 +64,7 @@ const VIEW_WITH_LONG_NAMED_PHOTO_STACK: SessionView = {
   ),
 };
 
-/** Where the first transcript line of the video stands in its strip, as a fraction of the recording. */
+/** Where the first transcript line of the video stands in its seek bar, as a fraction of the recording. */
 const POINTED_LINE_FRACTION = getFirstTranscriptLineFraction(VIDEO_ID);
 
 /** Where the pointer stands on a photo under the magnifier, as a fraction of the photo's width. */
@@ -79,7 +79,7 @@ const AUDIO_SOURCE_SELECT_SELECTOR = "dialog[open] select";
 /** The recorder, whose recording runs at the same time as the video. */
 const RECORDER_ID = "a1";
 
-/** Where the playhead is put in the strip of the video once the recorder has ended, as a fraction of the recording. */
+/** Where the playhead is put in the seek bar of the video once the recorder has ended, as a fraction of the recording. */
 const PLAYHEAD_PAST_RECORDER_FRACTION = 0.75;
 
 /** The session with the recorder's recording ending in the middle of the video. */
@@ -108,7 +108,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-video-pointed",
     group: "rooms/timeline",
     title:
-      "A video in the lightbox with the pointer on the stroke of a transcript line in its strip: the mark above names time of day, point and how the line begins",
+      "A video in the lightbox with the pointer on the stroke of a transcript line in its seek bar: the mark above names time of day, point and how the line begins",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
@@ -227,7 +227,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-unplayable",
     group: "rooms/timeline",
     title:
-      "A video in the lightbox that the app cannot play: the stage says so with “Erneut laden”, strip and buttons are gone",
+      "A video in the lightbox that the app cannot play: the stage says so with “Erneut laden”, seekBar and buttons are gone",
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],

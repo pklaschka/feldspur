@@ -1174,7 +1174,7 @@ msgid "{plainTime} Uhr"
 msgstr "{plainTime}"
 
 #. Mark above the strip of a video shown large, at the pointer; {plainTimeString}: the time of day at the point under the pointer, like 10:41:34; {positionText}: that point in the file, like 4:26
-#: apps/desktop/src/renderer/session/video/StripPointerTooltip.tsx
+#: apps/desktop/src/renderer/session/video/SeekBarPointerTooltip.tsx
 msgid "{plainTimeString} Uhr · Stelle {positionText}"
 msgstr "{plainTimeString} · at {positionText}"
 
@@ -1184,7 +1184,7 @@ msgid "{plainTimeString} Uhr, {mediaPlaceText}"
 msgstr "{plainTimeString}, {mediaPlaceText}"
 
 #. Value of the slider below a video shown large, read out; {plainTimeString}: the time of day at the point, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
-#: apps/desktop/src/renderer/session/video/RecordingStrip.tsx
+#: apps/desktop/src/renderer/session/video/RecordingSeekBar.tsx
 msgid "{plainTimeString} Uhr, Stelle {positionText} von {durationText}"
 msgstr "{plainTimeString}, at {positionText} of {durationText}"
 
@@ -9777,13 +9777,13 @@ msgstr "Place"
 #. Mark above the strip of a video shown large, at the pointer, for a recording without a place on the time axis; {positionText}: the point in the file under the pointer, like 4:26
 #. With the picture of the recording open in the room “Transkription”, beside the time of day if it has one; {positionText}: where the playback stands in the file, like 8:22
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
-#: apps/desktop/src/renderer/session/video/StripPointerTooltip.tsx
+#: apps/desktop/src/renderer/session/video/SeekBarPointerTooltip.tsx
 msgid "Stelle {positionText}"
 msgstr "At {positionText}"
 
 #. Below a video shown large, after the time of day: {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
 #. Value of the slider below a video shown large, read out; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
-#: apps/desktop/src/renderer/session/video/RecordingStrip.tsx
+#: apps/desktop/src/renderer/session/video/RecordingSeekBar.tsx
 #: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Stelle {positionText} von {durationText}"
 msgstr "At {positionText} of {durationText}"
@@ -9811,7 +9811,7 @@ msgstr "Position in {recordingLabel}"
 #. Name of the slider that is the waveform of the recording open in the room “Transkription”: where the playback stands in the file
 #. Name of the strip below a video shown large, a slider: where the playback stands in the recording
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
-#: apps/desktop/src/renderer/session/video/RecordingStrip.tsx
+#: apps/desktop/src/renderer/session/video/RecordingSeekBar.tsx
 msgid "Stelle in der Aufnahme"
 msgstr "Position in the recording"
 
@@ -9846,7 +9846,7 @@ msgid "Strg"
 msgstr "Ctrl"
 
 #. Legend below the strip of a video shown large: the small strokes at the lower edge of the bar stand for the lines of the transcript
-#: apps/desktop/src/renderer/session/video/RecordingStrip.tsx
+#: apps/desktop/src/renderer/session/video/RecordingSeekBar.tsx
 msgid "Striche im Balken: Zeilen im Transkript"
 msgstr "Strokes in the bar: lines of the transcript"
 

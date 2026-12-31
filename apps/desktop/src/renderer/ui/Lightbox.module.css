@@ -25,7 +25,7 @@
     background-color: var(--picture-ground);
     color: var(--ink);
     /*
-     * An operating surface: a drag over stage, strip, legend, buttons or counter marks nothing. What one may want to
+     * An operating surface: a drag over stage, seek bar, small pictures, legend, buttons or counter marks nothing. What one may want to
      * copy says so itself (`user-select: text`): the file's name here, the description and what went wrong elsewhere.
      */
     user-select: none;

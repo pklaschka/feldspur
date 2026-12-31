@@ -163,7 +163,7 @@ describe("the menu of a file", () => {
     },
   );
 
-  it("opens a video in the lightbox with its own playback: play, skip, the strip, and tempo and sound resting", async () => {
+  it("opens a video in the lightbox with its own playback: play, skip, the seek bar, and tempo and sound resting", async () => {
     // Given: a video in the lightbox from its menu; the file reports a length of 100 s
     standInForPlayersAndWebAudio();
     vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(100);
@@ -205,10 +205,10 @@ describe("the menu of a file", () => {
     await pressKey("F8");
     expect(video.currentTime).toBe(0);
 
-    // When: the strip is pressed in its middle
-    const strip = lightbox.querySelector<HTMLElement>('[role="slider"]')!;
-    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
-    await act(async () => void strip.dispatchEvent(new MouseEvent("pointerdown", { clientX: 500, bubbles: true })));
+    // When: the seek bar is pressed in its middle
+    const seekBar = lightbox.querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(seekBar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
+    await act(async () => void seekBar.dispatchEvent(new MouseEvent("pointerdown", { clientX: 500, bubbles: true })));
     // Then
     expect(video.currentTime).toBe(50);
 

@@ -31,7 +31,7 @@ export function createVideoElementPlayback(): VideoElementPlayback {
     for (const listener of listeners) listener();
   };
   const isPlaying = () => attachedElement !== null && !attachedElement.paused && !attachedElement.ended;
-  // The element reports its point only a few times a second; the playhead of the strip moves with every frame.
+  // The element reports its point only a few times a second; the playhead of the seek bar moves with every frame.
   const reportEachFrameWhilePlaying = () => {
     report();
     frameRequestId = isPlaying() ? requestAnimationFrame(reportEachFrameWhilePlaying) : null;

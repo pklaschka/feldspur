@@ -330,12 +330,12 @@ try {
             video: toBox(video),
             stage: toBox(video.parentElement!),
             footer: toBox(dialog.querySelector("footer")!),
-            strip: toBox(dialog.querySelector("[role='slider']")!),
+            seekBar: toBox(dialog.querySelector("[role='slider']")!),
             pictureAspectRatio: video.videoWidth / video.videoHeight,
           };
         });
         console.log(`video lightbox in ${windowSize.width} × ${windowSize.height}: ${JSON.stringify(measured)}`);
-        const { video, stage, footer, strip } = measured;
+        const { video, stage, footer, seekBar } = measured;
         const isWithinStage =
           video.top >= stage.top - 0.5 &&
           video.bottom <= stage.bottom + 0.5 &&
@@ -344,8 +344,8 @@ try {
         if (!isWithinStage) throw new Error(`The video is cut: ${JSON.stringify(measured)}`);
         if (Math.abs(video.width / video.height - measured.pictureAspectRatio) > 0.01)
           throw new Error(`The video is distorted or cropped: ${JSON.stringify(measured)}`);
-        if (footer.bottom > measured.windowSize.height + 0.5 || strip.top < stage.bottom - 0.5)
-          throw new Error(`Strip or buttons are out of sight: ${JSON.stringify(measured)}`);
+        if (footer.bottom > measured.windowSize.height + 0.5 || seekBar.top < stage.bottom - 0.5)
+          throw new Error(`Seek bar or buttons are out of sight: ${JSON.stringify(measured)}`);
       }
       await page.setViewportSize(WINDOW_SIZE);
       // Then: a drag over the operating surface marks nothing, the file's name can still be copied, the picture is not
@@ -355,7 +355,7 @@ try {
         const readUserSelect = (selector: string) => getComputedStyle(dialog.querySelector(selector)!).userSelect;
         return {
           stage: readUserSelect("video"),
-          strip: readUserSelect("[role='slider']"),
+          seekBar: readUserSelect("[role='slider']"),
           readout: readUserSelect("footer p"),
           button: readUserSelect("footer button"),
           fileName: readUserSelect("h1"),
@@ -376,10 +376,10 @@ try {
   );
 
   await step(
-    "The mark above the strip of the video lightbox goes where it stands, and leaves Esc to the video",
+    "The mark above the seek bar of the video lightbox goes where it stands, and leaves Esc to the video",
     async () => {
       const lightbox = page.locator("dialog[open]");
-      const strip = lightbox.getByRole("slider");
+      const seekBar = lightbox.getByRole("slider");
       const mark = lightbox.locator("[popover][data-side='above']");
       const waitForMark = (isOpen: boolean) =>
         page.waitForFunction(
@@ -387,19 +387,19 @@ try {
             document.querySelector("dialog[open] [popover][data-side='above']")!.matches(":popover-open") === expected,
           isOpen,
         );
-      // Given: the pointer on the strip, at 7/10 of its width
+      // Given: the pointer on the seek bar, at 7/10 of its width
       await playback.getByRole("button", { name: "Groß ansehen" }).click();
       await lightbox.waitFor();
-      const stripBox = (await strip.boundingBox())!;
-      const pointerX = stripBox.x + 0.7 * stripBox.width;
-      const pointerY = stripBox.y + stripBox.height / 2;
+      const seekBarBox = (await seekBar.boundingBox())!;
+      const pointerX = seekBarBox.x + 0.7 * seekBarBox.width;
+      const pointerY = seekBarBox.y + seekBarBox.height / 2;
       await page.mouse.move(pointerX, pointerY);
       await waitForMark(true);
       const markBox = (await mark.boundingBox())!;
-      if (markBox.y + markBox.height > stripBox.y)
-        throw new Error(`The mark covers the strip: ${JSON.stringify(markBox)}`);
-      // When: the pointer leaves the strip, then the mark fades out in its place
-      await page.mouse.move(pointerX, stripBox.y - 200);
+      if (markBox.y + markBox.height > seekBarBox.y)
+        throw new Error(`The mark covers the seek bar: ${JSON.stringify(markBox)}`);
+      // When: the pointer leaves the seek bar, then the mark fades out in its place
+      await page.mouse.move(pointerX, seekBarBox.y - 200);
       await waitForMark(false);
       const fadingMarkBox = await mark.boundingBox();
       if (fadingMarkBox && Math.abs(fadingMarkBox.x - markBox.x) > 1)
@@ -413,7 +413,7 @@ try {
       await playback.getByRole("button", { name: "Groß ansehen" }).press("Enter");
       await lightbox.waitFor();
       await page.keyboard.press("Tab");
-      await strip.focus();
+      await seekBar.focus();
       await waitForMark(true);
       await page.keyboard.press("Escape");
       await lightbox.waitFor({ state: "hidden" });

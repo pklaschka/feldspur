@@ -96,7 +96,7 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     id: "material-file-video-lightbox-missing",
     group: "rooms/material",
     title:
-      "Material: a video in the lightbox whose original is missing: the stage says why, with “Originale suchen…” and “Erneut laden”; strip and buttons are gone",
+      "Material: a video in the lightbox whose original is missing: the stage says why, with “Originale suchen…” and “Erneut laden”; seek bar and buttons are gone",
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: getFileMenuSelector(VIDEO_ID) }, { click: getFileEntrySelector(VIDEO_ID, 1) }],

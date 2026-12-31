@@ -31,7 +31,7 @@ const MATERIAL_VIDEO_LIGHTBOX_PLAYBACK_COMMANDS = {
 
 /**
  * A video of the room “Material” in the lightbox (“Groß ansehen” in its menu), in the same `VideoLightbox` as on the
- * time axis: the picture, below it the recording's strip with its transcript lines, “Abspielen” (F4 or the space
+ * time axis: the picture, below it the recording's seek bar with its transcript lines, “Abspielen” (F4 or the space
  * bar), “− 5 s” and “+ 5 s” (F8, F9). The room has no playback of its own, so the video plays by itself, with its own
  * sound, from its start; “Tempo” and “Ton hören von” rest and say that only the room “Transkription” offers them. A
  * click on the picture plays or pauses. Mounted while it is shown; closing it ends the playback. A video that cannot

@@ -142,7 +142,7 @@ const FILE_STATES: readonly GalleryState[] = [
     id: "material-file-video-lightbox",
     group: "rooms/material",
     title:
-      "Material: a video in the lightbox (“Groß ansehen” in its menu) with its own playback: strip, “Abspielen”, “− 5 s”, “+ 5 s”; “Tempo” and “Ton hören von” rest",
+      "Material: a video in the lightbox (“Groß ansehen” in its menu) with its own playback: seekBar, “Abspielen”, “− 5 s”, “+ 5 s”; “Tempo” and “Ton hören von” rest",
     render: showAfterSteps(
       [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }],
       withPlayableRecordings(showApp(ROOM)),

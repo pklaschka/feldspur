@@ -1,9 +1,9 @@
 /*
- * The anchor of the mark above the strip of a recording (`StripPointerTooltip.tsx`), which stands in `.recordingStrip`.
+ * The anchor of the mark above the seek bar of a recording (`SeekBarPointerTooltip.tsx`), which stands in `.recordingSeekBar`.
  */
 @layer app {
-  /* Where the pointer is over the strip: nothing to see, the mark above the strip is anchored here. */
-  .stripPointerTooltip {
+  /* Where the pointer is over the seek bar: nothing to see, the mark above the seek bar is anchored here. */
+  .seekBarPointerTooltip {
     /* Set by the component: the point under the pointer, in percent of the recording. */
     --pointed-fraction: 0%;
 

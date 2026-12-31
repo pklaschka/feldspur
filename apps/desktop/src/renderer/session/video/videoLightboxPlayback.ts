@@ -7,7 +7,7 @@ import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useSyncExternalStore } from "react";
 
 /**
- * The playback of the recording in the lightbox, outside React: it reports changes and goes where the strip leads. Playing
+ * The playback of the recording in the lightbox, outside React: it reports changes and goes where the seek bar leads. Playing
  * and skipping are commands of the room (`VideoLightboxPlaybackCommands`).
  */
 export interface VideoLightboxPlayback {
