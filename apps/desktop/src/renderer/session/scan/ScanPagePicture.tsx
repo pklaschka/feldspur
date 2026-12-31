@@ -17,8 +17,11 @@ export interface ScanPagePictureProps {
   scanPageIndex: number;
   /** How many device pixels wide a PDF page is drawn; changes when the page is zoomed far in. */
   resolutionWidthPx: number;
-  /** Reports the picture's width divided by its height, as the file holds it (not turned), once it is known. */
-  onMeasured: (aspectRatio: number) => void;
+  /**
+   * Reports the picture's width divided by its height, as the file holds it (not turned), once it is known. Left out
+   * where nobody needs the proportions: a small picture fills the fixed box its parent gives it with `object-fit`.
+   */
+  onMeasured?: (aspectRatio: number) => void;
   /** Reports that the picture cannot be shown (`true`), and that it is tried once more (`false`). */
   onFailureChange?: (isFailed: boolean) => void;
   /** How far the parent turns the picture clockwise (0 by default): the sentence in its place is turned back by it. */
@@ -81,7 +84,7 @@ function ImagePicture({ scan, onMeasured, onFailed }: PictureProps) {
       draggable={false}
       onLoad={(event) => {
         const image = event.currentTarget;
-        if (image.naturalHeight > 0) onMeasured(image.naturalWidth / image.naturalHeight);
+        if (image.naturalHeight > 0) onMeasured?.(image.naturalWidth / image.naturalHeight);
       }}
       onError={onFailed}
     />
@@ -92,7 +95,8 @@ function ImagePicture({ scan, onMeasured, onFailed }: PictureProps) {
 function PDFPagePicture({ scan, scanPageIndex, resolutionWidthPx, onMeasured, onFailed }: PictureProps) {
   const paintPDFPage = usePDFPagePainter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const reportMeasured = useEffectEvent(onMeasured);
+  // Hands the proportions of the drawn page to the caller, if it asked for them.
+  const reportMeasured = useEffectEvent((aspectRatio: number) => onMeasured?.(aspectRatio));
   const reportFailed = useEffectEvent(onFailed);
   // Syncs the canvas with the PDF page and resolution asked for: draws the page into it, aborting a drawing that a
   // newer one replaces, and reports the page's proportions once it is drawn.

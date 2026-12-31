@@ -172,12 +172,7 @@ function ContextFilePicture({ source }: { source: SourceView }) {
     );
   return (
     <EnlargeablePicture className={styles.framedPicture} lightboxPicture={{ sourceId: source.id, scanPageIndex: 0 }}>
-      <ScanPagePicture
-        scan={source}
-        scanPageIndex={0}
-        resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX}
-        onMeasured={onMeasuredNoOp}
-      />
+      <ScanPagePicture scan={source} scanPageIndex={0} resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX} />
     </EnlargeablePicture>
   );
 }
@@ -191,9 +186,6 @@ function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
     if (!isMountedRef.current) showErrorToast(error);
   };
 }
-
-/** The lightbox and the sheet read the picture's proportions from the picture itself. */
-function onMeasuredNoOp() {}
 
 /** Whether the title is where the search found something; the words may stand only in the text the file holds. */
 function holdsSearchedWord(title: string, searchQuery: string | null) {

@@ -67,6 +67,26 @@ it("names a scan as such, and any other picture by its file", async () => {
   expect(host.querySelector("img")!.alt).toBe("aushang.jpg");
 });
 
+it("reports its proportions to a caller that asks for them, and loads as well for one that does not", async () => {
+  // Given: an image of 400 × 300, and a caller that wants its proportions
+  const onMeasured = vi.fn();
+  const { host, showWith } = await mountPicture({ onMeasured });
+  const loadImage = () =>
+    interact(() => {
+      const image = host.querySelector("img")!;
+      Object.defineProperties(image, { naturalWidth: { value: 400 }, naturalHeight: { value: 300 } });
+      image.dispatchEvent(new Event("load"));
+    });
+  await loadImage();
+  expect(onMeasured).toHaveBeenCalledExactlyOnceWith(4 / 3);
+
+  // When: the caller asks for nothing, as the small pictures of the thumbnail pager do, then it loads all the same
+  await showWith({ onMeasured: undefined });
+  await loadImage();
+  expect(host.querySelector("img")).not.toBeNull();
+  expect(onMeasured).toHaveBeenCalledOnce();
+});
+
 describe("a picture in the lightbox", () => {
   it.each([
     { rotationDegrees: 0, shownAspectRatio: 0.75 },
@@ -151,7 +171,7 @@ describe("a picture in the lightbox", () => {
 async function mountLightboxPicture() {
   const mounted = await mount(
     <Lightbox open onClose={() => {}} isMagnifiable title="T-01">
-      <ScanPagePicture scan={IMAGE_SCAN} scanPageIndex={0} resolutionWidthPx={100} onMeasured={() => {}} />
+      <ScanPagePicture scan={IMAGE_SCAN} scanPageIndex={0} resolutionWidthPx={100} />
     </Lightbox>,
   );
   unmount = mounted.unmount;
@@ -185,7 +205,6 @@ async function mountPicture(props: Partial<ScanPagePictureProps>, paintPDFPage: 
         scan={IMAGE_SCAN}
         scanPageIndex={0}
         resolutionWidthPx={100}
-        onMeasured={() => {}}
         onFailureChange={onFailureChange}
         {...props}
         {...more}

@@ -139,7 +139,6 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
         scan={source}
         scanPageIndex={0}
         resolutionWidthPx={PDF_SCAN_RESOLUTION_WIDTH_PX}
-        onMeasured={onMeasuredNoOp}
         offersRetry={false}
       />
     );
@@ -171,6 +170,3 @@ function getFileMediaKind(source: SourceView): FileMediaKind | null {
   if (hasLightboxPicture(source)) return "picture";
   return source.sourceKind === "video" ? "video" : null;
 }
-
-/** The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it. */
-function onMeasuredNoOp() {}

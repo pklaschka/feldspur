@@ -205,7 +205,6 @@ function PictureThumbnailButton(props: {
           scan={lightboxPicture.source}
           scanPageIndex={lightboxPicture.scanPage.scanPageIndex}
           resolutionWidthPx={THUMBNAIL_PDF_RESOLUTION_WIDTH_PX}
-          onMeasured={ignoreMeasuredAspectRatio}
           offersRetry={false}
           saysFailure={false}
         />
@@ -232,6 +231,3 @@ function PicturePositionText(props: PicturePositionProps) {
     </Trans>
   );
 }
-
-/** A small picture fills its box whatever its proportions are (`object-fit`). */
-function ignoreMeasuredAspectRatio() {}
