@@ -1098,7 +1098,7 @@ describe("the picture in a file's sidebar", () => {
     // Then: “Lupe” rests from the start instead of coming and going, and the page shows no sheet of its own
     expect(lightbox.querySelector("h1")!.textContent).toMatch(/^F-003/);
     expect(getMagnifierButton(lightbox)!.getAttribute("aria-disabled")).toBe("true");
-    expect(lightbox.querySelector("[data-without-page-ground]")).not.toBeNull();
+    expect(lightbox.querySelector("[data-transparent-background]")).not.toBeNull();
     expect(lightbox.querySelector('[role="alert"]')).toBeNull();
 
     // When: it fails as well, and ‹ leads back to the first

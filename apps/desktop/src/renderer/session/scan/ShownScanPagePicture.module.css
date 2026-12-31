@@ -16,8 +16,8 @@
     background: var(--panel-2);
     user-select: none;
 
-    /* On the dark stage of the lightbox: nothing shows until the picture is there. */
-    &[data-without-page-ground] {
+    /* On the dark stage of the lightbox: the background is transparent, so nothing shows until the picture is there. */
+    &[data-transparent-background] {
       background: none;
     }
   }

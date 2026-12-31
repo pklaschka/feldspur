@@ -30,7 +30,7 @@ export function LightboxScanPage(props: LightboxScanPageProps) {
         setPictureAspectRatio(pictureAspectRatio);
         props.onShown?.();
       }}
-      isWithoutPageGround
+      hasTransparentBackground
       resolutionWidthPx={LIGHTBOX_PDF_RESOLUTION_WIDTH_PX}
     />
   );
