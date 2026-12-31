@@ -1,15 +1,15 @@
 /*
- * The strip of small pictures below a picture in the lightbox (`PictureStrip.tsx`): ‹, the small pictures, ›, the buttons
+ * The thumbnail pager below a picture in the lightbox (`PictureThumbnailPager.tsx`): ‹, the small pictures, ›, the buttons
  * level with the middle of the pictures.
  */
 @layer app {
-  .pictureStrip {
-    /* A photo in the strip, and the page of a PDF, which stands upright. */
+  .pictureThumbnailPager {
+    /* A photo in the thumbnail pager, and the page of a PDF, which stands upright. */
     --thumbnail-width: calc(16 * var(--grid));
     --thumbnail-height: calc(12 * var(--grid));
     /* Room around the small pictures for the ring of the shown one and of the focus. */
     --ring-room: var(--space-1);
-    /* How far the strip fades out where more pictures follow. */
+    /* How far the thumbnail pager fades out where more pictures follow. */
     --fade-width: calc(12 * var(--grid));
 
     display: flex;

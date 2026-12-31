@@ -22,7 +22,7 @@ const PHOTO_ID = "f9";
 /** The photo on top of a stack of two (`VIEW_WITH_PHOTO_STACK`). */
 const STACKED_PHOTO_ID = "f2";
 
-/** How many pages the long PDF scan has: more than the strip of small pictures holds. */
+/** How many pages the long PDF scan has: more than the thumbnail pager holds. */
 const LONG_PDF_PAGE_COUNT = 40;
 
 /** The session of the diary with a PDF scan of 40 single pages. */
@@ -87,8 +87,8 @@ const VIEW_WITH_SHORT_RECORDER: SessionView = getViewWithChangedSource(RECORDER_
   endPlainDateTimeMs: getMiddlePlainDateTimeMs(VIDEO_ID),
 });
 
-/** A small picture in the strip below a picture in the lightbox. */
-const STRIP_PAGE_SELECTOR = "dialog[open] nav li";
+/** A small picture in the thumbnail pager below a picture in the lightbox. */
+const THUMBNAIL_PAGER_PAGE_SELECTOR = "dialog[open] nav li";
 
 /** The states of a file in the lightbox. */
 export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
@@ -167,7 +167,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-picture",
     group: "rooms/timeline",
     title:
-      "A single photo in the lightbox: no strip of small pictures, its description left in the footer, cut after three lines",
+      "A single photo in the lightbox: no thumbnail pager, its description left in the footer, cut after three lines",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
@@ -191,15 +191,15 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-pages",
     group: "rooms/timeline",
     title:
-      "Page 17 of a PDF scan of 40 pages in the lightbox: the strip holds the pages around it and fades at both ends",
+      "Page 17 of a PDF scan of 40 pages in the lightbox: the thumbnail pager holds the pages around it and fades at both ends",
     render: withScanPictures(
       showAfterSteps(
         [
           { click: ENLARGE_BUTTON_SELECTOR },
-          // The strip moves on with every page shown: its last page twice, then the next but one.
-          { click: `${STRIP_PAGE_SELECTOR}:last-child button` },
-          { click: `${STRIP_PAGE_SELECTOR}:last-child button` },
-          { click: `${STRIP_PAGE_SELECTOR}:nth-child(7) button` },
+          // The thumbnail pager moves on with every page shown: its last page twice, then the next but one.
+          { click: `${THUMBNAIL_PAGER_PAGE_SELECTOR}:last-child button` },
+          { click: `${THUMBNAIL_PAGER_PAGE_SELECTOR}:last-child button` },
+          { click: `${THUMBNAIL_PAGER_PAGE_SELECTOR}:nth-child(7) button` },
         ],
         showApp(`${ROOM}?source=${PDF_SCAN_ID}`, { getSession: async () => VIEW_WITH_LONG_PDF }),
       ),

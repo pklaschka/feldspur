@@ -21,7 +21,7 @@ import {
   type LightboxPictureStep,
 } from "./lightboxPictures.ts";
 import { LightboxScanPage } from "./LightboxScanPage.tsx";
-import { PicturePosition, PictureStrip } from "./PictureStrip.tsx";
+import { PicturePosition, PictureThumbnailPager } from "./PictureThumbnailPager.tsx";
 import styles from "./FilePictureLightbox.module.css";
 
 /** Properties of `FilePictureLightbox`. */
@@ -72,10 +72,10 @@ const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
 
 /**
  * The lightbox with the picture of a file, under the magnifier (“Lupe”, key L). When the file belongs to a diary page
- * with several images, to a photo stack or is a PDF scan with several pages, the strip of small pictures below it
+ * with several images, to a photo stack or is a PDF scan with several pages, the thumbnail pager below it
  * leads to each of them, ‹ and › (or the keys ← →) to the one before and after, and “Bild 2 von 3” or “Scanseite 17
- * von 40 · S. 12” beside the strip says where one is (the raw page of the scan and, where known, the notebook's). It
- * opens on the file itself. Left of the strip stands what the photo shows in words, if that was written down, the same
+ * von 40 · S. 12” beside the thumbnail pager says where one is (the raw page of the scan and, where known, the notebook's). It
+ * opens on the file itself. Left of the thumbnail pager stands what the photo shows in words, if that was written down, the same
  * at every photo of a stack (the description is the stack's); right of it the keys. The footer is as high for a single
  * picture as for a stack, so the picture and the keys stay where they are from file to file. While a picture loads, the
  * stage stays dark and the top line as it is. A picture that cannot be shown says so on the stage, with “Erneut laden”
@@ -184,8 +184,8 @@ function PictureOnStage(props: {
 }
 
 /**
- * The footer below the picture: left what the photo shows in words, in the middle the strip of small pictures, right
- * which picture is shown and the keys. A single picture has neither strip nor count, and keeps the footer's height.
+ * The footer below the picture: left what the photo shows in words, in the middle the thumbnail pager, right
+ * which picture is shown and the keys. A single picture has neither thumbnail pager nor count, and keeps the footer's height.
  */
 function PictureFooter(props: {
   lightboxPictures: readonly LightboxPicture[];
@@ -198,7 +198,7 @@ function PictureFooter(props: {
   return (
     <div className={styles.filePictureLightbox}>
       <PictureDescription imageDescription={getImageDescriptionOfLightboxPictures(lightboxPictures)} />
-      {hasSeveralPictures && <PictureStrip {...props} />}
+      {hasSeveralPictures && <PictureThumbnailPager {...props} />}
       <div className={styles.footerEnd}>
         {hasSeveralPictures && (
           <PicturePosition
@@ -215,8 +215,8 @@ function PictureFooter(props: {
 }
 
 /**
- * What a photo or a stack of photos shows, in words (“Beschreibung”), left of the strip: at most three lines, the rest
- * is cut. Nothing for a picture without a description; its column stays, so the strip stays in the middle.
+ * What a photo or a stack of photos shows, in words (“Beschreibung”), left of the thumbnail pager: at most three lines, the rest
+ * is cut. Nothing for a picture without a description; its column stays, so the thumbnail pager stays in the middle.
  */
 function PictureDescription({ imageDescription }: { imageDescription: string }) {
   if (imageDescription === "") return null;
@@ -328,7 +328,7 @@ function useFailedLightboxPictures(sessionId: string, openedSourceId: string | u
 }
 
 /**
- * Which picture was chosen in the strip, as state with its setter; `null` until one is chosen: the lightbox then shows
+ * Which picture was chosen in the thumbnail pager, as state with its setter; `null` until one is chosen: the lightbox then shows
  * the file it was opened for.
  *
  * @param openedSourceId The file the lightbox is open for, `undefined` while it is closed: when it changes, the choice

@@ -9,7 +9,7 @@ import {
   arePagesOfOnePDF,
   getImageDescriptionOfLightboxPictures,
   getLightboxPictures,
-  getPictureStripRange,
+  getPictureThumbnailPagerRange,
 } from "../src/renderer/session/scan/lightboxPictures.ts";
 import type { SessionView } from "../src/shared/api.ts";
 
@@ -70,7 +70,7 @@ describe("how the pictures in the lightbox are counted", () => {
   });
 });
 
-describe("the pictures in the strip of small pictures", () => {
+describe("the pictures in the thumbnail pager", () => {
   it.each`
     shownPictureIndex | pictureCount | firstPictureIndex | lastPictureIndex
     ${0}              | ${1}         | ${0}              | ${0}
@@ -83,7 +83,10 @@ describe("the pictures in the strip of small pictures", () => {
   `(
     "are $firstPictureIndex to $lastPictureIndex for picture $shownPictureIndex of $pictureCount",
     ({ shownPictureIndex, pictureCount, firstPictureIndex, lastPictureIndex }) => {
-      expect(getPictureStripRange(shownPictureIndex, pictureCount)).toEqual({ firstPictureIndex, lastPictureIndex });
+      expect(getPictureThumbnailPagerRange(shownPictureIndex, pictureCount)).toEqual({
+        firstPictureIndex,
+        lastPictureIndex,
+      });
     },
   );
 });

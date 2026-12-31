@@ -1,7 +1,7 @@
 /*
- * The footer of a picture in the lightbox (`FilePictureLightbox.tsx`): the description at the left, the strip of small
- * pictures in the middle of the window, where one is and the keys at the right. Always the same height, with or
- * without a strip.
+ * The footer of a picture in the lightbox (`FilePictureLightbox.tsx`): the description at the left, the thumbnail
+ * pager in the middle of the window, where one is and the keys at the right. Always the same height, with or
+ * without a thumbnail pager.
  */
 @layer app {
   .filePictureLightbox {
@@ -13,14 +13,14 @@
     --description-measure: 44ch;
 
     display: grid;
-    /* The keys are never cut; the description gives way first, then the strip is cut at its edges. */
+    /* The keys are never cut; the description gives way first, then the thumbnail pager is cut at its edges. */
     grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
     align-items: center;
     gap: var(--space-4);
     block-size: var(--footer-height);
 
     /*
-     * The strip of small pictures (`PictureStrip`, a block of its own) keeps the middle column without a description.
+     * The thumbnail pager (`PictureThumbnailPager`, a block of its own) keeps the middle column without a description.
      */
     & > nav {
       grid-row: 1;
@@ -54,7 +54,7 @@
     font-size: var(--text-label);
   }
 
-  /* Where one is stands next to the strip, the keys at the window's edge. */
+  /* Where one is stands next to the thumbnail pager, the keys at the window's edge. */
   .footerEnd {
     grid-row: 1;
     grid-column: 3;

@@ -30,7 +30,7 @@ afterEach(() => unmount());
 
 describe("a picture of a file in the lightbox", () => {
   it("opens on the file again after its caller closed it on another picture of the stack", async () => {
-    // Given: the stack open on its top photo, the second picture chosen in the strip
+    // Given: the stack open on its top photo, the second picture chosen in the thumbnail pager
     const lightbox = await mountFilePictureLightbox({ open: true, source: TOP_PHOTO });
     await interact(() => lightbox.getPictureButton("Bild 2 von 2").click());
     expect(lightbox.getPicturePositionText()).toBe("Bild 2 von 2");

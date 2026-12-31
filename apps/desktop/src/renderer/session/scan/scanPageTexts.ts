@@ -1,5 +1,5 @@
 /**
- * The words for the pages of a PDF scan in the lightbox (`PictureStrip`, `FilePictureLightbox`): the one place where the
+ * The words for the pages of a PDF scan in the lightbox (`PictureThumbnailPager`, `FilePictureLightbox`): the one place where the
  * lightbox calls them “Scanseite” (the raw page of the scan, which need not be the page number of the notebook).
  * The word is the glossary's; should it change, it changes here.
  */
@@ -7,8 +7,8 @@ import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import type { LightboxPictureStep } from "./lightboxPictures.ts";
 
-/** Name of the strip of small pictures below a PDF page in the lightbox. */
-export const SCAN_PAGE_STRIP_NAME = msg({
+/** Name of the thumbnail pager below a PDF page in the lightbox. */
+export const SCAN_PAGE_THUMBNAIL_PAGER_NAME = msg({
   comment: "Name of the strip of small pictures below a page of a PDF scan shown large",
   message: "Scanseiten",
 });
@@ -27,7 +27,7 @@ export const SCAN_PAGE_STEP_LABELS = {
 
 /**
  * Which page of a PDF scan is meant, as “Scanseite 17 von 40”, or “Scanseite 17 von 40 · S. 12” where the page's
- * number in the notebook is known: beside the strip for the page in the lightbox, and as the name of each small picture.
+ * number in the notebook is known: beside the thumbnail pager for the page in the lightbox, and as the name of each small picture.
  *
  * @param scanPagePosition.scanPageNumberInScan Which page of the scan, from 1.
  * @param scanPagePosition.diaryPageLabel How the page is called in the notebook (“12”, “8–9”); `null` while not

@@ -3370,7 +3370,7 @@ msgstr "Copy BibTeX"
 
 #. Beside the strip of small pictures below a picture shown large: which of the pictures of the same diary page or photo stack is shown
 #. Name of a small picture in the strip below a picture shown large: shows that picture large
-#: apps/desktop/src/renderer/session/scan/PictureStrip.tsx
+#: apps/desktop/src/renderer/session/scan/PictureThumbnailPager.tsx
 msgid "Bild {pictureNumber} von {pictureCount}"
 msgstr "Picture {pictureNumber} of {pictureCount}"
 
@@ -3395,7 +3395,7 @@ msgid "Bildbeschreibung von {sourceLabelList}"
 msgstr "Image description of {sourceLabelList}"
 
 #. Name of the strip of small pictures below a picture shown large
-#: apps/desktop/src/renderer/session/scan/PictureStrip.tsx
+#: apps/desktop/src/renderer/session/scan/PictureThumbnailPager.tsx
 msgid "Bilder"
 msgstr "Pictures"
 
@@ -7821,7 +7821,7 @@ msgid "Nächster, voriger Punkt"
 msgstr "Next, previous point"
 
 #. Button below a picture shown large: the picture after it, of the same diary page or photo stack
-#: apps/desktop/src/renderer/session/scan/PictureStrip.tsx
+#: apps/desktop/src/renderer/session/scan/PictureThumbnailPager.tsx
 msgid "Nächstes Bild"
 msgstr "Next picture"
 
@@ -10763,7 +10763,7 @@ msgid "Voriger Punkt"
 msgstr "Previous point"
 
 #. Button below a picture shown large: the picture before it, of the same diary page or photo stack
-#: apps/desktop/src/renderer/session/scan/PictureStrip.tsx
+#: apps/desktop/src/renderer/session/scan/PictureThumbnailPager.tsx
 msgid "Voriges Bild"
 msgstr "Previous picture"
 

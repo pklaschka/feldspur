@@ -1,5 +1,5 @@
 /**
- * The strip of small pictures below a picture in the lightbox (`FilePictureLightbox`): where one is among the pictures
+ * The thumbnail pager below a picture in the lightbox (`FilePictureLightbox`): where one is among the pictures
  * that belong together, and a click to each.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -7,17 +7,17 @@ import { useEffect, useRef } from "react";
 import { IconButton, toCSSVars } from "../../ui/index.ts";
 import {
   getLightboxPictureKey,
-  getPictureStripRange,
+  getPictureThumbnailPagerRange,
   LIGHTBOX_PICTURE_STEPS,
   type LightboxPicture,
   type LightboxPictureStep,
 } from "./lightboxPictures.ts";
 import { ScanPagePicture } from "./ScanPagePicture.tsx";
-import { getScanPagePositionMessage, SCAN_PAGE_STEP_LABELS, SCAN_PAGE_STRIP_NAME } from "./scanPageTexts.ts";
-import styles from "./PictureStrip.module.css";
+import { getScanPagePositionMessage, SCAN_PAGE_STEP_LABELS, SCAN_PAGE_THUMBNAIL_PAGER_NAME } from "./scanPageTexts.ts";
+import styles from "./PictureThumbnailPager.module.css";
 
-/** Properties of `PictureStrip`. */
-export interface PictureStripProps {
+/** Properties of `PictureThumbnailPager`. */
+export interface PictureThumbnailPagerProps {
   /** The pictures that belong together, in the order they are paged through; more than one. */
   lightboxPictures: readonly LightboxPicture[];
   /** Which of them is in the lightbox, from 0. */
@@ -51,40 +51,40 @@ const THUMBNAIL_PDF_RESOLUTION_WIDTH_PX = 120;
  * ‹, the small pictures, ›: the photos of a stack, the images of a diary page or the pages of a PDF scan, the one
  * in the lightbox framed in the accent color. A click on a small picture opens it in the lightbox, ‹ and › (or the keys ← →, which
  * the lightbox listens to) the one before and after; at either end the button rests with `aria-disabled`, so it keeps
- * the focus. Of many pictures only those around the shown one are in the strip, fading out where more follow. In a narrow
- * window the strip is cut at its edges and keeps the shown picture in view.
+ * the focus. Of many pictures only those around the shown one are in the thumbnail pager, fading out where more follow. In a narrow
+ * window the thumbnail pager is cut at its edges and keeps the shown picture in view.
  */
-export function PictureStrip(props: PictureStripProps) {
+export function PictureThumbnailPager(props: PictureThumbnailPagerProps) {
   const { t, i18n } = useLingui();
   const { lightboxPictures, shownPictureIndex, arePagesOfOnePDF, onShowPicture } = props;
   const pictureCount = lightboxPictures.length;
-  const stripRange = getPictureStripRange(shownPictureIndex, pictureCount);
+  const thumbnailPagerRange = getPictureThumbnailPagerRange(shownPictureIndex, pictureCount);
   const shownThumbnail = useRef<HTMLLIElement>(null);
-  // Syncs the scroll position of the strip with the picture shown: its small picture is brought into view, which
-  // matters where the window is too narrow for the whole strip.
+  // Syncs the scroll position of the thumbnail pager with the picture shown: its small picture is brought into view, which
+  // matters where the window is too narrow for the whole thumbnail pager.
   useEffect(() => {
     shownThumbnail.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
   }, [shownPictureIndex]);
   return (
     <nav
-      className={styles.pictureStrip}
+      className={styles.pictureThumbnailPager}
       data-pages={arePagesOfOnePDF || undefined}
       aria-label={
         arePagesOfOnePDF
-          ? i18n._(SCAN_PAGE_STRIP_NAME)
+          ? i18n._(SCAN_PAGE_THUMBNAIL_PAGER_NAME)
           : t({ comment: "Name of the strip of small pictures below a picture shown large", message: "Bilder" })
       }
     >
       <PictureStepButton {...props} pictureStep="previous" />
       <ol
         className={styles.thumbnails}
-        data-more-before={stripRange.firstPictureIndex > 0 || undefined}
-        data-more-after={stripRange.lastPictureIndex < pictureCount - 1 || undefined}
+        data-more-before={thumbnailPagerRange.firstPictureIndex > 0 || undefined}
+        data-more-after={thumbnailPagerRange.lastPictureIndex < pictureCount - 1 || undefined}
       >
         {lightboxPictures
-          .slice(stripRange.firstPictureIndex, stripRange.lastPictureIndex + 1)
-          .map((lightboxPicture, offsetInStrip) => {
-            const pictureIndex = stripRange.firstPictureIndex + offsetInStrip;
+          .slice(thumbnailPagerRange.firstPictureIndex, thumbnailPagerRange.lastPictureIndex + 1)
+          .map((lightboxPicture, offsetInThumbnailPager) => {
+            const pictureIndex = thumbnailPagerRange.firstPictureIndex + offsetInThumbnailPager;
             const isShown = pictureIndex === shownPictureIndex;
             return (
               <li
@@ -115,7 +115,7 @@ export function PictureStrip(props: PictureStripProps) {
 }
 
 /**
- * “Bild 2 von 3” or “Scanseite 17 von 40 · S. 12” beside the strip: which of the pictures is in the lightbox; of a PDF
+ * “Bild 2 von 3” or “Scanseite 17 von 40 · S. 12” beside the thumbnail pager: which of the pictures is in the lightbox; of a PDF
  * scan the raw page of the scan and, where known, its page number in the notebook. A live region, so a screen reader
  * reads out where one is after paging.
  */
@@ -131,7 +131,7 @@ export function PicturePosition(props: PicturePositionProps) {
  * ‹ or ›: the picture before or after the shown one. At the end it leads past, it rests with `aria-disabled` and so
  * keeps the focus.
  */
-function PictureStepButton(props: PictureStripProps & { pictureStep: LightboxPictureStep }) {
+function PictureStepButton(props: PictureThumbnailPagerProps & { pictureStep: LightboxPictureStep }) {
   const { t, i18n } = useLingui();
   const { pictureStep, shownPictureIndex, arePagesOfOnePDF } = props;
   const targetPictureIndex = shownPictureIndex + LIGHTBOX_PICTURE_STEPS[pictureStep];
@@ -163,7 +163,7 @@ function PictureStepButton(props: PictureStripProps & { pictureStep: LightboxPic
 }
 
 /**
- * One small picture of the strip as a button named by its place (“Bild 2 von 3”, “Scanseite 17 von 40 · S. 12”); the
+ * One small picture of the thumbnail pager as a button named by its place (“Bild 2 von 3”, “Scanseite 17 von 40 · S. 12”); the
  * shown one is `aria-current`.
  */
 function PictureThumbnailButton(props: {

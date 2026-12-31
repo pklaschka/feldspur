@@ -976,7 +976,7 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().playing).toBe(true);
   });
 
-  it("pages through the scan pages of a PDF scan by the small pictures of the strip, each named as “Scanseite”", async () => {
+  it("pages through the scan pages of a PDF scan by the small pictures of the thumbnail pager, each named as “Scanseite”", async () => {
     // Given: a PDF scan with several pages, in the lightbox
     await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });
     await click(getEnlargeButton());
@@ -990,7 +990,7 @@ describe("the picture in a file's sidebar", () => {
     };
     expect(pdfScanPages.some((scanPage) => scanPage.diaryPageLabel !== null)).toBe(true);
 
-    // Then: it opens on the first page, which the strip marks
+    // Then: it opens on the first page, which the thumbnail pager marks
     expect(lightbox.querySelector("output")!.textContent).toBe(getPositionText(1));
     expect(lightbox.querySelector("nav")!.getAttribute("aria-label")).toBe("Scanseiten");
     expect(lightbox.querySelector('nav button[aria-current="true"]')!.getAttribute("aria-label")).toBe(
@@ -1138,7 +1138,7 @@ describe("the picture in a file's sidebar", () => {
     expect(findButton(lightbox, "Erneut laden")).toBeDefined();
   });
 
-  it("opens a single picture in the lightbox without strip and count", async () => {
+  it("opens a single picture in the lightbox without thumbnail pager and count", async () => {
     await openSidebarOf(PHOTO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();

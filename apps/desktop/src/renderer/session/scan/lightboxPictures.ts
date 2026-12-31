@@ -30,8 +30,8 @@ export const LIGHTBOX_PICTURE_STEPS = {
 /** A way from one lightbox picture to another (`LIGHTBOX_PICTURE_STEPS`). */
 export type LightboxPictureStep = keyof typeof LIGHTBOX_PICTURE_STEPS;
 
-/** How many small pictures the strip below a lightbox picture holds at most on each side of the shown one. */
-const STRIP_NEIGHBOUR_COUNT = 5;
+/** How many small pictures the thumbnail pager below a lightbox picture holds at most on each side of the shown one. */
+const THUMBNAIL_PAGER_NEIGHBOUR_COUNT = 5;
 
 /**
  * The pictures that belong together with a file, in the order they are paged through: the image of the diary page (or
@@ -80,20 +80,23 @@ export function getImageDescriptionOfLightboxPictures(lightboxPictures: readonly
 }
 
 /**
- * Which of the pictures the strip of small pictures holds: up to `STRIP_NEIGHBOUR_COUNT` on each side of the shown one.
- * At either end of the pictures the strip keeps its length where it can, so it does not shrink while paging.
+ * Which of the pictures the thumbnail pager holds: up to `THUMBNAIL_PAGER_NEIGHBOUR_COUNT` on each side of the shown one.
+ * At either end of the pictures the thumbnail pager keeps its length where it can, so it does not shrink while paging.
  *
  * @param shownPictureIndex Which picture is in the lightbox, from 0.
- * @returns The first and the last picture in the strip, by their place among the pictures, from 0.
+ * @returns The first and the last picture in the thumbnail pager, by their place among the pictures, from 0.
  */
-export function getPictureStripRange(
+export function getPictureThumbnailPagerRange(
   shownPictureIndex: number,
   pictureCount: number,
 ): { firstPictureIndex: number; lastPictureIndex: number } {
-  const stripLength = Math.min(pictureCount, 2 * STRIP_NEIGHBOUR_COUNT + 1);
-  const latestFirstPictureIndex = pictureCount - stripLength;
-  const firstPictureIndex = Math.min(Math.max(0, shownPictureIndex - STRIP_NEIGHBOUR_COUNT), latestFirstPictureIndex);
-  return { firstPictureIndex, lastPictureIndex: firstPictureIndex + stripLength - 1 };
+  const thumbnailPagerLength = Math.min(pictureCount, 2 * THUMBNAIL_PAGER_NEIGHBOUR_COUNT + 1);
+  const latestFirstPictureIndex = pictureCount - thumbnailPagerLength;
+  const firstPictureIndex = Math.min(
+    Math.max(0, shownPictureIndex - THUMBNAIL_PAGER_NEIGHBOUR_COUNT),
+    latestFirstPictureIndex,
+  );
+  return { firstPictureIndex, lastPictureIndex: firstPictureIndex + thumbnailPagerLength - 1 };
 }
 
 /** What tells one lightbox picture from every other: its file and its page. */

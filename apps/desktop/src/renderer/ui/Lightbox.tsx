@@ -4,7 +4,7 @@
  * `Dialog` (Modern Web Guidance, “dialog”): a native `<dialog>` opened with `showModal()`, so the page behind is inert,
  * Esc closes it and the focus goes back to where it was. What it shows comes as `children`: a picture the lightbox can
  * lay its magnifier over (`isMagnifiable`), or a video the caller keeps in step with its playback. What belongs below
- * it (the strip of small pictures, the controls of a video, the line of keys) comes as `footer`.
+ * it (the thumbnail pager, the controls of a video, the line of keys) comes as `footer`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
@@ -47,7 +47,7 @@ export interface LightboxProps {
    */
   rotationDegrees?: number;
   /**
-   * What stands below the picture or video: the strip of small pictures, the controls of a video. It ends with
+   * What stands below the picture or video: the thumbnail pager, the controls of a video. It ends with
    * `LightboxKeyHints`, which names the keys and knows what Esc does at the moment.
    */
   footer?: ReactNode;
