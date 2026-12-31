@@ -4,21 +4,12 @@
  * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
-import type { SourceKind } from "@feldspur/core";
-import {
-  getPlainDateTimeMsNear,
-  getPlainDateTimeRangeNearPoint,
-  SECOND_DURATION_MS,
-  toMilliseconds,
-} from "@feldspur/core/time";
-import {
-  PRECISION_UNCERTAINTY_MS,
-  type AnchorInput,
-  type Precision,
-  type SessionView,
-  type SourceView,
-  type TimeEvidenceInput,
-} from "../../../shared/api.ts";
+import { getPlainDateTimeMsNear, getPlainDateTimeRangeNearPoint, toMilliseconds } from "@feldspur/core/time";
+import type { AnchorInput, SessionView, SourceView, TimeEvidenceInput } from "../../../shared/api.ts";
+import { toMediaPosition } from "../../../shared/duration-digits.ts";
+import { isRecording } from "../../files/index.ts";
+import { parseCompletePlainTimeString } from "../../ui/index.ts";
+import type { ObservedTimePrecision } from "./observedTimePrecision.ts";
 
 /** A point in a file: the file and how far into it, from its start. A photo has only the point 0. */
 export interface AnchorPoint {
@@ -72,9 +63,6 @@ export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_UNCERTAINTY_MS;
  */
 export const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 500 });
 
-/** Kinds of files that run in time, so a point in them can be searched. */
-const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);
-
 /**
  * How the time is there at the point in the device's own file, each with how the main process records it. A photo can
  * only show it and a sound recording only say it; a video can do both, so there the flow asks.
@@ -88,35 +76,6 @@ const OBSERVED_TIME_SENSES = {
 
 /** How the time is there at the point: the keys of `OBSERVED_TIME_SENSES`. */
 export type ObservedTimeSense = keyof typeof OBSERVED_TIME_SENSES;
-
-/**
- * How exactly a time that is read or heard can be typed: per level the flow offers the ± uncertainty in milliseconds,
- * the most exact first. The levels are those of every time typed by hand (`PRECISION_UNCERTAINTY_MS`), without the
- * roughest.
- */
-export const OBSERVED_TIME_PRECISION_UNCERTAINTY_MS = {
-  /** A clock that shows seconds, or a time said to the second. */
-  exact: PRECISION_UNCERTAINTY_MS.exact,
-  /** A clock that shows minutes. */
-  approx: PRECISION_UNCERTAINTY_MS.approx,
-  /** A clock far away or hard to read. */
-  near: PRECISION_UNCERTAINTY_MS.near,
-} as const satisfies Partial<Record<Precision, number>>;
-
-/** How exactly a time that is read or heard was typed: the keys of `OBSERVED_TIME_PRECISION_UNCERTAINTY_MS`. */
-export type ObservedTimePrecision = keyof typeof OBSERVED_TIME_PRECISION_UNCERTAINTY_MS;
-
-/**
- * A typed time of day as the main process reads it (`parsePlainTimeString`): hours, then minutes and seconds with two
- * digits each. What `PlainTimeInput` reports while a part is still being typed (“10:2”, “10:”, “10:20:4”) does not
- * match, so nothing follows from half a time, and nothing is handed on that the main process would refuse.
- */
-const COMPLETE_PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
-
-/** Whether a file runs in time (a recording) rather than showing one moment (a photo). */
-export function isRecording(source: SourceView): boolean {
-  return RECORDING_KINDS.has(source.sourceKind);
-}
 
 /**
  * The files of a device in which the first point can be shown: those on the axis that carry a time of the device's
@@ -199,14 +158,6 @@ export function findLikelyReferencePoint(
 }
 
 /**
- * A point in a file as the main process reads it back (`parseMediaPosition`): seconds with thousandths. Whole digits
- * alone would be read as m:ss there (“320” is 3:20), so the point always carries its decimal point.
- */
-export function toMediaPosition(atMediaMs: number): string {
-  return (Math.max(0, Math.round(atMediaMs)) / SECOND_DURATION_MS).toFixed(3);
-}
-
-/**
  * The anchor that ties the two points, as the main process takes it: the recording with the known time first, as with
  * the suggestions from the audio tracks.
  */
@@ -235,11 +186,6 @@ export function toAnchorInput(
 export function findObservedTimeSenseOfFile(source: SourceView): ObservedTimeSense | null {
   if (source.sourceKind === "video") return null;
   return isRecording(source) ? "heard" : "seen";
-}
-
-/** Whether a typed time of day is complete, so that something can follow from it and the main process takes it. */
-export function isCompletePlainTimeString(plainTimeString: string): boolean {
-  return COMPLETE_PLAIN_TIME_STRING_PATTERN.test(plainTimeString.trim());
 }
 
 /**
@@ -296,17 +242,4 @@ export function createObservedTimeEvidenceInput(
   };
   const observedTimeSense = findObservedTimeSenseOfFile(source) ?? chosenObservedTimeSense;
   return { ...typedTimeEvidence, ...OBSERVED_TIME_SENSES[observedTimeSense] };
-}
-
-/**
- * The time of day a typed text names, as the main process reads it.
- *
- * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports a complete time.
- * @returns `null` for a text that is no complete time of day (half typed, or past 23:59:59).
- */
-function parseCompletePlainTimeString(plainTimeString: string): Temporal.PlainTimeLike | null {
-  const match = COMPLETE_PLAIN_TIME_STRING_PATTERN.exec(plainTimeString.trim());
-  if (!match) return null;
-  const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
-  return hour > 23 || minute > 59 || second > 59 ? null : { hour, minute, second };
 }

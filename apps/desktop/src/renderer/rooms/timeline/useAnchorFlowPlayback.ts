@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SourceView } from "../../../shared/api.ts";
 import { playback } from "../../platform/index.ts";
-import { isRecording } from "./anchorPoints.ts";
+import { isRecording } from "../../files/index.ts";
 import { timeline } from "./store.ts";
 
 /**

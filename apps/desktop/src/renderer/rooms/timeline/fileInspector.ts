@@ -5,8 +5,10 @@
  */
 import type { VolumeSetting } from "@feldspur/core/volume";
 import type { SourceView, TimeEvidenceInput } from "../../../shared/api.ts";
+import { toMediaPosition } from "../../../shared/duration-digits.ts";
+import { isRecording } from "../../files/index.ts";
 import { toIntlLocale } from "../../i18n/index.ts";
-import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anchorPoints.ts";
+import type { ObservedTimePrecision } from "./observedTimePrecision.ts";
 
 /**
  * A time entered for a file in its sidebar, as the main process takes it. In a recording it is a time said or shown

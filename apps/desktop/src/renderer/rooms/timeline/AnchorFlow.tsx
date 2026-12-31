@@ -7,9 +7,9 @@ import {
   ANCHOR_PRECISION_UNCERTAINTY_MS,
   findDeviceClockFiles,
   findObservedTimeSenseOfFile,
-  OBSERVED_TIME_PRECISION_UNCERTAINTY_MS,
   type AnchorPoint,
 } from "./anchorPoints.ts";
+import { OBSERVED_TIME_PRECISION_UNCERTAINTY_MS } from "./observedTimePrecision.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";

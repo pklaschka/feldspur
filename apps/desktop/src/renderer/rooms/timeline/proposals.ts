@@ -5,7 +5,7 @@
  */
 import type { DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { findDeviceProposal } from "../../platform/index.ts";
-import { isRecording } from "./anchorPoints.ts";
+import { isRecording } from "../../files/index.ts";
 
 /**
  * The highest confidence a weak match can get: the analysis puts a match it calls certain into 0.5 … 1 and every

@@ -6,7 +6,7 @@
  */
 import type { SourceView } from "../../../shared/api.ts";
 import { findMediaMsAtPlayhead } from "../../session/index.ts";
-import { isRecording } from "./anchorPoints.ts";
+import { isRecording } from "../../files/index.ts";
 import { TIMELINE_TASK_PATHS, type TimelineTaskId } from "./taskPaths.ts";
 import type { TimelineItem } from "./tracks.ts";
 
