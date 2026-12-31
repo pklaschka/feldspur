@@ -33,7 +33,7 @@ export interface TaskPanelHeaderProps {
 export function TaskPanelHeader({ taskId, sessionView, bodyId, isFlowShown }: TaskPanelHeaderProps) {
   const { Tools, Help, isFoldable } = TIMELINE_TASKS[taskId];
   return (
-    <header className={styles.taskPanelHeader} data-listening={isFlowShown || undefined}>
+    <header className={styles.taskPanelHeader} data-flow-shown={isFlowShown || undefined}>
       <TaskTabs
         sessionView={sessionView}
         onShowClocks={isFlowShown ? () => timeline.send({ type: "endFlow" }) : undefined}

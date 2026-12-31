@@ -4,8 +4,8 @@ import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { getStereoPair, type StereoPair } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
 
-/** A set anchor that is listened to: which one, whose clock it sets, and its two recordings as they sound. */
-export interface ListenedAnchor {
+/** The check of a set anchor by ear: which one, whose clock it sets, and its two recordings as they sound. */
+export interface AnchorCheck {
   anchorId: string;
   /** The device whose clock the anchor sets. */
   device: DeviceView;
@@ -19,23 +19,23 @@ export interface ListenedAnchor {
  * are no recordings is not listened to: the store forgets it and the task panel shows its task. Leaving the room
  * forgets it as well (`TaskPanel`).
  *
- * @returns `listenedAnchor`: the anchor and its pair, or `null`; `close`: leaves the pane.
+ * @returns `anchorCheck`: the anchor and its pair, or `null`; `close`: leaves the pane.
  */
 export function useAnchorCheck(sessionView: SessionView) {
   const flow = timeline.useValue((state) => state.taskPanelFlow);
-  const listenedAnchorId = flow?.kind === "anchorCheck" ? flow.anchorId : null;
-  const listenedAnchor = listenedAnchorId === null ? null : findListenedAnchor(sessionView, listenedAnchorId);
-  const isGone = listenedAnchorId !== null && listenedAnchor === null;
+  const checkedAnchorId = flow?.kind === "anchorCheck" ? flow.anchorId : null;
+  const anchorCheck = checkedAnchorId === null ? null : findAnchorCheck(sessionView, checkedAnchorId);
+  const isGone = checkedAnchorId !== null && anchorCheck === null;
   // Syncs the open flow (the room's store) with the session: the flow ends when its anchor is gone.
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
 
-  return { listenedAnchor, close: () => timeline.send({ type: "endFlow" }) };
+  return { anchorCheck, close: () => timeline.send({ type: "endFlow" }) };
 }
 
 /** A set anchor by its id with its pair; `null` unless it ties two recordings that are both in the session. */
-export function findListenedAnchor(sessionView: SessionView, anchorId: string): ListenedAnchor | null {
+export function findAnchorCheck(sessionView: SessionView, anchorId: string): AnchorCheck | null {
   const anchor = sessionView.anchors.find((candidate) => candidate.id === anchorId);
   const anchorRefinement = anchor ? findAnchorRefinement(anchor, sessionView, null) : null;
   if (!anchorRefinement) return null;

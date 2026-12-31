@@ -4,10 +4,10 @@
  */
 import type { SessionView } from "../../../shared/api.ts";
 import type { TaskPanelFlow } from "./store.ts";
-import { findListenedAnchor } from "./useAnchorCheck.ts";
+import { findAnchorCheck } from "./useAnchorCheck.ts";
 import { findAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
 import { findRefinementById } from "./useAnchorRefinement.ts";
-import { findListenedProposal } from "./useProposalCheck.ts";
+import { findProposalCheck } from "./useProposalCheck.ts";
 
 /** What the task panel needs to know of a flow that replaces its task. */
 export interface ShownFlow {
@@ -32,9 +32,9 @@ export function findShownFlow(taskPanelFlow: TaskPanelFlow | null, sessionView: 
     case "anchorRefinement":
       return findRefinementById(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: true };
     case "proposalCheck":
-      return findListenedProposal(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: false };
+      return findProposalCheck(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: false };
     case "anchorCheck":
-      return findListenedAnchor(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: false };
+      return findAnchorCheck(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: false };
     case undefined:
       return null;
   }

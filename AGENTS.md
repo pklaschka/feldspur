@@ -564,7 +564,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `EnlargeButton` und `EnlargeablePicture` nennen die Handlung und bleiben. (#440)
 - **Hörbar, nicht gehört.** Der Code weiß nicht, ob jemand eine Aufnahme hört, nur ob sie zu hören ist: `audible` statt
   `heard` (`onlyAudibleSourceId`, `getAudibleRecordings`). `heard` steht in `RETIRED_WORDS`; es bleibt, wo eine Person
-  etwas gehört hat (die Uhrzeit „seen“ oder „heard“ beim Anker). (#440)
+  etwas gehört hat (die Uhrzeit „seen“ oder „heard“ beim Anker). (#440) Auch `listened` ist kein
+  Eigenschaftswort: Ein Vorschlag, der zur Kontrolle angehört wird, heißt nach dem Vorgang (`ProposalCheck`,
+  `anchorCheck`), nicht `listenedProposal`. (#449)
 - **Ein Teil nennt seine Aufgabe und das Ganze, zu dem er gehört.** Gibt es für die Aufgabe ein übliches Wort, steht es
   im Namen statt der Form: `RecordingSeekBar` statt `RecordingStrip` (man springt darin), `PictureThumbnailPager` statt
   `PictureStrip` (man blättert damit). Und `FilePictureLightboxFooter` statt `PictureFooter`: Der Fuß gehört zur
