@@ -4,7 +4,7 @@
  */
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import type { TaskPanelFlow } from "../../store.ts";
-import { findListenedAnchor, findListenedProposal } from "./stereoPairCheck/index.ts";
+import { findAnchorCheck, findProposalCheck } from "./stereoPairCheck/index.ts";
 import { findAnchorFlowDevice } from "./anchorFlow/index.ts";
 import { findRefinementById } from "./anchorRefinement/index.ts";
 
@@ -31,9 +31,9 @@ export function findShownFlow(taskPanelFlow: TaskPanelFlow | null, sessionView: 
     case "anchorRefinement":
       return findRefinementById(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: true };
     case "proposalCheck":
-      return findListenedProposal(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: false };
+      return findProposalCheck(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: false };
     case "anchorCheck":
-      return findListenedAnchor(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: false };
+      return findAnchorCheck(sessionView, taskPanelFlow.anchorId) && { hasOwnHeader: false };
     case undefined:
       return null;
   }

@@ -31,7 +31,7 @@
     gap: var(--space-3);
     margin-inline-start: auto;
 
-    [data-listening] > & {
+    [data-flow-shown] > & {
       flex: none;
       margin-inline-start: 0;
     }

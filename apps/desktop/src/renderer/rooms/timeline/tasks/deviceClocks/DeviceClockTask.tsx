@@ -60,44 +60,44 @@ export function DeviceClockTask() {
         }}
       />
     );
-  return <TableOrListenedPair sessionView={sessionView} lastAnchorFlowDeviceId={lastAnchorFlowDeviceId} />;
+  return <TableOrCheckFlow sessionView={sessionView} lastAnchorFlowDeviceId={lastAnchorFlowDeviceId} />;
 }
 
 /**
  * The table of clocks or, while a suggestion or a set anchor is listened to, the pane `ProposalCheckFlow` or
  * `AnchorCheckFlow` in its place.
  */
-function TableOrListenedPair(props: {
+function TableOrCheckFlow(props: {
   sessionView: SessionView;
   /**
    * The device “Anker setzen” or “Feinabgleich” was last open for here, whether the anchor was set or not; its row
-   * takes the focus if the focus went with that flow. Those flows take the place of this component, so a pane listened
-   * to since it came back is newer and goes first.
+   * takes the focus if the focus went with that flow. Those flows take the place of this component, so a check
+   * opened since it came back is newer and goes first.
    */
   lastAnchorFlowDeviceId: string | null;
 }) {
   const { sessionView, lastAnchorFlowDeviceId } = props;
-  const { listenedProposal, close: closeProposalCheck } = useProposalCheck(sessionView, (deviceId) =>
+  const { proposalCheck, close: closeProposalCheck } = useProposalCheck(sessionView, (deviceId) =>
     setJustSyncedDevices([deviceId]),
   );
-  const { listenedAnchor, close: closeAnchorCheck } = useAnchorCheck(sessionView);
-  const listenedDeviceId = listenedProposal?.proposal.deviceId ?? listenedAnchor?.device.id ?? null;
-  const lastListenedDeviceId = useLastListenedDeviceId(listenedDeviceId);
-  if (listenedProposal)
+  const { anchorCheck, close: closeAnchorCheck } = useAnchorCheck(sessionView);
+  const checkFlowDeviceId = proposalCheck?.proposal.deviceId ?? anchorCheck?.device.id ?? null;
+  const lastCheckFlowDeviceId = useLastCheckFlowDeviceId(checkFlowDeviceId);
+  if (proposalCheck)
     return (
       <ProposalCheckFlow
-        key={listenedProposal.proposal.anchorId}
+        key={proposalCheck.proposal.anchorId}
         sessionView={sessionView}
-        {...listenedProposal}
+        {...proposalCheck}
         onClose={closeProposalCheck}
       />
     );
-  if (listenedAnchor)
-    return <AnchorCheckFlow key={listenedAnchor.anchorId} listenedAnchor={listenedAnchor} onClose={closeAnchorCheck} />;
+  if (anchorCheck)
+    return <AnchorCheckFlow key={anchorCheck.anchorId} anchorCheck={anchorCheck} onClose={closeAnchorCheck} />;
   return (
     <DeviceClockTaskBody
       sessionView={sessionView}
-      initialFocusDeviceId={lastListenedDeviceId ?? lastAnchorFlowDeviceId}
+      initialFocusDeviceId={lastCheckFlowDeviceId ?? lastAnchorFlowDeviceId}
     />
   );
 }
@@ -130,12 +130,13 @@ function DeviceClockTaskBody(props: Pick<DeviceClockTableProps, "sessionView" | 
  * focus as the table comes back, if the focus went with the pane. Kept apart from the store: still known once what the
  * pane was about is gone.
  *
- * @param listenedDeviceId The device of the pane open now; `null` while none is.
+ * @param checkFlowDeviceId The device of the pane open now; `null` while none is.
  */
-function useLastListenedDeviceId(listenedDeviceId: string | null): string | null {
-  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
-  if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
-  return lastListenedDeviceId;
+function useLastCheckFlowDeviceId(checkFlowDeviceId: string | null): string | null {
+  const [lastCheckFlowDeviceId, setLastCheckFlowDeviceId] = useState<string | null>(null);
+  if (checkFlowDeviceId !== null && checkFlowDeviceId !== lastCheckFlowDeviceId)
+    setLastCheckFlowDeviceId(checkFlowDeviceId);
+  return lastCheckFlowDeviceId;
 }
 
 function setJustSyncedDevices(deviceIds: readonly string[]) {

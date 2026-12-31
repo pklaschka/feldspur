@@ -2,13 +2,13 @@ import { Trans } from "@lingui/react/macro";
 import { Button } from "../../../../../ui/index.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "../../../store.ts";
-import type { ListenedAnchor } from "./useAnchorCheck.ts";
+import type { AnchorCheck } from "./useAnchorCheck.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 
 /** Properties of `AnchorCheckFlow`. */
 export interface AnchorCheckFlowProps {
   /** The set anchor that is listened to, with its two recordings (`useAnchorCheck`). */
-  listenedAnchor: ListenedAnchor;
+  anchorCheck: AnchorCheck;
   /** Called by “Fertig”: the table of clocks comes back. */
   onClose: () => void;
 }
@@ -19,8 +19,8 @@ export interface AnchorCheckFlowProps {
  * leads back to the table of clocks, “Fein abgleichen” goes on to the anchor's fine alignment, and the anchor is
  * deleted on its card on the time axis. Give it `key` by the anchor: new players for each.
  */
-export function AnchorCheckFlow({ listenedAnchor, onClose }: AnchorCheckFlowProps) {
-  const { anchorId, pair } = listenedAnchor;
+export function AnchorCheckFlow({ anchorCheck, onClose }: AnchorCheckFlowProps) {
+  const { anchorId, pair } = anchorCheck;
   const pairPlayer = useStereoPairPlayer(pair);
   const leftLabel = pair.left.label;
   const rightLabel = pair.right.label;
