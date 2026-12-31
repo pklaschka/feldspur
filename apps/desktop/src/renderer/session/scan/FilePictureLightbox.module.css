@@ -31,16 +31,11 @@
   .description {
     grid-row: 1;
     grid-column: 1;
-    display: -webkit-box;
     max-inline-size: var(--description-measure);
-    overflow: hidden;
     color: var(--ink-2);
     font-family: var(--font-reading);
     font-size: var(--text-title);
     line-height: 1.4;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
     /* The words can be marked and copied, unlike the operating surface around them. */
     user-select: text;
   }

@@ -9,7 +9,14 @@ import { useEffect, useEffectEvent, useState, type KeyboardEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import type { Command } from "../../commands/index.ts";
 import { invalidateSessionView } from "../../platform/index.ts";
-import { Button, hasModifierKey, LightboxKeyHints, LightboxTrouble, type LightboxKeyHint } from "../../ui/index.ts";
+import {
+  Button,
+  hasModifierKey,
+  LightboxKeyHints,
+  LightboxTrouble,
+  LineClampedText,
+  type LightboxKeyHint,
+} from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
 import {
   arePagesOfOnePDF,
@@ -56,6 +63,8 @@ interface RetriedPicture {
 /** The pictures that could not be shown while none has failed. */
 const NO_FAILED_PICTURE_KEYS: ReadonlySet<string> = new Set();
 
+/** How many lines of a picture's description the footer shows at most. */
+const DESCRIPTION_MAX_LINE_COUNT = 3;
 /** Which picture each arrow key asks for. */
 const PICTURE_STEP_BY_KEY: Partial<Record<string, LightboxPictureStep>> = { ArrowLeft: "previous", ArrowRight: "next" };
 /** The arrow keys in the line of keys, where there are several pictures. */
@@ -222,12 +231,12 @@ function FilePictureLightboxFooter(props: {
 function PictureDescription({ imageDescription }: { imageDescription: string }) {
   if (imageDescription === "") return null;
   return (
-    <p className={styles.description}>
+    <LineClampedText isParagraph maxLineCount={DESCRIPTION_MAX_LINE_COUNT} className={styles.description}>
       <small className={styles.descriptionLabel}>
         <Trans comment="Small label above the description of a photo, below the photo shown large">Beschreibung</Trans>
       </small>
       {imageDescription}
-    </p>
+    </LineClampedText>
   );
 }
 

@@ -7,6 +7,7 @@ import { defineCommands, useCommand } from "../commands/index.ts";
 import {
   Badge,
   Caption,
+  LineClampedText,
   LinkButton,
   MiddleTruncatedText,
   Button,
@@ -51,6 +52,12 @@ export const UI_BASICS: readonly GalleryState[] = [
     group: "ui",
     title: "Text cut in its middle: start and end of a name stay readable where its place is too narrow",
     render: () => <MiddleTruncatedTexts />,
+  },
+  {
+    id: "ui-line-clamped-text",
+    group: "ui",
+    title: "Text cut after a number of lines: one that is cut after two with “…”, and one that fits",
+    render: () => <LineClampedTexts />,
   },
 ];
 
@@ -259,6 +266,27 @@ function Icons() {
           </Tile>
         ))}
       </Tiles>
+    </Stage>
+  );
+}
+
+/** A sentence longer than two lines of its place, cut after two, and a short one that fits. */
+function LineClampedTexts() {
+  const longSentence =
+    "Am Drehkreuz Nord stauen sich die Besucher bis zum Kassenhaus, weil nur eines der drei Drehkreuze läuft und die Aufsicht jede Karte einzeln prüft.";
+  const shortSentence = "Am Drehkreuz Nord ist es ruhig.";
+  return (
+    <Stage title="Nach Zeilen gekürzter Text">
+      <StageRow label="Cut after two lines">
+        <Column width="small">
+          <LineClampedText maxLineCount={2}>{longSentence}</LineClampedText>
+        </Column>
+      </StageRow>
+      <StageRow label="Fits">
+        <Column width="small">
+          <LineClampedText maxLineCount={2}>{shortSentence}</LineClampedText>
+        </Column>
+      </StageRow>
     </Stage>
   );
 }

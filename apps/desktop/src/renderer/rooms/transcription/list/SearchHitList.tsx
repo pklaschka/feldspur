@@ -3,11 +3,15 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView } from "../../../../shared/api.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
+import { LineClampedText } from "../../../ui/index.ts";
 import { SearchedText } from "../SearchedText.tsx";
 import { transcription } from "../store.ts";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { MAX_SEARCH_HIT_COUNT, searchTranscription, type TranscriptionSearchHit } from "./transcriptionSearch.ts";
 import styles from "./SearchHitList.module.css";
+
+/** How many lines of a hit's sentence the list shows at most. */
+const HIT_TEXT_MAX_LINE_COUNT = 2;
 
 /**
  * The hits of “Im Transkript suchen”, in the place of the list's sections: a line that counts them (“7 Treffer”, read
@@ -81,10 +85,10 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
           </span>
         )}
       </span>
-      <span className={styles.text}>
+      <LineClampedText maxLineCount={HIT_TEXT_MAX_LINE_COUNT}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
         <SearchedText text={hit.text} searchQuery={props.searchQuery} />
-      </span>
+      </LineClampedText>
     </ListRowLink>
   );
 }

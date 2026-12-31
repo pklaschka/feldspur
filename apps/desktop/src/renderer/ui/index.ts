@@ -34,6 +34,7 @@ export { usePaintedCanvas } from "./paintedCanvas.ts";
 export { useIsPictureStageShown } from "./pictureStage.ts";
 export { hasModifierKey } from "./modifierKey.ts";
 export { MessagePage } from "./MessagePage.tsx";
+export { LineClampedText } from "./LineClampedText.tsx";
 export { MiddleTruncatedText } from "./MiddleTruncatedText.tsx";
 export { FileNameText, PathText } from "./PathAndFileNameText.tsx";
 export { Placeholder } from "./Placeholder.tsx";

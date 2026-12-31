@@ -1,0 +1,18 @@
+/*
+ * Text cut after a number of lines (`LineClampedText.tsx`, whose head says why these declarations and no others).
+ */
+@layer ui {
+  .lineClampedText {
+    /* Set by the component: how many lines are shown at most. */
+    --max-line-count: 1;
+
+    /*
+     * The pair CSS Overflow specifies as compatibility behaviour; the unprefixed `line-clamp` is not supported in
+     * Chrome 156 and replaces all three once it is.
+     */
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--max-line-count);
+  }
+}
