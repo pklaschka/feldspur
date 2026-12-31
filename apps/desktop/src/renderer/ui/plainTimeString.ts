@@ -14,6 +14,13 @@ export interface PlainTimeStringOptions {
 const SEPARATOR = /[:.,h ]/;
 
 /**
+ * A complete time of day: hours, then minutes and seconds with two digits each, as the main process reads it
+ * (`parsePlainTimeString`). What `PlainTimeInput` reports while a part is still being typed (“10:2”, “10:”, “10:20:4”)
+ * does not match, so nothing follows from half a time, and nothing is handed on that the main process would refuse.
+ */
+const COMPLETE_PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+
+/**
  * Length of a completely typed time in characters: 5 for “hh:mm”, 8 for “hh:mm:ss”.
  *
  * @param options Whether the field takes seconds.
@@ -87,6 +94,27 @@ export function normalizePlainTimeString(input: string, options: PlainTimeString
   if (seconds !== null && !options.seconds) return null;
   const padTwoDigits = (value: number) => String(value).padStart(2, "0");
   return `${padTwoDigits(hours)}:${padTwoDigits(minutes)}${seconds === null ? "" : `:${padTwoDigits(seconds)}`}`;
+}
+
+/**
+ * Whether a typed time of day is written out completely, so that it can be handed on. Whether the time exists (25:00
+ * does not) is not checked here, see `parseCompletePlainTimeString`.
+ */
+export function isCompletePlainTimeString(plainTimeString: string): boolean {
+  return COMPLETE_PLAIN_TIME_STRING_PATTERN.test(plainTimeString.trim());
+}
+
+/**
+ * The time of day a typed text names, as the main process reads it.
+ *
+ * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports a complete time.
+ * @returns `null` for a text that is no complete time of day (half typed, or past 23:59:59).
+ */
+export function parseCompletePlainTimeString(plainTimeString: string): Temporal.PlainTimeLike | null {
+  const match = COMPLETE_PLAIN_TIME_STRING_PATTERN.exec(plainTimeString.trim());
+  if (!match) return null;
+  const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+  return hour > 23 || minute > 59 || second > 59 ? null : { hour, minute, second };
 }
 
 /**

@@ -4,16 +4,12 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useSearch } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
-import { useCommand, useCommandInfo } from "../../../commands/index.ts";
+import { useCommand } from "../../../commands/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { TimeEntry } from "../../../files/index.ts";
-import { CommandButton, Kbd } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
-import { timeline } from "../store.ts";
-import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
-import { TaskProgressLead } from "../TaskProgressLead.tsx";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
 import {
   filterDecisionPoints,
@@ -25,7 +21,6 @@ import {
 import { DecisionKeyHint, useDecisionKeyHint } from "./DecisionKeyHint.tsx";
 import { DecisionPointFilters } from "./DecisionPointFilters.tsx";
 import { DecisionPointRow } from "./rows/DecisionPointRow.tsx";
-import { DecisionsHelp } from "./DecisionsHelp.tsx";
 import type { DecisionsTaskSearch } from "./decisionsTaskSearch.ts";
 import { takeDecisionPointFocusRequest, useDecisionPointFocusSerial } from "./decisionPointFocus.ts";
 import { useDecisionPointActionsMutation } from "./useDecisionPointActionsMutation.ts";
@@ -40,17 +35,14 @@ interface DecisionPointListProps {
 
 /**
  * The task “Zu entscheiden”, the content of the task panel at `/session/<session>/timeline/decisions` (a child route of
- * the room): the head with the tabs, “Nächster Punkt” (`N`; Shift `N` goes back), “Wie funktioniert das?”
- * (`DecisionsHelp`) and the button that folds the panel; below it the sentence on what the task is about, the filters
- * with their counts (`?filter=`), and the list of decision points (`DecisionPointRow`). A contradiction is decided in
- * the sidebar the room shows for the decision point shown (`ConflictInspector`); a file without a time and an uncertain
- * place are settled right in their rows. `Mod+Enter` on an open uncertain place is “Lage passt” and goes on. Reads the
- * session's view itself; the room's route has loaded it.
+ * the room): the filters with their counts (`?filter=`) and the list of decision points (`DecisionPointRow`); head and
+ * sentence are the panel's (`TaskPanel`). Says what “Nächster Punkt” in the head does (`DecisionsTaskTools`; `N`, Shift
+ * `N` goes back). A contradiction is decided in the sidebar the room shows for the decision point shown
+ * (`ConflictInspector`); a file without a time and an uncertain place are settled right in their rows. `Mod+Enter` on an
+ * open uncertain place is “Lage passt” and goes on. Reads the session's view itself; the room's route has loaded it.
  */
 export function DecisionsTask() {
   const sessionView = useTaskSessionView();
-  const bodyId = useId();
-  const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const decisionPointNavigation = useDecisionPoints(sessionView);
   const hasOpenDecisionPoints = decisionPointNavigation.decisionPoints.some(isOpenDecisionPoint);
   useCommand(
@@ -63,39 +55,7 @@ export function DecisionsTask() {
     () => void decisionPointNavigation.stepToDecisionPoint("previous"),
     hasOpenDecisionPoints,
   );
-  return (
-    <>
-      <TaskPanelHeader
-        sessionView={sessionView}
-        bodyId={bodyId}
-        help={DecisionsHelp}
-        tools={<NextDecisionPointButton />}
-      />
-      <div id={bodyId} hidden={isCollapsed}>
-        <TaskProgressLead taskId="decisions" sessionView={sessionView}>
-          <Trans comment="Below the head of the task panel: what the task “Zu entscheiden” is about. The first sentence is set bold.">
-            <b>Zuletzt, was nur du entscheiden kannst.</b> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit.
-          </Trans>
-        </TaskProgressLead>
-        <DecisionPointList sessionView={sessionView} decisionPointNavigation={decisionPointNavigation} />
-      </div>
-    </>
-  );
-}
-
-/** “Nächster Punkt” with its key in the head of the task panel; it pushes help and folding to the right end. */
-function NextDecisionPointButton() {
-  const { keyParts } = useCommandInfo(TIMELINE_COMMANDS.showNextDecisionPoint);
-  return (
-    <span className={styles.tools}>
-      <CommandButton command={TIMELINE_COMMANDS.showNextDecisionPoint} size="sm">
-        <Trans comment="Button in the head of the task “Zu entscheiden”: selects the next decision point that waits for a decision; its key stands beside it">
-          Nächster Punkt
-        </Trans>
-        <Kbd keys={keyParts} />
-      </CommandButton>
-    </span>
-  );
+  return <DecisionPointList sessionView={sessionView} decisionPointNavigation={decisionPointNavigation} />;
 }
 
 /**

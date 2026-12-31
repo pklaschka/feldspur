@@ -7,6 +7,7 @@ import { useErrorToast } from "../../errors/index.ts";
 import { getEnvelopesQuery, getReadEnvelopeQuery, usePlatform } from "../../platform/index.ts";
 import type { AnchorPlaceEnvelopes } from "./anchorPlace.ts";
 import { AnchorPlaceStrip } from "./AnchorPlaceStrip.tsx";
+import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import {
   getAnchorRefinementAtPlace,
   toRefinedAnchorInput,
@@ -110,6 +111,7 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
   return (
     <TaskPanelFlowHeader
       onBack={props.onBack}
+      Help={DeviceClockHelp}
       title={
         <Trans comment="Title of the task panel during fine alignment; {deviceLabel}: device whose clock is aligned; {referenceDeviceLabel}: device it is aligned to">
           Feinabgleich: {deviceLabel} an {referenceDeviceLabel}

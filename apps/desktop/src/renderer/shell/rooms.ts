@@ -13,7 +13,7 @@ import { getExportOpenWorkGroups, ExportRoom } from "../rooms/export/index.ts";
 import { PreviewRoom } from "../rooms/preview/index.ts";
 import {
   TIMELINE_KEY_SHEET,
-  TIMELINE_TASKS,
+  TIMELINE_TASK_PATHS,
   getTimelineOpenWorkGroups,
   isTimelineWorkDone,
   TimelineRoom,
@@ -248,7 +248,8 @@ export function findRoomAfter(roomId: string): RoomEntry | undefined {
  * @param timelineTaskId For the room “Zeitachse”: the task to open there; `undefined` for the first one.
  */
 export function getRoomAddress(sessionId: string, roomId: string, timelineTaskId?: TimelineTaskId) {
-  if (roomId === "timeline" && timelineTaskId) return { to: TIMELINE_TASKS[timelineTaskId].to, params: { sessionId } };
+  if (roomId === "timeline" && timelineTaskId)
+    return { to: TIMELINE_TASK_PATHS[timelineTaskId], params: { sessionId } };
   if (roomId === "timeline") return { to: "/session/$sessionId/timeline", params: { sessionId } } as const;
   return { to: "/session/$sessionId/$room", params: { sessionId, room: roomId } } as const;
 }

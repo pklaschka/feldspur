@@ -1,17 +1,21 @@
-import { useMatchRoute, useNavigate, useParams } from "@tanstack/react-router";
-import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
+import { useMatches, useNavigate, useParams } from "@tanstack/react-router";
+import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "./taskPaths.ts";
 
 /**
  * The room's task that the address shows (`/session/<session>/timeline/<task>`), for what the room does differently
  * per task (the device set off on the axis belongs to “Uhren”), and for `shell`, whose bar keeps the task when the
- * session switches.
+ * session switches. Read from the routes that are drawn, not from the location, so what the task panel says around a
+ * task changes in the same moment as the task in it (`Outlet`).
  *
  * @returns `null` outside the room “Zeitachse” and while the address names no task, as for a moment before it leads
  *   on to the task open last.
  */
 export function useOpenTask(): TimelineTaskId | null {
-  const matchRoute = useMatchRoute();
-  return TIMELINE_TASK_IDS.find((taskId) => matchRoute({ to: TIMELINE_TASKS[taskId].to }) !== false) ?? null;
+  return useMatches({
+    select: (matches) =>
+      TIMELINE_TASK_IDS.find((taskId) => matches.some(({ fullPath }) => fullPath === TIMELINE_TASK_PATHS[taskId])) ??
+      null,
+  });
 }
 
 /**
@@ -27,7 +31,7 @@ export function useShowClocksTaskFunction(): () => boolean {
   const isClocksTaskOpen = useOpenTask() === "clocks";
   return () => {
     if (isClocksTaskOpen) return false;
-    void navigate({ to: TIMELINE_TASKS.clocks.to, params: { sessionId } });
+    void navigate({ to: TIMELINE_TASK_PATHS.clocks, params: { sessionId } });
     return true;
   };
 }

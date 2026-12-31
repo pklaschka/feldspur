@@ -1746,22 +1746,22 @@ msgid "<0>B1:</0> vorweg tippen setzt, wer spricht"
 msgstr "typing <0>B1:</0> in front sets who speaks"
 
 #. Below the head of the task panel: what the task “Tagebuch” is about. The first sentence is set bold.
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTaskLead.tsx
 msgid "<0>Dann das Tagebuch.</0> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später."
 msgstr "<0>Then the diary.</0> A frame and a time for each entry. Typing up comes later."
 
 #. In the task “Uhren” in place of the table of clocks, while the session has no file and so no device with a clock. The first sentence is set bold.
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockTaskLead.tsx
 msgid "<0>Dieser Einsatz hat noch kein Gerät mit Uhr.</0> Sobald im Material Dateien liegen, steht hier je Gerät eine Zeile."
 msgstr "<0>This session has no device with a clock yet.</0> Once there are files in “Material”, each device has a row here."
 
 #. Below the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedDiaryEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTaskLead.tsx
 msgid "<0>Du kommst vom Abtippen.</0> Rück den Rahmen von {selectedDiaryEntryLabel} zurecht, dein Text bleibt."
 msgstr "<0>You come from typing up.</0> Adjust the frame of {selectedDiaryEntryLabel}; your text stays."
 
 #. Below the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”. The first sentence is set bold.
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTaskLead.tsx
 msgid "<0>Du kommst vom Abtippen.</0> Rück den Rahmen zurecht, dein Text bleibt."
 msgstr "<0>You come from typing up.</0> Adjust the frame; your text stays."
 
@@ -1841,12 +1841,12 @@ msgid "<0>Wahrscheinliche Ursache:</0> Eine Uhrzeit, die du kennst, steht gegen 
 msgstr "<0>Probable cause:</0> A time you know stands against the device's synced clock. That suggests the clock's sync is off."
 
 #. Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockTaskLead.tsx
 msgid "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
 msgstr "<0>The clocks first.</0> Every device needs an anchor or “Clock is right”. Where there is sound, Feldspur suggests the anchor."
 
 #. Below the head of the task panel: what the task “Zu entscheiden” is about. The first sentence is set bold.
-#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTaskLead.tsx
 msgid "<0>Zuletzt, was nur du entscheiden kannst.</0> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit."
 msgstr "<0>Last, what only you can decide.</0> Conflicts between pieces of time evidence, and files without a time of day."
 
@@ -5210,7 +5210,7 @@ msgid "Eintrag löschen"
 msgstr "Delete entry"
 
 #. Button in the head of the task “Tagebuch”: creates a diary entry that has no frame on a scan, to be typed up later
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTaskTools.tsx
 msgid "Eintrag ohne Scan"
 msgstr "Entry without scan"
 
@@ -7811,7 +7811,7 @@ msgstr "Next entry"
 #. Button in the head of the task “Zu entscheiden”: selects the next decision point that waits for a decision; its key stands beside it
 #. Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next decision point that waits for a decision
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
-#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTaskTools.tsx
 msgid "Nächster Punkt"
 msgstr "Next point"
 
@@ -11847,7 +11847,7 @@ msgid "Zurück zu {jumpOriginLabel} bei <0>{positionText}</0>"
 msgstr "Back to {jumpOriginLabel} at <0>{positionText}</0>"
 
 #. Main button in the head of the task “Tagebuch” after coming from typing up: leads back to the room “Transkription”, to the entry being typed up
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTaskTools.tsx
 msgid "Zurück zum Abtippen"
 msgstr "Back to typing up"
 

@@ -7,9 +7,11 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
+import { toMediaPosition } from "../../../shared/duration-digits.ts";
+import { isRecording } from "../../files/index.ts";
 import { findAnchoredDevice } from "../../platform/index.ts";
 import type { AnchorEndName } from "./anchors.ts";
-import { isRecording, toMediaPosition, type AnchorPoint } from "./anchorPoints.ts";
+import type { AnchorPoint } from "./anchorPoints.ts";
 import { getStereoPairSide, type StereoPair } from "./stereoPair.ts";
 
 /** An anchor (or a suggestion for one) as fine alignment sees it. */

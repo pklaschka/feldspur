@@ -11,9 +11,9 @@ import {
   toAnchorInput,
   type AnchorPoint,
   type AnchorPrecision,
-  type ObservedTimePrecision,
   type ObservedTimeSense,
 } from "./anchorPoints.ts";
+import type { ObservedTimePrecision } from "./observedTimePrecision.ts";
 import type { ReferenceTimeOrigin } from "./ReferencePointPane.tsx";
 import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
 

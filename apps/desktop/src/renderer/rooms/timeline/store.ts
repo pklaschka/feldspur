@@ -6,7 +6,7 @@
  */
 import { createRoomStore } from "../../platform/index.ts";
 import type { StoredAnchorPoint } from "./anchorPoints.ts";
-import type { TimelineTaskId } from "./tasks.ts";
+import type { TimelineTaskId } from "./taskPaths.ts";
 import type { RememberedViewport } from "./timelineViewport.ts";
 
 /**
@@ -48,7 +48,7 @@ export interface TimelineState {
   /**
    * The flow that stands in the place of the task; `null`: the task itself is shown. Forgotten as the room is left
    * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`, `useAnchorRefinement`,
-   * `useAnchorCheck`).
+   * `useAnchorCheck`). Which one the task panel shows: `findShownFlow`.
    */
   taskPanelFlow: TaskPanelFlow | null;
   /** What the flow `anchor` shows on the axis meanwhile; `null` outside of it. */
@@ -69,6 +69,11 @@ export interface TimelineState {
    * the recording can be heard.
    */
   onlyAudibleSourceId: string | null;
+  /**
+   * The diary entry that was just created in the task “Tagebuch”: its card takes the focus once, in its first field, and
+   * the entry is fresh no longer. `null` otherwise; forgotten as the task is left.
+   */
+  freshDiaryEntryId: string | null;
 }
 
 /** What can happen in the room. */
@@ -91,7 +96,9 @@ export type TimelineEvent =
   /** Clocks were synced just now; an empty list forgets the last ones. */
   | { type: "setJustSyncedDevices"; deviceIds: readonly string[] }
   /** A video in the lightbox says which recording alone the axis lets sound; `null` for all of them again. */
-  | { type: "setOnlyAudibleSource"; sourceId: string | null };
+  | { type: "setOnlyAudibleSource"; sourceId: string | null }
+  /** A diary entry was just created; `null` once its card has taken the focus. */
+  | { type: "setFreshDiaryEntry"; diaryEntryId: string | null };
 
 const START: TimelineState = {
   rememberedViewport: null,
@@ -102,6 +109,7 @@ const START: TimelineState = {
   anchorFlowPlayedFileId: null,
   justSyncedDeviceIds: [],
   onlyAudibleSourceId: null,
+  freshDiaryEntryId: null,
 };
 
 /** The store of the room “Zeitachse”. */
@@ -141,6 +149,9 @@ export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): 
       break;
     case "setOnlyAudibleSource":
       state.onlyAudibleSourceId = event.sourceId;
+      break;
+    case "setFreshDiaryEntry":
+      state.freshDiaryEntryId = event.diaryEntryId;
   }
 }
 

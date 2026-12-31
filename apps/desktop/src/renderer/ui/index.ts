@@ -5,7 +5,11 @@ export { announce, type AnnouncePriority } from "./announce.ts";
 export { Badge, type BadgeTone } from "./Badge.tsx";
 export { Button, CommandButton, CommandIconButton, IconButton } from "./Button.tsx";
 export { Checkbox, RadioGroup } from "./Checkbox.tsx";
-export { normalizePlainTimeString } from "./plainTimeString.ts";
+export {
+  isCompletePlainTimeString,
+  normalizePlainTimeString,
+  parseCompletePlainTimeString,
+} from "./plainTimeString.ts";
 export { PlainTimeInput } from "./PlainTimeInput.tsx";
 export { DeviceClockStatus } from "./DeviceClockStatus.tsx";
 export { formatSessionDate, SessionDate, SessionDateAndTitle } from "./SessionDate.tsx";

@@ -4,16 +4,21 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
+import { isRecording } from "../../files/index.ts";
 import { formatDurationWithUnit, getPrecisionChoices, PRECISION_QUESTION } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
-import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented } from "../../ui/index.ts";
-import { findMediaMsAtPlayhead } from "../../session/index.ts";
 import {
+  Button,
+  Field,
+  FieldGroup,
+  Icon,
   isCompletePlainTimeString,
-  isRecording,
-  OBSERVED_TIME_PRECISION_UNCERTAINTY_MS,
-  type ObservedTimePrecision,
-} from "./anchorPoints.ts";
+  LinkButton,
+  PlainTimeInput,
+  Segmented,
+} from "../../ui/index.ts";
+import { findMediaMsAtPlayhead } from "../../session/index.ts";
+import { OBSERVED_TIME_PRECISION_UNCERTAINTY_MS, type ObservedTimePrecision } from "./observedTimePrecision.ts";
 import { createTimeEvidenceInput } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./SpokenTimeEntry.module.css";

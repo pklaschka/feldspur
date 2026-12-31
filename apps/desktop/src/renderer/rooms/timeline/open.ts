@@ -6,8 +6,8 @@
  */
 import type { SourceView } from "../../../shared/api.ts";
 import { findMediaMsAtPlayhead } from "../../session/index.ts";
-import { isRecording } from "./anchorPoints.ts";
-import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
+import { isRecording } from "../../files/index.ts";
+import { TIMELINE_TASK_PATHS, type TimelineTaskId } from "./taskPaths.ts";
 import type { TimelineItem } from "./tracks.ts";
 
 /** A place an item opens in: another room, or a task of this one. */
@@ -72,6 +72,6 @@ export function getTranscriptionOpenTarget(
 /** The address of where an item opens, in the shape the router's `navigate` takes. */
 export function getOpenTargetAddress(sessionId: string, openTarget: OpenTarget) {
   const { search } = openTarget;
-  if ("task" in openTarget) return { to: TIMELINE_TASKS[openTarget.task].to, params: { sessionId }, search };
+  if ("task" in openTarget) return { to: TIMELINE_TASK_PATHS[openTarget.task], params: { sessionId }, search };
   return { to: "/session/$sessionId/$room", params: { sessionId, room: openTarget.room }, search } as const;
 }

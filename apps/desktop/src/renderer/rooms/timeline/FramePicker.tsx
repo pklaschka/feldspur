@@ -4,7 +4,7 @@ import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
 import { SOURCE_KIND_ICON, playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
-import { isRecording } from "./anchorPoints.ts";
+import { isRecording } from "../../files/index.ts";
 import { setPlayerTime } from "./stereoPair.ts";
 import { MediaScrubber } from "./MediaScrubber.tsx";
 import { usePlayerVolume } from "./usePlayerVolume.ts";

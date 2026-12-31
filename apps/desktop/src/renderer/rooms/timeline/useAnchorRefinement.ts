@@ -23,8 +23,8 @@ export function useAnchorRefinement(sessionView: SessionView): AnchorRefinement 
   return anchorRefinement;
 }
 
-/** A set anchor by its id, or the suggestion of that id, as fine alignment sees it. */
-function findRefinementById(sessionView: SessionView, anchorId: string): AnchorRefinement | null {
+/** A set anchor by its id, or the suggestion of that id, as fine alignment sees it; `null` when it cannot be aligned. */
+export function findRefinementById(sessionView: SessionView, anchorId: string): AnchorRefinement | null {
   const anchor = sessionView.anchors.find((candidate) => candidate.id === anchorId);
   // How far the clock is off by this anchor alone, as the main process says; with several anchors for one device
   // the device's offset follows only one of them.

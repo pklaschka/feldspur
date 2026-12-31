@@ -5,9 +5,10 @@
  *
  * Shared so that input field and validation understand the same thing: the UI uses it in its input fields
  * (`apps/desktop/src/renderer/rooms/timeline/deviceClockOffset.ts` for the clock's offset), the main process
- * reads the point with it (`parseMediaPosition`, `apps/desktop/src/main/typed-times.ts`).
+ * reads the point with it (`parseMediaPosition`, `apps/desktop/src/main/typed-times.ts`). For the same reason the text of
+ * a point that the UI hands over itself is written here (`toMediaPosition`).
  */
-import { toMilliseconds } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 
 /** Write digits only as “m:ss” or “h:mm:ss” (“320” → “3:20”); otherwise unchanged. */
 export function formatDigitsDuration(text: string): string {
@@ -28,4 +29,12 @@ export function parseDigitsDurationMs(text: string): number | null | undefined {
   const hours = digits.length > 4 ? Number(digits.slice(0, -4)) : 0;
   if (seconds > 59 || (digits.length > 4 && minutes > 59)) return null;
   return toMilliseconds({ hours, minutes, seconds });
+}
+
+/**
+ * A point in a file as the main process reads it back (`parseMediaPosition`): seconds with thousandths. Whole digits
+ * alone would be read as m:ss there (“320” is 3:20), so the point always carries its decimal point.
+ */
+export function toMediaPosition(atMediaMs: number): string {
+  return (Math.max(0, Math.round(atMediaMs)) / SECOND_DURATION_MS).toFixed(3);
 }

@@ -15,5 +15,5 @@ export { getEvidenceKindName } from "./evidenceKindText.ts";
 export { getFileFormatName, getFileNameWithoutExtension } from "./fileName.ts";
 export { FilePlacement } from "./FilePlacement.tsx";
 export { TimeEntry } from "./TimeEntry.tsx";
-export { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
+export { useDiaryEntryCreateError, useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
 export { useSessionChangeMutation } from "./useSessionChangeMutation.ts";

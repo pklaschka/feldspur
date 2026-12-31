@@ -473,6 +473,7 @@ describe("what the room remembers", () => {
       anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
       onlyAudibleSourceId: null,
+      freshDiaryEntryId: null,
     };
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 

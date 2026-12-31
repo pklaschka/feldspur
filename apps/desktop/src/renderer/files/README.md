@@ -22,6 +22,8 @@ und `platform` einbinden; Räume, `shell` und die Galerie binden es über `index
 - `useSessionChangeMutation`: eine Mutation für Aufrufe, deren Antwort die neue Ansicht des Einsatzes ist.
 - `useDiaryEntryCreateMutation`: dasselbe für das Anlegen eines Tagebucheintrags; die Antwort nennt auch den neuen
   Eintrag. In der Zeitachse beim Ziehen eines Rahmens, im leeren Material für „Eintrag ohne Scan anlegen“.
+- `useDiaryEntryCreateError`: was beim letzten Anlegen schiefging, für eine andere Stelle als die, die es ausgelöst hat (der
+  Knopf steht im Kopf des Arbeitsbereichs, der Fehler in der Aufgabe).
 
 | Datei                                                                          | Aufgabe                                                                  |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |

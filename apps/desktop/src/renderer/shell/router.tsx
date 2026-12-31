@@ -44,7 +44,7 @@ import {
   getLastOpenTimelineTaskId,
   parseDecisionsTaskSearch,
   parseDiaryTaskSearch,
-  TIMELINE_TASKS,
+  TIMELINE_TASK_PATHS,
 } from "../rooms/timeline/index.ts";
 import { getProjectQuery, getRecentProjectsQuery, getSessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
@@ -195,11 +195,11 @@ const timelineIndexRoute = createRoute({
   getParentRoute: () => timelineRoute,
   path: "/",
   beforeLoad: ({ params, search }) => {
-    throw redirect({ to: TIMELINE_TASKS[getLastOpenTimelineTaskId()].to, params, search });
+    throw redirect({ to: TIMELINE_TASK_PATHS[getLastOpenTimelineTaskId()], params, search });
   },
 });
 
-// The tasks of the room, in the order of `TIMELINE_TASKS` in `rooms/timeline/tasks.ts`.
+// The tasks of the room, in the order of `TIMELINE_TASK_PATHS` in `rooms/timeline/taskPaths.ts`.
 const clocksRoute = createRoute({ getParentRoute: () => timelineRoute, path: "clocks", component: DeviceClockTask });
 const diaryRoute = createRoute({
   getParentRoute: () => timelineRoute,

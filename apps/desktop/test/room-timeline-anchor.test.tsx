@@ -8,6 +8,7 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { addDays } from "@feldspur/core/time";
+import { toMediaPosition } from "../src/shared/duration-digits.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   findDeviceClockFiles,
@@ -16,7 +17,6 @@ import {
   getAnchorOffsetMs,
   getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
-  toMediaPosition,
   createObservedTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/anchorPoints.ts";
 import { click, closeApps, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";

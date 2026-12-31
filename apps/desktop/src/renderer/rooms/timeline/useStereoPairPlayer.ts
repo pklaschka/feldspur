@@ -79,7 +79,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
    * starting point. Always false when the pair plays on (`listenDurationMs` is `null`). The loop that follows the
    * players asks it every frame and pauses the shared playback when it turns true.
    */
-  const hasListenedEnough = useEffectEvent(
+  const isShortListenOver = useEffectEvent(
     () =>
       listenDurationMs !== null &&
       leftPlayer !== null &&
@@ -152,7 +152,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
       if (startPlainDateTimeMs !== null)
         playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * SECOND_DURATION_MS);
       correctPairDrift();
-      if (hasListenedEnough()) playback.pause();
+      if (isShortListenOver()) playback.pause();
       animationFrameId = requestAnimationFrame(update);
     };
     animationFrameId = requestAnimationFrame(update);
