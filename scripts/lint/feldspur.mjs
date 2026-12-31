@@ -73,9 +73,10 @@ const rules = {
     create(context) {
       const check = (node) => {
         if (!node.source) return;
-        const problem = boundaryProblem(context.filename, String(node.source.value));
-        if (!problem || isExplainedAbove(context.sourceCode, node, "door")) return;
-        context.report({ node: node.source, message: problem });
+        const problem = boundaryProblem(context.filename, String(node.source.value), {
+          isDoorExplained: isExplainedAbove(context.sourceCode, node, "door"),
+        });
+        if (problem) context.report({ node: node.source, message: problem });
       };
       return { ImportDeclaration: check, ExportNamedDeclaration: check, ExportAllDeclaration: check };
     },
@@ -1207,11 +1208,14 @@ export function moduleOf(path) {
   return { kind: parts[0], name: parts[0] };
 }
 
-/** Checks an import; returns the message text, or null if it is fine. */
-export function boundaryProblem(file, source) {
+/**
+ * Checks an import; returns the message text, or null if it is fine. A reason above it (`isDoorExplained`) lets it go
+ * past a door, but never against the direction of the dependencies.
+ */
+export function boundaryProblem(file, source, { isDoorExplained = false } = {}) {
   if (!source.startsWith(".")) return null;
   const target = resolve(file, source);
-  return directionProblem(file, target) ?? doorProblem(file.replaceAll("\\", "/"), target);
+  return directionProblem(file, target) ?? (isDoorExplained ? null : doorProblem(file.replaceAll("\\", "/"), target));
 }
 
 /** Checks a name for retired words; returns the message text, or null if it is fine. */

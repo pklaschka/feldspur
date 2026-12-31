@@ -132,6 +132,8 @@ describe("Run in Oxlint", () => {
       "rooms/b/index.ts": `export {};\n`,
       // Reported: the first import. Allowed: the second, which gives its reason.
       "rooms/a/nested.ts": `import "./inner/file.ts";\n// door: the door would bring Node along\nimport "./inner/other.ts";\n`,
+      // Reported all the same: the reason only opens doors, one room still must not import another.
+      "rooms/a/excused.ts": `// door: the other room has what is needed\nimport "../b/file.ts";\n`,
       // One more than the limit of 30, the stylesheet and the file Oxlint does not check included; one file reports.
       ...createFiles("many", 29),
       "many/A.module.css": "",
@@ -531,6 +533,7 @@ ${big}`,
     file                         | rule                          | hits
     ${"across.ts"}               | ${"module-boundaries"}        | ${1}
     ${"nested.ts"}               | ${"module-boundaries"}        | ${1}
+    ${"excused.ts"}              | ${"module-boundaries"}        | ${1}
     ${"file-01.ts"}              | ${"max-folder-files"}         | ${1}
     ${"file-02.ts"}              | ${"max-folder-files"}         | ${0}
     ${"file-01.ts"}              | ${"recommended-folder-files"} | ${2}
