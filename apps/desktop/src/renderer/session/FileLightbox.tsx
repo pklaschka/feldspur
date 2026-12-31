@@ -11,7 +11,7 @@ import { Icon, Lightbox, type LightboxProps } from "../ui/index.ts";
 import styles from "./FileLightbox.module.css";
 
 /** Properties of `FileLightbox`: those of `Lightbox`, with the file in place of icon, heading and facts. */
-export interface FileLightboxProps extends Omit<LightboxProps, "fileKindIcon" | "title" | "facts" | "className"> {
+export interface FileLightboxProps extends Omit<LightboxProps, "sourceKindIcon" | "title" | "facts" | "className"> {
   /** The file that is shown; `undefined` while none is (the lightbox is closed then). */
   source: LightboxFile | undefined;
 }
@@ -32,7 +32,7 @@ export function FileLightbox({ source, ...lightboxProps }: FileLightboxProps) {
     <Lightbox
       {...lightboxProps}
       className={styles.fileLightbox}
-      fileKindIcon={
+      sourceKindIcon={
         source && (
           <span className={styles.sourceKindIcon} data-kind={source.sourceKind} aria-hidden="true">
             <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
@@ -64,14 +64,14 @@ function FileFacts({ source }: { source: LightboxFile }) {
   const startPlainTimeString = toPlainTimeString(startPlainDateTimeMs);
   if (endPlainDateTimeMs === null || endPlainDateTimeMs <= startPlainDateTimeMs) {
     return (
-      <Trans comment="After the name of a photo or scan shown large: {deviceLabel}: the device it is from, like “Handy Testperson A”; {dateText}: the date, like 14.09.2026; {startPlainTimeString}: the time of day, like 10:12:13">
+      <Trans comment="After the name of a photo or scan in the lightbox: {deviceLabel}: the device it is from, like “Handy Testperson A”; {dateText}: the date, like 14.09.2026; {startPlainTimeString}: the time of day, like 10:12:13">
         {deviceLabel} · {dateText}, {startPlainTimeString} Uhr
       </Trans>
     );
   }
   const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);
   return (
-    <Trans comment="After the name of a recording shown large: {deviceLabel}: the device it is from, like “Kamera Stativ”; {dateText}: the date it starts, like 14.09.2026; {startPlainTimeString}, {endPlainTimeString}: when it starts and ends, like 10:33:12 and 10:47:22">
+    <Trans comment="After the name of a recording in the lightbox: {deviceLabel}: the device it is from, like “Kamera Stativ”; {dateText}: the date it starts, like 14.09.2026; {startPlainTimeString}, {endPlainTimeString}: when it starts and ends, like 10:33:12 and 10:47:22">
       {deviceLabel} · {dateText}, {startPlainTimeString} bis {endPlainTimeString} Uhr
     </Trans>
   );

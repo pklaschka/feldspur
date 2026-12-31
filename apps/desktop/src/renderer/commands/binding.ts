@@ -1,8 +1,8 @@
 /**
- * Binds the commands' keys to the window and labels them. The only file that knows TanStack Hotkeys (lint:
- * `feldspur/library-homes`); the library is still a pre-release and should be replaceable in this one place. It
- * evaluates character and position, falls back to the US position on layouts without Latin letters and triggers nothing
- * during input with a dead key or input method (IME).
+ * Binds the commands' keys to the window and labels them. The only file that uses TanStack Hotkeys (lint:
+ * `feldspur/library-homes`), so that every key belongs to a registered command. The library evaluates character and
+ * position, falls back to the US position on layouts without Latin letters and triggers nothing during input with a
+ * dead key or input method (IME).
  */
 import {
   detectPlatform,

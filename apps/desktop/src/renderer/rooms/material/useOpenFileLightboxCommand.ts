@@ -12,7 +12,7 @@ import { MATERIAL_COMMANDS } from "./commands.ts";
 import { findLightboxDialogKey } from "./fileTasks.ts";
 import { material } from "./store.ts";
 
-// lingui-set comment="Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why"
+// lingui-set comment="Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown in the lightbox: says why"
 /** Why the chosen files cannot be shown in the lightbox, each with the sentence that says so. */
 const LIGHTBOX_ISSUE_TEXTS = {
   /** More than one file is chosen; the lightbox shows one. */

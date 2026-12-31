@@ -9,18 +9,18 @@ import type { LightboxPictureStep } from "./lightboxPictures.ts";
 
 /** Name of the thumbnail pager below a PDF page in the lightbox. */
 export const SCAN_PAGE_THUMBNAIL_PAGER_NAME = msg({
-  comment: "Name of the strip of small pictures below a page of a PDF scan shown large",
+  comment: "Name of the thumbnail pager below a page of a PDF scan in the lightbox",
   message: "Scanseiten",
 });
 
 /** Names of ‹ and › below a PDF page in the lightbox. */
 export const SCAN_PAGE_STEP_LABELS = {
   previous: msg({
-    comment: "Button below a page of a PDF scan shown large: the scan page before it",
+    comment: "Button below a page of a PDF scan in the lightbox: the scan page before it",
     message: "Vorige Scanseite",
   }),
   next: msg({
-    comment: "Button below a page of a PDF scan shown large: the scan page after it",
+    comment: "Button below a page of a PDF scan in the lightbox: the scan page after it",
     message: "Nächste Scanseite",
   }),
 } as const satisfies Record<LightboxPictureStep, MessageDescriptor>;
@@ -42,13 +42,13 @@ export function getScanPagePositionMessage(scanPagePosition: {
   if (diaryPageLabel === null) {
     return msg({
       comment:
-        "Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large; the page has no label in the notebook yet",
+        "Which scan page (page of a PDF scan) is meant, beside or in the thumbnail pager below the page in the lightbox; the page has no label in the notebook yet",
       message: `Scanseite ${scanPageNumberInScan} von ${scanPageCount}`,
     });
   }
   return msg({
     comment:
-      "Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)",
+      "Which scan page (page of a PDF scan) is meant, beside or in the thumbnail pager below the page in the lightbox, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)",
     message: `Scanseite ${scanPageNumberInScan} von ${scanPageCount} · S. ${diaryPageLabel}`,
   });
 }

@@ -73,7 +73,7 @@ const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
   {
     keyLabels: ["←", "→"],
     actionText: (
-      <Trans comment="In the line of keys below a picture shown large, after the keys ← →: they show the picture before and after">
+      <Trans comment="In the line of keys below a picture in the lightbox, after the keys ← →: they show the picture before and after">
         Blättern
       </Trans>
     ),
@@ -236,7 +236,9 @@ function PictureDescription({ imageDescription }: { imageDescription: string }) 
   return (
     <LineClampedText isParagraph maxLineCount={DESCRIPTION_MAX_LINE_COUNT} className={styles.description}>
       <small className={styles.descriptionLabel}>
-        <Trans comment="Small label above the description of a photo, below the photo shown large">Beschreibung</Trans>
+        <Trans comment="Small label above the description of a photo, below the photo in the lightbox">
+          Beschreibung
+        </Trans>
       </small>
       {imageDescription}
     </LineClampedText>
@@ -272,7 +274,7 @@ function PictureTrouble(props: {
         <>
           {isOriginalMissing && props.onSearchOriginals && (
             <Button onClick={props.onSearchOriginals}>
-              <Trans comment="Button in the place of a picture shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for">
+              <Trans comment="Button in the place of a picture in the lightbox whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for">
                 Originale suchen…
               </Trans>
             </Button>
@@ -286,7 +288,7 @@ function PictureTrouble(props: {
       }
     >
       {isOriginalMissing ? (
-        <Trans comment="Below the sentence that a picture shown large cannot be shown, when its original file is not at its place">
+        <Trans comment="Below the sentence that a picture in the lightbox cannot be shown, when its original file is not at its place">
           Feldspur findet das Original nicht. Im Projekt ist nichts verloren; oft ist nur die Festplatte nicht
           angeschlossen.
         </Trans>

@@ -27,17 +27,17 @@ export interface ScanPagePictureProps {
   /** How far the parent turns the picture clockwise (0 by default): the sentence in its place is turned back by it. */
   rotationDegrees?: number;
   /**
-   * What stands in the place of a picture that cannot be shown (`SHOWN_ON_PICTURE_FAILURE`); `"message-and-retry"` by
+   * What stands in the place of a picture that cannot be shown (`PICTURE_FAILURE_DISPLAYS`); `"message-and-retry"` by
    * default.
    */
-  onFailureShow?: ShownOnPictureFailure;
+  onFailureShow?: PictureFailureDisplay;
 }
 
 /** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
 type PictureProps = ScanPagePictureProps & { onFailed: () => void };
 
 /** What can stand in the place of a picture that cannot be shown, each with the parts it has. */
-const SHOWN_ON_PICTURE_FAILURE = {
+const PICTURE_FAILURE_DISPLAYS = {
   /** The sentence that the picture cannot be shown, and “Erneut laden”. */
   "message-and-retry": { hasMessage: true, hasRetryButton: true },
   /** The sentence alone: where screen readers do not reach, so a button there would be out of their reach. */
@@ -49,8 +49,8 @@ const SHOWN_ON_PICTURE_FAILURE = {
   nothing: { hasMessage: false, hasRetryButton: false },
 } as const satisfies Record<string, { hasMessage: boolean; hasRetryButton: boolean }>;
 
-/** What stands in the place of a picture that cannot be shown: the keys of `SHOWN_ON_PICTURE_FAILURE`. */
-type ShownOnPictureFailure = keyof typeof SHOWN_ON_PICTURE_FAILURE;
+/** What stands in the place of a picture that cannot be shown: the keys of `PICTURE_FAILURE_DISPLAYS`. */
+type PictureFailureDisplay = keyof typeof PICTURE_FAILURE_DISPLAYS;
 
 /**
  * The picture of a scan page, upright as the file holds it: an `<img>` for an image scan, a `<canvas>` for a page of a
@@ -63,7 +63,7 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
   const [failedPictureKey, setFailedPictureKey] = useState<string | null>(null);
   const pictureKey = `${scan.id}#${scanPageIndex}`;
   if (failedPictureKey === pictureKey) {
-    const { hasMessage, hasRetryButton } = SHOWN_ON_PICTURE_FAILURE[props.onFailureShow ?? "message-and-retry"];
+    const { hasMessage, hasRetryButton } = PICTURE_FAILURE_DISPLAYS[props.onFailureShow ?? "message-and-retry"];
     if (!hasMessage) return null;
     return (
       <PictureFailure

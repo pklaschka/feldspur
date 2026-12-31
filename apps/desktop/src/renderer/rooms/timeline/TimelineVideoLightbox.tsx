@@ -136,14 +136,14 @@ function TimelineAudioSourceChoice({
       audioSourceId={onlyAudibleSourceId}
       onChoose={(audibleSourceId) => timeline.send({ type: "setOnlyAudibleSource", sourceId: audibleSourceId })}
       hint={
-        <Trans comment="Tooltip of the choice “Ton hören von” below a video of the time axis shown large: one recording can be heard alone to check it; the choice lasts only while the video is shown large">
+        <Trans comment="Tooltip of the choice “Ton hören von” below a video of the time axis in the lightbox: one recording can be heard alone to check it; the choice lasts only while the video is in the lightbox">
           Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle
           Aufnahmen.
         </Trans>
       }
       notAudibleStatus={
         isOnlyAudibleSourceSilentHere ? (
-          <Trans comment="Below “Ton hören von” under a video of the time axis shown large, while the one recording chosen there does not run where the playhead stands, so nothing is heard; {audioSourceLabel}: its short label, like A-01">
+          <Trans comment="Below “Ton hören von” under a video of the time axis in the lightbox, while the one recording chosen there does not run where the playhead stands, so nothing is heard; {audioSourceLabel}: its short label, like A-01">
             {audioSourceLabel} läuft hier nicht. Du hörst nichts.
           </Trans>
         ) : undefined
