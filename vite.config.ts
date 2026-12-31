@@ -94,9 +94,16 @@ export default defineConfig({
       },
       {
         // Every folder shows only its `index.ts` to the outside, and the UI's modules depend on each other in one
-        // direction (AGENTS.md, “Ordner bleiben überschaubar und haben eine Tür”).
+        // direction (AGENTS.md, “Ordner bleiben überschaubar und haben eine Tür”). Neighbouring folders form no circle,
+        // and models and shared files stand below everything else (AGENTS.md, “Ordner hängen nicht im Kreis voneinander
+        // ab”).
         files: ["packages/*/src/**", "apps/*/src/**"],
-        rules: { "feldspur/module-boundaries": "error" },
+        rules: {
+          "feldspur/module-boundaries": "error",
+          "feldspur/no-folder-circles": "error",
+          "feldspur/shared-files": "error",
+          "feldspur/model-files": "error",
+        },
       },
       {
         // The error class itself, the bridge (wraps the transferred error) and the export's viewer, which runs as

@@ -9,9 +9,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Source } from "@feldspur/core";
-import type { ImageRef } from "../session-transcript/index.ts";
 import { runTool, STILL_TIMEOUT_MS } from "../process.ts";
 import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
+import type { ImageRef } from "../session-transcript/index.shared.ts";
 
 /** Finished still: JPEG data and size in pixels. */
 export interface Still {

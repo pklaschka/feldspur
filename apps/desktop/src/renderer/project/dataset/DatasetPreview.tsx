@@ -1,6 +1,6 @@
 /**
  * How the dataset details stand in the head of the session transcript and the viewer: the same lines the export
- * writes (`getDatasetLines` in `packages/media/src/dataset/dataset.ts`), in the export's own wording, which stays German until
+ * writes (`getDatasetLines` in `packages/media/src/dataset/dataset.shared.ts`), in the export's own wording, which stays German until
  * the stage “Englisch”. In a session's details it shows project and session together and marks what holds for this
  * session only. After a save the lines lie sage green for a moment (`useSettle`).
  */

@@ -3,10 +3,10 @@
  * `ro-crate-project.ts`), checked on invented descriptions without the validator of the RO-Crate project.
  */
 import { describe, expect, it } from "vite-plus/test";
-import type { ExportDescription } from "../../../src/dataset/dataset.ts";
 import type { ProjectFolder, ProjectFolderSession } from "../../../src/export/folder/project-folder.ts";
 import { createProjectRoCrateJson } from "../../../src/export/ro-crate/ro-crate-project.ts";
 import { createRoCrateJson } from "../../../src/export/ro-crate/ro-crate.ts";
+import type { ExportDescription } from "../../../src/dataset/dataset.shared.ts";
 
 /** A node as it stands in the file. */
 type CrateNode = Record<string, unknown> & { "@id": string };

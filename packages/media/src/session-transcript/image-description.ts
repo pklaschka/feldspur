@@ -5,7 +5,7 @@
  * its photos, the one on top first; a line names the others. The description is the one of the photo on top.
  */
 import type { Source } from "@feldspur/core";
-import type { ImageRef } from "./session-transcript.ts";
+import type { ImageRef } from "./session-transcript-model.shared.ts";
 
 /** The description of an image as a line of text below what else is said about it; empty without one. */
 export function formatImageDescription(source: Pick<Source, "imageDescription">) {

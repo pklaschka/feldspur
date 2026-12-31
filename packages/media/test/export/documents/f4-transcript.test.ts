@@ -6,11 +6,6 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscriptDocx } from "../../../src/export/documents/docx.ts";
-import type {
-  SessionTranscript,
-  SessionTranscriptContext,
-  SessionTranscriptEntry,
-} from "../../../src/session-transcript/session-transcript.ts";
 import type { Still } from "../../../src/montage/stills.ts";
 import {
   createEntry,
@@ -20,6 +15,11 @@ import {
   getDocumentXml,
   getParagraphTexts,
 } from "./docx-text.ts";
+import type {
+  SessionTranscript,
+  SessionTranscriptContext,
+  SessionTranscriptEntry,
+} from "../../../src/session-transcript/session-transcript-model.shared.ts";
 
 const STILL: Still = { jpegData: Buffer.from("jpg"), width: 640, height: 400 };
 const TIME_MARK_PATTERN = /#\d{2}:\d{2}:\d{2}-\d#/g;

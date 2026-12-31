@@ -13,15 +13,15 @@
 import { type MontageShot } from "./montage-shots.ts";
 import { pathToFileURL } from "node:url";
 import {
+  type AudioMixSetting,
+  type Box,
   DEFAULT_FORMAT,
   getMontageLayout,
   getVideoTiles,
-  type Box,
   type MontageFormat,
-  type AudioMixSetting,
-} from "./layout.ts";
-import { formatEntryText, type SessionTranscript } from "../session-transcript/index.ts";
-import { escapeXml } from "../xml.ts";
+} from "./layout.shared.ts";
+import { formatEntryText, type SessionTranscript } from "../session-transcript/index.shared.ts";
+import { escapeXml } from "../xml.shared.ts";
 
 export interface FcpxmlOptions {
   projectName: string;

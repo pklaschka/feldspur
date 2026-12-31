@@ -9,8 +9,6 @@ import { readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync 
 import { basename, join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import { MANIFEST_NAME, README_NAME } from "../../src/dataset/dataset.ts";
-import { verifyFolder } from "../../src/export/originals-copy.ts";
 import {
   BASE_NAME,
   branchExportDay,
@@ -23,6 +21,8 @@ import {
   type ExportDay,
 } from "./export-day.ts";
 import { hasFFmpeg } from "../fixtures.ts";
+import { MANIFEST_NAME, README_NAME } from "../../src/dataset/dataset.shared.ts";
+import { verifyFolder } from "../../src/export/writing/originals-copy.ts";
 
 const TRANSCRIPT_NAME = `${BASE_NAME}.docx`;
 const PROJECT_COPY_NAME = "Test.feldspur";

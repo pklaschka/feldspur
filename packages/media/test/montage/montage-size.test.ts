@@ -5,8 +5,9 @@
 import { type MontageShot } from "../../src/montage/montage-shots.ts";
 import { estimateMontageBytes, estimateMontageBytesPerHour } from "../../src/montage/montage-size.ts";
 import { describe, expect, it } from "vite-plus/test";
-import { DEFAULT_FORMAT, type MontageQuality } from "../../src/montage/layout.ts";
-import type { SessionTranscript } from "../../src/session-transcript/session-transcript.ts";
+import type { MontageQuality } from "../../src/montage/layout.shared.ts";
+import { DEFAULT_FORMAT } from "../../src/montage/layout.shared.ts";
+import type { SessionTranscript } from "../../src/session-transcript/session-transcript-model.shared.ts";
 
 describe("Estimating the size of the montage video", () => {
   it("computes one hour of running video with audio as a good 1.4 GB", () => {

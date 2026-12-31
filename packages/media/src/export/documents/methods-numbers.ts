@@ -3,33 +3,12 @@
  * and what Feldspur exports from it. Only counted and measured values, no judgement. The companion log stays the
  * complete evidence per file; here the same appears condensed, per kind and device.
  *
- * Context: counting happens here, the texts are built by `packages/media/src/export/documents/methods-table.ts`. The main process calls
- * `getMethodsSummary` for the project overview (`getOverviewSessions` in `apps/desktop/src/main/export/export-settings.ts`,
- * shown in `apps/desktop/src/renderer/project/overview/Metrics.tsx`); `getMethodsNumbers` is also needed by the export's
- * LIESMICH (`packages/media/src/export/documents/readme.ts`). The basis is always a freshly built session transcript
- * (`SessionTranscript`); nothing is stored.
+ * Context: counting happens here, the texts are built by `methods-table.shared.ts`. The export's LIESMICH (`readme.ts`) needs
+ * only these numbers; the overview also needs the state of the last export (`../methods-summary.ts`).
  */
-import type {
-  ExportRecord,
-  ExportSettings,
-  Id,
-  PlacementBasis,
-  ProjectStore,
-  Source,
-  SourceKind,
-} from "@feldspur/core";
-import { isExportCurrent } from "../export-files.ts";
-import { compareExport, getExportFingerprint } from "../export-state.ts";
-import {
-  type CalendarMark,
-  countFarFromDate,
-  getCalendarMarks,
-  getPresentPersons,
-  type PresentPerson,
-  toPresentPerson,
-} from "../../dataset/index.ts";
-import { createSessionTranscriptForExport } from "../export-settings.ts";
-import type { SessionTranscript } from "../../session-transcript/index.ts";
+import type { Id, PlacementBasis, Source, SourceKind } from "@feldspur/core";
+import { type CalendarMark, countFarFromDate, type PresentPerson } from "../../dataset/index.shared.ts";
+import type { SessionTranscript } from "../../session-transcript/index.shared.ts";
 
 /**
  * What a file's position is based on; “context” = deliberately without time of day, “none” = (not yet) with a time of
@@ -103,47 +82,6 @@ export interface MethodsSessionSummary {
 }
 
 const SOURCE_KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
-
-/**
- * A session's numbers for the settings `settings` (as the export would use them), plus the comparison with the last
- * export (`compareExport` in `packages/media/src/export/export-state.ts`).
- *
- * @param exportRecord The export to compare; without it the session's last one, whichever folder it went into.
- */
-export function getMethodsSummary(
-  store: ProjectStore,
-  sessionId: Id,
-  settings: ExportSettings,
-  exportRecord: ExportRecord | null = store.getExportRecord(sessionId),
-): MethodsSessionSummary {
-  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
-  const empty = sessionTranscript.plan.durationMs <= 0;
-  const status =
-    exportRecord && !empty
-      ? compareExport(
-          store,
-          exportRecord,
-          settings,
-          getExportFingerprint(store, sessionId, settings, sessionTranscript),
-        )
-      : undefined;
-  // Missing files weigh more than a changed state: then there is no export at all that could be cited.
-  const exported = !status
-    ? "none"
-    : isExportCurrent(status)
-      ? "current"
-      : status.missingFileNames.length
-        ? "missing"
-        : "stale";
-  return {
-    sessionId,
-    ...getMethodsNumbers(sessionTranscript, settings.video),
-    exported,
-    exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
-    presentPersons: getPresentPersons(store, sessionId).map(toPresentPerson),
-    marks: getCalendarMarks(sessionTranscript),
-  };
-}
 
 /** Numbers from a finished session transcript: what went into it and what the export yields from it. */
 export function getMethodsNumbers(

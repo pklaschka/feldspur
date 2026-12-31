@@ -7,7 +7,7 @@ import type {
   SessionTranscript,
   SessionTranscriptContext,
   SessionTranscriptEntry,
-} from "../../../src/session-transcript/session-transcript.ts";
+} from "../../../src/session-transcript/session-transcript-model.shared.ts";
 
 export const END = createEntry({
   montageMs: 60_000,

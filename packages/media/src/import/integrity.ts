@@ -7,7 +7,7 @@
  *
  * Check results are neither research data nor time evidence: they are not written into the project file.
  *
- * Context: everything here is called by the main process (`apps/desktop/src/main/project/originals.ts`). The quick check
+ * Context: everything here is called by the main process (`apps/desktop/src/main/originals/originals.ts`). The quick check
  * (`getQuickFileCheck`) provides the state for the view and the guard before the export, the full one (`checkSources`)
  * runs when researchers have the originals checked or searched (`apps/desktop/src/renderer/project/originals/Originals.tsx`).
  * `findOriginals` and `verifyOriginal` serve relinking, `getExportVerdict` decides what blocks an export.

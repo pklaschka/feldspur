@@ -56,7 +56,7 @@ export type SourceKind = z.infer<typeof SourceKind>;
  * Dataset details (issue #206): what researchers say about their material, all optional and as text. Entered once for
  * the project (`project_meta`, key `dataset`), overridable per session (`FieldSession.dataset`); an empty field in the
  * session means “as in the project”. People one per line, keywords separated by commas. Read and merged in
- * `packages/media/src/dataset/dataset.ts`.
+ * `packages/media/src/dataset/dataset.shared.ts`.
  */
 export const DatasetInfo = z.object({
   title: z.string().optional(),
@@ -634,7 +634,7 @@ export type ProjectExportDefaults = z.infer<typeof ProjectExportDefaults>;
  * - content: SHA-256 over everything from the project file that goes into session transcript, variables, log and video
  * - originals: per source size and modification time of the original file at export (“missing” if it was missing)
  * - version: method of the fingerprint; a different one always counts as outdated
- * Computed and compared in `packages/media/src/export/export-state.ts`.
+ * Computed and compared in `packages/media/src/export/last-export/export-state.ts`.
  */
 export const ExportFingerprint = z.object({
   version: z.number().int(),

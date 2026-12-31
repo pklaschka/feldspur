@@ -3,7 +3,7 @@
  * Feldspur only reads them; checking reads every file in full, searching recognises files by checksum, and only
  * relinking or taking a changed file as the new version changes the project (both can be undone).
  *
- * The values come from the main process (`apps/desktop/src/main/project/project-originals.ts`).
+ * The values come from the main process (`apps/desktop/src/main/originals/project-originals.ts`).
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";

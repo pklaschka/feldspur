@@ -2,17 +2,17 @@
  * What a running export does in its folder: which files it writes, which it keeps from the last export and which it
  * takes out, and how much space that needs. `export-plan.ts` predicts the same for the UI from the project's settings.
  */
-import type { ReusableFileKeys, ProjectStore } from "@feldspur/core";
-import type { ExportFileKind } from "../export-files.ts";
-import { canKeepFile, getKeepableFiles, type ExportFolderState, type KeepableFiles } from "../export-keep.ts";
+import type { AppliedVolume, Id, ProjectStore, ReusableFileKeys } from "@feldspur/core";
 import { getFileChoiceSettings, type ExportOptions } from "../export-options.ts";
 import { getOwnFileNames } from "./export-ownership.ts";
-import { getExportNames, getLeftoverFileNames, isCopyInFolder, type ExportNames } from "../export-plan.ts";
 import { getChosenExportFileKinds } from "../export-settings.ts";
 import { getMontageVideoSpaceNeeds, getOtherFilesSpaceNeed, type SpaceNeed } from "./export-space.ts";
-import type { ExportJob } from "../export-job.ts";
-import { DEFAULT_FORMAT } from "../../montage/index.ts";
-import type { SessionTranscript } from "../../session-transcript/index.ts";
+import type { ExportFileKind } from "../export-files.shared.ts";
+import type { ExportFolderState } from "../export-folder-state.ts";
+import { type ExportNames, getExportNames, getLeftoverFileNames, isCopyInFolder } from "../export-names.ts";
+import { DEFAULT_FORMAT } from "../../montage/index.shared.ts";
+import type { SessionTranscript } from "../../session-transcript/index.shared.ts";
+import { canKeepFile, getKeepableFiles, type KeepableFiles } from "../last-export/index.ts";
 
 /** What an export does in its folder, decided before the first change. */
 export interface FolderPlan {
@@ -45,7 +45,7 @@ export function planFolder(
   sessionTranscript: SessionTranscript,
   outFolder: string,
   options: ExportOptions,
-  appliedVolumes: ExportJob["appliedVolumes"],
+  appliedVolumes: Map<Id, AppliedVolume | null>,
 ): FolderPlan {
   const exportNames = getExportNames(
     store,

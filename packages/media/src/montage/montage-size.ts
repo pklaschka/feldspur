@@ -2,11 +2,11 @@
  * How large the montage video becomes: the estimate before an export, and how much picture a format needs, which also
  * sets the upper bit rate of the encoders (`montage-encoder.ts`).
  */
-import { DEFAULT_FORMAT, type MontageFormat, type RESOLUTIONS, getWidthFor } from "./layout.ts";
 import { type Id } from "@feldspur/core";
 import { type MontageQuality } from "@feldspur/core/montage";
 import { type MontageShot, planShots } from "./montage-shots.ts";
-import type { SessionTranscript } from "../session-transcript/index.ts";
+import { DEFAULT_FORMAT, getWidthFor, type MontageFormat, type RESOLUTIONS } from "./layout.shared.ts";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
 
 /** What `estimateMontageBytes` says about the size of a montage video, in bytes. */
 interface MontageBytesEstimate {

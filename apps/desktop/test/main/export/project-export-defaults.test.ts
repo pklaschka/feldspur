@@ -1,5 +1,5 @@
 /**
- * The project's defaults for the export (`apps/desktop/src/main/export/scopes/project-export-defaults.ts`): stored in the project
+ * The project's defaults for the export (`apps/desktop/src/main/export/project-export-defaults.ts`): stored in the project
  * file, can be undone, apply to the export settings and the size estimate. The last part needs ffmpeg, otherwise
  * skipped.
  */

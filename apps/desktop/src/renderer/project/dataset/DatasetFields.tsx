@@ -1,6 +1,6 @@
 /**
  * The fields of the dataset details (#206), shared by “Projekt und Datensatz” (details for the whole project) and a
- * session's details (what holds for that session only). Which fields exist is said in `packages/media/src/dataset/dataset.ts`;
+ * session's details (what holds for that session only). Which fields exist is said in `packages/media/src/dataset/dataset.shared.ts`;
  * here, how they are grouped: content, people, use.
  *
  * Everything is optional. With `projectDataset` (a session's details) every empty field shows in grey what applies from the

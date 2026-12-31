@@ -23,7 +23,7 @@ import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { LoudEvent } from "../analysis/index.ts";
 import { formatImageDescription, formatPhotoStack, toImageRef } from "./image-description.ts";
 import { findMontageOmission, formatMontageOmission, getClampedMontageMs } from "../montage/index.ts";
-import type { ImageRef, SessionTranscriptEntry } from "./session-transcript.ts";
+import type { ImageRef, SessionTranscriptEntry } from "./session-transcript-model.shared.ts";
 
 /** What every kind of entry is made from. */
 export interface SessionTranscriptEntryBasis {

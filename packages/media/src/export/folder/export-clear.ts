@@ -9,9 +9,9 @@ import { join } from "node:path";
 import type { ExportFolder } from "./export-folder.ts";
 import type { FolderPlan } from "./export-folder-plan.ts";
 import type { ProtectionCheck } from "./export-protection.ts";
-import { getOutPath, removeLeftPartFiles } from "../export-write.ts";
 import { log } from "../../log.ts";
-import { ORIGINALS_FOLDER, pruneOriginalsFolder } from "../originals-copy.ts";
+import { ORIGINALS_FOLDER } from "../export-files.shared.ts";
+import { getOutPath, pruneOriginalsFolder, removeLeftPartFiles } from "../writing/index.ts";
 
 /**
  * The files `clearFolder` takes out: what does not belong to this export, and checksum list, LIESMICH and metadata also

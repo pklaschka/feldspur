@@ -10,11 +10,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { exportSession } from "../../../src/export/export.ts";
 import { applyImport, scanPaths } from "../../../src/import/import.ts";
 import { formatReadmeHtml } from "../../../src/export/documents/readme.ts";
-import type { MontageFormat } from "../../../src/montage/layout.ts";
-import { MANIFEST_NAME, README_NAME } from "../../../src/dataset/dataset.ts";
 import { computeFileSha256 } from "../../../src/import/hash.ts";
 import { createSessionTranscript } from "../../../src/session-transcript/session-transcript.ts";
 import { hasFFmpeg, makePhoto } from "../../fixtures.ts";
+import type { MontageFormat } from "../../../src/montage/layout.shared.ts";
+import { MANIFEST_NAME, README_NAME } from "../../../src/dataset/dataset.shared.ts";
 
 describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
   let folder: string;

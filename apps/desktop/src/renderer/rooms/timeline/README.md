@@ -178,7 +178,7 @@ neu zu starten. Zeichnet das Fenster nichts (minimiert, verdeckt), läuft die Ma
 
 **Lautstärke beim Anhören:** Jede Aufnahme klingt so laut, wie sie im Montagevideo klänge. Die Zahlen rechnet eine
 Stelle aus, `getAppliedVolume` in `@feldspur/core` (Verstärkung in dB, Kompressor ja oder nein); `packages/media` baut
-daraus den Filter für ffmpeg, die Oberfläche die Knoten von Web Audio (`platform/volume/volumeRouting.ts`: Verstärkung,
+daraus den Filter für ffmpeg, die Oberfläche die Knoten von Web Audio (`sound/volumeRouting.ts`: Verstärkung,
 Kompressor, Begrenzer mit denselben Werten). `applyVolume` hängt einen Player einmal an diese Kette und stellt sie
 danach nur noch; `releaseVolume` löst sie, wenn der Player verworfen wird. Das gilt für die Töne der Achse
 (`usePlayer`, je Bild neu gelesen, damit eine geänderte Einstellung sofort klingt), für die Player in den Abläufen
@@ -659,7 +659,7 @@ dort liegt; eine Kontext-Datei sagt stattdessen, dass sie für den ganzen Tag gi
 Beleg ruht; der Schalter nimmt den Beleg in die Rechnung oder heraus, `platform.setEvidenceEnabled`, der
 Papierkorb löscht eine eingetragene Uhrzeit, `platform.removeEvidence`; beides lässt sich rückgängig machen) mit dem Link für eine Uhrzeit (`SpokenTimeEntry`), und eingeklappt (`ui/Disclosure`) „Lautstärke im
 Montagevideo“ (`VolumeControl`, nur für Aufnahmen) und „Datei und Prüfsumme“. Die Sätze schreibt der Raum aus den
-Werten der Ansicht (`files/placementEvidence.ts`), nicht aus `detail` des Hauptprozesses. Schließen (Knopf oder Esc, Befehl
+Werten der Ansicht (`model/placementEvidence.ts`), nicht aus `detail` des Hauptprozesses. Schließen (Knopf oder Esc, Befehl
 `closeFileInspector`; Esc nur, wenn nichts darüber liegt, `useEscapeCommand`) nimmt `source` aus der Adresse und gibt
 den Fokus an die Datei auf der Achse zurück. Ein ausgewählter Tagebucheintrag öffnet keine Seitenleiste.
 

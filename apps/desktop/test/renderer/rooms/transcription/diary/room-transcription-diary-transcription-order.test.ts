@@ -1,6 +1,6 @@
 /**
  * The order of typing up in the room “Transkription”
- * (`apps/desktop/src/renderer/rooms/transcription/diary/entryNavigation/diaryTranscriptionOrder.ts`): which item follows which, where
+ * (`apps/desktop/src/renderer/rooms/transcription/model/diaryTranscriptionOrder.ts`): which item follows which, where
  * “Nächster Eintrag” leads, when the room's work is done, and the tally after “Fertig”.
  */
 import { describe, expect, it } from "vite-plus/test";

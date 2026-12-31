@@ -1,5 +1,5 @@
 /**
- * State of an export across restarts (`packages/media/src/export/export-state.ts`, issue #72): when does an export count
+ * State of an export across restarts (`packages/media/src/export/last-export/export-state.ts`, issue #72): when does an export count
  * as outdated, and with what reason?
  */
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -7,14 +7,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import {
-  compareExport,
-  getExportFingerprint,
-  FINGERPRINT_VERSION,
-  getSettingChanges,
-} from "../../src/export/export-state.ts";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
 import { hasFFmpeg, makePhoto } from "../fixtures.ts";
+import {
+  compareExport,
+  FINGERPRINT_VERSION,
+  getExportFingerprint,
+  getSettingChanges,
+} from "../../src/export/last-export/export-state.ts";
 
 const SETTINGS: ExportSettings = {
   video: true,

@@ -15,7 +15,7 @@ import {
   type SessionTranscriptEntry,
   toLineTextWithClockWord,
   toTextWithClockWord,
-} from "../session-transcript/index.ts";
+} from "../session-transcript/index.shared.ts";
 
 /** A line of the session transcript in its short form. */
 export interface ShortLine {

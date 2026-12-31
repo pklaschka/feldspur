@@ -92,7 +92,7 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
   die Originale aller Einsätze liegen, nach Ordnern, und wie sie stehen. „Alle Prüfsummen prüfen“ liest jede Datei
   ganz, „Originale suchen…“ (oben für alle, in der Tabelle „Ordner suchen…“ für einen Ordner) erkennt Dateien an der
   Prüfsumme. Eine veränderte Datei lässt sich als neue Fassung übernehmen oder durch die ursprüngliche ersetzen; beides
-  ist ein Schritt für Rückgängig. Die Werte rechnet `main/project/project-originals.ts`; der laufende Vorgang liegt im
+  ist ein Schritt für Rückgängig. Die Werte rechnet `main/originals/project-originals.ts`; der laufende Vorgang liegt im
   Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
 - **Sicherungen** (`backups/Backups.tsx`, Entwurf `projekt-sicherungen`): neueste oben, die ersten sechs, darunter „4 ältere
@@ -123,7 +123,7 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
   Montagevideo geht, setzt der Hauptprozess durch. Anders als im Entwurf ist das Montagevideo wählbar.
 
 - `dataset/DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
-  steht in `packages/media/src/dataset/dataset.ts`.
+  steht in `packages/media/src/dataset/dataset.shared.ts`.
 - `people/PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD, bei Mitwirkenden dazu die Rolle (eine Zeile in `people/PersonRow.tsx`, die Zeilen und ihre
   Änderungen in `people/usePersonDrafts.ts`, was an einer Zeile falsch sein kann in `people/personProblems.ts`). Gespeichert wird
   ein Text mit einer Person je Zeile, die Rolle nach einem Tabulator (`formatContributors`). Darunter (`people/AddPersonArea.tsx`) „Person aus „Forschende“ hinzufügen“

@@ -1,12 +1,12 @@
-/** Field calendar of the overview (`packages/media/src/dataset/field-calendar.ts`): axis, hour labels and the SVG graphic. */
+/** Field calendar of the overview (`packages/media/src/dataset/field-calendar.shared.ts`): axis, hour labels and the SVG graphic. */
 import { describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import {
-  getCalendarAxis,
+  type CalendarDay,
   createFieldCalendarSvg,
   formatHourLabel,
-  type CalendarDay,
-} from "../../src/dataset/field-calendar.ts";
+  getCalendarAxis,
+} from "../../src/dataset/field-calendar.shared.ts";
 
 describe("Field calendar", () => {
   it("puts days with different dates on the same time-of-day axis, rounded to full hours", () => {

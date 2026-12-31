@@ -11,10 +11,10 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
-import { DEFAULT_FORMAT } from "../../src/montage/layout.ts";
 import { renderMontage, type OverlayRenderer } from "../../src/montage/montage-video.ts";
 import { createSessionTranscript } from "../../src/session-transcript/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "../fixtures.ts";
+import { DEFAULT_FORMAT } from "../../src/montage/layout.shared.ts";
 
 const FPS = DEFAULT_FORMAT.fps;
 

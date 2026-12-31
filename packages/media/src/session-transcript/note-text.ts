@@ -2,7 +2,7 @@
  * Content of note files (.txt, .md), so they can appear as context in the session transcript. The original file is read
  * (originals are never changed); a small cache avoids reading again.
  *
- * Context: called by `packages/media/src/context.ts`, which assembles the context items. The text is not taken into the
+ * Context: called by `packages/media/src/session-transcript/context.ts`, which assembles the context items. The text is not taken into the
  * project file: if the note file changes, the next session transcript changes with it.
  */
 import { readFileSync, statSync } from "node:fs";

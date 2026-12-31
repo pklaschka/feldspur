@@ -5,8 +5,8 @@
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 import { getDocumentVariables } from "../../../src/export/documents/document-variables.ts";
-import type { SessionTranscript } from "../../../src/session-transcript/session-transcript.ts";
 import { getColumnName, createXlsx } from "../../../src/export/documents/xlsx.ts";
+import type { SessionTranscript } from "../../../src/session-transcript/session-transcript-model.shared.ts";
 
 describe("Excel file", () => {
   it.each`

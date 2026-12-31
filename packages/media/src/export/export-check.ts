@@ -8,20 +8,25 @@
 import { statSync } from "node:fs";
 import { mkdir, readFile, rmdir } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
-import { MANIFEST_NAME } from "../dataset/index.ts";
 import { EXPORT_ERRORS } from "./export-errors.ts";
-import { getFileStampText, isFileChangedSince, MISSING_FILE_STAMP } from "./export-keep.ts";
-import {
-  createForeignFileCheck,
-  ensureSpace,
-  isSameFile,
-  type ProtectionCheck,
-  type SpaceNeed,
-} from "./folder/index.ts";
-import { getOutPath, getPartFilePath } from "./export-write.ts";
+import { createForeignFileCheck, ensureSpace, type ProtectionCheck, type SpaceNeed } from "./folder/index.ts";
 import { computeFileSha256 } from "../import/index.ts";
-import { parseManifest, type OriginalCopy } from "./originals-copy.ts";
-import { ensureFolderWritable, ensureWritable } from "./write-check.ts";
+import { MANIFEST_NAME } from "../dataset/index.shared.ts";
+import { isSameFile } from "../same-path.ts";
+import {
+  getFileStampText,
+  isFileChangedSince,
+  MISSING_FILE_STAMP,
+  type VouchedFileStamps,
+} from "./last-export/index.ts";
+import {
+  ensureFolderWritable,
+  ensureWritable,
+  getOutPath,
+  getPartFilePath,
+  type OriginalCopy,
+  parseManifest,
+} from "./writing/index.ts";
 
 /** What `prepareFolder` checks. */
 export interface FolderChecks {
@@ -44,12 +49,6 @@ export interface FolderChecks {
   /** How many of the files whose stamp is off are read, and how many there are. */
   onStampCheckProgress: ((doneCount: number, totalCount: number) => void) | undefined;
 }
-
-/**
- * Files whose stamp is off from the last export's, but which lie there as an export wrote them: the stamp each had when
- * it was read (`getFileStampText`), by its name.
- */
-export type VouchedFileStamps = ReadonlyMap<string, string>;
 
 /** What `prepareFolder` leaves for the export that follows. */
 export interface PreparedFolder {

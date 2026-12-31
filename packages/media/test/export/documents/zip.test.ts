@@ -1,12 +1,12 @@
 /**
- * Reading one file out of an archive on disk (`packages/media/src/export/documents/zip.ts`): from Feldspur's own archives, from others
+ * Reading one file out of an archive on disk (`packages/media/src/zip.ts`): from Feldspur's own archives, from others
  * and from files that are none.
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createZip, findZipEntry, type ZipEntry } from "../../../src/export/documents/zip.ts";
+import { createZip, findZipEntry, type ZipEntry } from "../../../src/zip.ts";
 
 describe("one file out of an archive", () => {
   const ENTRIES = [

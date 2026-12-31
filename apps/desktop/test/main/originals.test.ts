@@ -1,5 +1,5 @@
 /**
- * Original files (`apps/desktop/src/main/project/originals.ts`): find moved originals again and relink only with a matching
+ * Original files (`apps/desktop/src/main/originals/originals.ts`): find moved originals again and relink only with a matching
  * checksum, plus the check before the export.
  */
 import { createHash } from "node:crypto";

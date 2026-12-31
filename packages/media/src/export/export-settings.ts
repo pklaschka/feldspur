@@ -6,13 +6,10 @@
  * hands the same to `exportSession` (`apps/desktop/src/main/export/export-contents.ts`). So all three speak of one export.
  */
 import type { ExportSettings, Id, MontageMode, ProjectStore } from "@feldspur/core";
-import type { ExportFileKind } from "./export-files.ts";
-import { type AudioMixSetting, type MontageFormat, toValidMontageFormat } from "../montage/index.ts";
-import {
-  createSessionTranscript,
-  getSessionTranscriptOptions,
-  type SessionTranscript,
-} from "../session-transcript/index.ts";
+import { createSessionTranscript, getSessionTranscriptOptions } from "../session-transcript/index.ts";
+import type { ExportFileKind } from "./export-files.shared.ts";
+import { type AudioMixSetting, type MontageFormat, toValidMontageFormat } from "../montage/index.shared.ts";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
 
 /** The settings that say whether a file is written. */
 export type FileChoiceSettings = Pick<

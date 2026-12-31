@@ -3,8 +3,8 @@
  * builds the key of the file from them, `export-state.ts` hashes them.
  */
 import { getSessionSegments, toPlainTimeString } from "@feldspur/core";
-import type { SessionTranscript } from "../../session-transcript/index.ts";
 import type { Cell } from "./xlsx.ts";
+import type { SessionTranscript } from "../../session-transcript/index.shared.ts";
 
 /**
  * Document variables for MAXQDA (Variables › Import document variables): first columns document group and document

@@ -10,6 +10,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { boundaryProblem, classesOf, moduleOf } from "./feldspur.mjs";
+import { modelImportProblem, sharedImportProblem } from "./import-levels.mjs";
 
 const RENDERER = "/repo/apps/desktop/src/renderer";
 const TIMELINE = `${RENDERER}/rooms/timeline`;
@@ -77,12 +78,42 @@ describe("Doors of nested folders", () => {
     ${"main process imports shared types past it"} | ${`${MAIN}/ipc.ts`}                 | ${"../shared/api/session.ts"}    | ${/`api` is imported past its door/}
     ${"package imports a folder past its door"}    | ${`${MEDIA}/montage/layout.ts`}     | ${"../import/probe.ts"}          | ${/`import` is imported past its door/}
     ${"package folder imports a file at the top"}  | ${`${MEDIA}/montage/layout.ts`}     | ${"../process.ts"}               | ${null}
+    ${"shared file has a door of its own"}         | ${`${MEDIA}/export/export.ts`}      | ${"../montage/index.shared.ts"}  | ${null}
+    ${"shared file is imported past its door"}     | ${`${MEDIA}/export/export.ts`}      | ${"../montage/layout.shared.ts"} | ${/import `montage\/index\.shared\.ts`/}
+    ${"file imports the shared door of its own"}   | ${`${MEDIA}/montage/stills.ts`}     | ${"./index.shared.ts"}           | ${/through its own door/}
     ${"stylesheets have no door"}                  | ${`${TIMELINE}/Room.tsx`}           | ${"./axis/Axis.module.css"}      | ${null}
     ${"tests import what they test"}               | ${"/repo/packages/media/test/a.ts"} | ${"./fixtures/index.ts"}         | ${null}
   `("$scenario", ({ file, imported, message }) => {
     const problem = boundaryProblem(file, imported);
     if (message === null) expect(problem).toBeNull();
     else expect(problem).toMatch(message);
+  });
+});
+
+describe("Lower levels", () => {
+  it.each`
+    scenario                              | source                    | isTypeOnly | isAllowed
+    ${"another shared file"}              | ${"./layout.shared.ts"}   | ${false}   | ${true}
+    ${"the shared door of a folder"}      | ${"../a/index.shared.ts"} | ${false}   | ${true}
+    ${"one of the core's pure files"}     | ${"@feldspur/core/time"}  | ${false}   | ${true}
+    ${"the whole core, which needs Node"} | ${"@feldspur/core"}       | ${false}   | ${false}
+    ${"a type from the whole core"}       | ${"@feldspur/core"}       | ${true}    | ${true}
+    ${"a file of one place"}              | ${"./export.ts"}          | ${false}   | ${false}
+    ${"Node"}                             | ${"node:path"}            | ${false}   | ${false}
+  `("a shared file may load $scenario: $isAllowed", ({ source, isTypeOnly, isAllowed }) => {
+    expect(sharedImportProblem(source, { isTypeOnly }) === null).toBe(isAllowed);
+  });
+
+  it.each`
+    scenario                 | source                         | target                              | isAllowed
+    ${"another model"}       | ${"../../model/index.ts"}      | ${`${RENDERER}/model/index.ts`}     | ${true}
+    ${"a file of its own"}   | ${"./anchors.ts"}              | ${`${TIMELINE}/model/anchors.ts`}   | ${true}
+    ${"types of the app"}    | ${"../../shared/api/index.ts"} | ${`${MAIN}/../shared/api/index.ts`} | ${true}
+    ${"the core"}            | ${"@feldspur/core/time"}       | ${""}                               | ${true}
+    ${"what works with it"}  | ${"../store.ts"}               | ${`${TIMELINE}/store.ts`}           | ${false}
+    ${"a library for state"} | ${"zustand"}                   | ${""}                               | ${false}
+  `("a model may use $scenario: $isAllowed", ({ source, target, isAllowed }) => {
+    expect(modelImportProblem(source, target) === null).toBe(isAllowed);
   });
 });
 
@@ -449,6 +480,29 @@ export const A = (p: { actions: string; controls: string; name: string }) => {
   );
 };
 `,
+      // Reported: both sides of the circle, also the one that needs only a type. Allowed: the way into a third folder,
+      // and a shared file that a folder needs and that needs nothing back.
+      "files/loopA/index.ts": `export { a } from "./loop-there.ts";\n`,
+      "files/loopA/loop-there.ts": `import { b } from "../loopB/index.ts";\nimport { c } from "../loopC/index.ts";\n/** Doc. */\nexport const a = [b, c];\n`,
+      "files/loopA/index.shared.ts": `export { word } from "./word.shared.ts";\n`,
+      "files/loopA/word.shared.ts": `/** Doc. */\nexport const word = "word";\n`,
+      "files/loopB/index.ts": `export { b } from "./loop-back.ts";\n`,
+      "files/loopB/loop-back.ts": `import type { a } from "../loopA/index.ts";\n/** Doc. */\nexport const b = (value: typeof a) => value;\n`,
+      "files/loopC/index.ts": `export { c } from "./loop-end.ts";\n`,
+      "files/loopC/loop-end.ts": `import { word } from "../loopA/index.shared.ts";\n/** Doc. */\nexport const c = word;\n`,
+      // Reported: the import of Node and the global. Allowed: the type, a property of the same name.
+      "files/everywhere.shared.ts": `import { join } from "node:path";
+import type { Stats } from "node:fs";
+/** Doc. */
+export const getPlace = (stats: Stats, options: { window: string }) => [join("a"), stats, options.window, process.cwd()];
+`,
+      // Reported: the hook and the type from the store beside the model.
+      "files/model/idea.ts": `import { useState } from "react";
+import type { Store } from "../store.ts";
+import { word } from "./word.ts";
+/** Doc. */
+export const idea = (store: Store) => [useState, store, word];
+`,
       "ui/SemanticMacro.tsx": `import { Select } from "@lingui/react/macro";
 export const A = (p: { name: string }) => <div><Select value={p.name} other="" /></div>;
 `,
@@ -463,6 +517,9 @@ ${big}`,
     }
     const rules = [
       "module-boundaries",
+      "no-folder-circles",
+      "shared-files",
+      "model-files",
       "no-bridge",
       "no-date",
       "max-lines",
@@ -534,6 +591,11 @@ ${big}`,
     ${"across.ts"}               | ${"module-boundaries"}        | ${1}
     ${"nested.ts"}               | ${"module-boundaries"}        | ${1}
     ${"excused.ts"}              | ${"module-boundaries"}        | ${1}
+    ${"loop-there.ts"}           | ${"no-folder-circles"}        | ${1}
+    ${"loop-back.ts"}            | ${"no-folder-circles"}        | ${1}
+    ${"loop-end.ts"}             | ${"no-folder-circles"}        | ${0}
+    ${"everywhere.shared.ts"}    | ${"shared-files"}             | ${2}
+    ${"idea.ts"}                 | ${"model-files"}              | ${2}
     ${"file-01.ts"}              | ${"max-folder-files"}         | ${1}
     ${"file-02.ts"}              | ${"max-folder-files"}         | ${0}
     ${"file-01.ts"}              | ${"recommended-folder-files"} | ${2}

@@ -9,7 +9,7 @@ import type { FeldspurError } from "@feldspur/core/errors";
 import { EXPORT_ERRORS } from "../../../../../packages/media/src/export/export-errors.ts";
 import { createDiskFullError, toFriendlyWriteError } from "@feldspur/media";
 import { expect, it, onTestFinished, vi } from "vite-plus/test";
-import { getPartFilePath } from "../../../../../packages/media/src/export/export-write.ts";
+import { getPartFilePath } from "../../../../../packages/media/src/export/writing/export-write.ts";
 
 vi.mock("electron", () => ({ shell: {} }));
 const { findPathToFix } = await import("../../../src/main/export/export-path-to-fix.ts");

@@ -1,20 +1,20 @@
 /**
- * Figures per session for the overview and the table for the methods section (`packages/media/src/export/documents/methods-summary.ts`,
- * `packages/media/src/export/documents/methods-table.ts`), including sources far from the session's date (#226).
+ * Figures per session for the overview and the table for the methods section (`packages/media/src/export/documents/methods-numbers.ts`,
+ * `packages/media/src/export/documents/methods-table.shared.ts`), including sources far from the session's date (#226).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { isNearDate } from "../../../src/dataset/field-calendar.ts";
 import { analyzeSession } from "../../../src/analysis/analyze.ts";
-import { getExportFingerprint } from "../../../src/export/export-state.ts";
 import { applyImport, scanPaths } from "../../../src/import/import.ts";
-import { getMethodsSummary } from "../../../src/export/documents/methods-summary.ts";
 import { createSessionTranscript } from "../../../src/session-transcript/session-transcript.ts";
-import { getOutputTable } from "../../../src/export/documents/methods-table.ts";
 import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncAudio, makeSyncDay } from "../../fixtures.ts";
+import { isNearDate } from "../../../src/dataset/field-calendar.shared.ts";
+import { getMethodsSummary } from "../../../src/export/methods-summary.ts";
+import { getOutputTable } from "../../../src/export/documents/methods-table.shared.ts";
+import { getExportFingerprint } from "../../../src/export/last-export/export-state.ts";
 
 const SETTINGS: ExportSettings = {
   video: true,

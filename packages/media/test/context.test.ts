@@ -1,6 +1,6 @@
 /**
  * Context items (issue #108) in the session transcript, in document variables, companion log and fingerprint
- * of the export (`packages/media/src/context.ts`, `session-transcript.ts`, `export.ts`, `export-state.ts`).
+ * of the export (`packages/media/src/session-transcript/context.ts`, `session-transcript.ts`, `export.ts`, `export-state.ts`).
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,8 +9,9 @@ import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { formatCompanionLogCsv } from "../src/export/documents/companion-log.ts";
 import { getDocumentVariables } from "../src/export/documents/document-variables.ts";
-import { getExportFingerprint } from "../src/export/export-state.ts";
-import { createSessionTranscript, formatEntryText } from "../src/session-transcript/session-transcript.ts";
+import { createSessionTranscript } from "../src/session-transcript/session-transcript.ts";
+import { formatEntryText } from "../src/session-transcript/session-transcript-model.shared.ts";
+import { getExportFingerprint } from "../src/export/last-export/export-state.ts";
 
 const SETTINGS: ExportSettings = {
   video: false,

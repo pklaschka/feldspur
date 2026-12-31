@@ -7,16 +7,16 @@
  * Context: the writers (`export-writers.ts`) note checksums on the way and write the list last.
  */
 import { createHash } from "node:crypto";
-import { MANIFEST_NAME } from "../dataset/index.ts";
-import type { ExportFileKind } from "./export-files.ts";
 import type { ExportJob } from "./export-job.ts";
-import { isFileUntouched, type ExportFolderState } from "./export-keep.ts";
-import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
-import type { ExportNames } from "./export-plan.ts";
-import { isSameFile } from "./folder/index.ts";
+import { type ExportNames, FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import { computeFileSha256 } from "../import/index.ts";
 import { log } from "../log.ts";
-import { readChecksumsInFolder } from "./originals-copy.ts";
+import { MANIFEST_NAME } from "../dataset/index.shared.ts";
+import type { ExportFileKind } from "./export-files.shared.ts";
+import type { ExportFolderState } from "./export-folder-state.ts";
+import { isSameFile } from "../same-path.ts";
+import { isFileUntouched } from "./last-export/index.ts";
+import { readChecksumsInFolder } from "./writing/index.ts";
 
 /**
  * Checksums of copies in the folder that need not be read again: as the last export's list states them, if neither the

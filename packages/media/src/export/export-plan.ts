@@ -3,24 +3,8 @@
  * itself runs in `export.ts` with the same plan, so that the list in the room “Ausgabe” (`getSessionExportOverview`,
  * `apps/desktop/src/main/`) announces what then happens.
  */
-import { statSync } from "node:fs";
-import {
-  ReusableFileKeys,
-  type ExportRecord,
-  type ExportSettings,
-  type Id,
-  type ProjectStore,
-  type Source,
-} from "@feldspur/core";
+import { type ExportRecord, type ExportSettings, type Id, type ProjectStore, ReusableFileKeys } from "@feldspur/core";
 import { getKnownAppliedVolumes } from "../analysis/index.ts";
-import { EXPORT_FILE_KINDS, getExportFileKind, type ExportFileKind, type PlannedExportFile } from "./export-files.ts";
-import { canKeepFile, getKeepableFiles, type ExportFolderState } from "./export-keep.ts";
-import {
-  EXPORT_FILE_KINDS_IN_WRITING_ORDER,
-  FILE_NAME_BY_EXPORT_FILE_KIND,
-  getBaseName,
-  getProjectFileName,
-} from "./export-names.ts";
 import { createProtectionCheck, getOwnFileNames, type ProtectionCheck } from "./folder/index.ts";
 import {
   createSessionTranscriptForExport,
@@ -28,11 +12,19 @@ import {
   getChosenExportFileKinds,
   getMontageFormat,
 } from "./export-settings.ts";
-import { getOutPath } from "./export-write.ts";
 import type { FileState } from "../import/index.ts";
 import { isSamePath } from "../same-path.ts";
-import { planOriginals, type OriginalCopy } from "./originals-copy.ts";
-import type { SessionTranscript } from "../session-transcript/index.ts";
+import {
+  EXPORT_FILE_KINDS,
+  type ExportFileKind,
+  getExportFileKind,
+  type PlannedExportFile,
+} from "./export-files.shared.ts";
+import type { ExportFolderState } from "./export-folder-state.ts";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
+import { getExportNames, getFileSizeBytes, getLeftoverFileNames, isCopyInFolder } from "./export-names.ts";
+import { canKeepFile, getKeepableFiles } from "./last-export/index.ts";
+import { getOutPath, type OriginalCopy } from "./writing/index.ts";
 
 /** What `planExportFiles` needs besides the session. */
 export interface ExportPlanOptions {
@@ -46,18 +38,6 @@ export interface ExportPlanOptions {
   sessionTranscript?: SessionTranscript;
   /** What the check of the originals before the export will probably find, for the companion log. */
   originalStates?: ReadonlyMap<Id, FileState>;
-}
-
-/** The files of one export by name. */
-export interface ExportNames {
-  /** Common name prefix (`getBaseName`), also the document name in MAXQDA. */
-  base: string;
-  /** Names per kind of file, only of the kinds that are part of the export, in the order of writing. */
-  fileNamesByExportFileKind: ReadonlyMap<ExportFileKind, readonly string[]>;
-  /** The copies of the originals; empty without them. */
-  copies: OriginalCopy[];
-  /** Name of the project file's copy; null without it. */
-  projectFileName: string | null;
 }
 
 /** The folder the next export would write, as the last one left it. */
@@ -114,60 +94,6 @@ export function planExportFiles(
   }));
 }
 
-/** Names of all files an export with these kinds writes. */
-export function getExportNames(
-  store: ProjectStore,
-  sessionTranscript: SessionTranscript,
-  chosenExportFileKinds: ReadonlySet<ExportFileKind>,
-  options: { hasProjectFile: boolean },
-): ExportNames {
-  const base = getBaseName(store, sessionTranscript);
-  const hasOriginals = chosenExportFileKinds.has("originals");
-  // Copies of the originals (issue #208): all sources of the session, as in the companion log.
-  const copies = hasOriginals
-    ? planOriginals(sessionTranscript.timelineInput.sources, sessionTranscript.timelineInput.devices)
-    : [];
-  // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
-  const projectFileName = hasOriginals && options.hasProjectFile ? getProjectFileName(store) : null;
-  const originalsNames = [...copies.map((copy) => copy.path), ...(projectFileName ? [projectFileName] : [])];
-  return {
-    base,
-    copies,
-    projectFileName,
-    fileNamesByExportFileKind: new Map(
-      EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((exportFileKind) => chosenExportFileKinds.has(exportFileKind)).map(
-        (exportFileKind) => [
-          exportFileKind,
-          exportFileKind === "originals" ? originalsNames : [FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](base)],
-        ],
-      ),
-    ),
-  };
-}
-
-/**
- * The files the last export left in the folder that this one does not write.
- *
- * @param ownFileNames The files in the folder that Feldspur wrote (`getOwnFileNames`).
- */
-export function getLeftoverFileNames(exportNames: ExportNames, ownFileNames: readonly string[]): string[] {
-  const plannedFileNames = new Set([...exportNames.fileNamesByExportFileKind.values()].flat());
-  return ownFileNames.filter((fileName) => !plannedFileNames.has(fileName));
-}
-
-/** Whether a copy of the last export still counts, as far as can be told without reading it (see `copyOriginals`). */
-export function isCopyInFolder(
-  { source, path }: { source: Pick<Source, "sizeBytes">; path: string },
-  outFolder: string,
-  lastExportState: ExportFolderState | undefined,
-): boolean {
-  return (
-    lastExportState !== undefined &&
-    lastExportState.files.includes(path) &&
-    getFileSizeBytes(getOutPath(outFolder, path)) === source.sizeBytes
-  );
-}
-
 /** What the next export does with a chosen kind of file, and how large it is in the folder. */
 function planChosenFile(
   exportFileKind: ExportFileKind,
@@ -192,16 +118,6 @@ function planChosenFile(
     nextAction: canBeKept ? "keep" : "write",
     sizeBytes: areAllThere && !isSizeUnknown ? sizes.reduce<number>((byteSum, size) => byteSum + (size ?? 0), 0) : null,
   };
-}
-
-/** Size of a file in bytes; null if it is not there. */
-function getFileSizeBytes(path: string): number | null {
-  try {
-    const stats = statSync(path);
-    return stats.isFile() ? stats.size : null;
-  } catch {
-    return null;
-  }
 }
 
 /** What the next export does with a kind of file that is not chosen: take out what lies there of it. */

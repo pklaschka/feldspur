@@ -1,4 +1,4 @@
-/** Door of `dataset`: the fields of the dataset, the people and the field calendar. */
+/** Door of `dataset` that everyone may use: the fields of the dataset, the people and the field calendar. */
 export {
   ACCESS_SUGGESTIONS,
   cleanDataset,
@@ -31,7 +31,7 @@ export {
   RO_CRATE_NAME,
   setProjectDataset,
   toKeywordList,
-} from "./dataset.ts";
+} from "./dataset.shared.ts";
 export {
   CALENDAR_MARK_KIND_LABEL,
   CALENDAR_MARK_KINDS,
@@ -46,11 +46,11 @@ export {
   getDayStart,
   getFromDayStartMs,
   isNearDate,
-} from "./field-calendar.ts";
+} from "./field-calendar.shared.ts";
 export {
   formatPresentPersonNames,
   formatPresentPersonShorts,
   getPresentPersons,
   type PresentPerson,
   toPresentPerson,
-} from "./present-persons.ts";
+} from "./present-persons.shared.ts";

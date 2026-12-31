@@ -1,5 +1,5 @@
 /**
- * What the room “Transkription” shows for an address (`apps/desktop/src/renderer/rooms/transcription/subject/subject.ts`): a
+ * What the room “Transkription” shows for an address (`apps/desktop/src/renderer/rooms/transcription/model/subject.ts`): a
  * recording, a diary entry, a file kept as context, something that is gone, or nothing; and where the room opens
  * when the address names nothing.
  */

@@ -1,22 +1,5 @@
 /** Door of `montage`: the montage with its shots, layout and video. */
 export { createMontageFcpxml, type FcpxmlOptions } from "./fcpxml.ts";
-export {
-  type AudioMixSetting,
-  type Box,
-  DEFAULT_FORMAT,
-  formatText,
-  FRAME_RATES,
-  getMontageLayout,
-  getVideoTiles,
-  getWidthFor,
-  MAX_TILES,
-  MONTAGE_QUALITIES,
-  type MontageFormat,
-  type MontageLayout,
-  type MontageQuality,
-  RESOLUTIONS,
-  toValidMontageFormat,
-} from "./layout.ts";
 export { findVideoEncoder, pickEncoder } from "./montage-encoder.ts";
 export { getMontageId, getTextBlock, toFrameAsInMontageId } from "./montage-id.ts";
 export { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";

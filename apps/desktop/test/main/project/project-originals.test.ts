@@ -1,6 +1,6 @@
 /**
- * The originals of the whole project (`apps/desktop/src/main/project/project-originals.ts`) and taking a changed file as the
- * new original (`acceptNewVersion` in `apps/desktop/src/main/project/originals.ts`).
+ * The originals of the whole project (`apps/desktop/src/main/originals/project-originals.ts`) and taking a changed file as the
+ * new original (`acceptNewVersion` in `apps/desktop/src/main/originals/originals.ts`).
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

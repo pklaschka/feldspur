@@ -1,6 +1,6 @@
 /**
  * The pure rules for the lines of a recording in the room “Transkription”
- * (`apps/desktop/src/renderer/rooms/transcription/recordingTranscript/transcriptLines.ts`, `newTranscriptLineDraft.ts`,
+ * (`apps/desktop/src/renderer/rooms/transcription/model/transcriptLines.ts`, `newTranscriptLineDraft.ts`,
  * `transcriptLineQueue.ts`): the speaker label in front, splitting with its guessed time mark, the line heard, what
  * leaving a line stores, the draft of a new line, and the order of queued calls.
  */

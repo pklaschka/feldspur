@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Volume in the room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`, `platform/volume/volumeRouting.ts`): a recording
+ * Volume in the room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`, `sound/volumeRouting.ts`): a recording
  * sounds in the app with the gain, compressor and limiter the montage video gives it, and “Pegel messen” in the
  * sidebar measures the volume level that “automatisch” goes by. Players and Web Audio are stand-ins that remember
  * where each sound would go.

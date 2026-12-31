@@ -22,7 +22,9 @@ import {
   type Source,
   type SourceKind,
 } from "@feldspur/core";
-import { formatImageDescription, getNoteText, type ImageRef, toImageRef } from "./session-transcript/index.ts";
+import { formatImageDescription, toImageRef } from "./image-description.ts";
+import { getNoteText } from "./note-text.ts";
+import type { ImageRef } from "./session-transcript-model.shared.ts";
 
 /** A context item, fully labelled. It is either a diary entry (`diaryEntry`) or a whole source. */
 export interface LabelledContextItem {

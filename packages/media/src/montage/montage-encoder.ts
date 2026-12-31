@@ -3,11 +3,11 @@
  * for the first one that works on this computer.
  */
 import { roundToMultiple } from "@feldspur/core/round";
-import { DEFAULT_FORMAT, type MontageFormat, getWidthFor } from "./layout.ts";
 import { type MontageQuality } from "@feldspur/core/montage";
 import { PROBE_TIMEOUT_MS, runTool } from "../process.ts";
 import { getPictureScale } from "./montage-size.ts";
 import { log } from "../log.ts";
+import { DEFAULT_FORMAT, getWidthFor, type MontageFormat } from "./layout.shared.ts";
 
 /** What a quality level asks of each encoder. */
 interface EncoderQuality {

@@ -112,6 +112,9 @@ export const EXPORT_SPACE_NEEDS = {
 /** What an export needs disk space for (`EXPORT_SPACE_NEEDS`). */
 export type ExportSpaceNeed = keyof typeof EXPORT_SPACE_NEEDS;
 
+/** Subfolder of the copies in the session's export folder. */
+export const ORIGINALS_FOLDER = "Originale";
+
 /**
  * The kind of a file of an export, by its name in the session's export folder (as in `ExportRecord.files`).
  *

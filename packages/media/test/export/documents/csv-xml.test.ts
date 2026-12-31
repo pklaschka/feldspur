@@ -1,10 +1,10 @@
 /**
- * Small helpers for export files: CSV for Excel (`packages/media/src/export/documents/csv.ts`) and XML escaping
- * (`packages/media/src/xml.ts`).
+ * Small helpers for export files: CSV for Excel (`packages/media/src/export/documents/csv.shared.ts`) and XML escaping
+ * (`packages/media/src/xml.shared.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
-import { formatExcelCsv } from "../../../src/export/documents/csv.ts";
-import { escapeXml } from "../../../src/xml.ts";
+import { formatExcelCsv } from "../../../src/export/documents/csv.shared.ts";
+import { escapeXml } from "../../../src/xml.shared.ts";
 
 describe("excelCsv", () => {
   it("writes BOM, semicolon and CRLF", () => {

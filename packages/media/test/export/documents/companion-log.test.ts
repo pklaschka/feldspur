@@ -4,9 +4,9 @@
  */
 import { ExportSettings, ProjectExportDefaults, ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { getExportFingerprint } from "../../../src/export/export-state.ts";
 import { formatCompanionLogCsv, type CompanionLogDetails } from "../../../src/export/documents/companion-log.ts";
 import { createSessionTranscript } from "../../../src/session-transcript/session-transcript.ts";
+import { getExportFingerprint } from "../../../src/export/last-export/export-state.ts";
 
 describe("Companion log", () => {
   let store: ProjectStore;

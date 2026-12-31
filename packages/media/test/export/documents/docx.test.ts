@@ -5,11 +5,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscriptDocx } from "../../../src/export/documents/docx.ts";
 import type { Still } from "../../../src/montage/stills.ts";
-import type {
-  SessionTranscript,
-  SessionTranscriptContext,
-  SessionTranscriptEntry,
-} from "../../../src/session-transcript/session-transcript.ts";
 import {
   createEntry,
   createMockSessionTranscript,
@@ -18,6 +13,11 @@ import {
   getDocumentXml,
   getParagraphTexts,
 } from "./docx-text.ts";
+import type {
+  SessionTranscript,
+  SessionTranscriptContext,
+  SessionTranscriptEntry,
+} from "../../../src/session-transcript/session-transcript-model.shared.ts";
 
 describe("Session transcript .docx: an f4 transcript", () => {
   it("ends each line with the time mark at which the next one begins; the first behind the beginning of the montage", async () => {

@@ -2,13 +2,14 @@
  * The data the viewer's script works with (`ViewerData`): sections of the montage, audio tracks, device tracks with
  * their waveforms, and the times diary entries refer to. Everything else is in the page as HTML (`html.ts`).
  */
-import { DEFAULT_FORMAT, getDeviceTracks, planShots } from "../montage/index.ts";
+import { getDeviceTracks, planShots } from "../montage/index.ts";
 import { type Envelope, getStoredPercentile } from "../analysis/index.ts";
 import { type Id, type MontagePlan } from "@feldspur/core";
 import { formatDate, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
-import { OUTPUT_LOCALE } from "../output-locale.ts";
-import type { SessionTranscript, SessionTranscriptHeader } from "../session-transcript/index.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
+import { DEFAULT_FORMAT } from "../montage/index.shared.ts";
+import { OUTPUT_LOCALE } from "../output-locale.shared.ts";
+import type { SessionTranscript, SessionTranscriptHeader } from "../session-transcript/index.shared.ts";
 
 /**
  * Data for the script; everything else is in the page as HTML. Times in ms video time.

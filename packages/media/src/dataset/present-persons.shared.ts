@@ -6,7 +6,7 @@
 import type { Id, Person, ProjectStore } from "@feldspur/core";
 // Subpath instead of package root: the UI loads this file too (via `dataset.ts` and `methods-table.ts`).
 import { getPersonShort } from "@feldspur/core/person-short";
-import type { DatasetPerson } from "./dataset.ts";
+import type { DatasetPerson } from "./dataset.shared.ts";
 
 /** A person who was present at a session: name, short label such as “TB” and, if entered, the ORCID iD. */
 export interface PresentPerson extends DatasetPerson {

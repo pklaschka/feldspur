@@ -1,4 +1,4 @@
-/** Which place of a text a search hit selects (`platform/searchedPlace.ts`). */
+/** Which place of a text a search hit selects (`model/searchedPlace.ts`). */
 import { describe, expect, it } from "vite-plus/test";
 import { findBestSearchedPlace, getTextFromSearchedPlace } from "../../../src/renderer/model/searchedPlace.ts";
 

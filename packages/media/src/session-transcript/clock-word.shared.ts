@@ -5,7 +5,7 @@
  *
  * Durations, positions in the video and what people wrote get none.
  */
-import type { SessionTranscriptEntry } from "./session-transcript.ts";
+import type { SessionTranscriptEntry } from "./session-transcript-model.shared.ts";
 
 /** The word on the screen: behind a space that does not break, so that it never stands alone on the next line. */
 export const CLOCK_WORD_ON_SCREEN = "\u00a0Uhr";

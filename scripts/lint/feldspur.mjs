@@ -13,6 +13,8 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { findFolderCircle, isShared } from "./folder-circles.mjs";
+import { ENVIRONMENT_NAMES, modelImportProblem, sharedImportProblem } from "./import-levels.mjs";
 import { findModuleFunctionConstants } from "./module-functions.mjs";
 import { checkModuleOrder } from "./module-order.mjs";
 
@@ -87,14 +89,62 @@ const rules = {
   "module-boundaries": {
     meta: { type: "problem", schema: [] },
     create(context) {
-      const check = (node) => {
-        if (!node.source) return;
-        const problem = boundaryProblem(context.filename, String(node.source.value), {
-          isDoorExplained: isExplainedAbove(context.sourceCode, node, "door"),
-        });
+      return onImports((node, source) => {
+        const isDoorExplained = isExplainedAbove(context.sourceCode, node, "door");
+        const problem = boundaryProblem(context.filename, source, { isDoorExplained });
         if (problem) context.report({ node: node.source, message: problem });
+      });
+    },
+  },
+
+  "no-folder-circles": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      const file = context.filename.replaceAll("\\", "/");
+      const tree = SOURCE_TREE.exec(file)?.[0];
+      if (!tree) return {};
+      return onImports((node, source) => {
+        const circle = source.startsWith(".") ? findFolderCircle(tree, file, resolve(file, source)) : null;
+        if (!circle) return;
+        context.report({
+          node: node.source,
+          message: `Folders need each other in a circle: ${circle.map((place) => `\`${place}\``).join(" → ")}. Then none of them can be read, tested or moved alone. Usually one file lies in the wrong place: move the type or function both sides need to where it belongs, often into a \`model\` folder or a module of its own (AGENTS.md, “Ordner hängen nicht im Kreis voneinander ab”).`,
+        });
+      });
+    },
+  },
+
+  "shared-files": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      if (!isShared(context.filename)) return {};
+      return {
+        ...onImports((node, source) => {
+          const message = sharedImportProblem(source, { isTypeOnly: isTypeOnly(node) });
+          if (message) context.report({ node: node.source, message });
+        }),
+        "Program:exit"() {
+          for (const { identifier } of context.sourceCode.scopeManager.globalScope.through) {
+            if (!ENVIRONMENT_NAMES.has(identifier.name) || identifier.parent.type.startsWith("TS")) continue;
+            context.report({
+              node: identifier,
+              message: `\`${identifier.name}\` does not exist everywhere, but a shared file (\`*.shared.ts\`) runs everywhere. Instead take the value as a parameter, or drop \`.shared\` from the name if the file belongs to one place.`,
+            });
+          }
+        },
       };
-      return { ImportDeclaration: check, ExportNamedDeclaration: check, ExportAllDeclaration: check };
+    },
+  },
+
+  "model-files": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      const file = context.filename.replaceAll("\\", "/");
+      if (!/\/src\/(?:.*\/)?model\//.test(file)) return {};
+      return onImports((node, source) => {
+        const message = modelImportProblem(source, resolve(file, source));
+        if (message) context.report({ node: node.source, message });
+      });
     },
   },
 
@@ -1270,14 +1320,15 @@ function doorProblem(file, target) {
   let depth = 0;
   while (depth < targetFolders.length && targetFolders[depth] === importerFolders[depth]) depth++;
   if (depth === targetFolders.length) {
-    if (depth === 0 || !target.endsWith("/index.ts")) return null;
-    return `\`${targetFolders.join("/")}\` is imported through its own door. Inside a folder, files import each other directly; going through the \`index.ts\` leads around in a circle. Instead import the file that holds what is needed.`;
+    if (depth === 0 || !/\/index(?:\.shared)?\.ts$/.test(target)) return null;
+    return `\`${targetFolders.join("/")}\` is imported through its own door. Inside a folder, files import each other directly; going through its door leads around in a circle. Instead import the file that holds what is needed.`;
   }
   // `rooms` only groups the rooms and has no door of its own.
   const isRoom = tree.endsWith(RENDERER) && targetFolders[depth] === "rooms";
   const folder = targetFolders.slice(0, depth + (isRoom ? 2 : 1)).join("/");
-  if (target === `${tree}${folder}/index.ts`) return null;
-  return `\`${folder}\` is imported past its door. A folder shows only its \`index.ts\` to the outside, so its inside can be rebuilt freely. Instead import \`${folder}/index.ts\` and export what is needed there. If the door would bring along what must not come (Node into the UI), say so above the import: \`// door: <why>\`.`;
+  const door = isShared(target) ? "index.shared.ts" : "index.ts";
+  if (target === `${tree}${folder}/${door}`) return null;
+  return `\`${folder}\` is imported past its door. A folder shows only its \`index.ts\` to the outside, and what runs everywhere in its \`index.shared.ts\`, so its inside can be rebuilt freely. Instead import \`${folder}/${door}\` and export what is needed there. If the door would bring along what must not come (Node into the UI), what is needed probably belongs in a \`.shared.ts\` file or in a model (AGENTS.md, “Ordner hängen nicht im Kreis voneinander ab”); only if that is impossible, say why above the import: \`// door: <why>\`.`;
 }
 
 /** The words of a name in lower case: `openPointsSheet`, `open-points-sheet` and `OPEN_POINTS` start alike. */
@@ -1297,6 +1348,23 @@ function resolve(file, source) {
     else if (part !== ".") out.push(part);
   }
   return out.join("/");
+}
+
+/** Visitors that call back for every import and every export from another file, with what it names. */
+function onImports(check) {
+  const visit = (node) => {
+    if (node.source) check(node, String(node.source.value));
+  };
+  return { ImportDeclaration: visit, ExportNamedDeclaration: visit, ExportAllDeclaration: visit };
+}
+
+/** Whether an import or export brings only types, so that nothing of it is left once the code runs. */
+function isTypeOnly(node) {
+  if ((node.importKind ?? node.exportKind) === "type") return true;
+  const specifiers = node.specifiers ?? [];
+  return (
+    specifiers.length > 0 && specifiers.every((specifier) => (specifier.importKind ?? specifier.exportKind) === "type")
+  );
 }
 
 /** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */

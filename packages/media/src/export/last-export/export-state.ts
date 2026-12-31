@@ -11,7 +11,7 @@
  *
  * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export/scopes/session-export.ts` computes the
  * fingerprint at the start of an export (`getExportFingerprint`), afterwards stores it in the export state
- * (`ExportRecord`) and later compares with `compareExport`; `packages/media/src/export/documents/methods-summary.ts` uses the same
+ * (`ExportRecord`) and later compares with `compareExport`; `packages/media/src/export/documents/methods-numbers.ts` uses the same
  * comparison for the overview.
  */
 import { createHash } from "node:crypto";
@@ -26,11 +26,11 @@ import {
   type Source,
 } from "@feldspur/core";
 import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
-import { getBaseName } from "./export-names.ts";
-import { formatCompanionLogCsv, getDocumentVariables } from "./documents/index.ts";
-import { getSessionDataset } from "../dataset/index.ts";
-import { createSessionTranscriptForExport } from "./export-settings.ts";
-import { formatEntryText, type SessionTranscript } from "../session-transcript/index.ts";
+import { getBaseName } from "../export-names.ts";
+import { formatCompanionLogCsv, getDocumentVariables } from "../documents/index.ts";
+import { createSessionTranscriptForExport } from "../export-settings.ts";
+import { getSessionDataset } from "../../dataset/index.shared.ts";
+import { formatEntryText, type SessionTranscript } from "../../session-transcript/index.shared.ts";
 
 /**
  * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the

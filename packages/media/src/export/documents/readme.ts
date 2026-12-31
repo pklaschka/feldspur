@@ -8,9 +8,10 @@
  * Session transcript and montage video are citable on their own; the LIESMICH only describes them.
  *
  * Context: export of a session. `export-writers.ts` writes the file with the
- * other files of the export; the tables come from `packages/media/src/export/documents/methods-table.ts`.
+ * other files of the export; the tables come from `packages/media/src/export/documents/methods-table.shared.ts`.
  */
 import { formatDate } from "@feldspur/core/time";
+import { MONTAGE_MODE_EXPLANATIONS } from "../../montage/index.ts";
 import {
   type ExportDescription,
   formatPresentPersonNames,
@@ -19,14 +20,14 @@ import {
   MANIFEST_NAME,
   README_NAME,
   RO_CRATE_NAME,
-} from "../../dataset/index.ts";
-import { MONTAGE_MODE_EXPLANATIONS, type MontageFormat } from "../../montage/index.ts";
-import { ORIGINALS_FOLDER } from "../originals-copy.ts";
-import { getMaterialTable, getOutputTable, METHODS_HANDBOOK_URL, type MethodsTable } from "./methods-table.ts";
-import { getMethodsNumbers } from "./methods-summary.ts";
-import type { SessionTranscript } from "../../session-transcript/index.ts";
-import { escapeHtml } from "../../xml.ts";
-import { OUTPUT_LOCALE } from "../../output-locale.ts";
+} from "../../dataset/index.shared.ts";
+import type { MontageFormat } from "../../montage/index.shared.ts";
+import { ORIGINALS_FOLDER } from "../export-files.shared.ts";
+import { getMaterialTable, getOutputTable, METHODS_HANDBOOK_URL, type MethodsTable } from "./methods-table.shared.ts";
+import { getMethodsNumbers } from "./methods-numbers.ts";
+import type { SessionTranscript } from "../../session-transcript/index.shared.ts";
+import { escapeHtml } from "../../xml.shared.ts";
+import { OUTPUT_LOCALE } from "../../output-locale.shared.ts";
 
 /** What the LIESMICH needs to know besides the session transcript. */
 export interface ReadmeOptions {

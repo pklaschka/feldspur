@@ -18,7 +18,6 @@
  */
 import { formatDate } from "@feldspur/core/time";
 import { MONTAGE_MODE_EXPLANATIONS } from "../montage/index.ts";
-import type { ImageRef, SessionTranscript, SessionTranscriptEntryOrigin } from "../session-transcript/index.ts";
 import { formatContextColumnHtml, getContextItemTargetByKey } from "./context-html.ts";
 import { formatDialogsHtml } from "./dialogs-html.ts";
 import { VIEWER_FONTS } from "./fonts.ts";
@@ -30,9 +29,10 @@ import { formatSheetHtml } from "./sheet-html.ts";
 import { formatStageHtml, formatViewerHeadHtml } from "./stage-html.ts";
 import { VIEWER_CSS, STANDALONE_VIEWER_TOKENS_CSS } from "./style.ts";
 import { attachTooltips } from "./tooltips.ts";
-import { OUTPUT_LOCALE } from "../output-locale.ts";
 import { formatSessionDate, getViewerData } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
+import type { ImageRef, SessionTranscript, SessionTranscriptEntryOrigin } from "../session-transcript/index.shared.ts";
+import { OUTPUT_LOCALE } from "../output-locale.shared.ts";
 
 /**
  * The parts of the page individually: for the HTML file (`formatSessionTranscriptHtml`) and for the app

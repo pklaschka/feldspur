@@ -9,8 +9,8 @@ import {
   type ProjectFolder,
   type ProjectFolderSession,
 } from "../../../src/export/folder/project-folder.ts";
-import type { PresentPerson } from "../../../src/dataset/present-persons.ts";
 import { createProjectRoCrateJson } from "../../../src/export/ro-crate/ro-crate-project.ts";
+import type { PresentPerson } from "../../../src/dataset/present-persons.shared.ts";
 
 describe("Project folder LIESMICH", () => {
   it("names the sessions in chronological order with folder, montage ID and link to their LIESMICH", () => {

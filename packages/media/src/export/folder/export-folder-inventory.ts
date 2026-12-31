@@ -9,19 +9,19 @@
 import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import type { ReusableFileKeys } from "@feldspur/core";
-import type { VouchedFileStamps } from "../export-check.ts";
 import { EXPORT_ERRORS } from "../export-errors.ts";
-import { getExportFileKind, type ExportFileKind } from "../export-files.ts";
+import { createForeignFileCheck } from "./export-ownership.ts";
+import { toPathKey } from "../../same-path.ts";
+import { type ExportFileKind, getExportFileKind } from "../export-files.shared.ts";
+import type { ExportFolderState } from "../export-folder-state.ts";
 import {
   getFileStampText,
   getSizeBytesFromStamp,
   isFileChangedSince,
   MISSING_FILE_STAMP,
-  type ExportFolderState,
-} from "../export-keep.ts";
-import { createForeignFileCheck } from "./export-ownership.ts";
-import { getOutPath, getPartFilePath } from "../export-write.ts";
-import { toPathKey } from "../../same-path.ts";
+  type VouchedFileStamps,
+} from "../last-export/index.ts";
+import { getOutPath, getPartFilePath } from "../writing/index.ts";
 
 /** What `ExportFolderInventory` starts from, and whom it tells. */
 export interface ExportFolderInventoryOptions {

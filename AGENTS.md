@@ -220,7 +220,7 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
    verlangt ihn) und prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/project/changelog.ts`) die Zeilen dem richtigen
    Einsatz zuordnet (`session_id` oder `source_id`).
 4. Gehört die Tabelle zu einem Einsatz: in die Löschliste von `deleteSession` (`packages/core/src/db/store.ts`).
-5. Bestimmt sie, was ausgegeben wird: in `getContentHash` (`packages/media/src/export/export-state.ts`), sonst bleibt eine
+5. Bestimmt sie, was ausgegeben wird: in `getContentHash` (`packages/media/src/export/last-export/export-state.ts`), sonst bleibt eine
    veraltete Ausgabe „aktuell“.
 6. Nach dem Release, das die Stufe enthält: ihren Fingerabdruck in `FROZEN` (`packages/core/test/migrations.test.ts`)
    nachtragen.
@@ -255,8 +255,8 @@ warten.
 `ProjectExportDefaults` (die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach
 `getExportSettings` (`apps/desktop/src/main/export/export-settings.ts`), die Attrappe `PROJECT_EXPORT_DEFAULTS`
 (`renderer/platform/mocks/mockExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
-(`packages/media/src/export/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
-gehört sie außerdem in deren Schlüssel (`packages/media/src/export/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
+(`packages/media/src/export/last-export/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
+gehört sie außerdem in deren Schlüssel (`packages/media/src/export/last-export/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
 sonst bleibt eine veraltete Datei im Ordner liegen.
 
 ## Aus Reviews gelernt

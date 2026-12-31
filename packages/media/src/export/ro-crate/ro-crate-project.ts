@@ -4,17 +4,6 @@
  * the project folder.
  */
 import { formatDate } from "@feldspur/core/time";
-import {
-  cleanDataset,
-  findLicenseUrl,
-  getFileRole,
-  parseContributors,
-  parsePeople,
-  README_NAME,
-  RO_CRATE_NAME,
-  toKeywordList,
-} from "../../dataset/index.ts";
-import { getSizeBytesFromStamp } from "../export-keep.ts";
 import type { ProjectFolder } from "../folder/index.ts";
 import type { RoCrateOptions } from "./ro-crate.ts";
 import {
@@ -32,7 +21,18 @@ import {
   type Node,
   type NodeRef,
 } from "./ro-crate-graph.ts";
-import { OUTPUT_LOCALE } from "../../output-locale.ts";
+import {
+  cleanDataset,
+  findLicenseUrl,
+  getFileRole,
+  parseContributors,
+  parsePeople,
+  README_NAME,
+  RO_CRATE_NAME,
+  toKeywordList,
+} from "../../dataset/index.shared.ts";
+import { OUTPUT_LOCALE } from "../../output-locale.shared.ts";
+import { getSizeBytesFromStamp } from "../last-export/index.ts";
 
 /** The parts of the graph under construction that the steps below add to (`createGraph`). */
 type CrateGraph = ReturnType<typeof createGraph>;

@@ -1,18 +1,18 @@
 /**
- * Layout of the montage frame (`packages/media/src/montage/layout.ts`): where one to four simultaneous videos go, and what the
+ * Layout of the montage frame (`packages/media/src/montage/layout.shared.ts`): where one to four simultaneous videos go, and what the
  * layout looks like in every selectable resolution (issue #250).
  */
 import { describe, expect, it } from "vite-plus/test";
+import { MONTAGE_QUALITIES } from "../../src/montage/layout.shared.ts";
 import {
   DEFAULT_FORMAT,
   FRAME_RATES,
-  toValidMontageFormat,
   getMontageLayout,
-  MONTAGE_QUALITIES,
-  RESOLUTIONS,
   getVideoTiles,
   type MontageFormat,
-} from "../../src/montage/layout.ts";
+  RESOLUTIONS,
+  toValidMontageFormat,
+} from "../../src/montage/layout.shared.ts";
 
 describe("Layout of the montage frame", () => {
   it("one video fills the main area", () => {

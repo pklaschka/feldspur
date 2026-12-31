@@ -8,20 +8,19 @@
 import { rm, stat, writeFile } from "node:fs/promises";
 import { getNowIso } from "@feldspur/core/time";
 import { unpackEnvelope } from "../analysis/index.ts";
-import { type ExportDescription, getExportDescription, README_NAME } from "../dataset/index.ts";
 import { createSessionTranscriptDocx, createXlsx, formatReadmeHtml } from "./documents/index.ts";
 import { getChecksumListText, noteWrittenChecksum } from "./export-checksums.ts";
-import type { ExportFileKind } from "./export-files.ts";
 import { getSessionProperty } from "./export-identity.ts";
 import type { ExportJob } from "./export-job.ts";
-import { isFileUntouched } from "./export-keep.ts";
 import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
-import { writeViaPartFile } from "./export-write.ts";
 import { createMontageFcpxml, planMontageAudioTracks, planShots, renderMontage } from "../montage/index.ts";
 import { log } from "../log.ts";
-import { copyOriginals } from "./originals-copy.ts";
 import { createRoCrateJson } from "./ro-crate/index.ts";
 import { formatSessionTranscriptHtml } from "../viewer/index.ts";
+import { type ExportDescription, getExportDescription, README_NAME } from "../dataset/index.shared.ts";
+import type { ExportFileKind } from "./export-files.shared.ts";
+import { isFileUntouched } from "./last-export/index.ts";
+import { copyOriginals, writeViaPartFile } from "./writing/index.ts";
 
 /** How each kind of file of an export is written. */
 export const EXPORT_FILE_WRITERS = {

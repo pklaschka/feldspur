@@ -20,7 +20,6 @@
  * project folder (`ro-crate-project.ts`) are in `ro-crate-graph.ts`.
  */
 import { formatDate } from "@feldspur/core/time";
-import { type ExportDescription, RO_CRATE_NAME } from "../../dataset/index.ts";
 import {
   addCrateHead,
   addLicenseNode,
@@ -36,7 +35,8 @@ import {
   type Node,
   type NodeRef,
 } from "./ro-crate-graph.ts";
-import { OUTPUT_LOCALE } from "../../output-locale.ts";
+import { type ExportDescription, RO_CRATE_NAME } from "../../dataset/index.shared.ts";
+import { OUTPUT_LOCALE } from "../../output-locale.shared.ts";
 
 /** What the metadata needs besides the description. */
 export interface RoCrateOptions {

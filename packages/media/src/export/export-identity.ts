@@ -11,7 +11,7 @@
 import { join } from "node:path";
 import type { Id } from "@feldspur/core";
 import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
-import { findZipEntry } from "./documents/index.ts";
+import { findZipEntry } from "../zip.ts";
 
 /** A custom property of an Office file. */
 export interface DocumentProperty {

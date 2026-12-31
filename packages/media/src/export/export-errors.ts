@@ -3,7 +3,7 @@
  * (`export-check.ts`, `export-space.ts`) and `export.ts`.
  */
 import { defineErrors, type ErrorsOf, defineOutsideError, defineStateError } from "@feldspur/core/errors";
-import type { ExportSpaceNeed } from "./export-files.ts";
+import type { ExportSpaceNeed } from "./export-files.shared.ts";
 
 /** Creates the errors of an export by name. */
 export const EXPORT_ERRORS = defineErrors("media/export", {

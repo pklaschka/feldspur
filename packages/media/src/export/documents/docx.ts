@@ -9,13 +9,6 @@
  */
 import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import {
-  formatTimeMark,
-  type ImageRef,
-  type SessionTranscript,
-  type SessionTranscriptContext,
-  type SessionTranscriptEntry,
-} from "../../session-transcript/index.ts";
-import {
   formatF4HeaderLine,
   formatF4Title,
   getF4SpeakerHeads,
@@ -27,6 +20,13 @@ import {
 } from "./f4-transcript.ts";
 import { getSessionProperty } from "../export-identity.ts";
 import type { Still } from "../../montage/index.ts";
+import {
+  formatTimeMark,
+  type ImageRef,
+  type SessionTranscript,
+  type SessionTranscriptContext,
+  type SessionTranscriptEntry,
+} from "../../session-transcript/index.shared.ts";
 
 export interface DocxOptions {
   /** File name of the montage video the timestamps refer to. */

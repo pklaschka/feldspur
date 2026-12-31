@@ -4,18 +4,17 @@
  * video per session). Without Node and without Electron (only type imports), so export (LIESMICH), UI and tests use the
  * same texts. Only counted and measured values, no judgement.
  *
- * Context: the numbers come from `packages/media/src/export/documents/methods-summary.ts`. The overview shows and copies the tables
+ * Context: the numbers come from `packages/media/src/export/documents/methods-numbers.ts`. The overview shows and copies the tables
  * (`apps/desktop/src/renderer/project/overview/Metrics.tsx`, via `apps/desktop/src/shared/methods-table.ts`), and the export's
  * LIESMICH (`packages/media/src/export/documents/readme.ts`) inserts them for a single session.
  */
 import { formatDate } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
 import { MONTAGE_MODES } from "@feldspur/core/montage";
-import type { MethodsBasis, MethodsMaterialRow, MethodsSessionSummary } from "./methods-summary.ts";
-// door: the UI loads this file, and the door would bring Node along.
-import { formatPresentPersonNames, formatPresentPersonShorts } from "../../dataset/present-persons.ts";
-import { escapeHtml } from "../../xml.ts";
-import { OUTPUT_LOCALE } from "../../output-locale.ts";
+import type { MethodsBasis, MethodsMaterialRow, MethodsSessionSummary } from "./methods-numbers.ts";
+import { formatPresentPersonNames, formatPresentPersonShorts } from "../../dataset/index.shared.ts";
+import { escapeHtml } from "../../xml.shared.ts";
+import { OUTPUT_LOCALE } from "../../output-locale.shared.ts";
 
 /** What the tables need from a session (without the export state). */
 export type MethodsNumbers = Pick<

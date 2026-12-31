@@ -4,7 +4,7 @@ import {
   toContextDetailsWithClockWord,
   toLineTextWithClockWord,
   toTextWithClockWord,
-} from "../../src/session-transcript/clock-word.ts";
+} from "../../src/session-transcript/clock-word.shared.ts";
 
 describe("“Uhr” behind times of day", () => {
   it.each`

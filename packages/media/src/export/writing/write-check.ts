@@ -10,7 +10,7 @@ import { open, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 import { getPartFilePath, getShownFileName } from "./export-write.ts";
-import { ToolError } from "../process.ts";
+import { ToolError } from "../../process.ts";
 
 const E = defineErrors("media/write-check", {
   fileOpenElsewhere: defineOutsideError<{ file: string }>(),

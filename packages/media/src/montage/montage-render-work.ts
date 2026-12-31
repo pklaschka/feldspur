@@ -7,9 +7,9 @@
  * with it (`apps/desktop/src/main/export/estimates/export-duration.ts`, `export-workload.ts`). The unit is one millisecond of montage in which
  * one video runs; resolution and frame rate are not part of it (`getPictureScale`).
  */
-import type { MontageFormat } from "./layout.ts";
 import { getFrameDurationMs, type MontageShot, planShots } from "./montage-shots.ts";
-import type { SessionTranscript } from "../session-transcript/index.ts";
+import type { MontageFormat } from "./layout.shared.ts";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
 
 /**
  * A second without running video, compared with one in which one runs. Lies between two findings of 24.12.2026:

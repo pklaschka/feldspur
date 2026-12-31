@@ -9,7 +9,7 @@ export {
 } from "./export-folder-plan.ts";
 export { ExportFolder } from "./export-folder.ts";
 export { createForeignFileCheck, getOwnFileNames } from "./export-ownership.ts";
-export { createProtectionCheck, isSameFile, type ProtectionCheck } from "./export-protection.ts";
+export { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
 export { ensureSpace, getMontageVideoSpaceNeeds, type SpaceNeed } from "./export-space.ts";
 export { createWorkFolder, removeOutdatedWorkFolders, removeWorkFolder } from "./export-work-folder.ts";
 export {

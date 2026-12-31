@@ -2,13 +2,14 @@
  * What an export is asked to do and what it answers (`exportSession`, `export.ts`).
  */
 import type { DatasetInfo, Id, ReusableFileKeys, MontageMode, Person, Source } from "@feldspur/core";
-import type { ExportFileProgress } from "./export-files.ts";
-import type { ExportFolderState } from "./export-keep.ts";
 import type { FileChoiceSettings } from "./export-settings.ts";
 import type { ExportStep } from "./export-steps.ts";
 import type { FileState } from "../import/index.ts";
-import type { AudioMixSetting, MontageFormat, MontagePosition, OverlayRenderer } from "../montage/index.ts";
-import type { ImageRef, SessionTranscript } from "../session-transcript/index.ts";
+import type { MontagePosition, OverlayRenderer } from "../montage/index.ts";
+import type { ExportFileProgress } from "./export-files.shared.ts";
+import type { ExportFolderState } from "./export-folder-state.ts";
+import type { AudioMixSetting, MontageFormat } from "../montage/index.shared.ts";
+import type { ImageRef, SessionTranscript } from "../session-transcript/index.shared.ts";
 
 /** What an export contains and whom it tells how far it is. */
 export interface ExportOptions {

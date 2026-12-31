@@ -19,13 +19,14 @@ import { dirname, extname, join, relative, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import type { Device, Source } from "@feldspur/core";
-import { MANIFEST_NAME } from "../dataset/index.ts";
-import { computeFileSha256 } from "../import/index.ts";
-import { log, logSize } from "../log.ts";
-import { isSameFile } from "./folder/index.ts";
 import { writeViaPartFile } from "./export-write.ts";
-import { escapeReservedName, getNameStart } from "../safe-name.ts";
 import { defineErrors, type ErrorsOf, defineOutsideError, defineStateError } from "@feldspur/core/errors";
+import { computeFileSha256 } from "../../import/index.ts";
+import { log, logSize } from "../../log.ts";
+import { escapeReservedName, getNameStart } from "../../safe-name.ts";
+import { MANIFEST_NAME } from "../../dataset/index.shared.ts";
+import { isSameFile } from "../../same-path.ts";
+import { ORIGINALS_FOLDER } from "../export-files.shared.ts";
 
 /** One copy: which source goes where (path in the session's export folder, with “/”). */
 export interface OriginalCopy {
@@ -86,9 +87,6 @@ const E = defineErrors("media/originals-copy", {
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsCopyErrors = ErrorsOf<typeof E>;
-
-/** Subfolder of the copies in the session's export folder. */
-export const ORIGINALS_FOLDER = "Originale";
 
 /** Longest folder or file name, in characters and in bytes (Linux allows 255, the part file needs a few). */
 const MAX_PART_LENGTH = 120;

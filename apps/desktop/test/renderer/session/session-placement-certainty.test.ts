@@ -1,5 +1,5 @@
 /**
- * How certain the place of a file is (`apps/desktop/src/renderer/session/placementCertainty.ts`): which files lie
+ * How certain the place of a file is (`apps/desktop/src/renderer/model/placementCertainty.ts`): which files lie
  * where Feldspur only assumes, and which device's clock would settle it.
  */
 import { describe, expect, it } from "vite-plus/test";

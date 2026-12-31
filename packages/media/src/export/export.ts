@@ -41,17 +41,18 @@ import {
   removeWorkFolder,
 } from "./folder/index.ts";
 import { EXPORT_ERRORS } from "./export-errors.ts";
-import type { ExportFileKind } from "./export-files.ts";
 import type { ExportJob } from "./export-job.ts";
 import { getBaseName } from "./export-names.ts";
 import { getFileChoiceSettings, type ExportOptions, type ExportResult } from "./export-options.ts";
 import { getChosenExportFileKinds } from "./export-settings.ts";
 import { renderExportStills } from "./export-stills.ts";
 import { EXPORT_FILE_WRITERS } from "./export-writers.ts";
-import { DEFAULT_FORMAT } from "../montage/index.ts";
 import { log, logSince } from "../log.ts";
-import { createSessionTranscript, type SessionTranscript } from "../session-transcript/index.ts";
-import { toFriendlyWriteErrorIn } from "./write-check.ts";
+import { createSessionTranscript } from "../session-transcript/index.ts";
+import type { ExportFileKind } from "./export-files.shared.ts";
+import { DEFAULT_FORMAT } from "../montage/index.shared.ts";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
+import { toFriendlyWriteErrorIn } from "./writing/index.ts";
 
 /** What is known before an export looks at its folder. */
 type ExportJobBasis = Pick<ExportJob, "exportOptions" | "sessionTranscript" | "appliedVolumes" | "workFolder">;

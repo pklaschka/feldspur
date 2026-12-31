@@ -7,8 +7,6 @@ import { readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, wr
 import { basename, join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import type { ExportFolderState } from "../../src/export/export-keep.ts";
-import { verifyFolder } from "../../src/export/originals-copy.ts";
 import {
   BASE_NAME,
   branchExportDay,
@@ -20,6 +18,8 @@ import {
   type ExportDay,
 } from "./export-day.ts";
 import { hasFFmpeg } from "../fixtures.ts";
+import type { ExportFolderState } from "../../src/export/export-folder-state.ts";
+import { verifyFolder } from "../../src/export/writing/originals-copy.ts";
 
 const TRANSCRIPT_NAME = `${BASE_NAME}.docx`;
 const COMPANION_LOG_NAME = `${BASE_NAME}_Begleitprotokoll.csv`;

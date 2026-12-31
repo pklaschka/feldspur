@@ -25,7 +25,7 @@ import {
   toContextDetailsWithClockWord,
   toLineTextWithClockWord,
   toTextWithClockWord,
-} from "../../session-transcript/index.ts";
+} from "../../session-transcript/index.shared.ts";
 
 /** One line of a text with line breaks: for f4 a paragraph of its own. */
 export interface F4TextLine {

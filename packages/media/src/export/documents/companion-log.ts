@@ -15,12 +15,12 @@ import {
   type SourceKind,
 } from "@feldspur/core";
 import { formatAppliedVolumeText } from "../../analysis/index.ts";
-import { formatExcelCsv } from "./csv.ts";
 import { type FileState, formatShortOriginalPath } from "../../import/index.ts";
 import { getOpenWorkTexts } from "../../open-work.ts";
-import { formatHms } from "./methods-table.ts";
 import { findMontageOmission, getClampedMontageMs } from "../../montage/index.ts";
-import type { SessionTranscript } from "../../session-transcript/index.ts";
+import { formatExcelCsv } from "./csv.shared.ts";
+import { formatHms } from "./methods-table.shared.ts";
+import type { SessionTranscript } from "../../session-transcript/index.shared.ts";
 
 /** What the companion log says beyond the session itself. */
 export interface CompanionLogDetails {

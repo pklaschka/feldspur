@@ -9,7 +9,7 @@
  * Who uses it: the audio analysis measures the volume level (`packages/media/src/analysis/analyze.ts`), the montage builds the
  * FFmpeg filters from it (`packages/media/src/analysis/audio.ts`), the sidebar of a recording sets it
  * (`apps/desktop/src/renderer/rooms/timeline/playback/volume/VolumeControl.tsx`), and whatever lets a recording sound in the app
- * routes it through the same gain, compressor and limiter (`apps/desktop/src/renderer/platform/volume/volumeRouting.ts`).
+ * routes it through the same gain, compressor and limiter (`apps/desktop/src/renderer/sound/volumeRouting.ts`).
  * All of them ask `getAppliedVolume` what is done to the sound. The setting per source is saved in
  * `Source.volumeMode`, `volumeManualGainDb` and `isVolumeCompressed` (`packages/core/src/model.ts`); `getVolumeSetting`
  * is the one place that reads it from there.

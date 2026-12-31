@@ -1,12 +1,12 @@
 /**
  * Pre-check of the session's export folder and understandable error texts when writing
- * (`packages/media/src/export/write-check.ts`).
+ * (`packages/media/src/export/writing/write-check.ts`).
  */
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, onTestFinished } from "vite-plus/test";
-import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "../../src/export/write-check.ts";
+import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "../../src/export/writing/write-check.ts";
 
 const KEY_PREFIX = "media/write-check";
 

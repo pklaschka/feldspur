@@ -20,8 +20,6 @@ import {
 import { basename, dirname, join, relative, sep } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import type { ExportFileProgress } from "../../../src/export/export-files.ts";
-import { verifyFolder } from "../../../src/export/originals-copy.ts";
 import {
   BASE_NAME,
   branchExportDay,
@@ -35,6 +33,8 @@ import {
   type ExportDay,
 } from "../export-day.ts";
 import { hasFFmpeg } from "../../fixtures.ts";
+import type { ExportFileProgress } from "../../../src/export/export-files.shared.ts";
+import { verifyFolder } from "../../../src/export/writing/originals-copy.ts";
 
 const TRANSCRIPT_NAME = `${BASE_NAME}.docx`;
 const VARIABLES_NAME = `${BASE_NAME}_Variablen.xlsx`;

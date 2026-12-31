@@ -10,11 +10,12 @@ import { readdir, stat, statfs } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EXPORT_ERRORS } from "../export-errors.ts";
-import type { ExportSpaceNeed } from "../export-files.ts";
-import { estimateMontageBytes, getDeviceTracks, type MontageFormat, planShots } from "../../montage/index.ts";
+import { estimateMontageBytes, getDeviceTracks, planShots } from "../../montage/index.ts";
 import { log, logSize } from "../../log.ts";
-import type { SessionTranscript } from "../../session-transcript/index.ts";
-import { createDiskFullError } from "../write-check.ts";
+import type { ExportSpaceNeed } from "../export-files.shared.ts";
+import type { MontageFormat } from "../../montage/index.shared.ts";
+import type { SessionTranscript } from "../../session-transcript/index.shared.ts";
+import { createDiskFullError } from "../writing/index.ts";
 
 /** Something an export needs space for, and where. */
 export interface SpaceNeed {

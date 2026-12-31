@@ -3,8 +3,8 @@
  * video, a third for the text. The same state must always get the same ID (`test/stable-identifiers.test.ts`).
  */
 import { type Id, type MontagePlan, type ResolveResult, type Source } from "@feldspur/core";
-import type { ImageRef } from "../session-transcript/index.ts";
 import { createHash } from "node:crypto";
+import type { ImageRef } from "../session-transcript/index.shared.ts";
 
 // Without easily confused characters (0/O, 1/I).
 const ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";

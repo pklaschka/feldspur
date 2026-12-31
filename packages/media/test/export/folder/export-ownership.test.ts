@@ -8,10 +8,10 @@ import { join } from "node:path";
 import { ReusableFileKeys } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { COMPANION_LOG_START } from "../../../src/export/documents/companion-log.ts";
-import { MANIFEST_NAME, README_NAME } from "../../../src/dataset/dataset.ts";
-import type { ExportFolderState } from "../../../src/export/export-keep.ts";
 import { createForeignFileCheck, getOwnFileNames } from "../../../src/export/folder/export-ownership.ts";
-import type { ExportNames } from "../../../src/export/export-plan.ts";
+import { MANIFEST_NAME, README_NAME } from "../../../src/dataset/dataset.shared.ts";
+import type { ExportFolderState } from "../../../src/export/export-folder-state.ts";
+import type { ExportNames } from "../../../src/export/export-names.ts";
 
 const BASE_NAME = "2026-09-14_Testmarkt";
 const VARIABLES_NAME = `${BASE_NAME}_Variablen.xlsx`;

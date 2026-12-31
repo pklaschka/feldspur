@@ -3,13 +3,12 @@
  * (`ro-crate.ts`) and of the project folder (`ro-crate-project.ts`): the profile, identifiers, file formats, the graph
  * under construction with its head, and the software that made it.
  */
-
 import {
   type DatasetContributor,
   type DatasetLicense,
   type DatasetPerson,
   findLicenseDescription,
-} from "../../dataset/index.ts";
+} from "../../dataset/index.shared.ts";
 
 /** A node of the graph: an object with its identifier. */
 export type Node = Record<string, unknown> & { "@id": string };

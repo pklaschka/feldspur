@@ -3,10 +3,10 @@
  * devices that get an audio track. Pure. The basis of the montage video (`montage-video.ts`), the preview
  * (`montage-preview.ts`), the Resolve edit list (`fcpxml.ts`) and the viewer (`viewer/viewer-data.ts`).
  */
-import { DEFAULT_FORMAT, MAX_TILES } from "./layout.ts";
 import { type Id, type Placement, type Source } from "@feldspur/core";
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
-import type { SessionTranscript } from "../session-transcript/index.ts";
+import { DEFAULT_FORMAT, MAX_TILES } from "./layout.shared.ts";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
 
 /** episode: episode; gap: interval in real time; card: short card for a skipped interval. */
 export type MontageShotKind = "episode" | "gap" | "card";

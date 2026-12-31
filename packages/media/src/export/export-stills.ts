@@ -4,13 +4,13 @@
  */
 import type { Source } from "@feldspur/core";
 import { log } from "../log.ts";
+import { canRenderStill, getJpegSize, renderStill, type Still } from "../montage/index.ts";
 import type {
   ImageRef,
   SessionTranscript,
   SessionTranscriptContext,
   SessionTranscriptEntry,
-} from "../session-transcript/index.ts";
-import { canRenderStill, getJpegSize, renderStill, type Still } from "../montage/index.ts";
+} from "../session-transcript/index.shared.ts";
 
 /** The stills per line and per context item, in the order of their images; null: the image could not be made. */
 export interface ExportStills {

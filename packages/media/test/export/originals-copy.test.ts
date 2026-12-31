@@ -1,6 +1,6 @@
 /**
  * Copying originals into the session's export folder and checking the folder later (issue #208,
- * `packages/media/src/export/originals-copy.ts`, wired into `packages/media/src/export/export.ts`).
+ * `packages/media/src/export/writing/originals-copy.ts`, wired into `packages/media/src/export/export.ts`).
  */
 import { createHash } from "node:crypto";
 import {
@@ -17,13 +17,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type Device, type Source } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { copyOriginals, parseManifest, planOriginals, verifyFolder } from "../../src/export/originals-copy.ts";
-import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../../src/dataset/dataset.ts";
 import { exportSession } from "../../src/export/export.ts";
-import { getFileStampText } from "../../src/export/export-keep.ts";
 import { getProjectFileName } from "../../src/export/export-names.ts";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
 import { hasFFmpeg, makePhoto } from "../fixtures.ts";
+import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../../src/dataset/dataset.shared.ts";
+import { copyOriginals, parseManifest, planOriginals, verifyFolder } from "../../src/export/writing/originals-copy.ts";
+import { getFileStampText } from "../../src/export/last-export/export-keep.ts";
 
 let folder: string;
 beforeAll(() => {

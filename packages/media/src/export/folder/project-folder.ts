@@ -16,6 +16,8 @@
 import { formatDate } from "@feldspur/core/time";
 import type { DatasetInfo } from "@feldspur/core/model";
 import { MONTAGE_MODES, type MontageMode } from "@feldspur/core/montage";
+import { MONTAGE_MODE_EXPLANATIONS } from "../../montage/index.ts";
+import { F4_IMPORT_TEXT, formatTableHtml, README_CSS } from "../documents/index.ts";
 import {
   type CalendarMark,
   cleanDataset,
@@ -24,19 +26,16 @@ import {
   getEnteredDatasetFields,
   README_NAME,
   RO_CRATE_NAME,
-} from "../../dataset/index.ts";
-import { MONTAGE_MODE_EXPLANATIONS, type MontageFormat } from "../../montage/index.ts";
+} from "../../dataset/index.shared.ts";
+import type { MontageFormat } from "../../montage/index.shared.ts";
 import {
-  F4_IMPORT_TEXT,
-  formatTableHtml,
   getMaterialTable,
   getOutputTable,
   METHODS_HANDBOOK_URL,
   type MethodsNumbers,
-  README_CSS,
-} from "../documents/index.ts";
-import { escapeHtml } from "../../xml.ts";
-import { OUTPUT_LOCALE } from "../../output-locale.ts";
+} from "../documents/index.shared.ts";
+import { escapeHtml } from "../../xml.shared.ts";
+import { OUTPUT_LOCALE } from "../../output-locale.shared.ts";
 
 /** A session in the project folder, as of its export. */
 export interface ProjectFolderSession {

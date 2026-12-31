@@ -1,5 +1,5 @@
 /**
- * Which files of the last export stay in the folder (`packages/media/src/export/export-keep.ts`) and what the room “Ausgabe”
+ * Which files of the last export stay in the folder (`packages/media/src/export/last-export/export-keep.ts`) and what the room “Ausgabe”
  * announces about it (`export-plan.ts`): one row per influence on montage video, document variables and companion log.
  * An outdated file that stays would falsify the research, so every influence is checked here.
  */

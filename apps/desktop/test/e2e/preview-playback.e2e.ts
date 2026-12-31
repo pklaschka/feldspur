@@ -33,7 +33,7 @@ const VIDEO_FILE_NAMES = ["C0002.MP4", "GX010001.MP4", "DJI_0001.MP4", "MVI_0001
 const SOUND_FILE_NAMES = ["ZOOM0001.m4a", "TASCAM_0001.m4a", "STE-001.m4a"];
 /** How far an original may be from where the montage puts it while nine of them play, in seconds. */
 const MAX_OFFSET_SECONDS = 0.6;
-/** The montage shows at most this many videos side by side (`MAX_TILES` in `packages/media/src/montage/layout.ts`). */
+/** The montage shows at most this many videos side by side (`MAX_TILES` in `packages/media/src/montage/layout.shared.ts`). */
 const TILE_COUNT = 4;
 
 let runningApp: RunningApp = await launch();

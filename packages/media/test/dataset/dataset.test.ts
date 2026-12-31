@@ -1,5 +1,5 @@
 /**
- * Dataset details and metadata as RO-Crate (issue #206): `packages/media/src/dataset/dataset.ts` (reading,
+ * Dataset details and metadata as RO-Crate (issue #206): `packages/media/src/dataset/dataset.shared.ts` (reading,
  * merging, describing details) and `packages/media/src/export/ro-crate/ro-crate.ts` (the file), written by `export.ts`.
  * All names and values are invented.
  */
@@ -8,30 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import {
-  cleanDataset,
-  getExportDescription,
-  formatContributors,
-  formatPeople,
-  toKeywordList,
-  findLicenseUrl,
-  MANIFEST_NAME,
-  mergeDataset,
-  normalizeOrcid,
-  isOrcidChecksumValid,
-  parseContributors,
-  parsePeople,
-  getProjectDataset,
-  README_NAME,
-  RO_CRATE_NAME,
-  getDatasetLines,
-  getEnteredDatasetFields,
-  getSessionDataset,
-  setProjectDataset,
-} from "../../src/dataset/dataset.ts";
 import { exportSession } from "../../src/export/export.ts";
-import { getExportFingerprint } from "../../src/export/export-state.ts";
-import { getPresentPersons } from "../../src/dataset/present-persons.ts";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
 import { formatReadmeHtml } from "../../src/export/documents/readme.ts";
 import { createRoCrateJson } from "../../src/export/ro-crate/ro-crate.ts";
@@ -40,6 +17,29 @@ import { createSessionTranscript } from "../../src/session-transcript/session-tr
 import { formatSessionTranscriptHtml } from "../../src/viewer/html.ts";
 import { unzip } from "../export/documents/xlsx.test.ts";
 import { hasFFmpeg, makePhoto } from "../fixtures.ts";
+import {
+  cleanDataset,
+  findLicenseUrl,
+  formatContributors,
+  formatPeople,
+  getDatasetLines,
+  getEnteredDatasetFields,
+  getExportDescription,
+  getProjectDataset,
+  getSessionDataset,
+  isOrcidChecksumValid,
+  MANIFEST_NAME,
+  mergeDataset,
+  normalizeOrcid,
+  parseContributors,
+  parsePeople,
+  README_NAME,
+  RO_CRATE_NAME,
+  setProjectDataset,
+  toKeywordList,
+} from "../../src/dataset/dataset.shared.ts";
+import { getPresentPersons } from "../../src/dataset/present-persons.shared.ts";
+import { getExportFingerprint } from "../../src/export/last-export/export-state.ts";
 
 describe("Dataset details", () => {
   it.each`

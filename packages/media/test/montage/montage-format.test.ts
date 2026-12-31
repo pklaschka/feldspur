@@ -1,5 +1,5 @@
 /**
- * Montage video in selectable resolution, frame rate and quality (`MontageFormat` in `packages/media/src/montage/layout.ts`):
+ * Montage video in selectable resolution, frame rate and quality (`MontageFormat` in `packages/media/src/montage/layout.shared.ts`):
  * size and frame timing of the file, overlays in matching size, audio and image the same length, cache per format.
  */
 import { estimateMontageBytes } from "../../src/montage/montage-size.ts";
@@ -11,10 +11,12 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
-import { getMontageLayout, type MontageFormat, type MontageQuality } from "../../src/montage/layout.ts";
+import type { MontageQuality } from "../../src/montage/layout.shared.ts";
 import { renderMontage, type OverlayRenderer } from "../../src/montage/montage-video.ts";
-import { createSessionTranscript, type SessionTranscript } from "../../src/session-transcript/session-transcript.ts";
+import { createSessionTranscript } from "../../src/session-transcript/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "../fixtures.ts";
+import { getMontageLayout, type MontageFormat } from "../../src/montage/layout.shared.ts";
+import type { SessionTranscript } from "../../src/session-transcript/session-transcript-model.shared.ts";
 
 describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rate", () => {
   let folder: string;

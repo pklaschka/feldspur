@@ -6,17 +6,17 @@
  * The times are wall-clock times at the session's place (PlainDateTimeMs). The axis converts them to the time of day,
  * so days with different dates lie on top of each other.
  *
- * Context: overview of all sessions. The marks per session are computed by `packages/media/src/export/documents/methods-summary.ts`
+ * Context: overview of all sessions. The marks per session are computed by `packages/media/src/export/documents/methods-numbers.ts`
  * (`getCalendarMarks`) in the main process. The UI draws the field calendar from them
  * (`apps/desktop/src/renderer/overview/`) and loads axis and labels from this file, imported as
  * `@feldspur/media/field-calendar`: therefore nothing that needs Node may appear here. The same representation as an
  * SVG file is written by `apps/desktop/src/main/ipc/project.ts` (`createFieldCalendarSvg`).
  */
-import type { SessionTranscript } from "../session-transcript/index.ts";
 
-import { escapeHtml } from "../xml.ts";
-import { OUTPUT_LOCALE } from "../output-locale.ts";
 import { formatDate, getDayStartPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
+import { escapeHtml } from "../xml.shared.ts";
+import { OUTPUT_LOCALE } from "../output-locale.shared.ts";
 
 export type CalendarMarkKind = "audio" | "video" | "photo" | "diary";
 

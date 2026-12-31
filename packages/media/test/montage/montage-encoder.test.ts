@@ -5,7 +5,8 @@
  */
 import { pickEncoder } from "../../src/montage/montage-encoder.ts";
 import { describe, expect, it } from "vite-plus/test";
-import { DEFAULT_FORMAT, type MontageQuality } from "../../src/montage/layout.ts";
+import type { MontageQuality } from "../../src/montage/layout.shared.ts";
+import { DEFAULT_FORMAT } from "../../src/montage/layout.shared.ts";
 
 describe("Choosing the encoder for the montage video (issue #252)", () => {
   it("renders with VideoToolbox for quality instead of a fixed bit rate", async () => {

@@ -36,7 +36,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   wieder, gemerkt auf diesem Rechner (`storage/stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
   für Tests.
 - `useSaveBeforeWindowCloses(sichern)`: sichert, was getippt ist, bevor das Fenster schließt oder ein anderes Projekt
-  öffnet (auch per Doppelklick auf die Datei, `main/project/project-switch.ts`). Nur nötig für Felder, die nicht (nur) beim
+  öffnet (auch per Doppelklick auf die Datei, `main/project-lifecycle/project-switch.ts`). Nur nötig für Felder, die nicht (nur) beim
   Verlassen sichern; das Feld mit dem Fokus verlässt `followWindowClosing()` selbst (`PlatformProvider`), sobald der
   Hauptprozess das Schließen ansagt (`main/window/window-closing.ts`). Vorher läuft noch einmal, was das Band „Nicht
   gespeichert“ hält. Schlägt etwas davon fehl, dauert es länger als fünf Sekunden oder steht noch Text nur in der

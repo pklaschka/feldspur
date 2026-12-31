@@ -15,12 +15,12 @@ import {
 import { exportSession } from "../../src/export/export.ts";
 import type { ExportOptions, ExportResult } from "../../src/export/export-options.ts";
 import { planExportFiles } from "../../src/export/export-plan.ts";
-import { getExportFingerprint } from "../../src/export/export-state.ts";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
-import { type MontageFormat, toValidMontageFormat } from "../../src/montage/layout.ts";
 import type { OverlayFrame, OverlayHeader } from "../../src/montage/montage-video.ts";
 import { getSessionTranscriptOptions } from "../../src/session-transcript/session-transcript.ts";
 import { makeDiaryPage, makePhoto, makeSyncAudio, makeSyncVideo, runFFmpeg, SMALL } from "../fixtures.ts";
+import { type MontageFormat, toValidMontageFormat } from "../../src/montage/layout.shared.ts";
+import { getExportFingerprint } from "../../src/export/last-export/export-state.ts";
 
 export interface ExportDay {
   folder: string;

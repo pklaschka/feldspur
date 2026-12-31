@@ -9,19 +9,18 @@ import { stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import type { ReusableFileKeys } from "@feldspur/core";
 import { createBugError } from "@feldspur/core/errors";
-import type { VouchedFileStamps } from "../export-check.ts";
+import { ExportFolderInventory } from "./export-folder-inventory.ts";
+import { type ExportNames, FILE_NAME_BY_EXPORT_FILE_KIND } from "../export-names.ts";
+import { log, logSize } from "../../log.ts";
 import {
-  isExportFileInFolder,
   type ExportFileKind,
   type ExportFileProgress,
   type ExportFileState,
-} from "../export-files.ts";
-import { ExportFolderInventory } from "./export-folder-inventory.ts";
-import type { ExportFolderState } from "../export-keep.ts";
-import { FILE_NAME_BY_EXPORT_FILE_KIND } from "../export-names.ts";
-import type { ExportNames } from "../export-plan.ts";
-import { getOutPath, writeViaPartFile } from "../export-write.ts";
-import { log, logSize } from "../../log.ts";
+  isExportFileInFolder,
+} from "../export-files.shared.ts";
+import type { ExportFolderState } from "../export-folder-state.ts";
+import { getOutPath, writeViaPartFile } from "../writing/index.ts";
+import type { VouchedFileStamps } from "../last-export/index.ts";
 
 /** What `ExportFolder` needs to know and whom it tells. */
 export interface ExportFolderOptions {

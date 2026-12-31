@@ -6,7 +6,7 @@
 export const EXPORT_STEPS = {
   /**
    * Check of the originals against their checksums, before anything is written; counts bytes read. Only the app runs
-   * it (`apps/desktop/src/main/project/originals.ts`).
+   * it (`apps/desktop/src/main/originals/originals.ts`).
    */
   originalsCheck: true,
   /**

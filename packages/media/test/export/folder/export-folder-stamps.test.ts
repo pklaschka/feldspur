@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ExportFolder, type ExportFolderOptions } from "../../../src/export/folder/export-folder.ts";
-import { getFileStampText } from "../../../src/export/export-keep.ts";
 import { FILE_NAME_BY_EXPORT_FILE_KIND } from "../../../src/export/export-names.ts";
-import { getPartFilePath } from "../../../src/export/export-write.ts";
+import { getFileStampText } from "../../../src/export/last-export/export-keep.ts";
+import { getPartFilePath } from "../../../src/export/writing/export-write.ts";
 
 const CHANGE_LOG_NAME = FILE_NAME_BY_EXPORT_FILE_KIND.changeLog("Tag");
 

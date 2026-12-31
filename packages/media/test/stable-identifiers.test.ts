@@ -1,6 +1,6 @@
 /**
  * The montage ID (`packages/media/src/session-transcript/session-transcript.ts`) and the fingerprint of an export
- * (`packages/media/src/export/export-state.ts`) are hashes over objects whose field names go in too. This test pins both for a
+ * (`packages/media/src/export/last-export/export-state.ts`) are hashes over objects whose field names go in too. This test pins both for a
  * fixed session that uses fields renamed before (follow-up recording, diary frame), so a renamed field cannot change
  * them unnoticed.
  *
@@ -15,8 +15,8 @@
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { getExportFingerprint } from "../src/export/export-state.ts";
 import { createSessionTranscript } from "../src/session-transcript/session-transcript.ts";
+import { getExportFingerprint } from "../src/export/last-export/export-state.ts";
 
 const SETTINGS: ExportSettings = {
   video: false,

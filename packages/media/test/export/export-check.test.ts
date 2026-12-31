@@ -7,7 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { ensurePathLengths } from "../../src/export/export-check.ts";
 import { formatTitleForFileName, toSafeName } from "../../src/export/export-names.ts";
 import { ensureSpace, type DriveSpace, type SpaceNeed } from "../../src/export/folder/export-space.ts";
-import { planOriginals } from "../../src/export/originals-copy.ts";
+import { planOriginals } from "../../src/export/writing/originals-copy.ts";
 
 describe("Space check", () => {
   const spaceNeeds: SpaceNeed[] = [

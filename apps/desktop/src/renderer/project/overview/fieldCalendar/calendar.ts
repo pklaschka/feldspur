@@ -1,6 +1,6 @@
 /**
  * Arithmetic for the field calendar: days, groups by place, position and clock time on the axis. Without UI; the axis
- * itself and the saved graphic come from `packages/media/src/dataset/field-calendar.ts`.
+ * itself and the saved graphic come from `packages/media/src/dataset/field-calendar.shared.ts`.
  *
  * Two ways of counting time meet here. The marks of a session carry times as the timeline counts them (session time,
  * `PlainDateTimeMs`). The axis counts clock times: ms since midnight of each session's own date, so all days share it.

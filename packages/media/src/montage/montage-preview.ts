@@ -3,16 +3,16 @@
  * The UI plays the originals at the right positions and sets its tags over the picture itself.
  *
  * Context: room “Vorschau” (preview, issue #131). The main process builds the plan (`getSessionPreview` in
- * `apps/desktop/src/main/session/session-preview.ts`) and sends it via IPC to the UI
+ * `apps/desktop/src/main/preview/session-preview.ts`) and sends it via IPC to the UI
  * (`apps/desktop/src/renderer/rooms/preview/`). The shots come from the same `planShots` as
  * the rendered video (`packages/media/src/montage/montage-shots.ts`), here only reduced to what can go over IPC (ids and
  * numbers instead of whole sources, ms instead of frames).
  */
 import { type MediaRef, type MontageShot, type MontageShotKind, planShots } from "./montage-shots.ts";
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
-import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import { getOverlayHeader, type OverlayHeader } from "./montage-video.ts";
-import type { SessionTranscript } from "../session-transcript/index.ts";
+import { DEFAULT_FORMAT, type MontageFormat } from "./layout.shared.ts";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
 
 /** A running recording in one shot of the preview. */
 export interface MontagePreviewMedia {

@@ -1,6 +1,6 @@
 /**
  * Which pictures belong together when one of them is in the lightbox
- * (`apps/desktop/src/renderer/session/scan/lightboxPictures.ts`).
+ * (`apps/desktop/src/renderer/model/lightboxPictures.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_WITH_PHOTO_STACK } from "../../../src/renderer/gallery/fixtures/session-fixture.ts";

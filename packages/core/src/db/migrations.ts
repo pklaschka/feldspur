@@ -413,7 +413,7 @@ export const MIGRATIONS: readonly string[] = [
   `,
   // 24: whether the compressor is on reads as a state, in the column as in the code (`Source.isVolumeCompressed`),
   // instead of the verb “compress”. Only the name changes, never a value; the change log gets the same name, as in
-  // stage 20. The export fingerprint contains the name (`FINGERPRINT_VERSION` in `packages/media/src/export/export-state.ts`).
+  // stage 20. The export fingerprint contains the name (`FINGERPRINT_VERSION` in `packages/media/src/export/last-export/export-state.ts`).
   `
   ALTER TABLE sources RENAME COLUMN volume_compress TO is_volume_compressed;
   UPDATE change_log
@@ -638,7 +638,7 @@ export const MIGRATIONS: readonly string[] = [
   // settings of an export, the number of a step and the name of the project. A bare “kind”, “mode” or “name” does not
   // say of what. The change log gets the same new names. Only names change, never a value; the montage ID contains none
   // of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 at the time, in
-  // `packages/media/src/export/export-state.ts`).
+  // `packages/media/src/export/last-export/export-state.ts`).
   `
   ALTER TABLE sources RENAME COLUMN kind TO source_kind;
   ALTER TABLE time_evidence RENAME COLUMN kind TO evidence_kind;

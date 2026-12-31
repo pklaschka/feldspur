@@ -9,7 +9,7 @@
  * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.startFromDayStartMs`, 100 % is
  * `axis.endFromDayStartMs`.
  *
- * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/dataset/field-calendar.ts`), with their
+ * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/dataset/field-calendar.shared.ts`), with their
  * times as the timeline counts them (session time, `PlainDateTimeMs`). `getFromDayStartMs` turns such a time into ms
  * since midnight of the session's date, `getAxisPercent` that into a percentage. Recordings (audio, video) are bars
  * from start to end, photos and diary entries points; each kind has its own lane, a fixed height in the track. The

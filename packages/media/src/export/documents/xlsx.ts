@@ -7,8 +7,8 @@
  * `…_Variablen.xlsx` with it; the content is assembled there by `getDocumentVariables`.
  */
 import type { DocumentProperty } from "../export-identity.ts";
-import { escapeXml } from "../../xml.ts";
-import { createZip } from "./zip.ts";
+import { escapeXml } from "../../xml.shared.ts";
+import { createZip } from "../../zip.ts";
 
 /** Content of a cell; null and "" leave the cell empty. */
 export type Cell = string | number | null;

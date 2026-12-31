@@ -4,7 +4,7 @@
  */
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { isSameFile } from "../../../src/export/folder/export-protection.ts";
+import { isSameFile } from "../../../src/same-path.ts";
 
 const FOLDER = join("/", "Ausgabe", "Übung");
 

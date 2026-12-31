@@ -13,11 +13,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analysis/analyze.ts";
 import { exportSession } from "../src/export/export.ts";
 import { applyImport, scanPaths } from "../src/import/import.ts";
-import { createSessionTranscript, formatTimeMark } from "../src/session-transcript/session-transcript.ts";
+import { createSessionTranscript } from "../src/session-transcript/session-transcript.ts";
 import { formatSessionTranscriptHtml, VIEWER_CSP, getViewerParts, getViewerScript } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
 import { VIEWER_CSS, STANDALONE_VIEWER_TOKENS_CSS } from "../src/viewer/style.ts";
 import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
+import { formatTimeMark } from "../src/session-transcript/session-transcript-model.shared.ts";
 
 describe("Viewer: script", () => {
   it("is valid JavaScript without references to the outside", () => {

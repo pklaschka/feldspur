@@ -1,5 +1,5 @@
 /**
- * Part files (`packages/media/src/export/export-write.ts`): a file appears under its name only complete. A file of its own,
+ * Part files (`packages/media/src/export/writing/export-write.ts`): a file appears under its name only complete. A file of its own,
  * because the mock of `node:fs/promises` applies to all tests of a file; it plays a program that holds a file open.
  */
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { getPartFilePath, writeViaPartFile } from "../../src/export/export-write.ts";
-import { toFriendlyWriteError } from "../../src/export/write-check.ts";
+import { getPartFilePath, writeViaPartFile } from "../../src/export/writing/export-write.ts";
+import { toFriendlyWriteError } from "../../src/export/writing/write-check.ts";
 
 const { lock } = vi.hoisted(() => ({ lock: { refusalCount: 0, code: "EPERM" } }));
 vi.mock("node:fs/promises", async (importOriginal) => {

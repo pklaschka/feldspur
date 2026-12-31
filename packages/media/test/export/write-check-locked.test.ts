@@ -1,5 +1,5 @@
 /**
- * Pre-check of the session's export folder (`packages/media/src/export/write-check.ts`) with a locked file. A file of its own,
+ * Pre-check of the session's export folder (`packages/media/src/export/writing/write-check.ts`) with a locked file. A file of its own,
  * because the mock of `node:fs/promises` applies to all tests of a file.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -14,7 +14,7 @@ vi.mock("node:fs/promises", async (orig) => ({
 
 describe("ensureWritable with a locked file", () => {
   it("reports it with its own code and the file's name", async () => {
-    const { ensureWritable } = await import("../../src/export/write-check.ts");
+    const { ensureWritable } = await import("../../src/export/writing/write-check.ts");
     await expect(ensureWritable(["/ziel/Tag.docx"])).rejects.toMatchObject({
       code: "media/write-check.fileOpenElsewhere",
       params: { file: "Tag.docx" },

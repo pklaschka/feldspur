@@ -5,12 +5,26 @@
  * after `getBaseName`.
  */
 import { basename } from "node:path";
-import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../dataset/index.ts";
-import type { ExportFileKind } from "./export-files.ts";
-import { ORIGINALS_FOLDER } from "./originals-copy.ts";
 import { escapeReservedName, getNameStart } from "../safe-name.ts";
-import type { SessionTranscript } from "../session-transcript/index.ts";
-import type { FieldSession, Id, ProjectStore } from "@feldspur/core";
+import type { FieldSession, Id, ProjectStore, Source } from "@feldspur/core";
+import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../dataset/index.shared.ts";
+import { type ExportFileKind, ORIGINALS_FOLDER } from "./export-files.shared.ts";
+import type { SessionTranscript } from "../session-transcript/index.shared.ts";
+import type { ExportFolderState } from "./export-folder-state.ts";
+import { statSync } from "node:fs";
+import { getOutPath, type OriginalCopy, planOriginals } from "./writing/index.ts";
+
+/** The files of one export by name. */
+export interface ExportNames {
+  /** Common name prefix (`getBaseName`), also the document name in MAXQDA. */
+  base: string;
+  /** Names per kind of file, only of the kinds that are part of the export, in the order of writing. */
+  fileNamesByExportFileKind: ReadonlyMap<ExportFileKind, readonly string[]>;
+  /** The copies of the originals; empty without them. */
+  copies: OriginalCopy[];
+  /** Name of the project file's copy; null without it. */
+  projectFileName: string | null;
+}
 
 /** Longest name from a title, in characters. */
 const MAX_NAME_LENGTH = 80;
@@ -45,6 +59,37 @@ export const FILE_NAME_BY_EXPORT_FILE_KIND = {
 
 /** The kinds of files in the order the export writes them (`FILE_NAME_BY_EXPORT_FILE_KIND`). */
 export const EXPORT_FILE_KINDS_IN_WRITING_ORDER = Object.keys(FILE_NAME_BY_EXPORT_FILE_KIND) as ExportFileKind[];
+
+/** Names of all files an export with these kinds writes. */
+export function getExportNames(
+  store: ProjectStore,
+  sessionTranscript: SessionTranscript,
+  chosenExportFileKinds: ReadonlySet<ExportFileKind>,
+  options: { hasProjectFile: boolean },
+): ExportNames {
+  const base = getBaseName(store, sessionTranscript);
+  const hasOriginals = chosenExportFileKinds.has("originals");
+  // Copies of the originals (issue #208): all sources of the session, as in the companion log.
+  const copies = hasOriginals
+    ? planOriginals(sessionTranscript.timelineInput.sources, sessionTranscript.timelineInput.devices)
+    : [];
+  // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
+  const projectFileName = hasOriginals && options.hasProjectFile ? getProjectFileName(store) : null;
+  const originalsNames = [...copies.map((copy) => copy.path), ...(projectFileName ? [projectFileName] : [])];
+  return {
+    base,
+    copies,
+    projectFileName,
+    fileNamesByExportFileKind: new Map(
+      EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((exportFileKind) => chosenExportFileKinds.has(exportFileKind)).map(
+        (exportFileKind) => [
+          exportFileKind,
+          exportFileKind === "originals" ? originalsNames : [FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](base)],
+        ],
+      ),
+    ),
+  };
+}
 
 /** File name without characters that bother Windows or macOS; the project file's copy keeps its name otherwise. */
 export function toSafeName(text: string): string {
@@ -103,6 +148,39 @@ export function getBaseName(
  */
 export function getProjectFileName(store: ProjectStore): string {
   return `${toSafeName(store.getMeta("project_name") || "Projekt")}.feldspur`;
+}
+
+/**
+ * The files the last export left in the folder that this one does not write.
+ *
+ * @param ownFileNames The files in the folder that Feldspur wrote (`getOwnFileNames`).
+ */
+export function getLeftoverFileNames(exportNames: ExportNames, ownFileNames: readonly string[]): string[] {
+  const plannedFileNames = new Set([...exportNames.fileNamesByExportFileKind.values()].flat());
+  return ownFileNames.filter((fileName) => !plannedFileNames.has(fileName));
+}
+
+/** Whether a copy of the last export still counts, as far as can be told without reading it (see `copyOriginals`). */
+export function isCopyInFolder(
+  { source, path }: { source: Pick<Source, "sizeBytes">; path: string },
+  outFolder: string,
+  lastExportState: ExportFolderState | undefined,
+): boolean {
+  return (
+    lastExportState !== undefined &&
+    lastExportState.files.includes(path) &&
+    getFileSizeBytes(getOutPath(outFolder, path)) === source.sizeBytes
+  );
+}
+
+/** Size of a file in bytes; null if it is not there. */
+export function getFileSizeBytes(path: string): number | null {
+  try {
+    const stats = statSync(path);
+    return stats.isFile() ? stats.size : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The beginning of a cleaned text that is short enough for a file name. */

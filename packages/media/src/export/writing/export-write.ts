@@ -10,7 +10,7 @@ import { basename, extname, join, resolve, sep } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
-import { log } from "../log.ts";
+import { log } from "../../log.ts";
 
 /** What `writeViaPartFile` minds besides the content. */
 interface WriteViaPartFileOptions {

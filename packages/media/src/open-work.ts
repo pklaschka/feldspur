@@ -14,7 +14,7 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import type { SessionTranscript } from "./session-transcript/index.ts";
+import type { SessionTranscript } from "./session-transcript/index.shared.ts";
 
 /**
  * What is open about each file of a session, in words, by the id of the file; without the files nothing is open about.

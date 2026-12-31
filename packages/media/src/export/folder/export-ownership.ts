@@ -12,15 +12,17 @@
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
 import { COMPANION_LOG_START } from "../documents/index.ts";
-import { MANIFEST_NAME } from "../../dataset/index.ts";
-import type { ExportFileKind } from "../export-files.ts";
 import { hasSessionProperty } from "../export-identity.ts";
-import type { ExportFolderState } from "../export-keep.ts";
-import { EXPORT_FILE_KINDS_IN_WRITING_ORDER, FILE_NAME_BY_EXPORT_FILE_KIND } from "../export-names.ts";
-import type { ExportNames } from "../export-plan.ts";
-import { getOutPath } from "../export-write.ts";
-import { parseManifest } from "../originals-copy.ts";
+import {
+  EXPORT_FILE_KINDS_IN_WRITING_ORDER,
+  type ExportNames,
+  FILE_NAME_BY_EXPORT_FILE_KIND,
+} from "../export-names.ts";
 import { toPathKey } from "../../same-path.ts";
+import { MANIFEST_NAME } from "../../dataset/index.shared.ts";
+import type { ExportFileKind } from "../export-files.shared.ts";
+import type { ExportFolderState } from "../export-folder-state.ts";
+import { getOutPath, parseManifest } from "../writing/index.ts";
 
 /** This much of a file is read to recognize it; the marks stand in its first lines. */
 const FILE_START_BYTES = 4096;

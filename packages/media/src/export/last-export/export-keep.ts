@@ -9,12 +9,16 @@
  */
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
-import type { AppliedVolume, ExportRecord, Id, ReusableFileKeys, ProjectStore } from "@feldspur/core";
+import type { AppliedVolume, Id, ProjectStore, ReusableFileKeys } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
-import { type Cell, type CompanionLogDetails, formatCompanionLogCsv, getDocumentVariables } from "./documents/index.ts";
-import { getOutPath } from "./export-write.ts";
 import {
-  type AudioMixSetting,
+  type Cell,
+  type CompanionLogDetails,
+  formatCompanionLogCsv,
+  getDocumentVariables,
+} from "../documents/index.ts";
+import { getOutPath } from "../writing/index.ts";
+import {
   DEVICE_TRACK_KBPS,
   formatChapterFile,
   formatMixTrackTitle,
@@ -23,18 +27,11 @@ import {
   LOOK_VERSION,
   type MediaRef,
   MIX_KBPS,
-  type MontageFormat,
   planShots,
-} from "../montage/index.ts";
-import type { SessionTranscript } from "../session-transcript/index.ts";
-
-/**
- * What lies in the session's export folder from an export, as the project file remembers it: which files, and what
- * tells the next export whether it may leave them there.
- */
-export type ExportFolderState = Pick<ExportRecord, "files" | "reusableFileKeys" | "fileStamps"> &
-  // Left out while an export runs: only its record says whether it finished.
-  Partial<Pick<ExportRecord, "isIncomplete">>;
+} from "../../montage/index.ts";
+import type { AudioMixSetting, MontageFormat } from "../../montage/index.shared.ts";
+import type { SessionTranscript } from "../../session-transcript/index.shared.ts";
+import type { ExportFolderState } from "../export-folder-state.ts";
 
 /** The three files that can be kept: their keys, and the content of the two that are ready at once. */
 export interface KeepableFiles {
@@ -42,6 +39,12 @@ export interface KeepableFiles {
   documentVariables: Cell[][];
   companionLog: string;
 }
+
+/**
+ * Files whose stamp is off from the last export's, but which lie there as an export wrote them: the stamp each had when
+ * it was read (`getFileStampText`), by its name.
+ */
+export type VouchedFileStamps = ReadonlyMap<string, string>;
 
 /** What determines the montage video besides the session transcript. */
 interface MontageVideoKeyOptions {

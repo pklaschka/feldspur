@@ -2,7 +2,7 @@
  * List of people for “Urheber*innen” and “Mitwirkende” of a dataset: one row per person with name and ORCID iD, for
  * contributors with their role as well (`PersonRow.tsx`), and below the rows “Person aus „Forschende“ hinzufügen” (`AddPersonArea.tsx`): a menu with the
  * project's researchers, which takes over name and ORCID iD, and with the way to type in someone else. Saved is a text
- * with one person per line (`formatContributors` writes it, `parseContributors` reads it, both in `packages/media/src/dataset/dataset.ts`);
+ * with one person per line (`formatContributors` writes it, `parseContributors` reads it, both in `packages/media/src/dataset/dataset.shared.ts`);
  * rows without a name are dropped.
  *
  * The ORCID iD is optional. If its form does not fit, the row says so once it is left, and the ORCID iD stays out of the
