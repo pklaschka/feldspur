@@ -70,8 +70,8 @@ export function TimelineVideoLightbox(props: TimelineVideoLightboxProps) {
   const isRecordingInLightbox = props.open && videoLoadState !== "unplayable";
   useSkipCommandsWithinRecording(playableRecordingRange, isRecordingInLightbox);
   useTogglePlaybackCommandWithinRecording(playableRecordingRange, isRecordingInLightbox);
-  useOnlyHeardSourceResetOnClose(props.open);
-  useOnlyHeardSourceResetWhenUnavailable(props.sessionView, source);
+  useOnlyAudibleSourceResetOnClose(props.open);
+  useOnlyAudibleSourceResetWhenUnavailable(props.sessionView, source);
   return (
     <VideoLightbox
       open={props.open}
@@ -108,7 +108,7 @@ export function TimelineVideoLightbox(props: TimelineVideoLightboxProps) {
 /**
  * “Ton hören von” below the video lightbox: which of the recordings under the playhead the axis lets sound. It opens on
  * “allen Aufnahmen”, the axis as it always plays; “dieser Aufnahme” or another recording that runs at the same time
- * lets that one sound alone, with the volume that applies to it (`onlyHeardSourceId`). A line below says so while the
+ * lets that one sound alone, with the volume that applies to it (`onlyAudibleSourceId`). A line below says so while the
  * chosen recording does not run where the playhead stands, since nothing is heard then; not before the playhead has a
  * position.
  */
@@ -116,33 +116,33 @@ function TimelineAudioSourceChoice({
   sessionView,
   source,
 }: Pick<TimelineVideoLightboxProps, "sessionView" | "source">) {
-  const onlyHeardSourceId = timeline.useValue((state) => state.onlyHeardSourceId);
-  const onlyHeardSource = sessionView.sources.find((otherSource) => otherSource.id === onlyHeardSourceId);
+  const onlyAudibleSourceId = timeline.useValue((state) => state.onlyAudibleSourceId);
+  const onlyAudibleSource = sessionView.sources.find((otherSource) => otherSource.id === onlyAudibleSourceId);
   // A chosen recording without a place on the time axis runs nowhere.
-  const onlyHeardRecordingRange = onlyHeardSource ? findRecordingRange(onlyHeardSource) : null;
-  const isOnlyHeardSourceSilentHere = usePlayback(
+  const onlyAudibleRecordingRange = onlyAudibleSource ? findRecordingRange(onlyAudibleSource) : null;
+  const isOnlyAudibleSourceSilentHere = usePlayback(
     (state) =>
-      onlyHeardSource !== undefined &&
+      onlyAudibleSource !== undefined &&
       state.positionPlainDateTimeMs !== null &&
-      (onlyHeardRecordingRange === null ||
-        !isRecordingCovering(onlyHeardRecordingRange, state.positionPlainDateTimeMs)),
+      (onlyAudibleRecordingRange === null ||
+        !isRecordingCovering(onlyAudibleRecordingRange, state.positionPlainDateTimeMs)),
   );
-  const audioSourceLabel = onlyHeardSource?.label;
+  const audioSourceLabel = onlyAudibleSource?.label;
   return (
     <AudioSourceSelect
       sessionView={sessionView}
       source={source}
       offersAllRecordings
-      audioSourceId={onlyHeardSourceId}
-      onChoose={(heardSourceId) => timeline.send({ type: "setOnlyHeardSource", sourceId: heardSourceId })}
+      audioSourceId={onlyAudibleSourceId}
+      onChoose={(audibleSourceId) => timeline.send({ type: "setOnlyAudibleSource", sourceId: audibleSourceId })}
       hint={
         <Trans comment="Tooltip of the choice “Ton hören von” below a video of the time axis shown large: one recording can be heard alone to check it; the choice lasts only while the video is shown large">
           Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle
           Aufnahmen.
         </Trans>
       }
-      notHeardStatus={
-        isOnlyHeardSourceSilentHere ? (
+      notAudibleStatus={
+        isOnlyAudibleSourceSilentHere ? (
           <Trans comment="Below “Ton hören von” under a video of the time axis shown large, while the one recording chosen there does not run where the playhead stands, so nothing is heard; {audioSourceLabel}: its short label, like A-01">
             {audioSourceLabel} läuft hier nicht. Du hörst nichts.
           </Trans>
@@ -183,12 +183,12 @@ function VideoAtPlayhead(props: {
  * Ends the choice under “Ton hören von” with the video lightbox: once it is closed, or gone with its sidebar, the axis
  * lets every recording sound again.
  */
-function useOnlyHeardSourceResetOnClose(isInLightbox: boolean): void {
+function useOnlyAudibleSourceResetOnClose(isInLightbox: boolean): void {
   // Syncs the room's store, which the axis plays from, with the lightbox: the recording chosen in it is forgotten when
   // it is no longer shown. An effect, because the lightbox can also go without being closed (its sidebar is removed).
   useEffect(() => {
     if (!isInLightbox) return;
-    return () => timeline.send({ type: "setOnlyHeardSource", sourceId: null });
+    return () => timeline.send({ type: "setOnlyAudibleSource", sourceId: null });
   }, [isInLightbox]);
 }
 
@@ -197,13 +197,14 @@ function useOnlyHeardSourceResetOnClose(isInLightbox: boolean): void {
  * to be missing or unreadable, or it left the session or the time of the video. The field then shows “allen Aufnahmen”,
  * and the axis plays them, instead of staying silent for a recording that is not offered any more.
  */
-function useOnlyHeardSourceResetWhenUnavailable(sessionView: SessionView, source: SourceView): void {
-  const onlyHeardSourceId = timeline.useValue((state) => state.onlyHeardSourceId);
-  const isChosenOneGone = onlyHeardSourceId !== null && !isAudioSourceAvailable(sessionView, source, onlyHeardSourceId);
+function useOnlyAudibleSourceResetWhenUnavailable(sessionView: SessionView, source: SourceView): void {
+  const onlyAudibleSourceId = timeline.useValue((state) => state.onlyAudibleSourceId);
+  const isChosenOneGone =
+    onlyAudibleSourceId !== null && !isAudioSourceAvailable(sessionView, source, onlyAudibleSourceId);
   // Syncs the room's store, which the axis plays from, with the session as the main process last read it: a recording
   // that can no longer be heard is forgotten there, so it does not come back by itself when its file does.
   useEffect(() => {
-    if (isChosenOneGone) timeline.send({ type: "setOnlyHeardSource", sourceId: null });
+    if (isChosenOneGone) timeline.send({ type: "setOnlyAudibleSource", sourceId: null });
   }, [isChosenOneGone]);
 }
 

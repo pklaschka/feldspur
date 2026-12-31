@@ -90,7 +90,7 @@ describe("page of the embedded viewer: after load", () => {
     // When: the viewer goes elsewhere, and only what is waiting anyway runs
     viewerHandle.seek(120, { shouldFollow: true });
     await Promise.resolve();
-    // Then: the room has heard it already
+    // Then: the room was told already
     expect(messages.at(-1)).toMatchObject({ type: "viewChanged", viewerViewState: { positionSeconds: 120 } });
   });
 

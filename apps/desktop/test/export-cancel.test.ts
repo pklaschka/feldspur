@@ -89,7 +89,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       statSync(join(out, readdirSync(out)[0]!, transcriptName)).size,
     );
     expect(getFileNames(out).filter((fileName) => fileName.includes(".mp4"))).toEqual([]);
-    // And: the export no longer counts as finished, and the window heard that it was being cancelled and is over
+    // And: the export no longer counts as finished, and the window was told that it was being cancelled and is over
     expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: true, tookDurationMs: null });
     expect(window.exportRuns.at(-2)).toMatchObject({ isCancelling: true });
     expect(window.exportRuns.at(-1)).toBeNull();

@@ -88,7 +88,7 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     design: "text-mitschreiben",
     group: "rooms/transcription",
     title:
-      "Playback column of a video: picture with time and point, “Ausschnitt”, waveform with marks, buttons, heard source",
+      "Playback column of a video: picture with time and point, “Ausschnitt”, waveform with marks, buttons, audible source",
     render: SHOW_VIDEO,
   },
   {
@@ -105,7 +105,7 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     id: "transcription-recording-video-lightbox",
     group: "rooms/transcription",
     title:
-      "Video of the open recording in the lightbox (“Groß ansehen”): its strip with the strokes of the transcript lines, the buttons, tempo and heard source",
+      "Video of the open recording in the lightbox (“Groß ansehen”): its strip with the strokes of the transcript lines, the buttons, tempo and audible source",
     render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], SHOW_VIDEO),
   },
   {

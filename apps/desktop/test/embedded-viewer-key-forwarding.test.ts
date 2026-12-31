@@ -106,10 +106,10 @@ describe("keys inside the embedded viewer: what is forwarded to the app", () => 
 describe("keys inside the embedded viewer: a press the app took", () => {
   it("is spent: nothing else in the frame gets it, and the browser does nothing with it", () => {
     // Given: the app has a command on E
-    const { appWindow, heardEvents } = createAppWindow(["e"]);
+    const { appWindow, receivedEvents } = createAppWindow(["e"]);
     const { target, event } = pressAt("line", "e", { code: "KeyE", shiftKey: true });
     let wasTaken = false;
-    let heardInFrame = false;
+    let isReceivedInFrame = false;
     document.addEventListener(
       "keydown",
       (dispatchedEvent) => {
@@ -117,36 +117,36 @@ describe("keys inside the embedded viewer: a press the app took", () => {
       },
       { capture: true, once: true },
     );
-    target.addEventListener("keydown", () => (heardInFrame = true));
+    target.addEventListener("keydown", () => (isReceivedInFrame = true));
     // When: E goes down inside the frame
     target.dispatchEvent(event);
-    // Then: the app heard the same key, position and modifiers, and took it
+    // Then: the app was told the same key, position and modifiers, and took it
     expect(wasTaken).toBe(true);
-    expect(heardEvents).toHaveLength(1);
-    expect(heardEvents[0]).toMatchObject({ key: "e", code: "KeyE", shiftKey: true, ctrlKey: false });
+    expect(receivedEvents).toHaveLength(1);
+    expect(receivedEvents[0]).toMatchObject({ key: "e", code: "KeyE", shiftKey: true, ctrlKey: false });
     // And: the frame is done with it
     expect(event.defaultPrevented).toBe(true);
-    expect(heardInFrame).toBe(false);
+    expect(isReceivedInFrame).toBe(false);
   });
 
   it("stays with the frame when no command of the app takes it", () => {
-    const { appWindow, heardEvents } = createAppWindow([]);
+    const { appWindow, receivedEvents } = createAppWindow([]);
     const { target, event } = pressAt("line", "Tab");
-    let heardInFrame = false;
+    let isReceivedInFrame = false;
     document.addEventListener("keydown", (dispatchedEvent) => forwardKeyDownToApp(dispatchedEvent, appWindow), {
       capture: true,
       once: true,
     });
-    target.addEventListener("keydown", () => (heardInFrame = true));
+    target.addEventListener("keydown", () => (isReceivedInFrame = true));
     target.dispatchEvent(event);
-    expect(heardEvents).toHaveLength(1);
+    expect(receivedEvents).toHaveLength(1);
     expect(event.defaultPrevented).toBe(false);
-    expect(heardInFrame).toBe(true);
+    expect(isReceivedInFrame).toBe(true);
   });
 
   it("tells the app when an forwarded key goes up again, and only then", () => {
     // Given: the frame's keys are forwarded
-    const { appWindow, heardEvents } = createAppWindow([]);
+    const { appWindow, receivedEvents } = createAppWindow([]);
     forwardKeysToApp(window, appWindow);
     const pressAndRelease = (focusPlace: keyof typeof FOCUS_PLACES, key: string) => {
       const { target, event } = pressAt(focusPlace, key);
@@ -156,8 +156,8 @@ describe("keys inside the embedded viewer: a press the app took", () => {
     // When: a letter goes down and up on a line, then in the search field
     pressAndRelease("line", "s");
     pressAndRelease("searchField", "s");
-    // Then: the app heard the first press and its release, nothing of the second
-    expect(heardEvents.map((event) => event.type)).toEqual(["keydown", "keyup"]);
+    // Then: the app was told the first press and its release, nothing of the second
+    expect(receivedEvents.map((event) => event.type)).toEqual(["keydown", "keyup"]);
   });
 });
 
@@ -207,11 +207,11 @@ function pressAt(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers: 
  */
 function createAppWindow(takenKeys: string[]) {
   const appBody = document.createElement("body");
-  const heardEvents: KeyboardEvent[] = [];
+  const receivedEvents: KeyboardEvent[] = [];
   for (const eventType of ["keydown", "keyup"] as const)
     appBody.addEventListener(eventType, (event) => {
-      heardEvents.push(event);
+      receivedEvents.push(event);
       if (eventType === "keydown" && takenKeys.includes(event.key)) event.preventDefault();
     });
-  return { appWindow: { document: { body: appBody }, KeyboardEvent }, heardEvents };
+  return { appWindow: { document: { body: appBody }, KeyboardEvent }, receivedEvents };
 }

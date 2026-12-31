@@ -208,8 +208,8 @@ async function openOriginalsApp(session: SessionView, calls: Partial<Platform> =
   const getSession = vi.fn(async (_id: string) => session);
   const main = {
     getSession,
-    onFileCheckRun: vi.fn((heard: (announcedRun: FileCheckRun | null) => void) => {
-      report = heard;
+    onFileCheckRun: vi.fn((fileCheckRunListener: (announcedRun: FileCheckRun | null) => void) => {
+      report = fileCheckRunListener;
       return () => {};
     }),
     ...calls,

@@ -36,7 +36,7 @@ const H264_ARGS = / libx264 /.test(execFileSync("ffmpeg", ["-hide_banner", "-enc
   ? ["-c:v", "libx264", "-preset", "ultrafast"]
   : ["-c:v", "libopenh264"];
 
-const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-heard-recording-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-audible-recording-"));
 const materialFolder = join(folder, "Material");
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };

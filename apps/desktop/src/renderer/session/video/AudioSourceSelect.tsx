@@ -32,7 +32,7 @@ export interface AudioSourceSelectProps {
    * The sentence below the field while the chosen recording is not what is heard (“A-01 läuft hier nicht. …”);
    * `undefined` otherwise. It stands in a live region that is always there.
    */
-  notHeardStatus: ReactNode;
+  notAudibleStatus: ReactNode;
 }
 
 /** The value of the entry “allen Aufnahmen”: no recording has an empty id. */
@@ -43,12 +43,12 @@ const ALL_RECORDINGS_VALUE = "";
  * (“dieser Aufnahme”), that of another recording that runs at the same time and whose original is there (“A-01
  * ZOOM0001”), or, with `offersAllRecordings`, all of them together (“allen Aufnahmen”). Without another recording the
  * field is greyed out and its tooltip says why. The caller holds the choice (`audioSourceId`, `onChoose`), plays it,
- * and says below the field when the chosen recording is not heard (`notHeardStatus`).
+ * and says below the field when the chosen recording is not heard (`notAudibleStatus`).
  */
 export function AudioSourceSelect(props: AudioSourceSelectProps) {
   const { sessionView, source, audioSourceId } = props;
   const { t } = useLingui();
-  const announceHeardSound = useAnnounceHeardSoundFunction();
+  const announceAudibleSound = useAnnounceAudibleSoundFunction();
   const selectId = useId();
   const tooltipId = useId();
   const candidateSources = getCandidateSources(sessionView, source);
@@ -64,7 +64,7 @@ export function AudioSourceSelect(props: AudioSourceSelectProps) {
   const chooseAudioSource = (chosenValue: string) => {
     const chosenSource = [source, ...candidateSources].find((offeredSource) => offeredSource.id === chosenValue);
     props.onChoose(chosenSource?.id ?? null);
-    announceHeardSound(chosenSource?.label ?? null);
+    announceAudibleSound(chosenSource?.label ?? null);
   };
   return (
     <div className={styles.audioSourceSelect}>
@@ -100,8 +100,8 @@ export function AudioSourceSelect(props: AudioSourceSelectProps) {
           <AudioSourceHint hasCandidates={hasCandidates}>{props.hint}</AudioSourceHint>
         </Tooltip>
       </div>
-      <p role="status" className={styles.notHeard}>
-        {props.notHeardStatus}
+      <p role="status" className={styles.notAudible}>
+        {props.notAudibleStatus}
       </p>
     </div>
   );
@@ -126,7 +126,7 @@ function AudioSourceHint(props: { hasCandidates: boolean; children: ReactNode })
  *
  * @returns The function; it takes the short label of the chosen recording, `null` for “allen Aufnahmen”.
  */
-function useAnnounceHeardSoundFunction(): (audioSourceLabel: string | null) => void {
+function useAnnounceAudibleSoundFunction(): (audioSourceLabel: string | null) => void {
   const { t } = useLingui();
   return (audioSourceLabel) =>
     announce(

@@ -634,7 +634,7 @@ describe("the picture in a file's sidebar", () => {
       expect(document.getElementById(select.getAttribute("aria-describedby")!)!.textContent).toBe(
         "Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle Aufnahmen.",
       );
-      expect(timeline.get().onlyHeardSourceId).toBeNull();
+      expect(timeline.get().onlyAudibleSourceId).toBeNull();
     });
 
     it("lets the chosen recording sound alone while the axis plays, and all of them again once the video is closed", async () => {
@@ -675,7 +675,7 @@ describe("the picture in a file's sidebar", () => {
       await settleAfter(() => getOpenLightbox().close());
       await waitForFrame();
       // Then: the axis plays all of them again, and the next video lightbox starts with all as well
-      expect(timeline.get().onlyHeardSourceId).toBeNull();
+      expect(timeline.get().onlyAudibleSourceId).toBeNull();
       expect(getSoundingSourceIds().toSorted()).toEqual(allSourceIds);
       await click(getEnlargeButton());
       expect(getAudioSourceSelect().selectedOptions[0]!.textContent).toBe("allen Aufnahmen");
@@ -699,7 +699,7 @@ describe("the picture in a file's sidebar", () => {
         isInLightbox = true;
         await click(getEnlargeButton());
         await type(getAudioSourceSelect(), lostId);
-        expect(timeline.get().onlyHeardSourceId).toBe(lostId);
+        expect(timeline.get().onlyAudibleSourceId).toBe(lostId);
 
         // When
         const sources = getSourcesLater(VIEW_WITH_EVIDENCE.sources, lostId);
@@ -708,7 +708,7 @@ describe("the picture in a file's sidebar", () => {
         // Then: the field and the axis agree
         expect([...getAudioSourceSelect().options].map((option) => option.value)).not.toContain(lostId);
         expect(getAudioSourceSelect().selectedOptions[0]!.textContent).toBe("allen Aufnahmen");
-        expect(timeline.get().onlyHeardSourceId).toBeNull();
+        expect(timeline.get().onlyAudibleSourceId).toBeNull();
       },
     );
 

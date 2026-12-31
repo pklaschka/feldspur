@@ -60,7 +60,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
   });
 
   const WITHOUT_VIDEO = ProjectExportDefaults.parse({ video: false });
-  /** Exports into the folder; `steps` is the progress as the window heard it. */
+  /** Exports into the folder; `steps` is the progress as the window was told it. */
   const exportInto = async (
     targetExportFolder: string,
     { onStep = () => {}, ...options }: { video?: boolean; acceptOriginals?: boolean; onStep?: () => void } = {},

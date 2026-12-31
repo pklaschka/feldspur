@@ -132,7 +132,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     ),
   },
   {
-    id: "timeline-file-lightbox-video-heard-silent",
+    id: "timeline-file-lightbox-video-audible-silent",
     group: "rooms/timeline",
     title:
       "A video in the lightbox with another recording chosen under “Ton hören von” that has ended where the playhead stands: a line below the choice says that nothing is heard",

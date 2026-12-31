@@ -54,18 +54,18 @@ export function getCorrectedPlaybackRate(
   { driftSeconds, chosenPlaybackRate, currentPlaybackRate }: RunningMediaPosition,
   driftCorrection: DriftCorrection,
 ): number {
-  const heardDriftSeconds = driftSeconds / chosenPlaybackRate;
+  const audibleDriftSeconds = driftSeconds / chosenPlaybackRate;
   const isBeingCorrected = currentPlaybackRate !== chosenPlaybackRate;
   const acceptedDriftSeconds = isBeingCorrected
     ? driftCorrection.correctedDriftSeconds
     : driftCorrection.toleratedDriftSeconds;
-  if (Math.abs(heardDriftSeconds) <= acceptedDriftSeconds) return chosenPlaybackRate;
+  if (Math.abs(audibleDriftSeconds) <= acceptedDriftSeconds) return chosenPlaybackRate;
   const tempoChangeSteps = Math.ceil(
-    Math.abs(heardDriftSeconds) / CORRECTION_DURATION_SECONDS / TEMPO_CHANGE_STEP_FRACTION,
+    Math.abs(audibleDriftSeconds) / CORRECTION_DURATION_SECONDS / TEMPO_CHANGE_STEP_FRACTION,
   );
   const tempoChangeFraction = Math.min(
     driftCorrection.maxTempoChangeFraction,
     tempoChangeSteps * TEMPO_CHANGE_STEP_FRACTION,
   );
-  return chosenPlaybackRate * (1 - Math.sign(heardDriftSeconds) * tempoChangeFraction);
+  return chosenPlaybackRate * (1 - Math.sign(audibleDriftSeconds) * tempoChangeFraction);
 }

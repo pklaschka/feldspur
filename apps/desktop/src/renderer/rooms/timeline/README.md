@@ -659,8 +659,8 @@ ist das Stück der Zeitachse, auf dem die Aufnahme liegt, die Abspielmarke steht
 ein Klick in den Streifen bewegen die Wiedergabe der Achse. Ein Tempo hat die Achse nicht, also ruht „Tempo“ dort.
 Das große Bild ist stumm, den Ton macht die Achse: alle Aufnahmen unter dem Abspielkopf zusammen. „Ton hören von“
 (`AudioSourceSelect` von `session`) lässt stattdessen eine allein klingen, das Video selbst („dieser Aufnahme“) oder
-eine andere, die zur selben Zeit läuft; die Wahl steht im Store (`onlyHeardSourceId`), `useTimelinePlayback` gibt dem
-Player dann nur diese Aufnahme (`getHeardRecordings`), mit der Lautstärke, die für sie gilt. Sie gilt nur, solange das
+eine andere, die zur selben Zeit läuft; die Wahl steht im Store (`onlyAudibleSourceId`), `useTimelinePlayback` gibt dem
+Player dann nur diese Aufnahme (`getAudibleRecordings`), mit der Lautstärke, die für sie gilt. Sie gilt nur, solange das
 Video groß ist und die gewählte Aufnahme zu hören ist: Danach, oder wenn ihr Original fehlt oder nicht lesbar ist,
 spielt die Achse wieder alle.
 Steht der Abspielkopf hinter der Aufnahme, zeigt das große Video sein letztes Bild, passend zur Abspielmarke am Ende des

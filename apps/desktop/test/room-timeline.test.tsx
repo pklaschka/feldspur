@@ -33,7 +33,7 @@ import { getEnvelopeShape, LOUDNESS_STEP_DB, MAX_LOUDNESS } from "../src/rendere
 import { packEnvelope, unpackEnvelope } from "../../../packages/media/src/audio.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
-import { applyTimelineEvent, getHeardRecordings, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
+import { applyTimelineEvent, getAudibleRecordings, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import {
   findItemIdForKey,
   getTracks,
@@ -472,7 +472,7 @@ describe("what the room remembers", () => {
       pendingAnchor: null,
       anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
-      onlyHeardSourceId: null,
+      onlyAudibleSourceId: null,
     };
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
@@ -488,7 +488,7 @@ describe("the recordings the axis lets sound", () => {
   const playableRecordings = getPlayableRecordings(sessionView);
 
   it("are all that can sound while none is chosen under “Ton hören von”", () => {
-    expect(getHeardRecordings(playableRecordings, null)).toEqual(playableRecordings);
+    expect(getAudibleRecordings(playableRecordings, null)).toEqual(playableRecordings);
   });
 
   it("are the chosen one alone, with the volume that applies to it", () => {
@@ -500,11 +500,11 @@ describe("the recordings the axis lets sound", () => {
     const recordings = playableRecordings.map((recording) => (recording.sourceId === "a1" ? quietRecorder : recording));
 
     // Then
-    expect(getHeardRecordings(recordings, "a1")).toEqual([quietRecorder]);
+    expect(getAudibleRecordings(recordings, "a1")).toEqual([quietRecorder]);
   });
 
   it("are none while the chosen recording cannot sound", () => {
-    expect(getHeardRecordings(playableRecordings, "not-a-recording")).toEqual([]);
+    expect(getAudibleRecordings(playableRecordings, "not-a-recording")).toEqual([]);
   });
 });
 

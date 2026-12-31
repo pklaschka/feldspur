@@ -68,7 +68,7 @@ export interface TimelineState {
    * (`TimelineVideoLightbox`); `null`: every recording under the playhead sounds. Only while that video is in the lightbox and
    * the recording can be heard.
    */
-  onlyHeardSourceId: string | null;
+  onlyAudibleSourceId: string | null;
 }
 
 /** What can happen in the room. */
@@ -91,7 +91,7 @@ export type TimelineEvent =
   /** Clocks were synced just now; an empty list forgets the last ones. */
   | { type: "setJustSyncedDevices"; deviceIds: readonly string[] }
   /** A video in the lightbox says which recording alone the axis lets sound; `null` for all of them again. */
-  | { type: "setOnlyHeardSource"; sourceId: string | null };
+  | { type: "setOnlyAudibleSource"; sourceId: string | null };
 
 const START: TimelineState = {
   rememberedViewport: null,
@@ -101,7 +101,7 @@ const START: TimelineState = {
   pendingAnchor: null,
   anchorFlowPlayedFileId: null,
   justSyncedDeviceIds: [],
-  onlyHeardSourceId: null,
+  onlyAudibleSourceId: null,
 };
 
 /** The store of the room “Zeitachse”. */
@@ -139,8 +139,8 @@ export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): 
     case "setJustSyncedDevices":
       state.justSyncedDeviceIds = [...event.deviceIds];
       break;
-    case "setOnlyHeardSource":
-      state.onlyHeardSourceId = event.sourceId;
+    case "setOnlyAudibleSource":
+      state.onlyAudibleSourceId = event.sourceId;
   }
 }
 
@@ -156,16 +156,16 @@ export function hasNoRecordingToPlay(state: TimelineState): boolean {
  * The recordings the axis lets sound: all that can, or the one chosen under “Ton hören von” below a video in the lightbox.
  * Each keeps the volume that applies to it.
  *
- * @param onlyHeardSourceId The chosen recording (`TimelineState.onlyHeardSourceId`); `null` for all. One that cannot
+ * @param onlyAudibleSourceId The chosen recording (`TimelineState.onlyAudibleSourceId`); `null` for all. One that cannot
  *   sound (it has no place on the axis any more) leaves the axis silent.
  */
-export function getHeardRecordings<Recording extends { sourceId: string }>(
+export function getAudibleRecordings<Recording extends { sourceId: string }>(
   playableRecordings: readonly Recording[],
-  onlyHeardSourceId: string | null,
+  onlyAudibleSourceId: string | null,
 ): readonly Recording[] {
-  return onlyHeardSourceId === null
+  return onlyAudibleSourceId === null
     ? playableRecordings
-    : playableRecordings.filter((recording) => recording.sourceId === onlyHeardSourceId);
+    : playableRecordings.filter((recording) => recording.sourceId === onlyAudibleSourceId);
 }
 
 /**

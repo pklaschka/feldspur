@@ -34,13 +34,13 @@ export function AudioSourceChoice({ sessionView, source, player }: AudioSourceCh
       source={source}
       audioSourceId={audioSourceId}
       // The room has no “allen Aufnahmen”, so the choice is always a recording.
-      onChoose={(heardSourceId) => player.setAudioSource(heardSourceId ?? source.id)}
+      onChoose={(audibleSourceId) => player.setAudioSource(audibleSourceId ?? source.id)}
       hint={
         <Trans comment="Tooltip of the choice “Ton hören von” in the room “Transkription”">
           Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu diesem Bild
         </Trans>
       }
-      notHeardStatus={
+      notAudibleStatus={
         isOtherRecordingChosen && !isAudioSourceCovering ? (
           <Trans comment="Below “Ton hören von” in the room “Transkription”, while the chosen other recording does not run at the point heard; {audioSourceLabel}: its short label, like A-01; {ownLabel}: short label of the open recording, like V-02">
             {audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}.

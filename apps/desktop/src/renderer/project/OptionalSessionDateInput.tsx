@@ -38,7 +38,7 @@ export function OptionalSessionDateInput(props: OptionalSessionDateInputProps) {
     if (event.currentTarget.value !== "") onIsHalfTypedChange(false);
     onChange?.(event);
   };
-  // A part of a date changes no value, so no change is heard while it is typed.
+  // A part of a date changes no value, so no change is reported while it is typed.
   const reportHalfTyped = (event: FocusEvent<HTMLInputElement>) => {
     const { value, validity } = event.currentTarget;
     setIsDateEmpty(value === "" && !validity.badInput);
