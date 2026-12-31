@@ -29,11 +29,9 @@ und `platform` einbinden; Räume, `shell` und die Galerie binden es über `index
 | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `TimeEntry.tsx`, `TimeEntrySubject.tsx`                                                         | der Dialog und sein Kopf mit Bild, Name und den Nachbarn der Datei       |
 | `evidenceList/EnteredTimeEvidenceList.tsx`                                                      | „Schon eingetragen“ im Dialog: jede eingetragene Uhrzeit mit „Löschen“   |
-| `fileTasks.ts`                                                                                  | Kontext ja oder nein, Uhrzeit von Hand ja oder nein, Nachbarn            |
 | `FilePlacement.tsx`                                                                             | „Lage“, in der Seitenleiste der Zeitachse und in den Details im Material |
 | `evidenceList/`: `EvidenceList.tsx`, `EvidenceListItem.tsx`; `useDeleteTimeEvidenceFunction.ts` | die Zeitbelege als Liste, an denselben Stellen                           |
-| `placementEvidence.ts`; `evidenceList/evidenceKindText.ts`                                      | welcher Beleg die Datei legt, Reihenfolge, Uhrzeiten; Wörter der Arten   |
-| `fileName.ts`                                                                                   | Fragen an den Dateinamen, darunter das Format                            |
+| `evidenceList/evidenceKindText.ts`                                                              | Wörter der Belegarten                                                    |
 | `useDiaryEntryCreateMutation.ts`                                                                | legt einen Tagebucheintrag an (mit Rahmen oder ohne Scan)                |
 | `useSessionChangeMutation.ts`                                                                   | die Mutation; die Antwort geht direkt in den Zwischenspeicher            |
 

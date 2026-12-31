@@ -297,7 +297,7 @@ msgid "{contextLabel} ist angelegt und verwiesen."
 msgstr "{contextLabel} ist angelegt und verwiesen."
 
 #. Title of the question before a context text is deleted; {contextLabel}: its short label like K 1
-#: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/contextText/ContextTextRemoval.tsx
 msgid "{contextLabel} löschen?"
 msgstr "{contextLabel} löschen?"
 
@@ -2006,7 +2006,7 @@ msgstr "ab <0>{firstDateText}</0>"
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/table/DeviceClockOffsetRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/tasks/diary/diaryEntryFrames/ExtraFrameNote.tsx
 #: apps/desktop/src/renderer/rooms/timeline/tasks/diary/pageNumbering/PageNumberingSheetFooter.tsx
-#: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/contextText/ContextTextRemoval.tsx
 #: apps/desktop/src/renderer/rooms/transcription/import/ImportDialogActions.tsx
 #: apps/desktop/src/renderer/rooms/transcription/import/ReplaceTranscriptLinesDialog.tsx
 #: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
@@ -3605,7 +3605,7 @@ msgid "Das Bild zeigt dasselbe wie {linkedFileLabel} und liegt mit ihm."
 msgstr "Das Bild zeigt dasselbe wie {linkedFileLabel} und liegt mit ihm."
 
 #. New session: error at the field “Datum” when only a part of a date is typed, such as day and month without a year
-#: apps/desktop/src/renderer/project/overview/OptionalSessionDateInput.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/OptionalSessionDateInput.tsx
 msgid "Das Datum ist nicht vollständig. Trag Tag, Monat und Jahr ein oder lass das Feld leer."
 msgstr "Das Datum ist nicht vollständig. Trag Tag, Monat und Jahr ein oder lass das Feld leer."
 
@@ -3865,8 +3865,8 @@ msgstr "Dateiname"
 #. Preview: stands where the date will be
 #. Session details: label of the field for the day in the field
 #: apps/desktop/src/renderer/project/overview/FirstSession.tsx
-#: apps/desktop/src/renderer/project/overview/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/overview/NewSessionForm.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/sessionDetails/SessionDetailsForm.tsx
 #: apps/desktop/src/renderer/rooms/material/fileDialogs/FileDetails.tsx
 msgid "Datum"
@@ -3905,7 +3905,7 @@ msgid "Datum, Ort, Zeitzone"
 msgstr "Datum, Ort, Zeitzone"
 
 #. New session in the header: shown in the empty date field; the date will be read from the collected files
-#: apps/desktop/src/renderer/project/overview/NewSessionFields.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/NewSessionFields.tsx
 msgid "Datum: aus dem Material"
 msgstr "Datum: aus dem Material"
 
@@ -5700,7 +5700,7 @@ msgstr "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei
 msgid "Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter."
 msgstr "Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter."
 
-#: apps/desktop/src/renderer/project/overview/OptionalSessionDateInput.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/OptionalSessionDateInput.tsx
 msgid "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen."
 msgstr "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen."
 
@@ -6282,7 +6282,7 @@ msgstr "Gezeigte Seite"
 msgid "Gib dem Einsatz einen Namen."
 msgstr "Gib dem Einsatz einen Namen."
 
-#: apps/desktop/src/renderer/project/overview/NewSessionFields.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/NewSessionFields.tsx
 msgid "Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen."
 msgstr "Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen."
 
@@ -7434,7 +7434,7 @@ msgstr "Lizenziert unter der EUPL-1.2"
 #. Button at a time evidence entered before for the file: deletes it
 #. Button of the question before a context text is deleted: deletes it
 #: apps/desktop/src/renderer/files/evidenceList/EnteredTimeEvidenceList.tsx
-#: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/contextText/ContextTextRemoval.tsx
 msgid "Löschen"
 msgstr "Löschen"
 
@@ -7852,7 +7852,7 @@ msgstr "Name"
 #. Moving files: label of the field for the new session's name
 #. Name of the text field for the name of a session just created, in the header
 #. Name of the text field that replaces the session's name in the header while renaming
-#: apps/desktop/src/renderer/project/overview/NewSessionFields.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/sessionDetails/SessionName.tsx
 #: apps/desktop/src/renderer/rooms/material/fileDialogs/SessionMove.tsx
 msgid "Name des Einsatzes"
@@ -7931,7 +7931,7 @@ msgstr "Neuen Kontext schreiben…"
 #. Name a session gets when it is created, until it is named in the header
 #. Name of the fields in the header of a session just created
 #: apps/desktop/src/renderer/project/commands.ts
-#: apps/desktop/src/renderer/project/overview/NewSessionFields.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/sessionDetails/SessionActions.tsx
 #: apps/desktop/src/renderer/rooms/material/fileDialogs/SessionMove.tsx
 msgid "Neuer Einsatz"
@@ -8624,7 +8624,7 @@ msgid "Ohne Sprecher"
 msgstr "Ohne Sprecher"
 
 #. Name of a context item without a title in the list of the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/list/sections/ContextSection.tsx
+#: apps/desktop/src/renderer/rooms/transcription/subject/useGetContextNameFunction.ts
 msgid "ohne Titel"
 msgstr "ohne Titel"
 
@@ -8857,15 +8857,15 @@ msgstr "Originalgröße"
 #. Preview: stands where the place will be
 #. Session details: label of the field for the place
 #: apps/desktop/src/renderer/project/overview/FirstSession.tsx
-#: apps/desktop/src/renderer/project/overview/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/overview/NewSessionForm.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/sessionDetails/SessionDetailsForm.tsx
 #: apps/desktop/src/renderer/rooms/material/fileDialogs/FileDetails.tsx
 msgid "Ort"
 msgstr "Ort"
 
 #. New session in the header: shown in the empty field for the place, which may stay empty
-#: apps/desktop/src/renderer/project/overview/NewSessionFields.tsx
+#: apps/desktop/src/renderer/project/sessionDetails/NewSessionFields.tsx
 msgid "Ort, freiwillig"
 msgstr "Ort, freiwillig"
 
@@ -9993,7 +9993,7 @@ msgid "Text des Eintrags"
 msgstr "Text des Eintrags"
 
 #. Button in the sheet of a context item that is only a text: asks, then deletes the item
-#: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/contextText/ContextTextRemoval.tsx
 msgid "Text löschen…"
 msgstr "Text löschen…"
 
@@ -10029,7 +10029,7 @@ msgid "Titel des Datensatzes"
 msgstr "Titel des Datensatzes"
 
 #. Below the question before a context text is deleted
-#: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/contextText/ContextTextRemoval.tsx
 msgid "Titel und Text verschwinden aus dem Kontext. Das lässt sich rückgängig machen."
 msgstr "Titel und Text verschwinden aus dem Kontext. Das lässt sich rückgängig machen."
 

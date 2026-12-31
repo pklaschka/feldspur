@@ -1,6 +1,6 @@
 /**
  * Which recordings sound at a moment of the time axis or soon after, and where in their files. Keeping them in step is
- * up to `mediaSync`: `AxisSounds` (`rooms/timeline`) and `AudioSourcePlayer` (`rooms/transcription`) build on both.
+ * up to `sound`: `AxisSounds` (`rooms/timeline`) and `AudioSourcePlayer` (`rooms/transcription`) build on both.
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";

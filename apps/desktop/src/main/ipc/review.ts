@@ -5,7 +5,7 @@
  * Counterparts in the UI (`apps/desktop/src/renderer/`): episodes and waveforms in the room “Zeitachse”
  * (`rooms/timeline/axis/episodes/EpisodeTrack.tsx`, `WaveformPicture.tsx`); work notes, diary and context in the room
  * “Transkription” (`rooms/transcription/`). The rules live in `../session/episodes.ts`,
- * `../session/notes.ts`, `../diary/diary.ts` and `../session/context.ts`.
+ * `../session/notes.ts`, `../diary/diary.ts` and `../context/context.ts`.
  */
 import { contextKey, getDiaryEntryKind, type ProjectStore } from "@feldspur/core";
 import { computeEnvelope, getDrawnPeakSampleRate, packEnvelope, readPeaks } from "@feldspur/media";

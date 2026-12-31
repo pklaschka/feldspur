@@ -1,7 +1,7 @@
 /**
  * IPC calls for the originals: checking, searching and relinking within one session and for the whole project (page
  * “Originaldateien” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/originals/Originals.tsx`), and taking a
- * changed file as the new original. Relinking and taking a new version are steps of the history (`../project/originals.ts`
+ * changed file as the new original. Relinking and taking a new version are steps of the history (`../originals/originals.ts`
  * records them); checking only reads.
  */
 import { existsSync } from "node:fs";

@@ -1,7 +1,7 @@
 /**
  * The second player beside the open recording's own (`recordingMediaPlayer.ts`): it lends another recording's sound
  * (“Ton hören von”). Both start together after a short warm-up, and from then on the sound is kept in step with the
- * picture by its tempo, as the recordings of the time axis are (`mediaSync` of `session`). No React in here. Tested
+ * picture by its tempo, as the recordings of the time axis are (`sound`). No React in here. Tested
  * with the player it belongs to, in `apps/desktop/test/renderer/rooms/transcription/recording/room-transcription-recording-player.test.ts`.
  */
 import type { MonotonicMs } from "@feldspur/core/time";

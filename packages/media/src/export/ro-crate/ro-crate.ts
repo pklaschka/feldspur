@@ -16,7 +16,7 @@
  * - The dataset leads to recordings and export with `mentions`, and to the montage ID as a `PropertyValue`.
  *
  * Context: `export-writers.ts` writes the file after the LIESMICH and before the checksum list; the
- * description comes from `getExportDescription` (`dataset.ts`). The building blocks shared with the metadata of the
+ * description comes from `getExportDescription` (`dataset.shared.ts`). The building blocks shared with the metadata of the
  * project folder (`ro-crate-project.ts`) are in `ro-crate-graph.ts`.
  */
 import { formatDate } from "@feldspur/core/time";

@@ -3,7 +3,7 @@
  * “Rekorder/ZOOM0004.WAV”. The whole path would give away the user name and the folders of the computer; the app
  * itself keeps showing it. Used by the companion log and the change log of an export.
  *
- * Two files need the whole path and say so in the LIESMICH (`FILE_ROLE` in `dataset.ts`): the copy of the project file,
+ * Two files need the whole path and say so in the LIESMICH (`FILE_ROLE` in `dataset.shared.ts`): the copy of the project file,
  * and the edit list, because DaVinci Resolve opens the originals from there (`fcpxml.ts`).
  */
 

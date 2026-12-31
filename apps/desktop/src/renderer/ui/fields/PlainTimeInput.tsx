@@ -1,7 +1,7 @@
 /**
  * Time field: a time of day typed as digits only, the colon comes by itself (“1030” shows 10:30, with seconds
  * “103045” shows 10:30:45). ↑ and ↓ step by a minute, with Shift by ten. Wherever a time is typed in, so all time
- * fields behave alike. The mask itself is in `plainTimeString.ts`.
+ * fields behave alike. The mask itself is in `apps/desktop/src/shared/plain-time-string.ts`.
  *
  * The value is text. On leaving the field (or Enter) a valid entry is completed (“10” becomes “10:00”) and reported
  * with `onCommit`; an entry that is no time stays as typed and is marked invalid, and nothing is committed.

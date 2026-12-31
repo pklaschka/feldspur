@@ -37,9 +37,7 @@ Bildschirme `vorschau` und `vorschau-kontext`).
 
 `embedded-viewer.html` (neben `index.html`) ist eine eigene Seite mit eigenem Einstieg im Build (`vite.config.ts`,
 `vite.gallery.config.ts`). Sie lädt weder React noch die Stores der App: aus anderen Modulen holt sie nur, was ohne
-beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublenden ist) und die schmalen Türen
-`platform/volume/index.ts` (Lautstärke anwenden) und `sound/index.ts` (Gleichlauf). Über die großen Türen
-von `platform` und `session` kämen Stores, Brücke und React mit.
+beides auskommt: `montage` (was an einer Stelle der Montage einzublenden ist) und `sound` (Lautstärke und Gleichlauf).
 
 | Datei in `embeddedViewer/page/`                    | Was sie tut                                                                                                                                                                                                                                                                                                                                     |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -117,7 +115,7 @@ das Fenster minimiert oder verdeckt ist; wer nur zuhört, hört die nächste Auf
 Original, der noch läuft, wird nicht wiederholt, und der nächste zielt um seine Dauer voraus: Auf einer langsamen
 Festplatte folgte sonst Sprung auf Sprung.
 
-Mehrere Originale laufen im Gleichlauf wie auf der Zeitachse (`session/mediaSync`, Regeln in `session/README.md`): Nach
+Mehrere Originale laufen im Gleichlauf wie auf der Zeitachse (`sound`, Regeln in `sound/README.md`): Nach
 „Abspielen“ und nach einem Sprung beginnen sie gemeinsam, und die Marke wartet so lange, höchstens eine halbe Sekunde
 (`hold` und `letGo` in `montagePlayheadController.ts`). Für den Viewer läuft die Wiedergabe da schon. Die Originale des
 nächsten Abschnitts laden fünf Sekunden vorher in freien Elementen (`findUpcomingMoment`); läuft ein Original über die

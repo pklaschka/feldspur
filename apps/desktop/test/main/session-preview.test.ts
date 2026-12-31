@@ -1,5 +1,5 @@
 /**
- * What the main process answers for the room “Vorschau” (`getSessionPreview`, `src/main/session/session-preview.ts`): the key
+ * What the main process answers for the room “Vorschau” (`getSessionPreview`, `src/main/preview/session-preview.ts`): the key
  * that says whether something changed, where each line comes from, and what plays from which audio track.
  */
 import { createHash } from "node:crypto";

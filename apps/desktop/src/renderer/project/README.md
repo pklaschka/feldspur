@@ -21,7 +21,7 @@ setzt `SessionActionsProvider` um das offene Projekt; Leiste, Kopf und Übersich
 sie wollen. Die Dialoge werden dort einmal gezeichnet, und die Befehle (`SESSION_COMMANDS`: neuer Einsatz mit
 Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 
-- **Neuer Einsatz** (`sessionDetails/SessionActions.tsx`, `overview/NewSessionFields.tsx`; Entwurf `neu`): Der Befehl legt den Einsatz sofort
+- **Neuer Einsatz** (`sessionDetails/SessionActions.tsx`, `sessionDetails/NewSessionFields.tsx`; Entwurf `neu`): Der Befehl legt den Einsatz sofort
   an, als „Neuer Einsatz“ ohne Datum, und öffnet ihn im Material. Sein Datum folgt dann dem Material: Bis eine Datei
   sagt, welcher Tag es war, trägt er den Tag des Anlegens, danach den Tag der frühesten Aufnahme
   (`FieldSession.isDateFollowingMaterial`, gesetzt im Hauptprozess, `main/time-evidence/material-date.ts`). Eine eingetippte Uhrzeit
@@ -36,7 +36,7 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
   In der Übersicht steht „Neuer Einsatz“ als letzter Eintrag des Feldkalenders (`overview/fieldCalendar/FieldCalendar.tsx`). Im leeren Projekt
   steht stattdessen das Formular `overview/NewSessionForm.tsx` direkt in der Übersicht (`overview/FirstSession.tsx`), daneben die Vorschau
   der Kopfzeile und die fünf Räume als Ausblick (#196). Auch dort darf das Datum leer bleiben. Ein nur halb getipptes
-  Datum hält beide Formulare auf und sagt es (`overview/OptionalSessionDateInput.tsx`), weil der Browser es wie ein leeres Feld
+  Datum hält beide Formulare auf und sagt es (`sessionDetails/OptionalSessionDateInput.tsx`), weil der Browser es wie ein leeres Feld
   meldet.
 - **Einsatzdaten** (`sessionDetails/SessionDetails.tsx`, das Formular `sessionDetails/SessionDetailsForm.tsx`, Entwurf und Speichern in
   `sessionDetails/sessionDetailsDraft.ts`, `sessionDetails/ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es

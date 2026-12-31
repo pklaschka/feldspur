@@ -1,5 +1,5 @@
 /**
- * Keeping recordings in step (`apps/desktop/src/renderer/session/mediaSync`): how the tempo corrects a drift, when a
+ * Keeping recordings in step (`apps/desktop/src/renderer/sound`): how the tempo corrects a drift, when a
  * sound is cued and starts, the start of several together, and which of them leads.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";

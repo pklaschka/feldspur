@@ -1,7 +1,7 @@
 /**
  * Create a session, and edit its details (title, date, place, time zone …) afterwards. Called from `ipc/sessions.ts`
  * (`session:create`, `session:update`), operated in the header of a new session
- * (`src/renderer/project/overview/NewSessionFields.tsx`) and in `src/renderer/project/sessionDetails/SessionDetails.tsx`. Without Electron, so
+ * (`src/renderer/project/sessionDetails/NewSessionFields.tsx`) and in `src/renderer/project/sessionDetails/SessionDetails.tsx`. Without Electron, so
  * it can be tested directly.
  */
 import type { ProjectStore } from "@feldspur/core";

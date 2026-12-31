@@ -76,8 +76,8 @@ describe("Doors of nested folders", () => {
     ${"main process imports a folder past it"}     | ${`${MAIN}/ipc.ts`}                 | ${"./export/scopes/sessions.ts"} | ${/`export` is imported past its door/}
     ${"main process imports via the door"}         | ${`${MAIN}/ipc.ts`}                 | ${"./export/index.ts"}           | ${null}
     ${"main process imports shared types past it"} | ${`${MAIN}/ipc.ts`}                 | ${"../shared/api/session.ts"}    | ${/`api` is imported past its door/}
-    ${"package imports a folder past its door"}    | ${`${MEDIA}/montage/layout.ts`}     | ${"../import/probe.ts"}          | ${/`import` is imported past its door/}
-    ${"package folder imports a file at the top"}  | ${`${MEDIA}/montage/layout.ts`}     | ${"../process.ts"}               | ${null}
+    ${"package imports a folder past its door"}    | ${`${MEDIA}/montage/stills.ts`}     | ${"../import/probe.ts"}          | ${/`import` is imported past its door/}
+    ${"package folder imports a file at the top"}  | ${`${MEDIA}/montage/stills.ts`}     | ${"../process.ts"}               | ${null}
     ${"shared file has a door of its own"}         | ${`${MEDIA}/export/export.ts`}      | ${"../montage/index.shared.ts"}  | ${null}
     ${"shared file is imported past its door"}     | ${`${MEDIA}/export/export.ts`}      | ${"../montage/layout.shared.ts"} | ${/import `montage\/index\.shared\.ts`/}
     ${"file imports the shared door of its own"}   | ${`${MEDIA}/montage/stills.ts`}     | ${"./index.shared.ts"}           | ${/through its own door/}

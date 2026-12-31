@@ -1,4 +1,4 @@
-/** “Uhr” behind the times of day Feldspur writes (`src/session-transcript/clock-word.ts`), in the Word file and on the screen. */
+/** “Uhr” behind the times of day Feldspur writes (`src/session-transcript/clock-word.shared.ts`), in the Word file and on the screen. */
 import { describe, expect, it } from "vite-plus/test";
 import {
   toContextDetailsWithClockWord,

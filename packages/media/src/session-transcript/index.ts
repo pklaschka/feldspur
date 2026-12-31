@@ -5,7 +5,6 @@ export {
   formatContextHeadDetails,
   formatContextBody,
 } from "./context.ts";
-export { formatImageDescription, toImageRef } from "./image-description.ts";
 export { getNoteText, isPlainText } from "./note-text.ts";
 export {
   createSessionTranscript,

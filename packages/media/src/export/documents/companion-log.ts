@@ -30,7 +30,7 @@ export interface CompanionLogDetails {
   originalStates?: ReadonlyMap<Id, FileState>;
 }
 
-/** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
+/** The kind of one file, in words; the methods section (`methods-table.shared.ts`) names the kinds of many. */
 const SOURCE_KIND_NAMES = {
   audio: "Ton",
   video: "Video",

@@ -10,7 +10,7 @@ export interface FileDialogRequest {
 }
 
 /** The keys of the room's file dialogs, one per dialog; each dialog is about one file. */
-export const FILE_DIALOG_KEYS = {
+const FILE_DIALOG_KEYS = {
   /** What is known about the file. */
   fileDetailsDialog: "fileDetailsDialog",
   /** Putting the file under another device, or a new one. */

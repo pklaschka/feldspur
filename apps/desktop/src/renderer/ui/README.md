@@ -207,7 +207,7 @@ gleiche Spalten wie `Field`, für Screenreader eine Gruppe mit Namen. Jedes Eing
 Liste bleiben beim Browser, nur das Aussehen kommt von hier.
 
 `PlainTimeInput` springt nach der letzten Ziffer bewusst nicht ins nächste Feld (WCAG 3.2.2). ↑ und ↓ zählen eine
-Minute, mit Umschalt zehn. Die Maske selbst steht in `fields/plainTimeString.ts` und ist ohne Oberfläche geprüft. Dort steht auch,
+Minute, mit Umschalt zehn. Die Maske selbst steht in `apps/desktop/src/shared/plain-time-string.ts` und ist ohne Oberfläche geprüft. Dort steht auch,
 ob das Getippte schon eine vollständige Uhrzeit ist, wie der Hauptprozess sie liest (`isCompletePlainTimeString`,
 `parseCompletePlainTimeString`).
 

@@ -134,7 +134,7 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
 Die Oberfläche (`apps/desktop/src/renderer`) wird für v0.6.0 neu aufgebaut (Issue #251). Aufbau, Muster und Regeln
 stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigene `README.md`. Das Wichtigste:
 
-- Module `shell`, `project`, `rooms/*`, `session`, `montage`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
+- Module `shell`, `project`, `rooms/*`, `session`, `montage`, `sound`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`, `model`. Ein Modul zeigt nach außen nur seine
   `index.ts`. Räume kennen einander nicht.
 - **Ordner bleiben überschaubar und haben eine Tür** (gilt für allen Code, nicht nur die Oberfläche). Direkt in einem
   Ordner liegen höchstens 30 Dateien (`feldspur/max-folder-files`, Fehler); ab 21 schlägt
@@ -146,6 +146,19 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   einen eigenen Ordner. Jeder Ordner mit Code unter `src` zeigt nach außen nur seine `index.ts`, die nur nennt, was außerhalb
   gebraucht wird (`feldspur/module-boundaries`, Ausnahme `// door: <warum>`); Einzelheiten in
   `apps/desktop/src/renderer/README.md`. Tests dürfen jede Datei direkt einbinden.
+- **Ordner hängen nicht im Kreis voneinander ab** (gilt für allen Code; #450). Braucht `a/` etwas aus `b/`, braucht `b/`
+  nichts aus `a/`, auch nicht über Ecken und auch keinen Typ (`feldspur/no-folder-circles`). Ein Kreis und jede Ausnahme
+  von einer Regel für Ordner ist zuerst ein Zeichen, dass etwas am falschen Ort liegt. Bevor du eine Ausnahme schreibst
+  oder eine Datei nach oben schiebst, frage der Reihe nach:
+  - Liegt das **Modell** bei dem, was damit arbeitet? Typen und reine Funktionen („Controller“ ist, was zeigt, ändert,
+    liest oder sendet) gehören in einen Ordner `model` und hängen von nichts darüber ab (`feldspur/model-files`): was
+    eine Einheit allein braucht in ihren, was mehrere brauchen in den gemeinsamen (`apps/desktop/src/renderer/model`).
+  - Läuft es **überall**, im Hauptprozess wie in der Oberfläche? Dann endet die Datei auf `.shared.ts` und bleibt bei
+    ihrem Thema; der Ordner reicht sie über seine zweite Tür `index.shared.ts` weiter. Sie lädt nur ihresgleichen, nichts
+    aus Node, Electron oder dem Browser (`feldspur/shared-files`).
+  - Hat eine Datei **zwei Aufgaben**, etwa das offene Projekt halten und Projekte wechseln? Dann teile sie.
+    Ein Werkzeug für die Entwicklung (Galerie, Skript) ist nie der Grund für eine Ausnahme im Code der App; es bringt mit,
+    was ihm fehlt (`scripts/electron-stand-in.mjs`).
 - `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createMockPlatform()`.
 - Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in
   einem Store je Raum. Weitere Bibliotheken erst nach Rückfrage.

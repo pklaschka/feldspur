@@ -2,8 +2,9 @@
 
 Alles, was Mediendateien und die Ausgabe betrifft, ohne Oberfläche und ohne Electron: Material lesen und einordnen,
 Ton auswerten, Montage planen und rechnen, Ausgabeordner schreiben und prüfen. FFmpeg läuft als eigener Prozess.
-Einstieg: `src/index.ts`; was auch die Oberfläche braucht, hat eigene Einstiege ohne Node (`@feldspur/media/export-files`,
-`@feldspur/media/layout`).
+Einstieg: `src/index.ts`; was auch die Oberfläche braucht, liegt in Dateien, die überall laufen (`*.shared.ts`, ohne Node), und hat eigene
+Einstiege (`@feldspur/media/export-files`, `@feldspur/media/layout`; Liste in `package.json`). Innerhalb des Pakets reicht
+ein Ordner solche Dateien über seine zweite Tür weiter, `index.shared.ts`.
 
 ## Wie eine Ausgabe entsteht
 
