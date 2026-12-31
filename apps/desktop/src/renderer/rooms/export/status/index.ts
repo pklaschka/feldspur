@@ -1,4 +1,4 @@
-/** Door of `status`: how the export stands, one card per state. */
+/** Door of `status`: the state of the export, one card per state. */
 export { CancelledCard } from "./CancelledCard.tsx";
 export { FailedCard, useFailureReason } from "./FailedCard.tsx";
 export { FinishedCard } from "./FinishedCard.tsx";

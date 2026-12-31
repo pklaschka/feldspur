@@ -1,4 +1,4 @@
-/** Door of `overlays`: what lies above the page, such as dialogs, menus and tooltips. */
+/** Door of `overlays`: what opens above the page, such as dialogs, menus and tooltips. */
 export { Dialog } from "./Dialog.tsx";
 export { ExplanationPopover } from "./ExplanationPopover.tsx";
 export { showTooltipAt, useFieldTooltipHandlers } from "./fieldTooltip.ts";

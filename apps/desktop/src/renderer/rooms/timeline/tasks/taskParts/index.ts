@@ -1,4 +1,4 @@
-/** Door of `taskParts`: what every task of the work area is built from. */
+/** Door of `taskParts`: the parts the three tasks share. */
 export { TaskHelp } from "./TaskHelp.tsx";
 export { TaskLead } from "./TaskLead.tsx";
 export { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";

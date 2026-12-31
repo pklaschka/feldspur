@@ -34,8 +34,9 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   steht über dem Import `// door: <warum>`.
   Zwei Ordner dürfen einander über ihre Türen einbinden, solange keine Datei den anderen schon **beim Laden** braucht
   (eine Konstante auf oberster Ebene, die einen Wert von drüben liest): Er ist dann vielleicht noch nicht da und ohne
-  Meldung `undefined`. Solche Werte gehören in eine lose Datei des gemeinsamen Ordners darüber (`itemElement.ts` im Raum
-  „Zeitachse“).
+  Meldung `undefined`. Solche Werte gehören in eine lose Datei des gemeinsamen Ordners darüber (`observedTimePrecision.ts`
+  im Raum „Zeitachse“). Besser ist es, wenn nur einer den anderen kennt: Ein Kreis zwischen Ordnern zeigt oft, dass etwas
+  am falschen Ort liegt.
 - **Größe eines Ordners** (`feldspur/max-folder-files`, `feldspur/recommended-folder-files`, gilt im ganzen Code):
   höchstens 30 Dateien direkt in einem Ordner, ab 21 ein Hinweis, den nur eine Begründung in der `README.md` des
   Ordners aufhebt (`<!-- many-files: <warum> -->`). Geteilt wird nach Aufgabe (`AGENTS.md`, „Ordner
