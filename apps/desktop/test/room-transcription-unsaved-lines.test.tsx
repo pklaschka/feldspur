@@ -304,28 +304,31 @@ describe("room “Transkription”: typed text the project did not take", () => 
   });
 
   it.each`
-    way                              | showLarge
+    way                              | openLightbox
     ${"a double click on the video"} | ${() => fire(getVideo(), new MouseEvent("dblclick", { bubbles: true }))}
     ${"“Groß ansehen”"}              | ${() => press(getEnlargeButton())}
-  `("stores the line in work as $way shows the video large, and keeps it in work", async ({ showLarge }) => {
-    // Given a changed line in work
-    const backend = createTranscriptLineBackend();
-    await openRecording("v2", backend);
-    await click(getTranscriptLineText("second"));
-    await type(getEditedTextField(), "Getippt, dann das Video groß.");
-    getEditedTextField().focus();
-    // When the video is shown large
-    await showLarge();
-    const lightbox = document.querySelector<HTMLDialogElement>("dialog[open]")!;
-    // happy-dom opens a dialog without moving the focus into it.
-    await settleAfter(() => lightbox.querySelector("h1")!.focus());
-    // Then the text is in the project, and the line is still in work with what was typed
-    expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
-      text: "Getippt, dann das Video groß.",
-    });
-    expect(transcription.get().editedTranscriptLineId).toBe("second");
-    expect(getEditedTextField().value).toBe("Getippt, dann das Video groß.");
-  });
+  `(
+    "stores the line in work as $way opens the video in the lightbox, and keeps it in work",
+    async ({ openLightbox }) => {
+      // Given a changed line in work
+      const backend = createTranscriptLineBackend();
+      await openRecording("v2", backend);
+      await click(getTranscriptLineText("second"));
+      await type(getEditedTextField(), "Getippt, dann das Video groß.");
+      getEditedTextField().focus();
+      // When the video is in the lightbox
+      await openLightbox();
+      const lightbox = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+      // happy-dom opens a dialog without moving the focus into it.
+      await settleAfter(() => lightbox.querySelector("h1")!.focus());
+      // Then the text is in the project, and the line is still in work with what was typed
+      expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
+        text: "Getippt, dann das Video groß.",
+      });
+      expect(transcription.get().editedTranscriptLineId).toBe("second");
+      expect(getEditedTextField().value).toBe("Getippt, dann das Video groß.");
+    },
+  );
 
   it("stores what the band holds before the window closes, and says so while that fails", async () => {
     // Given a changed line the storage has refused, so the band holds it

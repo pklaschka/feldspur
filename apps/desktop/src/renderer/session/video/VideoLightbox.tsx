@@ -1,5 +1,5 @@
 /**
- * The large view (“Groß ansehen”) of a video, the same in the rooms “Zeitachse”, “Transkription” and “Material”: the
+ * The lightbox (“Groß ansehen”) of a video, the same in the rooms “Zeitachse”, “Transkription” and “Material”: the
  * picture on the stage, below it the recording's strip of the time axis and the controls of its playback.
  */
 import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
@@ -14,19 +14,19 @@ import { Button, Kbd, LightboxKeyHints, LightboxTrouble } from "../../ui/index.t
 import { FileLightbox } from "../FileLightbox.tsx";
 import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
 import {
-  useIsLargeVideoPlaying,
-  useLargeVideoPositionMediaSeconds,
-  type LargeVideoPlayback,
-} from "./largeVideoPlayback.ts";
-import { useLargeVideoTrouble, type LargeVideoLoadState } from "./largeVideoTrouble.ts";
+  useIsVideoLightboxPlaying,
+  useVideoLightboxPositionMediaSeconds,
+  type VideoLightboxPlayback,
+} from "./videoLightboxPlayback.ts";
+import { useVideoLightboxTrouble, type VideoLightboxLoadState } from "./videoLightboxTrouble.ts";
 import { RecordingStrip } from "./RecordingStrip.tsx";
 import { getTranscriptLinesOfRecording } from "./recordingStripTranscriptLines.ts";
 import { RestingAudioSourceChoice, RestingPlaybackRate } from "./RestingVideoControls.tsx";
-import styles from "./LargeVideoLightbox.module.css";
+import styles from "./VideoLightbox.module.css";
 
-/** Properties of `LargeVideoLightbox`. */
-export interface LargeVideoLightboxProps {
-  /** Whether the video is shown large. The caller holds this and sets it to false in `onClose`. */
+/** Properties of `VideoLightbox`. */
+export interface VideoLightboxProps {
+  /** Whether the video is in the lightbox. The caller holds this and sets it to false in `onClose`. */
   open: boolean;
   onClose: () => void;
   /** The recording, a video. */
@@ -37,9 +37,9 @@ export interface LargeVideoLightboxProps {
    */
   sessionView: Pick<SessionView, "session" | "analyzedCount" | "transcriptLines">;
   /** The room's playback of this recording, which the strip and the readout follow and the strip moves. */
-  playback: LargeVideoPlayback;
+  playback: VideoLightboxPlayback;
   /** What the buttons and their keys do; the room attaches it to the commands (`useCommand`). */
-  playbackCommands: LargeVideoPlaybackCommands;
+  playbackCommands: VideoLightboxPlaybackCommands;
   /** Further commands of the room whose keys apply while the video is shown, such as those for the tempo. */
   furtherCommands?: readonly Command[];
   /** Length of the recording in ms. */
@@ -54,7 +54,7 @@ export interface LargeVideoLightboxProps {
    * laden” and, for a missing original, “Originale suchen…”; strip and buttons are gone. They come back once it is
    * “ready”: a video loaded once more stays behind the sentence until then.
    */
-  videoLoadState: LargeVideoLoadState;
+  videoLoadState: VideoLightboxLoadState;
   /**
    * Tries a video that cannot be played once more (“Erneut laden”): the room sets the media element to “loading”, which
    * mounts `children` anew.
@@ -79,7 +79,7 @@ export interface LargeVideoLightboxProps {
 }
 
 /** The room's commands behind the three buttons; they carry the keys of `PLAYBACK_KEYS`. */
-interface LargeVideoPlaybackCommands {
+interface VideoLightboxPlaybackCommands {
   /** “Abspielen”, “Anhalten”. */
   togglePlayback: Command;
   /** “− 5 s”. */
@@ -88,7 +88,7 @@ interface LargeVideoPlaybackCommands {
   skipForward: Command;
 }
 
-/** The commands of a large video whose playback rests: none, so their keys rest as well. */
+/** The commands of a video lightbox whose playback rests: none, so their keys rest as well. */
 const NO_COMMANDS: readonly Command[] = [];
 
 /** The entries of an open choice (“Ton hören von”): while the focus is on one, the keys are the choice's. */
@@ -107,9 +107,9 @@ const OPEN_CHOICE_ENTRY_SELECTOR = "option";
  * stage instead (`videoLoadState`), with “Erneut laden” and, when its original is missing, why and “Originale suchen…”;
  * its keys rest. Whether the originals are at their place is read anew whenever it opens.
  */
-export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
+export function VideoLightbox(props: VideoLightboxProps) {
   const { source, playbackCommands, furtherCommands } = props;
-  const trouble = useLargeVideoTrouble(props.open, props.videoLoadState, source.file === "missing");
+  const trouble = useVideoLightboxTrouble(props.open, props.videoLoadState, source.file === "missing");
   const refreshOriginalStates = useRefreshOriginalStates(
     props.sessionView.session.id,
     props.open,
@@ -135,7 +135,7 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
       source={source}
       commandsInLightbox={commandsInLightbox}
       onKeyDown={keepKeyInOpenChoice}
-      footer={<LargeVideoFooter {...props} isInTrouble={trouble !== null} />}
+      footer={<VideoLightboxFooter {...props} isInTrouble={trouble !== null} />}
     >
       {trouble !== null && (
         <UnplayableVideoTrouble
@@ -154,18 +154,18 @@ export function LargeVideoLightbox(props: LargeVideoLightboxProps) {
  * Below the video: the strip of the recording and the row of its controls. A video that cannot be played has neither;
  * the keys alone stay.
  */
-function LargeVideoFooter(props: LargeVideoLightboxProps & { isInTrouble: boolean }) {
+function VideoLightboxFooter(props: VideoLightboxProps & { isInTrouble: boolean }) {
   const { playback, playbackCommands, canPlay } = props;
   return props.isInTrouble ? (
     <div className={styles.keysOnly}>
       <LightboxKeyHints />
     </div>
   ) : (
-    <div className={styles.largeVideoLightbox}>
+    <div className={styles.videoLightbox}>
       <SessionRecordingStrip {...props} />
       {/* plain: the row of the controls; what the room adds to it is a control of its own, not text */}
       <div className={styles.controls}>
-        <LargeVideoPlaybackButton playback={playback} command={playbackCommands.togglePlayback} canPlay={canPlay} />
+        <VideoLightboxPlaybackButton playback={playback} command={playbackCommands.togglePlayback} canPlay={canPlay} />
         <PlaybackCommandButton command={playbackCommands.skipBack} keys={PLAYBACK_KEYS.skipBack} canPlay={canPlay}>
           <Trans comment="Button below a video shown large: moves the playback five seconds back">− 5 s</Trans>
         </PlaybackCommandButton>
@@ -197,7 +197,7 @@ function LargeVideoFooter(props: LargeVideoLightboxProps & { isInTrouble: boolea
 }
 
 /** The strip of the recording with the envelope the audio analysis has measured for it, if it has. */
-function SessionRecordingStrip(props: LargeVideoLightboxProps) {
+function SessionRecordingStrip(props: VideoLightboxProps) {
   const { source, sessionView } = props;
   const platform = usePlatform();
   const envelopes = useQuery(getEnvelopesQuery(platform, sessionView.session.id, sessionView.analyzedCount ?? 0)).data;
@@ -214,9 +214,9 @@ function SessionRecordingStrip(props: LargeVideoLightboxProps) {
   );
 }
 
-/** “Abspielen”, the main button of the large video, “Anhalten” while it plays; the space bar does the same. */
-function LargeVideoPlaybackButton(props: { playback: LargeVideoPlayback; command: Command; canPlay: boolean }) {
-  const isPlaying = useIsLargeVideoPlaying(props.playback);
+/** “Abspielen”, the main button of the video lightbox, “Anhalten” while it plays; the space bar does the same. */
+function VideoLightboxPlaybackButton(props: { playback: VideoLightboxPlayback; command: Command; canPlay: boolean }) {
+  const isPlaying = useIsVideoLightboxPlaying(props.playback);
   return (
     <PlaybackCommandButton
       command={props.command}
@@ -235,7 +235,7 @@ function LargeVideoPlaybackButton(props: { playback: LargeVideoPlayback; command
 }
 
 /**
- * A button of the large video that runs a command of the room and names its function key on itself. Not a
+ * A button of the video lightbox that runs a command of the room and names its function key on itself. Not a
  * `CommandButton`, which names the command's first key: on the time axis that is the space bar, and here F4, F8 and F9
  * stand side by side in both rooms.
  *
@@ -273,10 +273,10 @@ function PlaybackCommandButton(
  */
 function PlaybackReadout(props: {
   source: Pick<SourceView, "startPlainDateTimeMs">;
-  playback: LargeVideoPlayback;
+  playback: VideoLightboxPlayback;
   recordingDurationMs: number;
 }) {
-  const positionMediaSeconds = useLargeVideoPositionMediaSeconds(props.playback);
+  const positionMediaSeconds = useVideoLightboxPositionMediaSeconds(props.playback);
   const positionMediaMs = positionMediaSeconds * SECOND_DURATION_MS;
   const positionText = formatDuration(positionMediaMs);
   const durationText = formatDuration(props.recordingDurationMs);
@@ -349,21 +349,21 @@ function UnplayableVideoTrouble(props: {
 }
 
 /**
- * Has the project look at its originals again when a video is shown large, and when it turns out that it cannot be
+ * Has the project look at its originals again when a video is in the lightbox, and when it turns out that it cannot be
  * played. Whether an original is at its place is known from when the session was last read; a folder renamed since then
  * shows only now, and with the fresh state the stage says why and offers “Originale suchen…”.
  *
  * @returns The function that has it look once more, for “Erneut laden”: the drive may be back by then.
  */
-function useRefreshOriginalStates(sessionId: string, isShownLarge: boolean, isUnplayable: boolean): () => void {
+function useRefreshOriginalStates(sessionId: string, isInLightbox: boolean, isUnplayable: boolean): () => void {
   const queryClient = useQueryClient();
   // Syncs the cached view of the session (read from the main process, outside React) with the disk: asked for again
-  // when the video is shown large.
+  // when the video is in the lightbox.
   useEffect(() => {
-    if (isShownLarge) invalidateSessionView(queryClient, sessionId);
-  }, [queryClient, sessionId, isShownLarge]);
-  const isShownUnplayable = isShownLarge && isUnplayable;
-  // Syncs the same view with the disk each time the video fails while it is shown large.
+    if (isInLightbox) invalidateSessionView(queryClient, sessionId);
+  }, [queryClient, sessionId, isInLightbox]);
+  const isShownUnplayable = isInLightbox && isUnplayable;
+  // Syncs the same view with the disk each time the video fails while it is in the lightbox.
   useEffect(() => {
     if (isShownUnplayable) invalidateSessionView(queryClient, sessionId);
   }, [queryClient, sessionId, isShownUnplayable]);

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * The picture of a file shown large (`session/scan/FilePictureLightbox.tsx`): what it keeps for one opening of one
+ * The picture of a file in the lightbox (`session/scan/FilePictureLightbox.tsx`): what it keeps for one opening of one
  * file, and what it tells its caller when there is nothing to show.
  */
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -28,7 +28,7 @@ const SESSION_VIEW = createSessionView("s1", { sources: [TOP_PHOTO, FURTHER_PHOT
 let unmount = () => {};
 afterEach(() => unmount());
 
-describe("a picture of a file shown large", () => {
+describe("a picture of a file in the lightbox", () => {
   it("opens on the file again after its caller closed it on another picture of the stack", async () => {
     // Given: the stack open on its top photo, the second picture chosen in the strip
     const lightbox = await mountFilePictureLightbox({ open: true, source: TOP_PHOTO });

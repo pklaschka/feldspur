@@ -2,8 +2,8 @@ import type { ScanPageView } from "../../../shared/api.ts";
 import type { ScanPagePictureProps } from "./ScanPagePicture.tsx";
 import { ShownScanPagePicture, useShownScanPageAspectRatio } from "./ShownScanPagePicture.tsx";
 
-/** Properties of `LargeScanPage`. */
-export interface LargeScanPageProps {
+/** Properties of `LightboxScanPage`. */
+export interface LightboxScanPageProps {
   /** The scan, or a photo, which is a single upright page. */
   scan: ScanPagePictureProps["scan"];
   scanPage: Pick<ScanPageView, "scanPageIndex" | "rotationDegrees" | "isScanSpread">;
@@ -13,14 +13,14 @@ export interface LargeScanPageProps {
   onShown?: () => void;
 }
 
-/** How many device pixels wide a PDF page is drawn when shown large. */
-const LARGE_PDF_RESOLUTION_WIDTH_PX = 2400;
+/** How many device pixels wide a PDF page is drawn when in the lightbox. */
+const LIGHTBOX_PDF_RESOLUTION_WIDTH_PX = 2400;
 
 /**
  * The scan page as the lightbox shows it, turned as the project shows it everywhere. Until its picture is there it
  * shows nothing, so the dark stage stays calm while paging.
  */
-export function LargeScanPage(props: LargeScanPageProps) {
+export function LightboxScanPage(props: LightboxScanPageProps) {
   const [shownAspectRatio, setPictureAspectRatio] = useShownScanPageAspectRatio(props.scanPage);
   return (
     <ShownScanPagePicture
@@ -31,7 +31,7 @@ export function LargeScanPage(props: LargeScanPageProps) {
         props.onShown?.();
       }}
       isWithoutPageGround
-      resolutionWidthPx={LARGE_PDF_RESOLUTION_WIDTH_PX}
+      resolutionWidthPx={LIGHTBOX_PDF_RESOLUTION_WIDTH_PX}
     />
   );
 }

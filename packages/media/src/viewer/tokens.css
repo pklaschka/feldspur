@@ -222,7 +222,7 @@
 }
 
 /*
- * The stage of the large view (“Groß ansehen”, `ui/Lightbox`, marked with `data-picture-stage`): the picture ground
+ * The stage of the lightbox (“Groß ansehen”, `ui/Lightbox`, marked with `data-picture-stage`): the picture ground
  * fills the window in either scheme, so everything on it takes neutrals and full colors made for a dark ground. The
  * building blocks of `ui` (buttons, keys, menus, tooltips) then look there as they do in the dark window, without a
  * second set of rules. The neutrals are a ladder above the picture ground of the light scheme; the full colors are

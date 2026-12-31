@@ -11,7 +11,7 @@ import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileDetails } from "./FileDetails.tsx";
 import { FileMove } from "./FileMove.tsx";
 import { getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
-import { LargeMaterialVideo } from "./LargeMaterialVideo.tsx";
+import { MaterialVideoLightbox } from "./MaterialVideoLightbox.tsx";
 import { SessionMove } from "./SessionMove.tsx";
 import { material, type FileDialogRequest } from "./store.ts";
 
@@ -83,7 +83,7 @@ export function FileDialogs(props: { sessionView: SessionView }) {
         sessionView={sessionView}
         onClose={closeDialog}
       />
-      <LargeFileView dialogKind={dialogKind} source={source} sessionView={sessionView} onClose={closeDialog} />
+      <MaterialFileLightbox dialogKind={dialogKind} source={source} sessionView={sessionView} onClose={closeDialog} />
       <PageImageDialog {...choiceDialogProps} open={dialogKind === "pageImageDialog"} />
       <PhotoStackDialog {...choiceDialogProps} open={dialogKind === "photoStackDialog"} />
       <ContinuationDialog {...choiceDialogProps} open={dialogKind === "continuationDialog"} />
@@ -93,9 +93,9 @@ export function FileDialogs(props: { sessionView: SessionView }) {
 
 /**
  * “Groß ansehen”: the picture of the file in the `FilePictureLightbox`, or a video with its playback
- * (`LargeMaterialVideo`). Both lead from a missing original to the page “Originaldateien”.
+ * (`MaterialVideoLightbox`). Both lead from a missing original to the page “Originaldateien”.
  */
-function LargeFileView(props: {
+function MaterialFileLightbox(props: {
   dialogKind: FileDialogRequest["kind"] | undefined;
   source: SourceView | undefined;
   sessionView: SessionView;
@@ -110,14 +110,14 @@ function LargeFileView(props: {
   return (
     <>
       <FilePictureLightbox
-        open={dialogKind === "largePictureDialog"}
-        source={dialogKind === "largePictureDialog" ? source : undefined}
+        open={dialogKind === "pictureLightboxDialog"}
+        source={dialogKind === "pictureLightboxDialog" ? source : undefined}
         sessionView={sessionView}
         onClose={onClose}
         onSearchOriginals={searchOriginals}
       />
-      {dialogKind === "largeVideoDialog" && source && (
-        <LargeMaterialVideo
+      {dialogKind === "videoLightboxDialog" && source && (
+        <MaterialVideoLightbox
           source={source}
           sessionView={sessionView}
           onClose={onClose}

@@ -82,7 +82,7 @@ const ESCAPE_KEY = "Escape";
 const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
 
 /**
- * A picture or video shown large (“Groß ansehen”) on the dark picture ground, which fills the window: a top line with
+ * A picture or video in the lightbox (“Groß ansehen”) on the dark picture ground, which fills the window: a top line with
  * icon, heading and facts of the file and the cross, below it the content as large as the room allows, then `footer`.
  * Esc and the cross close it; the focus then goes back to the control that opened it. The focus starts at the heading,
  * and returns there if the control that has it goes (“Erneut laden” in the place of a picture). With `isMagnifiable`,

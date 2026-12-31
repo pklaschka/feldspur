@@ -1,7 +1,7 @@
 /**
- * Walk through “Ton hören von” below a video of the room “Zeitachse” shown large (“Groß ansehen”) in the built desktop
+ * Walk through “Ton hören von” below a video of the room “Zeitachse” in the lightbox (“Groß ansehen”) in the built desktop
  * app: a video and a sound recording run at the same time; the axis plays both, the choice lets one of them sound
- * alone, and once the large video is closed both sound again. What sounds is read from the axis's media players (which
+ * alone, and once the video lightbox is closed both sound again. What sounds is read from the axis's media players (which
  * of them run), not from the loudspeakers. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs all
  * walks.
  *
@@ -77,12 +77,12 @@ try {
   });
   const bothIds = [videoId, soundId].toSorted();
 
-  await step("The large video opens on “allen Aufnahmen”, and the axis plays both recordings", async () => {
+  await step("The video lightbox opens on “allen Aufnahmen”, and the axis plays both recordings", async () => {
     await notePlayersOfAxis();
     await page.locator(`[data-item-id][aria-label*="${VIDEO_FILE_NAME}"]`).click();
     await page.getByRole("button", { name: "Groß ansehen" }).click();
     await assertAudioSourceChoiceIs("allen Aufnahmen");
-    await getLargeView().getByRole("button", { name: "Abspielen" }).click();
+    await getLightbox().getByRole("button", { name: "Abspielen" }).click();
     await assertSounding(bothIds);
   });
 
@@ -95,12 +95,12 @@ try {
     await assertSounding([videoId]);
   });
 
-  await step("Esc closes the large video from the choice, and the axis plays both again", async () => {
+  await step("Esc closes the video lightbox from the choice, and the axis plays both again", async () => {
     await getAudioSourceSelect().focus();
     await page.keyboard.press("Escape");
-    await getLargeView().waitFor({ state: "detached" });
+    await getLightbox().waitFor({ state: "detached" });
     await assertSounding(bothIds);
-    // And: shown large again, the choice starts on all recordings
+    // And: in the lightbox again, the choice starts on all recordings
     await page.getByRole("button", { name: "Groß ansehen" }).click();
     await assertAudioSourceChoiceIs("allen Aufnahmen");
     await assertSounding(bothIds);
@@ -190,12 +190,12 @@ async function assertAudioSourceChoiceIs(choiceText: string): Promise<void> {
   if (shownText !== choiceText) throw new Error(`“Ton hören von” shows “${shownText}”, expected “${choiceText}”`);
 }
 
-/** The choice “Ton hören von” below the large video, found by its label. */
+/** The choice “Ton hören von” below the video lightbox, found by its label. */
 function getAudioSourceSelect() {
-  return getLargeView().getByRole("combobox", { name: "Ton hören von" });
+  return getLightbox().getByRole("combobox", { name: "Ton hören von" });
 }
 
-/** The video shown large. */
-function getLargeView() {
+/** The video in the lightbox. */
+function getLightbox() {
   return page.getByRole("dialog");
 }

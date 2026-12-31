@@ -14,7 +14,7 @@ html {
   /* The browser's own checkboxes, sliders and progress bars in the app's terracotta. */
   accent-color: var(--accent);
 
-  /* While a picture or video is shown large (`ui/Lightbox`), the page's ground is as dark as its stage: where a window
+  /* While a picture or video is in the lightbox (`ui/Lightbox`), the page's ground is as dark as its stage: where a window
      being resized is ahead of the page, the browser fills the edge with the ground of `html`, or else of `body`. */
   &:has(dialog[data-picture-stage][open]) {
     background-color: var(--picture-ground);

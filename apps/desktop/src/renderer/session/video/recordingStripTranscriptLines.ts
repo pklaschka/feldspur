@@ -1,5 +1,5 @@
 /**
- * The transcript lines of a recording as its strip in the large view of a video marks and names them
+ * The transcript lines of a recording as its strip in the lightbox of a video marks and names them
  * (`RecordingStrip`). Pure calculation, tested in `apps/desktop/test/recording-strip.test.ts`.
  */
 import type { TranscriptLineView } from "../../../shared/api.ts";

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, the picture in the sidebar of a file (`rooms/timeline/FilePreview.tsx`) and what “Groß ansehen”
- * or the key F opens from it: a video in `LargeTimelineVideo` (in step with the playhead, its strip, the keys that play
+ * or the key F opens from it: a video in `TimelineVideoLightbox` (in step with the playhead, its strip, the keys that play
  * and skip, “Ton hören von”, a video that cannot be played and “Erneut laden”), a photo or scan in the
  * `FilePictureLightbox` (magnifier, paging through a stack or the pages of a PDF, a missing original).
  */
@@ -114,7 +114,7 @@ describe("the picture in a file's sidebar", () => {
     sourceKind | sourceId
     ${"video"} | ${VIDEO.id}
     ${"photo"} | ${PHOTO.id}
-  `("shows the $sourceKind large behind “Groß ansehen”, closed again by the cross", async ({ sourceId }) => {
+  `("opens the $sourceKind in the lightbox behind “Groß ansehen”, closed again by the cross", async ({ sourceId }) => {
     // Given
     await openSidebarOf(sourceId);
 
@@ -135,7 +135,7 @@ describe("the picture in a file's sidebar", () => {
     expect(lightbox.open).toBe(false);
   });
 
-  it("lays the magnifier over a photo shown large, by “Lupe” and by the key L, but offers none for a video", async () => {
+  it("lays the magnifier over a photo in the lightbox, by “Lupe” and by the key L, but offers none for a video", async () => {
     // Given
     await openSidebarOf(PHOTO.id);
     await click(getEnlargeButton());
@@ -161,7 +161,7 @@ describe("the picture in a file's sidebar", () => {
     expect(magnifierButton.getAttribute("aria-pressed")).toBe("false");
     expect(lightbox.querySelector("canvas")).toBeNull();
 
-    // When: a video shown large
+    // When: a video in the lightbox
     await click(lightbox.querySelector('button[aria-label="Schließen"]'));
     closeApps();
     await openSidebarOf(VIDEO.id);
@@ -172,8 +172,8 @@ describe("the picture in a file's sidebar", () => {
     expect(getMagnifierButton(videoLightbox)).toBeNull();
   });
 
-  it("plays and stops with the space bar and with “Abspielen” while a video is shown large", async () => {
-    // Given: a video shown large; the focus starts on the heading, and the commands' keys wait behind the dialog
+  it("plays and stops with the space bar and with “Abspielen” while a video is in the lightbox", async () => {
+    // Given: a video in the lightbox; the focus starts on the heading, and the commands' keys wait behind the dialog
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
@@ -217,9 +217,9 @@ describe("the picture in a file's sidebar", () => {
     ${"photo"} | ${PHOTO.id} | ${"F5"}         | ${5}
     ${"photo"} | ${PHOTO.id} | ${"ArrowRight"} | ${0}
   `(
-    "$key moves the playhead by $movedSeconds s and F4 plays while a $sourceKind is shown large",
+    "$key moves the playhead by $movedSeconds s and F4 plays while a $sourceKind is in the lightbox",
     async ({ sourceId, key, movedSeconds }) => {
-      // Given: the playhead a minute into the video, and the file shown large
+      // Given: the playhead a minute into the video, and the file in the lightbox
       const startPlainDateTimeMs = VIDEO.startPlainDateTimeMs! + 60_000;
       await openSidebarOf(sourceId);
       await settleAfter(() => playback.seek(startPlainDateTimeMs));
@@ -243,7 +243,7 @@ describe("the picture in a file's sidebar", () => {
     },
   );
 
-  it("shows the first scan page of a PDF scan, drawn by pdf.js, and large with “Lupe”", async () => {
+  it("shows the first scan page of a PDF scan, drawn by pdf.js, and in the lightbox with “Lupe”", async () => {
     // Given
     await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });
 
@@ -255,14 +255,14 @@ describe("the picture in a file's sidebar", () => {
     // When
     await click(getEnlargeButton());
 
-    // Then: shown large, with “Lupe”
+    // Then: in the lightbox, with “Lupe”
     const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
     expect(lightbox.querySelector('canvas[role="img"]')).not.toBeNull();
     expect(getMagnifierButton(lightbox)).not.toBeNull();
   });
 
   it("ends the magnifier with the first Esc, and leaves the second one to close the lightbox", async () => {
-    // Given: a photo shown large under the magnifier
+    // Given: a photo in the lightbox under the magnifier
     await openSidebarOf(PHOTO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
@@ -306,8 +306,8 @@ describe("the picture in a file's sidebar", () => {
     expect(getMagnifierButton(lightbox)!.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("goes five seconds back and on with F8 and F9 and with their buttons while a video is shown large", async () => {
-    // Given: a video shown large, the playhead 90 s into it
+  it("goes five seconds back and on with F8 and F9 and with their buttons while a video is in the lightbox", async () => {
+    // Given: a video in the lightbox, the playhead 90 s into it
     await openSidebarOf(VIDEO.id);
     await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
     await click(getEnlargeButton());
@@ -331,7 +331,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("leaves playing and skipping to a flow of the task panel that has players of its own", async () => {
-    // Given: an anchor is being set, the playhead stands 90 s into the video, and the video is shown large
+    // Given: an anchor is being set, the playhead stands 90 s into the video, and the video is in the lightbox
     await openSidebarOf(VIDEO.id);
     const startPlainDateTimeMs = VIDEO.startPlainDateTimeMs! + 90_000;
     await settleAfter(() => playback.seek(startPlainDateTimeMs));
@@ -339,7 +339,7 @@ describe("the picture in a file's sidebar", () => {
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
 
-    // When: the keys that play and skip in the large video
+    // When: the keys that play and skip in the video lightbox
     for (const key of ["F4", " ", "F8", "F9", "ArrowLeft", "ArrowRight"]) await pressInLightbox(key);
 
     // Then: the playhead stays, nothing plays, and the buttons rest
@@ -351,12 +351,12 @@ describe("the picture in a file's sidebar", () => {
     await settleAfter(() => timeline.send({ type: "endFlow" }));
     await pressInLightbox("F9");
 
-    // Then: the large video skips again
+    // Then: the video lightbox skips again
     expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs + 5000);
   });
 
-  it("skips with F3 and F5 too and plays and pauses with F4 while a video is shown large", async () => {
-    // Given: a video shown large, the playhead 90 s into it
+  it("skips with F3 and F5 too and plays and pauses with F4 while a video is in the lightbox", async () => {
+    // Given: a video in the lightbox, the playhead 90 s into it
     await openSidebarOf(VIDEO.id);
     await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
     await click(getEnlargeButton());
@@ -400,7 +400,7 @@ describe("the picture in a file's sidebar", () => {
     ${"F9"}         | ${() => pressInLightbox("F9")}
     ${"the button"} | ${() => click(findButton(getOpenLightbox(), "+ 5 s"))}
   `("goes on from the start of the recording with $way while the playhead is before it", async ({ skip }) => {
-    // Given: a video shown large, the playhead an hour before it
+    // Given: a video in the lightbox, the playhead an hour before it
     await openSidebarOf(VIDEO.id);
     await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! - 3_600_000));
     await click(getEnlargeButton());
@@ -414,8 +414,8 @@ describe("the picture in a file's sidebar", () => {
     where                 | offsetFromStartMs
     ${"before its start"} | ${-3_600_000}
     ${"past its end"}     | ${VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs! + 60_000}
-  `("plays a video shown large from its start while the playhead is $where", async ({ offsetFromStartMs }) => {
-    // Given: a video shown large, the playhead outside it, so the strip stands at one of its ends
+  `("plays a video in the lightbox from its start while the playhead is $where", async ({ offsetFromStartMs }) => {
+    // Given: a video in the lightbox, the playhead outside it, so the strip stands at one of its ends
     await openSidebarOf(VIDEO.id);
     await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + offsetFromStartMs));
     await click(getEnlargeButton());
@@ -428,7 +428,7 @@ describe("the picture in a file's sidebar", () => {
     expect(movedMs).toBeLessThan(1000);
   });
 
-  it("plays a video shown large from the playhead while that is inside it, and pauses where it stands", async () => {
+  it("plays a video in the lightbox from the playhead while that is inside it, and pauses where it stands", async () => {
     // Given
     const insidePlainDateTimeMs = VIDEO.startPlainDateTimeMs! + 60_000;
     await openSidebarOf(VIDEO.id);
@@ -446,8 +446,8 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().positionPlainDateTimeMs).toBeGreaterThanOrEqual(insidePlainDateTimeMs);
   });
 
-  it("plays from the playhead again, also before the video, once the large video is closed", async () => {
-    // Given: a video shown large and closed again, the playhead an hour before it
+  it("plays from the playhead again, also before the video, once the video lightbox is closed", async () => {
+    // Given: a video in the lightbox and closed again, the playhead an hour before it
     const beforePlainDateTimeMs = VIDEO.startPlainDateTimeMs! - 3_600_000;
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
@@ -492,8 +492,8 @@ describe("the picture in a file's sidebar", () => {
     expect(getSidebar().querySelector("h2")!.textContent).toBe(VIDEO.fileName);
   });
 
-  it("leaves the skips to the whole axis again once the large video is closed", async () => {
-    // Given: a video shown large and closed again, the playhead at its start
+  it("leaves the skips to the whole axis again once the video lightbox is closed", async () => {
+    // Given: a video in the lightbox and closed again, the playhead at its start
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     await settleAfter(() => getOpenLightbox().close());
@@ -504,8 +504,8 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().positionPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs! - 3000);
   });
 
-  it("moves the playhead to where the strip of a video shown large is pressed, dragged, or stepped by key", async () => {
-    // Given: a video shown large; its strip is 1000 px wide
+  it("moves the playhead to where the strip of a video in the lightbox is pressed, dragged, or stepped by key", async () => {
+    // Given: a video in the lightbox; its strip is 1000 px wide
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     const strip = getOpenLightbox().querySelector<HTMLElement>('[role="slider"]')!;
@@ -545,8 +545,8 @@ describe("the picture in a file's sidebar", () => {
     expect(getPositionMediaMs()).toBe(recordingDurationMs);
   });
 
-  it("names the point under the pointer above the strip of a video shown large, and on a stroke the start of its transcript line", async () => {
-    // Given: a video shown large with a transcript line at 6:50; its strip is 1000 px wide
+  it("names the point under the pointer above the strip of a video in the lightbox, and on a stroke the start of its transcript line", async () => {
+    // Given: a video in the lightbox with a transcript line at 6:50; its strip is 1000 px wide
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
@@ -595,7 +595,7 @@ describe("the picture in a file's sidebar", () => {
     expect(getMarkText()).toBe(getPointText(1000));
   });
 
-  it("keeps “Tempo” below a video shown large, resting, and says that only the room “Transkription” offers another", async () => {
+  it("keeps “Tempo” below a video in the lightbox, resting, and says that only the room “Transkription” offers another", async () => {
     // Given
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
@@ -615,7 +615,7 @@ describe("the picture in a file's sidebar", () => {
     expect(lightbox.querySelector('[role="menu"]')).toBeNull();
   });
 
-  describe("“Ton hören von” below a video shown large", () => {
+  describe("“Ton hören von” below a video in the lightbox", () => {
     it("offers all recordings first, then the video itself and each recording that runs at the same time", async () => {
       // Given
       await openSidebarOf(VIDEO.id);
@@ -638,7 +638,7 @@ describe("the picture in a file's sidebar", () => {
     });
 
     it("lets the chosen recording sound alone while the axis plays, and all of them again once the video is closed", async () => {
-      // Given: the axis plays inside the video, shown large; every recording under the playhead sounds
+      // Given: the axis plays inside the video, in the lightbox; every recording under the playhead sounds
       const players = standInForPlayersAndWebAudio();
       const getSoundingSourceIds = () =>
         VIEW_WITH_EVIDENCE.sources
@@ -674,7 +674,7 @@ describe("the picture in a file's sidebar", () => {
       // When: closed with Esc
       await settleAfter(() => getOpenLightbox().close());
       await waitForFrame();
-      // Then: the axis plays all of them again, and the next large video starts with all as well
+      // Then: the axis plays all of them again, and the next video lightbox starts with all as well
       expect(timeline.get().onlyHeardSourceId).toBeNull();
       expect(getSoundingSourceIds().toSorted()).toEqual(allSourceIds);
       await click(getEnlargeButton());
@@ -688,15 +688,15 @@ describe("the picture in a file's sidebar", () => {
     `(
       "goes back to all recordings when the chosen one can no longer be heard: $situation",
       async ({ getSourcesLater }: { getSourcesLater: (sources: SourceView[], lostId: string) => SourceView[] }) => {
-        // Given: a video shown large while the session is read anew, one recording chosen meanwhile
+        // Given: a video in the lightbox while the session is read anew, one recording chosen meanwhile
         const lostId = OVERLAPPING_RECORDINGS[0]!.id;
         let answerWithSessionView: (sessionView: SessionView) => void = () => {};
         const laterSessionView = new Promise<SessionView>((resolve) => (answerWithSessionView = resolve));
-        let isShownLarge = false;
+        let isInLightbox = false;
         await openApp(`${ROOM}?source=${VIDEO.id}`, PROJECT, {
-          getSession: async () => (isShownLarge ? laterSessionView : VIEW_WITH_EVIDENCE),
+          getSession: async () => (isInLightbox ? laterSessionView : VIEW_WITH_EVIDENCE),
         });
-        isShownLarge = true;
+        isInLightbox = true;
         await click(getEnlargeButton());
         await type(getAudioSourceSelect(), lostId);
         expect(timeline.get().onlyHeardSourceId).toBe(lostId);
@@ -713,7 +713,7 @@ describe("the picture in a file's sidebar", () => {
     );
 
     it("says below the choice while the chosen recording does not run where the playhead stands", async () => {
-      // Given: a video shown large, another recording chosen, the playhead inside both
+      // Given: a video in the lightbox, another recording chosen, the playhead inside both
       await openSidebarOf(VIDEO.id);
       const otherRecording = OVERLAPPING_RECORDINGS[0]!;
       await settleAfter(() =>
@@ -756,7 +756,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("says in the place of the picture that a video cannot be played, without strip and playback buttons", async () => {
-    // Given: a video shown large
+    // Given: a video in the lightbox
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
@@ -782,7 +782,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("keeps the sentence in the place of a video until “Erneut laden” has brought the video back", async () => {
-    // Given: a video shown large that could not be loaded
+    // Given: a video in the lightbox that could not be loaded
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
@@ -818,7 +818,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("keeps the sentence in the place of a picture until “Erneut laden” has brought the picture back", async () => {
-    // Given: a photo shown large that could not be loaded
+    // Given: a photo in the lightbox that could not be loaded
     await openSidebarOf(PHOTO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
@@ -875,13 +875,13 @@ describe("the picture in a file's sidebar", () => {
     expect(history.location.pathname).toBe("/project/originals");
   });
 
-  it("looks at the originals once per event: when a video is shown large, when it fails and on “Erneut laden”", async () => {
+  it("looks at the originals once per event: when a video is in the lightbox, when it fails and on “Erneut laden”", async () => {
     // Given: a video in the sidebar, the session read once
     const getSession = vi.fn(async () => VIEW_WITH_EVIDENCE);
     await openApp(`${ROOM}?source=${VIDEO.id}`, PROJECT, { getSession });
     getSession.mockClear();
 
-    // When: shown large, then
+    // When: in the lightbox, then
     await click(getEnlargeButton());
     expect(getSession).toHaveBeenCalledTimes(1);
 
@@ -895,8 +895,8 @@ describe("the picture in a file's sidebar", () => {
     expect(getSession).toHaveBeenCalledTimes(3);
   });
 
-  it("tries a video that could not be played once more when it is shown large again", async () => {
-    // Given: a video shown large that cannot be played, closed again
+  it("tries a video that could not be played once more when it is in the lightbox again", async () => {
+    // Given: a video in the lightbox that cannot be played, closed again
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     await settleAfter(() => getOpenLightbox().querySelector("video")!.dispatchEvent(new Event("error")));
@@ -910,7 +910,7 @@ describe("the picture in a file's sidebar", () => {
     expect(getOpenLightbox().querySelector('[role="alert"]')).toBeNull();
   });
 
-  it("shows the last frame of a video shown large while the playhead is at or past its end", async () => {
+  it("shows the last frame of a video in the lightbox while the playhead is at or past its end", async () => {
     // Given
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
@@ -929,8 +929,8 @@ describe("the picture in a file's sidebar", () => {
     expect(video.currentTime).toBe(0);
   });
 
-  it("leaves the playhead where it is for a video shown large that has no place on the time axis", async () => {
-    // Given: a video without a place, shown large
+  it("leaves the playhead where it is for a video in the lightbox that has no place on the time axis", async () => {
+    // Given: a video without a place, in the lightbox
     const sources = VIEW_WITH_EVIDENCE.sources.map((source) =>
       source.id === VIDEO.id ? { ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null } : source,
     );
@@ -959,7 +959,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("plays once while F4 is held down", async () => {
-    // Given: a video shown large
+    // Given: a video in the lightbox
     await openSidebarOf(VIDEO.id);
     await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
     await click(getEnlargeButton());
@@ -977,7 +977,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("pages through the scan pages of a PDF scan by the small pictures of the strip, each named as “Scanseite”", async () => {
-    // Given: a PDF scan with several pages, shown large
+    // Given: a PDF scan with several pages, in the lightbox
     await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
@@ -1016,7 +1016,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("says why a picture whose original is missing cannot be shown, and leads to where originals are looked for", async () => {
-    // Given: a photo whose original is not at its place, shown large
+    // Given: a photo whose original is not at its place, in the lightbox
     const sources = VIEW_WITH_EVIDENCE.sources.map((source) =>
       source.id === PHOTO.id ? { ...source, file: "missing" as const } : source,
     );
@@ -1074,7 +1074,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("keeps the top line and the stage calm while paging through a stack whose originals are gone", async () => {
-    // Given: a stack of two photos, the first shown large, whose folder has been renamed since the session was read
+    // Given: a stack of two photos, the first in the lightbox, whose folder has been renamed since the session was read
     let isFolderGone = false;
     const getSessionView = () => ({
       ...VIEW_WITH_PHOTO_STACK,
@@ -1138,7 +1138,7 @@ describe("the picture in a file's sidebar", () => {
     expect(findButton(lightbox, "Erneut laden")).toBeDefined();
   });
 
-  it("shows a single picture large without strip and count", async () => {
+  it("opens a single picture in the lightbox without strip and count", async () => {
     await openSidebarOf(PHOTO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
@@ -1147,7 +1147,7 @@ describe("the picture in a file's sidebar", () => {
     expect(lightbox.textContent).not.toContain("Blättern");
   });
 
-  it("shows the selected file large with the key F, but not while a text field has the focus", async () => {
+  it("opens the selected file in the lightbox with the key F, but not while a text field has the focus", async () => {
     // Given: a photo selected; its button names the key
     await openSidebarOf(PHOTO.id);
     expect(getEnlargeButton()!.getAttribute("aria-keyshortcuts")).toBe("F");
@@ -1169,13 +1169,13 @@ describe("the picture in a file's sidebar", () => {
     expect(getOpenLightbox().querySelector("h1")!.textContent).toContain(PHOTO.label);
   });
 
-  it("shows a selected video large with the key F", async () => {
+  it("opens a selected video in the lightbox with the key F", async () => {
     await openSidebarOf(VIDEO.id);
     await press({ key: "f", code: "KeyF" });
     expect(getOpenLightbox().querySelector('[role="slider"]')).not.toBeNull();
   });
 
-  it("has no key F for a sound recording, which has no large view", async () => {
+  it("has no key F for a sound recording, which has no lightbox", async () => {
     await openSidebarOf("a1");
     await press({ key: "f", code: "KeyF" });
     expect(getOpenLightbox()).toBeUndefined();
@@ -1219,7 +1219,7 @@ function getOpenLightbox() {
   return [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
 }
 
-/** “Lupe” in the top line of a picture shown large; `null` where there is none (a video). */
+/** “Lupe” in the top line of a picture in the lightbox; `null` where there is none (a video). */
 function getMagnifierButton(lightbox: HTMLElement) {
   return lightbox.querySelector<HTMLButtonElement>("header button[aria-pressed]");
 }

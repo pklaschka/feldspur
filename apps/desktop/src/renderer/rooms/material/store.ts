@@ -70,10 +70,10 @@ const FILE_DIALOG_KEYS = {
   photoStackDialog: "photoStackDialog",
   /** Marking a recording as the continuation of another. */
   continuationDialog: "continuationDialog",
-  /** The file's picture shown large. */
-  largePictureDialog: "largePictureDialog",
-  /** A video shown large, with its playback. */
-  largeVideoDialog: "largeVideoDialog",
+  /** The file's picture in the lightbox. */
+  pictureLightboxDialog: "pictureLightboxDialog",
+  /** A video in the lightbox, with its playback. */
+  videoLightboxDialog: "videoLightboxDialog",
   /** Entering a time of day by hand. */
   timeEntryDialog: "timeEntryDialog",
   /** Moving the file into another session, or a new one. */

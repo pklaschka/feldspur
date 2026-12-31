@@ -1,5 +1,5 @@
 /**
- * The keys that move the playback on a slider over a recording (the strip of the large video, the waveform of the room
+ * The keys that move the playback on a slider over a recording (the strip of the video lightbox, the waveform of the room
  * “Transkription”): ← and → go a step, with Shift the larger one, Home and End to the ends.
  */
 import { toMilliseconds } from "@feldspur/core/time";

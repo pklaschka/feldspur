@@ -1,19 +1,19 @@
 /**
- * Which pictures belong together when one of them is shown large
- * (`apps/desktop/src/renderer/session/scan/largePictures.ts`).
+ * Which pictures belong together when one of them is in the lightbox
+ * (`apps/desktop/src/renderer/session/scan/lightboxPictures.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { DIARY_VIEW, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import {
   arePagesOfOnePDF,
-  getImageDescriptionOfLargePictures,
-  getLargePictures,
+  getImageDescriptionOfLightboxPictures,
+  getLightboxPictures,
   getPictureStripRange,
-} from "../src/renderer/session/scan/largePictures.ts";
+} from "../src/renderer/session/scan/lightboxPictures.ts";
 import type { SessionView } from "../src/shared/api.ts";
 
-describe("the pictures shown large one after the other", () => {
+describe("the pictures in the lightbox one after the other", () => {
   it("are the photos of a stack, the one on top first, whichever of them was opened", () => {
     expect(getPictureKeys(VIEW_WITH_PHOTO_STACK, "f2")).toEqual(["f2#0", "f3#0"]);
     expect(getPictureKeys(VIEW_WITH_PHOTO_STACK, "f3")).toEqual(["f2#0", "f3#0"]);
@@ -36,7 +36,7 @@ describe("the pictures shown large one after the other", () => {
   });
 });
 
-describe("the description below pictures shown large", () => {
+describe("the description below pictures in the lightbox", () => {
   it("is that of the photo on top of the stack, whichever photo of the stack was opened", () => {
     // Given: stacking keeps one description, at the photo on top
     const sources = VIEW_WITH_PHOTO_STACK.sources.map((source) =>
@@ -47,18 +47,20 @@ describe("the description below pictures shown large", () => {
     expect(furtherPhoto.imageDescription).toBe("");
 
     // Then
-    expect(getImageDescriptionOfLargePictures(getLargePictures(sessionView, furtherPhoto))).toBe("Der Zaun am Gehege");
+    expect(getImageDescriptionOfLightboxPictures(getLightboxPictures(sessionView, furtherPhoto))).toBe(
+      "Der Zaun am Gehege",
+    );
   });
 
   it("is empty where nothing was written down", () => {
-    expect(getImageDescriptionOfLargePictures([])).toBe("");
+    expect(getImageDescriptionOfLightboxPictures([])).toBe("");
   });
 });
 
-describe("how the pictures shown large are counted", () => {
+describe("how the pictures in the lightbox are counted", () => {
   it("is as pages for the pages of one PDF scan, as pictures for everything else", () => {
     const getPictures = (sessionView: SessionView, sourceId: string) =>
-      getLargePictures(
+      getLightboxPictures(
         sessionView,
         sessionView.sources.find((candidate) => candidate.id === sourceId)!,
       );
@@ -89,7 +91,7 @@ describe("the pictures in the strip of small pictures", () => {
 /** The pictures of a file as “file#page”. */
 function getPictureKeys(sessionView: SessionView, sourceId: string): string[] {
   const source = sessionView.sources.find((candidate) => candidate.id === sourceId)!;
-  return getLargePictures(sessionView, source).map(
-    (largePicture) => `${largePicture.source.id}#${largePicture.scanPage.scanPageIndex}`,
+  return getLightboxPictures(sessionView, source).map(
+    (lightboxPicture) => `${lightboxPicture.source.id}#${lightboxPicture.scanPage.scanPageIndex}`,
   );
 }

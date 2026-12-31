@@ -1,5 +1,5 @@
 /*
- * The strip of a recording below a video shown large (`RecordingStrip.tsx`): times above, the bar in the color of
+ * The strip of a recording below a video in the lightbox (`RecordingStrip.tsx`): times above, the bar in the color of
  * the recording's kind, the playhead at `--position-fraction` (written by the component as the playback moves).
  */
 @layer app {

@@ -32,7 +32,7 @@ export interface CommandInput {
   unshownKeys?: readonly string[];
   /**
    * Further keys that run the command only within a dialog that names it (`getDialogCommandsProps`), and not while a
-   * button there has the focus: Space for the video shown large, where the room itself types with Space. No label names
+   * button there has the focus: Space for the video in the lightbox, where the room itself types with Space. No label names
    * them.
    */
   keysInDialog?: readonly string[];

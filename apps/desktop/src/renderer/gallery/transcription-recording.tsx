@@ -102,17 +102,17 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     ),
   },
   {
-    id: "transcription-recording-video-large",
+    id: "transcription-recording-video-lightbox",
     group: "rooms/transcription",
     title:
-      "Video of the open recording shown large (“Groß ansehen”): its strip with the strokes of the transcript lines, the buttons, tempo and heard source",
+      "Video of the open recording in the lightbox (“Groß ansehen”): its strip with the strokes of the transcript lines, the buttons, tempo and heard source",
     render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], SHOW_VIDEO),
   },
   {
-    id: "transcription-recording-video-large-long-names",
+    id: "transcription-recording-video-lightbox-long-names",
     group: "rooms/transcription",
     title:
-      "Video with long names and without a time of day shown large: the strip counts the file's own time, the top line gives way",
+      "Video with long names and without a time of day in the lightbox: the strip counts the file's own time, the top line gives way",
     render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], showRecording("source=v2&at=502000", LONG_NAMES_VIEW)),
   },
   {

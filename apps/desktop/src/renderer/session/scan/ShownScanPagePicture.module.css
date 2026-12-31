@@ -16,7 +16,7 @@
     background: var(--panel-2);
     user-select: none;
 
-    /* On the dark stage of the large view: nothing shows until the picture is there. */
+    /* On the dark stage of the lightbox: nothing shows until the picture is there. */
     &[data-without-page-ground] {
       background: none;
     }

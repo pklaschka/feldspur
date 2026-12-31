@@ -27,7 +27,7 @@ export interface ScanPagePictureProps {
   offersRetry?: boolean;
   /**
    * Whether a picture that cannot be shown says so in its place; on by default. Off, its place stays empty: for a
-   * small picture inside a button, where the caller says it (`onFailureChange`) or the large picture beside it does.
+   * small picture inside a button, where the caller says it (`onFailureChange`) or the lightbox picture beside it does.
    */
   saysFailure?: boolean;
 }

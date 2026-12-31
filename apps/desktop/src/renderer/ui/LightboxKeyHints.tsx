@@ -5,7 +5,7 @@ import { Kbd } from "./Kbd.tsx";
 import { IsLightboxMagnifierOnContext } from "./lightboxMagnifier.ts";
 import styles from "./LightboxKeyHints.module.css";
 
-/** A key of the large view and what it does there. */
+/** A key of the lightbox and what it does there. */
 export interface LightboxKeyHint {
   /** The keys as printed, each in its own box: `["←", "→"]`. */
   keyLabels: readonly string[];
@@ -15,7 +15,7 @@ export interface LightboxKeyHint {
 
 /**
  * The line of keys at the end of the footer of a `Lightbox`, as below the transcript: each key and what it does, and
- * last Esc, which ends the magnifier while it is on (“Lupe beenden”) and closes the large view otherwise
+ * last Esc, which ends the magnifier while it is on (“Lupe beenden”) and closes the lightbox otherwise
  * (“Schließen”). Only inside the `footer` of a `Lightbox`.
  */
 export function LightboxKeyHints(props: { keyHints?: readonly LightboxKeyHint[] }) {

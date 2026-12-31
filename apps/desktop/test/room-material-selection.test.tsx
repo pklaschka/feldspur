@@ -72,7 +72,7 @@ describe("choosing files in the list", () => {
     expect(getCheckbox("v1").checked).toBe(false);
   });
 
-  it("shows the one chosen file large with the key F, whatever kind of large view it has", async () => {
+  it("opens the one chosen file in the lightbox with the key F, whatever kind of lightbox it has", async () => {
     // Given: nothing chosen
     await openRoom();
     // When / Then: F does nothing
@@ -141,7 +141,7 @@ describe("choosing files in the list", () => {
     ${"a video"} | ${"v2"}  | ${"V-02"}  | ${"missing"}
     ${"a video"} | ${"v2"}  | ${"V-02"}  | ${"unreadable"}
   `(
-    "shows $file large on F although its original is $originalState, without a message in the corner",
+    "opens $file in the lightbox on F although its original is $originalState, without a message in the corner",
     async ({
       sourceId,
       fileLabel,
@@ -170,7 +170,7 @@ describe("choosing files in the list", () => {
     // When: one of them is no longer chosen
     await click(getCheckbox("f14"));
 
-    // Then: the message is gone, and F shows the remaining file large
+    // Then: the message is gone, and F opens the remaining file in the lightbox
     expect(getToastTexts()).toEqual([]);
     await pressF();
     expect(getLightboxHeading()).toContain("V-02");
@@ -583,7 +583,7 @@ function getToastTexts() {
   return [...document.querySelectorAll("[data-toast] p")].map((sentence) => sentence.textContent);
 }
 
-/** The heading of the file shown large; `undefined` while none is. */
+/** The heading of the file in the lightbox; `undefined` while none is. */
 function getLightboxHeading() {
   return document.querySelector("dialog[open] h1")?.textContent;
 }

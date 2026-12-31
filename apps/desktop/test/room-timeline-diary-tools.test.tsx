@@ -374,8 +374,8 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("leaves Esc to a file shown large over it: that one closes, the magnifier on the page stays", async () => {
-    // Given: the magnifier is on, and F shows the file of the sidebar large
+  it("leaves Esc to a file in the lightbox over it: that one closes, the magnifier on the page stays", async () => {
+    // Given: the magnifier is on, and F opens the file of the sidebar in the lightbox
     await openDiaryTask(`${SCAN_SPREAD}&source=${PDF_SCAN_ID}`);
     await press({ key: "l", code: "KeyL" });
     await press({ key: "f", code: "KeyF" });

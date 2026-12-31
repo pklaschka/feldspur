@@ -64,8 +64,8 @@ export interface TimelineState {
    */
   justSyncedDeviceIds: readonly string[];
   /**
-   * The one recording the axis lets sound, chosen under “Ton hören von” below a video shown large
-   * (`LargeTimelineVideo`); `null`: every recording under the playhead sounds. Only while that video is shown large and
+   * The one recording the axis lets sound, chosen under “Ton hören von” below a video in the lightbox
+   * (`TimelineVideoLightbox`); `null`: every recording under the playhead sounds. Only while that video is in the lightbox and
    * the recording can be heard.
    */
   onlyHeardSourceId: string | null;
@@ -90,7 +90,7 @@ export type TimelineEvent =
   | { type: "setAnchorFlowPlayedFile"; playedFileId: string | null }
   /** Clocks were synced just now; an empty list forgets the last ones. */
   | { type: "setJustSyncedDevices"; deviceIds: readonly string[] }
-  /** A video shown large says which recording alone the axis lets sound; `null` for all of them again. */
+  /** A video in the lightbox says which recording alone the axis lets sound; `null` for all of them again. */
   | { type: "setOnlyHeardSource"; sourceId: string | null };
 
 const START: TimelineState = {
@@ -153,7 +153,7 @@ export function hasNoRecordingToPlay(state: TimelineState): boolean {
 }
 
 /**
- * The recordings the axis lets sound: all that can, or the one chosen under “Ton hören von” below a video shown large.
+ * The recordings the axis lets sound: all that can, or the one chosen under “Ton hören von” below a video in the lightbox.
  * Each keeps the volume that applies to it.
  *
  * @param onlyHeardSourceId The chosen recording (`TimelineState.onlyHeardSourceId`); `null` for all. One that cannot

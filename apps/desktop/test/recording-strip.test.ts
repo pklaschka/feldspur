@@ -1,5 +1,5 @@
 /**
- * The times above the strip of a recording in the large view of a video
+ * The times above the strip of a recording in the lightbox of a video
  * (`apps/desktop/src/renderer/session/video/recordingStripTicks.ts`), and its transcript lines
  * (`recordingStripTranscriptLines.ts`).
  */

@@ -41,7 +41,7 @@ describe("the ways to the details of a file", () => {
     expect(getOpenDialog().querySelector("h1")!.textContent).toBe("Details zu V-02");
   });
 
-  it("keep the key F from the room: the chosen file is not shown large over them", async () => {
+  it("keep the key F from the room: the chosen file is not in the lightbox over them", async () => {
     // Given: a chosen video, which F would show large, and its details
     await openRoom();
     await click(getFileRow("v2").querySelector("td:nth-of-type(3)"));

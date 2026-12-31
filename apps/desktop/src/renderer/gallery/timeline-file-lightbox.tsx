@@ -1,6 +1,6 @@
 /**
- * States of the gallery for a file of the room “Zeitachse” shown large (“Groß ansehen” in its sidebar): a video in
- * the `LargeVideoLightbox`, a photo or scan in the `FilePictureLightbox`. Listed by `timeline.tsx` among the room's
+ * States of the gallery for a file of the room “Zeitachse” in the lightbox (“Groß ansehen” in its sidebar): a video in
+ * the `VideoLightbox`, a photo or scan in the `FilePictureLightbox`. Listed by `timeline.tsx` among the room's
  * states.
  */
 import type { SessionView, SourceView } from "../../shared/api.ts";
@@ -15,9 +15,9 @@ import { withPicturesAndPlayableRecordings, withUnreadableMedia } from "./timeli
 /** The path of the room “Zeitachse” in the session of the gallery. */
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
-/** The video that is shown large. */
+/** The video that is in the lightbox. */
 const VIDEO_ID = "v2";
-/** The single photo that is shown large. */
+/** The single photo that is in the lightbox. */
 const PHOTO_ID = "f9";
 /** The photo on top of a stack of two (`VIEW_WITH_PHOTO_STACK`). */
 const STACKED_PHOTO_ID = "f2";
@@ -73,7 +73,7 @@ const POINTED_PICTURE_FRACTION = 0.62;
 /** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
 const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
 
-/** The choice “Ton hören von” below a video shown large. */
+/** The choice “Ton hören von” below a video in the lightbox. */
 const AUDIO_SOURCE_SELECT_SELECTOR = "dialog[open] select";
 
 /** The recorder, whose recording runs at the same time as the video. */
@@ -87,16 +87,16 @@ const VIEW_WITH_SHORT_RECORDER: SessionView = getViewWithChangedSource(RECORDER_
   endPlainDateTimeMs: getMiddlePlainDateTimeMs(VIDEO_ID),
 });
 
-/** A small picture in the strip below a picture shown large. */
+/** A small picture in the strip below a picture in the lightbox. */
 const STRIP_PAGE_SELECTOR = "dialog[open] nav li";
 
-/** The states of a file shown large. */
+/** The states of a file in the lightbox. */
 export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
   {
     id: "timeline-file-lightbox",
     group: "rooms/timeline",
     title:
-      "The selected video shown large behind “Groß ansehen” in its sidebar (`ui/Lightbox`): “Tempo” rests, “Ton hören von” stands on “allen Aufnahmen”",
+      "The selected video in the lightbox behind “Groß ansehen” in its sidebar (`ui/Lightbox`): “Tempo” rests, “Ton hören von” stands on “allen Aufnahmen”",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
@@ -108,7 +108,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-video-pointed",
     group: "rooms/timeline",
     title:
-      "A video shown large with the pointer on the stroke of a transcript line in its strip: the mark above names time of day, point and how the line begins",
+      "A video in the lightbox with the pointer on the stroke of a transcript line in its strip: the mark above names time of day, point and how the line begins",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
@@ -123,7 +123,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-video-sound-hint",
     group: "rooms/timeline",
     title:
-      "A video shown large with the hint of “Ton hören von”: one recording can be heard alone until the video is closed",
+      "A video in the lightbox with the hint of “Ton hören von”: one recording can be heard alone until the video is closed",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }, { showPopover: `${AUDIO_SOURCE_SELECT_SELECTOR} + [popover]` }],
@@ -135,7 +135,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-video-heard-silent",
     group: "rooms/timeline",
     title:
-      "A video shown large with another recording chosen under “Ton hören von” that has ended where the playhead stands: a line below the choice says that nothing is heard",
+      "A video in the lightbox with another recording chosen under “Ton hören von” that has ended where the playhead stands: a line below the choice says that nothing is heard",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
@@ -151,7 +151,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-magnifier",
     group: "rooms/timeline",
     title:
-      "A photo shown large behind “Groß ansehen” with “Lupe” switched on: the lens under the pointer (none while the pointer is not over the picture)",
+      "A photo in the lightbox behind “Groß ansehen” with “Lupe” switched on: the lens under the pointer (none while the pointer is not over the picture)",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
@@ -167,7 +167,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-picture",
     group: "rooms/timeline",
     title:
-      "A single photo shown large: no strip of small pictures, its description left in the footer, cut after three lines",
+      "A single photo in the lightbox: no strip of small pictures, its description left in the footer, cut after three lines",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
@@ -179,7 +179,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-picture-missing",
     group: "rooms/timeline",
     title:
-      "A photo shown large whose original is missing: the stage says so, with “Originale suchen…” and “Erneut laden”",
+      "A photo in the lightbox whose original is missing: the stage says so, with “Originale suchen…” and “Erneut laden”",
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
@@ -190,7 +190,8 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
   {
     id: "timeline-file-lightbox-pages",
     group: "rooms/timeline",
-    title: "Page 17 of a PDF scan of 40 pages shown large: the strip holds the pages around it and fades at both ends",
+    title:
+      "Page 17 of a PDF scan of 40 pages in the lightbox: the strip holds the pages around it and fades at both ends",
     render: withScanPictures(
       showAfterSteps(
         [
@@ -226,7 +227,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-unplayable",
     group: "rooms/timeline",
     title:
-      "A video shown large that the app cannot play: the stage says so with “Erneut laden”, strip and buttons are gone",
+      "A video in the lightbox that the app cannot play: the stage says so with “Erneut laden”, strip and buttons are gone",
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
@@ -238,7 +239,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-video-missing",
     group: "rooms/timeline",
     title:
-      "A video shown large whose original is missing: the stage says why, with “Originale suchen…” and “Erneut laden”",
+      "A video in the lightbox whose original is missing: the stage says why, with “Originale suchen…” and “Erneut laden”",
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
@@ -250,7 +251,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
     id: "timeline-file-lightbox-long-names",
     group: "rooms/timeline",
     title:
-      "A video with a long file name and a long device name shown large: the facts give way first, nothing overflows",
+      "A video with a long file name and a long device name in the lightbox: the facts give way first, nothing overflows",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],

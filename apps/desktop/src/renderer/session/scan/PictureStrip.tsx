@@ -1,17 +1,17 @@
 /**
- * The strip of small pictures below a picture shown large (`FilePictureLightbox`): where one is among the pictures
+ * The strip of small pictures below a picture in the lightbox (`FilePictureLightbox`): where one is among the pictures
  * that belong together, and a click to each.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { IconButton, toCSSVars } from "../../ui/index.ts";
 import {
-  getLargePictureKey,
+  getLightboxPictureKey,
   getPictureStripRange,
-  LARGE_PICTURE_STEPS,
-  type LargePicture,
-  type LargePictureStep,
-} from "./largePictures.ts";
+  LIGHTBOX_PICTURE_STEPS,
+  type LightboxPicture,
+  type LightboxPictureStep,
+} from "./lightboxPictures.ts";
 import { ScanPagePicture } from "./ScanPagePicture.tsx";
 import { getScanPagePositionMessage, SCAN_PAGE_STEP_LABELS, SCAN_PAGE_STRIP_NAME } from "./scanPageTexts.ts";
 import styles from "./PictureStrip.module.css";
@@ -19,14 +19,14 @@ import styles from "./PictureStrip.module.css";
 /** Properties of `PictureStrip`. */
 export interface PictureStripProps {
   /** The pictures that belong together, in the order they are paged through; more than one. */
-  largePictures: readonly LargePicture[];
-  /** Which of them is shown large, from 0. */
+  lightboxPictures: readonly LightboxPicture[];
+  /** Which of them is in the lightbox, from 0. */
   shownPictureIndex: number;
   /**
    * Whether they are the pages of one PDF: then they are counted as scan pages, and each small picture has its number.
    */
   arePagesOfOnePDF: boolean;
-  /** Asks for another picture, by its place in `largePictures`. */
+  /** Asks for another picture, by its place in `lightboxPictures`. */
   onShowPicture: (pictureIndex: number) => void;
 }
 
@@ -42,22 +42,22 @@ interface PicturePositionProps {
 }
 
 /** The key of each step, as the button's tooltip shows it. */
-const STEP_KEY_LABELS = { previous: "←", next: "→" } as const satisfies Record<LargePictureStep, string>;
+const STEP_KEY_LABELS = { previous: "←", next: "→" } as const satisfies Record<LightboxPictureStep, string>;
 
 /** How many device pixels wide the small picture of a PDF page is drawn. */
 const THUMBNAIL_PDF_RESOLUTION_WIDTH_PX = 120;
 
 /**
  * ‹, the small pictures, ›: the photos of a stack, the images of a diary page or the pages of a PDF scan, the one
- * shown large framed in the accent color. A click on a small picture shows it large, ‹ and › (or the keys ← →, which
+ * in the lightbox framed in the accent color. A click on a small picture opens it in the lightbox, ‹ and › (or the keys ← →, which
  * the lightbox listens to) the one before and after; at either end the button rests with `aria-disabled`, so it keeps
  * the focus. Of many pictures only those around the shown one are in the strip, fading out where more follow. In a narrow
  * window the strip is cut at its edges and keeps the shown picture in view.
  */
 export function PictureStrip(props: PictureStripProps) {
   const { t, i18n } = useLingui();
-  const { largePictures, shownPictureIndex, arePagesOfOnePDF, onShowPicture } = props;
-  const pictureCount = largePictures.length;
+  const { lightboxPictures, shownPictureIndex, arePagesOfOnePDF, onShowPicture } = props;
+  const pictureCount = lightboxPictures.length;
   const stripRange = getPictureStripRange(shownPictureIndex, pictureCount);
   const shownThumbnail = useRef<HTMLLIElement>(null);
   // Syncs the scroll position of the strip with the picture shown: its small picture is brought into view, which
@@ -81,19 +81,19 @@ export function PictureStrip(props: PictureStripProps) {
         data-more-before={stripRange.firstPictureIndex > 0 || undefined}
         data-more-after={stripRange.lastPictureIndex < pictureCount - 1 || undefined}
       >
-        {largePictures
+        {lightboxPictures
           .slice(stripRange.firstPictureIndex, stripRange.lastPictureIndex + 1)
-          .map((largePicture, offsetInStrip) => {
+          .map((lightboxPicture, offsetInStrip) => {
             const pictureIndex = stripRange.firstPictureIndex + offsetInStrip;
             const isShown = pictureIndex === shownPictureIndex;
             return (
               <li
-                key={getLargePictureKey(largePicture)}
+                key={getLightboxPictureKey(lightboxPicture)}
                 ref={isShown ? shownThumbnail : undefined}
                 className={styles.thumbnailItem}
               >
                 <PictureThumbnailButton
-                  largePicture={largePicture}
+                  lightboxPicture={lightboxPicture}
                   pictureNumber={pictureIndex + 1}
                   pictureCount={pictureCount}
                   isShown={isShown}
@@ -115,7 +115,7 @@ export function PictureStrip(props: PictureStripProps) {
 }
 
 /**
- * “Bild 2 von 3” or “Scanseite 17 von 40 · S. 12” beside the strip: which of the pictures is shown large; of a PDF
+ * “Bild 2 von 3” or “Scanseite 17 von 40 · S. 12” beside the strip: which of the pictures is in the lightbox; of a PDF
  * scan the raw page of the scan and, where known, its page number in the notebook. A live region, so a screen reader
  * reads out where one is after paging.
  */
@@ -131,10 +131,10 @@ export function PicturePosition(props: PicturePositionProps) {
  * ‹ or ›: the picture before or after the shown one. At the end it leads past, it rests with `aria-disabled` and so
  * keeps the focus.
  */
-function PictureStepButton(props: PictureStripProps & { pictureStep: LargePictureStep }) {
+function PictureStepButton(props: PictureStripProps & { pictureStep: LightboxPictureStep }) {
   const { t, i18n } = useLingui();
   const { pictureStep, shownPictureIndex, arePagesOfOnePDF } = props;
-  const targetPictureIndex = shownPictureIndex + LARGE_PICTURE_STEPS[pictureStep];
+  const targetPictureIndex = shownPictureIndex + LIGHTBOX_PICTURE_STEPS[pictureStep];
   const labels = {
     previous: arePagesOfOnePDF
       ? i18n._(SCAN_PAGE_STEP_LABELS.previous)
@@ -148,7 +148,7 @@ function PictureStepButton(props: PictureStripProps & { pictureStep: LargePictur
           comment: "Button below a picture shown large: the picture after it, of the same diary page or photo stack",
           message: "Nächstes Bild",
         }),
-  } satisfies Record<LargePictureStep, string>;
+  } satisfies Record<LightboxPictureStep, string>;
   return (
     <IconButton
       icon="chevron"
@@ -156,7 +156,7 @@ function PictureStepButton(props: PictureStripProps & { pictureStep: LargePictur
       data-step={pictureStep}
       label={labels[pictureStep]}
       keys={[STEP_KEY_LABELS[pictureStep]]}
-      aria-disabled={props.largePictures[targetPictureIndex] === undefined || undefined}
+      aria-disabled={props.lightboxPictures[targetPictureIndex] === undefined || undefined}
       onClick={() => props.onShowPicture(targetPictureIndex)}
     />
   );
@@ -167,7 +167,7 @@ function PictureStepButton(props: PictureStripProps & { pictureStep: LargePictur
  * shown one is `aria-current`.
  */
 function PictureThumbnailButton(props: {
-  largePicture: LargePicture;
+  lightboxPicture: LightboxPicture;
   pictureNumber: number;
   pictureCount: number;
   isShown: boolean;
@@ -175,7 +175,7 @@ function PictureThumbnailButton(props: {
   onShow: () => void;
 }) {
   const { t, i18n } = useLingui();
-  const { largePicture, pictureNumber, pictureCount } = props;
+  const { lightboxPicture, pictureNumber, pictureCount } = props;
   return (
     <button
       type="button"
@@ -186,7 +186,7 @@ function PictureThumbnailButton(props: {
               getScanPagePositionMessage({
                 scanPageNumberInScan: pictureNumber,
                 scanPageCount: pictureCount,
-                diaryPageLabel: largePicture.scanPage.diaryPageLabel,
+                diaryPageLabel: lightboxPicture.scanPage.diaryPageLabel,
               }),
             )
           : t({
@@ -199,11 +199,11 @@ function PictureThumbnailButton(props: {
     >
       <span
         className={styles.thumbnailPicture}
-        style={toCSSVars({ "thumbnail-rotation-angle": `${largePicture.scanPage.rotationDegrees}deg` })}
+        style={toCSSVars({ "thumbnail-rotation-angle": `${lightboxPicture.scanPage.rotationDegrees}deg` })}
       >
         <ScanPagePicture
-          scan={largePicture.source}
-          scanPageIndex={largePicture.scanPage.scanPageIndex}
+          scan={lightboxPicture.source}
+          scanPageIndex={lightboxPicture.scanPage.scanPageIndex}
           resolutionWidthPx={THUMBNAIL_PDF_RESOLUTION_WIDTH_PX}
           onMeasured={ignoreMeasuredAspectRatio}
           offersRetry={false}

@@ -12,8 +12,8 @@ import styles from "./PhotoPicture.module.css";
 const UNUSED_RESOLUTION_WIDTH_PX = 0;
 
 /**
- * The picture of the open photo, never cut, as large as its half of the sheet allows; a click or “Groß ansehen” shows
- * it large under the magnifier. With the original missing it says so and leads to “Material”; a file the app cannot
+ * The picture of the open photo, never cut, as large as its half of the sheet allows; a click or “Groß ansehen” opens
+ * it in the lightbox under the magnifier. With the original missing it says so and leads to “Material”; a file the app cannot
  * show says that.
  */
 export function PhotoPicture({ sessionId, photo }: { sessionId: string; photo: SourceView }) {
@@ -44,7 +44,7 @@ export function PhotoPicture({ sessionId, photo }: { sessionId: string; photo: S
       className={styles.photoPicture}
       style={toCSSVars({ "picture-aspect-ratio": aspectRatio === null ? undefined : String(aspectRatio) })}
     >
-      <EnlargeablePicture className={styles.picture} largePicture={{ sourceId: photo.id, scanPageIndex: 0 }}>
+      <EnlargeablePicture className={styles.picture} lightboxPicture={{ sourceId: photo.id, scanPageIndex: 0 }}>
         <ScanPagePicture
           scan={photo}
           scanPageIndex={0}

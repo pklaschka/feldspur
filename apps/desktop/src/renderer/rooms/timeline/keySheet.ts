@@ -20,7 +20,7 @@ const SHARED_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
     }),
   },
   {
-    commands: [TIMELINE_COMMANDS.showFileLarge],
+    commands: [TIMELINE_COMMANDS.openFileLightbox],
     label: msg({
       comment:
         "Sheet “Alle Tasten”, room “Zeitachse”, after the key F: it shows the picture or video of the selected file large, as “Groß ansehen” in its sidebar does",

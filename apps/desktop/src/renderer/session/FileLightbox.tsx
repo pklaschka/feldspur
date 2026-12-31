@@ -1,5 +1,5 @@
 /**
- * The large view (“Groß ansehen”) of one file of the session, the same in every room: the `Lightbox` of `ui` with the
+ * The lightbox (“Groß ansehen”) of one file of the session, the same in every room: the `Lightbox` of `ui` with the
  * top line that says which file this is.
  */
 import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
@@ -16,7 +16,7 @@ export interface FileLightboxProps extends Omit<LightboxProps, "fileKindIcon" | 
   source: LightboxFile | undefined;
 }
 
-/** What the top line of the large view says about a file. */
+/** What the top line of the lightbox says about a file. */
 type LightboxFile = Pick<
   SourceView,
   "label" | "fileName" | "sourceKind" | "deviceLabel" | "startPlainDateTimeMs" | "endPlainDateTimeMs"

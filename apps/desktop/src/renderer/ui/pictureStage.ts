@@ -8,7 +8,7 @@ const shownStageListeners = new Set<() => void>();
 /** How many lightboxes are open: one may open while the one before it is still closing. */
 let shownStageCount = 0;
 
-/** Whether a picture or video is shown large, wherever in the app; draws the component anew when that changes. */
+/** Whether a picture or video is in the lightbox, wherever in the app; draws the component anew when that changes. */
 export function useIsPictureStageShown(): boolean {
   return useSyncExternalStore(subscribeToShownStages, () => shownStageCount > 0);
 }

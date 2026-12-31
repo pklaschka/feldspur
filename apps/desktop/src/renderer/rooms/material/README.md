@@ -56,8 +56,8 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   lesen), fragt nicht nach, sondern meldet sich mit „Rückgängig“.
 
 - „Groß ansehen“ im Menü eines Fotos, Scans oder Videos öffnet dieselbe große Ansicht wie auf der Zeitachse
-  (`FilePictureLightbox` und `LargeVideoLightbox` aus `session`); das Video spielt hier für sich (`LargeMaterialVideo`).
-  Ist genau eine solche Datei gewählt, tut die Taste F dasselbe (Befehl `showFileLarge`, `useShowFileLargeCommand.ts`); geht es mit der Auswahl nicht (mehrere Dateien, eine Tonaufnahme), sagt eine Meldung, warum. Fehlt das Original oder ist es nicht lesbar, geht die große Ansicht trotzdem auf, über F wie über das Menü, und sagt es selbst, mit „Erneut laden“ (und bei fehlendem Original „Originale suchen…“), wie in der Zeitachse. Ohne Auswahl tut F nichts. Die kleine Vorschau am Dateinamen bleibt für den schnellen Blick.
+  (`FilePictureLightbox` und `VideoLightbox` aus `session`); das Video spielt hier für sich (`MaterialVideoLightbox`).
+  Ist genau eine solche Datei gewählt, tut die Taste F dasselbe (Befehl `openFileLightbox`, `useOpenFileLightboxCommand.ts`); geht es mit der Auswahl nicht (mehrere Dateien, eine Tonaufnahme), sagt eine Meldung, warum. Fehlt das Original oder ist es nicht lesbar, geht die große Ansicht trotzdem auf, über F wie über das Menü, und sagt es selbst, mit „Erneut laden“ (und bei fehlendem Original „Originale suchen…“), wie in der Zeitachse. Ohne Auswahl tut F nichts. Die kleine Vorschau am Dateinamen bleibt für den schnellen Blick.
 - Die Dialoge der Dateien zeichnet der Raum einmal (`FileDialogs`); welche Datei gemeint ist, steht im Store (`shownFileDialog`).
 - Mehrere Dateien: Die Auswahl steht im Store (`chosen`, `anchor`); ein Bereich (Umschalt) reicht über die Dateien, wie
   sie gezeigt sind, deshalb gibt die Seite die Reihenfolge mit. Was mit allen geschieht, steht in der Leiste

@@ -1,0 +1,11 @@
+/* The video of the open recording in the lightbox (`RecordingVideoLightbox.tsx`): a click on it plays or pauses. */
+@layer app {
+  .recordingVideoLightbox {
+    cursor: pointer;
+  }
+
+  /* The tempo menu among the buttons below the video lightbox: as high as they are. */
+  .control {
+    block-size: calc(var(--control-height) + var(--grid));
+  }
+}

@@ -278,7 +278,7 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(getSheet().querySelector("h3")!.textContent).toMatch(/^Motiv \d+ von 15$/);
   });
 
-  it("shows a photo of a stack large with the stack to page through and the stack's description", async () => {
+  it("opens a photo of a stack in the lightbox with the stack to page through and the stack's description", async () => {
     // Given: the second photo of a stack of three, whose top photo is described
     const described = getViewWithChangedSources(VIEW_WITH_STACKED_PHOTOS, {
       [UNDESCRIBED_PHOTO_ID]: { imageDescription: "Zwei Kinder am Gehege" },
@@ -288,7 +288,7 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     // When
     await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
 
-    // Then: the same large view as in “Zeitachse” and “Material”
+    // Then: the same lightbox as in “Zeitachse” and “Material”
     const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
     expect(lightbox.querySelector("output")!.textContent).toBe("Bild 2 von 3");
     expect(lightbox.querySelector("h1")!.textContent).toContain("F-11");
@@ -301,7 +301,7 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(lightbox.textContent).toContain("BeschreibungZwei Kinder am Gehege");
   });
 
-  it("shows the photo large with the key F, but types an f into the description", async () => {
+  it("opens the photo in the lightbox with the key F, but types an f into the description", async () => {
     // Given: a photo's sheet; the button names the key
     await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
     const enlargeButton = getSheet().querySelector('button[aria-label="Groß ansehen"]')!;
@@ -324,7 +324,7 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(document.querySelector("dialog[open] h1")!.textContent).toContain("F-0");
   });
 
-  it("shows the photo large with the key F after Esc has left the field of the description", async () => {
+  it("opens the photo in the lightbox with the key F after Esc has left the field of the description", async () => {
     // Given: a photo's sheet, the caret in the description
     await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
     getField().focus();
@@ -342,8 +342,8 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(document.querySelector("dialog[open] h1")!.textContent).toContain("F-0");
   });
 
-  it("keeps the large view open when the original turns out to be missing, and leads to where originals are looked for", async () => {
-    // Given: a photo shown large; its folder has been renamed since the session was read
+  it("keeps the lightbox open when the original turns out to be missing, and leads to where originals are looked for", async () => {
+    // Given: a photo in the lightbox; its folder has been renamed since the session was read
     let isFolderGone = false;
     const { history } = await openApp(`${ROOM}?source=${DESCRIBED_PHOTO_ID}`, PROJECT, {
       ...createDiaryStandIns(PHOTO_VIEW),
@@ -357,11 +357,11 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     isFolderGone = true;
 
     // When: the picture cannot be loaded, and the session has been read anew
-    const largeImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
-    await settleAfter(() => largeImage.dispatchEvent(new Event("error")));
+    const lightboxImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
+    await settleAfter(() => lightboxImage.dispatchEvent(new Event("error")));
     await settleAfter(() => undefined);
 
-    // Then: the sheet shows its note, the large view stays and says why
+    // Then: the sheet shows its note, the lightbox stays and says why
     expect(getSheet().textContent).toContain("Das Original fehlt.");
     expect(lightbox.isConnected && lightbox.hasAttribute("open")).toBe(true);
     expect(lightbox.querySelector('[role="alert"]')!.textContent).toContain("Feldspur findet das Original nicht.");
@@ -374,13 +374,13 @@ describe("room “Transkription”: stacking photos that show the same", () => {
 
     // When: back in the room
     await settleAfter(() => history.back());
-    // Then: the photo's sheet is open, nothing is shown large any more
+    // Then: the photo's sheet is open, nothing is in the lightbox any more
     expect(getSheet().textContent).toContain("Das Original fehlt.");
     expect(document.querySelector("dialog[open]")).toBeNull();
   });
 
-  it("forgets the large view of a photo that leaves the session, so it does not open by itself when the photo is back", async () => {
-    // Given: a photo shown large; it has been taken out of the session elsewhere since the session was read
+  it("forgets the lightbox of a photo that leaves the session, so it does not open by itself when the photo is back", async () => {
+    // Given: a photo in the lightbox; it has been taken out of the session elsewhere since the session was read
     let isPhotoGone = false;
     await openApp(`${ROOM}?source=${DESCRIBED_PHOTO_ID}`, PROJECT, {
       ...createDiaryStandIns(PHOTO_VIEW),
@@ -391,17 +391,17 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     });
     await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
     const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
-    expect(transcription.get().largePicture).toEqual({ sourceId: DESCRIBED_PHOTO_ID, scanPageIndex: 0 });
+    expect(transcription.get().lightboxPicture).toEqual({ sourceId: DESCRIBED_PHOTO_ID, scanPageIndex: 0 });
     isPhotoGone = true;
 
     // When: the picture cannot be loaded, and the session has been read anew
-    const largeImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
-    await settleAfter(() => largeImage.dispatchEvent(new Event("error")));
+    const lightboxImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
+    await settleAfter(() => lightboxImage.dispatchEvent(new Event("error")));
     await settleAfter(() => undefined);
 
-    // Then: nothing is shown large, and the room no longer remembers the picture
+    // Then: nothing is in the lightbox, and the room no longer remembers the picture
     expect(document.querySelector("dialog[open]")).toBeNull();
-    expect(transcription.get().largePicture).toBeNull();
+    expect(transcription.get().lightboxPicture).toBeNull();
   });
 
   it("puts another photo on top, which then has no buttons any more", async () => {

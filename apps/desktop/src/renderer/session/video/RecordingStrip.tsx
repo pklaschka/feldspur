@@ -1,5 +1,5 @@
 /**
- * The strip of a recording in the large view of a video (`LargeVideoLightbox`): a piece of the time axis that is
+ * The strip of a recording in the lightbox of a video (`VideoLightbox`): a piece of the time axis that is
  * exactly this recording.
  */
 import type { SourceKind } from "@feldspur/core";
@@ -10,7 +10,7 @@ import { toCSSVars, usePaintedCanvas } from "../../ui/index.ts";
 import { formatPercent } from "../axisRange.ts";
 import { getEnvelopeShape } from "../envelope.ts";
 import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
-import { useLargeVideoPositionMediaSeconds, type LargeVideoPlayback } from "./largeVideoPlayback.ts";
+import { useVideoLightboxPositionMediaSeconds, type VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 import { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "./recordingSeekKeys.ts";
 import { getRecordingStripTicks } from "./recordingStripTicks.ts";
 import type { StripTranscriptLine } from "./recordingStripTranscriptLines.ts";
@@ -24,7 +24,7 @@ import styles from "./RecordingStrip.module.css";
 
 /** Properties of `RecordingStrip`. */
 export interface RecordingStripProps {
-  playback: LargeVideoPlayback;
+  playback: VideoLightboxPlayback;
   /** Whether a press, a drag or a key seeks; while not, the strip only shows where the playback stands. */
   canSeek: boolean;
   /** Length of the recording in ms. */
@@ -74,7 +74,7 @@ export function RecordingStrip(props: RecordingStripProps) {
   const { t } = useLingui();
   const { playback, canSeek, recordingDurationMs, startPlainDateTimeMs, transcriptLines } = props;
   const strip = useRef<HTMLDivElement>(null);
-  const positionMediaSeconds = useLargeVideoPositionMediaSeconds(playback);
+  const positionMediaSeconds = useVideoLightboxPositionMediaSeconds(playback);
   usePlayheadFollowingPlayback(strip, playback, recordingDurationMs);
   const dragHandlers = useSeekByDrag(playback, canSeek, recordingDurationMs);
   const pointing = usePointedStripPosition(playback, recordingDurationMs);
@@ -211,7 +211,7 @@ function TranscriptLineMarksDrawing(props: {
 }
 
 /** The pointer's part of the slider: a press goes to the point under it, and so does every move while it is held. */
-function useSeekByDrag(playback: LargeVideoPlayback, canSeek: boolean, recordingDurationMs: number) {
+function useSeekByDrag(playback: VideoLightboxPlayback, canSeek: boolean, recordingDurationMs: number) {
   const isDragging = useRef(false);
   const seekToPointer = (event: PointerEvent<HTMLDivElement>) => {
     const stripPointerPlace = findStripPointerPlace(event);
@@ -240,7 +240,7 @@ function useSeekByDrag(playback: LargeVideoPlayback, canSeek: boolean, recording
 /** Keeps the playhead where the playback stands, without React drawing anew. */
 function usePlayheadFollowingPlayback(
   strip: RefObject<HTMLDivElement | null>,
-  playback: LargeVideoPlayback,
+  playback: VideoLightboxPlayback,
   recordingDurationMs: number,
 ) {
   // Syncs the playhead with the playback, which lives outside React: its place is written to the strip at every report.

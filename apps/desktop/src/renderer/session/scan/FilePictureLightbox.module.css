@@ -1,5 +1,5 @@
 /*
- * The footer of a picture shown large (`FilePictureLightbox.tsx`): the description at the left, the strip of small
+ * The footer of a picture in the lightbox (`FilePictureLightbox.tsx`): the description at the left, the strip of small
  * pictures in the middle of the window, where one is and the keys at the right. Always the same height, with or
  * without a strip.
  */

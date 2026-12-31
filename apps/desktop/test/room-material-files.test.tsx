@@ -69,11 +69,11 @@ describe("the menu of a file", () => {
     ]);
   });
 
-  it("shows a photo of a stack large, and the others of the stack with ‹ ›, → and ←", async () => {
+  it("opens a photo of a stack in the lightbox, and the others of the stack with ‹ ›, → and ←", async () => {
     // Given: F-003 lies below F-002
     await openRoom({ getSession: async () => VIEW_WITH_PHOTO_STACK });
     await act(async () => {
-      material.send({ type: "openFileDialog", dialog: { kind: "largePictureDialog", sourceIds: ["f3"] } });
+      material.send({ type: "openFileDialog", dialog: { kind: "pictureLightboxDialog", sourceIds: ["f3"] } });
       await settle();
     });
     const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
@@ -100,16 +100,16 @@ describe("the menu of a file", () => {
     expect(getHeading()).toMatch(/^F-002/);
   });
 
-  it("shows the description of a stack below each of its photos shown large", async () => {
+  it("shows the description of a stack below each of its photos in the lightbox", async () => {
     // Given: the stack's description is kept at the photo on top, F-002; F-003 below it has none of its own
     const sources = VIEW_WITH_PHOTO_STACK.sources.map((source) =>
       source.id === "f2" ? { ...source, imageDescription: "Der Zaun am Gehege" } : source,
     );
     await openRoom({ getSession: async () => ({ ...VIEW_WITH_PHOTO_STACK, sources }) });
 
-    // When: the photo below is shown large
+    // When: the photo below is in the lightbox
     await act(async () => {
-      material.send({ type: "openFileDialog", dialog: { kind: "largePictureDialog", sourceIds: ["f3"] } });
+      material.send({ type: "openFileDialog", dialog: { kind: "pictureLightboxDialog", sourceIds: ["f3"] } });
       await settle();
     });
     const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
@@ -151,7 +151,7 @@ describe("the menu of a file", () => {
       );
       await openRoom({ getSession: async () => ({ ...sessionView, sources }) });
 
-      // When: shown large, and the browser cannot load the file
+      // When: in the lightbox, and the browser cannot load the file
       await choose(sourceId, "Groß ansehen");
       const lightbox = getOpenDialog();
       await act(async () => void lightbox.querySelector(failedElement)!.dispatchEvent(new Event("error")));
@@ -163,8 +163,8 @@ describe("the menu of a file", () => {
     },
   );
 
-  it("shows a video large with its own playback: play, skip, the strip, and tempo and sound resting", async () => {
-    // Given: a video shown large from its menu; the file reports a length of 100 s
+  it("opens a video in the lightbox with its own playback: play, skip, the strip, and tempo and sound resting", async () => {
+    // Given: a video in the lightbox from its menu; the file reports a length of 100 s
     standInForPlayersAndWebAudio();
     vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(100);
     await openRoom();
@@ -238,7 +238,7 @@ describe("the menu of a file", () => {
     vi.restoreAllMocks();
   });
 
-  it("says that a video shown large cannot be played, with “Erneut laden”", async () => {
+  it("says that a video in the lightbox cannot be played, with “Erneut laden”", async () => {
     // Given
     await openRoom();
     await choose("v2", "Groß ansehen");

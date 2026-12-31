@@ -8,7 +8,7 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-import { findLargeViewDialogKey, isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
+import { findLightboxDialogKey, isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../files/index.ts";
@@ -26,7 +26,7 @@ interface FileMenuItemsProps {
 }
 
 /**
- * The button “⋯” at the end of a file's row with its menu: show its picture or video large, enter a time of day by
+ * The button “⋯” at the end of a file's row with its menu: open its picture or video in the lightbox, enter a time of day by
  * hand, see its details, put the file under another device, join an image to a page or detach it, treat an image as
  * diary page or photo, mark a recording as the continuation of another, keep the file as context or bring it back,
  * choose the file of an original that is not at its place, and take it out of the session. Which entries appear depends
@@ -57,7 +57,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
         message: `Mehr zu ${fileLabel}`,
       })}
     >
-      <LargeViewMenuItem {...itemsProps} />
+      <LightboxMenuItem {...itemsProps} />
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
       {acceptsTimeEvidence(source) && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
@@ -87,15 +87,15 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
 }
 
 /**
- * The entry that shows the file large, for a picture or video. It is offered for a missing original too: the large view
+ * The entry that opens the file in the lightbox, for a picture or video. It is offered for a missing original too: the lightbox
  * says so then and leads to where originals are looked for.
  */
-function LargeViewMenuItem({ source, onOpenDialog }: FileMenuItemsProps) {
+function LightboxMenuItem({ source, onOpenDialog }: FileMenuItemsProps) {
   const { t } = useLingui();
-  const largeViewDialogKey = findLargeViewDialogKey(source);
-  if (!largeViewDialogKey) return null;
+  const lightboxDialogKey = findLightboxDialogKey(source);
+  if (!lightboxDialogKey) return null;
   return (
-    <MenuItem onSelect={() => onOpenDialog(largeViewDialogKey)}>
+    <MenuItem onSelect={() => onOpenDialog(lightboxDialogKey)}>
       {t({ comment: "Entry in a file's menu in the room “Material”", message: "Groß ansehen" })}
     </MenuItem>
   );

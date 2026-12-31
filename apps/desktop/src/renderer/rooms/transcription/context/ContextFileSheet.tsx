@@ -42,8 +42,8 @@ const PDF_RESOLUTION_WIDTH_PX = 1800;
 
 /**
  * The sheet of a file kept as context (a photo, a PDF, a scan) over the whole width right of the list. Above it the
- * bar (“K 3”, “Kontext”, “ohne Uhrzeit”); on the sheet the picture on the left (a click or “Groß ansehen” shows it
- * large) and on the right “Titel” and “Entstanden”, which save when they are left, “Bildbeschreibung” for an image
+ * bar (“K 3”, “Kontext”, “ohne Uhrzeit”); on the sheet the picture on the left (a click or “Groß ansehen” opens it
+ * in the lightbox) and on the right “Titel” and “Entstanden”, which save when they are left, “Bildbeschreibung” for an image
  * or the text of a text file (read only: it is the content of the file), and “Erwähnt in” with the diary entries that
  * refer to it. The room gives it a `key` per item.
  */
@@ -149,7 +149,7 @@ function ContextImageDescription({ sessionId, image }: { sessionId: string; imag
 }
 
 /**
- * The picture of the file (an image, or the first page of a PDF scan) with the way to see it large under the
+ * The picture of the file (an image, or the first page of a PDF scan) with the way to see it in the lightbox under the
  * magnifier; for a file without a picture, or whose original is missing, the sentence that says so.
  */
 function ContextFilePicture({ source }: { source: SourceView }) {
@@ -171,7 +171,7 @@ function ContextFilePicture({ source }: { source: SourceView }) {
       </p>
     );
   return (
-    <EnlargeablePicture className={styles.framedPicture} largePicture={{ sourceId: source.id, scanPageIndex: 0 }}>
+    <EnlargeablePicture className={styles.framedPicture} lightboxPicture={{ sourceId: source.id, scanPageIndex: 0 }}>
       <ScanPagePicture
         scan={source}
         scanPageIndex={0}

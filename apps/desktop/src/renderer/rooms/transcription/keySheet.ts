@@ -10,7 +10,7 @@ import { TRANSCRIPTION_COMMANDS } from "./commands.ts";
 export const TRANSCRIPTION_KEY_SHEET: RoomKeySheetInput = {
   sharedKeySheetRows: [
     {
-      commands: [TRANSCRIPTION_COMMANDS.showPictureLarge],
+      commands: [TRANSCRIPTION_COMMANDS.openPictureLightbox],
       label: msg({
         comment:
           "Sheet “Alle Tasten”, room “Transkription”, after the key F: it shows the picture of the open sheet large (a photo, a scan of the diary, an image kept as context); not a video, beside which letters are typed into the new line",

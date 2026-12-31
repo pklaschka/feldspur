@@ -1,6 +1,6 @@
 /**
  * Magnifier (= „Lupe“): a round lens over a picture that shows the spot under the pointer larger. For scans in the
- * task “Tagebuch” and for a picture shown large (`Lightbox`).
+ * task “Tagebuch” and for a picture in the lightbox (`Lightbox`).
  */
 import { useEffect, useRef } from "react";
 import { getLastPointerClientPoint, type PointerClientPoint } from "./lastPointerClientPoint.ts";

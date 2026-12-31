@@ -8,9 +8,9 @@ import { defineCommands } from "../../commands/index.ts";
 
 /**
  * Collecting (the system's dialog for files, and the one for folders), clearing the selection, the originals
- * (checking all of them again, searching a folder for those that are not at their place), showing the chosen file
- * large (F, while files are chosen: it opens for exactly one with a picture or video, and otherwise a message says
- * why nothing opens), and the playback of a video shown large (“Groß ansehen” in its menu), which apply only while
+ * (checking all of them again, searching a folder for those that are not at their place), opening the chosen file
+ * in the lightbox (F, while files are chosen: it opens for exactly one with a picture or video, and otherwise a message says
+ * why nothing opens), and the playback of a video in the lightbox (“Groß ansehen” in its menu), which apply only while
  * one is shown.
  */
 export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
@@ -46,7 +46,7 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
     }),
     keys: [],
   },
-  showFileLarge: {
+  openFileLightbox: {
     label: msg({
       comment:
         "Command in the room “Material”, menu entry and entry of the sheet “Alle Tasten”: shows the one file chosen in the list large, a photo, scan or video",
@@ -56,19 +56,19 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
     keys: ["[KeyF]"],
     ignoresKeyRepeat: true,
   },
-  toggleLargeVideoPlayback: {
+  toggleVideoLightboxPlayback: {
     label: msg({
       comment:
         "Command in the room “Material” and entry of the sheet “Alle Tasten”: starts playing the video shown large (“Groß ansehen”), or pauses it",
       message: "Großes Video abspielen, anhalten",
     }),
     keys: PLAYBACK_KEYS.togglePlayback,
-    // The command applies in the large video only, where nothing is typed: Space plays there as in every player.
+    // The command applies in the video lightbox only, where nothing is typed: Space plays there as in every player.
     keysInDialog: ["Space"],
     inInputs: true,
     ignoresKeyRepeat: true,
   },
-  skipLargeVideoBack: {
+  skipVideoLightboxBack: {
     label: msg({
       comment:
         "Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds back",
@@ -77,7 +77,7 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
     keys: PLAYBACK_KEYS.skipBack,
     inInputs: true,
   },
-  skipLargeVideoForward: {
+  skipVideoLightboxForward: {
     label: msg({
       comment:
         "Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds on",

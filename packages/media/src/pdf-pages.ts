@@ -36,7 +36,7 @@ export type PDFPagesErrors = ErrorsOf<typeof E>;
 const DRAWING_SETUP_WARNING =
   /^Warning: Cannot (load "@napi-rs\/canvas"|polyfill `(DOMMatrix|Path2D)`|access the `require`)/;
 
-/** pdf.js, loaded once on first use: it is large, and most sessions have no PDF. */
+/** pdf.js, loaded once on first use: it is in the lightbox, and most sessions have no PDF. */
 let pdfJSLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
 
 /**

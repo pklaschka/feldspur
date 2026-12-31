@@ -31,7 +31,7 @@ const SOUND_TEMPO = { chosen: 1.5, maxChangeFraction: 0.051 } as const;
 const PICTURE_SIZE = "1280x720";
 /** The window the walk runs in. */
 const WINDOW_SIZE = { width: 1280, height: 800 } as const;
-/** The windows the large video is measured in: the smallest the app allows, and a wide, low one. */
+/** The windows the video lightbox is measured in: the smallest the app allows, and a wide, low one. */
 const MEASURED_WINDOW_SIZES = [
   { width: 1280, height: 720 },
   { width: 2000, height: 620 },
@@ -236,140 +236,147 @@ try {
     }
   });
 
-  await step("The video shown large plays with F4 and Space and skips with F9, and Esc only closes it", async () => {
-    const isPlaying = () => page.waitForFunction(() => !document.querySelector<HTMLVideoElement>("main video")!.paused);
-    const isPaused = () => page.waitForFunction(() => document.querySelector<HTMLVideoElement>("main video")!.paused);
-    const readPositionSeconds = () =>
-      page.evaluate(() => document.querySelector<HTMLVideoElement>("main video")!.currentTime);
-    await playback.getByRole("button", { name: "Groß ansehen" }).click();
-    const lightbox = page.locator("dialog[open]");
-    await lightbox.waitFor();
-    // When: each key plays, then pauses
-    for (const key of ["F4", "Space"]) {
-      await page.keyboard.press(key);
-      await isPlaying();
-      await page.keyboard.press(key);
-      await isPaused();
-    }
-    // When: it plays and F4 is pressed twice at once, then it plays on: the late report of the pause stops nothing
-    await page.keyboard.press("F4");
-    await isPlaying();
-    await page.keyboard.press("F4");
-    await page.keyboard.press("F4");
-    const restartSeconds = await readPositionSeconds();
-    await page.waitForFunction(
-      (seconds) => document.querySelector<HTMLVideoElement>("main video")!.currentTime > seconds + 0.5,
-      restartSeconds,
-      { timeout: 5000 },
-    );
-    await page.keyboard.press("F4");
-    await isPaused();
-    // When: F8, then F9, then the picture stands five seconds later
-    await page.keyboard.press("F8");
-    const startSeconds = await readPositionSeconds();
-    await page.keyboard.press("F9");
-    const endSeconds = await readPositionSeconds();
-    if (Math.abs(endSeconds - startSeconds - 5) > 0.1) throw new Error(`From ${startSeconds} s to ${endSeconds} s`);
-    // When: F9 and F4 in the open menu “Tempo” and in the open choice “Ton hören von”, then nothing moves or plays, and
-    // Esc closes only the list
-    const isListOpen = (isOpen: boolean) =>
-      page.waitForFunction(
-        (expected) => (document.activeElement?.closest("[role='menu'], option") != null) === expected,
-        isOpen,
-      );
-    for (const listControl of [lightbox.getByRole("button", { name: /^Tempo/ }), lightbox.locator("select")]) {
-      await listControl.focus();
-      await page.keyboard.press("Space");
-      await isListOpen(true);
-      await page.keyboard.press("F9");
-      await page.keyboard.press("F4");
-      await isPaused();
-      const listSeconds = await readPositionSeconds();
-      if (Math.abs(listSeconds - endSeconds) > 0.1) throw new Error(`Moved from ${endSeconds} s to ${listSeconds} s`);
-      await page.keyboard.press("Escape");
-      await isListOpen(false);
+  await step(
+    "The video in the lightbox plays with F4 and Space and skips with F9, and Esc only closes it",
+    async () => {
+      const isPlaying = () =>
+        page.waitForFunction(() => !document.querySelector<HTMLVideoElement>("main video")!.paused);
+      const isPaused = () => page.waitForFunction(() => document.querySelector<HTMLVideoElement>("main video")!.paused);
+      const readPositionSeconds = () =>
+        page.evaluate(() => document.querySelector<HTMLVideoElement>("main video")!.currentTime);
+      await playback.getByRole("button", { name: "Groß ansehen" }).click();
+      const lightbox = page.locator("dialog[open]");
       await lightbox.waitFor();
-    }
-    await lightbox.locator("h1").focus();
-    // When: Esc while it plays, then it closes and plays on
-    await page.keyboard.press("F4");
-    await isPlaying();
-    await page.keyboard.press("Escape");
-    await lightbox.waitFor({ state: "hidden" });
-    await isPlaying();
-    await page.keyboard.press("F4");
-    await isPaused();
-  });
-
-  await step("The video shown large fits its stage whole in a low window, and its surface marks no text", async () => {
-    await playback.getByRole("button", { name: "Groß ansehen" }).click();
-    const lightbox = page.locator("dialog[open]");
-    await lightbox.waitFor();
-    for (const windowSize of MEASURED_WINDOW_SIZES) {
-      await page.setViewportSize(windowSize);
+      // When: each key plays, then pauses
+      for (const key of ["F4", "Space"]) {
+        await page.keyboard.press(key);
+        await isPlaying();
+        await page.keyboard.press(key);
+        await isPaused();
+      }
+      // When: it plays and F4 is pressed twice at once, then it plays on: the late report of the pause stops nothing
+      await page.keyboard.press("F4");
+      await isPlaying();
+      await page.keyboard.press("F4");
+      await page.keyboard.press("F4");
+      const restartSeconds = await readPositionSeconds();
       await page.waitForFunction(
-        ({ width, height }) => window.innerWidth === width && window.innerHeight === height,
-        windowSize,
+        (seconds) => document.querySelector<HTMLVideoElement>("main video")!.currentTime > seconds + 0.5,
+        restartSeconds,
         { timeout: 5000 },
       );
-      const measured = await page.evaluate(() => {
-        const dialog = document.querySelector("dialog[open]")!;
-        const video = dialog.querySelector("video")!;
-        const toBox = (element: Element) => {
-          const { top, bottom, left, right, width, height } = element.getBoundingClientRect();
-          return { top, bottom, left, right, width, height };
-        };
-        return {
-          windowSize: { width: window.innerWidth, height: window.innerHeight },
-          video: toBox(video),
-          stage: toBox(video.parentElement!),
-          footer: toBox(dialog.querySelector("footer")!),
-          strip: toBox(dialog.querySelector("[role='slider']")!),
-          pictureAspectRatio: video.videoWidth / video.videoHeight,
-        };
-      });
-      console.log(`large video in ${windowSize.width} × ${windowSize.height}: ${JSON.stringify(measured)}`);
-      const { video, stage, footer, strip } = measured;
-      const isWithinStage =
-        video.top >= stage.top - 0.5 &&
-        video.bottom <= stage.bottom + 0.5 &&
-        video.left >= stage.left - 0.5 &&
-        video.right <= stage.right + 0.5;
-      if (!isWithinStage) throw new Error(`The video is cut: ${JSON.stringify(measured)}`);
-      if (Math.abs(video.width / video.height - measured.pictureAspectRatio) > 0.01)
-        throw new Error(`The video is distorted or cropped: ${JSON.stringify(measured)}`);
-      if (footer.bottom > measured.windowSize.height + 0.5 || strip.top < stage.bottom - 0.5)
-        throw new Error(`Strip or buttons are out of sight: ${JSON.stringify(measured)}`);
-    }
-    await page.setViewportSize(WINDOW_SIZE);
-    // Then: a drag over the operating surface marks nothing, the file's name can still be copied, the picture is not
-    // dragged out
-    const selectability = await page.evaluate(() => {
-      const dialog = document.querySelector("dialog[open]")!;
-      const readUserSelect = (selector: string) => getComputedStyle(dialog.querySelector(selector)!).userSelect;
-      return {
-        stage: readUserSelect("video"),
-        strip: readUserSelect("[role='slider']"),
-        readout: readUserSelect("footer p"),
-        button: readUserSelect("footer button"),
-        fileName: readUserSelect("h1"),
-        videoDrag: getComputedStyle(dialog.querySelector("video")!).getPropertyValue("-webkit-user-drag"),
-      };
-    });
-    console.log(`selectable in the large video: ${JSON.stringify(selectability)}`);
-    const { fileName, videoDrag, ...operatingSurface } = selectability;
-    if (
-      fileName !== "text" ||
-      videoDrag !== "none" ||
-      Object.values(operatingSurface).some((value) => value !== "none")
-    )
-      throw new Error(`Selectable where it should not be, or the other way round: ${JSON.stringify(selectability)}`);
-    await page.keyboard.press("Escape");
-    await lightbox.waitFor({ state: "hidden" });
-  });
+      await page.keyboard.press("F4");
+      await isPaused();
+      // When: F8, then F9, then the picture stands five seconds later
+      await page.keyboard.press("F8");
+      const startSeconds = await readPositionSeconds();
+      await page.keyboard.press("F9");
+      const endSeconds = await readPositionSeconds();
+      if (Math.abs(endSeconds - startSeconds - 5) > 0.1) throw new Error(`From ${startSeconds} s to ${endSeconds} s`);
+      // When: F9 and F4 in the open menu “Tempo” and in the open choice “Ton hören von”, then nothing moves or plays, and
+      // Esc closes only the list
+      const isListOpen = (isOpen: boolean) =>
+        page.waitForFunction(
+          (expected) => (document.activeElement?.closest("[role='menu'], option") != null) === expected,
+          isOpen,
+        );
+      for (const listControl of [lightbox.getByRole("button", { name: /^Tempo/ }), lightbox.locator("select")]) {
+        await listControl.focus();
+        await page.keyboard.press("Space");
+        await isListOpen(true);
+        await page.keyboard.press("F9");
+        await page.keyboard.press("F4");
+        await isPaused();
+        const listSeconds = await readPositionSeconds();
+        if (Math.abs(listSeconds - endSeconds) > 0.1) throw new Error(`Moved from ${endSeconds} s to ${listSeconds} s`);
+        await page.keyboard.press("Escape");
+        await isListOpen(false);
+        await lightbox.waitFor();
+      }
+      await lightbox.locator("h1").focus();
+      // When: Esc while it plays, then it closes and plays on
+      await page.keyboard.press("F4");
+      await isPlaying();
+      await page.keyboard.press("Escape");
+      await lightbox.waitFor({ state: "hidden" });
+      await isPlaying();
+      await page.keyboard.press("F4");
+      await isPaused();
+    },
+  );
 
   await step(
-    "The mark above the strip of the large video goes where it stands, and leaves Esc to the video",
+    "The video in the lightbox fits its stage whole in a low window, and its surface marks no text",
+    async () => {
+      await playback.getByRole("button", { name: "Groß ansehen" }).click();
+      const lightbox = page.locator("dialog[open]");
+      await lightbox.waitFor();
+      for (const windowSize of MEASURED_WINDOW_SIZES) {
+        await page.setViewportSize(windowSize);
+        await page.waitForFunction(
+          ({ width, height }) => window.innerWidth === width && window.innerHeight === height,
+          windowSize,
+          { timeout: 5000 },
+        );
+        const measured = await page.evaluate(() => {
+          const dialog = document.querySelector("dialog[open]")!;
+          const video = dialog.querySelector("video")!;
+          const toBox = (element: Element) => {
+            const { top, bottom, left, right, width, height } = element.getBoundingClientRect();
+            return { top, bottom, left, right, width, height };
+          };
+          return {
+            windowSize: { width: window.innerWidth, height: window.innerHeight },
+            video: toBox(video),
+            stage: toBox(video.parentElement!),
+            footer: toBox(dialog.querySelector("footer")!),
+            strip: toBox(dialog.querySelector("[role='slider']")!),
+            pictureAspectRatio: video.videoWidth / video.videoHeight,
+          };
+        });
+        console.log(`video lightbox in ${windowSize.width} × ${windowSize.height}: ${JSON.stringify(measured)}`);
+        const { video, stage, footer, strip } = measured;
+        const isWithinStage =
+          video.top >= stage.top - 0.5 &&
+          video.bottom <= stage.bottom + 0.5 &&
+          video.left >= stage.left - 0.5 &&
+          video.right <= stage.right + 0.5;
+        if (!isWithinStage) throw new Error(`The video is cut: ${JSON.stringify(measured)}`);
+        if (Math.abs(video.width / video.height - measured.pictureAspectRatio) > 0.01)
+          throw new Error(`The video is distorted or cropped: ${JSON.stringify(measured)}`);
+        if (footer.bottom > measured.windowSize.height + 0.5 || strip.top < stage.bottom - 0.5)
+          throw new Error(`Strip or buttons are out of sight: ${JSON.stringify(measured)}`);
+      }
+      await page.setViewportSize(WINDOW_SIZE);
+      // Then: a drag over the operating surface marks nothing, the file's name can still be copied, the picture is not
+      // dragged out
+      const selectability = await page.evaluate(() => {
+        const dialog = document.querySelector("dialog[open]")!;
+        const readUserSelect = (selector: string) => getComputedStyle(dialog.querySelector(selector)!).userSelect;
+        return {
+          stage: readUserSelect("video"),
+          strip: readUserSelect("[role='slider']"),
+          readout: readUserSelect("footer p"),
+          button: readUserSelect("footer button"),
+          fileName: readUserSelect("h1"),
+          videoDrag: getComputedStyle(dialog.querySelector("video")!).getPropertyValue("-webkit-user-drag"),
+        };
+      });
+      console.log(`selectable in the video lightbox: ${JSON.stringify(selectability)}`);
+      const { fileName, videoDrag, ...operatingSurface } = selectability;
+      if (
+        fileName !== "text" ||
+        videoDrag !== "none" ||
+        Object.values(operatingSurface).some((value) => value !== "none")
+      )
+        throw new Error(`Selectable where it should not be, or the other way round: ${JSON.stringify(selectability)}`);
+      await page.keyboard.press("Escape");
+      await lightbox.waitFor({ state: "hidden" });
+    },
+  );
+
+  await step(
+    "The mark above the strip of the video lightbox goes where it stands, and leaves Esc to the video",
     async () => {
       const lightbox = page.locator("dialog[open]");
       const strip = lightbox.getByRole("slider");

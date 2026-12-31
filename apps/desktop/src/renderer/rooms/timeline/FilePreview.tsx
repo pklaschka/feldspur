@@ -5,14 +5,14 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Badge, EnlargeButton, Icon } from "../../ui/index.ts";
-import { FilePictureLightbox, hasLargePicture, ScanPagePicture, findRecordingRange } from "../../session/index.ts";
+import { FilePictureLightbox, hasLightboxPicture, ScanPagePicture, findRecordingRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { LargeTimelineVideo } from "./LargeTimelineVideo.tsx";
+import { TimelineVideoLightbox } from "./TimelineVideoLightbox.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 import styles from "./FilePreview.module.css";
 
-/** The room's commands whose keys apply while a photo or scan is shown large; ← and → page there. */
-const COMMANDS_IN_LARGE_PICTURE = [
+/** The room's commands whose keys apply while a photo or scan is in the lightbox; ← and → page there. */
+const COMMANDS_IN_PICTURE_LIGHTBOX = [
   TIMELINE_COMMANDS.togglePlayback,
   TIMELINE_COMMANDS.skipFiveSecondsBack,
   TIMELINE_COMMANDS.skipFiveSecondsForward,
@@ -36,8 +36,8 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
  * playhead, running along while the axis plays (silent; the sound comes from the axis), an icon for sound and anything
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
- * video has “Groß ansehen” in its corner (key F), which shows it large: a photo or a scan (image or PDF) in the
- * `FilePictureLightbox` with “Lupe” (key L), a video in `LargeTimelineVideo`, in step with the playhead too, with its
+ * video has “Groß ansehen” in its corner (key F), which opens it in the lightbox: a photo or a scan (image or PDF) in the
+ * `FilePictureLightbox` with “Lupe” (key L), a video in `TimelineVideoLightbox`, in step with the playhead too, with its
  * strip of the time axis and the buttons that play and skip. The keys that play and move the axis (Space, F4, F8 and
  * F9, for a video also the arrows) apply there too. A photo with others stacked below it, or a diary page with further
  * images, says in the lower left corner how many there are (`PictureCountBadge`); “Groß ansehen” pages through them.
@@ -45,11 +45,11 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  */
 export function FilePreview(props: { source: SourceView; sessionView: SessionView }) {
   const { source } = props;
-  const [isLarge, setIsLarge] = useState(false);
+  const [isInLightbox, setIsInLightbox] = useState(false);
   const navigate = useNavigate();
   const searchOriginals = () => void navigate({ to: "/project/originals" });
   const fileMediaKind = getFileMediaKind(source);
-  useCommand(TIMELINE_COMMANDS.showFileLarge, () => setIsLarge(true), fileMediaKind !== null);
+  useCommand(TIMELINE_COMMANDS.openFileLightbox, () => setIsInLightbox(true), fileMediaKind !== null);
   return (
     <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
@@ -67,20 +67,20 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
       <PictureCountBadge source={source} />
       {fileMediaKind !== null && (
         <>
-          <EnlargeButton className={styles.enlargeButton} command={TIMELINE_COMMANDS.showFileLarge} />
+          <EnlargeButton className={styles.enlargeButton} command={TIMELINE_COMMANDS.openFileLightbox} />
           {fileMediaKind === "picture" ? (
             <FilePictureLightbox
-              open={isLarge}
-              onClose={() => setIsLarge(false)}
+              open={isInLightbox}
+              onClose={() => setIsInLightbox(false)}
               source={source}
               sessionView={props.sessionView}
-              commandsInLightbox={COMMANDS_IN_LARGE_PICTURE}
+              commandsInLightbox={COMMANDS_IN_PICTURE_LIGHTBOX}
               onSearchOriginals={searchOriginals}
             />
           ) : (
-            <LargeTimelineVideo
-              open={isLarge}
-              onClose={() => setIsLarge(false)}
+            <TimelineVideoLightbox
+              open={isInLightbox}
+              onClose={() => setIsInLightbox(false)}
               source={source}
               sessionView={props.sessionView}
               onSearchOriginals={searchOriginals}
@@ -168,7 +168,7 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
 
 /** How the picture of a file is shown in its sidebar; `null` for a file without one (sound, a document). */
 function getFileMediaKind(source: SourceView): FileMediaKind | null {
-  if (hasLargePicture(source)) return "picture";
+  if (hasLightboxPicture(source)) return "picture";
   return source.sourceKind === "video" ? "video" : null;
 }
 

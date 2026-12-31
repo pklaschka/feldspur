@@ -1,19 +1,19 @@
 /**
- * The words for the pages of a PDF scan shown large (`PictureStrip`, `FilePictureLightbox`): the one place where the
- * large view calls them “Scanseite” (the raw page of the scan, which need not be the page number of the notebook).
+ * The words for the pages of a PDF scan in the lightbox (`PictureStrip`, `FilePictureLightbox`): the one place where the
+ * lightbox calls them “Scanseite” (the raw page of the scan, which need not be the page number of the notebook).
  * The word is the glossary's; should it change, it changes here.
  */
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
-import type { LargePictureStep } from "./largePictures.ts";
+import type { LightboxPictureStep } from "./lightboxPictures.ts";
 
-/** Name of the strip of small pictures below a PDF page shown large. */
+/** Name of the strip of small pictures below a PDF page in the lightbox. */
 export const SCAN_PAGE_STRIP_NAME = msg({
   comment: "Name of the strip of small pictures below a page of a PDF scan shown large",
   message: "Scanseiten",
 });
 
-/** Names of ‹ and › below a PDF page shown large. */
+/** Names of ‹ and › below a PDF page in the lightbox. */
 export const SCAN_PAGE_STEP_LABELS = {
   previous: msg({
     comment: "Button below a page of a PDF scan shown large: the scan page before it",
@@ -23,11 +23,11 @@ export const SCAN_PAGE_STEP_LABELS = {
     comment: "Button below a page of a PDF scan shown large: the scan page after it",
     message: "Nächste Scanseite",
   }),
-} as const satisfies Record<LargePictureStep, MessageDescriptor>;
+} as const satisfies Record<LightboxPictureStep, MessageDescriptor>;
 
 /**
  * Which page of a PDF scan is meant, as “Scanseite 17 von 40”, or “Scanseite 17 von 40 · S. 12” where the page's
- * number in the notebook is known: beside the strip for the page shown large, and as the name of each small picture.
+ * number in the notebook is known: beside the strip for the page in the lightbox, and as the name of each small picture.
  *
  * @param scanPagePosition.scanPageNumberInScan Which page of the scan, from 1.
  * @param scanPagePosition.diaryPageLabel How the page is called in the notebook (“12”, “8–9”); `null` while not

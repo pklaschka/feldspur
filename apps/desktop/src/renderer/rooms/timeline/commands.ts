@@ -87,7 +87,7 @@ const ROOM_COMMANDS = defineCommands("rooms/timeline", {
     // As a position: a bare letter is refused by `defineCommands`; on QWERTZ and QWERTY it is the same key.
     keys: [`[${FOCUS_PLAYBACK_TIME_KEY_CODE}]`],
   },
-  showFileLarge: {
+  openFileLightbox: {
     label: msg({
       comment:
         "Command and button in the sidebar of a file in the room “Zeitachse”: shows the picture or video of the selected file large",

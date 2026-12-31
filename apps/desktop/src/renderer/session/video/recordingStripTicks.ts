@@ -1,5 +1,5 @@
 /**
- * The times written above the strip of a recording in the large view of a video (`RecordingStrip`). Pure calculation,
+ * The times written above the strip of a recording in the lightbox of a video (`RecordingStrip`). Pure calculation,
  * tested in `apps/desktop/test/recording-strip.test.ts`.
  */
 import { formatDuration, MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";

@@ -1,5 +1,5 @@
 /**
- * The picture of a file shown large (“Groß ansehen”), the same in the rooms “Zeitachse”, “Transkription” and
+ * The picture of a file in the lightbox (“Groß ansehen”), the same in the rooms “Zeitachse”, “Transkription” and
  * “Material”: a photo, an image scan or a PDF scan, with the further pictures of the same diary page or photo stack to
  * page through.
  */
@@ -13,14 +13,14 @@ import { Button, hasModifierKey, LightboxKeyHints, LightboxTrouble, type Lightbo
 import { FileLightbox } from "../FileLightbox.tsx";
 import {
   arePagesOfOnePDF,
-  getImageDescriptionOfLargePictures,
-  getLargePictureKey,
-  getLargePictures,
-  LARGE_PICTURE_STEPS,
-  type LargePicture,
-  type LargePictureStep,
-} from "./largePictures.ts";
-import { LargeScanPage } from "./LargeScanPage.tsx";
+  getImageDescriptionOfLightboxPictures,
+  getLightboxPictureKey,
+  getLightboxPictures,
+  LIGHTBOX_PICTURE_STEPS,
+  type LightboxPicture,
+  type LightboxPictureStep,
+} from "./lightboxPictures.ts";
+import { LightboxScanPage } from "./LightboxScanPage.tsx";
 import { PicturePosition, PictureStrip } from "./PictureStrip.tsx";
 import styles from "./FilePictureLightbox.module.css";
 
@@ -47,7 +47,7 @@ export interface FilePictureLightboxProps {
 
 /** A picture that had failed and is being loaded once more. */
 interface RetriedPicture {
-  /** Which one it is (`getLargePictureKey`). */
+  /** Which one it is (`getLightboxPictureKey`). */
   pictureKey: string;
   /** Whether its original counted as missing when “Erneut laden” was pressed. */
   wasOriginalMissing: boolean;
@@ -57,7 +57,7 @@ interface RetriedPicture {
 const NO_FAILED_PICTURE_KEYS: ReadonlySet<string> = new Set();
 
 /** Which picture each arrow key asks for. */
-const PICTURE_STEP_BY_KEY: Partial<Record<string, LargePictureStep>> = { ArrowLeft: "previous", ArrowRight: "next" };
+const PICTURE_STEP_BY_KEY: Partial<Record<string, LightboxPictureStep>> = { ArrowLeft: "previous", ArrowRight: "next" };
 /** The arrow keys in the line of keys, where there are several pictures. */
 const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
   {
@@ -87,22 +87,22 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
   // caller does, another file comes), the next opening begins anew.
   const openedSourceId = props.open ? source?.id : undefined;
   const [chosenPictureIndex, setChosenPictureIndex] = useChosenPictureIndex(openedSourceId);
-  const failedPictures = useFailedLargePictures(sessionView.session.id, openedSourceId);
-  const largePictures = source ? getLargePictures(sessionView, source) : [];
-  const openedPictureIndex = source ? findOpenedPictureIndex(largePictures, source, props.openedScanPageIndex) : -1;
+  const failedPictures = useFailedLightboxPictures(sessionView.session.id, openedSourceId);
+  const lightboxPictures = source ? getLightboxPictures(sessionView, source) : [];
+  const openedPictureIndex = source ? findOpenedPictureIndex(lightboxPictures, source, props.openedScanPageIndex) : -1;
   const shownPictureIndex = chosenPictureIndex ?? openedPictureIndex;
-  const shownPicture = largePictures[shownPictureIndex];
-  const shownPictureKey = shownPicture && getLargePictureKey(shownPicture);
+  const shownPicture = lightboxPictures[shownPictureIndex];
+  const shownPictureKey = shownPicture && getLightboxPictureKey(shownPicture);
   const isShownPictureFailed = shownPictureKey !== undefined && failedPictures.keys.has(shownPictureKey);
   const isShownOriginalMissing = shownPicture?.source.file === "missing";
   const showPicture = (pictureIndex: number) => {
-    if (largePictures[pictureIndex]) setChosenPictureIndex(pictureIndex);
+    if (lightboxPictures[pictureIndex]) setChosenPictureIndex(pictureIndex);
   };
   const showPictureOnArrowKeyDown = (event: KeyboardEvent) => {
     const step = PICTURE_STEP_BY_KEY[event.key];
     if (step === undefined || hasModifierKey(event)) return;
     event.preventDefault();
-    showPicture(shownPictureIndex + LARGE_PICTURE_STEPS[step]);
+    showPicture(shownPictureIndex + LIGHTBOX_PICTURE_STEPS[step]);
   };
   useClosedWithoutPicture(props.open && shownPicture === undefined, onClose);
   return (
@@ -119,9 +119,9 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
       commandsInLightbox={props.commandsInLightbox}
       footer={
         <PictureFooter
-          largePictures={largePictures}
+          lightboxPictures={lightboxPictures}
           shownPictureIndex={shownPictureIndex}
-          arePagesOfOnePDF={arePagesOfOnePDF(largePictures)}
+          arePagesOfOnePDF={arePagesOfOnePDF(lightboxPictures)}
           onShowPicture={showPicture}
         />
       }
@@ -129,7 +129,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
       {shownPicture && (
         <PictureOnStage
           key={shownPictureKey}
-          largePicture={shownPicture}
+          lightboxPicture={shownPicture}
           isFailed={isShownPictureFailed}
           retriedPicture={failedPictures.retried?.pictureKey === shownPictureKey ? failedPictures.retried : null}
           onFailed={() => failedPictures.markFailed(shownPictureKey!)}
@@ -147,7 +147,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
  * the picture waits unseen behind the sentence until it is there, so a try that fails changes nothing to the eye.
  */
 function PictureOnStage(props: {
-  largePicture: LargePicture;
+  lightboxPicture: LightboxPicture;
   isFailed: boolean;
   /** Set while this picture, which had failed, is being loaded once more. */
   retriedPicture: RetriedPicture | null;
@@ -156,7 +156,7 @@ function PictureOnStage(props: {
   onShown: () => void;
   onSearchOriginals: (() => void) | undefined;
 }) {
-  const { source, scanPage } = props.largePicture;
+  const { source, scanPage } = props.lightboxPicture;
   const { retriedPicture } = props;
   // One element per place, so the picture that was loaded behind the sentence is the one that then stands there.
   return (
@@ -172,7 +172,7 @@ function PictureOnStage(props: {
         />
       )}
       {(!props.isFailed || retriedPicture !== null) && (
-        <LargeScanPage
+        <LightboxScanPage
           scan={source}
           scanPage={scanPage}
           onFailureChange={(isFailed) => isFailed && props.onFailed()}
@@ -188,24 +188,24 @@ function PictureOnStage(props: {
  * which picture is shown and the keys. A single picture has neither strip nor count, and keeps the footer's height.
  */
 function PictureFooter(props: {
-  largePictures: readonly LargePicture[];
+  lightboxPictures: readonly LightboxPicture[];
   shownPictureIndex: number;
   arePagesOfOnePDF: boolean;
   onShowPicture: (pictureIndex: number) => void;
 }) {
-  const { largePictures, shownPictureIndex } = props;
-  const hasSeveralPictures = largePictures.length > 1;
+  const { lightboxPictures, shownPictureIndex } = props;
+  const hasSeveralPictures = lightboxPictures.length > 1;
   return (
     <div className={styles.filePictureLightbox}>
-      <PictureDescription imageDescription={getImageDescriptionOfLargePictures(largePictures)} />
+      <PictureDescription imageDescription={getImageDescriptionOfLightboxPictures(lightboxPictures)} />
       {hasSeveralPictures && <PictureStrip {...props} />}
       <div className={styles.footerEnd}>
         {hasSeveralPictures && (
           <PicturePosition
             pictureNumber={shownPictureIndex + 1}
-            pictureCount={largePictures.length}
+            pictureCount={lightboxPictures.length}
             arePagesOfOnePDF={props.arePagesOfOnePDF}
-            diaryPageLabel={largePictures[shownPictureIndex]?.scanPage.diaryPageLabel ?? null}
+            diaryPageLabel={lightboxPictures[shownPictureIndex]?.scanPage.diaryPageLabel ?? null}
           />
         )}
         <LightboxKeyHints keyHints={hasSeveralPictures ? PAGING_KEY_HINTS : undefined} />
@@ -283,7 +283,7 @@ function PictureTrouble(props: {
 }
 
 /**
- * Which of the large pictures could not be shown, by their keys, while the lightbox is open: a picture that failed is
+ * Which of the lightbox pictures could not be shown, by their keys, while the lightbox is open: a picture that failed is
  * not loaded again by paging back to it (the stage would flicker), only by “Erneut laden”; it counts as failed until
  * that has shown it. A failure makes the project look at its originals again (`invalidateSessionView`): whether they
  * are at their place is known from when the session was last read, and a folder renamed since then shows only now. With
@@ -292,7 +292,7 @@ function PictureTrouble(props: {
  * @param openedSourceId The file the lightbox is open for, `undefined` while it is closed: when it changes, nothing
  *   counts as failed any more.
  */
-function useFailedLargePictures(sessionId: string, openedSourceId: string | undefined) {
+function useFailedLightboxPictures(sessionId: string, openedSourceId: string | undefined) {
   const queryClient = useQueryClient();
   const [failedPictureKeys, setFailedPictureKeys] = useState(NO_FAILED_PICTURE_KEYS);
   const [retriedPicture, setRetriedPicture] = useState<RetriedPicture | null>(null);
@@ -345,7 +345,7 @@ function useChosenPictureIndex(openedSourceId: string | undefined) {
 }
 
 /**
- * Tells the caller that the large view is closed when the file it holds open has no picture to show (any more), such
+ * Tells the caller that the lightbox is closed when the file it holds open has no picture to show (any more), such
  * as after its import was undone: the lightbox is closed then, and the caller would otherwise go on taking it for open.
  */
 function useClosedWithoutPicture(isOpenWithoutPicture: boolean, onClose: () => void): void {
@@ -362,14 +362,14 @@ function useClosedWithoutPicture(isOpenWithoutPicture: boolean, onClose: () => v
  * @returns -1 when the file is not among the pictures.
  */
 function findOpenedPictureIndex(
-  largePictures: readonly LargePicture[],
+  lightboxPictures: readonly LightboxPicture[],
   source: SourceView,
   openedScanPageIndex: number | undefined,
 ): number {
-  const openedPageIndex = largePictures.findIndex(
-    (largePicture) =>
-      largePicture.source.id === source.id && largePicture.scanPage.scanPageIndex === openedScanPageIndex,
+  const openedPageIndex = lightboxPictures.findIndex(
+    (lightboxPicture) =>
+      lightboxPicture.source.id === source.id && lightboxPicture.scanPage.scanPageIndex === openedScanPageIndex,
   );
   if (openedPageIndex !== -1) return openedPageIndex;
-  return largePictures.findIndex((largePicture) => largePicture.source.id === source.id);
+  return lightboxPictures.findIndex((lightboxPicture) => lightboxPicture.source.id === source.id);
 }

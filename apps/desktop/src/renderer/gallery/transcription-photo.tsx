@@ -64,10 +64,10 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
     ),
   },
   {
-    id: "transcription-photo-large-stack",
+    id: "transcription-photo-lightbox-stack",
     group: "rooms/transcription",
     title:
-      "A photo of a stack shown large from the photo subject sheet (“Groß ansehen”): the same large view as in “Zeitachse”, with the stack's strip, “Bild 2 von 3” and the stack's description",
+      "A photo of a stack in the lightbox from the photo subject sheet (“Groß ansehen”): the same lightbox as in “Zeitachse”, with the stack's strip, “Bild 2 von 3” and the stack's description",
     render: showAfterSteps(
       [{ click: 'main section button[aria-haspopup="dialog"]' }],
       showPhoto(

@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 /**
- * The strip of a recording below a video shown large (`session/video/RecordingStrip.tsx`) and the tooltip above it
+ * The strip of a recording below a video in the lightbox (`session/video/RecordingStrip.tsx`) and the tooltip above it
  * that names the position pointed at (`StripPointerTooltip.tsx`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { LargeVideoPlayback } from "../src/renderer/session/index.ts";
+import type { VideoLightboxPlayback } from "../src/renderer/session/index.ts";
 import { RecordingStrip } from "../src/renderer/session/video/RecordingStrip.tsx";
 import { interact, mount } from "./ui-render.tsx";
 
@@ -83,7 +83,7 @@ describe("the tooltip above the strip of a recording", () => {
 
 /** Mounts the strip of a recording of 100 s without a place on the time axis, its playback paused at a position. */
 async function mountRecordingStrip(positionMediaMs: number) {
-  const playback: LargeVideoPlayback = {
+  const playback: VideoLightboxPlayback = {
     subscribe: () => () => {},
     getSnapshot: () => ({ positionMediaMs, isPlaying: false }),
     seek: () => {},

@@ -200,9 +200,9 @@ drei Aufgaben (`rooms/timeline/clocks`, `…/diary`, `…/decisions`). Das Blatt
   Enter immer führt. Enter lässt den Fokus im Feld; Esc verlässt es, lässt eine nicht bestätigte Uhrzeit fallen und setzt den
   Fokus auf „Abspielen“ daneben, wo alle Tasten des Raums gelten (wie in der Vorschau). Liegen mehrere Tage auf der Achse, meint die Uhrzeit den Tag der Abspielmarke
   (`findPlainTimeInAxisRange`).
-- **Groß ansehen:** `F` zeigt die ausgewählte Datei groß (Befehl `showFileLarge`, angehängt in `FilePreview.tsx`, solange
+- **Groß ansehen:** `F` zeigt die ausgewählte Datei groß (Befehl `openFileLightbox`, angehängt in `FilePreview.tsx`, solange
   die Seitenleiste ein Foto, einen Scan oder ein Video zeigt; nicht in Textfeldern). Ein großes Foto oder Video lässt die Tasten zum Abspielen und Springen durch
-  (`COMMANDS_IN_LARGE_PICTURE` in `FilePreview.tsx`, `ARROW_KEY_COMMANDS` in `LargeTimelineVideo.tsx`). Die Pfeile gehen nur beim Video durch, bei
+  (`COMMANDS_IN_PICTURE_LIGHTBOX` in `FilePreview.tsx`, `ARROW_KEY_COMMANDS` in `TimelineVideoLightbox.tsx`). Die Pfeile gehen nur beim Video durch, bei
   Bildern blättern sie.
 - **Zoom:** `+` und `−` rücken den Regler um ein Zehntel (`ZoomSlider` in `TimelineToolbar.tsx`). In der Aufgabe
   „Tagebuch“ fehlt die Leiste, dort zoomen dieselben Tasten die Scanseite.
@@ -654,7 +654,7 @@ den Fokus an die Datei auf der Achse zurück. Ein ausgewählter Tagebucheintrag 
 `FilePreview`: Fotos und Scanseiten als Bild, ein Video als `<video>` an der Stelle unter dem Abspielkopf
 (`useVideoAtPlayhead`): Es läuft stumm mit, solange abgespielt wird und der Abspielkopf auf ihm liegt, sonst steht
 es (außerhalb auf dem ersten Bild). „Groß ansehen“ (`EnlargeButton` unten rechts am Bild) zeigt ein Bild im
-`FilePictureLightbox` und ein Video im `LargeVideoLightbox` von `session` (`LargeTimelineVideo.tsx`): Dessen Streifen
+`FilePictureLightbox` und ein Video im `VideoLightbox` von `session` (`TimelineVideoLightbox.tsx`): Dessen Streifen
 ist das Stück der Zeitachse, auf dem die Aufnahme liegt, die Abspielmarke steht am Abspielkopf, und „Abspielen“, F8, F9 und
 ein Klick in den Streifen bewegen die Wiedergabe der Achse. Ein Tempo hat die Achse nicht, also ruht „Tempo“ dort.
 Das große Bild ist stumm, den Ton macht die Achse: alle Aufnahmen unter dem Abspielkopf zusammen. „Ton hören von“

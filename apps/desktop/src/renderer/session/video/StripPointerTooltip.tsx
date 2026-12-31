@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type FocusEve
 import { showTooltipAt, toCSSVars, Tooltip } from "../../ui/index.ts";
 import { formatPercent } from "../axisRange.ts";
 import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
-import type { LargeVideoPlayback } from "./largeVideoPlayback.ts";
+import type { VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 import { KEY_STEP_DURATION_MS } from "./recordingSeekKeys.ts";
 import {
   findTranscriptLineNear,
@@ -111,7 +111,7 @@ export function StripPointerTooltip(props: StripPointerTooltipProps) {
  * @returns `stripPointing` for the `StripPointerTooltip`, `followPointer` for the strip's pointer moves,
  *   `pointAtPlayhead` for its keys, and the further handlers to spread on the strip.
  */
-export function usePointedStripPosition(playback: LargeVideoPlayback, recordingDurationMs: number) {
+export function usePointedStripPosition(playback: VideoLightboxPlayback, recordingDurationMs: number) {
   const [pointerStripPosition, setPointerStripPosition] = useState<PointedStripPosition | null>(null);
   const [isPointingAtPlayhead, setIsPointingAtPlayhead] = useState(false);
   const [isPointing, setIsPointing] = useState(false);
@@ -216,7 +216,7 @@ function PointedStripPositionText(props: {
  * playback is paused, so the tooltip stands on the playhead and finds the transcript line marked there; in whole
  * seconds while it plays, so the strip is drawn anew once a second and not with every frame.
  */
-function usePlayheadMediaMs(playback: LargeVideoPlayback): number {
+function usePlayheadMediaMs(playback: VideoLightboxPlayback): number {
   return useSyncExternalStore(playback.subscribe, () => {
     const { positionMediaMs, isPlaying } = playback.getSnapshot();
     return isPlaying ? Math.floor(positionMediaMs / SECOND_DURATION_MS) * SECOND_DURATION_MS : positionMediaMs;

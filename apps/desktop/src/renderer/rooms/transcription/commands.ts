@@ -29,7 +29,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
       message: "Abspielen, Anhalten",
     }),
     keys: PLAYBACK_KEYS.togglePlayback,
-    // In the video shown large nothing is typed, so Space plays there as in every player.
+    // In the video in the lightbox nothing is typed, so Space plays there as in every player.
     keysInDialog: ["Space"],
     inInputs: true,
     ignoresKeyRepeat: true,
@@ -124,7 +124,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
     keys: ["Mod+F"],
     inInputs: true,
   },
-  showPictureLarge: {
+  openPictureLightbox: {
     label: msg({
       comment:
         "Command and button on the picture of a sheet in the room “Transkription” (a photo, a scan of the diary, an image kept as context): shows it large",

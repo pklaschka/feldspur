@@ -1,6 +1,6 @@
 /**
  * Commands whose keys apply within a dialog. While a dialog is open, the keys of all commands wait, since the page
- * behind it is out of reach. A dialog that shows something the room plays (a video shown large) names the commands
+ * behind it is out of reach. A dialog that shows something the room plays (a video in the lightbox) names the commands
  * that act on it with `getDialogCommandsProps`, and only their keys go through.
  */
 import type { Command } from "./define.ts";

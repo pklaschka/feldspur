@@ -1,12 +1,12 @@
 /**
- * The playback of one `<video>` element in the form the large view of a video needs (`LargeVideoPlayback`), for a room
+ * The playback of one `<video>` element in the form the lightbox of a video needs (`VideoLightboxPlayback`), for a room
  * that has no playback of its own: the element plays picture and sound itself, and this reports where it stands.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
-import type { LargeVideoPlayback } from "./largeVideoPlayback.ts";
+import type { VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 
-/** The playback of a `<video>` element: what the large view follows, and what its buttons and keys do. */
-export interface VideoElementPlayback extends LargeVideoPlayback {
+/** The playback of a `<video>` element: what the lightbox follows, and what its buttons and keys do. */
+export interface VideoElementPlayback extends VideoLightboxPlayback {
   /**
    * Takes the element to play, in an effect of the component that draws it.
    *
@@ -78,7 +78,7 @@ export function createVideoElementPlayback(): VideoElementPlayback {
       if (!attachedElement) return;
       if (isPlaying()) return attachedElement.pause();
       if (attachedElement.ended) attachedElement.currentTime = 0;
-      // A video that cannot play stays on its frame; the large view says why (`onError` of the element).
+      // A video that cannot play stays on its frame; the lightbox says why (`onError` of the element).
       attachedElement.play().catch(() => {});
     },
     skip(deltaDurationMs) {

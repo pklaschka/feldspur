@@ -19,7 +19,7 @@ interface EnlargeButtonSharedProps {
 /** The button of a place where showing large has a key (F). */
 interface EnlargeButtonWithCommand {
   /**
-   * The room's command that shows it large: the button runs it, takes its name and names the key in its tooltip. The
+   * The room's command that opens it in the lightbox: the button runs it, takes its name and names the key in its tooltip. The
    * caller attaches what it does (`useCommand`).
    */
   command: Command;
@@ -29,7 +29,7 @@ interface EnlargeButtonWithCommand {
 /** The button of a place where showing large has no key. */
 interface EnlargeButtonWithHandler {
   command?: undefined;
-  /** Shows the picture or video large, in a `Lightbox`. */
+  /** Opens the picture or video in the lightbox, in a `Lightbox`. */
   onClick: () => void;
 }
 

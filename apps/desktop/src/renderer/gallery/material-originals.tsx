@@ -1,7 +1,7 @@
 /**
  * States of the gallery for the originals in the room “Material”: missing and changed originals, a
- * check while it runs and after it found everything in order, what a search in a folder came to, and a video shown
- * large whose original is missing.
+ * check while it runs and after it found everything in order, what a search in a folder came to, and a video in the
+ * lightbox whose original is missing.
  */
 import type { FileCheckRun, OriginalsSearchResult, SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
@@ -34,7 +34,7 @@ const ONE_CHANGED = {
     source.id === "v2" ? { ...source, file: "changed" as const } : source,
   ),
 };
-/** The video that is shown large. */
+/** The video that is in the lightbox. */
 const VIDEO_ID = "v2";
 /** The session with a video whose original is not at its place. */
 const VIEW_WITH_MISSING_VIDEO: SessionView = {
@@ -93,10 +93,10 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     ),
   },
   {
-    id: "material-file-large-video-missing",
+    id: "material-file-video-lightbox-missing",
     group: "rooms/material",
     title:
-      "Material: a video shown large whose original is missing: the stage says why, with “Originale suchen…” and “Erneut laden”; strip and buttons are gone",
+      "Material: a video in the lightbox whose original is missing: the stage says why, with “Originale suchen…” and “Erneut laden”; strip and buttons are gone",
     render: withUnreadableMedia(
       showAfterSteps(
         [{ click: getFileMenuSelector(VIDEO_ID) }, { click: getFileEntrySelector(VIDEO_ID, 1) }],

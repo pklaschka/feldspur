@@ -129,19 +129,20 @@ const FILE_STATES: readonly GalleryState[] = [
     ),
   },
   {
-    id: "material-file-large",
+    id: "material-file-lightbox",
     group: "rooms/material",
-    title: "Material: a photo of a stack shown large (“Groß ansehen” in its menu), with ‹ › to the others of the stack",
+    title:
+      "Material: a photo of a stack in the lightbox (“Groß ansehen” in its menu), with ‹ › to the others of the stack",
     render: showAfterSteps(
       [{ click: UNFOLD_SELECTOR }, { click: getFileMenuSelector("f3") }, { click: getFileEntrySelector("f3", 1) }],
       withScanPictures(showApp(ROOM, { getSession: async () => VIEW_WITH_PHOTO_STACK })),
     ),
   },
   {
-    id: "material-file-large-video",
+    id: "material-file-video-lightbox",
     group: "rooms/material",
     title:
-      "Material: a video shown large (“Groß ansehen” in its menu) with its own playback: strip, “Abspielen”, “− 5 s”, “+ 5 s”; “Tempo” and “Ton hören von” rest",
+      "Material: a video in the lightbox (“Groß ansehen” in its menu) with its own playback: strip, “Abspielen”, “− 5 s”, “+ 5 s”; “Tempo” and “Ton hören von” rest",
     render: showAfterSteps(
       [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }],
       withPlayableRecordings(showApp(ROOM)),

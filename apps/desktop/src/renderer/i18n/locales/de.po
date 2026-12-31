@@ -98,7 +98,7 @@ msgid "„{typedText}“ ist keine gültige Uhrzeit ({expectedNotation})."
 msgstr "„{typedText}“ ist keine gültige Uhrzeit ({expectedNotation})."
 
 #. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
-#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
+#: apps/desktop/src/renderer/rooms/material/useOpenFileLightboxCommand.ts
 msgid "„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."
 msgstr "„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."
 
@@ -162,7 +162,7 @@ msgid "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
 msgstr "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
 
 #. Below “Ton hören von” under a video of the time axis shown large, while the one recording chosen there does not run where the playhead stands, so nothing is heard; {audioSourceLabel}: its short label, like A-01
-#: apps/desktop/src/renderer/rooms/timeline/LargeTimelineVideo.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TimelineVideoLightbox.tsx
 msgid "{audioSourceLabel} läuft hier nicht. Du hörst nichts."
 msgstr "{audioSourceLabel} läuft hier nicht. Du hörst nichts."
 
@@ -1250,7 +1250,7 @@ msgstr "{recordingLabel} hat schon {existingTranscriptLineCount, plural, one {ei
 #. In the place of a video shown large that cannot be played; {recordingLabel}: short name of the recording, such as V-03
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
 #: apps/desktop/src/renderer/session/UnplayableRecordingStatus.tsx
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "{recordingLabel} lässt sich nicht abspielen."
 msgstr "{recordingLabel} lässt sich nicht abspielen."
 
@@ -1651,7 +1651,7 @@ msgstr "↪ weiter?"
 #. Button below a video shown large: moves the playback five seconds on
 #. Button below the waveform in the room “Transkription”: moves the playback five seconds on
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "+ 5 s"
 msgstr "+ 5 s"
 
@@ -1713,7 +1713,7 @@ msgid "<0>{fromText}</0> – <1>{toText}</1>"
 msgstr "<0>{fromText}</0> – <1>{toText}</1>"
 
 #. Below a video shown large: the time of day at the point the playback stands at; {plainTimeString}: like 10:41:34
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "<0>{plainTimeString}</0> Uhr"
 msgstr "<0>{plainTimeString}</0> Uhr"
 
@@ -1852,7 +1852,7 @@ msgstr "<0>Zuletzt, was nur du entscheiden kannst.</0> Widersprüche zwischen Ze
 #. Button below a video shown large: moves the playback five seconds back
 #. Button below the waveform in the room “Transkription”: moves the playback five seconds back
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "− 5 s"
 msgstr "− 5 s"
 
@@ -2056,7 +2056,7 @@ msgstr "Abschnitt {renderSegmentNumber} von {renderSegmentCount} · Stelle im Ei
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Abspielen"
 msgstr "Abspielen"
 
@@ -2627,7 +2627,7 @@ msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Anhalten"
 msgstr "Anhalten"
 
@@ -4635,7 +4635,7 @@ msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung abl
 msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 
 #. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
-#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
+#: apps/desktop/src/renderer/rooms/material/useOpenFileLightboxCommand.ts
 msgid "Diese Datei lässt sich nicht groß ansehen."
 msgstr "Diese Datei lässt sich nicht groß ansehen."
 
@@ -5454,7 +5454,7 @@ msgstr "Erneut ausgeben"
 #. Button at the sentence that a video shown large cannot be played: loads it once more
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Erneut laden"
 msgstr "Erneut laden"
 
@@ -5662,7 +5662,7 @@ msgstr "Feldspur findet {missingCount, plural, one {eine Originaldatei} other {#
 #. Below the sentence that a picture shown large cannot be shown, when its original file is not at its place
 #. Below the sentence that a video shown large cannot be played, when its original file is not at its place
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Feldspur findet das Original nicht. Im Projekt ist nichts verloren; oft ist nur die Festplatte nicht angeschlossen."
 msgstr "Feldspur findet das Original nicht. Im Projekt ist nichts verloren; oft ist nur die Festplatte nicht angeschlossen."
 
@@ -8830,7 +8830,7 @@ msgstr "Originale prüfen"
 #: apps/desktop/src/renderer/rooms/material/commands.ts
 #: apps/desktop/src/renderer/rooms/material/openWork.ts
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Originale suchen…"
 msgstr "Originale suchen…"
 
@@ -9782,8 +9782,8 @@ msgstr "Stelle {positionText}"
 
 #. Below a video shown large, after the time of day: {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
 #. Value of the slider below a video shown large, read out; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
-#: apps/desktop/src/renderer/session/video/LargeVideoLightbox.tsx
 #: apps/desktop/src/renderer/session/video/RecordingStrip.tsx
+#: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Stelle {positionText} von {durationText}"
 msgstr "Stelle {positionText} von {durationText}"
 
@@ -10090,7 +10090,7 @@ msgid "Tonaufnahme"
 msgstr "Tonaufnahme"
 
 #. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
-#: apps/desktop/src/renderer/rooms/material/useShowFileLargeCommand.ts
+#: apps/desktop/src/renderer/rooms/material/useOpenFileLightboxCommand.ts
 msgid "Tonaufnahmen lassen sich nicht groß ansehen."
 msgstr "Tonaufnahmen lassen sich nicht groß ansehen."
 
@@ -11758,7 +11758,7 @@ msgid "Zum nächsten ohne Text"
 msgstr "Zum nächsten ohne Text"
 
 #. Tooltip of the choice “Ton hören von” below a video of the time axis shown large: one recording can be heard alone to check it; the choice lasts only while the video is shown large
-#: apps/desktop/src/renderer/rooms/timeline/LargeTimelineVideo.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TimelineVideoLightbox.tsx
 msgid "Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle Aufnahmen."
 msgstr "Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle Aufnahmen."
 

@@ -501,7 +501,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     ).toBe("100%");
   });
 
-  it("shows the scan large as in the other rooms: at the page of the frame, with the scan's pages to page through", async () => {
+  it("opens the scan in the lightbox as in the other rooms: at the page of the frame, with the scan's pages to page through", async () => {
     // Given: T-02 · 2, whose first frame lies on the first scan page and whose second on the next
     await openSheet();
 
@@ -519,10 +519,10 @@ describe("room “Transkription”: typing up a diary entry", () => {
     // Then
     expect(lightbox.querySelector("output")!.textContent).toBe("Scanseite 2 von 5 · S. 4–5");
 
-    // When: closed, the continuation shown in the sheet, and large again
+    // When: closed, the continuation shown in the sheet, and opened in the lightbox again
     // happy-dom has no `requestClose`, which “Schließen” uses: the dialog reports that it closed
     await act(async () => void lightbox.dispatchEvent(new Event("close")));
-    expect(transcription.get().largePicture).toBeNull();
+    expect(transcription.get().lightboxPicture).toBeNull();
     await click(findButton("Fortsetzung zeigen"));
     await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
     // Then: it opens at the page of the continuation

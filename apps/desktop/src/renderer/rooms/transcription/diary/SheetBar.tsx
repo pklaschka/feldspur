@@ -12,7 +12,7 @@ export interface SheetBarProps {
   label: string;
   /** Whose color the label has: that of the diary, of photos, or for a context item that of other files. */
   labelColorSourceKind: SourceKind;
-  /** The time of day it is about (“10:56”), shown large in front; `null` without one. */
+  /** The time of day it is about (“10:56”), in the lightbox in front; `null` without one. */
   plainTimeString: string | null;
   /** What is open, in words (“Eintrag 2 von 3”, “Kontext”). */
   title: ReactNode;

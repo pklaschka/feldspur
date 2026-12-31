@@ -1,5 +1,5 @@
 /**
- * The two controls of a video shown large as they stand where the room cannot set them, resting, with the reason in
+ * The two controls of a video in the lightbox as they stand where the room cannot set them, resting, with the reason in
  * their tooltip: the tempo, which only the room “Transkription” has (so it rests in “Zeitachse” and “Material”), and
  * whose sound is heard, which rests in “Material” alone, where a video plays its own sound and nothing else.
  */
@@ -38,7 +38,7 @@ export function RestingPlaybackRate({ className }: { className?: string }) {
 /**
  * “Ton hören von dieser Aufnahme”, resting: label and button stand where the rooms “Transkription” and “Zeitachse”
  * have their choice (`AudioSourceSelect`); the button takes the focus but opens nothing (`aria-disabled`), and its
- * tooltip says that the room “Transkription” plays another recording's sound. For a room whose large video plays its
+ * tooltip says that the room “Transkription” plays another recording's sound. For a room whose video lightbox plays its
  * own sound and nothing else (“Material”).
  */
 export function RestingAudioSourceChoice() {

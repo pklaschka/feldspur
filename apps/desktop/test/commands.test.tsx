@@ -256,7 +256,7 @@ describe("keys of a room", () => {
 });
 
 describe("keys within a dialog that names commands", () => {
-  const { play, skip, search } = defineCommands("rooms/large", {
+  const { play, skip, search } = defineCommands("rooms/lightbox", {
     play: { label: msg`Abspielen`, keys: ["F4"], keysInDialog: ["Space"], inInputs: true },
     skip: { label: msg`Springen`, keys: ["F9"], inInputs: true },
     search: { label: msg`Suchen`, keys: ["Mod+F"], inInputs: true },

@@ -14,14 +14,14 @@ const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 const GROUND_COLOR_TOKENS = {
   /** The page itself (`body`). */
   page: "--background",
-  /** The stage of a picture or video shown large, which fills the window. */
+  /** The stage of a picture or video in the lightbox, which fills the window. */
   pictureStage: "--picture-ground",
 } as const satisfies Record<string, `--${string}`>;
 
 /**
  * Tells the main process which color the window has behind the page: that of the page's ground, or that of the dark
- * stage while a picture or video is shown large, each in the color scheme of the moment. Sends it when the app
- * starts, when a large view opens or closes, and when the window turns dark or light. Draws nothing. Mount it exactly
+ * stage while a picture or video is in the lightbox, each in the color scheme of the moment. Sends it when the app
+ * starts, when a lightbox opens or closes, and when the window turns dark or light. Draws nothing. Mount it exactly
  * once at the root.
  */
 export function WindowBackgroundColor() {

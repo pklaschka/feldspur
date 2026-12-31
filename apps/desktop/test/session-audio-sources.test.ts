@@ -1,5 +1,5 @@
 /**
- * “Ton hören von” in the room “Transkription” and below a video of the time axis shown large: which recordings can lend
+ * “Ton hören von” in the room “Transkription” and below a video of the time axis in the lightbox: which recordings can lend
  * their sound, and whether one runs at a moment (`apps/desktop/src/renderer/session/audioSources.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";

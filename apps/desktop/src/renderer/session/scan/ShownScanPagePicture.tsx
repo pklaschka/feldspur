@@ -1,6 +1,6 @@
 /**
- * A scan page turned as the project shows it: the ground for a crop, for the frames lying on it, and for the page shown
- * large.
+ * A scan page turned as the project shows it: the ground for a crop, for the frames lying on it, and for the page in the
+ * lightbox.
  */
 import { useState, type ReactNode } from "react";
 import type { ScanPageView } from "../../../shared/api.ts";
@@ -22,7 +22,7 @@ export interface ShownScanPagePictureProps {
   /** The picture cannot be shown, or is tried once more (`ScanPagePictureProps.onFailureChange`). */
   onFailureChange?: (isFailed: boolean) => void;
   /**
-   * Whether the page has no ground of its own while its picture is not there yet: on the dark stage of the large view,
+   * Whether the page has no ground of its own while its picture is not there yet: on the dark stage of the lightbox,
    * where a light sheet would flash up between two pictures.
    */
   isWithoutPageGround?: boolean;

@@ -3,63 +3,63 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
-import { keepSilentVideoInStep, LargeVideoLightbox } from "../../../session/index.ts";
+import { keepSilentVideoInStep, VideoLightbox } from "../../../session/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { PlaybackRateMenu } from "./PlaybackRateMenu.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
-import styles from "./LargeRecordingVideo.module.css";
+import styles from "./RecordingVideoLightbox.module.css";
 
-/** Properties of `LargeRecordingVideo`. */
-export interface LargeRecordingVideoProps {
-  /** Whether the video is shown large. The caller holds this and sets it to false in `onClose`. */
+/** Properties of `RecordingVideoLightbox`. */
+export interface RecordingVideoLightboxProps {
+  /** Whether the video is in the lightbox. The caller holds this and sets it to false in `onClose`. */
   open: boolean;
   onClose: () => void;
   sessionView: SessionView;
   /** The open recording, a video. */
   source: SourceView;
   /**
-   * Its player, which the large picture follows, which the strip moves and which the room's commands start, stop and
+   * Its player, which the lightbox picture follows, which the strip moves and which the room's commands start, stop and
    * move (`usePlaybackCommands`).
    */
   player: RecordingPlayer;
 }
 
-/** The room's commands behind the buttons of the large video. */
-const TRANSCRIPTION_LARGE_VIDEO_PLAYBACK_COMMANDS = {
+/** The room's commands behind the buttons of the video lightbox. */
+const TRANSCRIPTION_VIDEO_LIGHTBOX_PLAYBACK_COMMANDS = {
   togglePlayback: TRANSCRIPTION_COMMANDS.togglePlayback,
   skipBack: TRANSCRIPTION_COMMANDS.skipBack,
   skipForward: TRANSCRIPTION_COMMANDS.skipForward,
 };
 
-/** The room's commands for the tempo (F7, Shift + F7), whose keys apply in the large video too. */
+/** The room's commands for the tempo (F7, Shift + F7), whose keys apply in the video lightbox too. */
 const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_COMMANDS.speedUp];
 
 /**
- * The video of the open recording shown large (“Groß ansehen”), in the same `LargeVideoLightbox` as on the time axis:
+ * The video of the open recording in the lightbox (“Groß ansehen”), in the same `VideoLightbox` as on the time axis:
  * the picture as large as the window allows, in step with the room's player, below it the recording's strip with a
  * stroke per transcript line and the controls of the room's playback: “Abspielen” or “Anhalten” (F4 or the space bar),
  * “− 5 s” and “+ 5 s” (F8, F9), “Tempo” (F7, Shift + F7) and “Ton hören von”. Buttons and keys run the room's commands.
- * The large picture is silent; the sound goes on coming from the player of the playback column, at its tempo and with
+ * The lightbox picture is silent; the sound goes on coming from the player of the playback column, at its tempo and with
  * the sound chosen there. Esc or the cross close it, and the playback goes on as it was. A video that cannot be played,
  * or whose original is not at its place, says so on the stage, with “Erneut laden” and the way to “Originaldateien”.
  */
-export function LargeRecordingVideo({ open, onClose, sessionView, source, player }: LargeRecordingVideoProps) {
-  // A missing original counts as unplayable: the room learns of it while the video is large (the view is read anew).
+export function RecordingVideoLightbox({ open, onClose, sessionView, source, player }: RecordingVideoLightboxProps) {
+  // A missing original counts as unplayable: the room learns of it while the video is in the lightbox (the view is read anew).
   const videoLoadState = useRecordingPlayerValue(player, ({ status }) =>
     status === "missing" ? "unplayable" : status,
   );
   const navigate = useNavigate();
   const recordingDurationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.recordingDurationMs);
   return (
-    <LargeVideoLightbox
+    <VideoLightbox
       open={open}
       onClose={onClose}
       source={source}
       sessionView={sessionView}
       playback={player}
-      playbackCommands={TRANSCRIPTION_LARGE_VIDEO_PLAYBACK_COMMANDS}
+      playbackCommands={TRANSCRIPTION_VIDEO_LIGHTBOX_PLAYBACK_COMMANDS}
       furtherCommands={PLAYBACK_RATE_COMMANDS}
       recordingDurationMs={recordingDurationMs}
       canPlay={videoLoadState === "ready"}
@@ -71,7 +71,7 @@ export function LargeRecordingVideo({ open, onClose, sessionView, source, player
       audioSourceControl={open ? <AudioSourceChoice sessionView={sessionView} source={source} player={player} /> : null}
     >
       <VideoFollowingPlayer source={source} player={player} />
-    </LargeVideoLightbox>
+    </VideoLightbox>
   );
 }
 
@@ -80,10 +80,10 @@ export function LargeRecordingVideo({ open, onClose, sessionView, source, player
  * its tempo; while the player still waits for another recording's sound, it waits too. Without controls of its own; a
  * click plays or pauses like a click on the small picture.
  */
-function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps, "source" | "player">) {
+function VideoFollowingPlayer({ source, player }: Pick<RecordingVideoLightboxProps, "source" | "player">) {
   const getMediaAddress = useMediaAddress();
   const video = useRef<HTMLVideoElement>(null);
-  // Syncs the large video element with the room's player: its point, its tempo and whether it plays, now and at every
+  // Syncs the video lightbox element with the room's player: its point, its tempo and whether it plays, now and at every
   // report of the player.
   useEffect(() => {
     const element = video.current;
@@ -107,7 +107,7 @@ function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps,
     // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions; the click is a shortcut for the pointer, the keyboard has “Abspielen” below it and the space bar
     <video
       ref={video}
-      className={styles.largeRecordingVideo}
+      className={styles.recordingVideoLightbox}
       src={getMediaAddress(source.id)}
       preload="auto"
       muted

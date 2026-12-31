@@ -19,9 +19,9 @@ const VIDEO_DURATION_SECONDS = 20;
 const WINDOW_SIZE_PX = { width: 1280, height: 800 };
 /** How long collecting the generated video and photo may take. */
 const COLLECTING_TIMEOUT_MS = 30_000;
-/** How long the large view is watched after “Erneut laden”: a file that is still missing fails within this. */
+/** How long the lightbox is watched after “Erneut laden”: a file that is still missing fails within this. */
 const FAILED_RETRY_SETTLE_DURATION_MS = 700;
-/** How far the large video must have moved on to count as playing, in seconds of the file. */
+/** How far the video lightbox must have moved on to count as playing, in seconds of the file. */
 const PLAYING_PROOF_SECONDS = 0.3;
 /** How often the window's color is asked for: the page reports it to the main process a moment later. */
 const WINDOW_COLOR_TRY_COUNT = 20;
@@ -30,8 +30,8 @@ const WINDOW_COLOR_TRY_PAUSE_MS = 100;
 /** Its name puts the photo on the time axis, two minutes after the video begins. */
 const PHOTO_FILE_NAME = `IMG_${Temporal.Now.plainDateISO().toString().replaceAll("-", "")}_103200.jpg`;
 
-/** How each room shows the video large, once the room is open. */
-const SHOW_VIDEO_LARGE_BY_ROOM = {
+/** How each room opens the video in the lightbox, once the room is open. */
+const OPEN_VIDEO_LIGHTBOX_BY_ROOM = {
   Zeitachse: async (window: Page) => {
     await window.locator(`[data-item-id][aria-label*="${VIDEO_FILE_NAME}"]`).click();
     await window.getByRole("button", { name: "Groß ansehen" }).click();
@@ -46,9 +46,9 @@ const SHOW_VIDEO_LARGE_BY_ROOM = {
   },
 } as const satisfies Record<string, (window: Page) => Promise<void>>;
 
-type RoomName = keyof typeof SHOW_VIDEO_LARGE_BY_ROOM;
+type RoomName = keyof typeof OPEN_VIDEO_LIGHTBOX_BY_ROOM;
 
-const ROOM_NAMES = Object.keys(SHOW_VIDEO_LARGE_BY_ROOM) as RoomName[];
+const ROOM_NAMES = Object.keys(OPEN_VIDEO_LIGHTBOX_BY_ROOM) as RoomName[];
 
 /**
  * H.264 encoder for the generated video: libx264 where ffmpeg has it; the LGPL build the CI and the package use has
@@ -58,7 +58,7 @@ const H264_ARGS = / libx264 /.test(execFileSync("ffmpeg", ["-hide_banner", "-enc
   ? ["-c:v", "libx264", "-preset", "ultrafast"]
   : ["-c:v", "libopenh264"];
 
-const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-large-video-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-video-lightbox-"));
 const materialFolder = join(folder, "Material");
 const renamedMaterialFolder = join(folder, "Material umbenannt");
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
@@ -83,12 +83,12 @@ try {
   });
 
   await step("A video whose folder was renamed before the start plays once the folder is back", async () => {
-    // Given: the app starts while the folder is renamed, and the video is shown large on the time axis
+    // Given: the app starts while the folder is renamed, and the video is in the lightbox on the time axis
     await app.close();
     renameSync(materialFolder, renamedMaterialFolder);
     ({ app, page } = await launch());
     await openRoom("Zeitachse");
-    await SHOW_VIDEO_LARGE_BY_ROOM.Zeitachse(page);
+    await OPEN_VIDEO_LIGHTBOX_BY_ROOM.Zeitachse(page);
     // Then: “Erneut laden” finds nothing and leaves the stage as it is
     await assertRetriesFailCalmly();
     // When: the folder gets its name back
@@ -101,28 +101,28 @@ try {
     // And: the other rooms play it without a new start of the app
     for (const roomName of ["Material", "Transkription"] as const) {
       await openRoom(roomName);
-      await SHOW_VIDEO_LARGE_BY_ROOM[roomName](page);
-      await assertLargeVideoPlays();
+      await OPEN_VIDEO_LIGHTBOX_BY_ROOM[roomName](page);
+      await assertVideoLightboxPlays();
       await page.keyboard.press("Escape");
     }
   });
 
   await step(
-    "Material: a video known to be missing opens large by menu and key, and plays once it is back",
+    "Material: a video known to be missing opens in the lightbox by menu and key, and plays once it is back",
     async () => {
       // Given: the app starts while the folder is renamed, so the project knows that the original is missing
       await app.close();
       renameSync(materialFolder, renamedMaterialFolder);
       ({ app, page } = await launch());
       await openRoom("Material");
-      // When: shown large with its menu
-      await SHOW_VIDEO_LARGE_BY_ROOM.Material(page);
+      // When: in the lightbox with its menu
+      await OPEN_VIDEO_LIGHTBOX_BY_ROOM.Material(page);
       // Then
-      await getLargeView().getByRole("button", { name: "Originale suchen…" }).waitFor();
+      await getLightbox().getByRole("button", { name: "Originale suchen…" }).waitFor();
       await assertRetriesFailCalmly();
       await page.keyboard.press("Escape");
-      await getLargeView().waitFor({ state: "detached" });
-      // When: the file is chosen and shown large with F
+      await getLightbox().waitFor({ state: "detached" });
+      // When: the file is chosen and in the lightbox with F
       await page.getByRole("row", { name: VIDEO_FILE_NAME }).getByRole("checkbox").check();
       await page.keyboard.press("f");
       // Then
@@ -136,7 +136,7 @@ try {
   );
 
   await step("A photo whose folder was renamed before the start is shown once the folder is back", async () => {
-    // Given: the app starts while the folder is renamed, and the photo is shown large on the time axis
+    // Given: the app starts while the folder is renamed, and the photo is in the lightbox on the time axis
     await app.close();
     renameSync(materialFolder, renamedMaterialFolder);
     ({ app, page } = await launch());
@@ -147,23 +147,23 @@ try {
     await assertRetriesFailCalmly();
     // When: the folder gets its name back, then “Erneut laden”
     renameSync(renamedMaterialFolder, materialFolder);
-    await getLargeView().getByRole("button", { name: "Erneut laden" }).click();
+    await getLightbox().getByRole("button", { name: "Erneut laden" }).click();
     // Then: the photo takes the place of the sentence
-    await getLargeView().getByRole("img", { name: PHOTO_FILE_NAME }).waitFor();
-    await getLargeView().getByRole("alert").waitFor({ state: "detached" });
+    await getLightbox().getByRole("img", { name: PHOTO_FILE_NAME }).waitFor();
+    await getLightbox().getByRole("alert").waitFor({ state: "detached" });
     await page.keyboard.press("Escape");
   });
 
   for (const roomName of ROOM_NAMES)
     await step(`${roomName}: a folder renamed while the app runs is noticed on opening, and found again`, async () => {
-      // Given: the video has been shown large before, so the browser has read it
+      // Given: the video has been in the lightbox before, so the browser has read it
       await openRoom(roomName);
-      await SHOW_VIDEO_LARGE_BY_ROOM[roomName](page);
-      await assertLargeVideoPlays();
+      await OPEN_VIDEO_LIGHTBOX_BY_ROOM[roomName](page);
+      await assertVideoLightboxPlays();
       await page.keyboard.press("Escape");
-      // When: the folder is renamed and the video shown large again
+      // When: the folder is renamed and the video in the lightbox again
       renameSync(materialFolder, renamedMaterialFolder);
-      await SHOW_VIDEO_LARGE_BY_ROOM[roomName](page);
+      await OPEN_VIDEO_LIGHTBOX_BY_ROOM[roomName](page);
       // Then
       await assertRetriesFailCalmly();
       // When: the folder gets its name back
@@ -179,13 +179,13 @@ try {
         page: getComputedStyle(document.documentElement).backgroundColor,
         stage: getComputedStyle(document.querySelector("dialog[data-picture-stage]")!).backgroundColor,
       }));
-    // Given: nothing is shown large
+    // Given: nothing is in the lightbox
     await page.emulateMedia({ colorScheme: "light" });
     await waitForWindowBackgroundColor("var(--background)");
     await page.emulateMedia({ colorScheme: "dark" });
     await waitForWindowBackgroundColor("var(--background)");
-    await SHOW_VIDEO_LARGE_BY_ROOM.Transkription(page);
-    await assertLargeVideoPlays();
+    await OPEN_VIDEO_LIGHTBOX_BY_ROOM.Transkription(page);
+    await assertVideoLightboxPlays();
     for (const colorScheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme });
       const groundColors = await getGroundColors();
@@ -194,7 +194,7 @@ try {
       await waitForWindowBackgroundColor("var(--picture-ground)");
     }
     await page.keyboard.press("Escape");
-    await getLargeView().waitFor({ state: "detached" });
+    await getLightbox().waitFor({ state: "detached" });
     // `html` has no ground of its own otherwise; that of `body` counts.
     if ((await getGroundColors()).page !== "rgba(0, 0, 0, 0)") throw new Error("The dark ground stays after closing");
     await waitForWindowBackgroundColor("var(--background)");
@@ -265,9 +265,9 @@ async function openRoom(roomName: RoomName): Promise<void> {
  * shows the strip, the buttons or an empty stage, or moves the sentence.
  */
 async function assertRetriesFailCalmly(): Promise<void> {
-  const trouble = getLargeView().getByRole("alert");
+  const trouble = getLightbox().getByRole("alert");
   await trouble.getByText("Feldspur findet das Original nicht.").waitFor();
-  await getLargeView().evaluate((dialog) => {
+  await getLightbox().evaluate((dialog) => {
     const shownTexts = new Set<string>();
     Object.assign(globalThis, { shownTexts });
     const noteShownText = () => {
@@ -282,7 +282,7 @@ async function assertRetriesFailCalmly(): Promise<void> {
     await page.waitForTimeout(FAILED_RETRY_SETTLE_DURATION_MS);
   }
   const shownTexts = await page.evaluate(() => [...(globalThis as unknown as { shownTexts: Set<string> }).shownTexts]);
-  if (shownTexts.length !== 1) throw new Error(`The large view changed: ${JSON.stringify(shownTexts)}`);
+  if (shownTexts.length !== 1) throw new Error(`The lightbox changed: ${JSON.stringify(shownTexts)}`);
 }
 
 /**
@@ -309,28 +309,28 @@ async function waitForWindowBackgroundColor(cssColor: string): Promise<void> {
   throw new Error(`The window is ${windowHexColor}, ${cssColor} in the page ${pageHexColor}`);
 }
 
-/** The video shown large, or what stands in its place. */
-function getLargeView() {
+/** The video in the lightbox, or what stands in its place. */
+function getLightbox() {
   return page.getByRole("dialog");
 }
 
 /** “Erneut laden” with the folder back in its place: the video takes the place of the sentence and plays. */
 async function assertRetryPlays(): Promise<void> {
-  await getLargeView().getByRole("button", { name: "Erneut laden" }).click();
-  await assertLargeVideoPlays();
+  await getLightbox().getByRole("button", { name: "Erneut laden" }).click();
+  await assertVideoLightboxPlays();
 }
 
-/** Plays the video shown large for a moment and pauses it: its picture must move on. */
-async function assertLargeVideoPlays(): Promise<void> {
-  await getLargeView().getByRole("button", { name: "Abspielen" }).click();
+/** Plays the video in the lightbox for a moment and pauses it: its picture must move on. */
+async function assertVideoLightboxPlays(): Promise<void> {
+  await getLightbox().getByRole("button", { name: "Abspielen" }).click();
   await page.waitForFunction((playingProofSeconds) => {
-    const largeVideo = document.querySelector<HTMLVideoElement>("dialog[open] video");
+    const lightboxVideo = document.querySelector<HTMLVideoElement>("dialog[open] video");
     return (
-      largeVideo !== null &&
-      largeVideo.checkVisibility() &&
-      !largeVideo.paused &&
-      largeVideo.currentTime > playingProofSeconds
+      lightboxVideo !== null &&
+      lightboxVideo.checkVisibility() &&
+      !lightboxVideo.paused &&
+      lightboxVideo.currentTime > playingProofSeconds
     );
   }, PLAYING_PROOF_SECONDS);
-  await getLargeView().getByRole("button", { name: "Anhalten" }).click();
+  await getLightbox().getByRole("button", { name: "Anhalten" }).click();
 }

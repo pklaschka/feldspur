@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The picture of a scan page (`session/scan`): what stands in the place of one that cannot be shown and how it is
- * tried again, and the page shown large as it is turned (`ui/Lightbox`).
+ * tried again, and the page in the lightbox as it is turned (`ui/Lightbox`).
  */
 import { getKeyboardLayoutStore } from "@tanstack/hotkeys";
 import { act } from "react";
@@ -67,7 +67,7 @@ it("names a scan as such, and any other picture by its file", async () => {
   expect(host.querySelector("img")!.alt).toBe("aushang.jpg");
 });
 
-describe("a picture shown large", () => {
+describe("a picture in the lightbox", () => {
   it.each([
     { rotationDegrees: 0, shownAspectRatio: 0.75 },
     { rotationDegrees: 90, shownAspectRatio: 4 / 3 },
@@ -89,7 +89,7 @@ describe("a picture shown large", () => {
 
   it("takes the magnifier away while the picture cannot be shown, and lays it over the picture again", async () => {
     // Given: a picture under the magnifier, the pointer standing over it
-    const { lightbox } = await mountLargePicture();
+    const { lightbox } = await mountLightboxPicture();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(PICTURE_BOUNDS as DOMRect);
     vi.spyOn(document, "elementFromPoint").mockImplementation(() => lightbox.querySelector("img"));
     await interact(() => pressMagnifierKey(lightbox));
@@ -116,7 +116,7 @@ describe("a picture shown large", () => {
     keyboardLayoutStore.setState(() => new Map([["KeyL", "n"]]));
     try {
       // When
-      const { lightbox } = await mountLargePicture();
+      const { lightbox } = await mountLightboxPicture();
 
       // Then: the button names that key, on itself and for screen readers
       const magnifierButton = [...lightbox.querySelectorAll("button")].find((button) =>
@@ -134,7 +134,7 @@ describe("a picture shown large", () => {
 
   it("moves the focus to the heading when the control with the focus goes, so its keys go on working", async () => {
     // Given: the focus on “Erneut laden”
-    const { lightbox } = await mountLargePicture();
+    const { lightbox } = await mountLightboxPicture();
     await interact(() => void lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
     getRetryButton(lightbox).focus();
 
@@ -147,8 +147,8 @@ describe("a picture shown large", () => {
   });
 });
 
-/** Mounts an image scan shown large. */
-async function mountLargePicture() {
+/** Mounts an image scan in the lightbox. */
+async function mountLightboxPicture() {
   const mounted = await mount(
     <Lightbox open onClose={() => {}} isMagnifiable title="T-01">
       <ScanPagePicture scan={IMAGE_SCAN} scanPageIndex={0} resolutionWidthPx={100} onMeasured={() => {}} />

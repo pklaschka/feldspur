@@ -29,7 +29,7 @@ export interface DiaryEntryScanProps {
  * The scan of the open diary entry in the diary transcription sheet. Off “Ganze Scanseite zeigen” it is the part framed
  * for the entry, turned and cut as it was framed; on, the whole scan page with every frame on it, the entry's own
  * marked. An entry with several frames shows one at a time (“Fortsetzung zeigen”, “Anfang zeigen”). A click on the scan
- * or “Groß ansehen” shows the scan page large with a magnifier, and the scan's other pages to page through. Frames
+ * or “Groß ansehen” opens the scan page in the lightbox with a magnifier, and the scan's other pages to page through. Frames
  * cannot be changed here. Without a scan it says so (“Zu diesem Eintrag gibt es keinen Scan.”, for a context text “Text
  * ohne Scan.”); with the scan's original missing it says that and leads to “Material”. How far the scan was scrolled is
  * kept per entry in the room's store.
@@ -87,8 +87,8 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
 }
 
 /**
- * The picture of the scan: the part framed for the entry, or the whole scan page. Large, it is always the whole scan
- * page.
+ * The picture of the scan: the part framed for the entry, or the whole scan page. In the lightbox it is always the whole
+ * scan page.
  */
 function EnlargeableDiaryEntryScan(
   props: DiaryEntryScanProps & {
@@ -102,7 +102,7 @@ function EnlargeableDiaryEntryScan(
     <EnlargeablePicture
       className={styles.scanPicture}
       isFillingWidth={props.isShowingWholeScanPage}
-      largePicture={{ sourceId: scan.id, scanPageIndex: scanPage.scanPageIndex }}
+      lightboxPicture={{ sourceId: scan.id, scanPageIndex: scanPage.scanPageIndex }}
     >
       {props.isShowingWholeScanPage ? (
         <WholeScanPage

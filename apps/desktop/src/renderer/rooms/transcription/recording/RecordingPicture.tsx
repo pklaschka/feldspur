@@ -14,25 +14,25 @@ export interface RecordingPictureProps {
   source: SourceView;
   /** Its player; the picture hands it the media element. */
   player: RecordingPlayer;
-  /** Shows the video large (`LargeRecordingVideo`, which the playback column holds); asked for only for a video. */
-  onShowLarge: () => void;
+  /** Opens the video in the lightbox (`RecordingVideoLightbox`, which the playback column holds); asked for only for a video. */
+  onOpenLightbox: () => void;
 }
 
 /**
  * The picture of the open recording in the playback column: the video without controls of its own (a click plays or
- * pauses, a double click or “Groß ansehen” in its corner asks to show it large, `onShowLarge`), for a sound recording
+ * pauses, a double click or “Groß ansehen” in its corner asks to open it in the lightbox, `onOpenLightbox`), for a sound recording
  * a flat area with the icon of its kind. With it, large, the time of day at the point
  * and the point (“10:41:34 Stelle 8:22”; without a place on the time axis only the point): below a video, so nothing
  * of it is covered, and in the flat area of a sound recording. A progress bar shows while the media element loads. It
  * holds the one media element the player plays; the element must be in the page for anything to sound, so this stands
  * wherever a recording that has its original is open.
  */
-export function RecordingPicture({ source, player, onShowLarge }: RecordingPictureProps) {
+export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPictureProps) {
   const { t } = useLingui();
   const getMediaAddress = useMediaAddress();
   const isLoading = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "loading");
   const isUnplayable = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "unplayable");
-  const canShowLarge = source.sourceKind === "video" && !isUnplayable;
+  const canOpenLightbox = source.sourceKind === "video" && !isUnplayable;
   // `crossOrigin` before the address: only a player loaded this way can be given its volume (`applyVolume`). The key
   // gives every recording an element of its own, so nothing of the last one is left in it.
   const mediaProps = {
@@ -54,7 +54,7 @@ export function RecordingPicture({ source, player, onShowLarge }: RecordingPictu
             onMouseDown={keepTranscriptLineInWorkOnPress}
             onClick={player.togglePlayback}
             // Its two clicks have played and paused (or the reverse): the playback is as it was.
-            onDoubleClick={() => canShowLarge && onShowLarge()}
+            onDoubleClick={() => canOpenLightbox && onOpenLightbox()}
           />
         ) : (
           <>
@@ -63,7 +63,7 @@ export function RecordingPicture({ source, player, onShowLarge }: RecordingPictu
             <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
           </>
         )}
-        {canShowLarge && <EnlargeButton onMouseDown={keepTranscriptLineInWorkOnPress} onClick={onShowLarge} />}
+        {canOpenLightbox && <EnlargeButton onMouseDown={keepTranscriptLineInWorkOnPress} onClick={onOpenLightbox} />}
         {isLoading && (
           <Progress
             className={styles.loading}

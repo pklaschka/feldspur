@@ -108,14 +108,14 @@ kein eigener `onKeyDown`, keine zweite Handlung. Was der Befehl tut, bleibt dort
 Raum); ist nichts angehängt, tut die Taste nichts.
 
 ```tsx
-const COMMANDS_IN_LARGE_VIDEO = [
+const COMMANDS_IN_VIDEO_LIGHTBOX = [
   TRANSCRIPTION_COMMANDS.togglePlayback,
   TRANSCRIPTION_COMMANDS.skipBack,
   TRANSCRIPTION_COMMANDS.skipForward,
 ];
 
-<Lightbox commandsInLightbox={COMMANDS_IN_LARGE_VIDEO} …>          // der Baustein aus `ui`
-<dialog {...getDialogCommandsProps(COMMANDS_IN_LARGE_VIDEO)} …>    // jeder andere <dialog>
+<Lightbox commandsInLightbox={COMMANDS_IN_VIDEO_LIGHTBOX} …>          // der Baustein aus `ui`
+<dialog {...getDialogCommandsProps(COMMANDS_IN_VIDEO_LIGHTBOX)} …>    // jeder andere <dialog>
 ```
 
 - Es gelten alle Tasten der genannten Befehle, dazu ihre `keysInDialog`: Tasten, die es nur im Dialog gibt. So spielt die
@@ -129,12 +129,12 @@ const COMMANDS_IN_LARGE_VIDEO = [
   Dialog warten die Tasten wie auf der Seite.
 - Knöpfe im Dialog, die einen dieser Befehle auslösen, sind `CommandButton`: Taste im Tooltip und `aria-keyshortcuts`
   kommen dann von selbst.
-- Das große Video (`LargeVideoLightbox` in `session`) bekommt vom Raum die Befehle für „Abspielen“, „− 5 s“ und „+ 5 s“ und
+- Das große Video (`VideoLightbox` in `session`) bekommt vom Raum die Befehle für „Abspielen“, „− 5 s“ und „+ 5 s“ und
   zeigt F4, F8 und F9 auf den Knöpfen. Eine offene Auswahl (`<select>`) ist für die Bindung kein Popover; dort hält der
   Dialog die Tasten selbst zurück.
-- Geöffnet wird die Großansicht mit F, wo der Raum dafür einen Befehl hat: in der Zeitachse `showFileLarge` (die
-  ausgewählte Datei), im Material `showFileLarge` (die gewählte Datei, wenn genau eine mit Bild oder Video gewählt
-  ist, auch bei fehlendem Original; sonst sagt eine Meldung, warum nichts aufgeht, und ohne Auswahl ruht der Befehl), in der Transkription `showPictureLarge` (Foto, Tagebuch-Scan, Kontextbild). Die Taste
+- Geöffnet wird die Großansicht mit F, wo der Raum dafür einen Befehl hat: in der Zeitachse `openFileLightbox` (die
+  ausgewählte Datei), im Material `openFileLightbox` (die gewählte Datei, wenn genau eine mit Bild oder Video gewählt
+  ist, auch bei fehlendem Original; sonst sagt eine Meldung, warum nichts aufgeht, und ohne Auswahl ruht der Befehl), in der Transkription `openPictureLightbox` (Foto, Tagebuch-Scan, Kontextbild). Die Taste
   ist eine Position (`[KeyF]`) und gilt nicht in Textfeldern. Neben einer Aufnahme der Transkription gibt es sie nicht: dort wird
   getippt („Einfach lostippen“). In der Vorschau ist F das Vollbild.
 
