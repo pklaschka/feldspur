@@ -20,7 +20,7 @@ import styles from "./PictureThumbnailPager.module.css";
 export interface PictureThumbnailPagerProps {
   /** The pictures that belong together, in the order they are paged through; more than one. */
   lightboxPictures: readonly LightboxPicture[];
-  /** Which of them is in the lightbox, from 0. */
+  /** Which of them is shown, from 0. */
   shownPictureIndex: number;
   /**
    * Whether they are the pages of one PDF: then they are counted as scan pages, and each small picture has its number.
@@ -49,10 +49,10 @@ const THUMBNAIL_PDF_RESOLUTION_WIDTH_PX = 120;
 
 /**
  * ‹, the small pictures, ›: the photos of a stack, the images of a diary page or the pages of a PDF scan, the one
- * in the lightbox framed in the accent color. A click on a small picture opens it in the lightbox, ‹ and › (or the keys ← →, which
- * the lightbox listens to) the one before and after; at either end the button rests with `aria-disabled`, so it keeps
- * the focus. Of many pictures only those around the shown one are in the thumbnail pager, fading out where more follow. In a narrow
- * window the thumbnail pager is cut at its edges and keeps the shown picture in view.
+ * shown framed in the accent color. A click on a small picture shows that picture, ‹ and › (or the keys ← →, which the
+ * lightbox listens to) the one before and after; at either end the button rests with `aria-disabled`, so it keeps the
+ * focus. Of many pictures only those around the shown one are in the thumbnail pager, fading out where more follow. In a
+ * narrow window the thumbnail pager is cut at its edges and keeps the shown picture in view.
  */
 export function PictureThumbnailPager(props: PictureThumbnailPagerProps) {
   const { t, i18n } = useLingui();
@@ -115,7 +115,7 @@ export function PictureThumbnailPager(props: PictureThumbnailPagerProps) {
 }
 
 /**
- * “Bild 2 von 3” or “Scanseite 17 von 40 · S. 12” beside the thumbnail pager: which of the pictures is in the lightbox; of a PDF
+ * “Bild 2 von 3” or “Scanseite 17 von 40 · S. 12” beside the thumbnail pager: which of the pictures is shown; of a PDF
  * scan the raw page of the scan and, where known, its page number in the notebook. A live region, so a screen reader
  * reads out where one is after paging.
  */

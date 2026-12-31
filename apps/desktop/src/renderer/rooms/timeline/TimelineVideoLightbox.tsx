@@ -153,7 +153,7 @@ function TimelineAudioSourceChoice({
 }
 
 /**
- * The silent lightbox picture of the video, at the frame under the playhead and running along while the axis plays. Once
+ * The silent picture of the video in the lightbox, at the frame under the playhead and running along while the axis plays. Once
  * the playhead is past the recording it shows the last frame, where the mark in the seek bar stands. Every time it is
  * mounted it reads the file anew.
  */

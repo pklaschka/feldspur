@@ -10,7 +10,7 @@
   }
 
   /* The round icon of the file's kind. */
-  .kindIcon {
+  .sourceKindIcon {
     --kind-color: var(--kind-other);
     --kind-ground-color: var(--sunken);
 

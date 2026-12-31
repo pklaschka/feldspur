@@ -1,10 +1,10 @@
 /**
- * Which pictures of a file can be shown in the lightbox, one after the other (`FilePictureLightbox.tsx`). Pure calculation from
- * the session's view, tested in `apps/desktop/test/lightbox-pictures.test.ts`.
+ * Which pictures of a file can be shown in the lightbox, one after the other (`FilePictureLightbox.tsx`). Pure
+ * calculation from the session's view, tested in `apps/desktop/test/lightbox-pictures.test.ts`.
  */
 import type { ScanPageView, SessionView, SourceView } from "../../../shared/api.ts";
 
-/** One picture to show large: an image file, or a page of a PDF scan. */
+/** One picture to show in the lightbox: an image file, or a page of a PDF scan. */
 export interface LightboxPicture {
   source: SourceView;
   /** Which page of the file it is, how the project shows it turned, and how the page is called in the notebook. */
@@ -83,7 +83,7 @@ export function getImageDescriptionOfLightboxPictures(lightboxPictures: readonly
  * Which of the pictures the thumbnail pager holds: up to `THUMBNAIL_PAGER_NEIGHBOUR_COUNT` on each side of the shown one.
  * At either end of the pictures the thumbnail pager keeps its length where it can, so it does not shrink while paging.
  *
- * @param shownPictureIndex Which picture is in the lightbox, from 0.
+ * @param shownPictureIndex Which picture is shown, from 0.
  * @returns The first and the last picture in the thumbnail pager, by their place among the pictures, from 0.
  */
 export function getPictureThumbnailPagerRange(
@@ -104,7 +104,7 @@ export function getLightboxPictureKey(lightboxPicture: LightboxPicture): string 
   return `${lightboxPicture.source.id}#${lightboxPicture.scanPage.scanPageIndex}`;
 }
 
-/** Whether a file has a picture to show large: a photo, an image scan, or a PDF scan of the diary. */
+/** Whether a file has a picture to show in the lightbox: a photo, an image scan, or a PDF scan of the diary. */
 export function hasLightboxPicture(source: Pick<SourceView, "sourceKind" | "isPDF" | "previewable">): boolean {
   return source.isPDF ? source.sourceKind === "diary" : source.previewable;
 }

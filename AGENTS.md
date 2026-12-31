@@ -559,31 +559,35 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   kurzen; prüft `feldspur/duration-with-unit`. `SECOND_DURATION_MS` ist zum Umrechnen da, nicht als Schrittweite. Gespeichert und über IPC
   gereicht wird weiter `PlainDateTimeMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
 - **Die Großansicht ist im Code die `lightbox`.** Was „Groß ansehen“ zeigt, heißt nach der Ansicht, nicht nach der
-  Größe: `VideoLightbox`, `lightboxPicture`, `isInLightbox`; man öffnet und schließt sie (`openFileLightbox`,
+  Größe: `VideoLightbox`, `lightboxPicture`, `isInLightbox`. Man öffnet und schließt sie (`openFileLightbox`,
   `closePictureLightbox`, `onOpenLightbox`). `large` bleibt für wirkliche Größe (`LARGE_KEY_STEP_DURATION_MS`);
   `EnlargeButton` und `EnlargeablePicture` nennen die Handlung und bleiben. (#440)
 - **Hörbar, nicht gehört.** Der Code weiß nicht, ob jemand eine Aufnahme hört, nur ob sie zu hören ist: `audible` statt
   `heard` (`onlyAudibleSourceId`, `getAudibleRecordings`). `heard` steht in `RETIRED_WORDS`; es bleibt, wo eine Person
   etwas gehört hat (die Uhrzeit „seen“ oder „heard“ beim Anker). (#440)
-- **Ein Teil heißt nach dem, was man damit tut.** `RecordingSeekBar` statt `RecordingStrip` (man springt darin),
-  `PictureThumbnailPager` statt `PictureStrip` (man blättert damit), `FilePictureLightboxFooter` statt `PictureFooter`
-  (der Fuß gehört zur Lightbox, nicht zum Bild). „Streifen“ sagt nur, wie es aussieht. (#440)
-- **Schalter, die zusammenhängen, sind ein Prop mit benannten Werten.** `onFailureShow="message-and-retry" | "message" |
-  "nothing"` statt `saysFailure` und `offersRetry`, von denen eine Kombination nichts bedeutete. Ebenso ist ein
-  `boolean | null` mit drei Bedeutungen eine benannte Art (`"original-missing"`, `"unplayable"`). Ein Wahrheitswert
-  sagt, was gilt, nicht was fehlt: `hasTransparentBackground` statt `isWithoutPageGround`. (#440)
+- **Ein Teil nennt seine Aufgabe und das Ganze, zu dem er gehört.** Gibt es für die Aufgabe ein übliches Wort, steht es
+  im Namen statt der Form: `RecordingSeekBar` statt `RecordingStrip` (man springt darin), `PictureThumbnailPager` statt
+  `PictureStrip` (man blättert damit). Und `FilePictureLightboxFooter` statt `PictureFooter`: Der Fuß gehört zur
+  Lightbox, nicht zum Bild. (#440)
+- **Schalter, von denen nicht jede Kombination etwas bedeutet, sind ein Prop mit benannten Werten.**
+  `onFailureShow` mit `"message-and-retry"`, `"message"` und `"nothing"` statt `saysFailure` und `offersRetry` (ohne
+  Meldung gab es auch nichts zum Wiederholen). Ebenso ist ein `boolean | null` mit drei Bedeutungen eine benannte Art
+  (`"original-missing"`, `"unplayable"`) oder `null`. (#440)
+- **Ein Wahrheitswert sagt, was man sieht, statt es mit „without“ zu umschreiben.** `hasTransparentBackground` statt
+  `isWithoutPageGround`. (#440)
 - **Ein Rückruf, den nicht jeder Aufrufer braucht, ist optional.** Kein leerer `onMeasuredNoOp` beim Aufrufer; der
   Kommentar am Prop sagt, wann man ihn weglässt. (#440)
-- **Entscheidungen lesen sich von oben nach unten.** Statt verschachtelter `?:` eine Hilfsfunktion mit sprechendem
-  Namen und frühen `return`, ein `if` je Fall; im Effekt zuerst `if (!…) return;`, dann die Handlung. Zustand, der
-  beim Zeichnen gesetzt wird, sagt im Kommentar, warum. (#421, #438, #440)
-- **Die Klasse mit dem Namen der Datei sitzt an der Wurzel.** Bausteine aus `ui`, die ein Aufrufer als Ganzes
-  einkleidet (`Dialog`, `Lightbox`), nehmen dafür `className`; ein Teil bekommt seinen eigenen Namen (`kindIcon`).
-  (#440)
-- **Eine Krücke des Browsers steht an einer Stelle und erklärt sich.** Braucht etwas eine Eigenschaft mit Präfix oder
-  einen Umweg (Kürzen nach Zeilen: `LineClampedText`), ist es ein Baustein in `ui`, dessen Kommentar sagt, warum und
-  wie es geht, wie weit es unterstützt ist und wann es wodurch ersetzt wird. Eigenschaften, die das Chromium der App
-  nicht kennt (`line-clamp` ohne Präfix), stehen nicht „für später“ daneben. (#440)
+- **Entscheidungen lesen sich von oben nach unten.** Muss man eine Verschachtelung von `?:` erst entwirren, wird sie
+  eine Hilfsfunktion mit sprechendem Namen und frühen `return`, ein `if` je Fall; eine kurze Kette, die sich geradlinig
+  liest, bleibt. Hängt ein ganzer Effekt an einer Bedingung, steht zuerst `if (!…) return;`, dann die Handlung. Zustand,
+  der beim Zeichnen gesetzt wird, sagt im Kommentar, warum. (#421, #438, #440)
+- **Die Klasse mit dem Namen der Datei sitzt an der Wurzel, nicht an einem Teil.** `Lightbox` nimmt dafür wie `Dialog`
+  ein `className`; das Zeichen in der Kopfzeile heißt nach dem, was es ist (`sourceKindIcon`). Einzelheiten:
+  `apps/desktop/src/renderer/styles/README.md`. (#440)
+- **Ein Umweg im CSS, den mehrere Stellen brauchen, steht einmal und erklärt sich.** Das Kürzen nach Zeilen
+  (`-webkit-line-clamp`) ist ein Baustein in `ui` (`LineClampedText`), dessen Kommentar sagt, warum und wie es geht, wie
+  weit es unterstützt ist und wann es wodurch ersetzt wird. Eigenschaften, die das Chromium der App nicht kennt
+  (`line-clamp` ohne Präfix), stehen nicht „für später“ daneben. (#440)
 
 ## Namens-Durchgang
 

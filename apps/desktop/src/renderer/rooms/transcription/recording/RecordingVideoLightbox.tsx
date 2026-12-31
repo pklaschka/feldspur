@@ -20,7 +20,7 @@ export interface RecordingVideoLightboxProps {
   /** The open recording, a video. */
   source: SourceView;
   /**
-   * Its player, which the lightbox picture follows, which the seek bar moves and which the room's commands start, stop and
+   * Its player, which the video in the lightbox follows, which the seek bar moves and which the room's commands start, stop and
    * move (`usePlaybackCommands`).
    */
   player: RecordingPlayer;
@@ -41,7 +41,7 @@ const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_C
  * the picture as large as the window allows, in step with the room's player, below it the recording's seek bar with a
  * stroke per transcript line and the controls of the room's playback: “Abspielen” or “Anhalten” (F4 or the space bar),
  * “− 5 s” and “+ 5 s” (F8, F9), “Tempo” (F7, Shift + F7) and “Ton hören von”. Buttons and keys run the room's commands.
- * The lightbox picture is silent; the sound goes on coming from the player of the playback column, at its tempo and with
+ * The video in the lightbox is silent; the sound goes on coming from the player of the playback column, at its tempo and with
  * the sound chosen there. Esc or the cross close it, and the playback goes on as it was. A video that cannot be played,
  * or whose original is not at its place, says so on the stage, with “Erneut laden” and the way to “Originaldateien”.
  */
@@ -83,7 +83,7 @@ export function RecordingVideoLightbox({ open, onClose, sessionView, source, pla
 function VideoFollowingPlayer({ source, player }: Pick<RecordingVideoLightboxProps, "source" | "player">) {
   const getMediaAddress = useMediaAddress();
   const video = useRef<HTMLVideoElement>(null);
-  // Syncs the video lightbox element with the room's player: its point, its tempo and whether it plays, now and at every
+  // Syncs the `<video>` in the lightbox with the room's player: its point, its tempo and whether it plays, now and at every
   // report of the player.
   useEffect(() => {
     const element = video.current;

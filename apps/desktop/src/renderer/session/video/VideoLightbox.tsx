@@ -1,6 +1,6 @@
 /**
  * The lightbox (“Groß ansehen”) of a video, the same in the rooms “Zeitachse”, “Transkription” and “Material”: the
- * picture on the stage, below it the recording's seek bar of the time axis and the controls of its playback.
+ * picture on the stage, below it the seek bar of the recording and the controls of its playback.
  */
 import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { useQuery, useQueryClient } from "@tanstack/react-query";

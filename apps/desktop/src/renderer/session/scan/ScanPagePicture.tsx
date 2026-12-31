@@ -44,7 +44,7 @@ const SHOWN_ON_PICTURE_FAILURE = {
   message: { hasMessage: true, hasRetryButton: false },
   /**
    * Its place stays empty: for a small picture inside a button, where the caller says it (`onFailureChange`) or the
-   * lightbox picture beside it does.
+   * picture on the stage of the lightbox does.
    */
   nothing: { hasMessage: false, hasRetryButton: false },
 } as const satisfies Record<string, { hasMessage: boolean; hasRetryButton: boolean }>;

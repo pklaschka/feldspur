@@ -21,7 +21,7 @@ const WINDOW_SIZE_PX = { width: 1280, height: 800 };
 const COLLECTING_TIMEOUT_MS = 30_000;
 /** How long the lightbox is watched after “Erneut laden”: a file that is still missing fails within this. */
 const FAILED_RETRY_SETTLE_DURATION_MS = 700;
-/** How far the video lightbox must have moved on to count as playing, in seconds of the file. */
+/** How far the video in the lightbox must have moved on to count as playing, in seconds of the file. */
 const PLAYING_PROOF_SECONDS = 0.3;
 /** How often the window's color is asked for: the page reports it to the main process a moment later. */
 const WINDOW_COLOR_TRY_COUNT = 20;

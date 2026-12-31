@@ -621,7 +621,7 @@ function getEnlargeButton() {
   return getPane().querySelector<HTMLButtonElement>('button[aria-label="Groß ansehen"]');
 }
 
-/** The second, lightbox picture of the recording; `null` while it is not in the lightbox. */
+/** The second `<video>` of the recording, in the lightbox; `null` while that is closed. */
 function getLightboxVideo() {
   return getLightbox()?.querySelector<HTMLVideoElement>("video") ?? null;
 }

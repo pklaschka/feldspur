@@ -34,7 +34,7 @@ export function FileLightbox({ source, ...lightboxProps }: FileLightboxProps) {
       className={styles.fileLightbox}
       fileKindIcon={
         source && (
-          <span className={styles.kindIcon} data-kind={source.sourceKind} aria-hidden="true">
+          <span className={styles.sourceKindIcon} data-kind={source.sourceKind} aria-hidden="true">
             <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
           </span>
         )

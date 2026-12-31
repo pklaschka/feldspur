@@ -23,7 +23,7 @@ const FURTHER_PHOTO = createSourceView({
   fileName: "aushang-nah.jpg",
   mainImageId: "f1",
 });
-/** A file without a picture to show large. */
+/** A file without a picture to show in the lightbox. */
 const SOUND_RECORDING = createSourceView({ id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV" });
 const SESSION_VIEW = createSessionView("s1", { sources: [TOP_PHOTO, FURTHER_PHOTO, SOUND_RECORDING] });
 
