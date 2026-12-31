@@ -204,7 +204,8 @@ function useOnlyAudibleSourceResetWhenUnavailable(sessionView: SessionView, sour
   // Syncs the room's store, which the axis plays from, with the session as the main process last read it: a recording
   // that can no longer be heard is forgotten there, so it does not come back by itself when its file does.
   useEffect(() => {
-    if (isChosenOneGone) timeline.send({ type: "setOnlyAudibleSource", sourceId: null });
+    if (!isChosenOneGone) return;
+    timeline.send({ type: "setOnlyAudibleSource", sourceId: null });
   }, [isChosenOneGone]);
 }
 
