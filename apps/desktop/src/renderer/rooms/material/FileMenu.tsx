@@ -57,7 +57,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
         message: `Mehr zu ${fileLabel}`,
       })}
     >
-      <LightboxMenuItem {...itemsProps} />
+      <OpenLightboxMenuItem {...itemsProps} />
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
       {acceptsTimeEvidence(source) && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
@@ -90,7 +90,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
  * The entry that opens the file in the lightbox, for a picture or video. It is offered for a missing original too: the lightbox
  * says so then and leads to where originals are looked for.
  */
-function LightboxMenuItem({ source, onOpenDialog }: FileMenuItemsProps) {
+function OpenLightboxMenuItem({ source, onOpenDialog }: FileMenuItemsProps) {
   const { t } = useLingui();
   const lightboxDialogKey = findLightboxDialogKey(source);
   if (!lightboxDialogKey) return null;

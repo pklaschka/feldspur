@@ -26,7 +26,7 @@ export interface LightboxProps {
   /** Called when it was left: Esc or the cross. */
   onClose: () => void;
   /** An icon in front of the heading that says what kind of file is shown; only for the eye. */
-  fileKindIcon?: ReactNode;
+  sourceKindIcon?: ReactNode;
   /** What is shown, such as the file's short label and name; the heading and the name for screen readers. */
   title: ReactNode;
   /** Where and when the file is from, in one quiet line after the heading; cut off at its end where room is short. */
@@ -132,7 +132,7 @@ export function Lightbox(props: LightboxProps) {
       }}
     >
       <header className={styles.header}>
-        {props.fileKindIcon}
+        {props.sourceKindIcon}
         {/* plain: heading and facts as one line of text, so the smaller facts stand on the heading's baseline */}
         <div className={styles.nameLine}>
           {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}
@@ -202,7 +202,7 @@ function LightboxTools(props: {
       <IconButton
         icon="close"
         variant="ghost"
-        label={t({ comment: "Button with a cross in the corner of a picture shown large", message: "Schließen" })}
+        label={t({ comment: "Button with a cross in the corner of the lightbox", message: "Schließen" })}
         onClick={props.onRequestClose}
       />
     </div>
@@ -283,7 +283,7 @@ function MagnifierButton(props: { isMagnifierOn: boolean; isResting: boolean; on
       aria-keyshortcuts={magnifierKeyLabelParts.join("+")}
       onClick={props.isResting ? undefined : props.onToggle}
     >
-      <Trans comment="Button above a picture shown large: switches a magnifier on that shows the spot under the pointer twice as large">
+      <Trans comment="Button above a picture in the lightbox: switches a magnifier on that shows the spot under the pointer twice as large">
         Lupe
       </Trans>
       <Kbd keys={magnifierKeyLabelParts} />

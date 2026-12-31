@@ -200,11 +200,11 @@ function PointedSeekBarPositionText(props: {
   return (
     <>
       {plainTimeString === null ? (
-        <Trans comment="Mark above the strip of a video shown large, at the pointer, for a recording without a place on the time axis; {positionText}: the point in the file under the pointer, like 4:26">
+        <Trans comment="Mark above the seek bar of a video in the lightbox, at the pointer, for a recording without a place on the time axis; {positionText}: the point in the file under the pointer, like 4:26">
           Stelle {positionText}
         </Trans>
       ) : (
-        <Trans comment="Mark above the strip of a video shown large, at the pointer; {plainTimeString}: the time of day at the point under the pointer, like 10:41:34; {positionText}: that point in the file, like 4:26">
+        <Trans comment="Mark above the seek bar of a video in the lightbox, at the pointer; {plainTimeString}: the time of day at the point under the pointer, like 10:41:34; {positionText}: that point in the file, like 4:26">
           {plainTimeString} Uhr · Stelle {positionText}
         </Trans>
       )}

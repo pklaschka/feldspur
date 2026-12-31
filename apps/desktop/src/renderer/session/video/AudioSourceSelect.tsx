@@ -55,7 +55,7 @@ export function AudioSourceSelect(props: AudioSourceSelectProps) {
   const hasCandidates = candidateSources.length > 0;
   const allRecordingsText = t({
     comment:
-      "Choice after “Ton hören von” below a video of the time axis shown large: the sound of every recording under the playhead together, as the time axis plays it",
+      "Choice after “Ton hören von” below a video of the time axis in the lightbox: the sound of every recording under the playhead together, as the time axis plays it",
     message: "allen Aufnahmen",
   });
   const isAudioSourceOffered =
@@ -132,7 +132,7 @@ function useAnnounceAudibleSoundFunction(): (audioSourceLabel: string | null) =>
     announce(
       audioSourceLabel === null
         ? t({
-            comment: "Read out after “allen Aufnahmen” was chosen under “Ton hören von” below a video shown large",
+            comment: "Read out after “allen Aufnahmen” was chosen under “Ton hören von” below a video in the lightbox",
             message: "Ton von allen Aufnahmen",
           })
         : t({

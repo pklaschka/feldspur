@@ -32,11 +32,11 @@ export function LightboxKeyHints(props: { keyHints?: readonly LightboxKeyHint[] 
       <li className={styles.keyHint}>
         <Kbd keys={escapeKeyLabels} />
         {isMagnifierOn ? (
-          <Trans comment="In the line of keys below a picture shown large, after the key Esc, while the magnifier is on: Esc switches the magnifier off and leaves the picture open">
+          <Trans comment="In the line of keys below a picture in the lightbox, after the key Esc, while the magnifier is on: Esc switches the magnifier off and leaves the picture open">
             Lupe beenden
           </Trans>
         ) : (
-          <Trans comment="In the line of keys below a picture or video shown large, after the key Esc: Esc closes the large view">
+          <Trans comment="In the line of keys below a picture or video in the lightbox, after the key Esc: Esc closes the lightbox">
             Schließen
           </Trans>
         )}

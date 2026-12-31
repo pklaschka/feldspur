@@ -98,7 +98,7 @@ msgstr "“{typedPosition}” is not a valid position (seconds over 59)."
 msgid "„{typedText}“ ist keine gültige Uhrzeit ({expectedNotation})."
 msgstr "“{typedText}” is not a valid time of day ({expectedNotation})."
 
-#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
+#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown in the lightbox: says why
 #: apps/desktop/src/renderer/rooms/material/useOpenFileLightboxCommand.ts
 msgid "„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."
 msgstr "“View large” only works while exactly one file is selected."
@@ -162,7 +162,7 @@ msgstr "{atMediaDigits} of {durationDigits}"
 msgid "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
 msgstr "{audioSourceLabel} does not run here. You hear {ownLabel}."
 
-#. Below “Ton hören von” under a video of the time axis shown large, while the one recording chosen there does not run where the playhead stands, so nothing is heard; {audioSourceLabel}: its short label, like A-01
+#. Below “Ton hören von” under a video of the time axis in the lightbox, while the one recording chosen there does not run where the playhead stands, so nothing is heard; {audioSourceLabel}: its short label, like A-01
 #: apps/desktop/src/renderer/rooms/timeline/TimelineVideoLightbox.tsx
 msgid "{audioSourceLabel} läuft hier nicht. Du hörst nichts."
 msgstr "{audioSourceLabel} does not run here. You hear nothing."
@@ -382,12 +382,12 @@ msgstr "{decisionPointCount, plural, one {<0># conflict</0>, {labelsText}} other
 msgid "{deviatingFileCount, plural, one {Ordner geprüft: Eine Datei weicht ab.} other {Ordner geprüft: # Dateien weichen ab.}}"
 msgstr "{deviatingFileCount, plural, one {Folder checked: one file differs.} other {Folder checked: # files differ.}}"
 
-#. After the name of a recording shown large: {deviceLabel}: the device it is from, like “Kamera Stativ”; {dateText}: the date it starts, like 14.09.2026; {startPlainTimeString}, {endPlainTimeString}: when it starts and ends, like 10:33:12 and 10:47:22
+#. After the name of a recording in the lightbox: {deviceLabel}: the device it is from, like “Kamera Stativ”; {dateText}: the date it starts, like 14.09.2026; {startPlainTimeString}, {endPlainTimeString}: when it starts and ends, like 10:33:12 and 10:47:22
 #: apps/desktop/src/renderer/session/FileLightbox.tsx
 msgid "{deviceLabel} · {dateText}, {startPlainTimeString} bis {endPlainTimeString} Uhr"
 msgstr "{deviceLabel} · {dateText}, {startPlainTimeString} to {endPlainTimeString}"
 
-#. After the name of a photo or scan shown large: {deviceLabel}: the device it is from, like “Handy Testperson A”; {dateText}: the date, like 14.09.2026; {startPlainTimeString}: the time of day, like 10:12:13
+#. After the name of a photo or scan in the lightbox: {deviceLabel}: the device it is from, like “Handy Testperson A”; {dateText}: the date, like 14.09.2026; {startPlainTimeString}: the time of day, like 10:12:13
 #: apps/desktop/src/renderer/session/FileLightbox.tsx
 msgid "{deviceLabel} · {dateText}, {startPlainTimeString} Uhr"
 msgstr "{deviceLabel} · {dateText}, {startPlainTimeString}"
@@ -1173,7 +1173,7 @@ msgstr "{placementBasisKindName} applies: starts at <0>{startText}</0>."
 msgid "{plainTime} Uhr"
 msgstr "{plainTime}"
 
-#. Mark above the strip of a video shown large, at the pointer; {plainTimeString}: the time of day at the point under the pointer, like 10:41:34; {positionText}: that point in the file, like 4:26
+#. Mark above the seek bar of a video in the lightbox, at the pointer; {plainTimeString}: the time of day at the point under the pointer, like 10:41:34; {positionText}: that point in the file, like 4:26
 #: apps/desktop/src/renderer/session/video/SeekBarPointerTooltip.tsx
 msgid "{plainTimeString} Uhr · Stelle {positionText}"
 msgstr "{plainTimeString} · at {positionText}"
@@ -1183,7 +1183,7 @@ msgstr "{plainTimeString} · at {positionText}"
 msgid "{plainTimeString} Uhr, {mediaPlaceText}"
 msgstr "{plainTimeString}, {mediaPlaceText}"
 
-#. Value of the slider below a video shown large, read out; {plainTimeString}: the time of day at the point, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
+#. Value of the slider below a video in the lightbox, read out; {plainTimeString}: the time of day at the point, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
 #: apps/desktop/src/renderer/session/video/RecordingSeekBar.tsx
 msgid "{plainTimeString} Uhr, Stelle {positionText} von {durationText}"
 msgstr "{plainTimeString}, at {positionText} of {durationText}"
@@ -1248,7 +1248,7 @@ msgstr "{recordingLabel} ends here."
 msgid "{recordingLabel} hat schon {existingTranscriptLineCount, plural, one {eine Zeile} other {# Zeilen}}"
 msgstr "{recordingLabel} already has {existingTranscriptLineCount, plural, one {one line} other {# lines}}"
 
-#. In the place of a video shown large that cannot be played; {recordingLabel}: short name of the recording, such as V-03
+#. In the place of a video in the lightbox that cannot be played; {recordingLabel}: short name of the recording, such as V-03
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
 #: apps/desktop/src/renderer/session/UnplayableRecordingStatus.tsx
 #: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
@@ -1649,7 +1649,7 @@ msgstr "↪ continued on p. {diaryPageLabel}"
 msgid "↪ weiter?"
 msgstr "↪ continued?"
 
-#. Button below a video shown large: moves the playback five seconds on
+#. Button below a video in the lightbox: moves the playback five seconds on
 #. Button below the waveform in the room “Transkription”: moves the playback five seconds on
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
 #: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
@@ -1713,7 +1713,7 @@ msgstr "<0>{formerFolderName}</0> holds an older state. Feldspur does not delete
 msgid "<0>{fromText}</0> – <1>{toText}</1>"
 msgstr "<0>{fromText}</0> – <1>{toText}</1>"
 
-#. Below a video shown large: the time of day at the point the playback stands at; {plainTimeString}: like 10:41:34
+#. Below a video in the lightbox: the time of day at the point the playback stands at; {plainTimeString}: like 10:41:34
 #: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "<0>{plainTimeString}</0> Uhr"
 msgstr "<0>{plainTimeString}</0>"
@@ -1850,7 +1850,7 @@ msgstr "<0>The clocks first.</0> Every device needs an anchor or “Clock is rig
 msgid "<0>Zuletzt, was nur du entscheiden kannst.</0> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit."
 msgstr "<0>Last, what only you can decide.</0> Conflicts between pieces of time evidence, and files without a time of day."
 
-#. Button below a video shown large: moves the playback five seconds back
+#. Button below a video in the lightbox: moves the playback five seconds back
 #. Button below the waveform in the room “Transkription”: moves the playback five seconds back
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
 #: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
@@ -2051,7 +2051,7 @@ msgid "Abschnitt {renderSegmentNumber} von {renderSegmentCount} · Stelle im Ein
 msgstr "Segment {renderSegmentNumber} of {renderSegmentCount} · position in the field day: <0>{plainTimeString}</0>"
 
 #. Button above the time axis: plays all recordings under the playhead together
-#. Main button below a video shown large: plays it
+#. Main button below a video in the lightbox: plays it
 #. Main button below the waveform in the room “Transkription”: plays the open recording
 #. Name of the button that plays a recording in which a point is searched
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
@@ -2300,7 +2300,7 @@ msgstr "Measuring all …"
 msgid "Alle zeigen"
 msgstr "Show all"
 
-#. Choice after “Ton hören von” below a video of the time axis shown large: the sound of every recording under the playhead together, as the time axis plays it
+#. Choice after “Ton hören von” below a video of the time axis in the lightbox: the sound of every recording under the playhead together, as the time axis plays it
 #: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
 msgid "allen Aufnahmen"
 msgstr "all recordings"
@@ -2622,7 +2622,7 @@ msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Spoken times of day only exist in audio and video."
 
 #. Button above the time axis while recordings play: stops them
-#. Main button below a video shown large while it plays: pauses it
+#. Main button below a video in the lightbox while it plays: pauses it
 #. Main button below the waveform in the room “Transkription” while the recording plays: pauses it
 #. Name of the button that stops a recording in which a point is searched
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
@@ -3333,7 +3333,7 @@ msgid "berichtigt"
 msgstr "corrected"
 
 #. Dataset details: label of the description
-#. Small label above the description of a photo, below the photo shown large
+#. Small label above the description of a photo, below the photo in the lightbox
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 msgid "Beschreibung"
@@ -3368,8 +3368,8 @@ msgstr "Please give a lookback between 0 and 1440 minutes."
 msgid "BibTeX kopieren"
 msgstr "Copy BibTeX"
 
-#. Beside the strip of small pictures below a picture shown large: which of the pictures of the same diary page or photo stack is shown
-#. Name of a small picture in the strip below a picture shown large: shows that picture large
+#. Beside the thumbnail pager below a picture in the lightbox: which of the pictures of the same diary page or photo stack is shown
+#. Name of a small picture in the thumbnail pager below a picture in the lightbox: shows that picture instead
 #: apps/desktop/src/renderer/session/scan/PictureThumbnailPager.tsx
 msgid "Bild {pictureNumber} von {pictureCount}"
 msgstr "Picture {pictureNumber} of {pictureCount}"
@@ -3394,7 +3394,7 @@ msgstr "Image description"
 msgid "Bildbeschreibung von {sourceLabelList}"
 msgstr "Image description of {sourceLabelList}"
 
-#. Name of the strip of small pictures below a picture shown large
+#. Name of the thumbnail pager below a picture in the lightbox
 #: apps/desktop/src/renderer/session/scan/PictureThumbnailPager.tsx
 msgid "Bilder"
 msgstr "Pictures"
@@ -3493,7 +3493,7 @@ msgstr "Please wait until it is finished."
 msgid "Bitte warten, dann löschen."
 msgstr "Please wait, then delete."
 
-#. In the line of keys below a picture shown large, after the keys ← →: they show the picture before and after
+#. In the line of keys below a picture in the lightbox, after the keys ← →: they show the picture before and after
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 msgid "Blättern"
 msgstr "Page"
@@ -3970,7 +3970,7 @@ msgstr "The pattern “{fileNamePattern}” is missing {missingPlaceholder}."
 msgid "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 msgstr "You can pass the folder on as it is – it explains itself."
 
-#. Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the rooms “Zeitachse” and “Transkription”, not a setting made there for all rooms
+#. Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video in the lightbox of the room “Material”: hearing another recording's sound with the picture is a function of the rooms “Zeitachse” and “Transkription”, not a setting made there for all rooms
 #: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "Den Ton einer anderen Aufnahme hörst du in den Räumen „Zeitachse“ und „Transkription“."
 msgstr "You hear the sound of another recording in the rooms “Timeline” and “Transcription”."
@@ -4635,7 +4635,7 @@ msgstr "This export is in another folder"
 msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 msgstr "This file has no time from the device clock to read the offset from."
 
-#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
+#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown in the lightbox: says why
 #: apps/desktop/src/renderer/rooms/material/useOpenFileLightboxCommand.ts
 msgid "Diese Datei lässt sich nicht groß ansehen."
 msgstr "This file cannot be viewed large."
@@ -4706,7 +4706,7 @@ msgid "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 msgstr "The source has no such piece of time evidence."
 
 #. Choice after “Ton hören von”: the sound of the recording whose picture is shown, alone
-#. Resting choice after “Ton hören von” below a video shown large in the room “Material”: the recording's own sound
+#. Resting choice after “Ton hören von” below a video in the lightbox of the room “Material”: the recording's own sound
 #: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
 #: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "dieser Aufnahme"
@@ -4875,7 +4875,7 @@ msgstr "A stretch in which something is going on. Its ends can be dragged. The m
 msgid "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich noch einmal."
 msgstr "Another program has locked the project file right now. Try again in a moment."
 
-#. Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms
+#. Tooltip of the resting button “Tempo 1,0×” below a video in the lightbox outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms
 #: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "Ein anderes Tempo gibt es nur im Raum „Transkription“."
 msgstr "Another speed is offered only in the room “Transcription”."
@@ -5452,7 +5452,7 @@ msgstr "Export again"
 
 #. Button at the sentence that a picture or a page of a PDF cannot be shown: loads it once more
 #. Button at the sentence that a picture or a page of a PDF cannot be shown: loads it once more
-#. Button at the sentence that a video shown large cannot be played: loads it once more
+#. Button at the sentence that a video in the lightbox cannot be played: loads it once more
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
 #: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
@@ -5660,8 +5660,8 @@ msgstr "Feldspur is not allowed to read the file."
 msgid "Feldspur findet {missingCount, plural, one {eine Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {eine ist verändert} other {# sind verändert}}."
 msgstr "Feldspur cannot find {missingCount, plural, one {one original file} other {# original files}}, {changedCount, plural, one {one has changed} other {# have changed}}."
 
-#. Below the sentence that a picture shown large cannot be shown, when its original file is not at its place
-#. Below the sentence that a video shown large cannot be played, when its original file is not at its place
+#. Below the sentence that a picture in the lightbox cannot be shown, when its original file is not at its place
+#. Below the sentence that a video in the lightbox cannot be played, when its original file is not at its place
 #: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 #: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Feldspur findet das Original nicht. Im Projekt ist nichts verloren; oft ist nur die Festplatte nicht angeschlossen."
@@ -6378,17 +6378,17 @@ msgstr "Size unknown"
 msgid "Größe weicht ab."
 msgstr "Size differs."
 
-#. Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds on
+#. Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video in the lightbox five seconds on
 #: apps/desktop/src/renderer/rooms/material/commands.ts
 msgid "Großes Video 5 s vor"
 msgstr "Large video 5 s forward"
 
-#. Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds back
+#. Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video in the lightbox five seconds back
 #: apps/desktop/src/renderer/rooms/material/commands.ts
 msgid "Großes Video 5 s zurück"
 msgstr "Large video 5 s back"
 
-#. Command in the room “Material” and entry of the sheet “Alle Tasten”: starts playing the video shown large (“Groß ansehen”), or pauses it
+#. Command in the room “Material” and entry of the sheet “Alle Tasten”: starts playing the video in the lightbox (“Groß ansehen”), or pauses it
 #: apps/desktop/src/renderer/rooms/material/commands.ts
 msgid "Großes Video abspielen, anhalten"
 msgstr "Play, pause large video"
@@ -7455,7 +7455,7 @@ msgid "Loslassen, um die Dateien einzusammeln"
 msgstr "Drop to collect the files"
 
 #. Button above a diary scan: switches a magnifier on that shows the spot under the pointer twice as large
-#. Button above a picture shown large: switches a magnifier on that shows the spot under the pointer twice as large
+#. Button above a picture in the lightbox: switches a magnifier on that shows the spot under the pointer twice as large
 #. Command in the task “Tagebuch”: switches the magnifier on or off, a round lens that shows the spot of the scan under the pointer twice as large
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageMagnifierButton.tsx
@@ -7468,7 +7468,7 @@ msgstr "Magnifier"
 msgid "Lupe ausschalten"
 msgstr "Turn off magnifier"
 
-#. In the line of keys below a picture shown large, after the key Esc, while the magnifier is on: Esc switches the magnifier off and leaves the picture open
+#. In the line of keys below a picture in the lightbox, after the key Esc, while the magnifier is on: Esc switches the magnifier off and leaves the picture open
 #: apps/desktop/src/renderer/ui/LightboxKeyHints.tsx
 msgid "Lupe beenden"
 msgstr "End magnifier"
@@ -7791,7 +7791,7 @@ msgstr "Looked up on <0>{checkedDateText}</0>. Feldspur remembers it and does no
 msgid "Nächste Episode"
 msgstr "Next episode"
 
-#. Button below a page of a PDF scan shown large: the scan page after it
+#. Button below a page of a PDF scan in the lightbox: the scan page after it
 #. Command in the task “Tagebuch” and name of the button › above the scan: shows the scan page after this one
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
@@ -7820,7 +7820,7 @@ msgstr "Next point"
 msgid "Nächster, voriger Punkt"
 msgstr "Next, previous point"
 
-#. Button below a picture shown large: the picture after it, of the same diary page or photo stack
+#. Button below a picture in the lightbox: the picture after it, of the same diary page or photo stack
 #: apps/desktop/src/renderer/session/scan/PictureThumbnailPager.tsx
 msgid "Nächstes Bild"
 msgstr "Next picture"
@@ -8820,8 +8820,8 @@ msgstr "Include originals"
 msgid "Originale prüfen"
 msgstr "Check originals"
 
-#. Button in the place of a picture shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for
-#. Button in the place of a video shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for
+#. Button in the place of a picture in the lightbox whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for
+#. Button in the place of a video in the lightbox whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for
 #. Button: opens a folder dialog and looks there for originals Feldspur does not find
 #. Command and button: opens the system's dialog to choose a folder in which Feldspur looks for original files that are missing or changed
 #. Link at an open work item in the list “Offen”: leads to the room “Material”, where originals are searched
@@ -9276,18 +9276,18 @@ msgstr "Scan page {numberInScan} of {scanPageCount} · p. {diaryPageLabel}"
 msgid "Scanseite {scanPageNumber} von {scanPageCount} · der Eintrag ist umrahmt"
 msgstr "Scan page {scanPageNumber} of {scanPageCount} · the entry is framed"
 
-#. Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large; the page has no label in the notebook yet
+#. Which scan page (page of a PDF scan) is meant, beside or in the thumbnail pager below the page in the lightbox; the page has no label in the notebook yet
 #: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
 msgid "Scanseite {scanPageNumberInScan} von {scanPageCount}"
 msgstr "Scan page {scanPageNumberInScan} of {scanPageCount}"
 
-#. Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)
+#. Which scan page (page of a PDF scan) is meant, beside or in the thumbnail pager below the page in the lightbox, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)
 #: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
 msgid "Scanseite {scanPageNumberInScan} von {scanPageCount} · S. {diaryPageLabel}"
 msgstr "Scan page {scanPageNumberInScan} of {scanPageCount} · p. {diaryPageLabel}"
 
 #. Name of the list at the left of the task “Tagebuch”: all scanned pages of the field diary
-#. Name of the strip of small pictures below a page of a PDF scan shown large
+#. Name of the thumbnail pager below a page of a PDF scan in the lightbox
 #. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
@@ -9308,9 +9308,9 @@ msgstr "Keywords"
 #. Button that closes a dialog which only reports something
 #. Button that closes the dialog on how an export ended
 #. Button with a cross in the corner of a dialog
-#. Button with a cross in the corner of a picture shown large
+#. Button with a cross in the corner of the lightbox
 #. Dialog “Ordner geprüft”: closes the dialog
-#. In the line of keys below a picture or video shown large, after the key Esc: Esc closes the large view
+#. In the line of keys below a picture or video in the lightbox, after the key Esc: Esc closes the lightbox
 #. Name of the button that closes a small sheet with an explanation, such as the supported file formats
 #. Name of the button that closes the card of an anchor
 #. Name of the button that closes the legend of the time axis
@@ -9774,15 +9774,15 @@ msgstr "Stands on the timeline at the time noted."
 msgid "Stelle"
 msgstr "Place"
 
-#. Mark above the strip of a video shown large, at the pointer, for a recording without a place on the time axis; {positionText}: the point in the file under the pointer, like 4:26
+#. Mark above the seek bar of a video in the lightbox, at the pointer, for a recording without a place on the time axis; {positionText}: the point in the file under the pointer, like 4:26
 #. With the picture of the recording open in the room “Transkription”, beside the time of day if it has one; {positionText}: where the playback stands in the file, like 8:22
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
 #: apps/desktop/src/renderer/session/video/SeekBarPointerTooltip.tsx
 msgid "Stelle {positionText}"
 msgstr "At {positionText}"
 
-#. Below a video shown large, after the time of day: {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
-#. Value of the slider below a video shown large, read out; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
+#. Below a video in the lightbox, after the time of day: {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
+#. Value of the slider below a video in the lightbox, read out; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10
 #: apps/desktop/src/renderer/session/video/RecordingSeekBar.tsx
 #: apps/desktop/src/renderer/session/video/VideoLightbox.tsx
 msgid "Stelle {positionText} von {durationText}"
@@ -9808,8 +9808,8 @@ msgstr "Please give the position as m:ss or h:mm:ss, not “{typedPosition}”."
 msgid "Stelle in {recordingLabel}"
 msgstr "Position in {recordingLabel}"
 
+#. Name of the seek bar below a video in the lightbox, a slider: where the playback stands in the recording
 #. Name of the slider that is the waveform of the recording open in the room “Transkription”: where the playback stands in the file
-#. Name of the strip below a video shown large, a slider: where the playback stands in the recording
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
 #: apps/desktop/src/renderer/session/video/RecordingSeekBar.tsx
 msgid "Stelle in der Aufnahme"
@@ -9845,7 +9845,7 @@ msgstr "Looks right? Then export"
 msgid "Strg"
 msgstr "Ctrl"
 
-#. Legend below the strip of a video shown large: the small strokes at the lower edge of the bar stand for the lines of the transcript
+#. Legend below the seek bar of a video in the lightbox: the small strokes at the lower edge of the bar stand for the lines of the transcript
 #: apps/desktop/src/renderer/session/video/RecordingSeekBar.tsx
 msgid "Striche im Balken: Zeilen im Transkript"
 msgstr "Strokes in the bar: lines of the transcript"
@@ -9966,7 +9966,7 @@ msgstr "Splits the line at the text cursor"
 
 #. Read out after the tempo of the playback changed in the room “Transkription”, and the name of the tempo button; {playbackRateText}: the tempo, like 0,75×
 #. Read out after the tempo of the playback changed in the room “Transkription”, and the name of the tempo button; {playbackRateText}: the tempo, like 0,75×
-#. Resting button below a video shown large outside the room “Transkription”: the tempo of the playback, which cannot be changed here; {playbackRateText}: the tempo, always 1,0×
+#. Resting button below a video in the lightbox outside the room “Transkription”: the tempo of the playback, which cannot be changed here; {playbackRateText}: the tempo, always 1,0×
 #: apps/desktop/src/renderer/rooms/transcription/recording/playbackRate.ts
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackRateMenu.tsx
 #: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
@@ -10063,7 +10063,7 @@ msgid "Ton ändern"
 msgstr "Change sound"
 
 #. Label of the choice of whose sound runs with the picture of a recording; the choice follows, like “dieser Aufnahme”, “A-01 ZOOM0001” or “allen Aufnahmen”
-#. Label of the resting choice below a video shown large in the room “Material”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”
+#. Label of the resting choice below a video in the lightbox of the room “Material”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”
 #: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
 #: apps/desktop/src/renderer/session/video/RestingVideoControls.tsx
 msgid "Ton hören von"
@@ -10080,7 +10080,7 @@ msgstr "Audio and video cannot be context."
 msgid "Ton von {audioSourceLabel}"
 msgstr "Sound of {audioSourceLabel}"
 
-#. Read out after “allen Aufnahmen” was chosen under “Ton hören von” below a video shown large
+#. Read out after “allen Aufnahmen” was chosen under “Ton hören von” below a video in the lightbox
 #: apps/desktop/src/renderer/session/video/AudioSourceSelect.tsx
 msgid "Ton von allen Aufnahmen"
 msgstr "Sound of all recordings"
@@ -10090,7 +10090,7 @@ msgstr "Sound of all recordings"
 msgid "Tonaufnahme"
 msgstr "Audio recording"
 
-#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown large: says why
+#. Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown in the lightbox: says why
 #: apps/desktop/src/renderer/rooms/material/useOpenFileLightboxCommand.ts
 msgid "Tonaufnahmen lassen sich nicht groß ansehen."
 msgstr "Audio recordings cannot be viewed large."
@@ -10735,7 +10735,7 @@ msgstr "Export defaults"
 msgid "Vorige Episode"
 msgstr "Previous episode"
 
-#. Button below a page of a PDF scan shown large: the scan page before it
+#. Button below a page of a PDF scan in the lightbox: the scan page before it
 #. Command in the task “Tagebuch” and name of the button ‹ above the scan: shows the scan page before this one
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
@@ -10762,7 +10762,7 @@ msgstr "Previous entry"
 msgid "Voriger Punkt"
 msgstr "Previous point"
 
-#. Button below a picture shown large: the picture before it, of the same diary page or photo stack
+#. Button below a picture in the lightbox: the picture before it, of the same diary page or photo stack
 #: apps/desktop/src/renderer/session/scan/PictureThumbnailPager.tsx
 msgid "Voriges Bild"
 msgstr "Previous picture"
@@ -11758,7 +11758,7 @@ msgstr "Go to next without description"
 msgid "Zum nächsten ohne Text"
 msgstr "To the next one without text"
 
-#. Tooltip of the choice “Ton hören von” below a video of the time axis shown large: one recording can be heard alone to check it; the choice lasts only while the video is shown large
+#. Tooltip of the choice “Ton hören von” below a video of the time axis in the lightbox: one recording can be heard alone to check it; the choice lasts only while the video is in the lightbox
 #: apps/desktop/src/renderer/rooms/timeline/TimelineVideoLightbox.tsx
 msgid "Zum Prüfen kannst du eine Aufnahme allein hören. Nach dem Schließen spielt die Zeitachse wieder alle Aufnahmen."
 msgstr "To check, you can hear one recording alone. After closing, the timeline plays all recordings again."

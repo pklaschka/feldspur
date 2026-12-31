@@ -59,7 +59,7 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
   toggleVideoLightboxPlayback: {
     label: msg({
       comment:
-        "Command in the room “Material” and entry of the sheet “Alle Tasten”: starts playing the video shown large (“Groß ansehen”), or pauses it",
+        "Command in the room “Material” and entry of the sheet “Alle Tasten”: starts playing the video in the lightbox (“Groß ansehen”), or pauses it",
       message: "Großes Video abspielen, anhalten",
     }),
     keys: PLAYBACK_KEYS.togglePlayback,
@@ -71,7 +71,7 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
   skipVideoLightboxBack: {
     label: msg({
       comment:
-        "Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds back",
+        "Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video in the lightbox five seconds back",
       message: "Großes Video 5 s zurück",
     }),
     keys: PLAYBACK_KEYS.skipBack,
@@ -80,7 +80,7 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
   skipVideoLightboxForward: {
     label: msg({
       comment:
-        "Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds on",
+        "Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video in the lightbox five seconds on",
       message: "Großes Video 5 s vor",
     }),
     keys: PLAYBACK_KEYS.skipForward,

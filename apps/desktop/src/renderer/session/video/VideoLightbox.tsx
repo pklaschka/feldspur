@@ -169,14 +169,14 @@ function VideoLightboxFooter(props: VideoLightboxProps & { isInTrouble: boolean 
       <div className={styles.controls}>
         <VideoLightboxPlaybackButton playback={playback} command={playbackCommands.togglePlayback} canPlay={canPlay} />
         <PlaybackCommandButton command={playbackCommands.skipBack} keys={PLAYBACK_KEYS.skipBack} canPlay={canPlay}>
-          <Trans comment="Button below a video shown large: moves the playback five seconds back">− 5 s</Trans>
+          <Trans comment="Button below a video in the lightbox: moves the playback five seconds back">− 5 s</Trans>
         </PlaybackCommandButton>
         <PlaybackCommandButton
           command={playbackCommands.skipForward}
           keys={PLAYBACK_KEYS.skipForward}
           canPlay={canPlay}
         >
-          <Trans comment="Button below a video shown large: moves the playback five seconds on">+ 5 s</Trans>
+          <Trans comment="Button below a video in the lightbox: moves the playback five seconds on">+ 5 s</Trans>
         </PlaybackCommandButton>
         {props.playbackRateControl === undefined ? (
           <RestingPlaybackRate className={styles.control} />
@@ -228,9 +228,9 @@ function VideoLightboxPlaybackButton(props: { playback: VideoLightboxPlayback; c
       icon={isPlaying ? "pause" : "play"}
     >
       {isPlaying ? (
-        <Trans comment="Main button below a video shown large while it plays: pauses it">Anhalten</Trans>
+        <Trans comment="Main button below a video in the lightbox while it plays: pauses it">Anhalten</Trans>
       ) : (
-        <Trans comment="Main button below a video shown large: plays it">Abspielen</Trans>
+        <Trans comment="Main button below a video in the lightbox: plays it">Abspielen</Trans>
       )}
     </PlaybackCommandButton>
   );
@@ -288,13 +288,13 @@ function PlaybackReadout(props: {
     <p className={styles.readout}>
       {plainTimeString !== null && (
         <strong className={styles.plainTime}>
-          <Trans comment="Below a video shown large: the time of day at the point the playback stands at; {plainTimeString}: like 10:41:34">
+          <Trans comment="Below a video in the lightbox: the time of day at the point the playback stands at; {plainTimeString}: like 10:41:34">
             <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </Trans>
         </strong>
       )}
       <small className={styles.position}>
-        <Trans comment="Below a video shown large, after the time of day: {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10">
+        <Trans comment="Below a video in the lightbox, after the time of day: {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10">
           Stelle {positionText} von {durationText}
         </Trans>
       </small>
@@ -319,7 +319,7 @@ function UnplayableVideoTrouble(props: {
     <LightboxTrouble
       isRetrying={props.isRetrying}
       heading={
-        <Trans comment="In the place of a video shown large that cannot be played; {recordingLabel}: short name of the recording, such as V-03">
+        <Trans comment="In the place of a video in the lightbox that cannot be played; {recordingLabel}: short name of the recording, such as V-03">
           {recordingLabel} lässt sich nicht abspielen.
         </Trans>
       }
@@ -327,13 +327,13 @@ function UnplayableVideoTrouble(props: {
         <>
           {isOriginalMissing && props.onSearchOriginals && (
             <Button onClick={props.onSearchOriginals}>
-              <Trans comment="Button in the place of a video shown large whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for">
+              <Trans comment="Button in the place of a video in the lightbox whose original file is missing: leads to the page “Originaldateien”, where missing originals are looked for">
                 Originale suchen…
               </Trans>
             </Button>
           )}
           <Button onClick={props.onRetry}>
-            <Trans comment="Button at the sentence that a video shown large cannot be played: loads it once more">
+            <Trans comment="Button at the sentence that a video in the lightbox cannot be played: loads it once more">
               Erneut laden
             </Trans>
           </Button>
@@ -341,7 +341,7 @@ function UnplayableVideoTrouble(props: {
       }
     >
       {isOriginalMissing ? (
-        <Trans comment="Below the sentence that a video shown large cannot be played, when its original file is not at its place">
+        <Trans comment="Below the sentence that a video in the lightbox cannot be played, when its original file is not at its place">
           Feldspur findet das Original nicht. Im Projekt ist nichts verloren; oft ist nur die Festplatte nicht
           angeschlossen.
         </Trans>

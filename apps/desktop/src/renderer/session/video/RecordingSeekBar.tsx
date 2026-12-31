@@ -98,7 +98,8 @@ export function RecordingSeekBar(props: RecordingSeekBarProps) {
         role="slider"
         tabIndex={0}
         aria-label={t({
-          comment: "Name of the strip below a video shown large, a slider: where the playback stands in the recording",
+          comment:
+            "Name of the seek bar below a video in the lightbox, a slider: where the playback stands in the recording",
           message: "Stelle in der Aufnahme",
         })}
         aria-valuemin={0}
@@ -135,7 +136,7 @@ export function RecordingSeekBar(props: RecordingSeekBarProps) {
 function SeekBarLegend() {
   return (
     <p className={styles.legend}>
-      <Trans comment="Legend below the strip of a video shown large: the small strokes at the lower edge of the bar stand for the lines of the transcript">
+      <Trans comment="Legend below the seek bar of a video in the lightbox: the small strokes at the lower edge of the bar stand for the lines of the transcript">
         Striche im Balken: Zeilen im Transkript
       </Trans>
     </p>
@@ -271,14 +272,14 @@ function useSeekBarValueText(
   if (plainDateTimeMs === null) {
     return t({
       comment:
-        "Value of the slider below a video shown large, read out; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10",
+        "Value of the slider below a video in the lightbox, read out; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10",
       message: `Stelle ${positionText} von ${durationText}`,
     });
   }
   const plainTimeString = toPlainTimeString(plainDateTimeMs);
   return t({
     comment:
-      "Value of the slider below a video shown large, read out; {plainTimeString}: the time of day at the point, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10",
+      "Value of the slider below a video in the lightbox, read out; {plainTimeString}: the time of day at the point, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22; {durationText}: length of the recording, like 14:10",
     message: `${plainTimeString} Uhr, Stelle ${positionText} von ${durationText}`,
   });
 }

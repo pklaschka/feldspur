@@ -72,7 +72,7 @@ export function PictureThumbnailPager(props: PictureThumbnailPagerProps) {
       aria-label={
         arePagesOfOnePDF
           ? i18n._(SCAN_PAGE_THUMBNAIL_PAGER_NAME)
-          : t({ comment: "Name of the strip of small pictures below a picture shown large", message: "Bilder" })
+          : t({ comment: "Name of the thumbnail pager below a picture in the lightbox", message: "Bilder" })
       }
     >
       <PictureStepButton {...props} pictureStep="previous" />
@@ -139,13 +139,15 @@ function PictureStepButton(props: PictureThumbnailPagerProps & { pictureStep: Li
     previous: arePagesOfOnePDF
       ? i18n._(SCAN_PAGE_STEP_LABELS.previous)
       : t({
-          comment: "Button below a picture shown large: the picture before it, of the same diary page or photo stack",
+          comment:
+            "Button below a picture in the lightbox: the picture before it, of the same diary page or photo stack",
           message: "Voriges Bild",
         }),
     next: arePagesOfOnePDF
       ? i18n._(SCAN_PAGE_STEP_LABELS.next)
       : t({
-          comment: "Button below a picture shown large: the picture after it, of the same diary page or photo stack",
+          comment:
+            "Button below a picture in the lightbox: the picture after it, of the same diary page or photo stack",
           message: "Nächstes Bild",
         }),
   } satisfies Record<LightboxPictureStep, string>;
@@ -190,7 +192,8 @@ function PictureThumbnailButton(props: {
               }),
             )
           : t({
-              comment: "Name of a small picture in the strip below a picture shown large: shows that picture large",
+              comment:
+                "Name of a small picture in the thumbnail pager below a picture in the lightbox: shows that picture instead",
               message: `Bild ${pictureNumber} von ${pictureCount}`,
             })
       }
@@ -225,7 +228,7 @@ function PicturePositionText(props: PicturePositionProps) {
       }),
     )
   ) : (
-    <Trans comment="Beside the strip of small pictures below a picture shown large: which of the pictures of the same diary page or photo stack is shown">
+    <Trans comment="Beside the thumbnail pager below a picture in the lightbox: which of the pictures of the same diary page or photo stack is shown">
       Bild {pictureNumber} von {pictureCount}
     </Trans>
   );

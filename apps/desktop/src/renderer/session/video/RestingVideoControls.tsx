@@ -22,12 +22,12 @@ export function RestingPlaybackRate({ className }: { className?: string }) {
   return (
     <>
       <Button className={className} iconEnd="chevron" aria-disabled="true" {...getTooltipProps(tooltipId, true)}>
-        <Trans comment="Resting button below a video shown large outside the room “Transkription”: the tempo of the playback, which cannot be changed here; {playbackRateText}: the tempo, always 1,0×">
+        <Trans comment="Resting button below a video in the lightbox outside the room “Transkription”: the tempo of the playback, which cannot be changed here; {playbackRateText}: the tempo, always 1,0×">
           Tempo {playbackRateText}
         </Trans>
       </Button>
       <Tooltip id={tooltipId} describes>
-        <Trans comment="Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms">
+        <Trans comment="Tooltip of the resting button “Tempo 1,0×” below a video in the lightbox outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms">
           Ein anderes Tempo gibt es nur im Raum „Transkription“.
         </Trans>
       </Tooltip>
@@ -48,7 +48,7 @@ export function RestingAudioSourceChoice() {
   return (
     <div className={styles.restingVideoControls}>
       <label id={labelId} htmlFor={buttonId}>
-        <Trans comment="Label of the resting choice below a video shown large in the room “Material”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”">
+        <Trans comment="Label of the resting choice below a video in the lightbox of the room “Material”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”">
           Ton hören von
         </Trans>
       </label>
@@ -60,12 +60,12 @@ export function RestingAudioSourceChoice() {
         aria-labelledby={`${labelId} ${buttonId}`}
         {...getTooltipProps(tooltipId, true)}
       >
-        <Trans comment="Resting choice after “Ton hören von” below a video shown large in the room “Material”: the recording's own sound">
+        <Trans comment="Resting choice after “Ton hören von” below a video in the lightbox of the room “Material”: the recording's own sound">
           dieser Aufnahme
         </Trans>
       </Button>
       <Tooltip id={tooltipId} describes>
-        <Trans comment="Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large in the room “Material”: hearing another recording's sound with the picture is a function of the rooms “Zeitachse” and “Transkription”, not a setting made there for all rooms">
+        <Trans comment="Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video in the lightbox of the room “Material”: hearing another recording's sound with the picture is a function of the rooms “Zeitachse” and “Transkription”, not a setting made there for all rooms">
           Den Ton einer anderen Aufnahme hörst du in den Räumen „Zeitachse“ und „Transkription“.
         </Trans>
       </Tooltip>
