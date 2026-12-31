@@ -14,7 +14,7 @@ import {
 } from "./anchorPlace.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
 import type { AnchorRefinement } from "./anchorRefinement.ts";
-import { getLoudnessValueAt, type Envelope } from "./envelope.ts";
+import { getLoudnessValueAt, type Envelope } from "../../session/index.ts";
 import { getPeakAmplitude } from "./waveformShape.ts";
 import type { MediaRange } from "./waveformTiles.ts";
 

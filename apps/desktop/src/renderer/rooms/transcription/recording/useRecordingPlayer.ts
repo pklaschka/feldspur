@@ -7,9 +7,8 @@ import {
   releaseVolume,
   useMediaAddress,
 } from "../../../platform/index.ts";
-import type { PlayableRecording } from "../../../session/index.ts";
+import { getAudioSourceCandidatesOfSession, type PlayableRecording } from "../../../session/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
-import { getAudioSourceCandidatesOfSession } from "./audioSources.ts";
 import type { AudioSourceSound } from "./audioSourcePlayer.ts";
 import { RecordingMediaPlayer } from "./recordingMediaPlayer.ts";
 import type { RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";
@@ -17,7 +16,7 @@ import type { RecordingPlayer } from "./recordingPlayer.ts";
 
 /**
  * The player for the open recording: one per open recording, held by the room. It starts at the point the room's
- * store remembers for the recording (`positionMediaMsBySourceId`) with the tempo and the heard recording kept there.
+ * store remembers for the recording (`positionMediaMsBySourceId`) with the tempo and the audible recording kept there.
  * The point is stored again whenever the playback pauses and as the recording is left; a chosen tempo and a chosen
  * “Ton hören von” are stored as they change. The shared playback of the session follows the point, so the minimap
  * shows it. A `seek` before the media element is ready is kept and applied once it is.
@@ -56,7 +55,7 @@ export function useRecordingPlayer(sessionView: SessionView, source: SourceView 
   useEffect(() => {
     if (player && source) player.updateSession(getRecordingPlayerSession(sessionView, source));
   }, [player, sessionView, source]);
-  // Syncs the room's stores with the player: what it stands at when it pauses, the tempo and the heard recording as
+  // Syncs the room's stores with the player: what it stands at when it pauses, the tempo and the audible recording as
   // they change; as the recording is left (or the room), the player stops and its point is kept.
   useEffect(() => {
     if (!player) return;

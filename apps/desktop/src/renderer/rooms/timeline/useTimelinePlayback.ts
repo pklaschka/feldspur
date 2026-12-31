@@ -4,12 +4,13 @@ import { useCommand } from "../../commands/index.ts";
 import { playback } from "../../platform/index.ts";
 import { clampToRange, getPlayableRecordings, type AxisRange } from "../../session/index.ts";
 import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
-import { hasNoRecordingToPlay, timeline } from "./store.ts";
+import { getAudibleRecordings, hasNoRecordingToPlay, timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
 
 /**
  * The playback of the room “Zeitachse”: the axis plays its recordings through the shared playback (`usePlayer`), and
- * the command `togglePlayback` (“Abspielen”, Space or F4) starts and pauses it while there is something to hear. The
+ * the command `togglePlayback` (“Abspielen”, Space or F4) starts and pauses it while there is something to hear. While
+ * a video in the lightbox has one recording chosen under “Ton hören von”, that one alone sounds (`onlyAudibleSourceId`). The
  * arrow keys move the playhead by a second, with Shift by ten, F8 and F9 by five, within what the session holds; not
  * while a flow of the task panel has players of its own.
  *
@@ -20,7 +21,8 @@ export function useTimelinePlayback(sessionView: SessionView, contentRange: Axis
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
   const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
-  usePlayer(getPlayableRecordings(sessionView), contentRange, hasOwnPlayers);
+  const onlyAudibleSourceId = timeline.useValue((state) => state.onlyAudibleSourceId);
+  usePlayer(getAudibleRecordings(getPlayableRecordings(sessionView), onlyAudibleSourceId), contentRange, hasOwnPlayers);
   const isPlaybackAvailable = !timeline.useValue(hasNoRecordingToPlay) && contentRange !== null;
   useCommand(
     TIMELINE_COMMANDS.togglePlayback,

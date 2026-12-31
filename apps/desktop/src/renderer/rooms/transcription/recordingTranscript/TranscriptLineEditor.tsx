@@ -210,7 +210,7 @@ function moveOnWithEnter(event: KeyboardEvent<HTMLElement>, nextTranscriptLineId
 /**
  * A click elsewhere finishes the line: the focus left the row, and not because the window lost it. A window in the
  * background keeps the line in work and stores what it holds (`useSavingEditedTranscriptLineWhenWindowLeaves`). So does
- * a dialog that opens over the room, such as the video shown large by a double click: closing, it gives the focus back
+ * a dialog that opens over the room, such as the video in the lightbox by a double click: closing, it gives the focus back
  * to the field it came from.
  */
 function finishWhenFocusLeavesRow(event: FocusEvent<HTMLElement>): void {

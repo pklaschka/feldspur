@@ -25,8 +25,8 @@ export interface ScanPageCanvasProps {
   /** How far the page is zoomed in: 1 = the whole page fits (`ScanPageZoom.zoomFactor`). */
   zoomFactor: number;
   /**
-   * Whether the magnifier lies over the page: it follows the pointer, and otherwise stands on the frame whose flag has
-   * the focus, or on the selected entry's frame.
+   * Whether the magnifier lies over the page: it follows the pointer over the page, and without the pointer there it
+   * stands on the frame whose flag the keyboard is at, if any.
    */
   isMagnifierOn: boolean;
   /**

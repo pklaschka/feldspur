@@ -3,7 +3,6 @@
  * small drawing.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
-import type { MediaRange } from "./waveformTiles.ts";
 
 /** How loud a recording is over its length. */
 export interface Envelope {
@@ -14,7 +13,11 @@ export interface Envelope {
 }
 
 /** A part of a recording, to be drawn in so many columns. */
-export interface EnvelopePart extends MediaRange {
+export interface EnvelopePart {
+  /** Where the part begins, in ms from the start of the file. */
+  fromMediaMs: number;
+  /** Where the part ends, in ms from the start of the file. */
+  toMediaMs: number;
   columnCount: number;
 }
 
@@ -35,6 +38,12 @@ const QUIETEST_FULL_HEIGHT_LOUDNESS = 125;
  * reaches a third of its height.
  */
 const COLUMN_HEIGHT_EXPONENT = 0.5;
+
+/** An amplitude ten times as high is this many decibels more. */
+const DECIBELS_PER_TENFOLD_AMPLITUDE = 20;
+
+/** The middle of a value lies this far behind its start, counted in values. */
+const VALUE_MIDDLE_OFFSET = 0.5;
 
 /**
  * Reduces an envelope to the shape of a drawing at most `maxPixelWidth` pixels wide: one number per vertical pixel
@@ -79,7 +88,9 @@ export function getEnvelopePartShape({ rate, loudnessValues }: Envelope, envelop
     QUIETEST_FULL_HEIGHT_LOUDNESS,
   );
   return columnLoudness.map((loudness) =>
-    loudness === null ? null : 10 ** (((loudness - loudest) * LOUDNESS_STEP_DB * COLUMN_HEIGHT_EXPONENT) / 20),
+    loudness === null
+      ? null
+      : 10 ** (((loudness - loudest) * LOUDNESS_STEP_DB * COLUMN_HEIGHT_EXPONENT) / DECIBELS_PER_TENFOLD_AMPLITUDE),
   );
 }
 
@@ -103,7 +114,7 @@ function getLoudestValue(loudnessValues: Uint8Array, startValuePosition: number,
 /** Between the middles of the two values next to a point, on the straight line from one to the other. */
 function getInterpolatedLoudness(loudnessValues: Uint8Array, atValuePosition: number): number {
   const lastIndex = loudnessValues.length - 1;
-  const positionFromFirstMiddle = Math.min(lastIndex, Math.max(0, atValuePosition - 0.5));
+  const positionFromFirstMiddle = Math.min(lastIndex, Math.max(0, atValuePosition - VALUE_MIDDLE_OFFSET));
   const previousIndex = Math.floor(positionFromFirstMiddle);
   const previousLoudness = loudnessValues[previousIndex] ?? 0;
   const nextLoudness = loudnessValues[Math.min(lastIndex, previousIndex + 1)] ?? 0;

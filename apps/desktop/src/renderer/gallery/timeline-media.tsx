@@ -1,6 +1,6 @@
 /**
  * Media for the gallery states of the room “Zeitachse”: a silent recording in place of every original, so players
- * load and can play, and the gallery's picture in place of every photo.
+ * load and can play, the gallery's picture in place of every photo, or media that no element can read.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { Peaks } from "@feldspur/core/waveform";
@@ -12,6 +12,9 @@ import { SESSION_VIEW } from "./fixtures.ts";
 const SILENT_RECORDING_DURATION_MS = toMilliseconds({ minutes: 23 });
 /** The fewest samples a player takes, so the silence stays small. */
 const SILENT_RECORDING_SAMPLE_RATE = 3000;
+
+/** An address that holds neither a picture nor a recording. */
+const UNREADABLE_MEDIA_ADDRESS = "data:application/octet-stream;base64,AAAA";
 
 /** The gallery's picture, in place of every photo. */
 const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
@@ -63,6 +66,11 @@ export function withPicturesAndPlayableRecordings(render: () => ReactNode): () =
 /** Shows the state with players that can play (`getSilentRecordingAddress`). */
 export function withPlayableRecordings(render: () => ReactNode): () => ReactNode {
   return () => <MediaAddressProvider value={getSilentRecordingAddress}>{render()}</MediaAddressProvider>;
+}
+
+/** Shows the state with media no element can read: every picture and video reports an error. */
+export function withUnreadableMedia(render: () => ReactNode): () => ReactNode {
+  return () => <MediaAddressProvider value={() => UNREADABLE_MEDIA_ADDRESS}>{render()}</MediaAddressProvider>;
 }
 
 /**

@@ -63,6 +63,12 @@ export interface TimelineState {
    * say so and the axis shows where their files lay before. Forgotten as the room is left.
    */
   justSyncedDeviceIds: readonly string[];
+  /**
+   * The one recording the axis lets sound, chosen under “Ton hören von” below a video in the lightbox
+   * (`TimelineVideoLightbox`); `null`: every recording under the playhead sounds. Only while that video is in the lightbox and
+   * the recording can be heard.
+   */
+  onlyAudibleSourceId: string | null;
 }
 
 /** What can happen in the room. */
@@ -83,7 +89,9 @@ export type TimelineEvent =
   /** The anchor flow says which of its recordings the shared playback plays, `null` for none. */
   | { type: "setAnchorFlowPlayedFile"; playedFileId: string | null }
   /** Clocks were synced just now; an empty list forgets the last ones. */
-  | { type: "setJustSyncedDevices"; deviceIds: readonly string[] };
+  | { type: "setJustSyncedDevices"; deviceIds: readonly string[] }
+  /** A video in the lightbox says which recording alone the axis lets sound; `null` for all of them again. */
+  | { type: "setOnlyAudibleSource"; sourceId: string | null };
 
 const START: TimelineState = {
   rememberedViewport: null,
@@ -93,6 +101,7 @@ const START: TimelineState = {
   pendingAnchor: null,
   anchorFlowPlayedFileId: null,
   justSyncedDeviceIds: [],
+  onlyAudibleSourceId: null,
 };
 
 /** The store of the room “Zeitachse”. */
@@ -129,6 +138,9 @@ export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): 
       break;
     case "setJustSyncedDevices":
       state.justSyncedDeviceIds = [...event.deviceIds];
+      break;
+    case "setOnlyAudibleSource":
+      state.onlyAudibleSourceId = event.sourceId;
   }
 }
 
@@ -138,6 +150,22 @@ export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): 
  */
 export function hasNoRecordingToPlay(state: TimelineState): boolean {
   return state.taskPanelFlow?.kind === "anchor" && state.anchorFlowPlayedFileId === null;
+}
+
+/**
+ * The recordings the axis lets sound: all that can, or the one chosen under “Ton hören von” below a video in the lightbox.
+ * Each keeps the volume that applies to it.
+ *
+ * @param onlyAudibleSourceId The chosen recording (`TimelineState.onlyAudibleSourceId`); `null` for all. One that cannot
+ *   sound (it has no place on the axis any more) leaves the axis silent.
+ */
+export function getAudibleRecordings<Recording extends { sourceId: string }>(
+  playableRecordings: readonly Recording[],
+  onlyAudibleSourceId: string | null,
+): readonly Recording[] {
+  return onlyAudibleSourceId === null
+    ? playableRecordings
+    : playableRecordings.filter((recording) => recording.sourceId === onlyAudibleSourceId);
 }
 
 /**

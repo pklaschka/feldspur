@@ -5,13 +5,15 @@
  * carry three dialogs per row.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useNavigate } from "@tanstack/react-router";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileDetails } from "./FileDetails.tsx";
 import { FileMove } from "./FileMove.tsx";
 import { getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
+import { MaterialVideoLightbox } from "./MaterialVideoLightbox.tsx";
 import { SessionMove } from "./SessionMove.tsx";
-import { material } from "./store.ts";
+import { material, type FileDialogRequest } from "./store.ts";
 
 import { FilePictureLightbox } from "../../session/index.ts";
 import { TimeEntry, useSessionChangeMutation } from "../../files/index.ts";
@@ -35,8 +37,8 @@ interface FileChoiceDialogProps {
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Details zu …”, “Anderes Gerät”,
  * “In anderen Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln”,
- * “Setzt eine Aufnahme fort” and “Groß ansehen”. Place it once in the room. Each dialog acts as one undo step and
- * closes; an error stays inside it.
+ * “Setzt eine Aufnahme fort” and “Groß ansehen” (a picture, or a video with its playback). Place it once in the room.
+ * Each dialog acts as one undo step and closes; an error stays inside it.
  */
 export function FileDialogs(props: { sessionView: SessionView }) {
   const { sessionView } = props;
@@ -81,15 +83,47 @@ export function FileDialogs(props: { sessionView: SessionView }) {
         sessionView={sessionView}
         onClose={closeDialog}
       />
-      <FilePictureLightbox
-        open={dialogKind === "largePictureDialog"}
-        source={dialogKind === "largePictureDialog" ? source : undefined}
-        sessionView={sessionView}
-        onClose={closeDialog}
-      />
+      <MaterialFileLightbox dialogKind={dialogKind} source={source} sessionView={sessionView} onClose={closeDialog} />
       <PageImageDialog {...choiceDialogProps} open={dialogKind === "pageImageDialog"} />
       <PhotoStackDialog {...choiceDialogProps} open={dialogKind === "photoStackDialog"} />
       <ContinuationDialog {...choiceDialogProps} open={dialogKind === "continuationDialog"} />
+    </>
+  );
+}
+
+/**
+ * “Groß ansehen”: the picture of the file in the `FilePictureLightbox`, or a video with its playback
+ * (`MaterialVideoLightbox`). Both lead from a missing original to the page “Originaldateien”.
+ */
+function MaterialFileLightbox(props: {
+  dialogKind: FileDialogRequest["kind"] | undefined;
+  source: SourceView | undefined;
+  sessionView: SessionView;
+  onClose: () => void;
+}) {
+  const { dialogKind, source, sessionView, onClose } = props;
+  const navigate = useNavigate();
+  const searchOriginals = () => {
+    onClose();
+    void navigate({ to: "/project/originals" });
+  };
+  return (
+    <>
+      <FilePictureLightbox
+        open={dialogKind === "pictureLightboxDialog"}
+        source={dialogKind === "pictureLightboxDialog" ? source : undefined}
+        sessionView={sessionView}
+        onClose={onClose}
+        onSearchOriginals={searchOriginals}
+      />
+      {dialogKind === "videoLightboxDialog" && source && (
+        <MaterialVideoLightbox
+          source={source}
+          sessionView={sessionView}
+          onClose={onClose}
+          onSearchOriginals={searchOriginals}
+        />
+      )}
     </>
   );
 }

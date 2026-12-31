@@ -1,0 +1,18 @@
+/* The line of keys in the footer of the lightbox (`LightboxKeyHints.tsx`): quiet, on one line, never cut. */
+@layer ui {
+  .lightboxKeyHints {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+    white-space: nowrap;
+  }
+
+  .keyHint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}

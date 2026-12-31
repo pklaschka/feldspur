@@ -15,6 +15,7 @@ import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type Cale
 import type { DatasetInfo } from "@feldspur/core";
 import { getNativeText, setNativeTexts } from "../native-texts.ts";
 import { rememberUILocale } from "../ui-locale.ts";
+import { setWindowBackgroundColor } from "../window-background-color.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -46,6 +47,7 @@ import {
   requireStore,
   requireStillOpen,
   takePendingExternalOpenError,
+  getMainWindow,
 } from "../state.ts";
 import { defineErrors, type ErrorsOf, defineMissingError } from "@feldspur/core/errors";
 
@@ -197,6 +199,11 @@ function registerAppIpc(): void {
   handle(IPC.setNativeTexts, (_event, texts: NativeTexts) => setNativeTexts(texts));
   // The UI's language for the start of the next window (`../ui-locale.ts`); anything but a language code is ignored.
   handle(IPC.rememberUILocale, (_event, locale: string) => rememberUILocale(String(locale)));
+  // The ground of the page, for the window behind it (`../window-background-color.ts`); anything but a hex color is
+  // ignored.
+  handle(IPC.setWindowBackgroundColor, (_event, hexColor: string) =>
+    setWindowBackgroundColor(getMainWindow(), String(hexColor)),
+  );
   // Sent by the UI, so checked against the list like the menu's roles: anything else does nothing.
   handle(IPC.editText, (event, action: TextEdit) => {
     if (!Object.hasOwn(TEXT_EDITS, action)) return;

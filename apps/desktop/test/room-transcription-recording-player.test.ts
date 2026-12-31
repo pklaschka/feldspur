@@ -133,6 +133,20 @@ describe("player of the open recording", () => {
       expect(standInMediaElement.play).not.toHaveBeenCalled();
     });
 
+    it("loads a media element that could not be played once more when asked to", () => {
+      // Given a media element that gave up
+      const { player, standInMediaElement } = createPlayer();
+      player.attach(asMediaElement(standInMediaElement));
+      standInMediaElement.dispatchEvent(new Event("error"));
+      // When
+      player.reload();
+      // Then it loads, and is ready once the media element is
+      expect(standInMediaElement.load).toHaveBeenCalledTimes(1);
+      expect(player.getSnapshot().status).toBe("loading");
+      standInMediaElement.becomeReady();
+      expect(player.getSnapshot().status).toBe("ready");
+    });
+
     it("says that the original is missing, whatever the media element reports", () => {
       const { player, standInMediaElement } = createPlayer({ session: { ...SESSION, isOriginalMissing: true } });
       player.attach(asMediaElement(standInMediaElement));
@@ -185,6 +199,43 @@ describe("player of the open recording", () => {
       standInMediaElement.advance(40);
       runFrame();
       expect(reports).toHaveBeenCalledTimes(reportCount);
+    });
+
+    it("plays on when it is paused and started again before the media element has reported the pause", async () => {
+      // Given a media element as in the browser: it reports a pause late, and gives up a start that was paused with an
+      // error
+      const { player, standInMediaElement } = createReadyPlayer({ positionMediaMs: 60_000 });
+      let giveUpFirstStart: (reason: DOMException) => void = () => {};
+      standInMediaElement.play.mockImplementationOnce(() => {
+        standInMediaElement.paused = false;
+        return new Promise((_resolve, reject) => (giveUpFirstStart = reject));
+      });
+      standInMediaElement.pause.mockImplementationOnce(() => {
+        standInMediaElement.paused = true;
+      });
+      player.togglePlayback();
+      // When it is paused and started again, and only then the media element reports both
+      player.togglePlayback();
+      player.togglePlayback();
+      standInMediaElement.dispatchEvent(new Event("pause"));
+      giveUpFirstStart(new DOMException("interrupted by a call to pause()", "AbortError"));
+      await Promise.resolve();
+      // Then it plays
+      expect(player.getSnapshot().isPlaying).toBe(true);
+      expect(standInMediaElement.paused).toBe(false);
+      // And a pause from outside still counts
+      standInMediaElement.pause();
+      await Promise.resolve();
+      expect(player.getSnapshot().isPlaying).toBe(false);
+    });
+
+    it("stays paused when the media element refuses to play", async () => {
+      const { player, standInMediaElement } = createReadyPlayer();
+      standInMediaElement.play.mockRejectedValueOnce(new DOMException("no supported source", "NotSupportedError"));
+      player.play();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(player.getSnapshot().isPlaying).toBe(false);
     });
 
     it("goes one second back when it resumes with “Abspielen, Anhalten”", () => {

@@ -2,7 +2,7 @@
  * Playback column of an open recording in the room “Transkription”.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { UnplayableRecordingStatus } from "../../../session/index.ts";
@@ -13,6 +13,7 @@ import { SourceNotes } from "../notes/SourceNotes.tsx";
 import { transcriptionSettings } from "../store.ts";
 import { WAVEFORM_WINDOW_DURATIONS_MS } from "../transcriptionSettings.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
+import { RecordingVideoLightbox } from "./RecordingVideoLightbox.tsx";
 import { PlaybackControls } from "./PlaybackControls.tsx";
 import { QuietPartsSwitch } from "./QuietPartsSwitch.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
@@ -37,13 +38,14 @@ export interface RecordingPaneProps {
  * larger one): head with label, file name and device (long names cut in the middle), the picture with time and point,
  * “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”, “+ 5 s”, “Tempo”, “Ton hören von”, then the
  * notes on the file (`SourceNotes`) and “Transkript importieren…”. While the original is missing, a note stands in
- * place of picture and waveform and nothing plays. It attaches the room's playback commands, so it must be shown
- * wherever a recording is open. In a wide column “Ton hören von” stands beside the buttons and the import beside the
- * notes, which leaves the video more height. The column scrolls as a whole when the window is low.
+ * place of picture and waveform and nothing plays. It holds the lightbox of a video (`RecordingVideoLightbox`). It
+ * attaches the room's playback commands, so it must be shown wherever a recording is open. In a wide column “Ton hören
+ * von” stands beside the buttons and the import beside the notes, which leaves the video more height. The column
+ * scrolls as a whole when the window is low.
  */
 export function RecordingPane({ sessionView, source, player }: RecordingPaneProps): ReactNode {
   const { t } = useLingui();
-  const status = useRecordingPlayerValue(player, (snapshot) => snapshot.status);
+  const [isVideoInLightbox, setIsVideoInLightbox] = useState(false);
   usePlaybackCommands(player);
   return (
     <section
@@ -55,34 +57,22 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
       })}
     >
       <RecordingPaneHeader source={source} />
-      {status === "missing" ? (
-        <MissingOriginalNote tone="warn" sessionId={sessionView.session.id} sourceId={source.id}>
-          <Trans comment="Playback column of the room “Transkription”, in place of picture and waveform, when the original file of the open recording is missing">
-            Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da
-            ist.
-          </Trans>
-        </MissingOriginalNote>
-      ) : (
-        <>
-          <RecordingPicture source={source} player={player} />
-          <UnplayableRecordingStatus
-            unplayableRecording={status === "unplayable" ? source : null}
-            consequenceSentence={
-              <Trans comment="Playback column of the room “Transkription”, after “V-03 lässt sich nicht abspielen.”: what still works">
-                Die Zeilen kannst du trotzdem lesen und ändern.
-              </Trans>
-            }
-          />
-          <div className={styles.waveformSettings}>
-            <WaveformWindowDurationChoice />
-            <QuietPartsSwitch sessionView={sessionView} player={player} />
-          </div>
-          <RecordingWaveform
-            sourceId={source.id}
-            player={player}
-            waveformMarks={getWaveformMarks(sessionView, source.id)}
-          />
-        </>
+      <RecordingPictureAndWaveform
+        sessionView={sessionView}
+        source={source}
+        player={player}
+        onOpenLightbox={() => setIsVideoInLightbox(true)}
+      />
+      {/* Beside the picture, not in it: a click in the lightbox is none on the small picture. And outside the choice
+          above: a video whose original turns out to be missing while it is in the lightbox stays open, and the lightbox says so. */}
+      {source.sourceKind === "video" && (
+        <RecordingVideoLightbox
+          open={isVideoInLightbox}
+          onClose={() => setIsVideoInLightbox(false)}
+          sessionView={sessionView}
+          source={source}
+          player={player}
+        />
       )}
       <div className={styles.playback}>
         <PlaybackControls player={player} />
@@ -95,6 +85,44 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
         <RecordingTranscriptImportOffer />
       </div>
     </section>
+  );
+}
+
+/**
+ * Picture and waveform of the open recording; while its original is missing, the note that says so in their place.
+ *
+ * @param props.onOpenLightbox Opens the video in the lightbox; the playback column holds that view.
+ */
+function RecordingPictureAndWaveform(props: RecordingPaneProps & { onOpenLightbox: () => void }) {
+  const { sessionView, source, player } = props;
+  const status = useRecordingPlayerValue(player, (snapshot) => snapshot.status);
+  return status === "missing" ? (
+    <MissingOriginalNote tone="warn" sessionId={sessionView.session.id} sourceId={source.id}>
+      <Trans comment="Playback column of the room “Transkription”, in place of picture and waveform, when the original file of the open recording is missing">
+        Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist.
+      </Trans>
+    </MissingOriginalNote>
+  ) : (
+    <>
+      <RecordingPicture source={source} player={player} onOpenLightbox={props.onOpenLightbox} />
+      <UnplayableRecordingStatus
+        unplayableRecording={status === "unplayable" ? source : null}
+        consequenceSentence={
+          <Trans comment="Playback column of the room “Transkription”, after “V-03 lässt sich nicht abspielen.”: what still works">
+            Die Zeilen kannst du trotzdem lesen und ändern.
+          </Trans>
+        }
+      />
+      <div className={styles.waveformSettings}>
+        <WaveformWindowDurationChoice />
+        <QuietPartsSwitch sessionView={sessionView} player={player} />
+      </div>
+      <RecordingWaveform
+        sourceId={source.id}
+        player={player}
+        waveformMarks={getWaveformMarks(sessionView, source.id)}
+      />
+    </>
   );
 }
 

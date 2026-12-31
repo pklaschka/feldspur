@@ -9,8 +9,9 @@ für `mock.html?s=…`. Weicht die App künftig an einer weiteren Stelle bewusst
 
 **Große Ansicht für Bilder und Videos (382):** Dafür gibt es keinen Bildschirm in der Attrappe. Es gilt die große Ansicht
 der Zeitachse („Groß ansehen“): eingepasst ins Fenster, vergrößern mit der Lupe (Taste L), ‹ und › durch alle Bilder einer
-Seite, eines Stapels oder eines PDF. Im Raum „Material“ steht sie im Menü jedes Fotos und jedes Scans, bei Videos nicht;
-ein Video zeigen die Zeitachse und die Transkription groß.
+Seite, eines Stapels oder eines PDF. Im Raum „Material“ steht sie im Menü jedes Fotos, Scans und Videos (Taste F), auch
+wenn das Original fehlt oder nicht lesbar ist: Dann sagt sie das selbst. Solange sie offen ist, hat das Fenster hinter
+der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand nichts hell aufblitzt.
 
 ## Start und Übersicht
 
@@ -167,10 +168,10 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **109 · „Uhrzeit eintragen…“ als Formular an der Stelle.** Entwurf: Link ohne aufgeklappten Zustand. App: Formular an der Stelle des Links. Grund: Der Entwurf zeigt nur den Link.
 - **110 · Zeitbelege als Schalter statt Auswahl.** Entwurf: Zeitbelege als Auswahl (Optionsfelder): einer gilt. App: Schalter je Beleg mit „gilt ± …“ / „–“ / „aus“.
 - **Eingetragene Uhrzeit löschen** (Testrunde vom 27.12.2026). Entwurf: nicht gezeichnet. App: Neben einer von Hand eingetragenen oder angesagten Uhrzeit steht ein Papierkorb, auch in „Details…“ im Raum „Material“. Gelesene Zeitbelege lassen sich nur abschalten.
-- **111 · „Groß ansehen“ mit Lightbox und Lupe.** Entwurf: Kein solcher Knopf. App: Knopf unten rechts am Bild (Foto, Scan auch PDF, Video); Lightbox mit Titel, Kreuz und „Lupe“ (L).
+- **111 · „Groß ansehen“ mit Lightbox und Lupe.** Entwurf: Kein solcher Knopf. App: Knopf unten rechts am Bild (Foto, Scan auch PDF, Video); Lightbox nach dem Entwurf „Großansicht“: dunkle Bühne, Kopfzeile der Datei, „Lupe“ (L), Leiste kleiner Bilder; Esc beendet zuerst die Lupe.
 - **112 · Video läuft in der Seitenleiste stumm mit.** Entwurf: Standbild. App: Das Video läuft stumm mit, solange abgespielt wird und die Abspielmarke auf ihm liegt.
 - **113 · PDF-Scan in der Seitenleiste.** Entwurf: nicht gezeichnet. App: Zeigt die erste Scanseite über pdf.js mit „Groß ansehen“ und „Lupe“; andere PDFs zeigen das Datei-Zeichen.
-- **114 · Video in „Groß ansehen“ mit Abspielknopf.** Entwurf: nicht gezeichnet. App: Kopf der Lightbox zeigt bei Video „Abspielen“/„Anhalten“, Leertaste spielt und hält an. Grund: Im offenen Dialog ließ sich das Video nicht anhalten.
+- **114 · Video in „Groß ansehen“ mit Abspielknopf.** Entwurf: nicht gezeichnet. App: Unter dem Video stehen der Streifen der Aufnahme und „Abspielen“/„Anhalten“ (F4, Leertaste), „− 5 s“ (F8, F3), „+ 5 s“ (F9, F5); auf der Zeitachse und im Material ruht „Tempo“, weil es das nur in der Transkription gibt. „Ton hören von“ ist auf der Zeitachse wählbar: „allen Aufnahmen“ (voreingestellt), „dieser Aufnahme“ oder eine andere, die zur selben Zeit läuft, allein; nach dem Schließen spielt die Achse wieder alle. Im Material ruht es. Grund: Im offenen Dialog ließ sich das Video nicht anhalten.
 
 ### Menü der Uhr (`zeitachse-uhr-menue`)
 
@@ -248,7 +249,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 
 ### Tagebuch, Lupe (`zeitachse-tagebuch-lupe`)
 
-- **163 · Lupe ohne Zeiger auf dem gewählten Rahmen.** Entwurf: Die Linse steht am Zeiger, im Bild weiter oben auf der rechten Seite. App: Mit Zeiger wie im Entwurf. Ohne Zeiger steht die Linse auf dem Rahmen mit Fokus oder auf dem gewählten Eintrag.
+- **163 · Lupe ohne Zeiger nur am Rahmen mit Tastaturfokus.** Entwurf: Die Linse steht am Zeiger, im Bild weiter oben auf der rechten Seite. App: Mit Zeiger über dem Bild wie im Entwurf, schon beim Einschalten. Steht der Zeiger nicht über dem Bild, gibt es keine Linse (Zuri, 27.12.2026, dritte Testrunde; vorher stand sie dann auf dem gewählten Eintrag). Einzige Ausnahme: Steht die Tastatur auf dem Fähnchen eines Rahmens (sichtbarer Fokus), steht die Linse auf diesem Rahmen, bis der Zeiger über das Bild fährt. Dasselbe gilt in der großen Ansicht, die keine solche Stelle der Tastatur hat.
 - **Lupe mit Taste im Knopf und Esc (Zuri, 27.12.2026, ohne Nummer).** Entwurf: Die Taste L steht im Tooltip, Esc ist nicht gezeichnet. App: L steht im Knopf „Lupe“. Esc schaltet die Lupe aus, bevor es ein Feld zurücksetzt oder etwas schließt; nur ein offener Dialog, ein Menü oder ein Blatt geht vor.
 
 ### Tagebuch, zurück zur Transkription (`zeitachse-tagebuch-zurueck`)

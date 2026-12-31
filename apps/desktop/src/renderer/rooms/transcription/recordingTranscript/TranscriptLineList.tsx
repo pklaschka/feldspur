@@ -91,7 +91,7 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
       </ul>
       <TranscriptLineTooltips tooltipIdPrefix={tooltipIdPrefix} />
       {isPlaying && !isFollowing && (
-        <Button size="sm" className={styles.toHeardTranscriptLine} onClick={() => setIsFollowing(true)}>
+        <Button size="sm" className={styles.toPlayedTranscriptLine} onClick={() => setIsFollowing(true)}>
           {t({
             comment:
               "Button at the lower right of the transcript lines while the recording plays and the list no longer rolls along: rolls to the line heard right now and follows again",

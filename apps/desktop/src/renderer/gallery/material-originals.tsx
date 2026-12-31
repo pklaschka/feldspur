@@ -1,11 +1,14 @@
 /**
  * States of the gallery for the originals in the room “Material”: missing and changed originals, a
- * check while it runs and after it found everything in order, and what a search in a folder came to.
+ * check while it runs and after it found everything in order, what a search in a folder came to, and a video in the
+ * lightbox whose original is missing.
  */
-import type { FileCheckRun, OriginalsSearchResult } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult, SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
+import { getFileEntrySelector, getFileMenuSelector } from "./material-selectors.ts";
 import type { GalleryState } from "./states.tsx";
+import { withUnreadableMedia } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 
@@ -30,6 +33,13 @@ const ONE_CHANGED = {
   sources: SESSION_VIEW.sources.map((source) =>
     source.id === "v2" ? { ...source, file: "changed" as const } : source,
   ),
+};
+/** The video that is in the lightbox. */
+const VIDEO_ID = "v2";
+/** The session with a video whose original is not at its place. */
+const VIEW_WITH_MISSING_VIDEO: SessionView = {
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) => (source.id === VIDEO_ID ? { ...source, file: "missing" } : source)),
 };
 /** A search that found V-04 and passed over a file of the same name for V-05. */
 const SEARCHED: OriginalsSearchResult = {
@@ -80,6 +90,18 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
       showApp(ROOM, {
         searchOriginals: async () => ({ sessionView: AFTER_SEARCH, originalsSearchResult: SEARCHED }),
       }),
+    ),
+  },
+  {
+    id: "material-file-video-lightbox-missing",
+    group: "rooms/material",
+    title:
+      "Material: a video in the lightbox whose original is missing: the stage says why, with “Originale suchen…” and “Erneut laden”; seek bar and buttons are gone",
+    render: withUnreadableMedia(
+      showAfterSteps(
+        [{ click: getFileMenuSelector(VIDEO_ID) }, { click: getFileEntrySelector(VIDEO_ID, 1) }],
+        showApp(ROOM, { getSession: async () => VIEW_WITH_MISSING_VIDEO }),
+      ),
     ),
   },
 ];

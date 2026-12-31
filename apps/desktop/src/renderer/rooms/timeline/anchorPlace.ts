@@ -8,7 +8,7 @@
  */
 import type { AnchorRefinement } from "./anchorRefinement.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
-import type { Envelope } from "./envelope.ts";
+import type { Envelope } from "../../session/index.ts";
 import type { MediaRange } from "./waveformTiles.ts";
 
 /** A stretch of places: from the first to the last, counted as `anchorPlaceOffsetMs`. */

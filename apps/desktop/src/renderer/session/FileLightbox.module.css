@@ -1,0 +1,83 @@
+/*
+ * What the top line of a file's lightbox shows of the file (`FileLightbox.tsx`): the round icon of its kind, its
+ * short label in the kind's color, its name.
+ */
+@layer app {
+  /* The lightbox itself (`className` of `Lightbox`): holds the measures of the round icon in its top line. */
+  .fileLightbox {
+    --icon-frame-size: calc(7 * var(--grid));
+    --icon-size: calc(4 * var(--grid));
+  }
+
+  /* The round icon of the file's kind. */
+  .sourceKindIcon {
+    --kind-color: var(--kind-other);
+    --kind-ground-color: var(--sunken);
+
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--icon-frame-size);
+    block-size: var(--icon-frame-size);
+    border-radius: var(--radius-round);
+    background-color: var(--kind-ground-color);
+    color: var(--kind-color);
+
+    & svg {
+      inline-size: var(--icon-size);
+      block-size: var(--icon-size);
+    }
+
+    &[data-kind="video"] {
+      --kind-color: var(--kind-video);
+      --kind-ground-color: var(--kind-video-soft);
+    }
+
+    &[data-kind="audio"] {
+      --kind-color: var(--kind-audio);
+      --kind-ground-color: var(--kind-audio-soft);
+    }
+
+    &[data-kind="photo"] {
+      --kind-color: var(--kind-photo);
+      --kind-ground-color: var(--kind-photo-soft);
+    }
+
+    &[data-kind="diary"] {
+      --kind-color: var(--kind-diary);
+      --kind-ground-color: var(--kind-diary-soft);
+    }
+  }
+
+  /* The short label stays in the UI face, as everywhere a label stands before a name. */
+  .label {
+    --kind-color: var(--kind-other);
+
+    margin-inline-end: var(--space-1);
+    color: var(--kind-color);
+    font-family: var(--font-ui);
+    font-size: var(--text-title);
+    font-weight: inherit;
+    font-variant-numeric: tabular-nums;
+
+    &[data-kind="video"] {
+      --kind-color: var(--kind-video);
+    }
+
+    &[data-kind="audio"] {
+      --kind-color: var(--kind-audio);
+    }
+
+    &[data-kind="photo"] {
+      --kind-color: var(--kind-photo);
+    }
+
+    &[data-kind="diary"] {
+      --kind-color: var(--kind-diary);
+    }
+  }
+
+  .fileName {
+    color: var(--ink);
+  }
+}

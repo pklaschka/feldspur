@@ -24,6 +24,7 @@ import {
 } from "../src/renderer/gallery/transcription-photo-fixture.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { searchTranscription } from "../src/renderer/rooms/transcription/list/transcriptionSearch.ts";
+import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import {
   click,
@@ -275,6 +276,132 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     await act(settle);
     expect(setMainImage).toHaveBeenCalledExactlyOnceWith(STACKED_PHOTO_IDS[0], null);
     expect(getSheet().querySelector("h3")!.textContent).toMatch(/^Motiv \d+ von 15$/);
+  });
+
+  it("opens a photo of a stack in the lightbox with the stack to page through and the stack's description", async () => {
+    // Given: the second photo of a stack of three, whose top photo is described
+    const described = getViewWithChangedSources(VIEW_WITH_STACKED_PHOTOS, {
+      [UNDESCRIBED_PHOTO_ID]: { imageDescription: "Zwei Kinder am Gehege" },
+    });
+    await openRoom(`source=${STACKED_PHOTO_IDS[0]}`, described);
+
+    // When
+    await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
+
+    // Then: the same lightbox as in “Zeitachse” and “Material”
+    const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
+    expect(lightbox.querySelector("output")!.textContent).toBe("Bild 2 von 3");
+    expect(lightbox.querySelector("h1")!.textContent).toContain("F-11");
+    expect(lightbox.textContent).toContain("BeschreibungZwei Kinder am Gehege");
+
+    // When: ‹
+    await click(lightbox.querySelector('button[aria-label="Voriges Bild"]'));
+    // Then
+    expect(lightbox.querySelector("output")!.textContent).toBe("Bild 1 von 3");
+    expect(lightbox.textContent).toContain("BeschreibungZwei Kinder am Gehege");
+  });
+
+  it("opens the photo in the lightbox with the key F, but types an f into the description", async () => {
+    // Given: a photo's sheet; the button names the key
+    await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
+    const enlargeButton = getSheet().querySelector('button[aria-label="Groß ansehen"]')!;
+    expect(enlargeButton.getAttribute("aria-keyshortcuts")).toBe("F");
+
+    // When: F in the field of the description
+    getField().focus();
+    await settleAfter(() =>
+      getField().dispatchEvent(
+        new KeyboardEvent("keydown", { key: "f", code: "KeyF", bubbles: true, cancelable: true }),
+      ),
+    );
+    // Then
+    expect(document.querySelector("dialog[open]")).toBeNull();
+
+    // When: F outside a field
+    await settleAfter(() => getField().blur());
+    await press({ key: "f", code: "KeyF" });
+    // Then
+    expect(document.querySelector("dialog[open] h1")!.textContent).toContain("F-0");
+  });
+
+  it("opens the photo in the lightbox with the key F after Esc has left the field of the description", async () => {
+    // Given: a photo's sheet, the caret in the description
+    await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
+    getField().focus();
+
+    // When: Esc leaves the field, then F
+    await settleAfter(() =>
+      getField().dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+      ),
+    );
+    expect(document.activeElement).not.toBe(getField());
+    await press({ key: "f", code: "KeyF" });
+
+    // Then
+    expect(document.querySelector("dialog[open] h1")!.textContent).toContain("F-0");
+  });
+
+  it("keeps the lightbox open when the original turns out to be missing, and leads to where originals are looked for", async () => {
+    // Given: a photo in the lightbox; its folder has been renamed since the session was read
+    let isFolderGone = false;
+    const { history } = await openApp(`${ROOM}?source=${DESCRIBED_PHOTO_ID}`, PROJECT, {
+      ...createDiaryStandIns(PHOTO_VIEW),
+      getSession: async () =>
+        isFolderGone
+          ? getViewWithChangedSources(PHOTO_VIEW, { [DESCRIBED_PHOTO_ID]: { file: "missing" } })
+          : PHOTO_VIEW,
+    });
+    await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
+    const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
+    isFolderGone = true;
+
+    // When: the picture cannot be loaded, and the session has been read anew
+    const lightboxImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
+    await settleAfter(() => lightboxImage.dispatchEvent(new Event("error")));
+    await settleAfter(() => undefined);
+
+    // Then: the sheet shows its note, the lightbox stays and says why
+    expect(getSheet().textContent).toContain("Das Original fehlt.");
+    expect(lightbox.isConnected && lightbox.hasAttribute("open")).toBe(true);
+    expect(lightbox.querySelector('[role="alert"]')!.textContent).toContain("Feldspur findet das Original nicht.");
+    expect(findButton("Erneut laden", lightbox)).toBeDefined();
+
+    // When
+    await click(findButton("Originale suchen…", lightbox));
+    // Then
+    expect(history.location.pathname).toBe("/project/originals");
+
+    // When: back in the room
+    await settleAfter(() => history.back());
+    // Then: the photo's sheet is open, nothing is in the lightbox any more
+    expect(getSheet().textContent).toContain("Das Original fehlt.");
+    expect(document.querySelector("dialog[open]")).toBeNull();
+  });
+
+  it("forgets the lightbox of a photo that leaves the session, so it does not open by itself when the photo is back", async () => {
+    // Given: a photo in the lightbox; it has been taken out of the session elsewhere since the session was read
+    let isPhotoGone = false;
+    await openApp(`${ROOM}?source=${DESCRIBED_PHOTO_ID}`, PROJECT, {
+      ...createDiaryStandIns(PHOTO_VIEW),
+      getSession: async () =>
+        isPhotoGone
+          ? { ...PHOTO_VIEW, sources: PHOTO_VIEW.sources.filter((source) => source.id !== DESCRIBED_PHOTO_ID) }
+          : PHOTO_VIEW,
+    });
+    await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
+    const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
+    expect(transcription.get().lightboxPicture).toEqual({ sourceId: DESCRIBED_PHOTO_ID, scanPageIndex: 0 });
+    isPhotoGone = true;
+
+    // When: the picture cannot be loaded, and the session has been read anew
+    const lightboxImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
+    await settleAfter(() => lightboxImage.dispatchEvent(new Event("error")));
+    await settleAfter(() => undefined);
+
+    // Then: nothing is in the lightbox, and the room no longer remembers the picture
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    expect(transcription.get().lightboxPicture).toBeNull();
   });
 
   it("puts another photo on top, which then has no buttons any more", async () => {

@@ -1,75 +1,137 @@
 /*
- * Lightbox (`Lightbox.tsx`): a modal `<dialog>` nearly as large as the window, on a dark scrim; the picture or video
- * inside keeps its proportions and fills what room there is.
+ * Lightbox (`Lightbox.tsx`): a modal `<dialog>` that fills the window with the dark picture ground. A top line says
+ * which file this is, the picture or video below it keeps its proportions and takes what room there is, and the
+ * footer holds what the caller gives it. The colors of everything inside come from the stage's own set
+ * (`data-picture-stage`, `styles/tokens.css`).
  */
 @layer ui {
   .lightbox {
-    /* The room the lightbox leaves to the window's edge. */
-    --window-gap: 2rem;
+    /* Height of the top line: a control with room above and below. */
+    --header-height: calc(14 * var(--grid));
+    /* Room between the content and the edge of the window. */
+    --stage-inline-padding: var(--space-5);
 
     display: none;
     flex-direction: column;
-    gap: var(--space-2);
-    margin: auto;
-    inline-size: calc(100vw - var(--window-gap));
+    margin: 0;
+    inline-size: 100vw;
     max-inline-size: none;
-    block-size: calc(100dvh - var(--window-gap));
+    block-size: 100dvh;
     max-block-size: none;
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-surface);
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    background-color: var(--panel);
+    border: 0;
+    padding: 0;
+    /* Nothing scrolls: the picture gives way to top line and footer. */
+    overflow: hidden;
+    background-color: var(--picture-ground);
     color: var(--ink);
-    box-shadow: var(--shadow-floating);
+    /*
+     * An operating surface: a drag over stage, seek bar, thumbnail pager, legend, buttons or counter marks nothing. What one may want to
+     * copy says so itself (`user-select: text`): the file's name here, the description and what went wrong elsewhere.
+     */
+    user-select: none;
+
+    /* Nor is a picture or a video dragged out of it. */
+    & :is(img, video, canvas) {
+      -webkit-user-drag: none;
+    }
 
     &[open] {
       display: flex;
     }
 
     &::backdrop {
-      background-color: var(--scrim);
+      background-color: var(--picture-ground);
     }
   }
 
   .header {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
+    block-size: var(--header-height);
+    padding-inline: var(--stage-inline-padding) var(--space-4);
+  }
+
+  /* Heading and facts share a baseline, whatever their sizes; the line as a whole sits in the header's middle. */
+  .nameLine {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-inline-size: 0;
   }
 
   .title {
-    flex: 1;
+    flex: 0 1 auto;
     min-inline-size: 0;
     overflow: hidden;
     font-family: var(--font-reading);
-    font-size: var(--text-title);
+    font-size: var(--text-dialog-title);
     font-weight: var(--weight-strong);
     text-overflow: ellipsis;
     white-space: nowrap;
+    user-select: text;
 
     &:focus {
       outline: none;
     }
   }
 
+  /* Gives way before the heading does: a long device name is cut at its end, the file's name stays. */
+  .facts {
+    flex: 0 4 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
   /* A container, so that a picture under the magnifier can be as large as the room (`100cqi`, `100cqb`). */
   .content {
     display: grid;
+    /* One cell as large as the room and no larger: a row of its own height would grow with a wide video. */
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     flex: 1;
     place-items: center;
     min-block-size: 0;
+    margin: var(--space-2) var(--stage-inline-padding) var(--space-3);
     overflow: hidden;
-    border-radius: var(--radius-row);
-    background-color: var(--panel-2);
     container-type: size;
 
+    /*
+     * Never larger than the room, in either direction, so nothing is cut (contain); the lens of the magnifier, a canvas
+     * of its own hidden from assistive technology, keeps its round shape. In the room's own units: a
+     * percentage of the height would not hold a video back whose width alone fits.
+     */
     & img,
-    & canvas,
+    & canvas:not([aria-hidden="true"]),
     & video {
-      max-inline-size: 100%;
-      max-block-size: 100%;
+      max-inline-size: 100cqi;
+      max-block-size: 100cqb;
+      border-radius: var(--radius-row);
       object-fit: contain;
     }
+  }
+
+  /* What the caller gives stands at the window's edge unless it takes the whole width itself. */
+  .footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    min-block-size: var(--header-height);
+    padding-inline: var(--stage-inline-padding);
   }
 
   /*
@@ -85,9 +147,13 @@
     inline-size: min(var(--room-width), var(--room-height) * var(--picture-aspect-ratio));
     aspect-ratio: var(--picture-aspect-ratio);
 
+    /* While the picture cannot be shown, what stands in its place lies on the stage as if the area were not there. */
+    &[data-resting] {
+      display: contents;
+    }
+
     /* A PDF page is a canvas with a name; the lens is one without and keeps its own size. */
-    & img,
-    & canvas[role="img"] {
+    &:not([data-resting]) :is(img, canvas[role="img"]) {
       display: block;
       inline-size: 100%;
       block-size: 100%;

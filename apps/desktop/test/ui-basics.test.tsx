@@ -14,6 +14,7 @@ import {
   CommandButton,
   CommandIconButton,
   IconButton,
+  LineClampedText,
   MiddleTruncatedText,
   Note,
   Segmented,
@@ -54,6 +55,27 @@ describe("MiddleTruncatedText", () => {
     expect(shownText.dataset.tooltip).toBe("V-2");
     expect(shownText.hasAttribute("data-tooltip-only-when-cut")).toBe(true);
     expect(host.querySelector("[title]")).toBeNull();
+  });
+});
+
+describe("LineClampedText", () => {
+  it("keeps the whole text in the page and hands the number of lines to its stylesheet", async () => {
+    const host = await show(<LineClampedText maxLineCount={3}>Aushang am Eingang Nord</LineClampedText>);
+    // happy-dom lays out no lines; that the third line ends in “…” shows in the gallery (`ui-line-clamped-text`).
+    const text = host.querySelector<HTMLElement>("span")!;
+    expect(text.textContent).toBe("Aushang am Eingang Nord");
+    expect(text.style.getPropertyValue("--max-line-count")).toBe("3");
+  });
+
+  it("is a paragraph where the caller says so, with the caller's class beside its own", async () => {
+    const host = await show(
+      <LineClampedText isParagraph maxLineCount={2} className="description">
+        Aushang
+      </LineClampedText>,
+    );
+    const paragraph = host.querySelector("p")!;
+    expect(paragraph.classList.contains("description")).toBe(true);
+    expect(paragraph.classList).toHaveLength(2);
   });
 });
 

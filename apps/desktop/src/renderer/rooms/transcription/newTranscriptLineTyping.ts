@@ -13,7 +13,7 @@ const TYPING_TARGET_SELECTOR =
  * @param isRecordingOpen Whether the room shows a recording; without one there is no row to type into.
  */
 export function useTypingIntoNewTranscriptLine(roomRef: RefObject<HTMLElement | null>, isRecordingOpen: boolean): void {
-  // Syncs the keyboard with the row for new lines. Heard at the window: after a click on an empty area the focus is on
+  // Syncs the keyboard with the row for new lines. Listened to at the window: after a click on an empty area the focus is on
   // the page around the room, where a handler of the room gets nothing.
   useEffect(() => {
     if (!isRecordingOpen) return;

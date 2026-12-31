@@ -1,6 +1,0 @@
-/* The video of the open recording shown large (`LargeRecordingVideo.tsx`): a click on it plays or pauses. */
-@layer app {
-  .largeRecordingVideo {
-    cursor: pointer;
-  }
-}

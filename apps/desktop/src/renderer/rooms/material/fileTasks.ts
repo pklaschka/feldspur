@@ -7,6 +7,12 @@
 import type { SourceKind } from "@feldspur/core";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { isRecording } from "../../files/index.ts";
+import { hasLightboxPicture } from "../../session/index.ts";
+import type { FileDialogRequest } from "./store.ts";
+
+/** The keys of the two dialogs that open a file in the lightbox: its picture, or a video with its playback. */
+// union: picks two of the dialog keys of `FileDialogRequest`
+type LightboxDialogKey = Extract<FileDialogRequest["kind"], "pictureLightboxDialog" | "videoLightboxDialog">;
 
 /**
  * The kinds of images, each with the kind several chosen images can be switched to together (`getKindToSwitchAllTo`).
@@ -29,6 +35,17 @@ export function isImage(source: SourceView) {
 /** Whether the original can be read right now, so that its picture can be shown. */
 export function canReadOriginal({ file }: SourceView) {
   return file !== "missing" && file !== "unreadable";
+}
+
+/**
+ * The key of the dialog that opens a file in the lightbox (“Groß ansehen”): that of its picture, or that of a video with its
+ * playback.
+ *
+ * @returns `null` for a file with neither, such as a sound recording.
+ */
+export function findLightboxDialogKey(source: SourceView): LightboxDialogKey | null {
+  if (hasLightboxPicture(source)) return "pictureLightboxDialog";
+  return source.sourceKind === "video" ? "videoLightboxDialog" : null;
 }
 
 /** The pages an image can be a further image of: other diary pages that are not themselves a further image. */

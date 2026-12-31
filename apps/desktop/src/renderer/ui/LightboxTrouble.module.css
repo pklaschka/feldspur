@@ -1,0 +1,62 @@
+/* What stands on the stage of the lightbox when the picture or video cannot be shown (`LightboxTrouble.tsx`). */
+@layer ui {
+  .lightboxTrouble {
+    --icon-size: calc(7 * var(--grid));
+    /* As wide as a short paragraph reads well. */
+    --explanation-measure: 52ch;
+    /* How long a further try may take before the buttons fade. A wait, not a movement: it stays with less motion. */
+    --retry-fade-delay: 240ms;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    max-inline-size: 100%;
+    padding-inline: var(--space-4);
+    text-align: center;
+
+    /* The picture or video that is loaded once more waits unseen until the sentence makes way for it. */
+    &[aria-busy="true"] ~ * {
+      display: none;
+    }
+  }
+
+  .icon {
+    inline-size: var(--icon-size);
+    block-size: var(--icon-size);
+    color: var(--bad);
+  }
+
+  /* What went wrong can be marked and copied, for a report; the buttons below it cannot. */
+  .heading,
+  .explanation {
+    user-select: text;
+  }
+
+  .heading {
+    color: var(--ink);
+    font-family: var(--font-reading);
+    font-size: var(--text-dialog-title);
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .explanation {
+    max-inline-size: var(--explanation-measure);
+    color: var(--ink-2);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1);
+
+    /* Being tried once more: after a while only, so a try that fails at once does not flicker. */
+    [aria-busy="true"] > & {
+      opacity: 0.4;
+      transition: opacity var(--motion-fast) var(--retry-fade-delay);
+    }
+  }
+}

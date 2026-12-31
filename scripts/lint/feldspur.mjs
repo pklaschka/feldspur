@@ -50,6 +50,7 @@ const RETIRED_WORDS = {
   thumb: "`thumbnail`; a thumb is the handle of a slider (#408)",
   heft: "`diary` (#415)",
   obstacle: "`issue` (#438)",
+  heard: "`audible`: the code cannot know whether a recording is heard, only whether it can be (#440)",
   openPoint: "`decisionPoint`, `openWork` (#413)",
   openPoints: "`decisionPoints`, `openWork` (#413)",
   timeOfDay: "`plainTime`, as in Temporal (#376)",

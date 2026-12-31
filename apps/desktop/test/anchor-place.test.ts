@@ -15,8 +15,8 @@ import {
   getStripFraction,
 } from "../src/renderer/rooms/timeline/anchorPlace.ts";
 import { findAnchorRefinement, type AnchorRefinement } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
-import { getEnvelopePartShape, type Envelope } from "../src/renderer/rooms/timeline/envelope.ts";
 import { findLoudSpotNear, getLoudSpotPeakPlaceOffsetMs } from "../src/renderer/rooms/timeline/loudSpot.ts";
+import { getEnvelopePartShape, type Envelope } from "../src/renderer/session/envelope.ts";
 import {
   hasUnsavedAnchorChanges,
   getDraftMovedByHand,

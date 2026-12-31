@@ -8,7 +8,7 @@ import { AnchorCard } from "./AnchorCard.tsx";
 import { CollapsedTimelineTrack } from "./CollapsedTimelineTrack.tsx";
 import { getScanPageCounts } from "./diary/diaryProgress.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
-import type { Envelope } from "./envelope.ts";
+import type { Envelope } from "../../session/index.ts";
 import { EpisodeTrack } from "./EpisodeTrack.tsx";
 import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
 import { Ruler } from "./Ruler.tsx";

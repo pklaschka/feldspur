@@ -7,7 +7,7 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { getHighlightedParts, getTextFromSearchedPlace } from "../platform/index.ts";
-import { NoValue, SessionDateAndTitle, useOverflows } from "../ui/index.ts";
+import { LineClampedText, NoValue, SessionDateAndTitle, useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
 import { isPlainTimeStringQuery } from "./searchQuery.ts";
 import styles from "./SearchResults.module.css";
@@ -22,6 +22,8 @@ export interface ListedHit {
 
 /** Longest query, in characters, that “Nichts gefunden für …” repeats whole; a longer one ends in “…”. */
 const SHOWN_QUERY_MAX_LENGTH = 40;
+/** How many lines of the place a hit was found at the list shows at most. */
+const HIT_TEXT_MAX_LINE_COUNT = 2;
 
 /**
  * The list of hits below the search field, grouped by session with the open session first, or the line that says that
@@ -217,7 +219,7 @@ function HitRow(props: {
           <time dateTime={plainTimeString}>{plainTimeString}</time>
         )}
       </span>
-      <span className={styles.text}>
+      <LineClampedText maxLineCount={HIT_TEXT_MAX_LINE_COUNT} className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
         {getHighlightedParts(getTextFromSearchedPlace(hit.text, props.searchedQuery), props.searchedQuery).map(
           (textPart, partIndex) =>
@@ -227,7 +229,7 @@ function HitRow(props: {
               <Fragment key={partIndex}>{textPart.text}</Fragment>
             ),
         )}
-      </span>
+      </LineClampedText>
     </div>
   );
 }

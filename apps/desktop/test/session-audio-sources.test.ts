@@ -1,14 +1,15 @@
 /**
- * “Ton hören von” in the room “Transkription”: which recordings can lend their sound, and whether one runs at a
- * moment (`apps/desktop/src/renderer/rooms/transcription/recording/audioSources.ts`).
+ * “Ton hören von” in the room “Transkription” and below a video of the time axis in the lightbox: which recordings can lend
+ * their sound, and whether one runs at a moment (`apps/desktop/src/renderer/session/audioSources.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
 import {
   getAudioSourceCandidates,
   getAudioSourceCandidatesOfSession,
+  isAudioSourceAvailable,
   isRecordingCovering,
-} from "../src/renderer/rooms/transcription/recording/audioSources.ts";
+} from "../src/renderer/session/audioSources.ts";
 import { getPlayableRecordings } from "../src/renderer/session/index.ts";
 
 const PLAYABLE_RECORDINGS = getPlayableRecordings(TRANSCRIPTION_VIEW);
@@ -37,6 +38,27 @@ describe("recordings whose sound can be heard with the open one", () => {
       appliedVolume: null,
     };
     expect(getAudioSourceCandidates(openSource, [touching])).toEqual([]);
+  });
+});
+
+describe("whether a recording can be heard with the open one", () => {
+  it.each`
+    situation                                     | audioSourceId | change                                                      | isAvailable
+    ${"the open one itself"}                      | ${"v2"}       | ${{}}                                                       | ${true}
+    ${"the open one, its original missing"}       | ${"v2"}       | ${{ file: "missing" }}                                      | ${false}
+    ${"the open one without a place on the axis"} | ${"v2"}       | ${{ startPlainDateTimeMs: null, endPlainDateTimeMs: null }} | ${false}
+    ${"another one at the same time"}             | ${"a1"}       | ${{}}                                                       | ${true}
+    ${"another one, its original changed"}        | ${"a1"}       | ${{ file: "changed" }}                                      | ${true}
+    ${"another one, its original missing"}        | ${"a1"}       | ${{ file: "missing" }}                                      | ${false}
+    ${"another one, its original unreadable"}     | ${"a1"}       | ${{ file: "unreadable" }}                                   | ${false}
+    ${"another one at another time"}              | ${"a2"}       | ${{}}                                                       | ${false}
+    ${"one that is not in the session"}           | ${"gone"}     | ${{}}                                                       | ${false}
+  `("$situation: $isAvailable", ({ audioSourceId, change, isAvailable }) => {
+    const sources = TRANSCRIPTION_VIEW.sources.map((source) =>
+      source.id === audioSourceId ? { ...source, ...change } : source,
+    );
+    const openSource = sources.find((source) => source.id === "v2")!;
+    expect(isAudioSourceAvailable({ sources }, openSource, audioSourceId)).toBe(isAvailable);
   });
 });
 

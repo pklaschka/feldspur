@@ -15,7 +15,7 @@ import { MEDIA_SCHEME } from "../shared/api.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
 import { abortExport, isExportRunning, waitForExportRunEnd } from "./export-run.ts";
 import { getMontageCacheRoot } from "./export-folder.ts";
-import { createFileResponse } from "./media-response.ts";
+import { createFileResponse, createUnreadableOriginalResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
 import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
@@ -32,6 +32,7 @@ import {
   setWindow,
 } from "./state.ts";
 import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
+import { getStartWindowBackgroundColor } from "./window-background-color.ts";
 import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
 import { recoverWindow } from "./window-recovery.ts";
 import { getStartWindowSizes, keepMinimumSizeWithinDisplay } from "./window-size.ts";
@@ -144,7 +145,7 @@ function createWindow(): void {
     ...getStartWindowSizes(),
     title: "Feldspur",
     icon: findAppIcon(),
-    backgroundColor: "#f6f8f7",
+    backgroundColor: getStartWindowBackgroundColor(),
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -284,11 +285,11 @@ function registerMediaProtocol(): void {
       const url = new URL(request.url);
       const id = decodeURIComponent(url.pathname.replace(/^\//, ""));
       const store = getCurrentStore();
-      if (url.host !== "source" || !store) return new Response("Nicht gefunden", { status: 404 });
+      if (url.host !== "source" || !store) return createUnreadableOriginalResponse();
       const source = store.getSource(id);
       return createFileResponse(source.originalPath, source.fileName, request.headers.get("range"));
     } catch {
-      return new Response("Nicht gefunden", { status: 404 });
+      return createUnreadableOriginalResponse();
     }
   });
 }

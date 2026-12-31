@@ -200,7 +200,7 @@ try {
 }
 process.exit(failed ? 1 : 0);
 
-/** Scrolls the axis as the browser does for a trackpad, and waits until the page has heard of it. */
+/** Scrolls the axis as the browser does for a trackpad, and waits until the page has noticed it. */
 async function scrollAxisBy(window: Page, scrollPx: number): Promise<void> {
   await window.evaluate(async (leftPx) => {
     document.querySelector('section[aria-label="Zeitachse"] > div')!.scrollBy({ left: leftPx });

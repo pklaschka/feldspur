@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 
-/** Matches when the window is dark; the colors of a painting differ between light and dark. */
+/** Matches when the window is dark: for what takes its colors from the tokens but is not drawn by CSS. */
 const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
 /**

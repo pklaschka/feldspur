@@ -13,6 +13,7 @@ import {
   getKindToSwitchAllTo,
   getChosenPhotoStack,
 } from "../src/renderer/rooms/material/fileTasks.ts";
+import type { SourceView } from "../src/shared/api.ts";
 import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
@@ -69,6 +70,110 @@ describe("choosing files in the list", () => {
     // When: the menu of a row is opened, its file is not chosen
     await click(getFileRow("v1").querySelector('button[aria-haspopup="menu"]')!);
     expect(getCheckbox("v1").checked).toBe(false);
+  });
+
+  it("opens the one chosen file in the lightbox with the key F, whatever kind of lightbox it has", async () => {
+    // Given: nothing chosen
+    await openRoom();
+    // When / Then: F does nothing
+    await pressF();
+    expect(getLightboxHeading()).toBeUndefined();
+
+    for (const [sourceId, fileLabel] of [
+      ["f14", "F-014"],
+      ["v2", "V-02"],
+    ] as const) {
+      // When: a file is chosen, whose box has the focus
+      await click(getCheckbox(sourceId));
+      getCheckbox(sourceId).focus();
+      await pressF();
+      // Then
+      expect(getLightboxHeading()).toContain(fileLabel);
+
+      // When: closed, then the file is still chosen
+      await settleAfter(() => document.querySelector<HTMLDialogElement>("dialog[open]")!.close());
+      expect(getLightboxHeading()).toBeUndefined();
+      expect(count()).toBe("1 Datei gewählt");
+      await click(getCheckbox(sourceId));
+    }
+  });
+
+  it.each`
+    choice                 | sourceIds        | reason
+    ${"two files"}         | ${["f14", "v2"]} | ${"„Groß ansehen“ geht nur, wenn genau eine Datei gewählt ist."}
+    ${"a sound recording"} | ${["a1"]}        | ${"Tonaufnahmen lassen sich nicht groß ansehen."}
+  `(
+    "opens nothing on F for $choice, and says why in a message",
+    async ({ sourceIds, reason }: { sourceIds: string[]; reason: string }) => {
+      // Given
+      await openRoom();
+      for (const sourceId of sourceIds) await click(getCheckbox(sourceId));
+      const lastCheckbox = getCheckbox(sourceIds.at(-1)!);
+      lastCheckbox.focus();
+
+      // When
+      await pressF();
+
+      // Then: nothing opens, the files stay chosen, and the message takes no focus
+      expect(getLightboxHeading()).toBeUndefined();
+      expect(count()).toMatch(/gewählt$/);
+      expect(getToastTexts()).toEqual([reason]);
+      expect(document.activeElement).toBe(lastCheckbox);
+
+      // When: pressed once more, then the message is not there twice
+      await pressF();
+      expect(getToastTexts()).toEqual([reason]);
+    },
+  );
+
+  it("says on F why a photo without a preview does not open", async () => {
+    await openRoomWithChangedFile("f14", { previewable: false });
+    await click(getCheckbox("f14"));
+    await pressF();
+    expect(getLightboxHeading()).toBeUndefined();
+    expect(getToastTexts()).toEqual(["Diese Datei lässt sich nicht groß ansehen."]);
+  });
+
+  it.each`
+    file         | sourceId | fileLabel  | originalState
+    ${"a photo"} | ${"f14"} | ${"F-014"} | ${"missing"}
+    ${"a photo"} | ${"f14"} | ${"F-014"} | ${"unreadable"}
+    ${"a video"} | ${"v2"}  | ${"V-02"}  | ${"missing"}
+    ${"a video"} | ${"v2"}  | ${"V-02"}  | ${"unreadable"}
+  `(
+    "opens $file in the lightbox on F although its original is $originalState, without a message in the corner",
+    async ({
+      sourceId,
+      fileLabel,
+      originalState,
+    }: {
+      sourceId: string;
+      fileLabel: string;
+      originalState: SourceView["file"];
+    }) => {
+      await openRoomWithChangedFile(sourceId, { file: originalState });
+      await click(getCheckbox(sourceId));
+      await pressF();
+      expect(getLightboxHeading()).toContain(fileLabel);
+      expect(getToastTexts()).toEqual([]);
+    },
+  );
+
+  it("takes the message about F away when other files are chosen", async () => {
+    // Given: two files chosen, and F has said why nothing opens
+    await openRoom();
+    await click(getCheckbox("f14"));
+    await click(getCheckbox("v2"));
+    await pressF();
+    expect(getToastTexts()).toHaveLength(1);
+
+    // When: one of them is no longer chosen
+    await click(getCheckbox("f14"));
+
+    // Then: the message is gone, and F opens the remaining file in the lightbox
+    expect(getToastTexts()).toEqual([]);
+    await pressF();
+    expect(getLightboxHeading()).toContain("V-02");
   });
 
   it("chooses a range with Shift, across what lies between", async () => {
@@ -438,6 +543,13 @@ function getBar() {
 function getBarButton(text: string) {
   return [...getBar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 }
+/** Opens the room with one file of the session changed. */
+function openRoomWithChangedFile(sourceId: string, changedFields: Partial<SourceView>) {
+  const sources = sessionView.sources.map((source) =>
+    source.id === sourceId ? { ...source, ...changedFields } : source,
+  );
+  return openRoom({ getSession: async () => ({ ...sessionView, sources }) });
+}
 function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
   return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 }
@@ -459,4 +571,19 @@ async function drag(element: Element, kind: string, types: string[]) {
 /** A device's sheet by its place in the list, counted from 1; the bar of chosen files is no device. */
 function getDevice(position: number) {
   return [...document.querySelectorAll("main section")].filter((section) => section !== getBar())[position - 1]!;
+}
+
+/** Presses F outside a text field. */
+function pressF() {
+  return press({ key: "f", code: "KeyF" });
+}
+
+/** The sentences of the messages at the upper edge of the page. */
+function getToastTexts() {
+  return [...document.querySelectorAll("[data-toast] p")].map((sentence) => sentence.textContent);
+}
+
+/** The heading of the file in the lightbox; `undefined` while none is. */
+function getLightboxHeading() {
+  return document.querySelector("dialog[open] h1")?.textContent;
 }

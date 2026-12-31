@@ -21,6 +21,7 @@ import { WITH_OTHER_DATE, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "./states.tsx";
 import { VIEW_WITH_ENTERED_TIMES } from "./timeline-inspector.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
+import { withPlayableRecordings } from "./timeline-media.tsx";
 
 /** “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";
@@ -93,7 +94,7 @@ const FILE_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [
         { click: getFileMenuSelector("v2") },
-        { click: getFileEntrySelector("v2", 3) },
+        { click: getFileEntrySelector("v2", 4) },
         { click: "dialog[open] fieldset label:last-of-type input" },
         { click: SEND },
       ],
@@ -128,12 +129,23 @@ const FILE_STATES: readonly GalleryState[] = [
     ),
   },
   {
-    id: "material-file-large",
+    id: "material-file-lightbox",
     group: "rooms/material",
-    title: "Material: a photo of a stack shown large (“Groß ansehen” in its menu), with ‹ › to the others of the stack",
+    title:
+      "Material: a photo of a stack in the lightbox (“Groß ansehen” in its menu), with ‹ › to the others of the stack",
     render: showAfterSteps(
       [{ click: UNFOLD_SELECTOR }, { click: getFileMenuSelector("f3") }, { click: getFileEntrySelector("f3", 1) }],
       withScanPictures(showApp(ROOM, { getSession: async () => VIEW_WITH_PHOTO_STACK })),
+    ),
+  },
+  {
+    id: "material-file-video-lightbox",
+    group: "rooms/material",
+    title:
+      "Material: a video in the lightbox (“Groß ansehen” in its menu) with its own playback: seek bar, “Abspielen”, “− 5 s”, “+ 5 s”; “Tempo” and “Ton hören von” rest",
+    render: showAfterSteps(
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }],
+      withPlayableRecordings(showApp(ROOM)),
     ),
   },
   {
@@ -141,7 +153,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the recording another continues, sent without a choice",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 4) }, { click: SEND }],
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 5) }, { click: SEND }],
       showApp(ROOM),
     ),
   },
@@ -176,7 +188,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: entering a time of day for a recording, sent without a time",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }, { click: SEND }],
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 2) }, { click: SEND }],
       showApp(ROOM),
     ),
   },

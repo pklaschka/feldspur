@@ -59,6 +59,10 @@ export interface RecordingPlayer {
   /** Chooses whose sound is heard; the recording's own id for its own sound. */
   setAudioSource(audioSourceId: string): void;
   /**
+   * Loads the media element once more after it could not be played (“Erneut laden”); nothing without a media element.
+   */
+  reload(): void;
+  /**
    * Stops and lets go of the media element. A media element handed over later (`attach`) makes the player work again.
    */
   dispose(): void;

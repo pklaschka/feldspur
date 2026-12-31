@@ -58,6 +58,14 @@ export interface TranscriptionSearchMark {
   searchQuery: string;
 }
 
+/** A picture of a sheet in the lightbox: where the lightbox opens. */
+export interface TranscriptionLightboxPicture {
+  /** The file the picture is of: a photo, a scan of the diary, an image kept as context. */
+  sourceId: string;
+  /** Which page of the file, from 0; an image has only the first. */
+  scanPageIndex: number;
+}
+
 /** What the room remembers while a session is open. */
 export interface TranscriptionState {
   /**
@@ -92,6 +100,12 @@ export interface TranscriptionState {
   newTranscriptLineDraftBySourceId: Record<string, NewTranscriptLineDraft>;
   /** The recording the dialog “Transkript importieren” is open for; `null`: closed. */
   recordingTranscriptImportSourceId: string | null;
+  /**
+   * The picture in the lightbox (“Groß ansehen”): the file and which of its pages the lightbox opens at; `null`: none.
+   * Held by the room, not by the sheet, so the lightbox stays while the sheet below it changes (an original found
+   * missing shows a note in the picture's place).
+   */
+  lightboxPicture: TranscriptionLightboxPicture | null;
   /** The transcript line being edited (“Zeile in Arbeit”); `null`: none. Esc then finishes it. */
   editedTranscriptLineId: string | null;
   /**
@@ -139,6 +153,10 @@ export type TranscriptionEvent =
   | { type: "openRecordingTranscriptImport"; sourceId: string }
   /** The import dialog is closed. */
   | { type: "closeRecordingTranscriptImport" }
+  /** A click on a picture of a sheet, or “Groß ansehen”: the picture opens in the lightbox. */
+  | { type: "openPictureLightbox"; lightboxPicture: TranscriptionLightboxPicture }
+  /** The picture lightbox is closed. */
+  | { type: "closePictureLightbox" }
   /** A line is taken up for editing, or (`null`) the line being edited is finished. */
   | { type: "editTranscriptLine"; transcriptLineId: string | null }
   /** A jump leads away from a recording: the way back to it is offered at the target. */
@@ -174,6 +192,7 @@ const START_STATE: TranscriptionState = {
   transcriptSearchQuery: "",
   newTranscriptLineDraftBySourceId: readNewTranscriptLineDrafts(),
   recordingTranscriptImportSourceId: null,
+  lightboxPicture: null,
   editedTranscriptLineId: null,
   jumpOriginSourceId: null,
   highlight: null,
@@ -274,9 +293,18 @@ export function applyTranscriptionEvent(state: TranscriptionState, event: Transc
   }
 }
 
-/** The part of `applyTranscriptionEvent` for the events that only store a value under an id. */
+/**
+ * The part of `applyTranscriptionEvent` for the events that only store a value: the lightbox picture, and what is kept
+ * under an id.
+ */
 function applyRememberingEvent(state: TranscriptionState, event: TranscriptionEvent): void {
   switch (event.type) {
+    case "openPictureLightbox":
+      state.lightboxPicture = event.lightboxPicture;
+      break;
+    case "closePictureLightbox":
+      state.lightboxPicture = null;
+      break;
     case "rememberSubject":
       state.lastSubjectSearch = event.subjectSearch;
       // Back at the recording, whichever way: there is nowhere to go back to any more.

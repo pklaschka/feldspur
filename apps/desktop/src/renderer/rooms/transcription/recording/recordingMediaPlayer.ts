@@ -6,9 +6,8 @@
  * `apps/desktop/test/room-transcription-recording-player.test.ts`.
  */
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
-import type { PlayableRecording } from "../../../session/index.ts";
+import { isRecordingCovering, type PlayableRecording } from "../../../session/index.ts";
 import { AudioSourcePlayer, type PicturePosition } from "./audioSourcePlayer.ts";
-import { isRecordingCovering } from "./audioSources.ts";
 import type { RecordingMediaPlayerOptions, RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";
 import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayer.ts";
 
@@ -163,6 +162,13 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#positionMediaMs = this.#clampToRecording(this.#positionMediaMs);
     this.#refresh();
     this.#reportPosition();
+  };
+
+  reload = (): void => {
+    if (!this.#mediaElement) return;
+    this.#mediaStatus = "loading";
+    this.#mediaElement.load();
+    this.#refresh();
   };
 
   dispose = (): void => {

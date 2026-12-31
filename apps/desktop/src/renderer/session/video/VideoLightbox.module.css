@@ -1,0 +1,72 @@
+/*
+ * The footer of a video in the lightbox (`VideoLightbox.tsx`): the seek bar of the recording, below it one row with the
+ * buttons, where the playback stands, and at the end the choice of sound and the keys. In a narrow window the row
+ * breaks into two; nothing is cut.
+ */
+@layer app {
+  .videoLightbox {
+    flex: 1;
+    min-inline-size: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-5) var(--space-5);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* A step higher than a control in a bar: these are the main controls of the view. */
+  .control {
+    block-size: calc(var(--control-height) + var(--grid));
+  }
+
+  /* The key on the main button: on the accent the key's own ground would be a dark patch. */
+  .keyOnAccent {
+    border-color: color-mix(in oklab, var(--accent-ink) 35%, transparent);
+    background-color: transparent;
+    color: var(--accent-ink);
+    font-weight: var(--weight-normal);
+  }
+
+  .readout {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin-inline-start: var(--space-4);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .plainTime {
+    color: var(--ink);
+    font-size: var(--text-dialog-title);
+    font-weight: var(--weight-strong);
+  }
+
+  .position {
+    color: var(--muted);
+    font-size: inherit;
+  }
+
+  .controlsEnd {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-5);
+    margin-inline-start: auto;
+  }
+
+  /* A video that cannot be played has no seek bar and no buttons: the keys alone, at the window's edge. */
+  .keysOnly {
+    flex: 1;
+    min-inline-size: 0;
+    display: flex;
+    justify-content: flex-end;
+    padding-block: var(--space-5);
+  }
+}

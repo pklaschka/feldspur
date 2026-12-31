@@ -17,7 +17,7 @@ import { fakeWebContents } from "./fake-webcontents.ts";
 const folder = mkdtempSync(join(tmpdir(), "feldspur-analysis-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
 
-/** What the window heard about the running search, in order. */
+/** What the window was told about the running search, in order. */
 const announcedRuns: (AnalysisRun | null)[] = [];
 
 const FINISHED = { analyzed: 2, total: 2, failed: [], proposals: [], anchorSearchIssue: null };

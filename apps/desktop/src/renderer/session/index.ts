@@ -14,7 +14,20 @@ export {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
-export { LightboxFileTitle } from "./LightboxFileTitle.tsx";
+export {
+  findRecordingRange,
+  getAudioSourceCandidatesOfSession,
+  isAudioSourceAvailable,
+  isRecordingCovering,
+  type RecordingRange,
+} from "./audioSources.ts";
+export { getEnvelopePartShape, getEnvelopeShape, getLoudnessValueAt, type Envelope } from "./envelope.ts";
+export { AudioSourceSelect } from "./video/AudioSourceSelect.tsx";
+export { VideoLightbox } from "./video/VideoLightbox.tsx";
+export type { VideoLightboxPlayback } from "./video/videoLightboxPlayback.ts";
+export type { VideoLightboxLoadState } from "./video/videoLightboxTrouble.ts";
+export { createVideoElementPlayback, type VideoElementPlayback } from "./video/videoElementPlayback.ts";
+export { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "./video/recordingSeekKeys.ts";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment, isAcrossDays } from "./moment.ts";
@@ -60,7 +73,6 @@ export {
   type DiaryEntryFrameOnScanPage,
 } from "./scan/diaryEntryFramesOnScanPage.ts";
 export { FilePictureLightbox } from "./scan/FilePictureLightbox.tsx";
-export { hasLargePicture } from "./scan/largePictures.ts";
-export { LargeScanPage } from "./scan/LargeScanPage.tsx";
+export { hasLightboxPicture } from "./scan/lightboxPictures.ts";
 export { ScanPagePicture, type ScanPagePictureProps } from "./scan/ScanPagePicture.tsx";
 export { ShownScanPagePicture, useShownScanPageAspectRatio } from "./scan/ShownScanPagePicture.tsx";

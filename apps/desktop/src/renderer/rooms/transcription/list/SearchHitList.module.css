@@ -4,8 +4,6 @@
  */
 @layer app {
   .searchHitList {
-    --hit-text-line-count: 2;
-
     & .status,
     & .more {
       margin-block: var(--space-3) var(--space-1);
@@ -36,14 +34,6 @@
     & .time {
       color: var(--muted);
       font-variant-numeric: tabular-nums;
-    }
-
-    & .text {
-      display: -webkit-box;
-      overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: var(--hit-text-line-count);
-      line-clamp: var(--hit-text-line-count);
     }
 
     & .speaker {

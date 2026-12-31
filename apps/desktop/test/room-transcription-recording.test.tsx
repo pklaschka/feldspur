@@ -198,37 +198,148 @@ describe("room “Transkription”: playback column", () => {
       way                              | open
       ${"a double click on the video"} | ${() => fire(getMedium(), new MouseEvent("dblclick", { bubbles: true }))}
       ${"the button in its corner"}    | ${() => click(getEnlargeButton())}
-    `("shows the video large with $way, at the point of the playback", async ({ open }) => {
+    `("opens the video in the lightbox with $way, at the point of the playback", async ({ open }) => {
       // Given V-02 at 8:22
       await openRoom("source=v2&at=502000");
-      expect(getLargeVideo()).toBeNull();
+      expect(getLightboxVideo()).toBeNull();
       // When
       await open();
       // Then the lightbox names the file and shows a silent picture at the same point
-      expect(getLightbox()!.querySelector("h1")!.textContent).toBe("V-02 · C0002.MP4");
-      expect(getLargeVideo()!.muted).toBe(true);
-      expect(Math.round(getLargeVideo()!.currentTime * 1000)).toBe(502_000);
+      expect(getLightbox()!.querySelector("h1")!.textContent).toBe("V-02 C0002.MP4");
+      expect(getLightboxVideo()!.muted).toBe(true);
+      expect(Math.round(getLightboxVideo()!.currentTime * 1000)).toBe(502_000);
+    });
+
+    it("leaves the key F to typing beside a recording: it does not open the video in the lightbox", async () => {
+      // Given: a video open; letters typed outside a field go to the row for a new line
+      await openRoom("source=v2&at=502000");
+      expect(getEnlargeButton()!.hasAttribute("aria-keyshortcuts")).toBe(false);
+      // When
+      await press({ key: "f", code: "KeyF" });
+      // Then
+      expect(getLightboxVideo()).toBeNull();
     });
 
     it("plays and pauses from the lightbox, by its button and by the space bar, both pictures together", async () => {
-      // Given the video of V-02 shown large
+      // Given the video of V-02 in the lightbox
       await openRoom("source=v2&at=502000");
       await click(getEnlargeButton());
-      // When “Abspielen” in the heading is clicked
+      // When “Abspielen” below the video is clicked
       await click(getLightboxButton("Abspielen"));
-      // Then the room's player plays, and the large picture runs along
+      // Then the room's player plays, and the lightbox picture runs along
       expect(players.isPlaying(getMedium())).toBe(true);
-      expect(players.isPlaying(getLargeVideo()!)).toBe(true);
+      expect(players.isPlaying(getLightboxVideo()!)).toBe(true);
       // When the space bar is pressed in the lightbox
       await pressInLightbox(" ", "Space");
       // Then both stand
       expect(players.isPlaying(getMedium())).toBe(false);
-      expect(players.isPlaying(getLargeVideo()!)).toBe(false);
+      expect(players.isPlaying(getLightboxVideo()!)).toBe(false);
       expect(getLightboxButton("Abspielen")).toBeDefined();
     });
 
+    it("goes five seconds back and on with the buttons below the video", async () => {
+      // Given the video of V-02 in the lightbox at 8:22
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      // When / Then
+      await click(getLightboxButton("+ 5 s"));
+      expect(getPositionMediaMs()).toBe(507_000);
+      await click(getLightboxButton("− 5 s"));
+      expect(getPositionMediaMs()).toBe(502_000);
+    });
+
+    it("has the tempo, the choice of sound and the strokes of the transcript lines below the video lightbox", async () => {
+      // Given the video of V-02 in the lightbox
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      const lightbox = getLightbox()!;
+      // Then
+      expect(lightbox.querySelector('[role="slider"]')!.getAttribute("aria-label")).toBe("Stelle in der Aufnahme");
+      expect(lightbox.querySelector("select")).not.toBeNull();
+      expect(lightbox.textContent).toContain("Stelle 8:22 von 19:04");
+      expect(lightbox.textContent).toContain("Striche im Balken: Zeilen im Transkript");
+    });
+
+    it("seeks the room's playback where the seek bar of the video lightbox is pressed", async () => {
+      // Given the video of V-02 in the lightbox, its seek bar 1000 px wide
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      const seekBar = getLightbox()!.querySelector<HTMLElement>('[role="slider"]')!;
+      vi.spyOn(seekBar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
+      // When pressed in its middle
+      await fire(seekBar, new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true }));
+      // Then the playback stands in the middle of the 19:04
+      expect(getPositionMediaMs()).toBe(572_000);
+    });
+
+    it("leaves the keys to “Ton hören von” and to the open menu of the tempo", async () => {
+      // Given the video of V-02 in the lightbox at 8:22
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      const pressKeyOn = async (element: HTMLElement, key: string, code = key) => {
+        element.focus();
+        const keydown = new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true });
+        await fire(element, keydown);
+        return keydown;
+      };
+      // When Space is pressed on the choice, then it opens by it and nothing plays
+      const spaceKeydown = await pressKeyOn(getLightbox()!.querySelector("select")!, " ", "Space");
+      expect(spaceKeydown.defaultPrevented).toBe(false);
+      expect(players.isPlaying(getMedium())).toBe(false);
+      // When keys are pressed on an entry of the menu or of the open choice, then the playback stays as it is
+      for (const entry of [
+        getLightbox()!.querySelector<HTMLElement>('[role="menuitemcheckbox"]')!,
+        getLightbox()!.querySelector<HTMLElement>("select option")!,
+      ]) {
+        await pressKeyOn(entry, "F4");
+        await pressKeyOn(entry, "F9");
+      }
+      expect(players.isPlaying(getMedium())).toBe(false);
+      expect(getPositionMediaMs()).toBe(502_000);
+    });
+
+    it("stays open and says so when the video turns out unplayable while it is in the lightbox", async () => {
+      // Given the video of V-02 in the lightbox
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      // When the room's player gives up
+      await fire(getMedium(), new Event("error"));
+      // Then
+      expect(getLightbox()!.querySelector('[role="alert"]')!.textContent).toContain("V-02 lässt sich nicht abspielen.");
+      // When “Erneut laden”, then the room's player loads its media element once more
+      const load = vi.spyOn(getMedium(), "load").mockImplementation(() => undefined);
+      await click(getLightboxButton("Erneut laden"));
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays open, says why and leads to the originals when the video's folder has gone since the session was read", async () => {
+      // Given the video of V-02 in the lightbox; its folder is renamed after the session was read
+      let isFolderGone = false;
+      const { history } = await openRoom("source=v2&at=502000", {
+        getSession: async () => ({
+          ...TRANSCRIPTION_VIEW,
+          sources: TRANSCRIPTION_VIEW.sources.map((source) =>
+            source.id === "v2" && isFolderGone ? { ...source, file: "missing" as const } : source,
+          ),
+        }),
+      });
+      await click(getEnlargeButton());
+      isFolderGone = true;
+      // When the room's player gives up
+      await fire(getMedium(), new Event("error"));
+      // Then the session is read anew, and the lightbox says what the room now knows
+      const trouble = getLightbox()!.querySelector('[role="alert"]')!;
+      expect(trouble.textContent).toContain("V-02 lässt sich nicht abspielen.");
+      expect(trouble.textContent).toContain("Feldspur findet das Original nicht.");
+      expect(getLightboxButton("Erneut laden")).toBeDefined();
+      // When “Originale suchen…”
+      await click(getLightboxButton("Originale suchen…"));
+      // Then
+      expect(history.location.pathname).toBe("/project/originals");
+    });
+
     it("takes the room's keys for playing, skipping and the tempo, but none of its other keys", async () => {
-      // Given the video of V-02 shown large
+      // Given the video of V-02 in the lightbox
       await openRoom("source=v2&at=502000");
       await click(getEnlargeButton());
       // When, Then: F4 plays from a second before and pauses
@@ -246,7 +357,7 @@ describe("room “Transkription”: playback column", () => {
       ] as const) {
         await pressInLightbox(key);
         expect(getPositionMediaMs()).toBe(positionMediaMs);
-        expect(Math.round(getLargeVideo()!.currentTime * 1000)).toBe(positionMediaMs);
+        expect(Math.round(getLightboxVideo()!.currentTime * 1000)).toBe(positionMediaMs);
       }
       // And F7 slows down (the tempo before is the one the last recording was left with)
       const playbackRateBefore = getMedium().playbackRate;
@@ -260,7 +371,7 @@ describe("room “Transkription”: playback column", () => {
 
     it("leaves Space to the cross and to the row for new lines, and names F4 at “Abspielen”", async () => {
       await openRoom("source=v2&at=502000");
-      // Outside the large video Space is typed, or presses what has the focus
+      // Outside the video lightbox Space is typed, or presses what has the focus
       await pressKey(" ", { code: "Space" });
       expect(players.isPlaying(getMedium())).toBe(false);
       await click(getEnlargeButton());
@@ -510,8 +621,8 @@ function getEnlargeButton() {
   return getPane().querySelector<HTMLButtonElement>('button[aria-label="Groß ansehen"]');
 }
 
-/** The second, large picture of the recording; `null` while it is not shown large. */
-function getLargeVideo() {
+/** The second `<video>` of the recording, in the lightbox; `null` while that is closed. */
+function getLightboxVideo() {
   return getLightbox()?.querySelector<HTMLVideoElement>("video") ?? null;
 }
 
@@ -519,7 +630,7 @@ function getLightbox() {
   return document.querySelector<HTMLDialogElement>("dialog[open]");
 }
 
-/** Presses a key with the focus on the heading of the large video, where it starts. */
+/** Presses a key with the focus on the heading of the video lightbox, where it starts. */
 function pressInLightbox(key: string, code = key, modifiers: KeyboardEventInit = {}) {
   return fire(
     getLightbox()!.querySelector("h1")!,

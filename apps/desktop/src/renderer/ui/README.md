@@ -17,7 +17,9 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Tooltip an Feld oder Text   | `useFieldTooltipHandlers`                                          | Derselbe Tooltip an einem Element, das `interestfor` nicht kennt (Feld, Text)                                                                                                                                                                                                                                                     |
 | Gemeinsamer Tooltip         | `SharedTooltip`, `getSharedTooltipProps`, `getCutTextTooltipProps` | Derselbe Tooltip für viele Texte und Marken: gekürzte Namen, Zeilen langer Listen                                                                                                                                                                                                                                                 |
 | Erklärung am Link           | `ExplanationPopover`                                               | Kleines Blatt am Link, der es öffnet („Welche Formate gehen?“)                                                                                                                                                                                                                                                                    |
+| Dateiname                   | `FileNameText`                                                     | Dateiname, der nur hinter „_“, „-“, „.“ und Leerzeichen umbricht und nie vor seiner Endung                                                                                                                                                                                                                                        |
 | Pfad                        | `PathText`                                                         | Pfad, der nur hinter „/“ und „\\“ umbricht, nie mitten im Ordnernamen                                                                                                                                                                                                                                                             |
+| Nach Zeilen gekürzter Text  | `LineClampedText`                                                  | Text über mehrere Zeilen, der nach `maxLineCount` Zeilen mit „…“ endet; die eine Stelle für das Kürzen nach Zeilen (warum und wie: Kopf der Datei)                                                                                                                                                                                |
 | In der Mitte gekürzter Text | `MiddleTruncatedText`                                              | Name auf einer Zeile, der in der Mitte gekürzt wird: Anfang und Ende (mit Dateiendung) bleiben lesbar                                                                                                                                                                                                                             |
 | Popover-Knopf               | `getInvokerProps`                                                  | Attribute für einen Knopf, der ein Popover oder einen Dialog ohne Skript öffnet                                                                                                                                                                                                                                                   |
 | Marke                       | `Badge`                                                            | Zählung oder Zustand als Wort („3 zu prüfen“)                                                                                                                                                                                                                                                                                     |
@@ -32,8 +34,8 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Navigation als Reihe        | `SegmentedNav`, `SegmentedLink`                                    | Wie `Segmented`, aber Links zu Adressen (Aufgaben der Zeitachse), markiert per `aria-current`                                                                                                                                                                                                                                     |
 | Zeichen                     | `Icon`                                                             | Linienzeichen neben einem Wort, nie allein                                                                                                                                                                                                                                                                                        |
 | Dialog                      | `Dialog`                                                           | Frage oder Formular, das unterbricht und eine Antwort will                                                                                                                                                                                                                                                                        |
-| Groß ansehen                | `Lightbox`                                                         | Ein Bild oder Video fast fensterfüllend auf dunklem Grund, mit Titel und Kreuz                                                                                                                                                                                                                                                    |
-| Knopf „Groß ansehen“        | `EnlargeButton`                                                    | Öffnet die `Lightbox`: in der oberen rechten Ecke eines Bilds, sichtbar mit dem Zeiger über dem Bild oder mit dem Fokus                                                                                                                                                                                                           |
+| Groß ansehen                | `Lightbox`                                                         | Ein Bild oder Video fensterfüllend auf dunklem Grund, mit Kopfzeile, Kreuz und Fuß                                                                                                                                                                                                                                                |
+| Knopf „Groß ansehen“        | `EnlargeButton`                                                    | Öffnet die `Lightbox`: in der oberen rechten Ecke eines Bilds, sichtbar mit dem Zeiger über dem Bild oder mit dem Fokus. Mit `command` (Taste F) ruft er den Befehl des Raums und nennt die Taste im Tooltip, sonst `onClick`                                                                                                     |
 | Menü                        | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator`       | Knopf mit einer kurzen Liste von Handlungen                                                                                                                                                                                                                                                                                       |
 | Hinweis mit Rückgängig      | `showToast`, `ToastRegion`                                         | Kurze Meldung nach einer Handlung, oben über der Seite                                                                                                                                                                                                                                                                            |
 | Tabelle                     | `Table`                                                            | Gleichartige Zeilen zum Vergleichen; der Inhalt ist schlichtes `<thead>`/`<tbody>`                                                                                                                                                                                                                                                |
@@ -57,8 +59,11 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Ansagestelle                | `announce`                                                         | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                                                                                                                                                                                                                                                              |
 
 `Magnifier` liegt als letztes Kind in dem Element, das das gezeigte Bild genau bedeckt (positioniert), und folgt dem
-Zeiger darüber selbst, ohne React neu zu zeichnen. Ohne Zeiger steht die Linse an `restingPoint` (die Stelle der
-Tastatur), mit `null` ist sie verborgen. Sie kopiert aus dem Element, das `getMagnifiedElement` liefert (`<img>`,
+Zeiger darüber selbst, ohne React neu zu zeichnen. Sie erscheint sofort dort, wo der Zeiger beim Einschalten schon
+steht (`lastPointerClientPoint.ts` führt seine Lage ab dem Laden mit), verschwindet, wenn er das Bild verlässt, und kommt
+beim Wiedereintritt an der neuen Stelle zurück. Ohne Zeiger über dem Bild gibt es keine Linse, außer die Tastatur steht
+an einer Stelle des Bildes (`keyboardPoint`, etwa ein Rahmen, dessen Fähnchen den Tastaturfokus zeigt): Dann steht sie
+dort, bis der Zeiger über das Bild fährt. Wer zuletzt bewegt wurde, Zeiger oder Tastatur, hat die Linse. Sie kopiert aus dem Element, das `getMagnifiedElement` liefert (`<img>`,
 `<canvas>`, `<video>`), auch gedreht (`rotationDegrees`). Genutzt in der Aufgabe „Tagebuch“ und in der `Lightbox`
 (Fotos und Bild-Scans, „Groß ansehen“ in der Seitenleiste einer Datei).
 
@@ -103,6 +108,10 @@ Wiederholt er nur den Namen (Knopf mit Zeichen allein), bleibt er für Screenrea
 `useFieldTooltipHandlers(tooltipId)` denselben `Tooltip`: beim Überfahren nach derselben Wartezeit und wenn die Tastatur
 den Fokus bringt; er geht mit dem Zeiger, dem Fokus und dem ersten getippten Zeichen.
 
+Verdeckte ein Tooltip unter seinem Element, was man gerade braucht, steht er mit `side="above"` darüber (die Marke am
+Streifen des großen Videos). Öffnet ihn ein Skript in einem Dialog, bekommt er dazu `leavesEscapeToDialog`: Sonst nähme
+er dem Dialog das erste Esc.
+
 Ein natives `title` nimmt die App nicht: Es zeigt sich der Tastatur nie und sieht auf jedem System anders aus. Für
 gekürzte Namen, Marken und die Zeilen langer Listen gibt es einen einzigen Tooltip im Fenster (`SharedTooltip`, einmal an
 der Wurzel). Das Element trägt nur seine Worte (`{...getSharedTooltipProps(text)}`), auch bei tausend Zeilen kostet das
@@ -129,14 +138,20 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Fokus, damit die Tastatur ihn rollen kann (axe `scrollable-region-focusable`).
 - **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
-- **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`: Esc und Klick daneben schließen) für ein Bild oder
-  Video in groß („Groß ansehen“, Zeichen `enlarge`). Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
+- **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`), der das Fenster füllt, für ein Bild oder
+  Video in groß („Groß ansehen“, Zeichen `enlarge`). `className` setzt wie beim `Dialog` die Klasse des Aufrufers an den
+  `<dialog>` selbst (`fileLightbox` in `session`). Der Grund ist in beiden Farbschemata dunkel: `data-picture-stage`
+  setzt die Farbtoken für alles darin um (`styles/tokens.css`), sodass Knöpfe, Tasten und Menüs ohne eigenes CSS
+  passen. `useIsPictureStageShown()` sagt der übrigen App, ob gerade eine offen ist (`shell` gibt dem Fenster dann den Grund der Bühne). Oben steht die Kopfzeile (`sourceKindIcon`, `title`, `facts`, rechts „Lupe“ und das Kreuz), unten der `footer` des
+  Aufrufers; `LightboxKeyHints` ist die Zeile der Tasten darin, `LightboxTrouble` der Satz an der Stelle eines Bilds,
+  das sich nicht zeigen lässt. Mit `isRetrying` bleibt er beim erneuten Laden stehen, bis es gelungen ist; das Bild
+  lädt so lange unsichtbar dahinter (als nächstes Element auf der Bühne). Solange die Lupe an ist, beendet Esc zuerst die Lupe und schließt erst beim zweiten Mal. Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
   Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Mit `isMagnifiable` (ein einzelnes `<img>`
-  oder `<canvas role="img">` als Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
-  Proportionen und legt den `Magnifier` darüber; ohne Zeiger steht die Linse in der Mitte. Die Taste hört die
+  oder `<canvas role="img">` als Inhalt) steht im Kopf „Lupe“ (Taste L, nach Lage; der Knopf nennt, was die Tastatur der Person dort druckt): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
+  Proportionen und legt den `Magnifier` darüber; die Linse steht am Zeiger, und ist er nicht über dem Bild, gibt es keine. Die Taste hört die
   Lightbox selbst, denn solange ein Dialog offen ist, warten die Tasten der Befehle (`commands/binding.ts`). Die Befehle,
   die abspielen und springen, gibt der Raum als `commandsInLightbox` mit; ihre Tasten gelten dann auch hier. Lässt sich
-  das Bild nicht zeigen, verschwindet die Linse. Geht das Element, das den Fokus hat („Erneut laden“), bekommt ihn die
+  das Bild nicht zeigen (`isMagnifierResting`), verschwindet die Linse, und „Lupe“ ruht an ihrem Platz. Geht das Element, das den Fokus hat („Erneut laden“), bekommt ihn die
   Überschrift.
 - **`ExplanationPopover`** ist ein `popover="auto"` gleich neben dem Link, den es erklärt: Überschrift, Kreuz, Text.
   Der Link öffnet es mit `getInvokerProps(id, "toggle-popover")`; auf der Seite verschiebt sich nichts. Esc, ein Klick

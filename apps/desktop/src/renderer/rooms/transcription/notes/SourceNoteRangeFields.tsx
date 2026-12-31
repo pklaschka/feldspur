@@ -70,7 +70,9 @@ function SourceNoteRangeStart(props: SourceNoteRangeFieldsProps & { isDisabled: 
         comment: "Name of the button × behind “Von 10:47”: the note then applies to the whole file",
         message: "Zeitspanne entfernen",
       })}
-      onSet={() => onSourceNoteRangeChange(getSourceNoteRangeWithStart(sourceNoteRange, getHeardMediaMs(props.player)))}
+      onSet={() =>
+        onSourceNoteRangeChange(getSourceNoteRangeWithStart(sourceNoteRange, getAudibleMediaMs(props.player)))
+      }
       onRemove={() => onSourceNoteRangeChange(WHOLE_FILE_RANGE)}
     />
   );
@@ -98,7 +100,7 @@ function SourceNoteRangeEnd(props: SourceNoteRangeFieldsProps & { isDisabled: bo
         comment: "Name of the button × behind “Bis 10:52”: the note then applies to a single point",
         message: "Ende der Zeitspanne entfernen",
       })}
-      onSet={() => onSourceNoteRangeChange(getSourceNoteRangeWithEnd(sourceNoteRange, getHeardMediaMs(props.player)))}
+      onSet={() => onSourceNoteRangeChange(getSourceNoteRangeWithEnd(sourceNoteRange, getAudibleMediaMs(props.player)))}
       onRemove={() => onSourceNoteRangeChange({ ...sourceNoteRange, toMediaMs: null })}
     />
   );
@@ -156,6 +158,6 @@ function SourceNoteRangePoint(props: {
  * The point heard right now, in whole ms from the start of the file. A function for the click handlers of both buttons:
  * it asks the player of the open recording anew at each press. Nothing is read or kept when this module loads.
  */
-function getHeardMediaMs(player: RecordingPlayer): number {
+function getAudibleMediaMs(player: RecordingPlayer): number {
   return Math.round(player.getSnapshot().positionMediaMs);
 }

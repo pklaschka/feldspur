@@ -230,7 +230,8 @@ function getTranscriptionEditEntries(toCommandEntry: MenuEntryMaker["toCommandEn
 /**
  * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the keys of the
  * task “Uhren” and the steps through the points to decide, the scan page of the task “Tagebuch” (paging, zoom,
- * turning, magnifier), playback with the playhead and the zoom of the axis, the commands of the room “Vorschau”, the
+ * turning, magnifier), playback with the playhead and the zoom of the axis, “Groß ansehen”, the chosen file
+ * and a video in the lightbox in “Material”, the commands of the rooms “Transkription” and “Vorschau”, the
  * messages, and the size of the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
@@ -269,6 +270,9 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.zoomIn),
     toCommandEntry(TIMELINE_COMMANDS.zoomOut),
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
+    toCommandEntry(TIMELINE_COMMANDS.openFileLightbox),
+    SEPARATOR,
+    ...getMaterialViewEntries(toCommandEntry),
     SEPARATOR,
     ...getTranscriptionViewEntries(toCommandEntry),
     SEPARATOR,
@@ -298,6 +302,17 @@ function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEn
     toCommandEntry(TRANSCRIPTION_COMMANDS.showFollowingDiaryEntry),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousPhotoSubject),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showNextPhotoSubject),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.openPictureLightbox),
+  ];
+}
+
+/** In the room “Material”: opening the chosen file in the lightbox, and the playback of a video in the lightbox. */
+function getMaterialViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
+  return [
+    toCommandEntry(MATERIAL_COMMANDS.openFileLightbox),
+    toCommandEntry(MATERIAL_COMMANDS.toggleVideoLightboxPlayback),
+    toCommandEntry(MATERIAL_COMMANDS.skipVideoLightboxBack),
+    toCommandEntry(MATERIAL_COMMANDS.skipVideoLightboxForward),
   ];
 }
 

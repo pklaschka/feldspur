@@ -55,7 +55,7 @@ describe("the running export", () => {
       // When: two changes follow each other at once, the second of them can wait
       changeExportRun({ doneFraction: 0.2 });
       changeExportRun({ doneFraction: 0.3 }, { canWait: true });
-      // Then: the window heard the start and the first change, but asking gives the newest state
+      // Then: the window was told the start and the first change, but asking gives the newest state
       expect(exportRuns.map((exportRun) => exportRun?.doneFraction)).toEqual([0, 0.2]);
       expect(exportRunModule.getCurrentExportRun()).toMatchObject({ ...NEW_RUN, doneFraction: 0.3 });
       // When: a while later

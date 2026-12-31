@@ -1,9 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { CommandButton, MenuButton, MenuItem } from "../../../ui/index.ts";
+import { Trans } from "@lingui/react/macro";
+import { CommandButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import { PLAYBACK_RATES } from "../transcriptionSettings.ts";
 import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
-import { choosePlaybackRate, toPlaybackRateText } from "./playbackRate.ts";
+import { PlaybackRateMenu } from "./PlaybackRateMenu.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import styles from "./PlaybackControls.module.css";
@@ -53,36 +52,7 @@ export function PlaybackControls({ player }: { player: RecordingPlayer }) {
           + 5 s
         </Trans>
       </CommandButton>
-      <PlaybackRateMenu player={player} />
+      <PlaybackRateMenu className={styles.control} player={player} />
     </div>
-  );
-}
-
-/** “Tempo 1,0×”: shows the tempo and offers the others. */
-function PlaybackRateMenu({ player }: { player: RecordingPlayer }) {
-  const { t, i18n } = useLingui();
-  const isReady = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "ready");
-  const playbackRate = useRecordingPlayerValue(player, (snapshot) => snapshot.playbackRate);
-  const playbackRateText = toPlaybackRateText(playbackRate, i18n);
-  return (
-    <MenuButton
-      className={styles.control}
-      disabled={!isReady}
-      label={t({
-        comment:
-          "Read out after the tempo of the playback changed in the room “Transkription”, and the name of the tempo button; {playbackRateText}: the tempo, like 0,75×",
-        message: `Tempo ${playbackRateText}`,
-      })}
-    >
-      {PLAYBACK_RATES.map((offeredPlaybackRate) => (
-        <MenuItem
-          key={offeredPlaybackRate}
-          checked={offeredPlaybackRate === playbackRate}
-          onSelect={() => choosePlaybackRate(player, offeredPlaybackRate, i18n)}
-        >
-          {toPlaybackRateText(offeredPlaybackRate, i18n)}
-        </MenuItem>
-      ))}
-    </MenuButton>
   );
 }

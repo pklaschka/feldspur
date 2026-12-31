@@ -15,6 +15,11 @@
     container-type: size;
     background: var(--panel-2);
     user-select: none;
+
+    /* On the dark stage of the lightbox: the background is transparent, so nothing shows until the picture is there. */
+    &[data-transparent-background] {
+      background: none;
+    }
   }
 
   /* The picture as the file holds it, turned clockwise into the page: sideways it swaps width and height. */

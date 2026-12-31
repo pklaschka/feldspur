@@ -30,6 +30,7 @@ import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
 import { getFileRowId } from "./FileRow.tsx";
 import { useScrollToNewFile } from "./useScrollToNewFile.ts";
+import { useOpenFileLightboxCommand } from "./useOpenFileLightboxCommand.ts";
 import { getChosenSources } from "./fileTasks.ts";
 import { countFilterMatches } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
@@ -49,8 +50,8 @@ import styles from "./Room.module.css";
  * are not at their place or changed, a note says so and offers “Originale suchen…”. When the address names a file
  * (`?source=`, from the search or “Zeigen”), its row is marked and scrolled into view, and its device shows all its
  * files. A session without files invites to collect. While files are chosen (the boxes in the rows), a bar with what
- * can be done to all of them lies over the filters (`SelectionBar`). Reads the session's view itself; the route has
- * loaded it.
+ * can be done to all of them lies over the filters (`SelectionBar`); a single one opens in the lightbox with F. Reads the
+ * session's view itself; the route has loaded it.
  */
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -70,6 +71,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const chosenIds = material.useValue((state) => state.chosenIds);
   const chosenFiles = getChosenSources(sessionView, chosenIds);
   const isChoosing = chosenFiles.length > 0;
+  useOpenFileLightboxCommand(chosenFiles);
   return (
     <DropZone isBusy={collectingRun !== null} onDrop={(paths) => startCollecting(sessionId, paths)}>
       <div className={styles.room} data-empty={(isEmpty && !collectingRunHere) || undefined}>

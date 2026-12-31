@@ -12,7 +12,9 @@ import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getContextChoice } from "../src/renderer/files/index.ts";
 import { getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
 import { material } from "../src/renderer/rooms/material/store.ts";
+import type { SourceView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -67,11 +69,11 @@ describe("the menu of a file", () => {
     ]);
   });
 
-  it("shows a photo of a stack large, and the others of the stack with ‹ ›, → and ←", async () => {
+  it("opens a photo of a stack in the lightbox, and the others of the stack with ‹ ›, → and ←", async () => {
     // Given: F-003 lies below F-002
     await openRoom({ getSession: async () => VIEW_WITH_PHOTO_STACK });
     await act(async () => {
-      material.send({ type: "openFileDialog", dialog: { kind: "largePictureDialog", sourceIds: ["f3"] } });
+      material.send({ type: "openFileDialog", dialog: { kind: "pictureLightboxDialog", sourceIds: ["f3"] } });
       await settle();
     });
     const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
@@ -98,21 +100,173 @@ describe("the menu of a file", () => {
     expect(getHeading()).toMatch(/^F-002/);
   });
 
-  it("rests “Groß ansehen” while the original is not at its place", async () => {
-    const sources = sessionView.sources.map((source) =>
-      source.id === "f14" ? { ...source, file: "missing" as const } : source,
+  it("shows the description of a stack below each of its photos in the lightbox", async () => {
+    // Given: the stack's description is kept at the photo on top, F-002; F-003 below it has none of its own
+    const sources = VIEW_WITH_PHOTO_STACK.sources.map((source) =>
+      source.id === "f2" ? { ...source, imageDescription: "Der Zaun am Gehege" } : source,
     );
-    await openRoom({ getSession: async () => ({ ...sessionView, sources }) });
-    const enlargeEntry = [...getFileRow("f14").querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
-      (entry) => entry.textContent === "Groß ansehen",
-    )!;
-    expect(enlargeEntry.matches(':disabled, [aria-disabled="true"]')).toBe(true);
+    await openRoom({ getSession: async () => ({ ...VIEW_WITH_PHOTO_STACK, sources }) });
+
+    // When: the photo below is in the lightbox
+    await act(async () => {
+      material.send({ type: "openFileDialog", dialog: { kind: "pictureLightboxDialog", sourceIds: ["f3"] } });
+      await settle();
+    });
+    const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
+
+    // Then
+    expect(lightbox.querySelector("h1")!.textContent).toMatch(/^F-003/);
+    expect(lightbox.querySelector("footer")!.textContent).toContain("BeschreibungDer Zaun am Gehege");
+
+    // When / Then: the photo on top says the same
+    await click(lightbox.querySelector('button[aria-label="Voriges Bild"]'));
+    expect(lightbox.querySelector("h1")!.textContent).toMatch(/^F-002/);
+    expect(lightbox.querySelector("footer")!.textContent).toContain("BeschreibungDer Zaun am Gehege");
+  });
+
+  it.each`
+    file         | sourceId | failedElement | originalState   | trouble                               | buttons
+    ${"a photo"} | ${"f14"} | ${"img"}      | ${"missing"}    | ${"lässt sich nicht anzeigen."}       | ${["Originale suchen…", "Erneut laden"]}
+    ${"a photo"} | ${"f14"} | ${"img"}      | ${"unreadable"} | ${"lässt sich nicht anzeigen."}       | ${["Erneut laden"]}
+    ${"a video"} | ${"v2"}  | ${"video"}    | ${"missing"}    | ${"V-02 lässt sich nicht abspielen."} | ${["Originale suchen…", "Erneut laden"]}
+    ${"a video"} | ${"v2"}  | ${"video"}    | ${"unreadable"} | ${"V-02 lässt sich nicht abspielen."} | ${["Erneut laden"]}
+  `(
+    "opens $file whose original is $originalState with “Groß ansehen”, and says there what is wrong",
+    async ({
+      sourceId,
+      failedElement,
+      originalState,
+      trouble,
+      buttons,
+    }: {
+      sourceId: string;
+      failedElement: "img" | "video";
+      originalState: SourceView["file"];
+      trouble: string;
+      buttons: string[];
+    }) => {
+      // Given
+      const sources = sessionView.sources.map((source) =>
+        source.id === sourceId ? { ...source, file: originalState } : source,
+      );
+      await openRoom({ getSession: async () => ({ ...sessionView, sources }) });
+
+      // When: in the lightbox, and the browser cannot load the file
+      await choose(sourceId, "Groß ansehen");
+      const lightbox = getOpenDialog();
+      await act(async () => void lightbox.querySelector(failedElement)!.dispatchEvent(new Event("error")));
+
+      // Then
+      const alert = lightbox.querySelector('[role="alert"]')!;
+      expect(alert.textContent).toContain(trouble);
+      expect([...alert.querySelectorAll("button")].map((button) => button.textContent)).toEqual(buttons);
+    },
+  );
+
+  it("opens a video in the lightbox with its own playback: play, skip, the seek bar, and tempo and sound resting", async () => {
+    // Given: a video in the lightbox from its menu; the file reports a length of 100 s
+    standInForPlayersAndWebAudio();
+    vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(100);
+    await openRoom();
+    await choose("v2", "Groß ansehen");
+    const lightbox = getOpenDialog();
+    const video = lightbox.querySelector("video")!;
+    const findButton = (text: string) =>
+      [...lightbox.querySelectorAll("button")].find((button) => button.textContent.includes(text))!;
+    const pressKey = (key: string) =>
+      act(async () => {
+        const keydown = new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true });
+        lightbox.querySelector("h1")!.dispatchEvent(keydown);
+        await settle();
+      });
+    expect(lightbox.querySelector("h1")!.textContent).toContain("V-02");
+    expect(video.muted).toBe(false);
+
+    // Then: until the file is loaded, the buttons rest
+    expect(findButton("Abspielen").disabled).toBe(true);
+
+    // When: loaded, and “Abspielen”
+    await act(async () => void video.dispatchEvent(new Event("loadedmetadata")));
+    await click(findButton("Abspielen"));
+    // Then
+    expect(video.paused).toBe(false);
+    expect(findButton("Anhalten")).toBeDefined();
+    expect(lightbox.textContent).toContain("Stelle 0:00 von 1:40");
+
+    // When: F4 pauses, F9 and “+ 5 s” go on, F8 goes back
+    await pressKey("F4");
+    expect(video.paused).toBe(true);
+    await pressKey("F9");
+    await click(findButton("+ 5 s"));
+    expect(video.currentTime).toBe(10);
+    await pressKey("F8");
+    expect(video.currentTime).toBe(5);
+    await pressKey("F8");
+    await pressKey("F8");
+    expect(video.currentTime).toBe(0);
+
+    // When: the seek bar is pressed in its middle
+    const seekBar = lightbox.querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(seekBar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
+    await act(async () => void seekBar.dispatchEvent(new MouseEvent("pointerdown", { clientX: 500, bubbles: true })));
+    // Then
+    expect(video.currentTime).toBe(50);
+
+    // Then: tempo and sound stand there, resting
+    expect(findButton("Tempo 1,0×").getAttribute("aria-disabled")).toBe("true");
+    expect(findButton("dieser Aufnahme").getAttribute("aria-disabled")).toBe("true");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("takes the length the project noted for a video whose file reports none", async () => {
+    // Given: a file without a length of its own, as a stream has
+    vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(Number.POSITIVE_INFINITY);
+    await openRoom();
+    await choose("v2", "Groß ansehen");
+    const lightbox = getOpenDialog();
+
+    // When
+    await act(async () => void lightbox.querySelector("video")!.dispatchEvent(new Event("loadedmetadata")));
+    // Then
+    expect(lightbox.textContent).toMatch(/Stelle 0:00 von \d+:\d\d/);
+
+    // When: “+ 5 s”
+    await click([...lightbox.querySelectorAll("button")].find((button) => button.textContent.includes("+ 5 s")));
+    // Then: it goes on instead of back to the start
+    expect(lightbox.querySelector("video")!.currentTime).toBe(5);
+    vi.restoreAllMocks();
+  });
+
+  it("says that a video in the lightbox cannot be played, with “Erneut laden”", async () => {
+    // Given
+    await openRoom();
+    await choose("v2", "Groß ansehen");
+    const lightbox = getOpenDialog();
+
+    // When
+    await act(async () => void lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
+    // Then
+    expect(lightbox.querySelector('[role="alert"]')!.textContent).toContain("V-02 lässt sich nicht abspielen.");
+    expect(lightbox.querySelector('[role="slider"]')).toBeNull();
+
+    // When
+    await click([...lightbox.querySelectorAll("button")].find((button) => button.textContent === "Erneut laden"));
+    // Then: the picture is there again
+    expect(lightbox.querySelector("video")).not.toBeNull();
+  });
+
+  it("offers a sound recording no “Groß ansehen”", async () => {
+    await openRoom();
+    await click(getFileRow("a1").querySelector('button[aria-haspopup="menu"]'));
+    expect(getMenuEntryTexts("a1")).not.toContain("Groß ansehen");
   });
 
   it("offers a recording that continues another to stop doing so, no context, and its missing original", async () => {
     await openRoom();
     await click(getFileRow("v5").querySelector('button[aria-haspopup="menu"]'));
     expect(getMenuEntryTexts("v5")).toEqual([
+      "Groß ansehen",
       "Uhrzeit eintragen…",
       "Details…",
       "Anderes Gerät…",

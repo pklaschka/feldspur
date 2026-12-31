@@ -160,7 +160,9 @@ describe("the dialog for a time by hand", () => {
 
 async function openTimeEntryFromMenu(id: string) {
   await click(getFileRow(id).querySelector('button[aria-haspopup="menu"]'));
-  await click(getFileRow(id).querySelector('[role="menuitem"]'));
+  // By its words: a picture or a video has “Groß ansehen” before it.
+  const menuItems = [...getFileRow(id).querySelectorAll('[role="menuitem"]')];
+  await click(menuItems.find((menuItem) => menuItem.textContent.startsWith("Uhrzeit")));
 }
 
 function getSource(id: string) {

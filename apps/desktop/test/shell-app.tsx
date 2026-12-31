@@ -31,6 +31,7 @@ const REPLIES: Partial<Platform> = {
   takePendingExternalOpenError: async () => null,
   setNativeTexts: async () => {},
   rememberUILocale: async () => {},
+  setWindowBackgroundColor: async () => {},
 };
 
 /**

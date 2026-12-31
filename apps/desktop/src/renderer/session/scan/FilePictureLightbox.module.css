@@ -1,0 +1,66 @@
+/*
+ * The footer of a picture in the lightbox (`FilePictureLightbox.tsx`): the description at the left, the thumbnail
+ * pager in the middle of the window, where one is and the keys at the right. Always the same height, with or
+ * without a thumbnail pager.
+ */
+@layer app {
+  .filePictureLightbox {
+    flex: 1;
+    min-inline-size: 0;
+    /* The small picture of a PDF page with its ring and its number below, and three lines of a description. */
+    --footer-height: calc(26 * var(--grid));
+    /* As wide as a short description reads well. */
+    --description-measure: 44ch;
+
+    display: grid;
+    /* The keys are never cut; the description gives way first, then the thumbnail pager is cut at its edges. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    block-size: var(--footer-height);
+
+    /*
+     * The thumbnail pager (`PictureThumbnailPager`, a block of its own) keeps the middle column without a description.
+     */
+    & > nav {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
+
+  .description {
+    grid-row: 1;
+    grid-column: 1;
+    max-inline-size: var(--description-measure);
+    color: var(--ink-2);
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    line-height: 1.4;
+    /* The words can be marked and copied, unlike the operating surface around them. */
+    user-select: text;
+  }
+
+  .descriptionLabel {
+    /* The label is none of the description's words. */
+    user-select: none;
+    display: block;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+  }
+
+  /* Where one is stands next to the thumbnail pager, the keys at the window's edge. */
+  .footerEnd {
+    grid-row: 1;
+    grid-column: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+
+    /* A single picture has no position: the keys stay at the edge. */
+    & > :only-child {
+      margin-inline-start: auto;
+    }
+  }
+}

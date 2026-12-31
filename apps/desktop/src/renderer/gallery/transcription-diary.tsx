@@ -206,9 +206,9 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     ),
   },
   {
-    id: "transcription-diary-large-turned",
+    id: "transcription-diary-lightbox-turned",
     group: "rooms/transcription",
-    title: "The scan page shown large from the diary transcription sheet, turned as the project shows it",
+    title: "The scan page in the lightbox from the diary transcription sheet, turned as the project shows it",
     render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], showSheet(VIEW_WITH_TURNED_SCAN)),
   },
   {

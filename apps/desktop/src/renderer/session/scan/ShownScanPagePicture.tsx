@@ -1,6 +1,6 @@
 /**
- * A scan page turned as the project shows it: the ground for a crop, for the frames lying on it, and for the page shown
- * large.
+ * A scan page turned as the project shows it: the background for a crop, for the frames lying on it, and for the page in the
+ * lightbox.
  */
 import { useState, type ReactNode } from "react";
 import type { ScanPageView } from "../../../shared/api.ts";
@@ -21,6 +21,11 @@ export interface ShownScanPagePictureProps {
   resolutionWidthPx?: number;
   /** The picture cannot be shown, or is tried once more (`ScanPagePictureProps.onFailureChange`). */
   onFailureChange?: (isFailed: boolean) => void;
+  /**
+   * Whether the page has a transparent background instead of its own light one while its picture is not there yet: on
+   * the dark stage of the lightbox, where a light sheet would flash up between two pictures.
+   */
+  hasTransparentBackground?: boolean;
   /** What lies on the page in percent of it, such as the frames of the entries. */
   children?: ReactNode;
 }
@@ -44,6 +49,7 @@ export function ShownScanPagePicture(props: ShownScanPagePictureProps) {
     <div
       className={styles.shownScanPagePicture}
       data-turned-sideways={isTurnedSideways(rotationDegrees) || undefined}
+      data-transparent-background={props.hasTransparentBackground || undefined}
       style={toCSSVars({
         "shown-aspect-ratio": String(props.shownAspectRatio),
         "scan-page-rotation-angle": `${rotationDegrees}deg`,

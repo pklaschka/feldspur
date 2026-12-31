@@ -70,13 +70,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* At most two lines of the place. */
+  /* The place itself, cut after two lines (`LineClampedText`). */
   .text {
-    display: -webkit-box;
     min-inline-size: 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 
   .speaker {

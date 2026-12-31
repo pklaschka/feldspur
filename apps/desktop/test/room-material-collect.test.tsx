@@ -90,14 +90,14 @@ describe("collecting in the app", () => {
     const ending = new Promise<ImportResult>((resolve) => (finish = resolve));
     // The main process holds the collecting run and says it in full whenever it changes.
     let running: Collecting | null = null;
-    let heard: (collecting: Collecting | null) => void = () => {};
-    const say = (next: Collecting | null) => heard((running = next));
+    let collectingListener: (collecting: Collecting | null) => void = () => {};
+    const say = (next: Collecting | null) => collectingListener((running = next));
     const main = {
       getSession: vi.fn(async () => session),
       pickFiles: vi.fn(async () => ["/Volumes/Feld"]),
       getCollecting: vi.fn(async () => running),
-      onCollecting: vi.fn((listener: typeof heard) => {
-        heard = listener;
+      onCollecting: vi.fn((listener: typeof collectingListener) => {
+        collectingListener = listener;
         return () => {};
       }),
       importPaths: vi.fn((sessionId: string) => {

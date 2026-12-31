@@ -54,6 +54,7 @@ const api: FeldspurApi = {
   setMenu: (menus) => call(IPC.setMenu, menus),
   setNativeTexts: (texts) => call(IPC.setNativeTexts, texts),
   rememberUILocale: (locale) => call(IPC.rememberUILocale, locale),
+  setWindowBackgroundColor: (hexColor) => call(IPC.setWindowBackgroundColor, hexColor),
   onMenuCommand: (callback) => {
     const listener = (_event: unknown, id: string) => callback(id);
     ipcRenderer.on(IPC.menuCommand, listener);

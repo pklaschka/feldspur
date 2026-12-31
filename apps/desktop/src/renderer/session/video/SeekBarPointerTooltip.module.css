@@ -1,0 +1,17 @@
+/*
+ * The anchor of the mark above the seek bar of a recording (`SeekBarPointerTooltip.tsx`), which stands in `.recordingSeekBar`.
+ */
+@layer app {
+  /* Where the pointer is over the seek bar: nothing to see, the mark above the seek bar is anchored here. */
+  .seekBarPointerTooltip {
+    /* Set by the component: the point under the pointer, in percent of the recording. */
+    --pointed-fraction: 0%;
+
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: var(--pointed-fraction);
+    inline-size: 0;
+    block-size: var(--space-4);
+    pointer-events: none;
+  }
+}

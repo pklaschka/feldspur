@@ -17,7 +17,7 @@ import {
 import { AnchorRefinementControls } from "./AnchorRefinementControls.tsx";
 import { AnchorRefinementResult } from "./AnchorRefinementResult.tsx";
 import { AnchorRefinementWaveforms } from "./AnchorRefinementWaveforms.tsx";
-import type { Envelope } from "./envelope.ts";
+import type { Envelope } from "../../session/index.ts";
 import { getDraftUncertaintyMs, type RefinementDraft } from "./refinementDraft.ts";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { useLoudSpotChoice } from "./useLoudSpotChoice.ts";

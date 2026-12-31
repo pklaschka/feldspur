@@ -17,36 +17,60 @@ export interface ScanPagePictureProps {
   scanPageIndex: number;
   /** How many device pixels wide a PDF page is drawn; changes when the page is zoomed far in. */
   resolutionWidthPx: number;
-  /** Reports the picture's width divided by its height, as the file holds it (not turned), once it is known. */
-  onMeasured: (aspectRatio: number) => void;
+  /**
+   * Reports the picture's width divided by its height, as the file holds it (not turned), once it is known. Left out
+   * where nobody needs the proportions: a small picture fills the fixed box its parent gives it with `object-fit`.
+   */
+  onMeasured?: (aspectRatio: number) => void;
   /** Reports that the picture cannot be shown (`true`), and that it is tried once more (`false`). */
   onFailureChange?: (isFailed: boolean) => void;
   /** How far the parent turns the picture clockwise (0 by default): the sentence in its place is turned back by it. */
   rotationDegrees?: number;
-  /** Offers “Erneut laden” with the sentence that the picture cannot be shown; on by default. */
-  offersRetry?: boolean;
+  /**
+   * What stands in the place of a picture that cannot be shown (`PICTURE_FAILURE_DISPLAYS`); `"message-and-retry"` by
+   * default.
+   */
+  onFailureShow?: PictureFailureDisplay;
 }
 
 /** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
 type PictureProps = ScanPagePictureProps & { onFailed: () => void };
 
+/** What can stand in the place of a picture that cannot be shown, each with the parts it has. */
+const PICTURE_FAILURE_DISPLAYS = {
+  /** The sentence that the picture cannot be shown, and “Erneut laden”. */
+  "message-and-retry": { hasMessage: true, hasRetryButton: true },
+  /** The sentence alone: where screen readers do not reach, so a button there would be out of their reach. */
+  message: { hasMessage: true, hasRetryButton: false },
+  /**
+   * Its place stays empty: for a small picture inside a button, where the caller says it (`onFailureChange`) or the
+   * picture on the stage of the lightbox does.
+   */
+  nothing: { hasMessage: false, hasRetryButton: false },
+} as const satisfies Record<string, { hasMessage: boolean; hasRetryButton: boolean }>;
+
+/** What stands in the place of a picture that cannot be shown: the keys of `PICTURE_FAILURE_DISPLAYS`. */
+type PictureFailureDisplay = keyof typeof PICTURE_FAILURE_DISPLAYS;
+
 /**
  * The picture of a scan page, upright as the file holds it: an `<img>` for an image scan, a `<canvas>` for a page of a
  * PDF. It fills the box its parent gives it; the parent learns the proportions through `onMeasured` and turns the
  * picture with CSS (`rotationDegrees`). A picture that cannot be shown says so in its place, upright however the
- * page is turned, and offers to try again; another page is tried by itself.
+ * page is turned, and offers to try again, unless `onFailureShow` asks for less; another page is tried by itself.
  */
 export function ScanPagePicture(props: ScanPagePictureProps) {
   const { scan, scanPageIndex, onFailureChange } = props;
   const [failedPictureKey, setFailedPictureKey] = useState<string | null>(null);
   const pictureKey = `${scan.id}#${scanPageIndex}`;
   if (failedPictureKey === pictureKey) {
+    const { hasMessage, hasRetryButton } = PICTURE_FAILURE_DISPLAYS[props.onFailureShow ?? "message-and-retry"];
+    if (!hasMessage) return null;
     return (
       <PictureFailure
         scan={scan}
         rotationDegrees={props.rotationDegrees ?? 0}
         onRetry={
-          (props.offersRetry ?? true)
+          hasRetryButton
             ? () => {
                 setFailedPictureKey(null);
                 onFailureChange?.(false);
@@ -75,7 +99,7 @@ function ImagePicture({ scan, onMeasured, onFailed }: PictureProps) {
       draggable={false}
       onLoad={(event) => {
         const image = event.currentTarget;
-        if (image.naturalHeight > 0) onMeasured(image.naturalWidth / image.naturalHeight);
+        if (image.naturalHeight > 0) onMeasured?.(image.naturalWidth / image.naturalHeight);
       }}
       onError={onFailed}
     />
@@ -86,7 +110,8 @@ function ImagePicture({ scan, onMeasured, onFailed }: PictureProps) {
 function PDFPagePicture({ scan, scanPageIndex, resolutionWidthPx, onMeasured, onFailed }: PictureProps) {
   const paintPDFPage = usePDFPagePainter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const reportMeasured = useEffectEvent(onMeasured);
+  // Hands the proportions of the drawn page to the caller, if it asked for them.
+  const reportMeasured = useEffectEvent((aspectRatio: number) => onMeasured?.(aspectRatio));
   const reportFailed = useEffectEvent(onFailed);
   // Syncs the canvas with the PDF page and resolution asked for: draws the page into it, aborting a drawing that a
   // newer one replaces, and reports the page's proportions once it is drawn.

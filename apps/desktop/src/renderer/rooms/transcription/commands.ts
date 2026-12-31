@@ -12,8 +12,10 @@
  * lead back to the first entry without a text and does not finish. Back, both keys do the same.
  *
  * All commands of transcribing also apply in text fields (`inInputs`): while transcribing, the focus is in the text
- * field nearly all the time. None sits on a bare letter. “Einfach lostippen” (a printable character without the focus
- * in a field goes to the row at the bottom) is a listener of the room, not a command.
+ * field nearly all the time. None of them sits on a bare letter; “Groß ansehen” (F) does, and so applies outside text
+ * fields only and only on the sheets with a picture, where nothing is typed without a field. “Einfach lostippen” (a
+ * printable character without the focus in a field goes to the row at the bottom) is a listener of the room, not a
+ * command.
  */
 import { msg } from "@lingui/core/macro";
 import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
@@ -27,7 +29,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
       message: "Abspielen, Anhalten",
     }),
     keys: PLAYBACK_KEYS.togglePlayback,
-    // In the video shown large nothing is typed, so Space plays there as in every player.
+    // In the video in the lightbox nothing is typed, so Space plays there as in every player.
     keysInDialog: ["Space"],
     inInputs: true,
     ignoresKeyRepeat: true,
@@ -121,6 +123,17 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
     }),
     keys: ["Mod+F"],
     inInputs: true,
+  },
+  openPictureLightbox: {
+    label: msg({
+      comment:
+        "Command and button on the picture of a sheet in the room “Transkription” (a photo, a scan of the diary, an image kept as context): shows it large",
+      message: "Groß ansehen",
+    }),
+    // As a position: a bare letter is refused by `defineCommands`. Only where a picture is open; beside a recording
+    // the letter is typed into the new line (“Einfach lostippen”), so the video has no key for this.
+    keys: ["[KeyF]"],
+    ignoresKeyRepeat: true,
   },
   importRecordingTranscript: {
     label: msg({

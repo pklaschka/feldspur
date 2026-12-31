@@ -293,6 +293,29 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getLens()).toBeNull();
   });
 
+  it("shows no lens on the selected entry's frame without the pointer, but on the frame whose flag the keyboard is at", async () => {
+    // Given: an entry is selected, and the pointer is not over the page
+    await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`);
+    const getLens = () => getTaskPanel().querySelector<HTMLCanvasElement>('canvas[aria-hidden="true"]')!;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 400, height: 200 } as DOMRect);
+
+    // When, Then
+    await press({ key: "l", code: "KeyL" });
+    expect(getLens().hidden).toBe(true);
+
+    // When: the keyboard goes to the flag of a frame
+    await settleAfter(() => getTaskPanel().querySelector<HTMLElement>("button[data-frame-key]")!.focus());
+
+    // Then
+    expect(getLens().hidden).toBe(false);
+
+    // When: it goes on, away from the page
+    await settleAfter(() => (getButton("Lupe") as HTMLElement).focus());
+
+    // Then
+    expect(getLens().hidden).toBe(true);
+  });
+
   it("Esc switches the magnifier off before anything else: before a field, a further frame and the sidebar of a file", async () => {
     // Given: a file's sidebar, “Weiteren Rahmen ziehen” and the magnifier are open, and a title is half typed
     const { history } = await openDiaryTask(
@@ -349,6 +372,27 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then
     expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("leaves Esc to a file in the lightbox over it: that one closes, the magnifier on the page stays", async () => {
+    // Given: the magnifier is on, and F opens the file of the sidebar in the lightbox
+    await openDiaryTask(`${SCAN_SPREAD}&source=${PDF_SCAN_ID}`);
+    await press({ key: "l", code: "KeyL" });
+    await press({ key: "f", code: "KeyF" });
+    const lightbox = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+    const escapeKeydown = new KeyboardEvent("keydown", {
+      key: "Escape",
+      code: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+
+    // When
+    await fire(lightbox.querySelector("h1")!, escapeKeydown);
+
+    // Then: the key goes on to the browser, which closes the dialog by it
+    expect(escapeKeydown.defaultPrevented).toBe(false);
+    expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("says where someone came from typing up, and leads back to the diary entry there", async () => {

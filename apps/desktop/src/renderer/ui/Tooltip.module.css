@@ -40,6 +40,10 @@
       overlay var(--motion);
     transition-behavior: allow-discrete;
 
+    &[data-side="above"] {
+      position-area: block-start;
+    }
+
     &:popover-open {
       opacity: 1;
 
