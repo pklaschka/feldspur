@@ -8,7 +8,7 @@
  * mutation puts it in with `setAnalysisError`, as it does with the session's new view.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { AnalysisRun } from "../../shared/api.ts";
+import type { AnalysisRun } from "../../shared/api/index.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 

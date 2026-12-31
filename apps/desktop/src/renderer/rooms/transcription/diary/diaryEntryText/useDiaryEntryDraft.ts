@@ -5,7 +5,7 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
-import type { DiaryEntryView, DiaryEntryMode } from "../../../../../shared/api.ts";
+import type { DiaryEntryView, DiaryEntryMode } from "../../../../../shared/api/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../../../platform/index.ts";
 import {
   getSavedDiaryEntryDraft,

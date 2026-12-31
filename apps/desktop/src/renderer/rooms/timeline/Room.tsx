@@ -5,26 +5,25 @@
  */
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useId } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { runCommand } from "../../commands/index.ts";
 import { getEnvelopesQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { getAxisRange, getContentRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { TimelineMinimap } from "./axis/TimelineMinimap.tsx";
+import {
+  getTracks,
+  Timeline,
+  TimelineMinimap,
+  type Track,
+  useOccupiedRange,
+  useTimelineViewport,
+} from "./axis/index.ts";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { preventPressOnSpaceKeyUp, togglePlaybackOnSpaceKeyDown } from "./spaceKey.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
-import { Timeline } from "./tracks/Timeline.tsx";
-import { getTracks, type Track } from "./tracks/tracks.ts";
-import { TaskPanel } from "./taskPanel/TaskPanel.tsx";
-import { useTimelinePlayback } from "./playback/useTimelinePlayback.ts";
-import { useTimelineViewport } from "./axis/useTimelineViewport.ts";
-import { FileInspector } from "./fileInspector/FileInspector.tsx";
-import { useInspectedFile } from "./fileInspector/useInspectedFile.ts";
-import { useOccupiedRange } from "./tracks/useOccupiedRange.ts";
-import { useOpenTask } from "./taskPanel/useOpenTask.ts";
-import { ConflictInspector } from "./decisions/conflict/ConflictInspector.tsx";
-import { findInspectedDecisionPoint } from "./decisions/decisionPoints.ts";
+import { ConflictInspector, findInspectedDecisionPoint, TaskPanel, useOpenTask } from "./tasks/index.ts";
+import { useTimelinePlayback } from "./playback/index.ts";
+import { FileInspector, useInspectedFile } from "./fileInspector/index.ts";
 import styles from "./Room.module.css";
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */

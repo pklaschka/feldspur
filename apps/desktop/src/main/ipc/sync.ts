@@ -20,18 +20,27 @@ import {
   type DecideManyInput,
   type TimeEvidenceInput,
   type VolumeLevelsMeasurement,
-} from "../../shared/api.ts";
+} from "../../shared/api/index.ts";
 import {
   addTimeEvidence,
   findDeviceSyncedByTimeEvidence,
   removeEvidence,
   setVolumeSetting,
   toggleEvidence,
-} from "../session/edits.ts";
-import { confirmPlacement, decideMany, decidePlacement } from "../time-evidence/decisions.ts";
-import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../time-evidence/anchors.ts";
-import { getSessionView } from "../view/view.ts";
-import { findUnreachableSourcesForAnalysis } from "../project/originals.ts";
+} from "../session/index.ts";
+import {
+  addManualAnchor,
+  confirmAnchors,
+  confirmPlacement,
+  decideMany,
+  decidePlacement,
+  findProposalsToConfirm,
+  formatEvidenceKindHolds,
+  getEvidenceKindName,
+  replaceAnchor,
+} from "../time-evidence/index.ts";
+import { getSessionView } from "../view/index.ts";
+import { findUnreachableSourcesForAnalysis } from "../project/index.ts";
 import {
   getMainWindow,
   runningAnalyses,
@@ -42,7 +51,6 @@ import {
 } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { formatEvidenceKindHolds, getEvidenceKindName } from "../time-evidence/evidence-kind-text.ts";
 import { defineBusyError, defineErrors, type ErrorsOf, defineOutsideError, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {

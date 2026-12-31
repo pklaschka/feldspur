@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
 import { getMontageLayout, type MontageFormat, type MontageQuality } from "../../src/montage/layout.ts";
 import { renderMontage, type OverlayRenderer } from "../../src/montage/montage-video.ts";
-import { createSessionTranscript, type SessionTranscript } from "../../src/documents/session-transcript.ts";
+import { createSessionTranscript, type SessionTranscript } from "../../src/session-transcript/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "../fixtures.ts";
 
 describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rate", () => {

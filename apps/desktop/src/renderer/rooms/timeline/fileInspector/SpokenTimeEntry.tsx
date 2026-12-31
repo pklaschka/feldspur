@@ -2,7 +2,7 @@ import { roundToMultiple } from "@feldspur/core/round";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { toMilliseconds } from "@feldspur/core/time";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { formatDurationWithUnit, getPrecisionChoices, PRECISION_QUESTION } from "../../../i18n/index.ts";
 import { playback, usePlayback } from "../../../platform/index.ts";
@@ -13,7 +13,7 @@ import {
   isRecording,
   OBSERVED_TIME_PRECISION_UNCERTAINTY_MS,
   type ObservedTimePrecision,
-} from "../anchors/anchorPoints.ts";
+} from "../anchorPoints.ts";
 import { createTimeEvidenceInput } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import styles from "./SpokenTimeEntry.module.css";

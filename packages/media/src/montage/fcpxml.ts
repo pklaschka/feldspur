@@ -20,8 +20,8 @@ import {
   type MontageFormat,
   type AudioMixSetting,
 } from "./layout.ts";
-import { formatEntryText, type SessionTranscript } from "../documents/session-transcript.ts";
-import { escapeXml } from "../documents/xml.ts";
+import { formatEntryText, type SessionTranscript } from "../session-transcript/index.ts";
+import { escapeXml } from "../xml.ts";
 
 export interface FcpxmlOptions {
   projectName: string;

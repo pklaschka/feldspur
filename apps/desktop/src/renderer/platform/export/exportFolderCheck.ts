@@ -4,7 +4,7 @@
  * folder can be checked.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { FolderCheck } from "../../../shared/api.ts";
+import type { FolderCheck } from "../../../shared/api/index.ts";
 import type { Platform } from "../platform.ts";
 
 /** How the last check of an export folder ended, as far as it still has something to say. */

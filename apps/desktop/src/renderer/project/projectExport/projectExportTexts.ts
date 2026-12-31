@@ -3,7 +3,7 @@
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { NothingToExportReason, ProjectExportOutcome } from "../../../shared/api.ts";
+import type { NothingToExportReason, ProjectExportOutcome } from "../../../shared/api/index.ts";
 
 /** Why a session has nothing to export, after its name. */
 export const NOTHING_TO_EXPORT_TEXT = {

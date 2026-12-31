@@ -17,7 +17,7 @@ import {
   type Source,
 } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
-import type { ScanPageLabelInput } from "../../shared/api.ts";
+import type { ScanPageLabelInput } from "../../shared/api/index.ts";
 
 const E = defineErrors("main/scan-pages", {
   notDiaryScan: defineStateError<{ label: string }>(),

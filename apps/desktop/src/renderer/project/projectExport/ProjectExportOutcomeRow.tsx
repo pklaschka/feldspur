@@ -8,7 +8,7 @@ import type {
   SessionInProjectExportOutcome,
   ProjectExportSessionOutcomeKind,
   ProjectExportSessionOutcome,
-} from "../../../shared/api.ts";
+} from "../../../shared/api/index.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Icon, LinkButton, type IconName } from "../../ui/index.ts";

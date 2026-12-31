@@ -5,7 +5,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { use, useEffect, useRef, useState, type ReactNode } from "react";
-import type { ProjectInfo } from "../../../shared/api.ts";
+import type { ProjectInfo } from "../../../shared/api/index.ts";
 import { useCommand } from "../../commands/index.ts";
 import { UnsavedChangesBandContext } from "../../errors/index.ts";
 import { SessionActionsProvider, useProjectExportMessage } from "../../project/index.ts";
@@ -16,7 +16,7 @@ import { leaveFocusedField } from "./leaveFocusedField.ts";
 import { RAIL_WIDTH, getStoredRailWidth, storeRailWidth } from "./place.ts";
 import { useReportedPlace } from "./useReportedPlace.ts";
 import { Rail } from "./Rail.tsx";
-import { Search } from "../search/Search.tsx";
+import { Search } from "../search/index.ts";
 import { UnsavedChangesBand } from "./UnsavedChangesBand.tsx";
 import { UnsavedChangesContext, useUnsavedChanges } from "./useUnsavedChanges.ts";
 import styles from "./Frame.module.css";

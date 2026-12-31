@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { Button, IconButton } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import {
   formatSourceNoteRange,
   getSourceNoteRangeWithEnd,

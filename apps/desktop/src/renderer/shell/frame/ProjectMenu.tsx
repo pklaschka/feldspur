@@ -4,7 +4,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import type { ProjectInfo } from "../../../shared/api.ts";
+import type { ProjectInfo } from "../../../shared/api/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { getRecentProjectsQuery, usePlatform } from "../../platform/index.ts";
 import { PROJECT_COMMANDS, useProject } from "../../project/index.ts";

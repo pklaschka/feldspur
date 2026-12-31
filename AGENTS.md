@@ -136,7 +136,15 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 
 - Module `shell`, `project`, `rooms/*`, `session`, `montage`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
   `index.ts`. Räume kennen einander nicht.
-- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createFakePlatform()`.
+- **Ordner bleiben überschaubar und haben eine Tür** (gilt für allen Code, nicht nur die Oberfläche). Direkt in einem
+  Ordner liegen höchstens 30 Dateien (`feldspur/max-folder-files`, Fehler); ab 21 schlägt
+  `feldspur/recommended-folder-files` vor, ihn zu teilen. Gezählt wird jede Datei, auch Stylesheets, Tests und die
+  `index.ts`, Unterordner nicht. Geteilt wird nach Aufgabe, nicht nach Art der Datei (`tasks/diary`, nicht `hooks`), und
+  der Ordner heißt nach dem, was darin liegt. Zwischenüberschriften in einer Dateiliste sind das deutlichste Zeichen für
+  einen eigenen Ordner. Jeder Ordner mit Code unter `src` zeigt nach außen nur seine `index.ts`, die nur nennt, was außerhalb
+  gebraucht wird (`feldspur/module-boundaries`, Ausnahme `// door: <warum>`); Einzelheiten in
+  `apps/desktop/src/renderer/README.md`. Tests dürfen jede Datei direkt einbinden.
+- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createMockPlatform()`.
 - Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in
   einem Store je Raum. Weitere Bibliotheken erst nach Rückfrage.
 - Jeder Text der Oberfläche steht in einem Lingui-Makro (`<Trans>`, `t`, `msg`); Deutsch ist die Quelle. Nach einer
@@ -244,7 +252,7 @@ warten.
 **Neue Ausgabe-Option:** in `ExportSettings` (`packages/core/src/model.ts`) mit Vorgabewert ergänzen;
 `ProjectExportDefaults` (die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach
 `getExportSettings` (`apps/desktop/src/main/export/export-settings.ts`), die Attrappe `PROJECT_EXPORT_DEFAULTS`
-(`renderer/platform/fakes/fakeExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
+(`renderer/platform/mocks/mockExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
 (`packages/media/src/export/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
 gehört sie außerdem in deren Schlüssel (`packages/media/src/export/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
 sonst bleibt eine veraltete Datei im Ordner liegen.
@@ -596,7 +604,7 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   `// When:` (Handlung), `// Then:` (Erwartung), ergänzend `// And:`, jeweils mit einem kurzen englischen Satz.
   Mehrere Runden im selben Test dürfen sich wiederholen (`// When: … // Then: … // When: …`), kurze Runden auch in
   einer Zeile (`// When: undone, then everything is as before`). Ein Test aus einer einzigen Prüfung braucht keine Kommentare.
-- **Oberflächentests** (`apps/desktop/test/*.e2e.ts`): in kleine Abläufe mit Namen teilen,
+- **Oberflächentests** (`apps/desktop/test/e2e/*.e2e.ts`): in kleine Abläufe mit Namen teilen,
   `await step("Create a session", async () => { … })` aus `test/step.ts`, darin dieselben Kommentare.
   `step` druckt den Namen und nennt ihn im Fehler; was spätere Abläufe brauchen, gibt er zurück
   (`const id = await step(…, async () => { …; return id; })`).
@@ -604,8 +612,8 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Kommentare mit.
 - **`vp run test` bleibt still**: keine Warnungen von React (`act(...)`, unbekannte Tags) und keine Fehler in der
   Ausgabe. `scripts/quiet-console.ts` lässt jeden Test scheitern, der unerwartet auf `console.error`/`console.warn`
-  schreibt; so fällt auch ein Raum auf, den eine Fehlergrenze still auffängt. Was React neu zeichnet, läuft in `act`: in UI-Tests über die Hilfen aus `test/shell/shell-app.tsx` (`click`,
-  `press`, `type`, für alles andere `fire`/`settleAfter`) bzw. `interact` aus `test/ui/ui-render.tsx`; jede gemountete
+  schreibt; so fällt auch ein Raum auf, den eine Fehlergrenze still auffängt. Was React neu zeichnet, läuft in `act`: in UI-Tests über die Hilfen aus `test/renderer/shell/shell-app.tsx` (`click`,
+  `press`, `type`, für alles andere `fire`/`settleAfter`) bzw. `interact` aus `test/renderer/ui/ui-render.tsx`; jede gemountete
   Wurzel wird nach dem Test wieder abgebaut. Stand-ins des Hauptprozesses liefern vollständige Antworten
   (`createSessionView()`). Erwartete Logzeilen fängt der Test mit `vi.spyOn(console, …)` und prüft sie. Lokal sieht
   man die Ausgabe nur ohne Agent-Erkennung von Vitest: `AI_AGENT= CLAUDECODE= vp test run`. (#378)
@@ -630,9 +638,9 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
     `♿ barrierefreiheit`.
   - Ein Label umbenennen heißt: `.github/release.yml`, `.github/dependabot.yml` und die Workflows nachziehen.
 - Versionen nie von Hand ändern: das macht der Release-Workflow (`.github/workflows/release.yml`, `scripts/release.ts`).
-- README.md wird aus `README.qmd` und Bausteinen in `handbuch/` erzeugt (`vp run readme`); nie direkt bearbeiten. Neue Funktionen auch im Handbuch (`handbuch/_handbuch-*.qmd`) nachtragen.
+- README.md wird aus `README.qmd` und Bausteinen in `handbook/` erzeugt (`vp run readme`); nie direkt bearbeiten. Neue Funktionen auch im Handbuch (`handbook/includes/_handbuch-*.qmd`) nachtragen.
   Während des Neubaus der Oberfläche (#251) aber erst gesammelt, wenn alle Stufen gebaut sind, nicht je Stufen-PR
-  (Zuri, 21.12.2026, #413); bis dahin ändert ein PR in `handbuch/` höchstens das Glossar (`_begriffe.qmd`).
+  (Zuri, 21.12.2026, #413); bis dahin ändert ein PR in `handbook/` höchstens das Glossar (`_begriffe.qmd`).
 
 ## Modern Web Guidance
 

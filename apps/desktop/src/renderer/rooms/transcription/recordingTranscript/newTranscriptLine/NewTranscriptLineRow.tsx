@@ -1,13 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import { useId } from "react";
-import type { SourceView, TranscriptLineView } from "../../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../../errors/index.ts";
 import { Button, Kbd, TextArea, Tooltip, useFieldTooltipHandlers } from "../../../../ui/index.ts";
-import { NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../../textFields/focusTargets.ts";
-import type { RecordingPlayer } from "../../recording/recordingPlayer.ts";
-import { RecordingPointTime } from "../../subject/RecordingPointTime.tsx";
+import { NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../../textFields/index.ts";
+import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
+import { RecordingPointTime } from "../../subject/index.ts";
 import type { NewTranscriptLine } from "./newTranscriptLineDraft.ts";
-import { TranscriptLineSpeakerInput } from "../editedTranscriptLine/TranscriptLineSpeakerInput.tsx";
+import { TranscriptLineSpeakerInput } from "../editedTranscriptLine/index.ts";
 import { useNewTranscriptLineTyping } from "./useNewTranscriptLineTyping.ts";
 import styles from "./NewTranscriptLineRow.module.css";
 

@@ -2,7 +2,7 @@
  * What is written about the session's recordings, in its view (`view.ts`): the transcript lines, each placed on the
  * timeline once its file is (`TranscriptLineView`), and the work notes on the files (`SourceNoteView`).
  */
-import type { SourceNoteView, TranscriptLineView } from "../../shared/api.ts";
+import type { SourceNoteView, TranscriptLineView } from "../../shared/api/index.ts";
 import type { SessionViewBasis } from "./view-basis.ts";
 
 /** The transcript of all audio and video files, each line with its point on the timeline. */

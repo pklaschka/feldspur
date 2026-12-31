@@ -4,10 +4,10 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { ExportSettings, MontagePosition, SessionExportOverview } from "../../../../shared/api.ts";
+import type { ExportSettings, MontagePosition, SessionExportOverview } from "../../../../shared/api/index.ts";
 import { formatBytes, formatDurationShort, formatVideoHeight, VIEWER_NEEDS_VIDEO_TEXT } from "../../../i18n/index.ts";
 import { LinkButton } from "../../../ui/index.ts";
-import { formatEstimatedDuration } from "../texts/exportTexts.ts";
+import { formatEstimatedDuration } from "../exportTexts/index.ts";
 import styles from "./ExportFilePurpose.module.css";
 
 /** “für f4 und MAXQDA, 412 Zeilen mit Zeitmarken”: what the session transcript is for, with its number of lines. */

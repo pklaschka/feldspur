@@ -4,24 +4,22 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState, type ReactNode } from "react";
 import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { UnplayableRecordingStatus } from "../../../session/index.ts";
 import { CommandButton, MiddleTruncatedText, Segmented } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { MissingOriginalNote } from "../MissingOriginalNote.tsx";
-import { SourceNotes } from "../notes/SourceNotes.tsx";
+import { SourceNotes } from "../notes/index.ts";
 import { transcriptionSettings } from "../store.ts";
 import { WAVEFORM_WINDOW_DURATIONS_MS } from "../transcriptionSettings.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { LargeRecordingVideo } from "./LargeRecordingVideo.tsx";
 import { PlaybackControls } from "./PlaybackControls.tsx";
 import { QuietPartsSwitch } from "./QuietPartsSwitch.tsx";
-import type { RecordingPlayer } from "./recordingPlayer.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 import { RecordingPicture } from "./RecordingPicture.tsx";
-import { RecordingWaveform } from "./RecordingWaveform.tsx";
+import { getWaveformMarks, RecordingWaveform } from "./waveform/index.ts";
 import { usePlaybackCommands } from "./usePlaybackCommands.ts";
-import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
-import { getWaveformMarks } from "./waveformMarks.ts";
 import styles from "./RecordingPane.module.css";
 
 /** Properties of `RecordingPane`. */

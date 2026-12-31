@@ -16,9 +16,10 @@ import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
 import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { convertPlainDateTimeMsToEpochMs, formatDate } from "@feldspur/core/time";
+// door: the UI loads this file, and the door would bring Node along.
 import { formatText, type MontageFormat } from "../montage/layout.ts";
 import { toPresentPerson, type PresentPerson } from "./present-persons.ts";
-import type { SessionTranscript } from "../documents/session-transcript.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 import { OUTPUT_LOCALE } from "../output-locale.ts";
 
 /** A person from the details: name, optionally with ORCID iD (only the 16 digits, without address). */

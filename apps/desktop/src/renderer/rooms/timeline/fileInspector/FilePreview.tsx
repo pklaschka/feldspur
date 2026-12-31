@@ -1,14 +1,14 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { Badge, EnlargeButton, Icon } from "../../../ui/index.ts";
 import { FilePictureLightbox, hasLargePicture, ScanPagePicture, findRecordingRange } from "../../../session/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { LargeTimelineVideo } from "./LargeTimelineVideo.tsx";
-import { useVideoAtPlayhead } from "../playback/useVideoAtPlayhead.ts";
+import { useVideoAtPlayhead } from "../playback/index.ts";
 import styles from "./FilePreview.module.css";
 
 /** The room's commands whose keys apply while a photo or scan is shown large; ← and → page there. */

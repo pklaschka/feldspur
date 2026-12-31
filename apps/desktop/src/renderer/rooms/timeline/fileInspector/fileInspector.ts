@@ -4,9 +4,9 @@
  * well comes from `files`.
  */
 import type { VolumeSetting } from "@feldspur/core/volume";
-import type { SourceView, TimeEvidenceInput } from "../../../../shared/api.ts";
+import type { SourceView, TimeEvidenceInput } from "../../../../shared/api/index.ts";
 import { toIntlLocale } from "../../../i18n/index.ts";
-import { isRecording, toMediaPosition, type ObservedTimePrecision } from "../anchors/anchorPoints.ts";
+import { isRecording, toMediaPosition, type ObservedTimePrecision } from "../anchorPoints.ts";
 
 /**
  * A time entered for a file in its sidebar, as the main process takes it. In a recording it is a time said or shown

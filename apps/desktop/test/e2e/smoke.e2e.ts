@@ -35,7 +35,7 @@ const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner")
 const app = await electron.launch(
   packaged
     ? { executablePath: packaged, args: [join(folder, "Test.feldspur"), ...sandbox], env }
-    : { args: ["..", join(folder, "Test.feldspur"), ...sandbox], cwd: join(import.meta.dirname, "../.."), env },
+    : { args: [".", join(folder, "Test.feldspur"), ...sandbox], cwd: join(import.meta.dirname, "../.."), env },
 );
 
 // What the main process writes: pdf.js must not warn there (e.g. that it lacks DOMMatrix or Path2D; it warns with

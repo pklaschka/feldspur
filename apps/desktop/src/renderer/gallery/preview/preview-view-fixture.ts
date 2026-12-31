@@ -4,9 +4,8 @@
  * (`fixtures.ts`) with what the designs show on top: three episodes, and nine photos of “Fotos Marktstand” that lie
  * uncertain because that device's clock is not synced.
  */
-import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { SESSION_VIEW } from "../fixtures.ts";
-import { getSessionPlainDateTimeMs } from "../material/material-fixture.ts";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
+import { getSessionPlainDateTimeMs, SESSION_VIEW } from "../fixtures/index.ts";
 
 /** The device whose nine photos lie uncertain in the designs. */
 const MARKET_STALL_CAMERA_ID = "camera";

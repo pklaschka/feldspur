@@ -5,7 +5,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { flushSync } from "react-dom";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 import { hasOpenConflict } from "../../../session/index.ts";
 import {

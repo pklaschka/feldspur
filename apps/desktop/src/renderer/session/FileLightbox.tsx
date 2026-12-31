@@ -4,7 +4,7 @@
  */
 import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SourceView } from "../../shared/api.ts";
+import type { SourceView } from "../../shared/api/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { SOURCE_KIND_ICON } from "../platform/index.ts";
 import { Icon, Lightbox, type LightboxProps } from "../ui/index.ts";

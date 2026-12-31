@@ -5,7 +5,7 @@
  */
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { ViewerViewState } from "@feldspur/media/viewer-runtime";
-import type { SessionPreview } from "../../../shared/api.ts";
+import type { SessionPreview } from "../../../shared/api/index.ts";
 import { getMontageMsAtPlainDateTimeMs, getPlainDateTimeMsAtMontageMs } from "./montagePosition.ts";
 
 /** What was last seen in the room “Vorschau”, as session times. */

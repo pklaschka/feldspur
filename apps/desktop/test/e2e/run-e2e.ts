@@ -1,5 +1,5 @@
 /**
- * Runs the walks through the built desktop app (`test/*.e2e.ts`) one after the other, each in a process of its own, and
+ * Runs the walks through the built desktop app (`test/e2e/*.e2e.ts`) one after the other, each in a process of its own, and
  * stops at the first that fails. Every file named `*.e2e.ts` in this folder takes part; a new walk needs no entry
  * anywhere.
  *
@@ -16,7 +16,7 @@ const shard = getShard();
 const walks = getWalks().filter((_, position) => position % shard.count === shard.index - 1);
 for (const walk of walks) {
   console.log(`\n▶ ${walk}`);
-  execFileSync("vpx", [`test/${walk}`], { stdio: "inherit", shell: process.platform === "win32" });
+  execFileSync("vpx", [`test/e2e/${walk}`], { stdio: "inherit", shell: process.platform === "win32" });
 }
 const part = shard.count > 1 ? ` (part ${shard.index} of ${shard.count})` : "";
 console.log(`\ne2e ok: ${walks.length} walks${part}`);

@@ -4,7 +4,7 @@
  * “Vorgaben für die Ausgabe” changes the same defaults with a mutation of its own.
  */
 import { useMutation, useMutationState, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import type { ProjectExportDefaults } from "../../../shared/api.ts";
+import type { ProjectExportDefaults } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { getProjectExportDefaultsQuery, setProjectExportDefaultsInCache, usePlatform } from "../../platform/index.ts";
 

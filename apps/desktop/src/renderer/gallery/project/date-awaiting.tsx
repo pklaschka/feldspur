@@ -2,12 +2,11 @@
  * States of the gallery for a session whose date still waits for its material (`FieldSession.isDateUnknown`):
  * the day it was created on may stand nowhere.
  */
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { PROJECT, SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
-import { OVERVIEW } from "./overview-fixture.ts";
-import { getFileDetailsSelector } from "../material/material-selectors.ts";
+import { OVERVIEW, PROJECT, SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
+import { getFileDetailsSelector } from "../material-selectors.ts";
 import type { GalleryState } from "../states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;

@@ -3,7 +3,7 @@
  * it changes, so no window has to piece it together from single reports. `ipc/sessions.ts` does the collecting and
  * reports here; the UI listens (`onCollecting`) and can ask (`getCollecting`), for example after it was reloaded.
  */
-import { IPC, type Collecting } from "../../shared/api.ts";
+import { IPC, type Collecting } from "../../shared/api/index.ts";
 import { getMainWindow } from "../state.ts";
 
 let running: Collecting | null = null;

@@ -1,5 +1,5 @@
 /**
- * The project's defaults for the export (`apps/desktop/src/main/export/runs/project-export-defaults.ts`): stored in the project
+ * The project's defaults for the export (`apps/desktop/src/main/export/scopes/project-export-defaults.ts`): stored in the project
  * file, can be undone, apply to the export settings and the size estimate. The last part needs ffmpeg, otherwise
  * skipped.
  */
@@ -10,7 +10,7 @@ import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-export-defaults-"));
 const STEP_LABEL = "Vorgaben für die Ausgabe geändert";
@@ -18,12 +18,12 @@ const STEP_LABEL = "Vorgaben für die Ausgabe geändert";
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
 }));
 const { getProjectExportDefaults, setProjectExportDefaults } =
-  await import("../../../src/main/export/runs/project-export-defaults.ts");
+  await import("../../../src/main/export/scopes/project-export-defaults.ts");
 const { getExportSettings } = await import("../../../src/main/export/export-settings.ts");
-const { getSessionExportOverview } = await import("../../../src/main/export/runs/session-export-overview.ts");
+const { getSessionExportOverview } = await import("../../../src/main/export/scopes/session-export-overview.ts");
 
 describe("the project's defaults for the export", () => {
   let store: ProjectStore;

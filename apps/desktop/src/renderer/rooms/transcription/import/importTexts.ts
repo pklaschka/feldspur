@@ -1,7 +1,7 @@
 /**
  * Texts of the import dialog that follow from numbers: what a file holds, what the main button does, and the message
  * after the import. Pure functions, the catalog is passed in; tested in
- * `apps/desktop/test/rooms/transcription/room-transcription-import.test.tsx`.
+ * `apps/desktop/test/renderer/rooms/transcription/room-transcription-import.test.tsx`.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
@@ -9,7 +9,7 @@ import type {
   RecordingTranscriptImportFormat,
   RecordingTranscriptImportMode,
   RecordingTranscriptImportPreview,
-} from "../../../../shared/api.ts";
+} from "../../../../shared/api/index.ts";
 import { ROOM_ANNOUNCED_STEP } from "../../../../shared/steps.ts";
 import { formatDurationDigitsWithHours } from "../../../i18n/index.ts";
 import type { UndoMessageText } from "../../../platform/index.ts";

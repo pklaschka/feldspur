@@ -38,12 +38,12 @@ import { updateSessionDetails } from "../../src/main/session/session.ts";
 import { setDeviceOffsetByHand } from "../../src/main/time-evidence/device-clock.ts";
 import { getSessionView } from "../../src/main/view/view.ts";
 import { findHistoryTarget } from "../../src/main/project/history-target.ts";
-import type { TimeEvidenceInput } from "../../src/shared/api.ts";
+import type { TimeEvidenceInput } from "../../src/shared/api/index.ts";
 import { addDays } from "@feldspur/core/time";
 import {
   createObservedTimeEvidenceInput,
   getAnchorOffsetMsFromObservedTime,
-} from "../../src/renderer/rooms/timeline/anchors/anchorPoints.ts";
+} from "../../src/renderer/rooms/timeline/anchorPoints.ts";
 
 let folder: string;
 let store: ProjectStore;

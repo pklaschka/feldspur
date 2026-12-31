@@ -1,14 +1,14 @@
 /**
  * The check of an export folder against its checksum list: starting one, from the room “Ausgabe” (“Prüfsummen
  * einer Ausgabe prüfen…”) as from anywhere else (help and menu “Datei”), and following it in the room. The run belongs
- * to the main process (`platform/exportFolderCheck.ts` mirrors it), so it survives a change of room or session.
+ * to the main process (`platform/export/exportFolderCheck.ts` mirrors it), so it survives a change of room or session.
  */
 import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import type { FolderCheck } from "../../../../shared/api.ts";
+import type { FolderCheck } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import {
   getExportFolderCheckRunQuery,

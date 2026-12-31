@@ -2,7 +2,7 @@
  * The progress of a check or search of the session's originals in the room “Material”.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { FileCheckRun } from "../../../shared/api.ts";
+import type { FileCheckRun } from "../../../shared/api/index.ts";
 import { FileCheckRunHeadline, Progress, Sheet } from "../../ui/index.ts";
 import styles from "./RunningFileCheck.module.css";
 

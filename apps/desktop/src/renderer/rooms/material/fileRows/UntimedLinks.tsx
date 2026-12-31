@@ -3,7 +3,7 @@
  */
 import { contextKey } from "@feldspur/core/resolve";
 import { Trans } from "@lingui/react/macro";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { LinkButton } from "../../../ui/index.ts";
 import { acceptsTimeEvidence, getContextChoice, useSessionChangeMutation } from "../../../files/index.ts";

@@ -4,9 +4,9 @@
  * for a device, and with nothing to compare), and a suggestion that is weak, stands beside an estimate, is accepted,
  * listened to, or cannot be played. Listed by `timeline.tsx` among the room's states.
  */
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 import { VIEW_WITH_ACCEPTED_PROPOSAL } from "./timeline-views.ts";

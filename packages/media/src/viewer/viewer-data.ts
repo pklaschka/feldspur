@@ -2,14 +2,13 @@
  * The data the viewer's script works with (`ViewerData`): sections of the montage, audio tracks, device tracks with
  * their waveforms, and the times diary entries refer to. Everything else is in the page as HTML (`html.ts`).
  */
-import { DEFAULT_FORMAT } from "../montage/layout.ts";
-import { type Envelope, getStoredPercentile } from "../analysis/audio.ts";
+import { DEFAULT_FORMAT, getDeviceTracks, planShots } from "../montage/index.ts";
+import { type Envelope, getStoredPercentile } from "../analysis/index.ts";
 import { type Id, type MontagePlan } from "@feldspur/core";
 import { formatDate, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import { OUTPUT_LOCALE } from "../output-locale.ts";
-import type { SessionTranscript, SessionTranscriptHeader } from "../documents/session-transcript.ts";
+import type { SessionTranscript, SessionTranscriptHeader } from "../session-transcript/index.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
-import { getDeviceTracks, planShots } from "../montage/montage-shots.ts";
 
 /**
  * Data for the script; everything else is in the page as HTML. Times in ms video time.
@@ -21,7 +20,7 @@ export interface ViewerData {
   title: string;
   /** Field day, already in the page's notation (DD.MM.YYYY). */
   date: string;
-  /** Full montage ID (three blocks), see `handbuch/bausteine/_begriffe.qmd`. */
+  /** Full montage ID (three blocks), see `handbook/includes/_begriffe.qmd`. */
   montageId: string;
   mediaFile: string;
   durationMs: number;

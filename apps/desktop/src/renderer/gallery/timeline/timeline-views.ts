@@ -3,8 +3,8 @@
  * accepted, after an anchor set by hand synced the photos, and with every clock synced. Shared by the states in
  * `timeline.tsx` and `timeline-anchors.tsx`.
  */
-import type { DeviceView, SessionView } from "../../../shared/api.ts";
-import { SESSION_VIEW } from "../fixtures.ts";
+import type { DeviceView, SessionView } from "../../../shared/api/index.ts";
+import { SESSION_VIEW } from "../fixtures/index.ts";
 
 /** The session after the phone's suggestion was accepted: its clock is synced by a second anchor. */
 export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {

@@ -12,9 +12,9 @@ import {
   type RecordingTranscriptImportMode,
   type TranscriptLineSplit,
   type TranscriptLinePatch,
-} from "../../shared/api.ts";
+} from "../../shared/api/index.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
-import { getNativeText } from "../window/native-texts.ts";
+import { getNativeText } from "../window/index.ts";
 import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
 import {
   addTranscriptLine,
@@ -25,8 +25,8 @@ import {
   readRecordingTranscriptFile,
   splitTranscriptLine,
   updateTranscriptLine,
-} from "../session/recording-transcript.ts";
-import { getSessionView } from "../view/view.ts";
+} from "../session/index.ts";
+import { getSessionView } from "../view/index.ts";
 import { handle } from "./handle.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 

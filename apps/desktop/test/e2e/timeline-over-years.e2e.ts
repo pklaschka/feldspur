@@ -30,7 +30,7 @@ const RECORDING_DURATION_SECONDS = 60;
 /** Positions of the zoom slider, from “everything fits” to the closest zoom. */
 const ZOOM_SLIDER_POSITIONS = ["0", "25", "50", "75", "100"];
 
-/** The closest zoom (`MAX_PX_PER_MINUTE` in `rooms/timeline/axis.ts`). */
+/** The closest zoom (`MAX_PX_PER_MINUTE` in `rooms/timeline/axis/axis.ts`). */
 const CLOSEST_PX_PER_MINUTE = 240;
 
 /** How far something on screen may be from where it should be: rounding to whole pixels while zooming. */

@@ -4,7 +4,7 @@
  * `scripts/gallery-preview-fixture.ts`, which asks `getSessionPreview` of the main process on made-up projects. Never
  * edit them by hand; `vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts` writes them anew.
  */
-import type { SessionPreview } from "../../../shared/api.ts";
+import type { SessionPreview } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import oneDeviceSessionPreview from "./preview-fixture-one-device.json" with { type: "json" };
 import sessionPreviewByEpisodes from "./preview-fixture-by-episodes.json" with { type: "json" };
@@ -34,7 +34,7 @@ export const SILENT_RECORDING_SESSION_PREVIEW = silentRecordingSessionPreview as
 /** A session past midnight, 23:30 to 00:30: two videos at the same time from 23:42 on, five from 23:50 to 00:10. */
 export const PARALLEL_VIDEOS_SESSION_PREVIEW = parallelVideosSessionPreview as SessionPreview;
 
-/** Answers `getSessionPreview` with the session of the designs, cut as asked; for `createFakePlatform({ … })`. */
+/** Answers `getSessionPreview` with the session of the designs, cut as asked; for `createMockPlatform({ … })`. */
 export const SESSION_PREVIEW_STAND_INS: Pick<Platform, "getSessionPreview"> = {
   getSessionPreview: (_sessionId, montageMode) =>
     Promise.resolve(montageMode === "episodes" ? SESSION_PREVIEW_BY_EPISODES : SESSION_PREVIEW),

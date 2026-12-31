@@ -10,7 +10,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { IconButton } from "../buttons/Button.tsx";
+import { IconButton } from "../buttons/index.ts";
 import { cx } from "../cx.ts";
 import styles from "./Dialog.module.css";
 

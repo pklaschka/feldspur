@@ -1,8 +1,8 @@
 /**
  * Which pictures of a file can be shown large, one after the other (`FilePictureLightbox.tsx`). Pure calculation from
- * the session's view, tested in `apps/desktop/test/platform/large-pictures.test.ts`.
+ * the session's view, tested in `apps/desktop/test/renderer/platform/large-pictures.test.ts`.
  */
-import type { ScanPageView, SessionView, SourceView } from "../../../shared/api.ts";
+import type { ScanPageView, SessionView, SourceView } from "../../../shared/api/index.ts";
 
 /** One picture to show large: an image file, or a page of a PDF scan. */
 export interface LargePicture {

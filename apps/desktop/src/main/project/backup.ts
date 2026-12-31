@@ -26,7 +26,7 @@ import {
   getComputerClockPlainDateTime,
   type ProjectStore,
 } from "@feldspur/core";
-import type { BackupOverview, ListedBackup } from "../../shared/api.ts";
+import type { BackupOverview, ListedBackup } from "../../shared/api/index.ts";
 import { getBackupChangeSummaries } from "./changelog.ts";
 import { log } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, defineOutsideError, toWire, type WireError } from "@feldspur/core/errors";

@@ -6,9 +6,8 @@
  */
 import type { EvidenceKind } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
-import type { DecisionView, DeviceView, EvidenceView, SessionView, SourceView } from "../../../shared/api.ts";
-import { SESSION_VIEW } from "../fixtures.ts";
-import { createSourceView, getSessionPlainDateTimeMs } from "../material/material-fixture.ts";
+import type { DecisionView, DeviceView, EvidenceView, SessionView, SourceView } from "../../../shared/api/index.ts";
+import { createSourceView, getSessionPlainDateTimeMs, SESSION_VIEW } from "../fixtures/index.ts";
 
 /** How far the metadata of V-03 lie behind its file name: the video's length, 7:28. */
 const CONFLICT_DIFFERENCE_MS = toMilliseconds({ minutes: 7, seconds: 28 });

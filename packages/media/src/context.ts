@@ -3,7 +3,7 @@
  * Order and references are computed by time resolution (`ResolveResult.context`,
  * `packages/core/src/resolve.ts`).
  *
- * Context: pure, without project file. Used by `packages/media/src/documents/session-transcript.ts` (section “Kontext” in the
+ * Context: pure, without project file. Used by `packages/media/src/session-transcript/session-transcript.ts` (section “Kontext” in the
  * session transcript, i.e. export) and by `apps/desktop/src/main/view/view-diary.ts` (the context items of the session
  * view). That way app and export show the same names and locations.
  */
@@ -22,9 +22,7 @@ import {
   type Source,
   type SourceKind,
 } from "@feldspur/core";
-import { getNoteText } from "./documents/note-text.ts";
-import { formatImageDescription, toImageRef } from "./documents/image-description.ts";
-import type { ImageRef } from "./documents/session-transcript.ts";
+import { formatImageDescription, getNoteText, type ImageRef, toImageRef } from "./session-transcript/index.ts";
 
 /** A context item, fully labelled. It is either a diary entry (`diaryEntry`) or a whole source. */
 export interface LabelledContextItem {

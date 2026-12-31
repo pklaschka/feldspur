@@ -6,7 +6,7 @@ import { useCommand } from "../../../commands/index.ts";
 import { playback, usePlayback } from "../../../platform/index.ts";
 import { hasModifierKey, PlainTimeInput } from "../../../ui/index.ts";
 import type { AxisRange } from "../../../session/index.ts";
-import { findPlainTimeInAxisRange } from "../axis/axis.ts";
+import { findPlainTimeInAxisRange } from "../axis/index.ts";
 import { FOCUS_PLAYBACK_TIME_KEY_CODE, TIMELINE_COMMANDS } from "../commands.ts";
 import styles from "./PlaybackTimeField.module.css";
 

@@ -3,14 +3,10 @@
  * typed up in full, going on on S. 4 and referring to K 2; T-02 · 3 still waiting. Built on `TRANSCRIPTION_VIEW`, with
  * stand-ins for the calls the sheet makes, so a state or a test sees the result without a main process. All made up.
  */
-import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../shared/api.ts";
+import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../shared/api/index.ts";
 import { isTranscribedAfterPatch } from "../../../shared/diary-transcribed.ts";
 import type { Platform } from "../../platform/index.ts";
-import {
-  CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
-  DIARY_ENTRY_REACHING_EDGE,
-  PDF_SCAN_ID,
-} from "../timeline/timeline-diary-fixture.ts";
+import { CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD, DIARY_ENTRY_REACHING_EDGE, PDF_SCAN_ID } from "../fixtures/index.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 
 /** The calls `createDiaryStandIns` answers. */
@@ -140,7 +136,7 @@ export function getViewWithChangedDiaryEntries(
 
 /**
  * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into
- * `createFakePlatform` or handed to `showApp`. Each call works on what the one before it answered and answers the
+ * `createMockPlatform` or handed to `showApp`. Each call works on what the one before it answered and answers the
  * session after the change; the rule for “abgetippt” is the one of the main process (`shared/diary-transcribed.ts`).
  */
 export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIns {

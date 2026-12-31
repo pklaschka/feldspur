@@ -7,9 +7,9 @@
  */
 import { rm, stat, writeFile } from "node:fs/promises";
 import { getNowIso } from "@feldspur/core/time";
-import { unpackEnvelope } from "../analysis/audio.ts";
-import { getExportDescription, README_NAME, type ExportDescription } from "../dataset/dataset.ts";
-import { createSessionTranscriptDocx } from "../documents/docx.ts";
+import { unpackEnvelope } from "../analysis/index.ts";
+import { type ExportDescription, getExportDescription, README_NAME } from "../dataset/index.ts";
+import { createSessionTranscriptDocx, createXlsx, formatReadmeHtml } from "./documents/index.ts";
 import { getChecksumListText, noteWrittenChecksum } from "./export-checksums.ts";
 import type { ExportFileKind } from "./export-files.ts";
 import { getSessionProperty } from "./export-identity.ts";
@@ -17,15 +17,11 @@ import type { ExportJob } from "./export-job.ts";
 import { isFileUntouched } from "./export-keep.ts";
 import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import { writeViaPartFile } from "./export-write.ts";
-import { createMontageFcpxml } from "../montage/fcpxml.ts";
+import { createMontageFcpxml, planMontageAudioTracks, planShots, renderMontage } from "../montage/index.ts";
 import { log } from "../log.ts";
-import { planShots } from "../montage/montage-shots.ts";
-import { planMontageAudioTracks, renderMontage } from "../montage/montage-video.ts";
 import { copyOriginals } from "./originals-copy.ts";
-import { formatReadmeHtml } from "../documents/readme.ts";
-import { createRoCrateJson } from "../dataset/ro-crate.ts";
-import { formatSessionTranscriptHtml } from "../viewer/html.ts";
-import { createXlsx } from "../documents/xlsx.ts";
+import { createRoCrateJson } from "./ro-crate/index.ts";
+import { formatSessionTranscriptHtml } from "../viewer/index.ts";
 
 /** How each kind of file of an export is written. */
 export const EXPORT_FILE_WRITERS = {

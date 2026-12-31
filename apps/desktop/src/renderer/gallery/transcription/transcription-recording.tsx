@@ -5,13 +5,13 @@
  * in `states.tsx`.
  */
 import { useLayoutEffect, type ReactNode } from "react";
-import type { SessionView, SourceNoteView } from "../../../shared/api.ts";
+import type { SessionView, SourceNoteView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import { WindowFrame } from "../stage/index.ts";
 import type { GalleryState } from "../states.tsx";
-import { withPlayableRecordings } from "../timeline/timeline-media.tsx";
+import { withPlayableRecordings } from "../timeline/index.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 import { DESIGN_VOLUME, getSpeechLikePeaks, showRoomWithPlayableRecordings } from "./transcription-playback.tsx";
 

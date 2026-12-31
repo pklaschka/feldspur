@@ -2,7 +2,7 @@
  * Project and overview: the open project, recently opened ones, backups, “Feldspur zitieren” (cite Feldspur), details
  * for a new or changed session, the overview cards and the researchers.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";

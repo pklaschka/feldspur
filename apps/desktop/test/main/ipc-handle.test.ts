@@ -7,7 +7,7 @@ import { EventEmitter } from "node:events";
 import type { ProjectStore } from "@feldspur/core";
 import type { BrowserWindow } from "electron";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { IPC, type IpcReply, type SessionView } from "../../src/shared/api.ts";
+import { IPC, type IpcReply, type SessionView } from "../../src/shared/api/index.ts";
 
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
 vi.mock("electron", () => ({

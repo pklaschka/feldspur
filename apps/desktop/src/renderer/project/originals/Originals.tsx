@@ -7,7 +7,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import type { FileCheckRun, OriginalsSearchResult, ProjectOriginals } from "../../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult, ProjectOriginals } from "../../../shared/api/index.ts";
 import { ErrorNote, getMismatchText } from "../../errors/index.ts";
 import { formatDateTime } from "../../i18n/index.ts";
 import { Button, FileCheckRunHeadline, LinkButton, Note, PathText, Progress, Sheet } from "../../ui/index.ts";

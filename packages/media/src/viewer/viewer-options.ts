@@ -1,8 +1,8 @@
 /** What the viewer is built from besides the session transcript (`html.ts` and its pieces). */
 import type { Id } from "@feldspur/core";
-import type { Envelope } from "../analysis/audio.ts";
-import type { SessionTranscriptContext, SessionTranscriptEntry } from "../documents/session-transcript.ts";
-import type { Still } from "../montage/stills.ts";
+import type { Envelope } from "../analysis/index.ts";
+import type { SessionTranscriptContext, SessionTranscriptEntry } from "../session-transcript/index.ts";
+import type { Still } from "../montage/index.ts";
 
 /** What `exportSession` (`packages/media/src/export/export.ts`) gives the viewer besides the session transcript. */
 export interface ViewerOptions {

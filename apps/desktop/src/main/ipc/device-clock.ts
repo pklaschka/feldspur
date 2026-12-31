@@ -8,12 +8,16 @@ import type { StampMeaning } from "@feldspur/core";
 import { applyReread, rereadChanges, rereadSource, type SourceFileMetadata } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../time-evidence/device-clock.ts";
-import { clearDeviceChecks } from "../time-evidence/decisions.ts";
-import { changeWithDateFromMaterial } from "../time-evidence/material-date.ts";
-import { getSessionView } from "../view/view.ts";
+import {
+  changeWithDateFromMaterial,
+  clearDeviceChecks,
+  setDeviceDateShift,
+  setDeviceOffsetByHand,
+  setDeviceStampMeaning,
+} from "../time-evidence/index.ts";
+import { getSessionView } from "../view/index.ts";
 import { requireStore, requireStillOpen } from "../state.ts";
-import { IPC, type FeldspurApi } from "../../shared/api.ts";
+import { IPC, type FeldspurApi } from "../../shared/api/index.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 

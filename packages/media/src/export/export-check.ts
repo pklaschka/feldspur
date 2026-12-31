@@ -8,14 +8,18 @@
 import { statSync } from "node:fs";
 import { mkdir, readFile, rmdir } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
-import { MANIFEST_NAME } from "../dataset/dataset.ts";
+import { MANIFEST_NAME } from "../dataset/index.ts";
 import { EXPORT_ERRORS } from "./export-errors.ts";
 import { getFileStampText, isFileChangedSince, MISSING_FILE_STAMP } from "./export-keep.ts";
-import { isSameFile, type ProtectionCheck } from "./folder/export-protection.ts";
-import { ensureSpace, type SpaceNeed } from "./folder/export-space.ts";
-import { createForeignFileCheck } from "./folder/export-ownership.ts";
+import {
+  createForeignFileCheck,
+  ensureSpace,
+  isSameFile,
+  type ProtectionCheck,
+  type SpaceNeed,
+} from "./folder/index.ts";
 import { getOutPath, getPartFilePath } from "./export-write.ts";
-import { computeFileSha256 } from "../import/hash.ts";
+import { computeFileSha256 } from "../import/index.ts";
 import { parseManifest, type OriginalCopy } from "./originals-copy.ts";
 import { ensureFolderWritable, ensureWritable } from "./write-check.ts";
 

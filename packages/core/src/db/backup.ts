@@ -39,7 +39,7 @@ import { findSaveFailureReason } from "./save-failure.ts";
 /** Reason for a backup; part of the file name (`KIND_NAMES`). */
 export type BackupKind = "automatic" | "before-update" | "manual";
 
-/** A found backup, as the UI lists it (`apps/desktop/src/renderer/project/history/Backups.tsx`). */
+/** A found backup, as the UI lists it (`apps/desktop/src/renderer/project/backups/Backups.tsx`). */
 export interface BackupInfo {
   path: string;
   fileName: string;

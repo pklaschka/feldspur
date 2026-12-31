@@ -10,7 +10,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
 import { renderMontage, type OverlayRenderer } from "../../src/montage/montage-video.ts";
-import { createSessionTranscript } from "../../src/documents/session-transcript.ts";
+import { createSessionTranscript } from "../../src/session-transcript/session-transcript.ts";
 import { hasFFmpeg, makeSyncVideo } from "../fixtures.ts";
 
 // Issue #136: if a segment fails, the others and the audio are terminated before renderMontage returns.

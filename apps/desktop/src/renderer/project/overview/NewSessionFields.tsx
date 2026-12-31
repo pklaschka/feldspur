@@ -5,10 +5,10 @@
 import type { FieldSession } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
 import { useId, useState, type FocusEvent, type KeyboardEvent } from "react";
-import type { SessionPatch } from "../../../shared/api.ts";
+import type { SessionPatch } from "../../../shared/api/index.ts";
 import { Icon, TextInput } from "../../ui/index.ts";
 import { HalfTypedDateError, OptionalSessionDateInput } from "./OptionalSessionDateInput.tsx";
-import { useSessionActions } from "../sessionDetails/SessionActions.tsx";
+import { useSessionActions } from "../sessionDetails/index.ts";
 import styles from "./NewSessionFields.module.css";
 
 /**

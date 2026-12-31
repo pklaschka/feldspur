@@ -2,7 +2,7 @@
  * From a point of a recording to the moment on the time axis and back: `mediaMs` counts from the start of the file,
  * `PlainDateTimeMs` is date and time at the session's place.
  */
-import type { SourceView } from "../../shared/api.ts";
+import type { SourceView } from "../../shared/api/index.ts";
 
 /**
  * The point of a file under the playhead, in ms from the file's start; `null` when the playhead does not lie on the

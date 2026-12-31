@@ -2,7 +2,7 @@
  * What was typed in the diary transcription sheet and had not arrived in the project when the sheet was left: kept
  * while the session is open, so a save that fails on the way out loses nothing. The sheet opens with it again.
  */
-import type { DiaryEntryView } from "../../../../../shared/api.ts";
+import type { DiaryEntryView } from "../../../../../shared/api/index.ts";
 import { askBeforeLosingText, createRoomStore } from "../../../../platform/index.ts";
 import { getSavedDiaryEntryDraft, isSameDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 

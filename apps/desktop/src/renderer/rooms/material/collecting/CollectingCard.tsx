@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import type { ProjectInfo } from "../../../../shared/api.ts";
+import type { ProjectInfo } from "../../../../shared/api/index.ts";
 import { Progress, SessionDateAndTitle } from "../../../ui/index.ts";
 import { getReadingFraction, useCollect } from "./collect.ts";
 import styles from "./CollectingCard.module.css";

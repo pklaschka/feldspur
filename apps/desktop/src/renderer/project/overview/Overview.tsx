@@ -12,7 +12,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ErrorNote } from "../../errors/index.ts";
 import { getProjectOverviewQuery, usePlatform } from "../../platform/index.ts";
-import { FieldCalendar } from "../fieldCalendar/FieldCalendar.tsx";
+import { FieldCalendar } from "./fieldCalendar/index.ts";
 import { Metrics } from "./Metrics.tsx";
 import { FirstSession, type RoomOutlook } from "./FirstSession.tsx";
 import { useProject } from "../useProject.ts";

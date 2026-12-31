@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectExportDefaults, type ProjectStore } from "@feldspur/core";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { IPC, type IpcReply, type SessionExportOutcome } from "../../../src/shared/api.ts";
-import type { SessionExportJob } from "../../../src/main/export/runs/session-export.ts";
+import { IPC, type IpcReply, type SessionExportOutcome } from "../../../src/shared/api/index.ts";
+import type { SessionExportJob } from "../../../src/main/export/scopes/session-export.ts";
 
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
@@ -38,8 +38,8 @@ vi.mock("electron", () => ({
   powerSaveBlocker: {},
 }));
 vi.mock("../../../src/main/window/native-texts.ts", () => ({ getNativeText: (key: string) => key }));
-vi.mock("../../../src/main/export/runs/session-export.ts", () => ({ runSessionExport: work.runSessionExport }));
-vi.mock("../../../src/main/export/runs/project-export.ts", () => ({
+vi.mock("../../../src/main/export/scopes/session-export.ts", () => ({ runSessionExport: work.runSessionExport }));
+vi.mock("../../../src/main/export/scopes/project-export.ts", () => ({
   runProjectExport: work.runProjectExport,
   findProjectReadmePath: () => null,
 }));
@@ -48,7 +48,7 @@ vi.mock("../../../src/main/export/export-run.ts", async (importOriginal) => ({
   requireNoExportRun: exportRunMocks.requireNoExportRun,
 }));
 // Kept in the project's own words, so that only this file's rules are tested, not how the defaults are stored.
-vi.mock("../../../src/main/export/runs/project-export-defaults.ts", () => {
+vi.mock("../../../src/main/export/scopes/project-export-defaults.ts", () => {
   const getProjectExportDefaults = (store: ProjectStore) =>
     ProjectExportDefaults.parse(JSON.parse(store.getMeta("test_defaults") ?? "{}"));
   return {

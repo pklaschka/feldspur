@@ -5,15 +5,14 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useLayoutEffect, type ReactNode } from "react";
 import {
-  createFakePlatform,
+  createMockPlatform,
   createExportStandIns,
   createTranscriptionStandIns,
   type Platform,
 } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { WindowFrame } from "./stage/index.ts";
-import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
-import { OVERVIEW } from "./project/overview-fixture.ts";
+import { CITATION, ENVELOPES, OVERVIEW, PROJECT, RECENT, SESSION_ID, SESSION_VIEW } from "./fixtures/index.ts";
 import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
 /**
@@ -82,7 +81,7 @@ export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactN
   const getSession = () => (calls.getSession ?? (async () => SESSION_VIEW))(SESSION_ID);
   return () => (
     <App
-      platform={createFakePlatform({ ...REPLIES, ...createTranscriptionStandIns(getSession), ...calls })}
+      platform={createMockPlatform({ ...REPLIES, ...createTranscriptionStandIns(getSession), ...calls })}
       history={createMemoryHistory({ initialEntries: [at] })}
     />
   );

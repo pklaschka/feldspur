@@ -11,11 +11,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EXPORT_ERRORS } from "../export-errors.ts";
 import type { ExportSpaceNeed } from "../export-files.ts";
-import type { MontageFormat } from "../../montage/layout.ts";
+import { estimateMontageBytes, getDeviceTracks, type MontageFormat, planShots } from "../../montage/index.ts";
 import { log, logSize } from "../../log.ts";
-import { getDeviceTracks, planShots } from "../../montage/montage-shots.ts";
-import { estimateMontageBytes } from "../../montage/montage-size.ts";
-import type { SessionTranscript } from "../../documents/session-transcript.ts";
+import type { SessionTranscript } from "../../session-transcript/index.ts";
 import { createDiskFullError } from "../write-check.ts";
 
 /** Something an export needs space for, and where. */

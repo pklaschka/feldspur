@@ -7,7 +7,7 @@
  * asking mutation puts the answer in with `setSessionExportOutcome` or `setProjectExportOutcome`.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { ProjectExportOutcome, SessionExportOutcome } from "../../../shared/api.ts";
+import type { ProjectExportOutcome, SessionExportOutcome } from "../../../shared/api/index.ts";
 import type { Platform } from "../platform.ts";
 import { invalidateExportComparisons, invalidateHistory, OVERVIEW_KEY, SESSION_KEY } from "../queries.ts";
 

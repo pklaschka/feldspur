@@ -5,7 +5,7 @@
  */
 import { createContext, use } from "react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { getMediaUrl } from "../../../shared/api.ts";
+import { getMediaUrl } from "../../../shared/api/index.ts";
 
 /**
  * Draws one page of a PDF onto a canvas, upright as the file holds it, and sets the canvas's size to the picture's

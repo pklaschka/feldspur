@@ -3,15 +3,15 @@
  * entry (or a context item with an entry) to type up, a photo to describe, or a file kept as context. The address
  * carries it in the values every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens
  * what was open last, or the first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in
- * `apps/desktop/test/rooms/transcription/room-transcription-subject.test.ts`.
+ * `apps/desktop/test/renderer/rooms/transcription/room-transcription-subject.test.ts`.
  */
-import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../../shared/api.ts";
+import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { isRecording } from "../../../files/index.ts";
-import { getPhotosOfSubject, getPhotoSubjects } from "../photo/photoSubjectOrder.ts";
+import { getPhotosOfSubject, getPhotoSubjects } from "../photo/index.ts";
 
 /**
  * The part of the room's address after the `?` that names the subject: the same names as the jump target of every
- * room (`shell/jumpTarget.ts`), of which the room reads these three.
+ * room (`shell/search/jumpTarget.ts`), of which the room reads these three.
  */
 export interface TranscriptionSubjectSearch {
   /** Id of a recording to transcribe, of a photo (also one below another in a stack), or of a file kept as context. */

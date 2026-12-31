@@ -1,4 +1,4 @@
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 
 /**
  * The time of a point in a recording, as `formatTranscriptLineTime` or `formatSourceNoteRange` wrote it: a `<time>`

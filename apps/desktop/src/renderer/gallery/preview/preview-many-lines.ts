@@ -5,7 +5,7 @@
  */
 import { toPlainTimeString } from "@feldspur/core/time";
 import { formatHms } from "@feldspur/media/methods-table";
-import type { SessionPreview } from "../../../shared/api.ts";
+import type { SessionPreview } from "../../../shared/api/index.ts";
 
 /** The place of an added line: how far behind the line before the gap it stands, and its number among the added ones. */
 interface AddedLinePlace {

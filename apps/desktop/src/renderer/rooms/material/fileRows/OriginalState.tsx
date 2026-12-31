@@ -1,7 +1,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { Badge, Icon, LinkButton, type BadgeTone } from "../../../ui/index.ts";
 import styles from "./OriginalState.module.css";
 import { needsRelink, useRelink } from "./relink.ts";

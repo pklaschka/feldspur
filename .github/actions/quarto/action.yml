@@ -1,6 +1,6 @@
 name: Quarto einrichten
 description: >-
-  Quarto in fester Fassung für Handbuch und Begleittext (handbuch/). Das PDF setzt das in Quarto
+  Quarto in fester Fassung für Handbuch und Begleittext (handbook/). Das PDF setzt das in Quarto
   enthaltene Typst, LaTeX ist nicht nötig.
 runs:
   using: composite

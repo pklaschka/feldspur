@@ -1,5 +1,5 @@
 /**
- * What an export that filled up the drive says is missing (`apps/desktop/src/main/export/runs/session-export.ts`), although the
+ * What an export that filled up the drive says is missing (`apps/desktop/src/main/export/scopes/session-export.ts`), although the
  * check beforehand had found enough. The export itself and the free space are made up; the recording is real and needs
  * ffmpeg, otherwise skipped.
  */
@@ -11,15 +11,15 @@ import { applyImport, scanPaths, type ExportFileProgress } from "@feldspur/media
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
 import { createExportFolder } from "./export-folder.ts";
-import { openExportWindow } from "../../fake-webcontents.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { openExportWindow } from "../../mock-webcontents.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 const disk = vi.hoisted(() => ({ freeBytes: 0, exportFiles: [] as unknown[] }));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
 }));
 vi.mock("node:fs/promises", async (importOriginal) => ({
   ...(await importOriginal<typeof import("node:fs/promises")>()),
@@ -33,7 +33,7 @@ vi.mock("@feldspur/media", async (importOriginal) => {
   };
   return { ...media, exportSession };
 });
-const { runSessionExport } = await import("../../../src/main/export/runs/session-export.ts");
+const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { setWindow } = await import("../../../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {

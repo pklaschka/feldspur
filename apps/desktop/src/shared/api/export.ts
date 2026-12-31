@@ -2,7 +2,7 @@
  * Room “Ausgabe” (export): the defaults of an export, what the room shows of a session, the running export and how it
  * ended (session and project), and the check of an export folder.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";

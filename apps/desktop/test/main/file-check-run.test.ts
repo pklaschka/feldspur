@@ -3,7 +3,7 @@
  * progress and end in full, also when the work fails, lets only one run at a time, and can be asked to stop.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { FileCheckRun } from "../../src/shared/api.ts";
+import type { FileCheckRun } from "../../src/shared/api/index.ts";
 
 const sent: (FileCheckRun | null)[] = [];
 vi.mock("../../src/main/state.ts", () => ({

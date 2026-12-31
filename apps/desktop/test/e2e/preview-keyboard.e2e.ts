@@ -8,7 +8,7 @@
  *   vp run build && xvfb-run -a vpx test/e2e/preview-keyboard.e2e.ts
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */
-import type { FeldspurApi } from "../../src/shared/api.ts";
+import type { FeldspurApi } from "../../src/shared/api/index.ts";
 import {
   collect,
   consoleErrors,

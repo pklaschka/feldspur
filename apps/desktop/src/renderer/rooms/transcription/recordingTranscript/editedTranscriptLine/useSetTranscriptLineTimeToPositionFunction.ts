@@ -1,8 +1,8 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import type { SourceView } from "../../../../../shared/api.ts";
+import type { SourceView } from "../../../../../shared/api/index.ts";
 import { announce } from "../../../../ui/index.ts";
-import type { RecordingPlayer } from "../../recording/recordingPlayer.ts";
+import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
 import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { formatTranscriptLineTime } from "../transcriptLines.ts";
 

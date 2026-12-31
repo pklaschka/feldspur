@@ -1,10 +1,10 @@
 /**
  * The export of a session as the room “Ausgabe” starts, follows and ends it. The run belongs to the main process
- * (`platform/exportRun.ts` mirrors it); starting one is a mutation here, with its callbacks on the mutation, so they
+ * (`platform/export/exportRun.ts` mirrors it); starting one is a mutation here, with its callbacks on the mutation, so they
  * also run when the room has been left meanwhile.
  */
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SessionExportRequest } from "../../../shared/api.ts";
+import type { SessionExportRequest } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
   getExportRunQuery,

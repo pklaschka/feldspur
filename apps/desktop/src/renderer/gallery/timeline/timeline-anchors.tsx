@@ -3,9 +3,9 @@
  * flow that sets one by hand, and listening to a set anchor. Listed by `timeline.tsx` among the room's states; those of
  * fine alignment are in `timeline-fine-alignment.tsx`.
  */
-import type { DeviceView, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 import { withPicturesAndPlayableRecordings, withPlayableRecordings } from "./timeline-media.tsx";
 import { getViewWithCameraAnchored } from "./timeline-views.ts";

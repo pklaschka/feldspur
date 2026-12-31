@@ -5,7 +5,7 @@
  */
 import { Fragment } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { OriginalsFolder } from "../../../shared/api.ts";
+import type { OriginalsFolder } from "../../../shared/api/index.ts";
 import { Badge, Icon, LinkButton, PathText, SessionDate, SessionDateAndTitle, Table } from "../../ui/index.ts";
 import { useProject } from "../useProject.ts";
 import styles from "./OriginalFolders.module.css";

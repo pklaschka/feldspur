@@ -5,11 +5,11 @@
  * after `getBaseName`.
  */
 import { basename } from "node:path";
-import { README_NAME, RO_CRATE_NAME, MANIFEST_NAME } from "../dataset/dataset.ts";
+import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../dataset/index.ts";
 import type { ExportFileKind } from "./export-files.ts";
 import { ORIGINALS_FOLDER } from "./originals-copy.ts";
 import { escapeReservedName, getNameStart } from "../safe-name.ts";
-import type { SessionTranscript } from "../documents/session-transcript.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 import type { FieldSession, Id, ProjectStore } from "@feldspur/core";
 
 /** Longest name from a title, in characters. */

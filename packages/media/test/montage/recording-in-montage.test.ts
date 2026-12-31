@@ -1,13 +1,16 @@
 /**
  * Recordings that the montage leaves out, wholly or at their beginning, because nothing can be heard there
- * (`src/recording-in-montage.ts`): the session transcript, the preview and the companion log still name them and say
+ * (`src/montage/recording-in-montage.ts`): the session transcript, the preview and the companion log still name them and say
  * why.
  */
 import { ProjectStore, type Source } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import { formatCompanionLogCsv } from "../../src/documents/companion-log.ts";
-import { createSessionTranscript, getSessionTranscriptOptions } from "../../src/documents/session-transcript.ts";
+import { formatCompanionLogCsv } from "../../src/export/documents/companion-log.ts";
+import {
+  createSessionTranscript,
+  getSessionTranscriptOptions,
+} from "../../src/session-transcript/session-transcript.ts";
 import { getShortLine } from "../../src/viewer/short-line.ts";
 
 const RECORDING_DURATION_MS = toMilliseconds({ minutes: 10 });

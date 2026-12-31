@@ -6,10 +6,10 @@
  * assigns the labels when a call registers with `handleUndoableChange(…)` (`apps/desktop/src/main/ipc/`). The names of
  * the steps that announce themselves are shared with it (`shared/steps.ts`).
  */
-import type { HistoryTarget, SessionView } from "../../shared/api.ts";
+import type { HistoryTarget, SessionView } from "../../shared/api/index.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import type { DiaryTaskSearch } from "../rooms/timeline/index.ts";
-import { getRoomPlace, type RoomPlace, type JumpTargetSearch } from "./search/jumpTarget.ts";
+import { getRoomPlace, type JumpTargetSearch, type RoomPlace } from "./search/index.ts";
 
 /**
  * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump

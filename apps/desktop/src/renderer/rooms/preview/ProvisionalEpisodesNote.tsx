@@ -6,7 +6,7 @@
  */
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { areEpisodesProvisional } from "../../files/index.ts";
 import { Badge } from "../../ui/index.ts";
 import { getTimelineRoomAddress } from "./editAddress.ts";

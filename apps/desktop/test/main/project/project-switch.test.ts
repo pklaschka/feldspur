@@ -5,8 +5,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi, type MockIns
 import { getBackups } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
 import type { BrowserWindow } from "electron";
-import { IPC, type Collecting, type FileCheckRun, type IpcReply } from "../../../src/shared/api.ts";
-import { fakeWebContents } from "../../fake-webcontents.ts";
+import { IPC, type Collecting, type FileCheckRun, type IpcReply } from "../../../src/shared/api/index.ts";
+import { mockWebContents } from "../../mock-webcontents.ts";
 
 /**
  * Issue #244: if the project is switched while a file dialog is open (double-click on another file, “Öffnen mit” / open
@@ -175,7 +175,7 @@ describe("while an export runs", () => {
     let endExport = () => {};
     const exportRun = trackExportRun(
       { exportRunKind: "session", sessionId: exportedSessionId, projectSessions: null },
-      fakeWebContents(),
+      mockWebContents(),
       () => new Promise<void>((resolve) => (endExport = resolve)),
     );
     // When, Then: the project stays, with the session that is exported
@@ -202,7 +202,7 @@ describe("project switch while collecting", () => {
     const sendToWindow = (channel: string, collecting: Collecting | null) => {
       if (channel === IPC.collecting) toldCollecting.push(collecting);
     };
-    setWindow({ webContents: fakeWebContents(sendToWindow), setTitle: () => {} } as unknown as BrowserWindow);
+    setWindow({ webContents: mockWebContents(sendToWindow), setTitle: () => {} } as unknown as BrowserWindow);
     heldReading.isHeld = true;
     heldReading.wasCancelled = false;
   });
@@ -246,7 +246,7 @@ describe("project switch while the originals of the project are checked", () => 
     const sendToWindow = (channel: string, fileCheckRun: FileCheckRun | null) => {
       if (channel === IPC.fileCheckRun) toldFileCheckRuns.push(fileCheckRun);
     };
-    setWindow({ webContents: fakeWebContents(sendToWindow), setTitle: () => {} } as unknown as BrowserWindow);
+    setWindow({ webContents: mockWebContents(sendToWindow), setTitle: () => {} } as unknown as BrowserWindow);
     heldReading.isHeld = true;
     heldReading.wasCancelled = false;
   });
@@ -286,7 +286,7 @@ function holdUntilCancelled(abortSignal: AbortSignal | undefined) {
 
 /** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
 async function call(channel: string, ...args: unknown[]) {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
+  const reply = (await electron.handlers.get(channel)!({ sender: mockWebContents() }, ...args)) as IpcReply<unknown>;
   if (reply.ok) return reply.value;
   throw restoreFromWire(reply.error);
 }

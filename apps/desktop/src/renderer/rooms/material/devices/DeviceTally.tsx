@@ -1,6 +1,6 @@
 /** What a device holds, in the head of its sheet (`DeviceCard.tsx`). */
 import { useLingui } from "@lingui/react/macro";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { formatDurationShort, SOURCE_KIND_COUNT } from "../../../i18n/index.ts";
 import { getDeviceTally } from "./devices.ts";
 

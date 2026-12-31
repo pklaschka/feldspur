@@ -11,8 +11,8 @@ import { getExportNames, getLeftoverFileNames, isCopyInFolder, type ExportNames 
 import { getChosenExportFileKinds } from "../export-settings.ts";
 import { getMontageVideoSpaceNeeds, getOtherFilesSpaceNeed, type SpaceNeed } from "./export-space.ts";
 import type { ExportJob } from "../export-job.ts";
-import { DEFAULT_FORMAT } from "../../montage/layout.ts";
-import type { SessionTranscript } from "../../documents/session-transcript.ts";
+import { DEFAULT_FORMAT } from "../../montage/index.ts";
+import type { SessionTranscript } from "../../session-transcript/index.ts";
 
 /** What an export does in its folder, decided before the first change. */
 export interface FolderPlan {

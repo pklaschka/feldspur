@@ -8,7 +8,7 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import type { DeviceView, SessionView } from "../../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { formatUTCOffset } from "../../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../../platform/index.ts";

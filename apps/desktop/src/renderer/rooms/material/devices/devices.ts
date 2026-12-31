@@ -3,7 +3,7 @@
  * long rows of photos folded, and what a device's head says about its clock. Pure functions over the session's view.
  */
 import type { SourceKind } from "@feldspur/core";
-import type { DeviceView, SessionView, SourceView } from "../../../../shared/api.ts";
+import type { DeviceView, SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { FILTERS, type FilterId } from "../filter.ts";
 import { SOURCE_KINDS } from "../../../i18n/index.ts";
 import { hasOpenConflict } from "../../../session/index.ts";

@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import type { BrowserWindow } from "electron";
-import { IPC, type ExportFolderCheckRun } from "../../../src/shared/api.ts";
-import { fakeWebContents } from "../../fake-webcontents.ts";
+import { IPC, type ExportFolderCheckRun } from "../../../src/shared/api/index.ts";
+import { mockWebContents } from "../../mock-webcontents.ts";
 
 vi.mock("electron", () => ({ app: { getPath: () => "" }, powerSaveBlocker: {} }));
 const { cancelExportFolderCheck, checkExportFolder, getCurrentExportFolderCheckRun } =
@@ -32,7 +32,7 @@ describe("the check of an export folder", () => {
   /** A window that is told of the check. */
   const openWindow = (onCheckRun: (checkRun: ExportFolderCheckRun | null) => void = () => {}) => {
     checkRuns = [];
-    const webContents = fakeWebContents((channel: string, ...[checkRun]: never[]) => {
+    const webContents = mockWebContents((channel: string, ...[checkRun]: never[]) => {
       if (channel !== IPC.exportFolderCheckRun) return;
       checkRuns.push(checkRun!);
       onCheckRun(checkRun!);

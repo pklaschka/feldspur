@@ -7,10 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { formatCompanionLogCsv } from "../src/documents/companion-log.ts";
-import { getDocumentVariables } from "../src/documents/document-variables.ts";
+import { formatCompanionLogCsv } from "../src/export/documents/companion-log.ts";
+import { getDocumentVariables } from "../src/export/documents/document-variables.ts";
 import { getExportFingerprint } from "../src/export/export-state.ts";
-import { createSessionTranscript, formatEntryText } from "../src/documents/session-transcript.ts";
+import { createSessionTranscript, formatEntryText } from "../src/session-transcript/session-transcript.ts";
 
 const SETTINGS: ExportSettings = {
   video: false,

@@ -1,6 +1,6 @@
 /**
  * Exporting a session: cancellation, errors and a reloaded window in the middle of it
- * (`apps/desktop/src/main/export/runs/session-export.ts`). Afterwards the recorded state of the last export must never present a
+ * (`apps/desktop/src/main/export/scopes/session-export.ts`). Afterwards the recorded state of the last export must never present a
  * half-finished export as current, the way it ended can be asked for, and the computer may sleep again. Needs ffmpeg,
  * otherwise skipped.
  */
@@ -11,19 +11,19 @@ import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
-import { openExportWindow, reloadPage } from "../../fake-webcontents.ts";
+import { openExportWindow, reloadPage } from "../../mock-webcontents.ts";
 import { createExportFolder } from "./export-folder.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
-import { IPC, type ExportRun } from "../../../src/shared/api.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
+import { IPC, type ExportRun } from "../../../src/shared/api/index.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
-const power = vi.hoisted(() => ({ blocker: null as unknown as ReturnType<typeof fakePowerSaveBlocker> }));
+const power = vi.hoisted(() => ({ blocker: null as unknown as ReturnType<typeof mockPowerSaveBlocker> }));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
+  powerSaveBlocker: (power.blocker = mockPowerSaveBlocker()),
 }));
-const { runSessionExport } = await import("../../../src/main/export/runs/session-export.ts");
+const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { abortExport, getSessionExportOutcome, isExportRunning } =
   await import("../../../src/main/export/export-run.ts");
 const { setWindow } = await import("../../../src/main/state.ts");

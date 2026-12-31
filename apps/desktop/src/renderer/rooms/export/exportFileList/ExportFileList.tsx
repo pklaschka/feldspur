@@ -7,7 +7,7 @@ import type {
   ExportFileKind,
   MontagePosition,
   SessionExportOverview,
-} from "../../../../shared/api.ts";
+} from "../../../../shared/api/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
 import { Caption, Checkbox, Icon, Sheet } from "../../../ui/index.ts";
 import type { ExportFileListRow } from "./exportFileListRows.ts";

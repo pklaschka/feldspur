@@ -6,7 +6,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import type { Peaks } from "@feldspur/core/waveform";
 import type { ReactNode } from "react";
 import { MediaAddressProvider } from "../../platform/index.ts";
-import { SESSION_VIEW } from "../fixtures.ts";
+import { SESSION_VIEW } from "../fixtures/index.ts";
 
 /** Long enough for the reference of the suggestion, which is listened to from 22:15 on. */
 const SILENT_RECORDING_DURATION_MS = toMilliseconds({ minutes: 23 });

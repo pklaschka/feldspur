@@ -2,8 +2,8 @@
  * The dialog “Mit anderem Gerät zusammenlegen”: puts all files of a device under another device of the session.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { DeviceView, SessionView } from "../../../../shared/api.ts";
-import { ChoiceDialog } from "../fileTasks/ChoiceDialog.tsx";
+import type { DeviceView, SessionView } from "../../../../shared/api/index.ts";
+import { ChoiceDialog } from "../fileDialogs/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 
 /**

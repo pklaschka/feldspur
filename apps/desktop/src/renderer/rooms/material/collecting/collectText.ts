@@ -6,7 +6,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { ImportWarningKind, ScanTally } from "@feldspur/media";
-import type { ImportedFileWarning, ImportResult, SourceView } from "../../../../shared/api.ts";
+import type { ImportedFileWarning, ImportResult, SourceView } from "../../../../shared/api/index.ts";
 import { FILTERS } from "../filter.ts";
 import { SOURCE_KIND_COUNT, SOURCE_KINDS } from "../../../i18n/index.ts";
 

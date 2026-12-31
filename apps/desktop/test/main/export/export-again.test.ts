@@ -1,5 +1,5 @@
 /**
- * “Ausgeben” (export) step, again into the same folder (`apps/desktop/src/main/export/runs/session-export.ts`): old files are
+ * “Ausgeben” (export) step, again into the same folder (`apps/desktop/src/main/export/scopes/session-export.ts`): old files are
  * cleaned up, the checksum list is correct, and two sessions do not get in each other's way. Needs ffmpeg, otherwise
  * skipped.
  */
@@ -10,20 +10,20 @@ import { basename, join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, compareExport, getMethodsSummary, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { createXlsx } from "../../../../../packages/media/src/documents/xlsx.ts";
+import { createXlsx } from "../../../../../packages/media/src/export/documents/xlsx.ts";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
-import { openExportWindow } from "../../fake-webcontents.ts";
+import { openExportWindow } from "../../mock-webcontents.ts";
 import { createExportFolder } from "./export-folder.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
   shell: { showItemInFolder: () => {} },
 }));
-const { runSessionExport } = await import("../../../src/main/export/runs/session-export.ts");
+const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { showAllowedPathInFolder } = await import("../../../src/main/export/paths-to-show.ts");
 const { abortExport } = await import("../../../src/main/export/export-run.ts");
 const { setWindow } = await import("../../../src/main/state.ts");

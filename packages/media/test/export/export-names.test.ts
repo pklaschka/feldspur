@@ -5,7 +5,7 @@
 import { ProjectExportDefaults, ProjectStore, type FieldSession } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { getBaseName } from "../../src/export/export-names.ts";
-import { createSessionTranscript } from "../../src/documents/session-transcript.ts";
+import { createSessionTranscript } from "../../src/session-transcript/session-transcript.ts";
 
 describe("sessions with the same date and title", () => {
   let store: ProjectStore;

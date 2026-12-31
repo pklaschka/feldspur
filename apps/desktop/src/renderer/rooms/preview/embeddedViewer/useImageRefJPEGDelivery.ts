@@ -8,7 +8,7 @@
 import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 import { CancelledError, useQueryClient } from "@tanstack/react-query";
-import type { SessionPreview } from "../../../../shared/api.ts";
+import type { SessionPreview } from "../../../../shared/api/index.ts";
 import { renderImageRefJPEG, useMediaAddress, usePDFPagePainter, usePlatform } from "../../../platform/index.ts";
 import type { EmbeddedViewerToRoomMessage } from "./messages.ts";
 import type { SendToEmbeddedViewer } from "./useFrameMessages.ts";

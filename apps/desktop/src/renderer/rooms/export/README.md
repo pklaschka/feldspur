@@ -13,14 +13,14 @@ den laufenden Schritt als Schlüssel (`ExportProgress.exportStep`, Liste `EXPORT
 **Aufbau:** `Room.tsx` lädt die Übersicht (`SessionExportOverview`) und zeigt Gerippe oder Fehler; `ExportRoomContent`
 setzt Leiste (`ExportFolderBar`), Liste der Dateien (`ExportFileList`) und Statusspalte (`ExportStatusColumn`) zusammen.
 In welchem Zustand der Raum ist, rechnet `exportRoomState.ts` aus Übersicht, laufender Ausgabe und letztem Ausgang; was
-jede Zeile der Liste zeigt, rechnet `exportFileListRows.ts`. Beides ist rein und einzeln getestet
-(`apps/desktop/test/rooms/export/room-export.test.tsx`). Die Karten der Statusspalte liegen in `status/`, eine je Zustand.
+jede Zeile der Liste zeigt, rechnet `exportFileList/exportFileListRows.ts`. Beides ist rein und einzeln getestet
+(`apps/desktop/test/renderer/rooms/export/room-export.test.tsx`). Die Karten der Statusspalte liegen in `status/`, eine je Zustand.
 
 **Zustände** (`ExportRoomState`), in dieser Rangfolge: Ausgabe läuft, nichts auszugeben, Ausgabe hat angehalten
 (Originalprüfung, Fehler, abgebrochen), ein Ordner nur für die nächste Ausgabe gewählt, gerade in einen anderen Ordner
 ausgegeben, in diesen Ordner noch nicht ausgegeben, veraltet, aktuell. Dazu: Ordner nicht gewählt, Ordner fehlt oder
 ist nicht beschreibbar, Prüfung des Ordners läuft, Übersicht lädt oder lässt sich nicht laden. Alle stehen in der
-Galerie (`gallery/export-room.tsx`, `gallery/export-ended.tsx`, Kennungen `export-…`).
+Galerie (`gallery/export/export-room.tsx`, `gallery/export/export-ended.tsx`, Kennungen `export-…`).
 
 **Was sich ändern lässt:** Dateien, Videoeinstellungen und Ausgabeordner bleiben in jedem Zustand änderbar, auch nach
 „Der Ordner steht.“; gesperrt ist nur während einer laufenden Ausgabe. Weicht die Wahl vom Ordner ab, meldet der
@@ -52,26 +52,26 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 
 ## Dateien
 
-| Datei                                                                                                                 | Aufgabe                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `Room.tsx`, `ExportRoomContent.tsx`                                                                                   | lädt, setzt zusammen und gibt der Karte den Fokus, wenn eine Ausgabe beginnt oder endet      |
-| `exportRoomState.ts`                                                                                                  | der eine Zustand des Raums                                                                   |
-| `exportFileListRows.ts`, `exportFileRows.ts`                                                                          | was jede Zeile zeigt; die elf Zeilen mit Gruppe, Zeichen, Name und Zweck                     |
-| `ExportFolderBar.tsx`, `sessionExportFolderPath.ts`                                                                   | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“               |
-| `ExportFileList.tsx`, `ExportFileRow.tsx`, `ExportFilePurpose.tsx`, `ExportFileProgressMarkSign.tsx`                  | Liste, Zeile, Zweck mit Zahlen, Zeichen für den Stand einer Datei                            |
-| `MontageVideoSettings.tsx`, `MontageAudioMenu.tsx`                                                                    | Auflösung, Bilder je Sekunde, Qualität, Schnitt und Ton an der Zeile „Montagevideo“          |
-| `OriginalsCheckedRow.tsx`                                                                                             | die Zeile „Originale geprüft“ während und direkt nach einer Ausgabe                          |
-| `MontageIdText.tsx`                                                                                                   | die Montage-ID, geänderte Blöcke hervorgehoben                                               |
-| `staleReasonText.ts`, `sessionChangeText.ts`                                                                          | die Sätze unter „Seitdem geändert“: was aus den Änderungen wurde, nie Schrittnamen           |
-| `citationText.ts`, `useCitation.ts`                                                                                   | das Zitat einer Stelle                                                                       |
-| `exportTexts.ts`, `exportStepText.ts`                                                                                 | geschätzte und gebrauchte Dauer, Videoeinstellungen, Namen der Arbeitsschritte               |
-| `useSessionExport.ts`                                                                                                 | eine Ausgabe starten, verfolgen, abbrechen, ihr Ende schließen                               |
-| `useExportRoomActions.ts`, `exportRoomActions.ts`, `useExportCommands.ts`, `commands.ts`                              | was Knöpfe, Verweise und Tasten tun, je nach Zustand                                         |
-| `useOneTimeExportFolderActions.ts`                                                                                    | den Ordner für die nächste Ausgabe wählen und wieder aufgeben                                |
-| `useProjectExportDefaults.ts`                                                                                         | die Vorgaben des Projekts zeigen und ändern                                                  |
-| `useExportFolderCheck.ts`, `ExportFolderCheckLink.tsx`, `FolderCheckDialog.tsx`, `ExportFolderCheckOutcomeDialog.tsx` | „Prüfsummen einer Ausgabe prüfen…“, im Raum immer da, dazu im Hilfe-Menü und im Menü „Datei“ |
-| `ExportRunCard.tsx`                                                                                                   | Karte der laufenden Ausgabe in der Leiste                                                    |
-| `openWork.ts`                                                                                                         | meldet eine veraltete Ausgabe an die Liste „Offen“                                           |
+| Datei                                                                                                                                  | Aufgabe                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `Room.tsx`, `ExportRoomContent.tsx`                                                                                                    | lädt, setzt zusammen und gibt der Karte den Fokus, wenn eine Ausgabe beginnt oder endet      |
+| `exportRoomState.ts`                                                                                                                   | der eine Zustand des Raums                                                                   |
+| `exportFileList/`: `exportFileListRows.ts`, `exportFileRows.ts`                                                                        | was jede Zeile zeigt; die elf Zeilen mit Gruppe, Zeichen, Name und Zweck                     |
+| `exportFolder/`: `ExportFolderBar.tsx`, `sessionExportFolderPath.ts`                                                                   | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“               |
+| `exportFileList/`: `ExportFileList.tsx`, `ExportFileRow.tsx`, `ExportFilePurpose.tsx`, `ExportFileProgressMarkSign.tsx`                | Liste, Zeile, Zweck mit Zahlen, Zeichen für den Stand einer Datei                            |
+| `montageVideo/`: `MontageVideoSettings.tsx`, `MontageAudioMenu.tsx`                                                                    | Auflösung, Bilder je Sekunde, Qualität, Schnitt und Ton an der Zeile „Montagevideo“          |
+| `exportFileList/OriginalsCheckedRow.tsx`                                                                                               | die Zeile „Originale geprüft“ während und direkt nach einer Ausgabe                          |
+| `montageVideo/MontageIdText.tsx`                                                                                                       | die Montage-ID, geänderte Blöcke hervorgehoben                                               |
+| `status/staleReasons/`: `staleReasonText.ts`, `sessionChangeText.ts`                                                                   | die Sätze unter „Seitdem geändert“: was aus den Änderungen wurde, nie Schrittnamen           |
+| `citationText.ts`, `useCitation.ts`                                                                                                    | das Zitat einer Stelle                                                                       |
+| `exportTexts/`: `exportTexts.ts`, `exportStepText.ts`                                                                                  | geschätzte und gebrauchte Dauer, Videoeinstellungen, Namen der Arbeitsschritte               |
+| `useSessionExport.ts`                                                                                                                  | eine Ausgabe starten, verfolgen, abbrechen, ihr Ende schließen                               |
+| `useExportRoomActions.ts`, `exportRoomActions.ts`, `useExportCommands.ts`, `commands.ts`                                               | was Knöpfe, Verweise und Tasten tun, je nach Zustand                                         |
+| `exportFolder/useOneTimeExportFolderActions.ts`                                                                                        | den Ordner für die nächste Ausgabe wählen und wieder aufgeben                                |
+| `useProjectExportDefaults.ts`                                                                                                          | die Vorgaben des Projekts zeigen und ändern                                                  |
+| `exportFolder/`: `useExportFolderCheck.ts`, `ExportFolderCheckLink.tsx`, `FolderCheckDialog.tsx`, `ExportFolderCheckOutcomeDialog.tsx` | „Prüfsummen einer Ausgabe prüfen…“, im Raum immer da, dazu im Hilfe-Menü und im Menü „Datei“ |
+| `ExportRunCard.tsx`                                                                                                                    | Karte der laufenden Ausgabe in der Leiste                                                    |
+| `openWork.ts`                                                                                                                          | meldet eine veraltete Ausgabe an die Liste „Offen“                                           |
 
 In `status/` steht je Zustand eine Karte: `NothingToExportCard`, `NeverExportedCard`, `OneTimeExportCard`, `RunningCard`, `HeldCard`,
 `FailedCard`, `CancelledCard`, `LastExportCard` (veraltet) und `FinishedCard` (aktuell). `StatusCard.tsx` ist ihr

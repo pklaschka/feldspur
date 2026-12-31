@@ -4,15 +4,19 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState, type ReactNode } from "react";
-import type { SessionView, SourceView, TranscriptLineView } from "../../../../shared/api.ts";
-import { UnreadImportBar } from "../import/UnreadImportBar.tsx";
-import { JumpOriginBar } from "../subject/JumpOriginBar.tsx";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import type { SessionView, SourceView, TranscriptLineView } from "../../../../shared/api/index.ts";
+import { UnreadImportBar } from "../import/index.ts";
+import { JumpOriginBar } from "../subject/index.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { transcriptionSettings } from "../store.ts";
 import { EmptyRecordingTranscriptMessage } from "./EmptyRecordingTranscriptMessage.tsx";
-import { editTranscriptLine } from "./editedTranscriptLine/transcriptLineEdit.ts";
+import {
+  editTranscriptLine,
+  useEditedTranscriptLineOfRecording,
+  useTranscriptLineStepping,
+} from "./editedTranscriptLine/index.ts";
 import { getTranscriptLinesOfRecording } from "./transcriptLines.ts";
-import { NewTranscriptLineRow } from "./newTranscriptLine/NewTranscriptLineRow.tsx";
+import { NewTranscriptLineRow, useNewTranscriptLineCreation } from "./newTranscriptLine/index.ts";
 import {
   getExternalTranscriptItems,
   getTranscriptListItems,
@@ -21,9 +25,6 @@ import {
 import { RecordingTranscriptBar } from "./RecordingTranscriptBar.tsx";
 import { RecordingTranscriptKeyBar } from "./RecordingTranscriptKeyBar.tsx";
 import { TranscriptLineList } from "./TranscriptLineList.tsx";
-import { useEditedTranscriptLineOfRecording } from "./editedTranscriptLine/useEditedTranscriptLineOfRecording.ts";
-import { useNewTranscriptLineCreation } from "./newTranscriptLine/useNewTranscriptLineCreation.ts";
-import { useTranscriptLineStepping } from "./editedTranscriptLine/useTranscriptLineStepping.ts";
 import styles from "./RecordingTranscriptPane.module.css";
 
 /** Properties of `RecordingTranscriptPane`. */

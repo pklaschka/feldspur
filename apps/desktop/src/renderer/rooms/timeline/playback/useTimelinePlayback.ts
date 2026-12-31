@@ -1,4 +1,4 @@
-import type { SessionView } from "../../../../shared/api.ts";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../../shared/playback-keys.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { playback } from "../../../platform/index.ts";

@@ -4,11 +4,11 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { ProjectInfo } from "../../shared/api/index.ts";
 import { useCommand, useCommandInfo } from "../commands/index.ts";
 import { PROJECT_COMMANDS, ProjectExportDialog, useIsExportRunning } from "../project/index.ts";
 import { Button } from "../ui/index.ts";
-import { useOpenWorkCounts } from "./openWork/useOpenWork.ts";
+import { useOpenWorkCounts } from "./openWork/index.ts";
 
 /**
  * The button and its dialog. While an export runs, the button rests and its tooltip says why.

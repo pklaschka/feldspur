@@ -4,7 +4,7 @@
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
-import type { SessionView } from "../../shared/api.ts";
+import type { SessionView } from "../../shared/api/index.ts";
 import { isRecording } from "../files/index.ts";
 import { getAppliedVolumeOfSource } from "../platform/index.ts";
 

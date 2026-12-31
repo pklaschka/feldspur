@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { playback } from "../../../platform/index.ts";
 import { Button, MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
-import { isRecording } from "../anchors/anchorPoints.ts";
+import { isRecording } from "../anchorPoints.ts";
 import { getOpenTargetAddress, getTranscriptionOpenTarget } from "../open.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import styles from "./FileActions.module.css";

@@ -3,11 +3,11 @@
  * above the diary transcription sheet, a jump led to.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SessionView } from "../../../../shared/api.ts";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import { Button, Icon, LinkButton } from "../../../ui/index.ts";
 import { RecordingPointTime } from "./RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
-import { formatTranscriptLineTime } from "../recordingTranscript/transcriptLines.ts";
+import { formatTranscriptLineTime } from "../recordingTranscript/index.ts";
 import { useShowSubjectFunction } from "./useShowSubjectFunction.ts";
 import styles from "./JumpOriginBar.module.css";
 

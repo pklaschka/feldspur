@@ -114,10 +114,10 @@ describe("Version files", () => {
     writeFileSync(join(root, "apps", "desktop", "package.json"), '{ "version": "0.1.0" }\n');
     writeFileSync(join(root, ".zenodo.json"), '{ "title": "x", "version": "0.1.0" }\n');
     writeFileSync(join(root, "CITATION.cff"), "cff-version: 1.2.0\nversion: 0.1.0\nlicense: EUPL-1.2\n");
-    mkdirSync(join(root, "handbuch", "bausteine"), { recursive: true });
+    mkdirSync(join(root, "handbook", "includes"), { recursive: true });
     const cite =
       "> Klaschka (2026). _Feldspur_\n> (Version 0.1.0) [Software].\n> _Begleittext_ (Stand: 16. November 2026). <https://x>\n";
-    writeFileSync(join(root, "handbuch", "bausteine", "_zitieren.qmd"), cite);
+    writeFileSync(join(root, "handbook", "includes", "_zitieren.qmd"), cite);
     writeFileSync(join(root, "README.qmd"), "---\n# Fester „Stand“\ndate: 2026-11-16\nlang: de\n---\n");
     writeFileSync(
       join(root, "README.md"),
@@ -132,10 +132,10 @@ describe("Version files", () => {
       "README.md",
       "README.qmd",
       "apps/desktop/package.json",
-      "handbuch/bausteine/_zitieren.qmd",
+      "handbook/includes/_zitieren.qmd",
       "package.json",
     ]);
-    expect(readFileSync(join(root, "handbuch", "bausteine", "_zitieren.qmd"), "utf8")).toBe(
+    expect(readFileSync(join(root, "handbook", "includes", "_zitieren.qmd"), "utf8")).toBe(
       "> Klaschka (2026). _Feldspur_\n> (Version 0.2.0-rc.1) [Software].\n> _Begleittext_ (Stand: 5. November 2026). <https://x>\n",
     );
     expect(readFileSync(join(root, "README.qmd"), "utf8")).toContain("\ndate: 2026-11-05\n");

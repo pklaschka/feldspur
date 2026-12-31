@@ -22,16 +22,19 @@ export {
   type RecordingRange,
 } from "./audioSources.ts";
 export { getEnvelopePartShape, getEnvelopeShape, getLoudnessValueAt, type Envelope } from "./envelope.ts";
-export { AudioSourceSelect } from "./video/AudioSourceSelect.tsx";
-export { LargeVideoLightbox } from "./video/LargeVideoLightbox.tsx";
-export type { LargeVideoPlayback } from "./video/largeVideoPlayback.ts";
-export type { LargeVideoLoadState } from "./video/largeVideoTrouble.ts";
-export { createVideoElementPlayback, type VideoElementPlayback } from "./video/videoElementPlayback.ts";
-export { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "./video/recordingSeekKeys.ts";
-export { Minimap } from "./Minimap.tsx";
-export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
+export {
+  AudioSourceSelect,
+  createVideoElementPlayback,
+  KEY_STEP_DURATION_MS,
+  LARGE_KEY_STEP_DURATION_MS,
+  LargeVideoLightbox,
+  type LargeVideoLoadState,
+  type LargeVideoPlayback,
+  SEEK_KEY_TARGETS,
+  type VideoElementPlayback,
+} from "./video/index.ts";
+export { getMinimapMarks, Minimap, type MinimapSeekDirection } from "./minimap/index.ts";
 export { formatMoment, isAcrossDays } from "./moment.ts";
-export { getMinimapMarks } from "./minimapMarks.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { findUnsyncedDeviceOf, hasOpenConflict, isPlacementUncertain } from "./placementCertainty.ts";
 export { Playhead } from "./Playhead.tsx";
@@ -49,30 +52,37 @@ export { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";
 export { useAfterLeaving } from "./useAfterLeaving.ts";
 export { useDraft } from "./useDraft.ts";
 export {
-  getFileDiaryEntryFrameBox,
-  getShownDiaryEntryFrameBox,
-  type DiaryEntryFrameBox,
-} from "./scan/diaryEntryFrameBox.ts";
-export {
-  DIARY_ENTRY_FRAME_NUDGE_DIRECTIONS,
-  type DiaryEntryFrameEditMode,
-  type DiaryEntryFrameNudgeKey,
-} from "./scan/diaryEntryFrameEditModes.ts";
-export {
   DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE,
   DIARY_ENTRY_FRAME_KEY_ATTRIBUTE,
+  DIARY_ENTRY_FRAME_NUDGE_DIRECTIONS,
+  type DiaryEntryFrameBox,
+  type DiaryEntryFrameEditMode,
+  type DiaryEntryFrameNudgeKey,
+  type DiaryEntryFrameOnScanPage,
+  DiaryEntryFrameOutlines,
+  type DiaryEntryFrameOutlinesEditing,
+  FilePictureLightbox,
   findDiaryEntryFrameByKey,
-  getDiaryEntryFrameKey,
-} from "./scan/DiaryEntryFrameOutline.tsx";
-export { DiaryEntryFrameOutlines, type DiaryEntryFrameOutlinesEditing } from "./scan/DiaryEntryFrameOutlines.tsx";
-export {
   findMainScanIdOfDiaryEntry,
   findScanPageOfDiaryEntryFrame,
   getDiaryEntryFrameFlagText,
+  getDiaryEntryFrameKey,
   getDiaryEntryFramesOnScanPage,
-  type DiaryEntryFrameOnScanPage,
-} from "./scan/diaryEntryFramesOnScanPage.ts";
-export { FilePictureLightbox } from "./scan/FilePictureLightbox.tsx";
-export { hasLargePicture } from "./scan/largePictures.ts";
-export { ScanPagePicture, type ScanPagePictureProps } from "./scan/ScanPagePicture.tsx";
-export { ShownScanPagePicture, useShownScanPageAspectRatio } from "./scan/ShownScanPagePicture.tsx";
+  getFileDiaryEntryFrameBox,
+  getShownDiaryEntryFrameBox,
+  hasLargePicture,
+  ScanPagePicture,
+  type ScanPagePictureProps,
+  ShownScanPagePicture,
+  useShownScanPageAspectRatio,
+} from "./scan/index.ts";
+export {
+  type CuableMediaElement,
+  CuedMedia,
+  getCorrectedPlaybackRate,
+  JointStart,
+  LeadingMedia,
+  type MediaTarget,
+  SOUND_CORRECTION,
+  StartLatency,
+} from "./mediaSync/index.ts";

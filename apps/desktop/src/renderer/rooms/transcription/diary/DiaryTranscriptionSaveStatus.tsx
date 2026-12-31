@@ -5,7 +5,7 @@
 import { Trans } from "@lingui/react/macro";
 import { ErrorNote } from "../../../errors/index.ts";
 import { LinkButton, SavedMark } from "../../../ui/index.ts";
-import type { SessionSaveQueue } from "./diaryEntryText/useSessionSaveQueue.ts";
+import type { SessionSaveQueue } from "./diaryEntryText/index.ts";
 import styles from "./DiaryTranscriptionSaveStatus.module.css";
 
 /** Properties of `DiaryTranscriptionSaveStatus`. */

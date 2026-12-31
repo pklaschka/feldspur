@@ -2,9 +2,9 @@
  * IPC calls for the researchers of a project (“Forschende” in “Projekt und Datensatz”,
  * `apps/desktop/src/renderer/project/people/Researchers.tsx`). Every change is one undo step and replies with the whole list.
  */
-import { IPC, type ResearcherInput } from "../../shared/api.ts";
+import { IPC, type ResearcherInput } from "../../shared/api/index.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import { cleanResearcher, getResearchers } from "../project/researchers.ts";
+import { cleanResearcher, getResearchers } from "../project/index.ts";
 import { requireStore } from "../state.ts";
 import { handle } from "./handle.ts";
 import { handleUndoableChange } from "./undoable.ts";

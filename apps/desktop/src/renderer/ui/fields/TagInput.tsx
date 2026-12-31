@@ -5,7 +5,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
-import { announce } from "../messages/announce.ts";
+import { announce } from "../messages/index.ts";
 import { useFieldAttributes } from "./Field.tsx";
 import { Icon } from "../Icon.tsx";
 import styles from "./TagInput.module.css";

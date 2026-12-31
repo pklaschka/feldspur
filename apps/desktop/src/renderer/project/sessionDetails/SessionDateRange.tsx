@@ -3,7 +3,7 @@
  * to the project's name in the header.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { ProjectInfo } from "../../../shared/api.ts";
+import type { ProjectInfo } from "../../../shared/api/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 
 /**

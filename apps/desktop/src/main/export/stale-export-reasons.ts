@@ -13,8 +13,8 @@ import {
   type ChangedSessionPart,
   type StaleExportReason,
 } from "@feldspur/media";
-import type { ChangeLogStep } from "../../shared/api.ts";
-import { getSessionStepsAfter } from "../project/changelog.ts";
+import type { ChangeLogStep } from "../../shared/api/index.ts";
+import { getSessionStepsAfter } from "../project/index.ts";
 
 /** What a line below “Seitdem geändert” is about. */
 type ChangeSubject =

@@ -1,12 +1,12 @@
 import { getRecordingsPlainDateTimeRange, toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { getTimeZones, formatZoneName } from "../../i18n/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { announce, Button, Dialog, Field, SAVED, SavedMark, Select, TextInput } from "../../ui/index.ts";
 import { ExtraFields } from "./ExtraFields.tsx";
-import { PresentResearchers } from "../people/PresentResearchers.tsx";
+import { PresentResearchers } from "../people/index.ts";
 import { SessionDataset } from "./SessionDataset.tsx";
 import {
   getSessionPatch,

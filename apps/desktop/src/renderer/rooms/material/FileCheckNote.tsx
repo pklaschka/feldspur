@@ -6,7 +6,7 @@
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
-import type { OriginalsSearchResult, SourceView } from "../../../shared/api.ts";
+import type { OriginalsSearchResult, SourceView } from "../../../shared/api/index.ts";
 import { ErrorNote, getMismatchText } from "../../errors/index.ts";
 import type { FileCheckOutcome } from "../../platform/index.ts";
 import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";

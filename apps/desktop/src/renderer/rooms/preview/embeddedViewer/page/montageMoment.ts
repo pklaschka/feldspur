@@ -3,7 +3,7 @@
  * each file. Pure; `MontageMediaElements` plays it.
  */
 import { MAX_TILES } from "@feldspur/media/layout";
-import type { MontagePreview, MontagePreviewMedia } from "../../../../../shared/api.ts";
+import type { MontagePreview, MontagePreviewMedia } from "../../../../../shared/api/index.ts";
 import { findShotIndexAt } from "../../../../montage/index.ts";
 
 /** An original running at a moment of the montage. */

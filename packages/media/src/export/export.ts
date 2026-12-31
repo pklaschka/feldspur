@@ -2,7 +2,7 @@
  * Export: session transcript (.docx), document variables (.xlsx), companion log (.csv) and montage video into one
  * folder.
  *
- * Context: last step of the app. The UI triggers the export via IPC; `apps/desktop/src/main/export/runs/session-export.ts` chooses
+ * Context: last step of the app. The UI triggers the export via IPC; `apps/desktop/src/main/export/scopes/session-export.ts` chooses
  * folder and settings and calls `exportSession`. This file runs an export from start to end; its parts:
  *
  * - `export-options.ts`: what is asked for and what comes back
@@ -23,31 +23,34 @@
 import { existsSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { formatDuration, type Id, type ProjectStore } from "@feldspur/core";
-import { getSessionAppliedVolumes } from "../analysis/analyze.ts";
+import { getSessionAppliedVolumes } from "../analysis/index.ts";
 import { prepareFolder } from "./export-check.ts";
 import { getKnownChecksums, noteKeptChecksum } from "./export-checksums.ts";
-import { clearFolder, getFileNamesToClear } from "./folder/export-clear.ts";
-import { EXPORT_ERRORS } from "./export-errors.ts";
-import type { ExportFileKind } from "./export-files.ts";
 import {
+  clearFolder,
+  createProtectionCheck,
+  createWorkFolder,
+  ExportFolder,
+  type FolderPlan,
+  getExportFileKindsToKeep,
+  getFileNamesToClear,
   getFileNamesToWrite,
   getSpaceNeeds,
-  getExportFileKindsToKeep,
   planFolder,
-  type FolderPlan,
-} from "./folder/export-folder-plan.ts";
-import { ExportFolder } from "./folder/export-folder.ts";
+  type ProtectionCheck,
+  removeWorkFolder,
+} from "./folder/index.ts";
+import { EXPORT_ERRORS } from "./export-errors.ts";
+import type { ExportFileKind } from "./export-files.ts";
 import type { ExportJob } from "./export-job.ts";
 import { getBaseName } from "./export-names.ts";
 import { getFileChoiceSettings, type ExportOptions, type ExportResult } from "./export-options.ts";
-import { createProtectionCheck, type ProtectionCheck } from "./folder/export-protection.ts";
 import { getChosenExportFileKinds } from "./export-settings.ts";
 import { renderExportStills } from "./export-stills.ts";
-import { createWorkFolder, removeWorkFolder } from "./folder/export-work-folder.ts";
 import { EXPORT_FILE_WRITERS } from "./export-writers.ts";
-import { DEFAULT_FORMAT } from "../montage/layout.ts";
+import { DEFAULT_FORMAT } from "../montage/index.ts";
 import { log, logSince } from "../log.ts";
-import { createSessionTranscript, type SessionTranscript } from "../documents/session-transcript.ts";
+import { createSessionTranscript, type SessionTranscript } from "../session-transcript/index.ts";
 import { toFriendlyWriteErrorIn } from "./write-check.ts";
 
 /** What is known before an export looks at its folder. */

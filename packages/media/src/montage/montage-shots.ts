@@ -6,7 +6,7 @@
 import { DEFAULT_FORMAT, MAX_TILES } from "./layout.ts";
 import { type Id, type Placement, type Source } from "@feldspur/core";
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
-import { type SessionTranscript } from "../documents/session-transcript.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 
 /** episode: episode; gap: interval in real time; card: short card for a skipped interval. */
 export type MontageShotKind = "episode" | "gap" | "card";

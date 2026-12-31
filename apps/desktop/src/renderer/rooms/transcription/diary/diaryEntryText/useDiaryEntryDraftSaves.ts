@@ -4,14 +4,14 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, type RefObject } from "react";
-import type { DiaryEntryView, SessionView } from "../../../../../shared/api.ts";
+import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
 import { formatErrorLine } from "../../../../errors/index.ts";
 import { usePlatform, useSaveBeforeWindowCloses } from "../../../../platform/index.ts";
 import { showToast } from "../../../../ui/index.ts";
 import { getDiaryEntryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 import { findUnsavedDiaryEntryDraft, unsavedDiaryEntryDrafts } from "./unsavedDiaryEntryDrafts.ts";
 import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
-import { useShowSubjectFunction } from "../../subject/useShowSubjectFunction.ts";
+import { useShowSubjectFunction } from "../../subject/index.ts";
 
 /** What of an entry the project can change under an open sheet: the fields of the draft, and whether it is typed up. */
 export type SavedDiaryEntryState = DiaryEntryDraft & Pick<DiaryEntryView, "isTranscribed">;

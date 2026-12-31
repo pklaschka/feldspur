@@ -2,7 +2,7 @@ import { restoreFromWire } from "@feldspur/core/errors";
 import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode, Ref } from "react";
-import type { ProjectExportDefaults, SessionExportOutcome } from "../../../../shared/api.ts";
+import type { ProjectExportDefaults, SessionExportOutcome } from "../../../../shared/api/index.ts";
 import { ErrorNote, getShownError } from "../../../errors/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";

@@ -7,10 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createSessionTranscriptDocx } from "../../src/documents/docx.ts";
+import { createSessionTranscriptDocx } from "../../src/export/documents/docx.ts";
 import { getExportSessionIds, getSessionProperty } from "../../src/export/export-identity.ts";
-import { createSessionTranscript } from "../../src/documents/session-transcript.ts";
-import { createXlsx } from "../../src/documents/xlsx.ts";
+import { createSessionTranscript } from "../../src/session-transcript/session-transcript.ts";
+import { createXlsx } from "../../src/export/documents/xlsx.ts";
 
 describe("which session an export comes from", () => {
   const BASE_NAME = "2026-09-14_Wochenmarkt";

@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { ExportProgress, OriginalsCheckCounts } from "../../../../shared/api.ts";
+import type { ExportProgress, OriginalsCheckCounts } from "../../../../shared/api/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
 import { ExportFileProgressMarkSign } from "./ExportFileProgressMarkSign.tsx";
 import { ExportFileRow } from "./ExportFileRow.tsx";

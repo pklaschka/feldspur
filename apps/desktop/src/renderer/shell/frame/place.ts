@@ -3,7 +3,7 @@
  * reopening a project leads back to where work stopped; kept by the main process in its recent list, `main/project/recent.ts`)
  * and the width of the bar (`readStored`/`writeStored`; without storage the default applies).
  */
-import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../../../shared/api.ts";
+import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../../../shared/api/index.ts";
 import { readStored, writeStored } from "../../platform/index.ts";
 import { isProjectPart, type ProjectPart } from "../../project/index.ts";
 import { TIMELINE_TASK_IDS, TIMELINE_TASKS, type TimelineTaskId } from "../../rooms/timeline/index.ts";

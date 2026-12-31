@@ -4,7 +4,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { ResearcherInput, ResearcherView } from "../../../shared/api.ts";
+import type { ResearcherInput, ResearcherView } from "../../../shared/api/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { Button, Dialog, Field, TextInput } from "../../ui/index.ts";
 import { useResearchers } from "./useResearchers.ts";

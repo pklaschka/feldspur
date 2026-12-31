@@ -10,7 +10,7 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { createContext, use, useEffect, useId, useRef, type ReactNode } from "react";
-import { announce } from "../messages/announce.ts";
+import { announce } from "../messages/index.ts";
 import { cx } from "../cx.ts";
 import styles from "./Field.module.css";
 import { Icon } from "../Icon.tsx";

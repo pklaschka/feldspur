@@ -102,7 +102,7 @@ export function attachTooltips(): void {
     const nodes = (JSON.parse(partsJson) as TooltipPart[]).map((part) => {
       if (typeof part === "string") return part;
       if (part.length === 1) return createKey(part[0]!);
-      // Keys pressed together: one `<kbd>` for the whole, one in it per key, as in the app (`ui/Kbd.tsx`).
+      // Keys pressed together: one `<kbd>` for the whole, one in it per key, as in the app (`ui/textParts/Kbd.tsx`).
       const combinationElement = document.createElement("kbd");
       combinationElement.className = "key-combination";
       combinationElement.append(...part.map(createKey));

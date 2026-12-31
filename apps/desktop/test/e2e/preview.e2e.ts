@@ -14,7 +14,7 @@
 import { execFileSync } from "node:child_process";
 import type { Frame } from "playwright-core";
 import { getAppliedVolume } from "@feldspur/core/volume";
-import type { FeldspurApi } from "../../src/shared/api.ts";
+import type { FeldspurApi } from "../../src/shared/api/index.ts";
 import {
   collect,
   consoleErrors,

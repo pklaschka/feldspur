@@ -8,7 +8,7 @@
 import type { ReactNode } from "react";
 import { showAfterSteps } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import { WindowFrame } from "../stage/index.ts";
 import type { GalleryState } from "../states.tsx";
 import { showRoomWithPlayableRecordings } from "./transcription-playback.tsx";

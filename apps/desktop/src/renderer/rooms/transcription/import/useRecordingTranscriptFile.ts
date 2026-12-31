@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import type { RecordingTranscriptImportPreview } from "../../../../shared/api.ts";
+import type { RecordingTranscriptImportPreview } from "../../../../shared/api/index.ts";
 import { usePlatform } from "../../../platform/index.ts";
 
 /** What came of the transcript file chosen last: what it holds, or why it cannot be read. */

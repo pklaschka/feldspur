@@ -1,15 +1,16 @@
 /** The lines of the session transcript as HTML for the viewer's page (`html.ts`), one `<li>` per entry. */
 import type { Id } from "@feldspur/core";
 import { formatDate, SECOND_DURATION_MS, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
-import { toLineTextWithClockWord, toTextWithClockWord } from "../documents/clock-word.ts";
 import {
+  formatTimeMark,
   type ImageRef,
   type SessionTranscript,
   type SessionTranscriptEntry,
   type SessionTranscriptEntryOrigin,
-  formatTimeMark,
-} from "../documents/session-transcript.ts";
-import type { Still } from "../montage/stills.ts";
+  toLineTextWithClockWord,
+  toTextWithClockWord,
+} from "../session-transcript/index.ts";
+import type { Still } from "../montage/index.ts";
 import type { ContextItemTarget } from "./context-html.ts";
 import { DEVICE_CLOCK_SYNC_ACTION_NAME } from "./runtime.ts";
 import {

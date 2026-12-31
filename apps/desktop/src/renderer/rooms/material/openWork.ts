@@ -3,7 +3,7 @@
  * Feldspur does not get at, the same files the filter “Original fehlt” shows.
  */
 import { msg, plural } from "@lingui/core/macro";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { formatLabelList } from "../../i18n/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../../platform/index.ts";
 import { FILTERS } from "./filter.ts";

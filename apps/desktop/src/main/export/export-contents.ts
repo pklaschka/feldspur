@@ -4,7 +4,7 @@
  */
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import { getAudioMixSetting, getMontageFormat, getPresentPersons, getSessionDataset } from "@feldspur/media";
-import { formatSessionChangeLogCsv } from "../project/changelog.ts";
+import { formatSessionChangeLogCsv } from "../project/index.ts";
 import { getLearnedPictureSizeFactor } from "./montage-size.ts";
 
 /** What the exporter in `packages/media` is told to write for these settings, with the state at the start. */

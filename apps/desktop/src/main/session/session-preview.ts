@@ -19,9 +19,12 @@ import {
   unpackEnvelope,
   type SessionTranscript,
 } from "@feldspur/media";
-import type { ImageRefJPEGFailure, SessionPreview } from "../../shared/api.ts";
-import { getProjectExportDefaults } from "../export/runs/project-export-defaults.ts";
+import type { ImageRefJPEGFailure, SessionPreview } from "../../shared/api/index.ts";
+// door: the script for the gallery's example data runs this without Electron, which the door would load.
+import { getProjectExportDefaults } from "../export/scopes/project-export-defaults.ts";
+// door: the script for the gallery's example data runs this without Electron, which the door would load.
 import { getSessionViewBasis } from "../view/view-basis.ts";
+// door: the script for the gallery's example data runs this without Electron, which the door would load.
 import { getDiaryEntryViews } from "../view/view-diary.ts";
 
 /** An audio track of the montage: the mix (without `deviceId`) or the track of one device. */

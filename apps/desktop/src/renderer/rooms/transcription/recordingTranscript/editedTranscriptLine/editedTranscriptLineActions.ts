@@ -2,13 +2,13 @@
  * What the buttons of the edited transcript line do to the project, without React: split it, delete it. Each returns
  * a promise whose failure the editor shows at the line.
  */
-import type { SessionView, TranscriptLineSplit, TranscriptLineView } from "../../../../../shared/api.ts";
+import type { SessionView, TranscriptLineSplit, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import type { Platform } from "../../../../platform/index.ts";
 import {
   focusByAttribute,
-  TRANSCRIPT_LINE_TEXT_ATTRIBUTE,
   NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE,
-} from "../../textFields/focusTargets.ts";
+  TRANSCRIPT_LINE_TEXT_ATTRIBUTE,
+} from "../../textFields/index.ts";
 import { transcription } from "../../store.ts";
 import { runWithTranscriptLineDraftHeld, showTranscriptLineEditor } from "./transcriptLineEdit.ts";
 import { forgetUnsavedTranscriptLineEdit } from "./unsavedTranscriptLineEdits.ts";

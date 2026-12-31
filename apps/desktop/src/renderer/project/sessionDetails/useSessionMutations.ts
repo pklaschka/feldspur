@@ -6,7 +6,7 @@ import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { NewSessionInput, ProjectInfo, SessionDeletion, SessionPatch } from "../../../shared/api.ts";
+import type { NewSessionInput, ProjectInfo, SessionDeletion, SessionPatch } from "../../../shared/api/index.ts";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import {
   removeSessionQueries,

@@ -10,7 +10,7 @@
  * `verifyFolder` checks an export folder against its `manifest-sha256.txt`: what is missing, what has changed, what has
  * been added. It needs no project and works with any folder Feldspur exported.
  *
- * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/export/runs/session-export.ts` passes the choice
+ * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/export/scopes/session-export.ts` passes the choice
  * through, the check is run by `apps/desktop/src/main/export/export-folder-check-run.ts`.
  */
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
@@ -19,10 +19,10 @@ import { dirname, extname, join, relative, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import type { Device, Source } from "@feldspur/core";
-import { MANIFEST_NAME } from "../dataset/dataset.ts";
-import { computeFileSha256 } from "../import/hash.ts";
+import { MANIFEST_NAME } from "../dataset/index.ts";
+import { computeFileSha256 } from "../import/index.ts";
 import { log, logSize } from "../log.ts";
-import { isSameFile } from "./folder/export-protection.ts";
+import { isSameFile } from "./folder/index.ts";
 import { writeViaPartFile } from "./export-write.ts";
 import { escapeReservedName, getNameStart } from "../safe-name.ts";
 import { defineErrors, type ErrorsOf, defineOutsideError, defineStateError } from "@feldspur/core/errors";

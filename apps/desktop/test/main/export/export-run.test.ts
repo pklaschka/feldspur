@@ -6,9 +6,9 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, type ExportFileProgress } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
-import { openExportWindow, reloadPage } from "../../fake-webcontents.ts";
-import { IPC, type ExportProgress, type SessionExportOutcome } from "../../../src/shared/api.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
+import { openExportWindow, reloadPage } from "../../mock-webcontents.ts";
+import { IPC, type ExportProgress, type SessionExportOutcome } from "../../../src/shared/api/index.ts";
 
 const electron = vi.hoisted(() => ({ listeners: new Map<string, (...args: unknown[]) => void>() }));
 const learned = vi.hoisted(() => ({ renderDurationMs: null as number | null }));
@@ -27,7 +27,7 @@ vi.mock("electron", () => ({
     on: (channel: string, listener: (...args: unknown[]) => void) => electron.listeners.set(channel, listener),
     handle: () => {},
   },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
 }));
 vi.mock("../../../src/main/export/export-duration.ts", () => ({
   estimateMontageRenderDurationMs: () => learned.renderDurationMs,

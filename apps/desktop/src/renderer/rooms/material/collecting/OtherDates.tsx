@@ -3,7 +3,7 @@
  * holds two days, and they were probably two sessions.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { OtherDate } from "../../../../shared/api.ts";
+import type { OtherDate } from "../../../../shared/api/index.ts";
 import { formatDate } from "../../../i18n/index.ts";
 import { Button, Note } from "../../../ui/index.ts";
 

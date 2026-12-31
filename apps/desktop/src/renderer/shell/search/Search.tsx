@@ -12,7 +12,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
-import type { ProjectInfo } from "../../../shared/api.ts";
+import type { ProjectInfo } from "../../../shared/api/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { announce, Dialog, hasModifierKey, Icon, Kbd, Segmented } from "../../ui/index.ts";
 import {

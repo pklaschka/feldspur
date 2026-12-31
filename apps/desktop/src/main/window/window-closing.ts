@@ -7,7 +7,7 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { app, ipcMain, powerMonitor, type BrowserWindow } from "electron";
-import { IPC } from "../../shared/api.ts";
+import { IPC } from "../../shared/api/index.ts";
 import { keepAtFullSpeed } from "./background-throttling.ts";
 
 /** What the window asks and does on its way to being closed. */

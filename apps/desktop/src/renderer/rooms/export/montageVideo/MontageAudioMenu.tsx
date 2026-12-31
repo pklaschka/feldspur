@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ProjectExportDefaults } from "../../../../shared/api.ts";
+import type { ProjectExportDefaults } from "../../../../shared/api/index.ts";
 import { MenuButton, MenuItem } from "../../../ui/index.ts";
 
 /**

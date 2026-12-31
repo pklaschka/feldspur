@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
-import type { SessionExportOverview } from "../../../../shared/api.ts";
+import type { SessionExportOverview } from "../../../../shared/api/index.ts";
 import { useCommandInfo } from "../../../commands/index.ts";
 import { getTooltipProps, Icon, LinkButton, Tooltip } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";

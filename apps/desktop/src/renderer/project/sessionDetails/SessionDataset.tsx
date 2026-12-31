@@ -9,9 +9,7 @@ import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset, getDatasetLines } from "@feldspur/media/dataset";
 import { useState } from "react";
 import { Button } from "../../ui/index.ts";
-import { DatasetFields } from "../dataset/DatasetFields.tsx";
-import { DatasetPreview } from "../dataset/DatasetPreview.tsx";
-import { useProjectDataset } from "../dataset/useProjectDataset.ts";
+import { DatasetFields, DatasetPreview, useProjectDataset } from "../dataset/index.ts";
 import styles from "./SessionDataset.module.css";
 
 /**

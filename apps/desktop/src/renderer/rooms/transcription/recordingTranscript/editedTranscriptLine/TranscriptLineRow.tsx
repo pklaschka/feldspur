@@ -1,16 +1,18 @@
 import { useLingui } from "@lingui/react/macro";
 import { memo, useEffect, useRef, type MouseEvent } from "react";
-import type { SourceView, TranscriptLineView } from "../../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
 import { Icon } from "../../../../ui/index.ts";
 import {
+  SearchedText,
+  SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE,
   TRANSCRIPT_LINE_ROW_ATTRIBUTE,
   TRANSCRIPT_LINE_TEXT_ATTRIBUTE,
-  SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE,
-} from "../../textFields/focusTargets.ts";
-import type { RecordingPlayer } from "../../recording/recordingPlayer.ts";
-import { RecordingPointTime } from "../../subject/RecordingPointTime.tsx";
-import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../../textFields/SearchedText.tsx";
+  useIsPlaceHighlighted,
+  useSearchQueryAt,
+} from "../../textFields/index.ts";
+import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
+import { RecordingPointTime } from "../../subject/index.ts";
 import { transcription } from "../../store.ts";
 import { editTranscriptLine, keepTranscriptLineInWorkOnPress } from "./transcriptLineEdit.ts";
 import { formatTranscriptLineTime } from "../transcriptLines.ts";

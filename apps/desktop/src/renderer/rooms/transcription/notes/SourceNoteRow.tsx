@@ -1,12 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
-import type { SourceNoteView, SourceView } from "../../../../shared/api.ts";
+import type { SourceNoteView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { announce, Checkbox, getDescriptionProps } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { RecordingPointTime } from "../subject/RecordingPointTime.tsx";
-import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../textFields/SearchedText.tsx";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
+import { RecordingPointTime } from "../subject/index.ts";
+import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../textFields/index.ts";
 import { formatSourceNoteRange, type SourceNoteRange } from "./sourceNoteRange.ts";
 import styles from "./SourceNoteRow.module.css";
 

@@ -7,16 +7,15 @@ import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { ExportFolderReadiness, SessionInProjectExportOverview } from "../../../shared/api.ts";
+import type { ExportFolderReadiness, SessionInProjectExportOverview } from "../../../shared/api/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatBytes } from "../../i18n/index.ts";
 import { getProjectExportOverviewQuery, usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, Field } from "../../ui/index.ts";
-import { ExportFolderControl } from "../projectExportDefaults/ExportFolderControl.tsx";
+import { ExportFolderControl, useProjectExportDefaults } from "./defaults/index.ts";
 import { isSessionChoosable, ProjectExportSessionRow } from "./ProjectExportSessionRow.tsx";
 import { ProjectExportSummary } from "./ProjectExportSummary.tsx";
 import { useIsExportRunning } from "./useIsExportRunning.ts";
-import { useProjectExportDefaults } from "../projectExportDefaults/useProjectExportDefaults.ts";
 import { useStartProjectExportFunction } from "./useStartProjectExportFunction.ts";
 import styles from "./ProjectExportDialog.module.css";
 

@@ -3,7 +3,7 @@
  * `ipc/review.ts` (channels `note:…`), for the room “Transkription” (`src/renderer/rooms/transcription/`).
  */
 import type { ProjectStore, SourceNote } from "@feldspur/core";
-import type { SourceNoteInput } from "../../shared/api.ts";
+import type { SourceNoteInput } from "../../shared/api/index.ts";
 import { createBugError, defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/notes", {

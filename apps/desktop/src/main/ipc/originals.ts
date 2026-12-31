@@ -7,20 +7,21 @@
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { dialog } from "electron";
-import { IPC } from "../../shared/api.ts";
+import { IPC } from "../../shared/api/index.ts";
 import {
   acceptNewVersion,
   checkOriginals,
+  checkProjectOriginals,
   getAllSources,
+  getProjectOriginals,
   relinkFile,
   searchOriginals,
   searchOriginalsAmong,
-} from "../project/originals.ts";
-import { trackFileCheckRun, cancelFileCheckRun, getCurrentFileCheckRun } from "../material/file-check-run.ts";
-import { getProjectOriginals, checkProjectOriginals } from "../project/project-originals.ts";
+} from "../project/index.ts";
+import { cancelFileCheckRun, getCurrentFileCheckRun, trackFileCheckRun } from "../material/index.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
-import { getSessionView } from "../view/view.ts";
-import { getNativeText } from "../window/native-texts.ts";
+import { getSessionView } from "../view/index.ts";
+import { getNativeText } from "../window/index.ts";
 import { handle } from "./handle.ts";
 
 /** Registers the calls for the originals: of one session, then of the whole project. */

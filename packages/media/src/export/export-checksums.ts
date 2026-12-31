@@ -7,14 +7,14 @@
  * Context: the writers (`export-writers.ts`) note checksums on the way and write the list last.
  */
 import { createHash } from "node:crypto";
-import { MANIFEST_NAME } from "../dataset/dataset.ts";
+import { MANIFEST_NAME } from "../dataset/index.ts";
 import type { ExportFileKind } from "./export-files.ts";
 import type { ExportJob } from "./export-job.ts";
 import { isFileUntouched, type ExportFolderState } from "./export-keep.ts";
 import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import type { ExportNames } from "./export-plan.ts";
-import { isSameFile } from "./folder/export-protection.ts";
-import { computeFileSha256 } from "../import/hash.ts";
+import { isSameFile } from "./folder/index.ts";
+import { computeFileSha256 } from "../import/index.ts";
 import { log } from "../log.ts";
 import { readChecksumsInFolder } from "./originals-copy.ts";
 

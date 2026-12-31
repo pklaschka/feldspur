@@ -9,9 +9,9 @@
  * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
  * current.
  *
- * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export/runs/session-export.ts` computes the
+ * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export/scopes/session-export.ts` computes the
  * fingerprint at the start of an export (`getExportFingerprint`), afterwards stores it in the export state
- * (`ExportRecord`) and later compares with `compareExport`; `packages/media/src/documents/methods-summary.ts` uses the same
+ * (`ExportRecord`) and later compares with `compareExport`; `packages/media/src/export/documents/methods-summary.ts` uses the same
  * comparison for the overview.
  */
 import { createHash } from "node:crypto";
@@ -27,11 +27,10 @@ import {
 } from "@feldspur/core";
 import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
 import { getBaseName } from "./export-names.ts";
-import { formatCompanionLogCsv } from "../documents/companion-log.ts";
-import { getDocumentVariables } from "../documents/document-variables.ts";
-import { getSessionDataset } from "../dataset/dataset.ts";
+import { formatCompanionLogCsv, getDocumentVariables } from "./documents/index.ts";
+import { getSessionDataset } from "../dataset/index.ts";
 import { createSessionTranscriptForExport } from "./export-settings.ts";
-import { formatEntryText, type SessionTranscript } from "../documents/session-transcript.ts";
+import { formatEntryText, type SessionTranscript } from "../session-transcript/index.ts";
 
 /**
  * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the

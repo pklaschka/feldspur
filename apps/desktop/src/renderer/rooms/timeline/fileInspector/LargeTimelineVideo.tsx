@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../../shared/playback-keys.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { playback, usePlayback, useUncachedMediaAddress } from "../../../platform/index.ts";
@@ -17,7 +17,7 @@ import {
 } from "../../../session/index.ts";
 import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "../commands.ts";
 import { hasNoRecordingToPlay, timeline } from "../store.ts";
-import { useVideoAtPlayhead } from "../playback/useVideoAtPlayhead.ts";
+import { useVideoAtPlayhead } from "../playback/index.ts";
 
 /** Properties of `LargeTimelineVideo`. */
 export interface LargeTimelineVideoProps {

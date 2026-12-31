@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Frame, type Page } from "playwright-core";
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
-import type { FeldspurApi, SessionView } from "../../src/shared/api.ts";
+import type { FeldspurApi, SessionView } from "../../src/shared/api/index.ts";
 
 /** The running app and its window. */
 export interface RunningApp {

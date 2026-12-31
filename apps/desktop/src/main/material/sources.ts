@@ -8,7 +8,7 @@
  */
 import { contextKey, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
-import { dropRefsTo } from "../session/context.ts";
+import { dropRefsTo } from "../session/index.ts";
 
 const E = defineErrors("main/sources", {
   deviceOtherSession: defineStateError(),

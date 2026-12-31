@@ -3,7 +3,7 @@
  */
 import { Plural, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { getTooltipProps, Tooltip } from "../../../ui/index.ts";
 import { PLACEMENT_BASIS_TEXT, getOtherPlacementBasisKinds } from "./placementBasisText.ts";
 import styles from "./OtherEvidence.module.css";

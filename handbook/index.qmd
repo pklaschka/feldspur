@@ -1,0 +1,73 @@
+---
+metadata-files: [_metadaten.yml]
+date: last-modified
+date-format: "D. MMMM YYYY"
+lang: de
+# Oben auf der Seite „Stand“ statt „Veröffentlichungsdatum“: Der Text wird laufend überarbeitet.
+language:
+  title-block-published: "Stand"
+bibliography: literatur.bib
+# Zitierangaben für die Webseite (citation_*-Angaben für Zotero und Google Scholar, Abschnitt „Zitat“ am Ende).
+# Den wechselnden Stand ergänzt citation-details.ts nach dem Rendern.
+citation:
+  type: article
+  title: "Feldspur: Multimediale Feldaufzeichnungen auf einer gemeinsamen Zeitachse zusammenführen. Begleittext und Handbuch"
+  url: https://purl.archive.org/feldspur
+  pdf-url: https://purl.archive.org/feldspur/pdf
+  # Erstveröffentlichung; bleibt fest.
+  issued: 2026-11-16
+  available-date: 2026-11-16
+license: "CC BY 4.0"
+# DOI der Software auf Zenodo (alle Versionen). Bewusst nicht `doi:`: Zenodo archiviert den Quellcode, nicht
+# dieses Dokument, und `doi:` würde die Webseite als diese DOI ausweisen (citation_doi).
+software-doi: 10.5281/zenodo.24289969
+---
+
+{{< include includes/_hinweise.qmd >}}
+
+Diesen Text gibt es als Webseite und als PDF (das außerdem jedem Release beiliegt und sich als Broschüre drucken
+lässt). Er hat zwei Teile. Im Begleittext erzähle ich, warum es Feldspur gibt (@sec-motivation), wie es sich zu bestehenden Werkzeugen verhält
+(@sec-einordnung) und wie es mithilfe generativer KI entstanden ist (@sec-ki). Das Handbuch (@sec-handbuch) führt
+dann Schritt für Schritt durch die Arbeit mit Feldspur.
+
+{{< include includes/_einleitung.qmd >}}
+
+{{< include includes/_einordnung.qmd >}}
+
+{{< include includes/_ki.qmd >}}
+
+```{=typst}
+// Der Handbuch-Teil beginnt im Druck auf einer rechten Seite.
+#pagebreak(to: "odd")
+```
+
+# Handbuch {#sec-handbuch}
+
+Die Bildschirmfotos zeigen nur erfundene Beispieldaten (einen "Testmarkt"), keine echten Forschungsdaten.
+
+{{< include includes/_handbuch-erste-schritte.qmd >}}
+
+{{< include includes/_handbuch-einsammeln.qmd >}}
+
+{{< include includes/_handbuch-abgleichen.qmd >}}
+
+{{< include includes/_handbuch-durchsehen.qmd >}}
+
+{{< include includes/_handbuch-tagebuch.qmd >}}
+
+{{< include includes/_handbuch-mitschreiben.qmd >}}
+
+{{< include includes/_handbuch-ansehen.qmd >}}
+
+{{< include includes/_handbuch-ausgeben.qmd >}}
+
+{{< include includes/_zitieren.qmd >}}
+
+{{< include includes/_erklaerungen.qmd >}}
+
+# Literatur {.unnumbered}
+
+::: {#refs}
+:::
+
+{{< include includes/_begriffe.qmd >}}

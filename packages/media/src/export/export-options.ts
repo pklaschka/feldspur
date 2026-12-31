@@ -6,10 +6,9 @@ import type { ExportFileProgress } from "./export-files.ts";
 import type { ExportFolderState } from "./export-keep.ts";
 import type { FileChoiceSettings } from "./export-settings.ts";
 import type { ExportStep } from "./export-steps.ts";
-import type { FileState } from "../import/integrity.ts";
-import type { MontageFormat, AudioMixSetting } from "../montage/layout.ts";
-import type { MontagePosition, OverlayRenderer } from "../montage/montage-video.ts";
-import type { ImageRef, SessionTranscript } from "../documents/session-transcript.ts";
+import type { FileState } from "../import/index.ts";
+import type { AudioMixSetting, MontageFormat, MontagePosition, OverlayRenderer } from "../montage/index.ts";
+import type { ImageRef, SessionTranscript } from "../session-transcript/index.ts";
 
 /** What an export contains and whom it tells how far it is. */
 export interface ExportOptions {

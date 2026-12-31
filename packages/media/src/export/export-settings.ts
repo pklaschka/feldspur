@@ -7,12 +7,12 @@
  */
 import type { ExportSettings, Id, MontageMode, ProjectStore } from "@feldspur/core";
 import type { ExportFileKind } from "./export-files.ts";
-import { toValidMontageFormat, type MontageFormat, type AudioMixSetting } from "../montage/layout.ts";
+import { type AudioMixSetting, type MontageFormat, toValidMontageFormat } from "../montage/index.ts";
 import {
   createSessionTranscript,
   getSessionTranscriptOptions,
   type SessionTranscript,
-} from "../documents/session-transcript.ts";
+} from "../session-transcript/index.ts";
 
 /** The settings that say whether a file is written. */
 export type FileChoiceSettings = Pick<

@@ -4,7 +4,7 @@
  * (`PresentResearchers.tsx`).
  */
 import { Trans } from "@lingui/react/macro";
-import type { ResearcherView } from "../../../shared/api.ts";
+import type { ResearcherView } from "../../../shared/api/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import styles from "./AddPersonMenu.module.css";
 

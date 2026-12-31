@@ -4,10 +4,9 @@
  * (`ipc/project.ts`), a copy of a backup (`ipc/backups.ts`), and a project file opened from outside the UI.
  */
 import { existsSync } from "node:fs";
-import { isExportRunning } from "../export/export-run.ts";
-import { replaceOutdatedWindowPage } from "../window/outdated-window-page.ts";
+import { isExportRunning } from "../export/index.ts";
+import { replaceOutdatedWindowPage, type SaveBeforeLeaving } from "../window/index.ts";
 import { getCurrentStore, getMainWindow, openStore, reportExternalOpenError } from "../state.ts";
-import type { SaveBeforeLeaving } from "../window/window-closing.ts";
 
 /** The saving of the window and its question; `null` before `main.ts` has created the window. */
 let projectSaving: { saveBeforeLeaving: SaveBeforeLeaving; mayLoseUnsaved: () => boolean } | null = null;

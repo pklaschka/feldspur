@@ -1,8 +1,8 @@
 import type { RefObject } from "react";
-import type { TranscriptLineView } from "../../../../../shared/api.ts";
+import type { TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { useCommand } from "../../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../../commands.ts";
-import { TRANSCRIPT_LINE_ROW_ATTRIBUTE } from "../../textFields/focusTargets.ts";
+import { TRANSCRIPT_LINE_ROW_ATTRIBUTE } from "../../textFields/index.ts";
 import { transcription } from "../../store.ts";
 import { editTranscriptLine, finishTranscriptLineEdit } from "./transcriptLineEdit.ts";
 

@@ -5,7 +5,7 @@
  */
 import type { ExportFileProgress, ExportStep, MontagePosition } from "@feldspur/media";
 import { toMilliseconds } from "@feldspur/core/time";
-import type { ExportProgress } from "../../shared/api.ts";
+import type { ExportProgress } from "../../shared/api/index.ts";
 import type { ExportRunReporter } from "./export-run.ts";
 import { getExportTimeProgress, type ExportWorkload } from "./export-workload.ts";
 import { createRemainingDurationCountdown } from "./remaining-duration.ts";

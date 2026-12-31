@@ -17,7 +17,7 @@ import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { createRoomStore, readStored, writeStored } from "../../platform/index.ts";
 import { readNewTranscriptLineDrafts, writeNewTranscriptLineDrafts } from "./storedNewTranscriptLineDrafts.ts";
-import type { TranscriptionSubjectSearch } from "./subject/subject.ts";
+import type { TranscriptionSubjectSearch } from "./subject/index.ts";
 import {
   parseStoredSettings,
   applyTranscriptionSettingsEvent,

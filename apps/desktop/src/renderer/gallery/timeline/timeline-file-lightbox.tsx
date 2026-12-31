@@ -3,11 +3,10 @@
  * the `LargeVideoLightbox`, a photo or scan in the `FilePictureLightbox`. Listed by `timeline.tsx` among the room's
  * states.
  */
-import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { MAGNIFIED_AREA_SELECTOR, showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID, VIEW_WITH_PHOTO_STACK } from "../fixtures.ts";
+import { DIARY_VIEW, PDF_SCAN_ID, SESSION_ID, VIEW_WITH_PHOTO_STACK } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
-import { DIARY_VIEW, PDF_SCAN_ID } from "./timeline-diary-fixture.ts";
 import { withScanPictures } from "./timeline-diary.tsx";
 import { VIEW_WITH_EVIDENCE } from "./timeline-inspector.tsx";
 import { withPicturesAndPlayableRecordings, withUnreadableMedia } from "./timeline-media.tsx";

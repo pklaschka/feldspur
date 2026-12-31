@@ -17,7 +17,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { app } from "electron";
 import type { DiaryEntry, ProjectStore, Source } from "@feldspur/core";
-import type { LastPlace, PlaceInProject, RecentProject } from "../../shared/api.ts";
+import type { LastPlace, PlaceInProject, RecentProject } from "../../shared/api/index.ts";
 import { formatFolder } from "../../shared/folder.ts";
 import { getNowIso } from "@feldspur/core/time";
 

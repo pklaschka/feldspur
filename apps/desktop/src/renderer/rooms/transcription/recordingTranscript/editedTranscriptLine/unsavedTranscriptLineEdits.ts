@@ -4,7 +4,7 @@
  * must not be lost, and the line must show it rather than its old text, closed and taken up again alike.
  */
 import { useSyncExternalStore } from "react";
-import type { TranscriptLineView } from "../../../../../shared/api.ts";
+import type { TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { askBeforeLosingText } from "../../../../platform/index.ts";
 import { getTranscriptLinePatch } from "../transcriptLines.ts";
 

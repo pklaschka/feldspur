@@ -3,7 +3,7 @@
  * “Vorschau” only builds the address, it knows no other room (as `rooms/transcription` builds its way to the time
  * axis). Pure functions; the shapes are those the router's `navigate` and `Link` take.
  */
-import type { SessionTranscriptEntryOrigin } from "../../../shared/api.ts";
+import type { SessionTranscriptEntryOrigin } from "../../../shared/api/index.ts";
 
 /**
  * The address the pencil at a line leads to, by the line's origin

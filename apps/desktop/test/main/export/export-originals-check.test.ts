@@ -19,19 +19,19 @@ import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, compareExport, planExportFiles, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
-import type { ExportProgress } from "../../../src/shared/api.ts";
-import { openExportWindow } from "../../fake-webcontents.ts";
+import type { ExportProgress } from "../../../src/shared/api/index.ts";
+import { openExportWindow } from "../../mock-webcontents.ts";
 import { createExportFolder } from "./export-folder.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
-const power = vi.hoisted(() => ({ blocker: null as unknown as ReturnType<typeof fakePowerSaveBlocker> }));
+const power = vi.hoisted(() => ({ blocker: null as unknown as ReturnType<typeof mockPowerSaveBlocker> }));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
+  powerSaveBlocker: (power.blocker = mockPowerSaveBlocker()),
 }));
-const { runSessionExport } = await import("../../../src/main/export/runs/session-export.ts");
+const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { abortExport, isExportRunning } = await import("../../../src/main/export/export-run.ts");
 const { getExportSettings } = await import("../../../src/main/export/export-settings.ts");
 const { getExpectedOriginalStates } = await import("../../../src/main/project/originals.ts");

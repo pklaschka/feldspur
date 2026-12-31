@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
-import type { SourceView, TranscriptLineView } from "../../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { setSessionView } from "../../../../platform/index.ts";
 import { transcription } from "../../store.ts";
 import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";

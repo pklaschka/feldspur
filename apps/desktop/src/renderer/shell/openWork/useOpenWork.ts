@@ -1,7 +1,7 @@
 import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import type { ExportStatus, SessionView } from "../../../shared/api.ts";
+import type { ExportStatus, SessionView } from "../../../shared/api/index.ts";
 import {
   countOpenWork,
   getExportStatusQuery,

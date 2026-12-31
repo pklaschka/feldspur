@@ -1,12 +1,11 @@
 import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
-import type { ExportProgress, ExportRun } from "../../../../shared/api.ts";
+import type { ExportProgress, ExportRun } from "../../../../shared/api/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
 import { CommandButton, Progress } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
-import { EXPORT_STEP_TEXT } from "../texts/exportStepText.ts";
-import { formatEstimatedDuration } from "../texts/exportTexts.ts";
+import { EXPORT_STEP_TEXT, formatEstimatedDuration } from "../exportTexts/index.ts";
 import { StatusCard, StatusCardNote } from "./StatusCard.tsx";
 import styles from "./RunningCard.module.css";
 

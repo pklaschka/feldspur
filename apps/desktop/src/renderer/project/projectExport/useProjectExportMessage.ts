@@ -2,7 +2,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import type { ProjectExportOutcome } from "../../../shared/api.ts";
+import type { ProjectExportOutcome } from "../../../shared/api/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { getProjectExportOutcomeTitle } from "./projectExportTexts.ts";
 import { useProjectExportOutcome } from "./useProjectExportOutcome.ts";

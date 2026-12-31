@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analysis/analyze.ts";
 import { exportSession } from "../src/export/export.ts";
 import { applyImport, scanPaths } from "../src/import/import.ts";
-import { createSessionTranscript, formatTimeMark } from "../src/documents/session-transcript.ts";
+import { createSessionTranscript, formatTimeMark } from "../src/session-transcript/session-transcript.ts";
 import { formatSessionTranscriptHtml, VIEWER_CSP, getViewerParts, getViewerScript } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
 import { VIEWER_CSS, STANDALONE_VIEWER_TOKENS_CSS } from "../src/viewer/style.ts";

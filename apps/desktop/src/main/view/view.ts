@@ -1,5 +1,5 @@
 /**
- * A session's view for the UI (`SessionView`, `apps/desktop/src/shared/api.ts`).
+ * A session's view for the UI (`SessionView`, `apps/desktop/src/shared/api/index.ts`).
  *
  * Everything meets here: the session is loaded from the project file, the position of all sources is computed from the
  * time evidence (`resolveTimeline`, `packages/core/src/resolve.ts`; it is never stored) and translated into ready-made
@@ -14,12 +14,12 @@
  */
 import { type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
 import { getProjectDataset, isRecordingWithSound } from "@feldspur/media";
-import type { SessionView } from "../../shared/api.ts";
+import type { SessionView } from "../../shared/api/index.ts";
 import { getAnchorViews, getProposalViews } from "./view-anchors.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDeviceViews, getDevicesWithClock, getConflictGroupViews } from "./view-devices.ts";
 import { getContextViews, getDiaryEntryViews } from "./view-diary.ts";
-import { getLookbackMinutes } from "../diary/lookback.ts";
+import { getLookbackMinutes } from "../diary/index.ts";
 import { getEpisodeAndGapViews } from "./view-episodes.ts";
 import { getSourceNoteViews, getTranscriptLineViews } from "./view-notes.ts";
 import { getScanPageViews } from "./view-scan-pages.ts";

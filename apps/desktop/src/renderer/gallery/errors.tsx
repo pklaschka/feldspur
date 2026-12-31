@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { restoreFromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
 import { ErrorNote } from "../errors/index.ts";
-import { createQueryClient, createFakePlatform, PlatformProvider } from "../platform/index.ts";
+import { createQueryClient, createMockPlatform, PlatformProvider } from "../platform/index.ts";
 import { Lone } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
@@ -111,7 +111,7 @@ function getExampleParams(code: string): WireError["params"] {
  */
 function note(code: string, kind: ErrorKind, error: () => unknown = () => createFailure(code, kind)): () => ReactNode {
   return () => (
-    <PlatformProvider platform={createFakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
+    <PlatformProvider platform={createMockPlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
       <Lone>
         <ErrorNote error={error()} />
       </Lone>

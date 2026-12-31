@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
-import type { DeviceView } from "../../../../shared/api.ts";
+import type { DeviceView } from "../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { getResearchersQuery, usePlatform } from "../../../platform/index.ts";
 import { Button, Dialog, RadioGroup } from "../../../ui/index.ts";

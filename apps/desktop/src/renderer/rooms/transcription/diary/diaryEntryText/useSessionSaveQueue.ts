@@ -4,7 +4,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import type { SessionView } from "../../../../../shared/api.ts";
+import type { SessionView } from "../../../../../shared/api/index.ts";
 import { setSessionView } from "../../../../platform/index.ts";
 import { createSerialQueue } from "../../serialQueue.ts";
 

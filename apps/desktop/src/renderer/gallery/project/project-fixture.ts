@@ -2,8 +2,8 @@
  * Made-up backups and change log for the states of “Projekt und Datensatz” (`sessions.tsx`).
  */
 import type { BackupInfo, ChangeStep } from "@feldspur/core";
-import type { BackupOverview, ChangeLogStep, ListedBackup } from "../../../shared/api.ts";
-import { SESSION_ID } from "../fixtures.ts";
+import type { BackupOverview, ChangeLogStep, ListedBackup } from "../../../shared/api/index.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 
 const FOLDER = "/Beispiel/Zoo-Sicherungen";
 

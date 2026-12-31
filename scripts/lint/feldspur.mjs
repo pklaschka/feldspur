@@ -18,6 +18,9 @@ import { checkModuleOrder } from "./module-order.mjs";
 
 const RENDERER = "/apps/desktop/src/renderer/";
 
+/** The source trees whose folders have doors. The top folder of each has none; a package's is its `package.json`. */
+const SOURCE_TREE = /^.*\/(?:apps\/[^/]+\/src\/(?:main|preload|renderer|shared)|packages\/[^/]+\/src)\//;
+
 /** The files Oxlint checks, and that can carry a report about their folder. */
 const LINTED_FILE = /\.[cm]?[jt]sx?$/;
 
@@ -69,7 +72,8 @@ const rules = {
       const check = (node) => {
         if (!node.source) return;
         const problem = boundaryProblem(context.filename, String(node.source.value));
-        if (problem) context.report({ node: node.source, message: problem });
+        if (!problem || isExplainedAbove(context.sourceCode, node, "door")) return;
+        context.report({ node: node.source, message: problem });
       };
       return { ImportDeclaration: check, ExportNamedDeclaration: check, ExportAllDeclaration: check };
     },
@@ -1202,22 +1206,9 @@ export function moduleOf(path) {
 
 /** Checks an import; returns the message text, or null if it is fine. */
 export function boundaryProblem(file, source) {
-  const from = moduleOf(file);
-  if (!from || !source.startsWith(".")) return null;
+  if (!source.startsWith(".")) return null;
   const target = resolve(file, source);
-  const to = moduleOf(target);
-  if (!to || to.kind === "root" || to.name === from.name) return null;
-  if (from.kind !== "root" && !MAY_IMPORT[from.kind]?.includes(to.kind)) {
-    const why =
-      from.kind === "rooms" && to.kind === "rooms"
-        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files` or `session`; assembly happens in `shell`."
-        : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
-    return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
-  }
-  if (!target.endsWith("/index.ts")) {
-    return `\`${to.name}\` is imported past its door. A module shows only its index.ts to the outside, so its inside can be rebuilt freely. Instead import \`${to.name}/index.ts\` and export what is needed there.`;
-  }
-  return null;
+  return directionProblem(file, target) ?? doorProblem(file.replaceAll("\\", "/"), target);
 }
 
 /** Checks a name for retired words; returns the message text, or null if it is fine. */
@@ -1228,6 +1219,42 @@ export function retiredWordProblem(name) {
       return `\`${name}\` uses “${word}”, which was turned down. Now: ${replacement}. If the word means something else here, say so above it: \`// retired: <why>\` (AGENTS.md, “Entschiedene Wörter kommen nicht zurück”).`;
   }
   return null;
+}
+
+/** Whether a module of the UI may import the target's module at all: the direction of the dependencies. */
+function directionProblem(file, target) {
+  const from = moduleOf(file);
+  const to = moduleOf(target);
+  if (!from || !to || from.kind === "root" || to.kind === "root" || to.name === from.name) return null;
+  if (MAY_IMPORT[from.kind]?.includes(to.kind)) return null;
+  const why =
+    from.kind === "rooms" && to.kind === "rooms"
+      ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files` or `session`; assembly happens in `shell`."
+      : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
+  return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
+}
+
+/**
+ * Whether an import enters each folder by its door. Files of one folder import each other directly, and so do files of a
+ * subfolder and the plain files of a folder above them. Every other folder is entered through its `index.ts`, the
+ * outermost one first: a folder inside another is not visible from outside unless the outer door passes it on.
+ */
+function doorProblem(file, target) {
+  const tree = SOURCE_TREE.exec(target)?.[0];
+  if (!tree || !/\.tsx?$/.test(target)) return null;
+  const importerFolders = file.startsWith(tree) ? file.slice(tree.length).split("/").slice(0, -1) : [];
+  const targetFolders = target.slice(tree.length).split("/").slice(0, -1);
+  let depth = 0;
+  while (depth < targetFolders.length && targetFolders[depth] === importerFolders[depth]) depth++;
+  if (depth === targetFolders.length) {
+    if (depth === 0 || !target.endsWith("/index.ts")) return null;
+    return `\`${targetFolders.join("/")}\` is imported through its own door. Inside a folder, files import each other directly; going through the \`index.ts\` leads around in a circle. Instead import the file that holds what is needed.`;
+  }
+  // `rooms` only groups the rooms and has no door of its own.
+  const isRoom = tree.endsWith(RENDERER) && targetFolders[depth] === "rooms";
+  const folder = targetFolders.slice(0, depth + (isRoom ? 2 : 1)).join("/");
+  if (target === `${tree}${folder}/index.ts`) return null;
+  return `\`${folder}\` is imported past its door. A folder shows only its \`index.ts\` to the outside, so its inside can be rebuilt freely. Instead import \`${folder}/index.ts\` and export what is needed there. If the door would bring along what must not come (Node into the UI), say so above the import: \`// door: <why>\`.`;
 }
 
 /** The words of a name in lower case: `openPointsSheet`, `open-points-sheet` and `OPEN_POINTS` start alike. */

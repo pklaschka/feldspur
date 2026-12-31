@@ -1,8 +1,8 @@
 /**
  * What is typed in the diary transcription sheet and not saved yet, and the change that saves it. Pure calculation,
- * tested in `apps/desktop/test/rooms/transcription/diary/room-transcription-diary-draft.test.ts`.
+ * tested in `apps/desktop/test/renderer/rooms/transcription/diary/room-transcription-diary-draft.test.ts`.
  */
-import type { DiaryEntryView, DiaryEntryMode, DiaryEntryPatch } from "../../../../../shared/api.ts";
+import type { DiaryEntryView, DiaryEntryMode, DiaryEntryPatch } from "../../../../../shared/api/index.ts";
 
 /** The fields of a diary entry the diary transcription sheet changes. */
 export interface DiaryEntryDraft {

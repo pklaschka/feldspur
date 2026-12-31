@@ -1,6 +1,6 @@
-import type { SourceView } from "../../../../../shared/api.ts";
+import type { SourceView } from "../../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
-import type { RecordingPlayer } from "../../recording/recordingPlayer.ts";
+import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
 import { transcription } from "../../store.ts";
 import { goOnToNextTranscriptLineTime } from "./transcriptLineTimeCorrection.ts";
 import { useSetTranscriptLineTimeToPositionFunction } from "./useSetTranscriptLineTimeToPositionFunction.ts";

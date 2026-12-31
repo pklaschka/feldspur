@@ -1,9 +1,9 @@
 /**
  * A search hit in an entry mode that is not chosen for the diary entry: “Kurzform” and “Volltext” are two texts, the
  * search finds words in both, and the sheet shows one of them or, with “Nur Scan”, none. Pure calculation, tested in
- * `apps/desktop/test/rooms/transcription/diary/room-transcription-diary-search-hit.test.ts`.
+ * `apps/desktop/test/renderer/rooms/transcription/diary/room-transcription-diary-search-hit.test.ts`.
  */
-import type { DiaryEntryMode } from "../../../../../shared/api.ts";
+import type { DiaryEntryMode } from "../../../../../shared/api/index.ts";
 import {
   countSearchedWordsSideBySide,
   findBestSearchedPlace,

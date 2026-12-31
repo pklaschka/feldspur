@@ -13,11 +13,10 @@ import type {
   ExportRun,
   PlannedExportFile,
   SessionExportOutcomeWithoutStartDefaults,
-} from "../../../shared/api.ts";
+} from "../../../shared/api/index.ts";
 import { createExportStandIns, type ExportStandInOptions } from "../../platform/index.ts";
 import { showApp } from "../acting.tsx";
-import { SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
-import { getSessionPlainDateTimeMs } from "../material/material-fixture.ts";
+import { getSessionPlainDateTimeMs, SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 
 /** The export folder of the project. */
 export const EXPORT_FOLDER = "/Volumes/Feld/Ausgabe";

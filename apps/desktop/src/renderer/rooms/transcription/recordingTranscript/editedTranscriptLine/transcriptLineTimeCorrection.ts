@@ -4,9 +4,9 @@
  * lines whose turn is still to come, so the lines already corrected are remembered and passed over.
  */
 import {
-  TRANSCRIPT_LINE_ROW_ATTRIBUTE,
   SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE,
-} from "../../textFields/focusTargets.ts";
+  TRANSCRIPT_LINE_ROW_ATTRIBUTE,
+} from "../../textFields/index.ts";
 
 /** The lines corrected one after the other so far, and the line whose turn is next (`null`: none was left). */
 let correctionRun: { correctedTranscriptLineIds: ReadonlySet<string>; nextTranscriptLineId: string | null } = {

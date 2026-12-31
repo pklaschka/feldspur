@@ -1,6 +1,6 @@
 /**
  * Dataset details and metadata as RO-Crate (issue #206): `packages/media/src/dataset/dataset.ts` (reading,
- * merging, describing details) and `packages/media/src/dataset/ro-crate.ts` (the file), written by `export.ts`.
+ * merging, describing details) and `packages/media/src/export/ro-crate/ro-crate.ts` (the file), written by `export.ts`.
  * All names and values are invented.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -33,12 +33,12 @@ import { exportSession } from "../../src/export/export.ts";
 import { getExportFingerprint } from "../../src/export/export-state.ts";
 import { getPresentPersons } from "../../src/dataset/present-persons.ts";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
-import { formatReadmeHtml } from "../../src/documents/readme.ts";
-import { createRoCrateJson } from "../../src/dataset/ro-crate.ts";
-import { NO_LICENSE, PROFILE_URL, toCrateId } from "../../src/dataset/ro-crate-graph.ts";
-import { createSessionTranscript } from "../../src/documents/session-transcript.ts";
+import { formatReadmeHtml } from "../../src/export/documents/readme.ts";
+import { createRoCrateJson } from "../../src/export/ro-crate/ro-crate.ts";
+import { NO_LICENSE, PROFILE_URL, toCrateId } from "../../src/export/ro-crate/ro-crate-graph.ts";
+import { createSessionTranscript } from "../../src/session-transcript/session-transcript.ts";
 import { formatSessionTranscriptHtml } from "../../src/viewer/html.ts";
-import { unzip } from "../documents/xlsx.test.ts";
+import { unzip } from "../export/documents/xlsx.test.ts";
 import { hasFFmpeg, makePhoto } from "../fixtures.ts";
 
 describe("Dataset details", () => {

@@ -8,7 +8,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 
 - `bridge()`: die echte Schnittstelle, für `main.tsx`.
 - `PlatformProvider`, `usePlatform()`: stellt sie bereit und holt sie.
-- `createFakePlatform(aufrufe)`: Attrappe für Tests und die Zustandsgalerie. Ein nicht vorgesehener Aufruf wirft.
+- `createMockPlatform(aufrufe)`: Attrappe für Tests und die Zustandsgalerie. Ein nicht vorgesehener Aufruf wirft.
 - `createQueryClient()`, `getProjectQuery()`, `setProject()`: der Projektstand im Zwischenspeicher von TanStack Query.
   `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
 - `getHistoryQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
@@ -33,7 +33,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   einmal gefragt, danach hält `followFileCheckRun()` es aktuell (`PlatformProvider`). `getFileCheckOutcomeQuery()`,
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
 - `useOneTimeHint(kennung, anzahl)`: ein Hinweis, der nach `anzahl` Anlässen einmal erscheint und nach „Verstanden“ nie
-  wieder, gemerkt auf diesem Rechner (`stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
+  wieder, gemerkt auf diesem Rechner (`storage/stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
   für Tests.
 - `useSaveBeforeWindowCloses(sichern)`: sichert, was getippt ist, bevor das Fenster schließt oder ein anderes Projekt
   öffnet (auch per Doppelklick auf die Datei, `main/project/project-switch.ts`). Nur nötig für Felder, die nicht (nur) beim
@@ -96,7 +96,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   derselben Datei: Chromium merkt sich minutenlang, was es unter einer Adresse von einem Video gelesen hat, und spielt es
   weiter, auch wenn die Datei weg ist. Unter der neuen Adresse liest es von der Platte.
 - `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas
-  (`PaintPDFPage`). In der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen,
+  (`PaintPDFPage`). In der App macht das pdf.js aus dem Original (`images/pdfPages.tsx`, erst beim ersten PDF nachgeladen,
   Worker als `?url`); Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
 - `renderImageRefJPEG()`: ein Bild des Einsatztranskripts (`ImageRef`: Foto, Scan oder umrahmter Ausschnitt, auch aus
   einer PDF-Seite) als JPEG, für die Bilder im eingebetteten Viewer der Vorschau und für die Ausgabe. Adresse und PDF-Zeichner reicht der
@@ -145,7 +145,7 @@ Jeder solche Vorgang hat dieselben drei Teile:
 2. **`platform` spiegelt ihn**: eine Abfrage (`getCollectingQuery`) und ein Hörer für die ganze App (`followCollecting`
    im `PlatformProvider`). Keine Komponente und kein Hook hört selbst auf einen Kanal des Hauptprozesses.
 3. **Anfragen ist eine gewöhnliche Mutation** im Hook des Moduls, dem der Vorgang gehört
-   (`rooms/material/collect.ts`): Hauptprozess rufen, Antwort einsetzen. Die Callbacks stehen an der Mutation, nicht
+   (`rooms/material/collecting/collect.ts`): Hauptprozess rufen, Antwort einsetzen. Die Callbacks stehen an der Mutation, nicht
    am Aufruf, damit sie auch laufen, wenn der Raum inzwischen verlassen wurde.
 
 `platform` deutet dabei nichts: keine Bedingungen über den Inhalt einer Antwort (ob sie einen Hinweis verdient), keine

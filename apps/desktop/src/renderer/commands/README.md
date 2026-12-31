@@ -26,7 +26,7 @@ deshalb immer `info.run`, nie die Funktion selbst. Ein vollständiges Beispiel s
 
 Die Befehle der Hilfe (`HELP_COMMANDS` in `help.ts`: Handbuch, Alle Tasten, Feldspur zitieren) stehen hier statt in
 `shell`, weil jedes Modul sie auslösen darf: Ein Raum führt so ins Handbuch (Fuß der Zeichenerklärung), ohne den
-Rahmen zu kennen. Was sie tun, hängt der Rahmen an (`shell/Help.tsx`).
+Rahmen zu kennen. Was sie tun, hängt der Rahmen an (`shell/help/Help.tsx`).
 
 ## Tasten und Tastaturlayouts
 
@@ -68,7 +68,7 @@ Paare stehen mit Grund in `INTENDED_KEY_SHARINGS` (`shell/commands.ts`).
 
 ## Blatt „Alle Tasten“
 
-Das Blatt (`shell/KeySheet.tsx`) liest die angemeldeten Befehle. Was ein Modul darüber hinaus sagt, hat seine Form in
+Das Blatt (`shell/help/KeySheet.tsx`) liest die angemeldeten Befehle. Was ein Modul darüber hinaus sagt, hat seine Form in
 `sheet.ts`: Zeilen, die mehrere Befehle zusammenfassen (`KeySheetRow`, etwa „← → 1 s zurück, vor“), und Teile mit
 eigenem Bereich und eigener Überschrift (`KeySheetSectionInput`, die Aufgaben der Zeitachse). Ein Raum gibt beides in
 `RoomEntry.keySheet` an (`RoomKeySheetInput`), dazu einen Hinweis (`hint`) auf das, was keine Zeile von Befehlen ist;

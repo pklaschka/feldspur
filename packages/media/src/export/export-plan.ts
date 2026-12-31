@@ -12,7 +12,7 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import { getKnownAppliedVolumes } from "../analysis/analyze.ts";
+import { getKnownAppliedVolumes } from "../analysis/index.ts";
 import { EXPORT_FILE_KINDS, getExportFileKind, type ExportFileKind, type PlannedExportFile } from "./export-files.ts";
 import { canKeepFile, getKeepableFiles, type ExportFolderState } from "./export-keep.ts";
 import {
@@ -21,8 +21,7 @@ import {
   getBaseName,
   getProjectFileName,
 } from "./export-names.ts";
-import { getOwnFileNames } from "./folder/export-ownership.ts";
-import { createProtectionCheck, type ProtectionCheck } from "./folder/export-protection.ts";
+import { createProtectionCheck, getOwnFileNames, type ProtectionCheck } from "./folder/index.ts";
 import {
   createSessionTranscriptForExport,
   getAudioMixSetting,
@@ -30,10 +29,10 @@ import {
   getMontageFormat,
 } from "./export-settings.ts";
 import { getOutPath } from "./export-write.ts";
-import type { FileState } from "../import/integrity.ts";
+import type { FileState } from "../import/index.ts";
 import { isSamePath } from "../same-path.ts";
 import { planOriginals, type OriginalCopy } from "./originals-copy.ts";
-import type { SessionTranscript } from "../documents/session-transcript.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 
 /** What `planExportFiles` needs besides the session. */
 export interface ExportPlanOptions {

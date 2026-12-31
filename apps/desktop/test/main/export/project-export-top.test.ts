@@ -1,5 +1,5 @@
 /**
- * The top of the export folder with the shared LIESMICH (`apps/desktop/src/main/export/runs/project-export-folder.ts`): an export
+ * The top of the export folder with the shared LIESMICH (`apps/desktop/src/main/export/scopes/project-export-folder.ts`): an export
  * of a single session into the same folder keeps it honest, and nothing that Feldspur did not write is touched. Needs
  * ffmpeg for the test recordings, otherwise skipped.
  */
@@ -19,24 +19,24 @@ import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
-import { openExportWindow } from "../../fake-webcontents.ts";
+import { openExportWindow } from "../../mock-webcontents.ts";
 import { createExportFolder } from "./export-folder.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
 }));
-const { runSessionExport } = await import("../../../src/main/export/runs/session-export.ts");
+const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { abortExport, getCurrentExportRun, getProjectExportOutcome, getSessionExportOutcome } =
   await import("../../../src/main/export/export-run.ts");
-const { setProjectExportDefaults } = await import("../../../src/main/export/runs/project-export-defaults.ts");
-const { runProjectExport } = await import("../../../src/main/export/runs/project-export.ts");
+const { setProjectExportDefaults } = await import("../../../src/main/export/scopes/project-export-defaults.ts");
+const { runProjectExport } = await import("../../../src/main/export/scopes/project-export.ts");
 const { getOneTimeExportFolder, setOneTimeExportFolder, takeUpOneTimeExportFolder } =
   await import("../../../src/main/export/one-time-export-folder.ts");
-const { getSessionExportOverview } = await import("../../../src/main/export/runs/session-export-overview.ts");
+const { getSessionExportOverview } = await import("../../../src/main/export/scopes/session-export-overview.ts");
 const { setWindow } = await import("../../../src/main/state.ts");
 
 const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: true, originals: true });

@@ -3,7 +3,7 @@
  * which order the notes of a recording stand. Plain calculation, without React.
  */
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { SourceNoteView, SourceView } from "../../../../shared/api.ts";
+import type { SourceNoteView, SourceView } from "../../../../shared/api/index.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 import { getPlainDateTimeMsAtMediaMs, toHourMinutePlainTimeString } from "../../../session/index.ts";
 

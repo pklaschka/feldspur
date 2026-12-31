@@ -1,5 +1,5 @@
 import { Plural, Trans } from "@lingui/react/macro";
-import type { FileCheckRun } from "../../../shared/api.ts";
+import type { FileCheckRun } from "../../../shared/api/index.ts";
 
 /**
  * The sentence that says what Feldspur is doing while it checks or searches originals: which file of how many it

@@ -6,7 +6,7 @@
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import type { OriginalAtRisk, ProjectOriginals } from "../../../shared/api.ts";
+import type { OriginalAtRisk, ProjectOriginals } from "../../../shared/api/index.ts";
 import { toIntlLocale } from "../../i18n/index.ts";
 import { Button, Note } from "../../ui/index.ts";
 import { useProject } from "../useProject.ts";

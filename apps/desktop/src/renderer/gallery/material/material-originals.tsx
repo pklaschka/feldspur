@@ -3,12 +3,12 @@
  * check while it runs and after it found everything in order, what a search in a folder came to, and a video shown
  * large whose original is missing.
  */
-import type { FileCheckRun, OriginalsSearchResult, SessionView } from "../../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult, SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
-import { getFileEntrySelector, getFileMenuSelector } from "./material-selectors.ts";
+import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
+import { getFileEntrySelector, getFileMenuSelector } from "../material-selectors.ts";
 import type { GalleryState } from "../states.tsx";
-import { withUnreadableMedia } from "../timeline/timeline-media.tsx";
+import { withUnreadableMedia } from "../timeline/index.ts";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 

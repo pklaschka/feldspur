@@ -6,7 +6,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useRef, type ReactNode } from "react";
-import { IconButton } from "../buttons/Button.tsx";
+import { IconButton } from "../buttons/index.ts";
 import styles from "./ExplanationPopover.module.css";
 
 /** Properties of `ExplanationPopover`. */

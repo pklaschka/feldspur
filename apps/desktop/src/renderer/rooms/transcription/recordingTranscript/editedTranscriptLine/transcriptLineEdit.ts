@@ -6,7 +6,7 @@
  * stored yet are in `unsavedTranscriptLineEdits.ts`.
  */
 import type { MouseEvent } from "react";
-import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../../textFields/focusTargets.ts";
+import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../../textFields/index.ts";
 import { transcription } from "../../store.ts";
 
 /** What the open editor tells about its draft. */

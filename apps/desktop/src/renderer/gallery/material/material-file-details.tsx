@@ -8,9 +8,9 @@ import {
   getFileEntrySelector,
   getFileMenuSelector,
   MATERIAL_ROOM_PATH as ROOM,
-} from "./material-selectors.ts";
+} from "../material-selectors.ts";
 import type { GalleryState } from "../states.tsx";
-import { VIEW_WITH_ENTERED_TIMES, VIEW_WITH_EVIDENCE } from "../timeline/timeline-inspector.tsx";
+import { VIEW_WITH_ENTERED_TIMES, VIEW_WITH_EVIDENCE } from "../timeline/index.ts";
 
 /** The details of a file, opened by its short label or its menu. */
 export const FILE_DETAILS_STATES: readonly GalleryState[] = [

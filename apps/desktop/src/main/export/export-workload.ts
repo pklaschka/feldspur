@@ -16,7 +16,7 @@ import {
   type SessionTranscript,
   isExportFileInFolder,
 } from "@feldspur/media";
-import type { ExportProgress } from "../../shared/api.ts";
+import type { ExportProgress } from "../../shared/api/index.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
 
 /** What one export of a session has to do, as far as it decides how long it takes. */

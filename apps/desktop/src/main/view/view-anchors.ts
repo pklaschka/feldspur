@@ -3,7 +3,7 @@
  * the audio analysis still open (`ProposalView`), each with the offset of the device clock it alone would give.
  */
 import type { SyncAnchor } from "@feldspur/core";
-import type { AnchorView, ProposalView } from "../../shared/api.ts";
+import type { AnchorView, ProposalView } from "../../shared/api/index.ts";
 import { findDeviceClockStartPlainDateTimeMs, type SessionViewBasis } from "./view-basis.ts";
 
 /** The suggestions from the audio analysis not accepted yet. */

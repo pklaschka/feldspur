@@ -19,7 +19,7 @@ import { getExportFingerprint } from "../../src/export/export-state.ts";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
 import { type MontageFormat, toValidMontageFormat } from "../../src/montage/layout.ts";
 import type { OverlayFrame, OverlayHeader } from "../../src/montage/montage-video.ts";
-import { getSessionTranscriptOptions } from "../../src/documents/session-transcript.ts";
+import { getSessionTranscriptOptions } from "../../src/session-transcript/session-transcript.ts";
 import { makeDiaryPage, makePhoto, makeSyncAudio, makeSyncVideo, runFFmpeg, SMALL } from "../fixtures.ts";
 
 export interface ExportDay {

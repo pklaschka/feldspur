@@ -23,7 +23,7 @@ import type {
   RecordingTranscriptImportPreview,
   TranscriptLineSplit,
   TranscriptLinePatch,
-} from "../../shared/api.ts";
+} from "../../shared/api/index.ts";
 
 /** A transcript file as `readRecordingTranscriptFile` returns it. */
 interface RecordingTranscriptFile extends ReturnType<typeof parseRecordingTranscript> {

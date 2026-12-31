@@ -1,10 +1,10 @@
 /**
  * Pure rules for the lines of a recording in the room “Transkription”: the speaker label typed in front of a sentence,
  * one paragraph per line, where a line is split and which time mark the second half gets, which line is heard at a
- * point, and how a line's time reads. Tested in `apps/desktop/test/rooms/transcription/recording/room-transcription-transcript-lines.test.ts`.
+ * point, and how a line's time reads. Tested in `apps/desktop/test/renderer/rooms/transcription/recording/room-transcription-transcript-lines.test.ts`.
  */
 import { toPlainTimeString, toMilliseconds } from "@feldspur/core/time";
-import type { SourceView, TranscriptLineSplit, TranscriptLineView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineSplit, TranscriptLineView } from "../../../../shared/api/index.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 
 /** What `splitTranscriptLineText` needs to know besides the line. */

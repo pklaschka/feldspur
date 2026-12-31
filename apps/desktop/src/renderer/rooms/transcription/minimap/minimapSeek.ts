@@ -1,13 +1,13 @@
 /**
  * Where a time asked for on the minimap leads in the room “Transkription”: to a point of the open recording, into
  * another recording that runs at that time, or nowhere; and, for a key that stepped into a stretch without a recording,
- * on to the next recording that way. Pure, tested in `apps/desktop/test/rooms/transcription/room-transcription-minimap-seek.test.ts`.
+ * on to the next recording that way. Pure, tested in `apps/desktop/test/renderer/rooms/transcription/room-transcription-minimap-seek.test.ts`.
  */
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { findMediaMsAtPlayhead, type MinimapSeekDirection } from "../../../session/index.ts";
-import { getRecordings } from "../subject/subject.ts";
-import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcriptLines.ts";
+import { getRecordings } from "../subject/index.ts";
+import { getTranscriptLinesOfRecording } from "../recordingTranscript/index.ts";
 
 /** A recording and the point in it, in ms from the start of the file, at which it stands at a time. */
 export interface RecordingPoint {

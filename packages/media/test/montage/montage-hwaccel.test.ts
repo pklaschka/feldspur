@@ -10,7 +10,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
 import { renderMontage } from "../../src/montage/montage-video.ts";
-import { createSessionTranscript } from "../../src/documents/session-transcript.ts";
+import { createSessionTranscript } from "../../src/session-transcript/session-transcript.ts";
 import { setToolPaths, getToolPaths } from "../../src/tools.ts";
 import { hasFFmpeg, makeSyncVideo } from "../fixtures.ts";
 

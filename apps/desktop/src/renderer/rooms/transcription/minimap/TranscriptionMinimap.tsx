@@ -2,7 +2,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import type { SessionView } from "../../../../shared/api.ts";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import {
   Minimap,
   getContentRange,
@@ -12,8 +12,8 @@ import {
 } from "../../../session/index.ts";
 import { announce } from "../../../ui/index.ts";
 import { findNextRecordingPoint, findRecordingPointAtPlainDateTimeMs } from "./minimapSeek.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import type { TranscriptionSubject } from "../subject/subject.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
+import type { TranscriptionSubject } from "../subject/index.ts";
 import styles from "./TranscriptionMinimap.module.css";
 
 /** Properties of `TranscriptionMinimap`. */

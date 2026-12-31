@@ -4,11 +4,11 @@
  */
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { OWN_ESCAPE_PROPS } from "../../../commands/index.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { getTooltipProps } from "../../../ui/index.ts";
-import { canReadOriginal } from "../fileTasks/fileTasks.ts";
+import { canReadOriginal } from "../fileDialogs/index.ts";
 import styles from "./FileNameWithPicturePreview.module.css";
 
 /**

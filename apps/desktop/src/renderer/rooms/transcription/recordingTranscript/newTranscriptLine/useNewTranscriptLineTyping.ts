@@ -1,9 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef, type KeyboardEvent } from "react";
-import type { SourceView, TranscriptLineView } from "../../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { announce, hasModifierKey } from "../../../../ui/index.ts";
-import type { RecordingPlayer } from "../../recording/recordingPlayer.ts";
-import { useRecordingPlayerValue } from "../../recording/useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../../recordingPlayer/index.ts";
 import { transcription, type NewTranscriptLineDraft } from "../../store.ts";
 import { formatTranscriptLineTime } from "../transcriptLines.ts";
 import {

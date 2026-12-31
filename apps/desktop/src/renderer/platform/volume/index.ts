@@ -5,3 +5,4 @@
  * the same from `platform/index.ts`.
  */
 export { applyVolume, closeSharedAudioContext, setListeningGain } from "./volumeRouting.ts";
+export { createVolumeRouting, getAppliedVolumeOfSource, releaseVolume, type VolumeRouting } from "./volumeRouting.ts";

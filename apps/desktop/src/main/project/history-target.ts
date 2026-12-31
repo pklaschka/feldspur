@@ -3,7 +3,7 @@
  * `ipc/project.ts`; the UI turns the target into a place (`renderer/shell/history.ts`).
  */
 import type { TouchedRow } from "@feldspur/core";
-import type { HistoryTarget, SessionView } from "../../shared/api.ts";
+import type { HistoryTarget, SessionView } from "../../shared/api/index.ts";
 
 /**
  * The first changed row that can be shown in the UI (transcript, note, diary entry, scan page, decision, source).

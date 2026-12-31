@@ -5,7 +5,7 @@
  * of the audio analysis (10 ms).
  *
  * Context: room “Zeitachse” (time axis), when setting an anchor (`SyncAnchor`) by hand. The UI
- * (`apps/desktop/src/renderer/rooms/timeline/anchorRefinement/AnchorRefinementFlow.tsx`) calls the main process via IPC
+ * (`apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/AnchorRefinementFlow.tsx`) calls the main process via IPC
  * `findAutomaticAlignment` (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens
  * directly from the original files (`readPeaks`, `packages/media/src/analysis/waveform.ts`), not from the stored envelope.
  */

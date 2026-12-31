@@ -5,7 +5,7 @@
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { ProjectExportDefaults, ExportFileKind } from "../../../../shared/api.ts";
+import type { ProjectExportDefaults, ExportFileKind } from "../../../../shared/api/index.ts";
 import type { IconName } from "../../../ui/index.ts";
 
 /** What the list says about one kind of file. */

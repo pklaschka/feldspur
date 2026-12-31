@@ -14,8 +14,12 @@ import { analyzeSession } from "../../src/analysis/analyze.ts";
 import { exportSession } from "../../src/export/export.ts";
 import { getMontagePreview } from "../../src/montage/montage-preview.ts";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
-import { createSessionTranscript, formatEntryText, formatTimeMark } from "../../src/documents/session-transcript.ts";
-import { unzip } from "../documents/xlsx.test.ts";
+import {
+  createSessionTranscript,
+  formatEntryText,
+  formatTimeMark,
+} from "../../src/session-transcript/session-transcript.ts";
+import { unzip } from "./documents/xlsx.test.ts";
 import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "../fixtures.ts";
 
 describe("Time marks", () => {

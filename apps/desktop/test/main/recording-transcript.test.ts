@@ -15,8 +15,8 @@ import {
   type CallReply,
   type IpcReply,
   type SessionView,
-} from "../../src/shared/api.ts";
-import { fakeWebContents } from "../fake-webcontents.ts";
+} from "../../src/shared/api/index.ts";
+import { mockWebContents } from "../mock-webcontents.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-transcript-"));
 const electron = vi.hoisted(() => ({
@@ -407,7 +407,7 @@ async function addTranscriptLine(atMediaMs: number, speaker: string, text: strin
 
 /** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
 async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<
+  const reply = (await electron.handlers.get(channel)!({ sender: mockWebContents() }, ...args)) as IpcReply<
     CallReply<C>
   >;
   if (reply.ok) return reply.value;

@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import type { SourceView } from "../../../../../shared/api.ts";
+import type { SourceView } from "../../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
 import { editTranscriptLine, reopenTranscriptLineEditor } from "./transcriptLineEdit.ts";
-import { useShowSubjectFunction } from "../../subject/useShowSubjectFunction.ts";
+import { useShowSubjectFunction } from "../../subject/index.ts";
 
 /**
  * Gives the function that says a line of a recording could not be stored while one is somewhere else: which recording,

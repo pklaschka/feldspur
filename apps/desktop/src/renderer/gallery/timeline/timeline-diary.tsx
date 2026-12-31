@@ -5,21 +5,21 @@
  * `DIARY_VIEW` (`timeline-diary-fixture.ts`).
  */
 import type { ReactNode } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { MediaAddressProvider, PDFPagePainterProvider } from "../../platform/index.ts";
 import { MAGNIFIED_AREA_SELECTOR, showAfterSteps, showApp, showInNarrowWindow } from "../acting.tsx";
-import { SESSION_ID } from "../fixtures.ts";
-import type { GalleryState } from "../states.tsx";
 import {
   CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
+  DIARY_ENTRY_REACHING_EDGE,
+  DIARY_ENTRY_WITHOUT_SCAN,
   DIARY_VIEW,
   DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
   DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES,
-  DIARY_ENTRY_REACHING_EDGE,
-  DIARY_ENTRY_WITHOUT_SCAN,
   FIRST_DIARY_ENTRY_ON_SCAN_SPREAD,
   PDF_SCAN_ID,
-} from "./timeline-diary-fixture.ts";
+  SESSION_ID,
+} from "../fixtures/index.ts";
+import type { GalleryState } from "../states.tsx";
 
 const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
 /** The double page S. 2–3 of the PDF scan, the scan page the design shows. */

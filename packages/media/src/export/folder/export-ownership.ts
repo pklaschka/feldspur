@@ -11,8 +11,8 @@
  * list in the folder vouches for the file (`findChangedFile` in `export-check.ts`).
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
-import { COMPANION_LOG_START } from "../../documents/companion-log.ts";
-import { MANIFEST_NAME } from "../../dataset/dataset.ts";
+import { COMPANION_LOG_START } from "../documents/index.ts";
+import { MANIFEST_NAME } from "../../dataset/index.ts";
 import type { ExportFileKind } from "../export-files.ts";
 import { hasSessionProperty } from "../export-identity.ts";
 import type { ExportFolderState } from "../export-keep.ts";

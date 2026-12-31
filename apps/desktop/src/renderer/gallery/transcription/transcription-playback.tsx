@@ -5,10 +5,10 @@
  */
 import type { Peaks } from "@feldspur/core/waveform";
 import type { ReactNode } from "react";
-import type { VolumeView } from "../../../shared/api.ts";
+import type { VolumeView } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showApp } from "../acting.tsx";
-import { withPlayableRecordings } from "../timeline/timeline-media.tsx";
+import { withPlayableRecordings } from "../timeline/index.ts";
 
 /** A volume setting as the design shows it: matched automatically, “Leises anheben” on. */
 export const DESIGN_VOLUME: VolumeView = {

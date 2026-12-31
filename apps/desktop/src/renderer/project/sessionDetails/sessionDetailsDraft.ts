@@ -4,9 +4,9 @@
  */
 import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset } from "@feldspur/media/dataset";
-import type { SessionPatch, SessionView } from "../../../shared/api.ts";
+import type { SessionPatch, SessionView } from "../../../shared/api/index.ts";
 import { LONGEST_LOOKBACK_DURATION } from "../../../shared/lookback.ts";
-import { isSameDataset } from "../dataset/DatasetFields.tsx";
+import { isSameDataset } from "../dataset/index.ts";
 import { toExtraRecord, type ExtraPair } from "./ExtraFields.tsx";
 
 /** What the form holds while it is open. Texts as typed; `getSessionPatch` turns them into what is saved. */

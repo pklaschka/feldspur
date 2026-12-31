@@ -8,7 +8,7 @@ import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, type RefObject } from "react";
-import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
+import type { SessionPreview, SessionView } from "../../../../shared/api/index.ts";
 import { HELP_COMMANDS, runCommand } from "../../../commands/index.ts";
 import { playback, setLastViewedInPreviewPlainDateTimeMs } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";

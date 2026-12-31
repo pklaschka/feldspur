@@ -1,6 +1,6 @@
 /**
  * What the room “Ausgabe” and the dialog “Alle Einsätze ausgeben” show before an export
- * (`apps/desktop/src/main/export/runs/session-export-overview.ts`, `project-export-overview.ts`). The parts with recordings need
+ * (`apps/desktop/src/main/export/scopes/session-export-overview.ts`, `project-export-overview.ts`). The parts with recordings need
  * ffmpeg, otherwise skipped.
  */
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -11,9 +11,9 @@ import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { applyImport, createSessionTranscript, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
-import { openExportWindow } from "../../fake-webcontents.ts";
+import { openExportWindow } from "../../mock-webcontents.ts";
 import { createExportFolder } from "./export-folder.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 /** The project's defaults, given by each test: how they are stored is tested in `project-export-defaults.test.ts`. */
@@ -21,15 +21,15 @@ const project = vi.hoisted(() => ({ projectExportDefaults: null as unknown }));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
 }));
-vi.mock("../../../src/main/export/runs/project-export-defaults.ts", () => ({
+vi.mock("../../../src/main/export/scopes/project-export-defaults.ts", () => ({
   getProjectExportDefaults: () => project.projectExportDefaults,
 }));
-const { runSessionExport } = await import("../../../src/main/export/runs/session-export.ts");
+const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { getMontageIdChange, getSessionExportability, getSessionExportOverview } =
-  await import("../../../src/main/export/runs/session-export-overview.ts");
-const { getProjectExportOverview } = await import("../../../src/main/export/runs/project-export-overview.ts");
+  await import("../../../src/main/export/scopes/session-export-overview.ts");
+const { getProjectExportOverview } = await import("../../../src/main/export/scopes/project-export-overview.ts");
 const { forgetExportOutcomes, getSessionExportOutcome, setSessionExportOutcome } =
   await import("../../../src/main/export/export-run.ts");
 const { forgetOneTimeExportFolders, setOneTimeExportFolder } =

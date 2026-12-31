@@ -50,13 +50,13 @@ import { mkdir, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { toPlainTimeString, getSessionSegments, type AppliedVolume, type Id, type Source } from "@feldspur/core";
-import type { SessionTranscript } from "../documents/session-transcript.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type MontageFormat, type AudioMixSetting } from "./layout.ts";
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
-import { getAppliedVolumeFFmpegFilter } from "../analysis/audio.ts";
+import { getAppliedVolumeFFmpegFilter } from "../analysis/index.ts";
 import { log, logSince } from "../log.ts";
 import { moveFile } from "../move-file.ts";
-import { probeMedia } from "../import/probe.ts";
+import { probeMedia } from "../import/index.ts";
 import { runTool, STALL_MS, ToolError } from "../process.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 

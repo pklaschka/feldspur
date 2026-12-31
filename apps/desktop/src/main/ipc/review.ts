@@ -3,7 +3,7 @@
  * `recording-transcript.ts` next to it.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): episodes and waveforms in the room “Zeitachse”
- * (`rooms/timeline/EpisodeTrack.tsx`, `WaveformPicture.tsx`); work notes, diary and context in the room
+ * (`rooms/timeline/axis/episodes/EpisodeTrack.tsx`, `WaveformPicture.tsx`); work notes, diary and context in the room
  * “Transkription” (`rooms/transcription/`). The rules live in `../session/episodes.ts`,
  * `../session/notes.ts`, `../diary/diary.ts` and `../session/context.ts`.
  */
@@ -18,41 +18,44 @@ import {
   type DiaryEntryFrame,
   type ScanPageLabelInput,
   type SourceNoteInput,
-} from "../../shared/api.ts";
+} from "../../shared/api/index.ts";
 import {
+  addEpisodeAround,
+  addNote,
+  createContextText,
+  deleteNote,
   getContextLocation,
   getContextName,
   getContextPosition,
-  createContextText,
+  getTimelineEnvelope,
+  getTimelineEnvelopes,
   moveContext,
+  moveEpisodeEdge,
   setContext,
   setContextDetails,
   setDiaryEntryRefs,
   sortContextByPage,
-} from "../session/context.ts";
+  updateNote,
+} from "../session/index.ts";
 import { handle } from "./handle.ts";
 import {
   addDiaryEntryFrame,
   confirmDiaryEntryEnd,
+  continueScanPageNumbering,
   createDiaryEntry,
   createDiaryEntryWithoutScan,
   deleteDiaryEntry,
   moveDiaryEntryFrame,
   patchDiaryEntry,
   removeDiaryEntryFrame,
-  setDiaryEntryKind,
   setDiaryEntryFrameDiaryPageNumber,
-} from "../diary/diary.ts";
-import {
-  continueScanPageNumbering,
+  setDiaryEntryKind,
+  setDiaryEntryTranscribed,
   setScanPageHasNoDiaryEntry,
   setScanPageNumbering,
   setScanPageRotation,
-} from "../diary/scan-pages.ts";
-import { addNote, deleteNote, updateNote } from "../session/notes.ts";
-import { addEpisodeAround, getTimelineEnvelope, getTimelineEnvelopes, moveEpisodeEdge } from "../session/episodes.ts";
-import { setDiaryEntryTranscribed } from "../diary/diary-transcribed.ts";
-import { getSessionView } from "../view/view.ts";
+} from "../diary/index.ts";
+import { getSessionView } from "../view/index.ts";
 import { requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { registerRecordingTranscriptIpc } from "./recording-transcript.ts";

@@ -16,7 +16,7 @@ import {
   type Placement,
   type ProjectStore,
 } from "@feldspur/core";
-import type { DecideInput, DecideManyInput } from "../../shared/api.ts";
+import type { DecideInput, DecideManyInput } from "../../shared/api/index.ts";
 import { getNowIso, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import {
   defineErrors,

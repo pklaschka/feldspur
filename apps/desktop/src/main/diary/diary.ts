@@ -15,13 +15,12 @@ import {
   type Id,
   type ProjectStore,
 } from "@feldspur/core";
-import type { DiaryEntryPatch, DiaryEntryFrame } from "../../shared/api.ts";
+import type { DiaryEntryPatch, DiaryEntryFrame } from "../../shared/api/index.ts";
 import { isTranscribedAfterPatch } from "../../shared/diary-transcribed.ts";
-import { dropRefsTo, setDiaryEntryContext } from "../session/context.ts";
+import { dropRefsTo, setDiaryEntryContext } from "../session/index.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
-import { getLabelledScanPageOf, getSessionViewBasis } from "../view/view-basis.ts";
-import { getSessionDiaryEntriesInReadingOrder } from "../view/view-diary.ts";
-import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "../time-evidence/typed-times.ts";
+import { getLabelledScanPageOf, getSessionDiaryEntriesInReadingOrder, getSessionViewBasis } from "../view/index.ts";
+import { getSessionPlainDateTimeRange, parsePlainTimeStringNear } from "../time-evidence/index.ts";
 import {
   defineErrors,
   type ErrorsOf,

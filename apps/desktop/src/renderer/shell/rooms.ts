@@ -5,7 +5,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { ComponentType } from "react";
-import type { SessionView } from "../../shared/api.ts";
+import type { SessionView } from "../../shared/api/index.ts";
 import type { RoomKeySheetInput } from "../commands/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../platform/index.ts";
 import { getMaterialOpenWorkGroups, MaterialRoom } from "../rooms/material/index.ts";

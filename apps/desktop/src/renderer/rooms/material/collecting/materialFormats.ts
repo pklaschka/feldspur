@@ -1,7 +1,7 @@
 /**
  * The formats of the files Feldspur collects, as the sheet behind “Welche Formate gehen?” lists them
  * (`MaterialFormatsHelp.tsx`). What decides is `packages/media/src/import/classify.ts`, which runs in the main process only;
- * `apps/desktop/test/rooms/material/material-formats.test.ts` holds both together. File types read the same in every language.
+ * `apps/desktop/test/renderer/rooms/material/material-formats.test.ts` holds both together. File types read the same in every language.
  */
 
 /** Formats Feldspur collects and shows or plays in its window, by what they hold. */

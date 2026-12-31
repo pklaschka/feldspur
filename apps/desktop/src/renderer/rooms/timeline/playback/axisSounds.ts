@@ -5,20 +5,18 @@
  */
 import { SECOND_DURATION_MS, type PlainDateTimeMs, type MonotonicMs } from "@feldspur/core/time";
 import {
+  type CuableMediaElement,
+  CuedMedia,
   findRecordingsAt,
   findRecordingsNear,
   getMediaSecondsAt,
-  releaseSound,
-  type PlayableRecording,
-  type Sound,
-} from "../../../session/index.ts";
-import {
-  CuedMedia,
   JointStart,
   LeadingMedia,
+  type PlayableRecording,
+  releaseSound,
+  type Sound,
   StartLatency,
-  type CuableMediaElement,
-} from "../../../session/mediaSync/index.ts";
+} from "../../../session/index.ts";
 
 /** What the axis needs of a media element. `HTMLAudioElement` fits; a test hands in its own. */
 export type AxisSound = Sound & CuableMediaElement;

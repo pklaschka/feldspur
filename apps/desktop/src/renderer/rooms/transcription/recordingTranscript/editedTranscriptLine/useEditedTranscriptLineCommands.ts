@@ -1,8 +1,8 @@
 import type { RefObject } from "react";
-import type { SourceView, TranscriptLineView } from "../../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { useCommand, useEscapeCommand } from "../../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../../commands.ts";
-import type { RecordingPlayer } from "../../recording/recordingPlayer.ts";
+import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
 import { splitEditedTranscriptLine, type ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { finishTranscriptLineEdit } from "./transcriptLineEdit.ts";
 import { splitTranscriptLineText } from "../transcriptLines.ts";

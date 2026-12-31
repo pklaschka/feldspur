@@ -11,7 +11,7 @@ import type {
   ExportFileState,
   LastSessionExport,
   PlannedExportFile,
-} from "../../../../shared/api.ts";
+} from "../../../../shared/api/index.ts";
 import type { ExportRoomState } from "../exportRoomState.ts";
 
 /** One row of the list of files as a state of the room shows it. */

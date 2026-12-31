@@ -11,8 +11,8 @@ import { useCommandInfo } from "../../commands/index.ts";
 import { getHistoryQuery, usePlatform } from "../../platform/index.ts";
 import { Button, CommandIconButton, Kbd } from "../../ui/index.ts";
 import { EDIT_COMMANDS, NAV_COMMANDS } from "../commands.ts";
-import { HelpMenu } from "../help/HelpMenu.tsx";
-import { OpenWorkButton } from "../openWork/OpenWorkButton.tsx";
+import { HelpMenu } from "../help/index.ts";
+import { OpenWorkButton } from "../openWork/index.ts";
 import styles from "./PageHead.module.css";
 
 /**

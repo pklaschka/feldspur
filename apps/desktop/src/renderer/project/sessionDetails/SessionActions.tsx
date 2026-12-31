@@ -8,7 +8,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { createContext, use, useState, type ReactNode } from "react";
 import { createBugError } from "@feldspur/core/errors";
-import type { ProjectInfo, SessionPatch } from "../../../shared/api.ts";
+import type { ProjectInfo, SessionPatch } from "../../../shared/api/index.ts";
 import { useCommand } from "../../commands/index.ts";
 import { SESSION_COMMANDS } from "../commands.ts";
 import { useErrorToast } from "../../errors/index.ts";

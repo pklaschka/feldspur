@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatBytes } from "../../../i18n/index.ts";
-import type { Collecting as CollectingRun } from "../../../../shared/api.ts";
+import type { Collecting as CollectingRun } from "../../../../shared/api/index.ts";
 import { Button, Progress, Sheet, getSharedTooltipProps } from "../../../ui/index.ts";
 import { getReadingFraction, getFileName } from "./collect.ts";
 import { formatTallyList } from "./collectText.ts";

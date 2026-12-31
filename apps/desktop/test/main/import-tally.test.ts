@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { getImportedFileWarnings, getScanTally } from "../../src/main/material/import-tally.ts";
-import type { SourceView } from "../../src/shared/api.ts";
+import type { SourceView } from "../../src/shared/api/index.ts";
 
 describe("remarks after collecting", () => {
   it("name the source a file became, found by its checksum, once per finding", () => {

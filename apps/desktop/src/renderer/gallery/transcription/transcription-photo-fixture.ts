@@ -1,5 +1,5 @@
 /** The session of the gallery's photo states: photos with and without a description, one on top of a stack. */
-import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { DIARY_TRANSCRIPTION_VIEW } from "./transcription-diary-fixture.ts";
 
 /** A photo with a description, F-002. */

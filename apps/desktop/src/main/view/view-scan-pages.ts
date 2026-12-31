@@ -3,7 +3,7 @@
  * its label, what is entered for it, the entries framed on it and whether it is still open in the task “Tagebuch”.
  */
 import { hasOpenWorkOnScanPage } from "@feldspur/core";
-import type { DiaryEntryView, ScanPageView } from "../../shared/api.ts";
+import type { DiaryEntryView, ScanPageView } from "../../shared/api/index.ts";
 import { getLabelledScanPageOf, type SessionViewBasis } from "./view-basis.ts";
 
 /**

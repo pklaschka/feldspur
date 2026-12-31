@@ -5,7 +5,7 @@
  * they are shown. The type `DeviceClockState` lives in `shared/api/clocks.ts`, so that `ui` can show it.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api.ts";
+import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api/index.ts";
 
 /**
  * How a device's clock stands.

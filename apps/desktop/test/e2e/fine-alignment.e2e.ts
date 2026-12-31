@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { FeldspurApi } from "../../src/shared/api.ts";
+import type { FeldspurApi } from "../../src/shared/api/index.ts";
 import {
   collect,
   consoleErrors,

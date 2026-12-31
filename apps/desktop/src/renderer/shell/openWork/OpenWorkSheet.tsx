@@ -5,14 +5,14 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode, type Ref } from "react";
-import type { SourceNoteView } from "../../../shared/api.ts";
+import type { SourceNoteView } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { useSessionChangeMutation } from "../../files/index.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import type { OpenWorkItem } from "../../platform/index.ts";
 import { Button, Caption, Checkbox } from "../../ui/index.ts";
 import { getRoomAddress } from "../rooms.ts";
-import { getRoomPlace, getRoomPlaceAddress } from "../search/jumpTarget.ts";
+import { getRoomPlace, getRoomPlaceAddress } from "../search/index.ts";
 import type { OpenWorkOfSession } from "./useOpenWork.ts";
 import styles from "./OpenWorkSheet.module.css";
 

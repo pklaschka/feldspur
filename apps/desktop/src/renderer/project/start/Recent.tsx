@@ -6,7 +6,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef } from "react";
-import type { RecentProject } from "../../../shared/api.ts";
+import type { RecentProject } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { formatDate, toIntlLocale } from "../../i18n/index.ts";
 import { getRecentProjectsQuery, usePlatform } from "../../platform/index.ts";

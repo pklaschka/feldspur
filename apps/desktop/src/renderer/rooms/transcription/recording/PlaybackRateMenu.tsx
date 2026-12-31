@@ -2,8 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { MenuButton, MenuItem } from "../../../ui/index.ts";
 import { PLAYBACK_RATES } from "../transcriptionSettings.ts";
 import { choosePlaybackRate, toPlaybackRateText } from "./playbackRate.ts";
-import type { RecordingPlayer } from "./recordingPlayer.ts";
-import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 
 /**
  * “Tempo 1,0×”: the menu button that shows the tempo of the open recording's playback and offers the others, from

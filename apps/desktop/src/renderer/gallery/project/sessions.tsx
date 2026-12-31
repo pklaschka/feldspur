@@ -5,8 +5,7 @@
  */
 import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { createFieldSession, PROJECT, SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
-import { OVERVIEW } from "./overview-fixture.ts";
+import { createFieldSession, OVERVIEW, PROJECT, SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
 import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "../states.tsx";

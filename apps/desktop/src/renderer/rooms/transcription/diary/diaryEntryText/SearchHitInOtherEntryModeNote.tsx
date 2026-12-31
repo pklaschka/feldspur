@@ -6,7 +6,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent } from "react";
 import { announce, Button, Note } from "../../../../ui/index.ts";
-import { SearchedText } from "../../textFields/SearchedText.tsx";
+import { SearchedText } from "../../textFields/index.ts";
 import type { DiaryEntryTextMode, SearchHitInOtherEntryMode } from "./searchHitInOtherEntryMode.ts";
 import styles from "./SearchHitInOtherEntryModeNote.module.css";
 

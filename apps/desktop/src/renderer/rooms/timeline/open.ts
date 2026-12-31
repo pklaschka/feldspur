@@ -4,11 +4,11 @@
  * there), a diary entry in the task “Tagebuch” of this room, where its frame and time are set, and every other file (a
  * photo, a GPS track, a note) is shown in “Material”.
  */
-import type { SourceView } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api/index.ts";
 import { findMediaMsAtPlayhead } from "../../session/index.ts";
-import { isRecording } from "./anchors/anchorPoints.ts";
-import { TIMELINE_TASKS, type TimelineTaskId } from "./taskPanel/tasks.ts";
-import type { TimelineItem } from "./tracks/tracks.ts";
+import { isRecording } from "./anchorPoints.ts";
+import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks/index.ts";
+import type { TimelineItem } from "./axis/index.ts";
 
 /** A place an item opens in: another room, or a task of this one. */
 interface OpenPlace {

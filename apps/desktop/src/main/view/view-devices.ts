@@ -12,7 +12,7 @@ import type {
   StampMeaning,
   TimeEvidence,
 } from "@feldspur/core";
-import type { ConflictGroupView, DeviceView } from "../../shared/api.ts";
+import type { ConflictGroupView, DeviceView } from "../../shared/api/index.ts";
 import { getPersonShort } from "@feldspur/core/person-short";
 import { getPersonNameOfDevice, type SessionViewBasis } from "./view-basis.ts";
 

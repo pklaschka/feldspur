@@ -4,9 +4,9 @@
  * search that finds nothing; and a session without context items. The session is `TRANSCRIPTION_VIEW`
  * (`transcription-fixture.ts`).
  */
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps } from "../acting.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 import { TRANSCRIPTION_VIEW, TRANSCRIPTION_VIEW_WITHOUT_CONTEXT } from "./transcription-fixture.ts";
 import { showRoomWithPlayableRecordings } from "./transcription-playback.tsx";

@@ -4,11 +4,10 @@
  * `timeline.tsx` among the room's states.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { ExportStatus, SessionView, SourceNoteView } from "../../../shared/api.ts";
+import type { ExportStatus, SessionView, SourceNoteView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { DIARY_VIEW, SESSION_ID } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
-import { DIARY_VIEW } from "./timeline-diary-fixture.ts";
 import {
   getViewWithEveryScanPageDone,
   getViewWithNothingToDecide,

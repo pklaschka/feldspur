@@ -2,7 +2,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { ProjectExportState, SessionInProjectExportOverview } from "../../../shared/api.ts";
+import type { ProjectExportState, SessionInProjectExportOverview } from "../../../shared/api/index.ts";
 import { formatBytes, formatDate, formatExportSize } from "../../i18n/index.ts";
 import { Checkbox, NoValue } from "../../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";

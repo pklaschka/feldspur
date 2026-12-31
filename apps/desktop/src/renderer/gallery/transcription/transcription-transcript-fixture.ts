@@ -3,8 +3,8 @@
  * `TRANSCRIPTION_VIEW` with the lines of V-02 written out as in the design, its notes and volume settings, and the
  * variants the states need (imported lines not read yet, very many lines, a missing original with lines).
  */
-import type { SessionView, SourceNoteView, SourceView, TranscriptLineView } from "../../../shared/api.ts";
-import { getSessionPlainDateTimeMs } from "../material/material-fixture.ts";
+import type { SessionView, SourceNoteView, SourceView, TranscriptLineView } from "../../../shared/api/index.ts";
+import { getSessionPlainDateTimeMs } from "../fixtures/index.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 import { DESIGN_VOLUME } from "./transcription-playback.tsx";
 

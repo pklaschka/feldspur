@@ -9,7 +9,7 @@
  */
 import { toMilliseconds, type MonotonicMs } from "@feldspur/core/time";
 import type { ViewerHost } from "@feldspur/media/viewer-runtime";
-import type { MontagePreview } from "../../../../../shared/api.ts";
+import type { MontagePreview } from "../../../../../shared/api/index.ts";
 import {
   MontageMediaElements,
   type MontageOriginals,

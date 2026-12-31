@@ -8,29 +8,32 @@ import { useLingui } from "@lingui/react/macro";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { useCommand } from "../../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { FilePictureLightbox } from "../../session/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "./commands.ts";
-import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
-import { DiaryTranscriptionSheet } from "./diary/DiaryTranscriptionSheet.tsx";
+import { ContextFileSheet } from "./context/index.ts";
+import { DiaryTranscriptionSheet } from "./diary/index.ts";
 import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
-import { RecordingTranscriptImportDialog } from "./import/RecordingTranscriptImportDialog.tsx";
-import { getContextLabel } from "./subject/subject.ts";
-import { TranscriptionList } from "./list/TranscriptionList.tsx";
+import { RecordingTranscriptImportDialog } from "./import/index.ts";
+import {
+  getContextLabel,
+  type TranscriptionSubject,
+  useArrival,
+  useHighlightEnd,
+  useSearchMarkEnd,
+  useTranscriptionSubject,
+} from "./subject/index.ts";
+import { TranscriptionList } from "./list/index.ts";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
 import { useTypingIntoNewTranscriptLine } from "./newTranscriptLineTyping.ts";
-import { PhotoSubjectSheet } from "./photo/PhotoSubjectSheet.tsx";
-import { RecordingPane } from "./recording/RecordingPane.tsx";
-import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
-import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
+import { PhotoSubjectSheet } from "./photo/index.ts";
+import { RecordingPane } from "./recording/index.ts";
+import { type RecordingPlayer, useRecordingPlayer } from "./recordingPlayer/index.ts";
 import { transcription } from "./store.ts";
-import type { TranscriptionSubject } from "./subject/subject.ts";
-import { RecordingTranscriptPane } from "./recordingTranscript/RecordingTranscriptPane.tsx";
-import { TranscriptionMinimap } from "./minimap/TranscriptionMinimap.tsx";
-import { useArrival, useHighlightEnd, useSearchMarkEnd } from "./subject/useArrival.ts";
-import { useTranscriptionSubject } from "./subject/useTranscriptionSubject.ts";
+import { RecordingTranscriptPane } from "./recordingTranscript/index.ts";
+import { TranscriptionMinimap } from "./minimap/index.ts";
 import styles from "./Room.module.css";
 
 /**

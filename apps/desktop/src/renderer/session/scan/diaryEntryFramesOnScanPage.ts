@@ -1,8 +1,8 @@
 /**
  * Which frames (“Rahmen”) of the diary entries lie on a scan page, and what stands on their flags. Pure calculation
- * from the session's view, tested in `apps/desktop/test/rooms/timeline/diary/diary-scan-pages.test.ts`.
+ * from the session's view, tested in `apps/desktop/test/renderer/rooms/timeline/tasks/diary/diary-scan-pages.test.ts`.
  */
-import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../shared/api.ts";
+import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../shared/api/index.ts";
 
 /** A frame of an entry as the canvas of a scan page draws it. */
 export interface DiaryEntryFrameOnScanPage {

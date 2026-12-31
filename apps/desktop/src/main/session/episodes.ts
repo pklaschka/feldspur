@@ -10,7 +10,7 @@
  */
 import { resolveTimeline, type EpisodeEdit, type Id, type ProjectStore } from "@feldspur/core";
 import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
-import { TIMELINE_ENVELOPE_RATE, type EpisodeEdge } from "../../shared/api.ts";
+import { TIMELINE_ENVELOPE_RATE, type EpisodeEdge } from "../../shared/api/index.ts";
 import { createBugError, defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/episodes", {

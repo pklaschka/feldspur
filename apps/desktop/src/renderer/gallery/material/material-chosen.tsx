@@ -3,7 +3,7 @@
  * (as it starts, and over a device), and the message after the key F when nothing can be shown large.
  */
 import { showAfterSteps, showApp, showInNarrowWindow } from "../acting.tsx";
-import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
+import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "../material-selectors.ts";
 import type { GalleryState } from "../states.tsx";
 
 /** The link that unfolds the photos of the fourth device (the camera). */

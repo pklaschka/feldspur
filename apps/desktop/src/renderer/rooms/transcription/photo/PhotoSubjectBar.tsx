@@ -2,7 +2,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { LinkButton } from "../../../ui/index.ts";
-import { SheetBar } from "../diary/SheetBar.tsx";
+import { SheetBar } from "../SheetBar.tsx";
 import type { PhotoPlace } from "./photoSubjectOrder.ts";
 
 /** Properties of `PhotoSubjectBar`. */

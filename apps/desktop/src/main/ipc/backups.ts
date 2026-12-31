@@ -1,5 +1,5 @@
 /**
- * IPC calls for backups (“Sicherungen” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/history/Backups.tsx`):
+ * IPC calls for backups (“Sicherungen” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/backups/Backups.tsx`):
  * list them, write one by hand, open one as a copy, show their folder. The list itself and the automatic backups come
  * from `../project/backup.ts`.
  */
@@ -22,10 +22,10 @@ import {
   defineOutsideError,
 } from "@feldspur/core/errors";
 import { getNowIso } from "@feldspur/core/time";
-import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api.ts";
+import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api/index.ts";
 import { log } from "@feldspur/media";
-import { getBackupCopyPath } from "../project/backup.ts";
-import { isExportRunning } from "../export/export-run.ts";
+import { getBackupCopyPath, switchProject } from "../project/index.ts";
+import { isExportRunning } from "../export/index.ts";
 import {
   autoBackup,
   getBindingOptions,
@@ -35,8 +35,7 @@ import {
   openStore,
   requireStore,
 } from "../state.ts";
-import { getNativeText } from "../window/native-texts.ts";
-import { switchProject } from "../project/project-switch.ts";
+import { getNativeText } from "../window/index.ts";
 import { handle } from "./handle.ts";
 
 const E = defineErrors("main/ipc/backups", {

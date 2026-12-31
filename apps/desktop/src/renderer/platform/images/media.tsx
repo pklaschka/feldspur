@@ -4,7 +4,7 @@
  * picture there instead.
  */
 import { createContext, use, useState } from "react";
-import { getMediaUrl } from "../../../shared/api.ts";
+import { getMediaUrl } from "../../../shared/api/index.ts";
 
 /**
  * Gives the address of a source's original for `<img>`, `<audio>` and `<video>`; with a number, one of its own under

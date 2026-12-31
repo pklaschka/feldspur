@@ -3,7 +3,7 @@
  * “Vorgaben für die Ausgabe” and the room “Ausgabe” show and change the same defaults; each has its own mutation.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { ProjectExportDefaults } from "../../../shared/api.ts";
+import type { ProjectExportDefaults } from "../../../shared/api/index.ts";
 import type { Platform } from "../platform.ts";
 import { invalidateExportComparisons, OVERVIEW_KEY } from "../queries.ts";
 

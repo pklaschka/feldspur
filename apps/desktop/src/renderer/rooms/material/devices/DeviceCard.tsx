@@ -5,14 +5,14 @@
 import { formatFileCount } from "../../../i18n/index.ts";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, Table } from "../../../ui/index.ts";
 import { splitFilesAtFold, type DeviceGroup, type ListedFile } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
 import { DeviceTally } from "./DeviceTally.tsx";
-import { FileRow } from "../fileRows/FileRow.tsx";
+import { FileRow } from "../fileRows/index.ts";
 import { FoldLabel } from "./FoldLabel.tsx";
 import { getDeviceClockState, SOURCE_KIND_ICON } from "../../../platform/index.ts";
 import { material } from "../store.ts";

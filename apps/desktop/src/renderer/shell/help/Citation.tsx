@@ -7,7 +7,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useRef } from "react";
-import type { CitationInfo } from "../../../shared/api.ts";
+import type { CitationInfo } from "../../../shared/api/index.ts";
 import { ALL_VERSIONS_DOI, getCitationParts, type CitationInput } from "../../../shared/citation.ts";
 import { HELP_COMMANDS } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";

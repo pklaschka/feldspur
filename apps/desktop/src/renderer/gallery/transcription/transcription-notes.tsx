@@ -4,13 +4,13 @@
  * without the original, with many and long notes, for a recording off the time axis, and when storing fails.
  */
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
-import type { SessionView, SourceNoteView } from "../../../shared/api.ts";
+import type { SessionView, SourceNoteView } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp, type GalleryStep } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
-import { createPeaksWithLoudMoment, withPlayableRecordings } from "../timeline/timeline-media.tsx";
+import { createPeaksWithLoudMoment, withPlayableRecordings } from "../timeline/index.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 
 /** The two notes of the design on V-02, and one on another recording that must not show. */

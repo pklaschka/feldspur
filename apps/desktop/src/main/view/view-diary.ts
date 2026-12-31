@@ -13,7 +13,7 @@ import {
   type Id,
 } from "@feldspur/core";
 import { getLabelledContextItems, type LabelledContextItem } from "@feldspur/media";
-import type { ContextView, DiaryEntryContinuation, DiaryEntryView } from "../../shared/api.ts";
+import type { ContextView, DiaryEntryContinuation, DiaryEntryView } from "../../shared/api/index.ts";
 import {
   getLabelledScanPageOf,
   getMainSourceId,
@@ -21,6 +21,7 @@ import {
   isPreviewableImage,
   type SessionViewBasis,
 } from "./view-basis.ts";
+// door: the script for the gallery's example data runs this without Electron, which the door would load.
 import { getLookbackMinutes } from "../diary/lookback.ts";
 
 /**

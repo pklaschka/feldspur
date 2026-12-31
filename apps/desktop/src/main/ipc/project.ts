@@ -3,9 +3,9 @@
  * `backups.ts`.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`shell/App.tsx`,
- * `project/Recent.tsx`), undo (`shell/history.ts`, `shell/History.tsx`), change log (`project/ChangeLog.tsx`), overview
- * (`project/Overview.tsx`), backups (`project/Backups.tsx`) and “Feldspur zitieren” (cite Feldspur,
- * `shell/Citation.tsx`).
+ * `project/start/Recent.tsx`), undo (`shell/history.ts`, `shell/History.tsx`), change log (`project/changeLog/ChangeLog.tsx`), overview
+ * (`project/overview/Overview.tsx`), backups (`project/backups/Backups.tsx`) and “Feldspur zitieren” (cite Feldspur,
+ * `shell/help/Citation.tsx`).
  */
 import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -13,9 +13,13 @@ import { basename, dirname, join } from "node:path";
 import { clipboard, ClipboardItem, dialog, shell } from "electron";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo } from "@feldspur/core";
-import { getNativeText, setNativeTexts } from "../window/native-texts.ts";
-import { rememberUILocale } from "../window/ui-locale.ts";
-import { setWindowBackgroundColor } from "../window/window-background-color.ts";
+import {
+  getNativeText,
+  rememberUILocale,
+  setAppMenu,
+  setNativeTexts,
+  setWindowBackgroundColor,
+} from "../window/index.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -25,17 +29,22 @@ import {
   type PlaceInProject,
   type TextEdit,
   TEXT_EDITS,
-} from "../../shared/api.ts";
-import { formatChangeLogCsv, getChangeLogSteps } from "../project/changelog.ts";
-import { setAppMenu } from "../window/menu.ts";
-import { getOverviewSessions } from "../export/export-settings.ts";
-import { allowShowingInFolder, showAllowedPathInFolder } from "../export/paths-to-show.ts";
-import { getSessionView } from "../view/view.ts";
-import { findHistoryTarget } from "../project/history-target.ts";
-import { switchProject } from "../project/project-switch.ts";
+} from "../../shared/api/index.ts";
+import {
+  cancelCitationLookup,
+  findHistoryTarget,
+  forgetProject,
+  formatChangeLogCsv,
+  getChangeLogSteps,
+  getCitationInfo,
+  getRecentProjects,
+  lookupCitationDoi,
+  rememberLastPlace,
+  switchProject,
+} from "../project/index.ts";
+import { allowShowingInFolder, getOverviewSessions, showAllowedPathInFolder } from "../export/index.ts";
+import { getSessionView } from "../view/index.ts";
 import { handleUndoableChange } from "./undoable.ts";
-import { forgetProject, getRecentProjects, rememberLastPlace } from "../project/recent.ts";
-import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../project/citation.ts";
 import { isCitationLink } from "../../shared/citation.ts";
 import type { NativeTexts } from "../../shared/native-texts.ts";
 import {

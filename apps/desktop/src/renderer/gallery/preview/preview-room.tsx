@@ -5,13 +5,12 @@
  * real ones of `preview-fixture.ts`; the page in the frame is the viewer itself. Listed by `states.tsx`.
  */
 import type { ReactNode } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { MediaAddressProvider, PDFPagePainterProvider, type Platform } from "../../platform/index.ts";
 import { PREVIEW_COMMANDS } from "../../rooms/preview/index.ts";
 import { showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
-import { getSessionPlainDateTimeMs } from "../material/material-fixture.ts";
+import { getSessionPlainDateTimeMs, SESSION_ID } from "../fixtures/index.ts";
 import { createManyLinesSessionPreview } from "./preview-many-lines.ts";
 import {
   ONE_DEVICE_SESSION_PREVIEW,
@@ -39,7 +38,7 @@ import type { GalleryState } from "../states.tsx";
 import STILL_VIDEO_ADDRESS from "../recording-still.webm?inline";
 // `picture.svg` as pixels: the room decodes every photo as a bitmap, which Chromium does not do with an SVG.
 import PICTURE_ADDRESS from "../picture.webp?inline";
-import { getSilentRecordingAddress } from "../timeline/timeline-media.tsx";
+import { getSilentRecordingAddress } from "../timeline/index.ts";
 
 const ROOM = `/session/${SESSION_ID}/preview`;
 

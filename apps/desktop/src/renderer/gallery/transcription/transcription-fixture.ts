@@ -5,15 +5,15 @@
  * `timeline-diary-fixture.ts` with T-01 typed up and two of three entries of T-02, and the context items K 1
  * “Zwischenstand” (a text without a scan) and K 2 “Lageplan” (a frame on S. 2). All made up.
  */
-import type { ContextView, SessionView, TranscriptLineView } from "../../../shared/api.ts";
-import { PREVIEW_VIEW } from "../preview/preview-view-fixture.ts";
+import type { ContextView, SessionView, TranscriptLineView } from "../../../shared/api/index.ts";
+import { PREVIEW_VIEW } from "../preview/index.ts";
 import {
   CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
   DIARY_ENTRY_ON_IMAGE,
   DIARY_VIEW,
   FIRST_DIARY_ENTRY_ON_SCAN_SPREAD,
   PDF_SCAN_ID,
-} from "../timeline/timeline-diary-fixture.ts";
+} from "../fixtures/index.ts";
 
 /** What people say on a market, over and over: the lines of the made-up transcript take turns through these. */
 const SPOKEN_TEXTS = [

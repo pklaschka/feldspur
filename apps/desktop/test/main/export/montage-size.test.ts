@@ -9,16 +9,16 @@ import { ProjectStore } from "@feldspur/core";
 import { applyImport, createSessionTranscript, DEFAULT_FORMAT, scanPaths } from "@feldspur/media";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-size-"));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
 }));
 const { learnMontageSize, getLearnedPictureSizeFactor } = await import("../../../src/main/export/montage-size.ts");
-const { getSessionExportOverview } = await import("../../../src/main/export/runs/session-export-overview.ts");
+const { getSessionExportOverview } = await import("../../../src/main/export/scopes/session-export-overview.ts");
 
 const sizeFactorPath = join(userData, "groessenschaetzung.json");
 

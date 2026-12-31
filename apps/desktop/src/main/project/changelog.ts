@@ -16,7 +16,7 @@
 import type { BackupInfo, ChangeEntry, ChangeStep, History, ProjectStore } from "@feldspur/core";
 import { formatShortOriginalPath } from "@feldspur/media";
 import { formatExcelCsv } from "@feldspur/media/csv";
-import type { BackupChangeSummary, ChangeLogRequest, ChangeLogStep } from "../../shared/api.ts";
+import type { BackupChangeSummary, ChangeLogRequest, ChangeLogStep } from "../../shared/api/index.ts";
 import {
   formatDecision,
   formatFieldLabel,

@@ -7,7 +7,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { ResearcherView } from "../../../shared/api.ts";
+import type { ResearcherView } from "../../../shared/api/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { Badge, Button, MenuButton, MenuItem, Sheet, Table } from "../../ui/index.ts";

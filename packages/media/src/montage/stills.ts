@@ -9,7 +9,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Source } from "@feldspur/core";
-import type { ImageRef } from "../documents/session-transcript.ts";
+import type { ImageRef } from "../session-transcript/index.ts";
 import { runTool, STILL_TIMEOUT_MS } from "../process.ts";
 import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 

@@ -1,11 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
-import type { SourceView, TranscriptLineView } from "../../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { ErrorNote, useErrorToast } from "../../../../errors/index.ts";
 import { useSaveBeforeWindowCloses } from "../../../../platform/index.ts";
 import { CommandButton, hasModifierKey, IconButton, TextArea } from "../../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../../commands.ts";
-import type { RecordingPlayer } from "../../recording/recordingPlayer.ts";
+import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
 import { transcription } from "../../store.ts";
 import { deleteEditedTranscriptLine } from "./editedTranscriptLineActions.ts";
 import {

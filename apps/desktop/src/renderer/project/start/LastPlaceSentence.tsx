@@ -4,7 +4,7 @@
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { LastPlace } from "../../../shared/api.ts";
+import type { LastPlace } from "../../../shared/api/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { findProjectPartLabel } from "../ProjectSettings.tsx";
 

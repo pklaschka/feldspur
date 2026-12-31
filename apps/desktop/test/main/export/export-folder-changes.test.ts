@@ -21,26 +21,26 @@ import { applyImport, isExportCurrent, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
 import { createExportFolder } from "./export-folder.ts";
-import { openExportWindow } from "../../fake-webcontents.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { openExportWindow } from "../../mock-webcontents.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
 }));
-const { runSessionExport } = await import("../../../src/main/export/runs/session-export.ts");
+const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { abortExport, getSessionExportOutcome } = await import("../../../src/main/export/export-run.ts");
 const { getOneTimeExportFolder, setOneTimeExportFolder } =
   await import("../../../src/main/export/one-time-export-folder.ts");
 const { setWindow } = await import("../../../src/main/state.ts");
 const { getExportStatus, getOverviewSessions } = await import("../../../src/main/export/export-settings.ts");
-const { runProjectExport } = await import("../../../src/main/export/runs/project-export.ts");
+const { runProjectExport } = await import("../../../src/main/export/scopes/project-export.ts");
 const { getProjectExportDefaults, setProjectExportDefaults } =
-  await import("../../../src/main/export/runs/project-export-defaults.ts");
-const { getProjectExportOverview } = await import("../../../src/main/export/runs/project-export-overview.ts");
-const { getSessionExportOverview } = await import("../../../src/main/export/runs/session-export-overview.ts");
+  await import("../../../src/main/export/scopes/project-export-defaults.ts");
+const { getProjectExportOverview } = await import("../../../src/main/export/scopes/project-export-overview.ts");
+const { getSessionExportOverview } = await import("../../../src/main/export/scopes/session-export-overview.ts");
 
 const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: false });
 

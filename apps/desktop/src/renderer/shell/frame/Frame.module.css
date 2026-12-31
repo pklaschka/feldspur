@@ -50,7 +50,7 @@
     container-type: inline-size;
   }
 
-  /* The short messages appear at its upper edge (`ui/Toast.module.css`). */
+  /* The short messages appear at its upper edge (`ui/messages/Toast.module.css`). */
   .mainArea {
     flex: 1;
     /* Text for screen readers only (`[data-visually-hidden]`) is positioned: it scrolls with this area, instead of

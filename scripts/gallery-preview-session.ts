@@ -8,7 +8,7 @@ import { ProjectStore, type Source } from "@feldspur/core";
 import { toMilliseconds, toPlainDateTimeMs } from "@feldspur/core/time";
 import { ENVELOPE_RATE, packEnvelope } from "@feldspur/media";
 
-/** The same as in the gallery's other fixtures (`renderer/gallery/fixtures.ts`), so both can stand in one case. */
+/** The same as in the gallery's other fixtures (`renderer/gallery/fixtures/session-fixture.ts`), so both can stand in one case. */
 export const SESSION_ID = "session-1";
 const SESSION_DATE = Temporal.PlainDate.from("2026-09-14");
 

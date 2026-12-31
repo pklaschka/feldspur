@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { FolderCheck } from "../../../../shared/api.ts";
+import type { FolderCheck } from "../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import type { ExportFolderCheckOutcome } from "../../../platform/index.ts";
 import { Button, Dialog, Note } from "../../../ui/index.ts";

@@ -2,7 +2,7 @@
  * Bridge between UI and main process. Electron loads this script before the UI (see `createWindow` in
  * `apps/desktop/src/main/main.ts`); it provides `window.feldspur`, nothing else from Node or Electron.
  *
- * Every method of the interface (`FeldspurApi`, `apps/desktop/src/shared/api.ts`) passes its call unchanged to the
+ * Every method of the interface (`FeldspurApi`, `apps/desktop/src/shared/api/index.ts`) passes its call unchanged to the
  * channel of the same name in `IPC`; the reply comes from `apps/desktop/src/main/ipc/`. Apart from unpacking the reply
  * (`call`) there is no logic here.
  * The `on…` methods go the other way: the main process reports progress or asks the UI to draw something; they return a
@@ -24,7 +24,7 @@ import {
   type ExportFolderCheckRun,
   type ExportRun,
   type VolumeLevelsMeasurement,
-} from "../shared/api.ts";
+} from "../shared/api/index.ts";
 
 const api: FeldspurApi = {
   newProject: () => call(IPC.newProject),

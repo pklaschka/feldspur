@@ -4,7 +4,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { UseMutationResult } from "@tanstack/react-query";
-import type { CitationInfo, CitationLookup } from "../../../shared/api.ts";
+import type { CitationInfo, CitationLookup } from "../../../shared/api/index.ts";
 import { ErrorNote, useErrorToast } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { usePlatform } from "../../platform/index.ts";

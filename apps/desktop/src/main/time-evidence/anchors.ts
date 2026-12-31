@@ -6,7 +6,7 @@
  * one anchor return the session id so the caller can build the new view (`handleSessionChange`).
  */
 import type { Id, ProjectStore } from "@feldspur/core";
-import { PRECISION_UNCERTAINTY_MS, type AnchorInput } from "../../shared/api.ts";
+import { PRECISION_UNCERTAINTY_MS, type AnchorInput } from "../../shared/api/index.ts";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { parseMediaPosition } from "./typed-times.ts";
 

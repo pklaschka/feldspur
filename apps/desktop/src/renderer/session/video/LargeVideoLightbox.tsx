@@ -6,7 +6,7 @@ import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trans } from "@lingui/react/macro";
 import { useEffect, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
 import { useCommandInfo, useKeyLabelParts, type Command } from "../../commands/index.ts";
 import { getEnvelopesQuery, invalidateSessionView, usePlatform } from "../../platform/index.ts";

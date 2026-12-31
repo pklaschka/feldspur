@@ -10,7 +10,7 @@ import type {
   SessionExportability,
   SessionExportOutcome,
   SessionExportOverview,
-} from "../../../shared/api.ts";
+} from "../../../shared/api/index.ts";
 
 /**
  * The state of the room “Ausgabe” of a session, each with what its card shows. In the order they win over each other:

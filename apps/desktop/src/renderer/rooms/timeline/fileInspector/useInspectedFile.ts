@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
-import { ITEM_ID_ATTRIBUTE } from "../tracks/TimelineItemButton.tsx";
-import { getItemSelector } from "../tracks/useItemFocus.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
+import { getItemSelector, ITEM_ID_ATTRIBUTE } from "../itemElement.ts";
 
 /** The item on the axis that Tab reaches, for a file that has no item of its own (no time yet). */
 const TAB_STOP_ITEM_SELECTOR = `[${ITEM_ID_ATTRIBUTE}][tabindex="0"]`;

@@ -441,7 +441,7 @@ export const MIGRATIONS: readonly string[] = [
   // Plus the PDF page counts as a cache, and per diary entry the entry a margin note (= „Randnotiz“, an entry without
   // its own time) belongs to and whether the researcher said that an entry ends on its page. In the frames of diary
   // entries the scan page is called `scanPageIndex` instead of `page`, in the change log too (as in stage 19); the
-  // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/documents/session-transcript.ts`).
+  // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/session-transcript/session-transcript.ts`).
   // The page number entered by hand on a frame is called `diaryPageNumber` instead of `pageNo` (the montage ID hashes
   // it as `pageNo`), and the column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in
   // the change log too.

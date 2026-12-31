@@ -3,7 +3,7 @@
  * menu, and choosing an entry reports the command back.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { AppMenu } from "../../../src/shared/api.ts";
+import type { AppMenu } from "../../../src/shared/api/index.ts";
 
 type Item = {
   label?: string;

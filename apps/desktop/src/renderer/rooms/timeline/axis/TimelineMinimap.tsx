@@ -1,10 +1,10 @@
 import type { PointerEvent } from "react";
-import type { EpisodeView } from "../../../../shared/api.ts";
+import type { EpisodeView } from "../../../../shared/api/index.ts";
 import { Minimap, getMinimapMarks, type AxisRange } from "../../../session/index.ts";
 import { MinimapFrame } from "./MinimapFrame.tsx";
 import { startMinimapFrameDrag } from "./minimapFrameDrag.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
-import type { Track } from "../tracks/tracks.ts";
+import type { Track } from "./tracks.ts";
 
 /** Properties of `TimelineMinimap`. */
 export interface TimelineMinimapProps {

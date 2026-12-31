@@ -6,7 +6,7 @@
  */
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
-import { Button } from "../buttons/Button.tsx";
+import { Button } from "../buttons/index.ts";
 import { cx } from "../cx.ts";
 import { Icon } from "../Icon.tsx";
 import styles from "./OneTimeHint.module.css";

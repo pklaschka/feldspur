@@ -2,7 +2,7 @@
  * The filters above the list of files: all files, one kind of file, or what still needs something (no time of day,
  * original not at its place). Pure functions; the room keeps the chosen filter in its store.
  */
-import type { SourceView } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api/index.ts";
 
 /**
  * The filters in the order they stand in. Each one decides for a file whether it belongs. This list is the source of

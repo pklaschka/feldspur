@@ -1,21 +1,25 @@
 /** Door of the `project` module: start, overview, project and dataset. See `README.md`. */
 export { PROJECT_COMMANDS, SESSION_COMMANDS } from "./commands.ts";
-export { Overview } from "./overview/Overview.tsx";
-export { Backups } from "./history/Backups.tsx";
-export { Originals } from "./originals/Originals.tsx";
-export { Researchers } from "./people/Researchers.tsx";
-export { ChangeLog } from "./history/ChangeLog.tsx";
-export { getChangeLogSearch } from "./history/ChangeLogFilter.tsx";
-export { DatasetPart } from "./dataset/DatasetPage.tsx";
-export { ProjectExportDefaultsPart } from "./projectExportDefaults/ProjectExportDefaultsPage.tsx";
-export { ProjectExportDialog } from "./projectExport/ProjectExportDialog.tsx";
-export { ProjectExportOutcomeDialog } from "./projectExport/ProjectExportOutcomeDialog.tsx";
-export { useIsExportRunning } from "./projectExport/useIsExportRunning.ts";
-export { useProjectExportMessage } from "./projectExport/useProjectExportMessage.ts";
+export { Overview } from "./overview/index.ts";
+export { Backups } from "./backups/index.ts";
+export { Originals } from "./originals/index.ts";
+export { Researchers } from "./people/index.ts";
+export { ChangeLog, getChangeLogSearch } from "./changeLog/index.ts";
+export { DatasetPart } from "./dataset/index.ts";
+export {
+  ProjectExportDefaultsPart,
+  ProjectExportDialog,
+  ProjectExportOutcomeDialog,
+  useIsExportRunning,
+  useProjectExportMessage,
+} from "./projectExport/index.ts";
 export { isProjectPart, ProjectSettings, type ProjectPart } from "./ProjectSettings.tsx";
-export { SessionActionsProvider, useSessionActions } from "./sessionDetails/SessionActions.tsx";
-export { SessionMenu } from "./sessionDetails/SessionMenu.tsx";
-export { SessionName } from "./sessionDetails/SessionName.tsx";
-export { SessionDateRange } from "./sessionDetails/SessionDateRange.tsx";
-export { Start } from "./start/Start.tsx";
+export {
+  SessionActionsProvider,
+  SessionDateRange,
+  SessionMenu,
+  SessionName,
+  useSessionActions,
+} from "./sessionDetails/index.ts";
+export { Start } from "./start/index.ts";
 export { useProject } from "./useProject.ts";

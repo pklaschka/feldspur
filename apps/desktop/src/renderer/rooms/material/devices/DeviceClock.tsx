@@ -6,7 +6,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
 import type { StampMeaning } from "@feldspur/core/model";
-import type { DeviceView, SessionView } from "../../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { getTimeZones, formatZoneName } from "../../../i18n/index.ts";
 import { Button, Dialog, Field, RadioGroup, Select } from "../../../ui/index.ts";

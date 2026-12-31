@@ -22,8 +22,8 @@ import type {
   PlacementBeforeChangeView,
   SourceView,
   VolumeView,
-} from "../../shared/api.ts";
-import { getQuickFileChecks } from "../project/originals.ts";
+} from "../../shared/api/index.ts";
+import { getQuickFileChecks } from "../project/index.ts";
 import {
   findDeviceClockStartPlainDateTimeMs,
   getMainSourceId,

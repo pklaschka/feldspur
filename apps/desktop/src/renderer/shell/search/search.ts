@@ -5,7 +5,7 @@
  * occur. The dialog is `Search.tsx`.
  */
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { normalizeForComparing, splitNormalizedWords } from "../../platform/index.ts";
 import type { TranscriptionSearchMark } from "../../rooms/transcription/index.ts";
 import { parsePlainTimeStringRange } from "./searchQuery.ts";

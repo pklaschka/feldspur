@@ -4,7 +4,7 @@
  */
 import type { WireError } from "@feldspur/core/errors";
 import { RESOLUTIONS } from "@feldspur/media/layout";
-import type { ExportSpaceNeed } from "../../../../shared/api.ts";
+import type { ExportSpaceNeed } from "../../../../shared/api/index.ts";
 
 /** What the card of a failed export needs to know about its error. */
 export interface ExportFailureDiagnosis {

@@ -7,7 +7,7 @@
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */
 import { renameSync } from "node:fs";
-import type { FeldspurApi } from "../../src/shared/api.ts";
+import type { FeldspurApi } from "../../src/shared/api/index.ts";
 import {
   collect,
   consoleErrors,

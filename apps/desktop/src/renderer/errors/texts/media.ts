@@ -4,7 +4,7 @@
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { MediaErrors } from "@feldspur/media/error-codes";
-import type { ExportSpaceNeed } from "../../../shared/api.ts";
+import type { ExportSpaceNeed } from "../../../shared/api/index.ts";
 import { formatBytes } from "../../i18n/index.ts";
 import type { ErrorTexts } from "../types.ts";
 

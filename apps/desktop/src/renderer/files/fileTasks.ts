@@ -4,7 +4,7 @@
  * Pure functions; the dialog “Uhrzeit eintragen” (`TimeEntry.tsx`) and the rooms only show what these return.
  */
 import type { SourceKind } from "@feldspur/core";
-import type { SessionView, SourceView } from "../../shared/api.ts";
+import type { SessionView, SourceView } from "../../shared/api/index.ts";
 
 /** The kinds of recordings: sound and video. */
 const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);

@@ -3,11 +3,11 @@
  * open in the diary transcription sheet, a file kept as context in its own sheet. The design shows no screen for them;
  * they follow `text-tagebuch`. The session is `DIARY_TRANSCRIPTION_VIEW` (`transcription-diary-fixture.ts`).
  */
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
-import { withScanPictures } from "../timeline/timeline-diary.tsx";
+import { withScanPictures } from "../timeline/index.ts";
 import {
   CONTEXT_PHOTO_ID,
   CONTEXT_TEXT_DIARY_ENTRY_ID,

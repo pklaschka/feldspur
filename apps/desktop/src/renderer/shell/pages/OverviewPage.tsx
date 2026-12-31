@@ -4,8 +4,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { Overview, ProjectExportOutcomeDialog, SessionDateRange, useProject } from "../../project/index.ts";
-import { AppPage } from "../frame/Frame.tsx";
-import { PageHead } from "../frame/PageHead.tsx";
+import { AppPage, PageHead } from "../frame/index.ts";
 import { ProjectExportButton } from "../ProjectExportButton.tsx";
 import { ROOMS } from "../rooms.ts";
 

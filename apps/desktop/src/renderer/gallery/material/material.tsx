@@ -3,10 +3,10 @@
  * files as it opens, filtered, with a device's photos unfolded, with a file the address points at, empty, and
  * while and after collecting.
  */
-import type { Collecting, ImportResult } from "../../../shared/api.ts";
+import type { Collecting, ImportResult } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID, SESSION_VIEW, VIEW_WITH_PHOTO_STACK } from "../fixtures.ts";
+import { SESSION_ID, SESSION_VIEW, VIEW_WITH_PHOTO_STACK } from "../fixtures/index.ts";
 import { CHOSEN_STATES } from "./material-chosen.tsx";
 import { DEVICE_STATES } from "./material-devices.tsx";
 import { FILE_DETAILS_STATES } from "./material-file-details.tsx";
@@ -15,13 +15,11 @@ import {
   getFileMenuSelector,
   MATERIAL_ROOM_PATH as ROOM,
   UNFOLD_SELECTOR,
-} from "./material-selectors.ts";
+} from "../material-selectors.ts";
 import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { WITH_OTHER_DATE, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "../states.tsx";
-import { VIEW_WITH_ENTERED_TIMES } from "../timeline/timeline-inspector.tsx";
-import { withScanPictures } from "../timeline/timeline-diary.tsx";
-import { withPlayableRecordings } from "../timeline/timeline-media.tsx";
+import { VIEW_WITH_ENTERED_TIMES, withPlayableRecordings, withScanPictures } from "../timeline/index.ts";
 
 /** “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";

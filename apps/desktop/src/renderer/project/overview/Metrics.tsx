@@ -6,7 +6,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { CitationInfo, OverviewSession } from "../../../shared/api.ts";
+import type { CitationInfo, OverviewSession } from "../../../shared/api/index.ts";
 import { ALL_VERSIONS_DOI } from "../../../shared/citation.ts";
 import {
   getMaterialTable,

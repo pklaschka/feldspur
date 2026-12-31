@@ -3,13 +3,12 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ContextView, DiaryEntryView } from "../../../../shared/api.ts";
+import type { ContextView, DiaryEntryView } from "../../../../shared/api/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import { unopenedContextTexts } from "../context/unopenedContextTexts.ts";
-import { getContextLabel, getContextSubjectSearch } from "../subject/subject.ts";
-import { useShowSubjectFunction } from "../subject/useShowSubjectFunction.ts";
-import type { SessionSaveQueue } from "./diaryEntryText/useSessionSaveQueue.ts";
+import { unopenedContextTexts } from "../context/index.ts";
+import { getContextLabel, getContextSubjectSearch, useShowSubjectFunction } from "../subject/index.ts";
+import type { SessionSaveQueue } from "./diaryEntryText/index.ts";
 
 /**
  * The changes to an entry's references, each through the sheet's queue of saves (a changed reference waits for the

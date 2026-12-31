@@ -4,30 +4,34 @@
  */
 import { msg } from "@lingui/core/macro";
 import type { ReactNode } from "react";
-import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
+import type { DiaryEntryView, SessionView } from "../../../../shared/api/index.ts";
 import { Sheet } from "../../../ui/index.ts";
-import { ContextTextDeleteButton, useEmptyContextTextRemoval } from "../context/ContextTextRemoval.tsx";
-import { TextFieldGroup } from "../textFields/TextFieldGroup.tsx";
-import { JumpOriginBar } from "../subject/JumpOriginBar.tsx";
+import { ContextTextDeleteButton, useEmptyContextTextRemoval } from "../context/index.ts";
+import { TextFieldGroup } from "../textFields/index.ts";
+import { JumpOriginBar } from "../subject/index.ts";
 import { transcription } from "../store.ts";
 import { DiaryEntryRefs } from "./DiaryEntryRefs.tsx";
-import { DiaryEntryTextFields } from "./diaryEntryText/DiaryEntryTextFields.tsx";
-import { DiaryEntryTileStrip } from "./progress/DiaryEntryTileStrip.tsx";
-import { DiaryTranscriptionBar } from "./DiaryTranscriptionBar.tsx";
-import { MentionedBy } from "./ReferenceLine.tsx";
-import { DiaryEntryScan } from "./scan/DiaryEntryScan.tsx";
 import {
+  type DiaryEntryDraftHandle,
+  DiaryEntryTextFields,
+  type SessionSaveQueue,
+  useDiaryEntryDraft,
+} from "./diaryEntryText/index.ts";
+import {
+  DiaryEntryTileStrip,
+  DiaryTranscriptionStepButtons,
+  type DiaryTranscriptionSteps,
   getDiaryEntryPlaceOnScan,
   isContextDiaryEntry,
   isContextTextWithoutScan,
-} from "./progress/diaryTranscriptionOrder.ts";
-import { isInSessionTranscript } from "./progress/diaryTranscriptionTally.ts";
+  isInSessionTranscript,
+  useDiaryTranscriptionSteps,
+} from "./entryNavigation/index.ts";
+import { DiaryTranscriptionBar } from "./DiaryTranscriptionBar.tsx";
+import { MentionedBy } from "./ReferenceLine.tsx";
+import { DiaryEntryScan } from "./scan/index.ts";
 import { DiaryTranscriptionFooter } from "./DiaryTranscriptionFooter.tsx";
 import { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
-import { DiaryTranscriptionStepButtons } from "./progress/DiaryTranscriptionStepButtons.tsx";
-import { useDiaryEntryDraft, type DiaryEntryDraftHandle } from "./diaryEntryText/useDiaryEntryDraft.ts";
-import type { SessionSaveQueue } from "./diaryEntryText/useSessionSaveQueue.ts";
-import { useDiaryTranscriptionSteps, type DiaryTranscriptionSteps } from "./progress/useDiaryTranscriptionSteps.ts";
 import styles from "./DiaryTranscriptionSheet.module.css";
 
 /** Properties of `DiaryTranscriptionSheet`. */

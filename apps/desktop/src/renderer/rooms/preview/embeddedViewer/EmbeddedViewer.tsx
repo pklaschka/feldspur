@@ -5,9 +5,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
-import { usePreviewViewerCommands } from "../usePreviewViewerCommands.ts";
-import { useViewerTooltips } from "../useViewerTooltips.ts";
+import type { SessionPreview, SessionView } from "../../../../shared/api/index.ts";
+import { usePreviewViewerCommands } from "./usePreviewViewerCommands.ts";
+import { useViewerTooltips } from "./useViewerTooltips.ts";
 import { useEmbeddedViewerConnection } from "./useEmbeddedViewerConnection.ts";
 import { useFocusReturnToFrame } from "./useFocusReturnToFrame.ts";
 import styles from "./EmbeddedViewer.module.css";

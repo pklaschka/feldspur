@@ -9,8 +9,8 @@ import type {
   SessionTranscript,
   SessionTranscriptContext,
   SessionTranscriptEntry,
-} from "../documents/session-transcript.ts";
-import { canRenderStill, getJpegSize, renderStill, type Still } from "../montage/stills.ts";
+} from "../session-transcript/index.ts";
+import { canRenderStill, getJpegSize, renderStill, type Still } from "../montage/index.ts";
 
 /** The stills per line and per context item, in the order of their images; null: the image could not be made. */
 export interface ExportStills {

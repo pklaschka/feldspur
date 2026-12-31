@@ -9,8 +9,8 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { IPC, type IpcReply } from "../src/shared/api.ts";
-import { fakeWebContents } from "./fake-webcontents.ts";
+import { IPC, type IpcReply } from "../src/shared/api/index.ts";
+import { mockWebContents } from "./mock-webcontents.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-not-saved-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
@@ -109,7 +109,7 @@ describe("a change the project file does not take", () => {
 
 /** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
 async function call(channel: string, ...args: unknown[]): Promise<unknown> {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
+  const reply = (await electron.handlers.get(channel)!({ sender: mockWebContents() }, ...args)) as IpcReply<unknown>;
   if (reply.ok) return reply.value;
   throw restoreFromWire(reply.error);
 }

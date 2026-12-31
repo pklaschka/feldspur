@@ -11,8 +11,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi, type MockIns
 import { restoreFromWire } from "@feldspur/core/errors";
 import type { analyzeSession } from "@feldspur/media";
 import type { BrowserWindow } from "electron";
-import { IPC, type AnalysisRun, type IpcReply } from "../../src/shared/api.ts";
-import { fakeWebContents } from "../fake-webcontents.ts";
+import { IPC, type AnalysisRun, type IpcReply } from "../../src/shared/api/index.ts";
+import { mockWebContents } from "../mock-webcontents.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-analysis-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
@@ -56,7 +56,7 @@ const { closeStore, openStore, requireStore, setWindow } = await import("../../s
 registerIpc();
 
 setWindow({
-  webContents: fakeWebContents((channel: string, announcedRun: AnalysisRun | null) => {
+  webContents: mockWebContents((channel: string, announcedRun: AnalysisRun | null) => {
     if (channel === IPC.analysisRun) announcedRuns.push(announcedRun);
   }),
   setTitle: () => {},
@@ -210,7 +210,7 @@ describe("accepting suggestions in the main process", () => {
 
 /** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
 async function call(channel: string, ...args: unknown[]) {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
+  const reply = (await electron.handlers.get(channel)!({ sender: mockWebContents() }, ...args)) as IpcReply<unknown>;
   if (reply.ok) return reply.value;
   throw restoreFromWire(reply.error);
 }

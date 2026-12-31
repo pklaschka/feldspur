@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SessionView, RecordingTranscriptImportInput, TranscriptLineView } from "../../../../shared/api.ts";
+import type { SessionView, RecordingTranscriptImportInput, TranscriptLineView } from "../../../../shared/api/index.ts";
 import { setPendingUndoMessageText, setSessionView, usePlatform } from "../../../platform/index.ts";
 import { transcription } from "../store.ts";
-import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcriptLines.ts";
+import { getTranscriptLinesOfRecording } from "../recordingTranscript/index.ts";
 import { getImportUndoMessageText } from "./importTexts.ts";
 
 /**

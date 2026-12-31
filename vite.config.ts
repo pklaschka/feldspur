@@ -51,13 +51,13 @@ export default defineConfig({
       { files: ["packages/media/src/process.ts"], rules: { "no-restricted-imports": "off" } },
       {
         // Code is in English, the UI stays German (AGENTS.md, “Sprache”).
-        files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
+        files: ["packages/**", "apps/**", "scripts/**", "handbook/*.ts"],
         rules: { "feldspur/english-code": "error" },
       },
       {
         // Names say what something is, single letters only where a convention makes them clear (AGENTS.md, “Namen
         // sagen, was etwas ist”).
-        files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
+        files: ["packages/**", "apps/**", "scripts/**", "handbook/*.ts"],
         rules: {
           "feldspur/no-single-letter-names": "error",
           "feldspur/uppercase-abbreviations": "error",
@@ -71,7 +71,7 @@ export default defineConfig({
       {
         // A number is not a discriminator: cases get names from a list of values (AGENTS.md, “Eine Zahl ist kein
         // Unterscheidungswert”).
-        files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
+        files: ["packages/**", "apps/**", "scripts/**", "handbook/*.ts"],
         rules: { "feldspur/no-number-enum": "error" },
       },
       {
@@ -91,6 +91,12 @@ export default defineConfig({
         // packages/core/src/errors.ts.
         files: ["packages/*/src/**", "apps/*/src/**"],
         rules: { "feldspur/no-plain-error": "error", "feldspur/ipc-through-handle": "error" },
+      },
+      {
+        // Every folder shows only its `index.ts` to the outside, and the UI's modules depend on each other in one
+        // direction (AGENTS.md, “Ordner bleiben überschaubar und haben eine Tür”).
+        files: ["packages/*/src/**", "apps/*/src/**"],
+        rules: { "feldspur/module-boundaries": "error" },
       },
       {
         // The error class itself, the bridge (wraps the transferred error) and the export's viewer, which runs as
@@ -116,7 +122,6 @@ export default defineConfig({
           "react-compiler/static-components": "error",
           "react-compiler/unsupported-syntax": "error",
           "react-compiler/use-memo": "error",
-          "feldspur/module-boundaries": "error",
           "feldspur/no-bridge": "error",
           "feldspur/no-date": "error",
           "feldspur/max-lines": ["error", 300],

@@ -22,10 +22,14 @@ import {
   type TimeEvidence,
   type VolumeSetting,
 } from "@feldspur/core";
-import { changeWithDateFromMaterial } from "../time-evidence/material-date.ts";
-import { getSessionPlacedFiles, parseMediaPosition, parsePlainTimeStringNear } from "../time-evidence/typed-times.ts";
-import { dropChecks } from "../time-evidence/decisions.ts";
-import { PRECISION_UNCERTAINTY_MS, type TimeEvidenceInput, type TimeOrigin } from "../../shared/api.ts";
+import {
+  changeWithDateFromMaterial,
+  dropChecks,
+  getSessionPlacedFiles,
+  parseMediaPosition,
+  parsePlainTimeStringNear,
+} from "../time-evidence/index.ts";
+import { PRECISION_UNCERTAINTY_MS, type TimeEvidenceInput, type TimeOrigin } from "../../shared/api/index.ts";
 import { getPlainDateTimeRangeNearPoint } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 

@@ -2,8 +2,8 @@
  * Files that lie uncertain, and the session of the designs with only those uncertain, for the note in the lead of the
  * room “Vorschau” (`preview-room.tsx`).
  */
-import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { createSourceView, getSessionPlainDateTimeMs } from "../material/material-fixture.ts";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
+import { createSourceView, getSessionPlainDateTimeMs } from "../fixtures/index.ts";
 import { PREVIEW_VIEW_ALL_CERTAIN } from "./preview-view-fixture.ts";
 
 /** A photo of a device whose clock is not synced. */

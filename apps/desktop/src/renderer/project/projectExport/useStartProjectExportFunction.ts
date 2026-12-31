@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ProjectExportRequest } from "../../../shared/api.ts";
+import type { ProjectExportRequest } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
   EXPORT_RUN_MUTATION_KEY,
@@ -10,7 +10,7 @@ import {
 
 /**
  * “Alle Einsätze ausgeben”: starts the export of the chosen sessions. The run belongs to the main process
- * (`platform/exportRun.ts` mirrors it); the callbacks sit on the mutation, so they also run when the overview has been
+ * (`platform/export/exportRun.ts` mirrors it); the callbacks sit on the mutation, so they also run when the overview has been
  * left meanwhile.
  *
  * @returns `startProjectExport(request)`. A failed start is shown as a message; how the run ends arrives in the

@@ -11,15 +11,22 @@ import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import type { AppliedVolume, ExportRecord, Id, ReusableFileKeys, ProjectStore } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
-import { formatCompanionLogCsv, type CompanionLogDetails } from "../documents/companion-log.ts";
-import { getDocumentVariables } from "../documents/document-variables.ts";
+import { type Cell, type CompanionLogDetails, formatCompanionLogCsv, getDocumentVariables } from "./documents/index.ts";
 import { getOutPath } from "./export-write.ts";
-import type { MontageFormat, AudioMixSetting } from "../montage/layout.ts";
-import { getDeviceTracks, planShots, type MediaRef } from "../montage/montage-shots.ts";
-import { DEVICE_TRACK_KBPS, MIX_KBPS } from "../montage/montage-size.ts";
-import { formatChapterFile, formatMixTrackTitle, getOverlayHeader, LOOK_VERSION } from "../montage/montage-video.ts";
-import type { SessionTranscript } from "../documents/session-transcript.ts";
-import type { Cell } from "../documents/xlsx.ts";
+import {
+  type AudioMixSetting,
+  DEVICE_TRACK_KBPS,
+  formatChapterFile,
+  formatMixTrackTitle,
+  getDeviceTracks,
+  getOverlayHeader,
+  LOOK_VERSION,
+  type MediaRef,
+  MIX_KBPS,
+  type MontageFormat,
+  planShots,
+} from "../montage/index.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 
 /**
  * What lies in the session's export folder from an export, as the project file remembers it: which files, and what

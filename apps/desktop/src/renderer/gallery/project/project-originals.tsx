@@ -3,9 +3,9 @@
  * originals, everything in order after a full check, a check while it runs, what a search came to, and a project
  * without originals.
  */
-import type { OriginalsSearchResult, ProjectInfo, ProjectOriginals } from "../../../shared/api.ts";
+import type { OriginalsSearchResult, ProjectInfo, ProjectOriginals } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { PROJECT, SESSION_ID } from "../fixtures.ts";
+import { PROJECT, SESSION_ID } from "../fixtures/index.ts";
 import { CHANGE_LOG } from "./project-fixture.ts";
 import type { GalleryState } from "../states.tsx";
 

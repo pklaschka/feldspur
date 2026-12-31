@@ -1,7 +1,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { formatBytes, formatDurationWithUnit } from "../../../i18n/index.ts";
 import { useEscapeCommand } from "../../../commands/index.ts";
 import { Caption, CommandIconButton, Disclosure, FileNameText } from "../../../ui/index.ts";
@@ -11,7 +11,7 @@ import { FileActions } from "./FileActions.tsx";
 import { acceptsTimeEvidence } from "./fileInspector.ts";
 import { FilePreview } from "./FilePreview.tsx";
 import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
-import { VOLUME_MODE_TEXT, VolumeControl } from "../volume/VolumeControl.tsx";
+import { VOLUME_MODE_TEXT, VolumeControl } from "../playback/index.ts";
 import styles from "./FileInspector.module.css";
 
 /** Properties of `FileInspector`. */

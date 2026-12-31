@@ -1,5 +1,5 @@
 /**
- * “Alle Einsätze ausgeben…” (export all sessions, `apps/desktop/src/main/export/runs/project-export.ts`, issue #209): a project
+ * “Alle Einsätze ausgeben…” (export all sessions, `apps/desktop/src/main/export/scopes/project-export.ts`, issue #209): a project
  * folder with one subfolder per session and a shared LIESMICH. Needs ffmpeg for the test recordings, otherwise skipped.
  */
 import {
@@ -19,18 +19,18 @@ import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { applyImport, exportSession, scanPaths, setProjectDataset } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../../../packages/media/test/fixtures.ts";
-import { openExportWindow } from "../../fake-webcontents.ts";
+import { openExportWindow } from "../../mock-webcontents.ts";
 import { createExportFolder } from "./export-folder.ts";
-import { fakePowerSaveBlocker } from "../../power-blocker.ts";
+import { mockPowerSaveBlocker } from "../../power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
-  powerSaveBlocker: fakePowerSaveBlocker(),
+  powerSaveBlocker: mockPowerSaveBlocker(),
 }));
 const { getProjectExportOutcome, isExportRunning } = await import("../../../src/main/export/export-run.ts");
-const { runProjectExport } = await import("../../../src/main/export/runs/project-export.ts");
+const { runProjectExport } = await import("../../../src/main/export/scopes/project-export.ts");
 const { setWindow } = await import("../../../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("export all sessions", () => {

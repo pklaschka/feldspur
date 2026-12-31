@@ -5,7 +5,7 @@
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { OverlayFrame } from "@feldspur/media";
-import type { MontagePreviewMedia, MontagePreviewShot } from "../../shared/api.ts";
+import type { MontagePreviewMedia, MontagePreviewShot } from "../../shared/api/index.ts";
 
 /**
  * The overlay at a position of the montage, as in the montage video: by whole seconds from the start of the shot. The

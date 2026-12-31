@@ -1,10 +1,10 @@
 /**
  * Which time mark a line gets that is being typed: a moment before the point heard, since one can only begin to type
- * once the words are heard. Tested in `apps/desktop/test/rooms/transcription/recording/room-transcription-transcript-lines.test.ts`.
+ * once the words are heard. Tested in `apps/desktop/test/renderer/rooms/transcription/recording/room-transcription-transcript-lines.test.ts`.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { TranscriptLineView } from "../../../../../shared/api.ts";
-import type { RecordingPlayerSnapshot } from "../../recording/recordingPlayer.ts";
+import type { TranscriptLineView } from "../../../../../shared/api/index.ts";
+import type { RecordingPlayerSnapshot } from "../../recordingPlayer/index.ts";
 import { findTranscriptLineAtPosition } from "../transcriptLines.ts";
 
 /** How long it takes from the first word heard to the first character typed. */

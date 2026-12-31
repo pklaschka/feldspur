@@ -6,7 +6,7 @@ import { addDays, countDaysBetween, toPlainDateString } from "@feldspur/core/tim
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { DeviceView, SessionView } from "../../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { formatDate } from "../../../i18n/index.ts";
 import { Button, Dialog, Field, LinkButton, TextInput } from "../../../ui/index.ts";

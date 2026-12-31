@@ -2,11 +2,11 @@
  * States of the gallery for the photos of the room “Transkription”: the section “Fotos” of the list and the photo
  * sheet. The design shows no screen for them; the sheet follows `text-tagebuch`.
  */
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 import {
   CONTEXT_PHOTO_ID,

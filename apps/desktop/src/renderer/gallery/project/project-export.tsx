@@ -8,11 +8,11 @@ import type {
   SessionInProjectExportOutcome,
   ProjectExportSessionOutcome,
   ProjectExportOverview,
-} from "../../../shared/api.ts";
+} from "../../../shared/api/index.ts";
 import { createExportStandIns } from "../../platform/index.ts";
 import { showAfterSteps, showApp, type GalleryStep } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { createWireError } from "../export/export-fixture.ts";
+import { createWireError } from "../export/index.ts";
 import type { GalleryState } from "../states.tsx";
 
 const DEFAULTS_PAGE = "/project/export";

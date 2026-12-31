@@ -27,7 +27,7 @@ import {
   getVolumeSetting,
 } from "@feldspur/core";
 import { computeEnvelope, detectIdle, packEnvelope, unpackEnvelope, type Envelope, type IdleOptions } from "./audio.ts";
-import { isRecordingWithSound } from "../import/probe.ts";
+import { isRecordingWithSound } from "../import/index.ts";
 import { searchAnchors, type AnchorProposal, type AnchorSearchIssue } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, defineOutsideError } from "@feldspur/core/errors";

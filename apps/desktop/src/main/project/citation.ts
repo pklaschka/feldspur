@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, net } from "electron";
 import { log } from "@feldspur/media";
-import type { CitationInfo, CitationLookup } from "../../shared/api.ts";
+import type { CitationInfo, CitationLookup } from "../../shared/api/index.ts";
 import { pickVersionDoi, getZenodoVersionUrl, type VersionDoi } from "../../shared/citation.ts";
 import { getNowIso, toMilliseconds } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";

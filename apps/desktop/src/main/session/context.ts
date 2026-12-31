@@ -22,10 +22,10 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import type { ContextDetails } from "../../shared/api.ts";
-import { releaseMarginNotes } from "../diary/margin-notes.ts";
+import type { ContextDetails } from "../../shared/api/index.ts";
+import { releaseMarginNotes } from "../diary/index.ts";
 import { createBugError, defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
-import { changeWithDateFromMaterial } from "../time-evidence/material-date.ts";
+import { changeWithDateFromMaterial } from "../time-evidence/index.ts";
 
 /** What a context key names: a source or a diary entry. */
 type ContextTarget = { kind: "source"; source: Source } | { kind: "diaryEntry"; diaryEntry: DiaryEntry };

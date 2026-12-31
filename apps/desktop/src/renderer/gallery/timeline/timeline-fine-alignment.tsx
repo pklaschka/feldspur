@@ -5,10 +5,10 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ReactNode } from "react";
-import type { AutomaticAlignmentResult, SessionView } from "../../../shared/api.ts";
+import type { AutomaticAlignmentResult, SessionView } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp, showInWindow, type GalleryStep } from "../acting.tsx";
-import { SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import { createSpeechEnvelope, createSpeechPeaks, type SpeechRecording } from "../speech-sound.ts";
 import type { GalleryState } from "../states.tsx";
 import { TRIPOD_ROW_SELECTOR } from "./timeline-clocks.tsx";

@@ -4,7 +4,7 @@
  * The search and “Zeigen” after undo both lead to a jump target; the rooms read it from the address.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { TIMELINE_TASKS, type TimelineTaskId } from "../../rooms/timeline/index.ts";
 import type { RoomId } from "../rooms.ts";
 

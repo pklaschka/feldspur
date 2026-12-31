@@ -5,7 +5,7 @@
  */
 import { ProjectStore } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
-import { createSessionTranscript } from "../src/documents/session-transcript.ts";
+import { createSessionTranscript } from "../src/session-transcript/session-transcript.ts";
 import { getViewerParts } from "../src/viewer/html.ts";
 
 describe("the day in the session transcript", () => {

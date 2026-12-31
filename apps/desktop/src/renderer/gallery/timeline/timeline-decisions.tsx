@@ -4,9 +4,9 @@
  * from a row. Listed by `timeline.tsx` among the room's states; the sessions they show are in
  * `timeline-decisions-fixture.ts`.
  */
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 import {
   VIEW_DECIDED,

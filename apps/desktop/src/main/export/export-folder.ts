@@ -14,7 +14,7 @@ import {
   isSamePath,
   toPathKey,
 } from "@feldspur/media";
-import type { ExportFolderReadiness } from "../../shared/api.ts";
+import type { ExportFolderReadiness } from "../../shared/api/index.ts";
 
 /** A folder a session could be exported into. */
 interface SessionFolder {

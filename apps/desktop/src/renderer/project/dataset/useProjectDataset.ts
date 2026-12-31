@@ -4,7 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DatasetInfo } from "@feldspur/core/model";
-import type { ProjectOverview } from "../../../shared/api.ts";
+import type { ProjectOverview } from "../../../shared/api/index.ts";
 import { getProjectOverviewQuery, usePlatform } from "../../platform/index.ts";
 
 /**

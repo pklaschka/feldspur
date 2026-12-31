@@ -6,7 +6,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { createExportStandIns } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import {
   createPlannedExportFiles,
   CURRENT_OVERVIEW,

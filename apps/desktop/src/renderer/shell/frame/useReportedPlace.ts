@@ -5,7 +5,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import type { PlaceInProject, ProjectInfo } from "../../../shared/api.ts";
+import type { PlaceInProject, ProjectInfo } from "../../../shared/api/index.ts";
 import { getRecentProjectsQuery, usePlatform } from "../../platform/index.ts";
 import { findPlace, toPlaceInProject } from "./place.ts";
 

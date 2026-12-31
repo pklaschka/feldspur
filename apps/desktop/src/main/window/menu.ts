@@ -9,7 +9,7 @@
  * field. So on the Mac the UI sends no keys without Cmd or Option (`showsKeyInMenu` in `renderer/shell/nativeMenu/menu.ts`).
  */
 import { app, Menu, type MenuItemConstructorOptions } from "electron";
-import { IPC, MENU_ROLES, SUBMENU_ROLES, type AppMenu, type MenuEntry } from "../../shared/api.ts";
+import { IPC, MENU_ROLES, SUBMENU_ROLES, type AppMenu, type MenuEntry } from "../../shared/api/index.ts";
 import { getMainWindow } from "../state.ts";
 
 /** What the menu needs from outside; tests pass their own. */

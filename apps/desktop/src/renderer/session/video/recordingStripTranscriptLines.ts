@@ -1,8 +1,8 @@
 /**
  * The transcript lines of a recording as its strip in the large view of a video marks and names them
- * (`RecordingStrip`). Pure calculation, tested in `apps/desktop/test/session/recording-strip.test.ts`.
+ * (`RecordingStrip`). Pure calculation, tested in `apps/desktop/test/renderer/session/recording-strip.test.ts`.
  */
-import type { TranscriptLineView } from "../../../shared/api.ts";
+import type { TranscriptLineView } from "../../../shared/api/index.ts";
 
 /** A transcript line as the strip knows it: where its stroke stands, and what the mark at the pointer says of it. */
 export type StripTranscriptLine = Pick<TranscriptLineView, "atMediaMs" | "speaker" | "text">;

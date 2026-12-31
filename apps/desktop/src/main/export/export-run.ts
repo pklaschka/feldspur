@@ -10,8 +10,8 @@
 import { powerSaveBlocker, type WebContents } from "electron";
 import { defineBusyError, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
-import { IPC, type ExportRun, type ProjectExportOutcome, type SessionExportOutcome } from "../../shared/api.ts";
-import { keepAtFullSpeed } from "../window/background-throttling.ts";
+import { IPC, type ExportRun, type ProjectExportOutcome, type SessionExportOutcome } from "../../shared/api/index.ts";
+import { keepAtFullSpeed } from "../window/index.ts";
 import { getMainWindow } from "../state.ts";
 
 /** What the work of an export is given to report how far it is, and to learn that it should stop. */

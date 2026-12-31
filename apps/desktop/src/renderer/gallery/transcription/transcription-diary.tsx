@@ -3,15 +3,14 @@
  * `DIARY_TRANSCRIPTION_VIEW` (`transcription-diary-fixture.ts`); listed in `states.tsx`.
  */
 import type { ReactNode } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { PDFPagePainterProvider } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { DIARY_ENTRY_WITHOUT_SCAN, PDF_SCAN_ID, SESSION_ID } from "../fixtures/index.ts";
 import { WindowFrame } from "../stage/index.ts";
 import type { GalleryState } from "../states.tsx";
-import { DIARY_ENTRY_WITHOUT_SCAN, PDF_SCAN_ID } from "../timeline/timeline-diary-fixture.ts";
-import { withScanPictures } from "../timeline/timeline-diary.tsx";
+import { withScanPictures } from "../timeline/index.ts";
 import {
   createDiaryStandIns,
   getViewWithChangedDiaryEntries,

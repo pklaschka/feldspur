@@ -5,7 +5,7 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { Fragment, useEffect } from "react";
-import type { ProjectInfo } from "../../../shared/api.ts";
+import type { ProjectInfo } from "../../../shared/api/index.ts";
 import { getHighlightedParts, getTextFromSearchedPlace } from "../../platform/index.ts";
 import { NoValue, SessionDateAndTitle, useOverflows } from "../../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";

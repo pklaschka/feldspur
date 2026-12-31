@@ -4,7 +4,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Collecting, PickKind } from "../../../../shared/api.ts";
+import type { Collecting, PickKind } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { getCollectingQuery, setCollected, setSessionView, usePlatform } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";

@@ -24,7 +24,7 @@ type ViewerSegment = ViewerData["segments"][number];
 
 interface ShownViewer {
   viewer: ViewerHandle;
-  video: FakeVideo;
+  video: MockVideo;
   mix: MockInstance<ViewerHost["mix"]>;
 }
 
@@ -124,7 +124,7 @@ const DIARY_ENTRY_REFERRED_RANGE = {
 };
 
 /** The video of the viewer shown last, to stop it after the test. */
-let shownVideo: FakeVideo | undefined;
+let shownVideo: MockVideo | undefined;
 
 // The script listens on the document and never lets go (a page runs it once). Between tests its listeners are
 // removed by hand, otherwise an earlier viewer would answer the keys of the next one.
@@ -147,7 +147,7 @@ afterEach(async () => {
 });
 
 /** As much of a `<video>` as the viewer uses: plays and pauses at once, never loads anything. */
-class FakeVideo extends EventTarget {
+class MockVideo extends EventTarget {
   currentTime = 0;
   paused = true;
   readyState = 0;
@@ -1275,7 +1275,7 @@ function showViewer(
   if (firstLineBody) firstLineBody.textContent = firstLineText;
   document.getElementById("context-list")!.innerHTML =
     '<li class="context-item" id="ctx-1"><h3>Zwischenstand</h3></li><li class="context-item" id="ctx-2"><h3>Lageplan</h3></li>';
-  const video = new FakeVideo();
+  const video = new MockVideo();
   shownVideo = video;
   const mix = vi.fn<ViewerHost["mix"]>();
   runViewer(readMp4Audio, { video: video as unknown as HTMLVideoElement, mix, ...hostOptions });

@@ -7,16 +7,14 @@
  * states of the table of clocks, of anchors and of the sidebar live in their own files and are listed here.
  */
 import { addDays, toMilliseconds } from "@feldspur/core/time";
-import type { DiaryEntryView, SessionView, SourceView } from "../../../shared/api.ts";
+import type { DiaryEntryView, SessionView, SourceView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
-import { SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
-import { getSessionPlainDateTimeMs } from "../material/material-fixture.ts";
+import { DIARY_ENTRY_WITHOUT_SCAN, getSessionPlainDateTimeMs, SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
 import { TIMELINE_FINE_ALIGNMENT_STATES } from "./timeline-fine-alignment.tsx";
 import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
-import { DIARY_ENTRY_WITHOUT_SCAN } from "./timeline-diary-fixture.ts";
 import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
 import { TIMELINE_FILE_LIGHTBOX_STATES } from "./timeline-file-lightbox.tsx";
 import { showMeasuringAll, TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";

@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import type { ExportFolderCheckRun } from "../../../../shared/api.ts";
+import type { ExportFolderCheckRun } from "../../../../shared/api/index.ts";
 import { useCommandInfo } from "../../../commands/index.ts";
 import { Icon, LinkButton } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";

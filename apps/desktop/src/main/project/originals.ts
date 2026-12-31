@@ -24,7 +24,7 @@ import {
   type FileState,
   type Mismatch,
 } from "@feldspur/media";
-import type { FileCheckPhase, OriginalsCheck, OriginalsSearchResult } from "../../shared/api.ts";
+import type { FileCheckPhase, OriginalsCheck, OriginalsSearchResult } from "../../shared/api/index.ts";
 import {
   defineErrors,
   type ErrorsOf,

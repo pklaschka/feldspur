@@ -4,8 +4,8 @@ import {
   DEVICE_MENU_SELECTOR as DEVICE_MENU,
   getDeviceEntrySelector,
   MATERIAL_ROOM_PATH as ROOM,
-} from "./material-selectors.ts";
-import { RESEARCHERS } from "../project/researchers.tsx";
+} from "../material-selectors.ts";
+import { RESEARCHERS } from "../project/index.ts";
 import type { GalleryState } from "../states.tsx";
 
 const withResearchers = { getResearchers: async () => RESEARCHERS };

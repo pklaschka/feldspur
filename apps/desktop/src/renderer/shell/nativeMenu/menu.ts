@@ -5,7 +5,7 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../../shared/api.ts";
+import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../../shared/api/index.ts";
 import { HELP_COMMANDS, toAccelerator, getKeysOn, type Command, type KeyPlatform } from "../../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../../project/index.ts";
 import { MATERIAL_COMMANDS } from "../../rooms/material/index.ts";

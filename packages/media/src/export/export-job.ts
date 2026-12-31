@@ -5,15 +5,14 @@
  * Context: put together by `prepareExportJob` (`export.ts`), used by the writers (`export-writers.ts`).
  */
 import type { AppliedVolume, AudioAnalysis, Id, Person, ProjectStore } from "@feldspur/core";
-import type { ExportFolder } from "./folder/export-folder.ts";
+import type { ExportFolder } from "./folder/index.ts";
 import type { ExportFolderState, KeepableFiles } from "./export-keep.ts";
 import type { ExportOptions } from "./export-options.ts";
 import type { ExportNames } from "./export-plan.ts";
 import type { ExportStills } from "./export-stills.ts";
-import type { MontageFormat } from "../montage/layout.ts";
-import type { MontageResult } from "../montage/montage-video.ts";
+import type { MontageFormat, MontageResult } from "../montage/index.ts";
 import type { CopyResult } from "./originals-copy.ts";
-import type { SessionTranscript } from "../documents/session-transcript.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 
 /** Everything the writers need: the state of the session at the start of the export, and where it goes. */
 export interface ExportJob {

@@ -12,6 +12,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { boundaryProblem, classesOf, moduleOf } from "./feldspur.mjs";
 
 const RENDERER = "/repo/apps/desktop/src/renderer";
+const TIMELINE = `${RENDERER}/rooms/timeline`;
+const MAIN = "/repo/apps/desktop/src/main";
+const MEDIA = "/repo/packages/media/src";
 
 describe("Module boundaries", () => {
   it.each`
@@ -49,7 +52,33 @@ describe("Module boundaries", () => {
     ${"shared file dialog imports a session part"}      | ${`${RENDERER}/files/TimeEntry.tsx`}       | ${"../session/index.ts"}        | ${/run in one direction only/}
     ${"shared session part imports a room"}             | ${`${RENDERER}/session/Minimap.tsx`}       | ${"../rooms/timeline/index.ts"} | ${/run in one direction only/}
     ${"package from outside"}                           | ${`${RENDERER}/ui/Button.tsx`}             | ${"react"}                      | ${null}
-    ${"shared types of the app"}                        | ${`${RENDERER}/platform/platform.ts`}      | ${"../../shared/api.ts"}        | ${null}
+    ${"shared types of the app"}                        | ${`${RENDERER}/platform/platform.ts`}      | ${"../../shared/api/index.ts"}  | ${null}
+  `("$scenario", ({ file, imported, message }) => {
+    const problem = boundaryProblem(file, imported);
+    if (message === null) expect(problem).toBeNull();
+    else expect(problem).toMatch(message);
+  });
+});
+
+describe("Doors of nested folders", () => {
+  it.each`
+    scenario                                       | file                                | imported                         | message
+    ${"folder imports its own file"}               | ${`${TIMELINE}/axis/Axis.tsx`}      | ${"./scale.ts"}                  | ${null}
+    ${"room imports a subfolder via its door"}     | ${`${TIMELINE}/Room.tsx`}           | ${"./axis/index.ts"}             | ${null}
+    ${"room imports a subfolder past its door"}    | ${`${TIMELINE}/Room.tsx`}           | ${"./axis/Axis.tsx"}             | ${/`rooms\/timeline\/axis` is imported past its door/}
+    ${"room reaches a folder inside a folder"}     | ${`${TIMELINE}/Room.tsx`}           | ${"./axis/tracks/index.ts"}      | ${/`rooms\/timeline\/axis` is imported past its door/}
+    ${"folder imports its neighbour via the door"} | ${`${TIMELINE}/axis/Axis.tsx`}      | ${"../playback/index.ts"}        | ${null}
+    ${"folder imports its neighbour past it"}      | ${`${TIMELINE}/axis/Axis.tsx`}      | ${"../playback/clock.ts"}        | ${/`rooms\/timeline\/playback` is imported past/}
+    ${"subfolder imports a file of the room"}      | ${`${TIMELINE}/axis/tracks/a.ts`}   | ${"../../store.ts"}              | ${null}
+    ${"subfolder imports the door of its room"}    | ${`${TIMELINE}/axis/Axis.tsx`}      | ${"../index.ts"}                 | ${/through its own door/}
+    ${"file imports the door of its own folder"}   | ${`${TIMELINE}/axis/Axis.tsx`}      | ${"./index.ts"}                  | ${/through its own door/}
+    ${"main process imports a folder past it"}     | ${`${MAIN}/ipc.ts`}                 | ${"./export/scopes/sessions.ts"} | ${/`export` is imported past its door/}
+    ${"main process imports via the door"}         | ${`${MAIN}/ipc.ts`}                 | ${"./export/index.ts"}           | ${null}
+    ${"main process imports shared types past it"} | ${`${MAIN}/ipc.ts`}                 | ${"../shared/api/session.ts"}    | ${/`api` is imported past its door/}
+    ${"package imports a folder past its door"}    | ${`${MEDIA}/montage/layout.ts`}     | ${"../import/probe.ts"}          | ${/`import` is imported past its door/}
+    ${"package folder imports a file at the top"}  | ${`${MEDIA}/montage/layout.ts`}     | ${"../process.ts"}               | ${null}
+    ${"stylesheets have no door"}                  | ${`${TIMELINE}/Room.tsx`}           | ${"./axis/Axis.module.css"}      | ${null}
+    ${"tests import what they test"}               | ${"/repo/packages/media/test/a.ts"} | ${"./fixtures/index.ts"}         | ${null}
   `("$scenario", ({ file, imported, message }) => {
     const problem = boundaryProblem(file, imported);
     if (message === null) expect(problem).toBeNull();
@@ -87,11 +116,30 @@ describe("Run in Oxlint", () => {
     (_, functionIndex) => `export const a${functionIndex} = () => {\n${createLongBody(50)}\n};\n`,
   ).join("");
 
+  /** Empty modules `file-01.ts`, `file-02.ts` … in a folder. */
+  const createFiles = (subfolder: string, fileCount: number) =>
+    Object.fromEntries(
+      Array.from({ length: fileCount }, (_, fileIndex) => [
+        `${subfolder}/file-${String(fileIndex + 1).padStart(2, "0")}.ts`,
+        `export {};\n`,
+      ]),
+    );
+
   beforeAll(() => {
     folder = mkdtempSync(join(tmpdir(), "feldspur-lint-"));
     const files: Record<string, string> = {
       "rooms/a/across.ts": `import "../b/index.ts";\n`,
       "rooms/b/index.ts": `export {};\n`,
+      // Reported: the first import. Allowed: the second, which gives its reason.
+      "rooms/a/nested.ts": `import "./inner/file.ts";\n// door: the door would bring Node along\nimport "./inner/other.ts";\n`,
+      // One more than the limit of 30, the stylesheet and the file Oxlint does not check included; one file reports.
+      ...createFiles("many", 29),
+      "many/A.module.css": "",
+      "many/notes.txt": "",
+      // Just at the limit; the files of the subfolder and hidden ones do not count.
+      ...createFiles("enough", 30),
+      "enough/.hidden": "",
+      "enough/deeper/one-more.ts": `export {};\n`,
       "ui/bridge.ts": `export const api = window.feldspur;\n`,
       "ui/date.ts": `export const now = new Date();\nexport const elapsed = Date.now();\n`,
       "ui/color.ts": `export const red = "#ff0000";\nexport const issue = "#251";\n`,
@@ -436,11 +484,15 @@ ${big}`,
       "module-functions",
       "module-order",
     ];
+    const folderLimits = {
+      "feldspur/max-folder-files": ["error", 30],
+      "feldspur/recommended-folder-files": ["warn", 20],
+    };
     writeFileSync(
       join(folder, "lint.json"),
       JSON.stringify({
         jsPlugins: [{ name: "feldspur", specifier: plugin }],
-        rules: Object.fromEntries(rules.map((rule) => [`feldspur/${rule}`, "error"])),
+        rules: { ...Object.fromEntries(rules.map((rule) => [`feldspur/${rule}`, "error"])), ...folderLimits },
       }),
     );
     try {
@@ -470,52 +522,57 @@ ${big}`,
     ).length;
 
   it.each`
-    file                         | rule                         | hits
-    ${"across.ts"}               | ${"module-boundaries"}       | ${1}
-    ${"bridge.ts"}               | ${"no-bridge"}               | ${1}
-    ${"date.ts"}                 | ${"no-date"}                 | ${1}
-    ${"color.ts"}                | ${"no-raw-color"}            | ${1}
-    ${"motion.ts"}               | ${"no-raw-motion"}           | ${2}
-    ${"text.tsx"}                | ${"no-fixed-text"}           | ${2}
-    ${"keys.ts"}                 | ${"library-homes"}           | ${3}
-    ${"binding.ts"}              | ${"library-homes"}           | ${0}
-    ${"store.ts"}                | ${"library-homes"}           | ${0}
-    ${"state.tsx"}               | ${"module-boundaries"}       | ${0}
-    ${"state.tsx"}               | ${"no-fixed-text"}           | ${0}
-    ${"Styled.tsx"}              | ${"css-module-classes"}      | ${3}
-    ${"Fine.tsx"}                | ${"css-module-classes"}      | ${0}
-    ${"Asking.tsx"}              | ${"css-module-classes"}      | ${1}
-    ${"Borrowed.tsx"}            | ${"css-module-classes"}      | ${1}
-    ${"Loose.tsx"}               | ${"css-module-classes"}      | ${1}
-    ${"union.ts"}                | ${"enum-from-list"}          | ${5}
-    ${"Flags.tsx"}               | ${"data-flags"}              | ${2}
-    ${"gallery.ts"}              | ${"module-boundaries"}       | ${1}
-    ${"error.ts"}                | ${"no-plain-error"}          | ${2}
-    ${"channel.ts"}              | ${"ipc-through-handle"}      | ${1}
-    ${"export.ts"}               | ${"export-docs"}             | ${2}
-    ${"german.ts"}               | ${"english-code"}            | ${2}
-    ${"keys-named.ts"}           | ${"key-names"}               | ${1}
-    ${"names.ts"}                | ${"no-single-letter-names"}  | ${8}
-    ${"ui-case.ts"}              | ${"uppercase-abbreviations"} | ${7}
-    ${"folders.ts"}              | ${"folder-not-dir"}          | ${8}
-    ${"number-cases.ts"}         | ${"no-number-enum"}          | ${4}
-    ${"durations.ts"}            | ${"duration-with-unit"}      | ${7}
-    ${"effects.ts"}              | ${"effect-comment"}          | ${3}
-    ${"generic.ts"}              | ${"generic-names"}           | ${5}
-    ${"open-points.ts"}          | ${"retired-words"}           | ${5}
-    ${"hearing.ts"}              | ${"no-hearing-code"}         | ${3}
-    ${"RowOrder.tsx"}            | ${"module-order"}            | ${3}
-    ${"constant-functions.ts"}   | ${"module-functions"}        | ${2}
-    ${"constant-functions.ts"}   | ${"module-order"}            | ${0}
-    ${"Semantic.tsx"}            | ${"semantic-elements"}       | ${4}
-    ${"SemanticControl.tsx"}     | ${"semantic-elements"}       | ${5}
-    ${"SemanticSlots.tsx"}       | ${"semantic-elements"}       | ${1}
-    ${"SemanticMacro.tsx"}       | ${"semantic-elements"}       | ${1}
-    ${"long.ts"}                 | ${"max-function-lines"}      | ${1}
-    ${"long-justified.ts"}       | ${"max-function-lines"}      | ${0}
-    ${"LongWithJsxComments.tsx"} | ${"max-function-lines"}      | ${0}
-    ${"file.ts"}                 | ${"max-lines"}               | ${1}
-    ${"file-justified.ts"}       | ${"max-lines"}               | ${0}
+    file                         | rule                          | hits
+    ${"across.ts"}               | ${"module-boundaries"}        | ${1}
+    ${"nested.ts"}               | ${"module-boundaries"}        | ${1}
+    ${"file-01.ts"}              | ${"max-folder-files"}         | ${1}
+    ${"file-02.ts"}              | ${"max-folder-files"}         | ${0}
+    ${"file-01.ts"}              | ${"recommended-folder-files"} | ${2}
+    ${"one-more.ts"}             | ${"recommended-folder-files"} | ${0}
+    ${"bridge.ts"}               | ${"no-bridge"}                | ${1}
+    ${"date.ts"}                 | ${"no-date"}                  | ${1}
+    ${"color.ts"}                | ${"no-raw-color"}             | ${1}
+    ${"motion.ts"}               | ${"no-raw-motion"}            | ${2}
+    ${"text.tsx"}                | ${"no-fixed-text"}            | ${2}
+    ${"keys.ts"}                 | ${"library-homes"}            | ${3}
+    ${"binding.ts"}              | ${"library-homes"}            | ${0}
+    ${"store.ts"}                | ${"library-homes"}            | ${0}
+    ${"state.tsx"}               | ${"module-boundaries"}        | ${0}
+    ${"state.tsx"}               | ${"no-fixed-text"}            | ${0}
+    ${"Styled.tsx"}              | ${"css-module-classes"}       | ${3}
+    ${"Fine.tsx"}                | ${"css-module-classes"}       | ${0}
+    ${"Asking.tsx"}              | ${"css-module-classes"}       | ${1}
+    ${"Borrowed.tsx"}            | ${"css-module-classes"}       | ${1}
+    ${"Loose.tsx"}               | ${"css-module-classes"}       | ${1}
+    ${"union.ts"}                | ${"enum-from-list"}           | ${5}
+    ${"Flags.tsx"}               | ${"data-flags"}               | ${2}
+    ${"gallery.ts"}              | ${"module-boundaries"}        | ${1}
+    ${"error.ts"}                | ${"no-plain-error"}           | ${2}
+    ${"channel.ts"}              | ${"ipc-through-handle"}       | ${1}
+    ${"export.ts"}               | ${"export-docs"}              | ${2}
+    ${"german.ts"}               | ${"english-code"}             | ${2}
+    ${"keys-named.ts"}           | ${"key-names"}                | ${1}
+    ${"names.ts"}                | ${"no-single-letter-names"}   | ${8}
+    ${"ui-case.ts"}              | ${"uppercase-abbreviations"}  | ${7}
+    ${"folders.ts"}              | ${"folder-not-dir"}           | ${8}
+    ${"number-cases.ts"}         | ${"no-number-enum"}           | ${4}
+    ${"durations.ts"}            | ${"duration-with-unit"}       | ${7}
+    ${"effects.ts"}              | ${"effect-comment"}           | ${3}
+    ${"generic.ts"}              | ${"generic-names"}            | ${5}
+    ${"open-points.ts"}          | ${"retired-words"}            | ${5}
+    ${"hearing.ts"}              | ${"no-hearing-code"}          | ${3}
+    ${"RowOrder.tsx"}            | ${"module-order"}             | ${3}
+    ${"constant-functions.ts"}   | ${"module-functions"}         | ${2}
+    ${"constant-functions.ts"}   | ${"module-order"}             | ${0}
+    ${"Semantic.tsx"}            | ${"semantic-elements"}        | ${4}
+    ${"SemanticControl.tsx"}     | ${"semantic-elements"}        | ${5}
+    ${"SemanticSlots.tsx"}       | ${"semantic-elements"}        | ${1}
+    ${"SemanticMacro.tsx"}       | ${"semantic-elements"}        | ${1}
+    ${"long.ts"}                 | ${"max-function-lines"}       | ${1}
+    ${"long-justified.ts"}       | ${"max-function-lines"}       | ${0}
+    ${"LongWithJsxComments.tsx"} | ${"max-function-lines"}       | ${0}
+    ${"file.ts"}                 | ${"max-lines"}                | ${1}
+    ${"file-justified.ts"}       | ${"max-lines"}                | ${0}
   `("$file: $rule fires $hits times", ({ file, rule, hits: expected }) => {
     expect(findHits(file, rule), output).toBe(expected);
   });

@@ -3,11 +3,11 @@
  * among the room's states.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { EvidenceView, SessionView, SourceView } from "../../../shared/api.ts";
+import type { EvidenceView, SessionView, SourceView } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";

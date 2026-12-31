@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { use, type ReactNode } from "react";
 import { useKeyLabelParts } from "../../commands/index.ts";
-import { Kbd } from "../text/Kbd.tsx";
+import { Kbd } from "../textParts/index.ts";
 import { IsLightboxMagnifierOnContext } from "./lightboxMagnifier.ts";
 import styles from "./LightboxKeyHints.module.css";
 

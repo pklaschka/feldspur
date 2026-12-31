@@ -1,4 +1,4 @@
-import type { ScanPageView } from "../../../shared/api.ts";
+import type { ScanPageView } from "../../../shared/api/index.ts";
 import type { ScanPagePictureProps } from "./ScanPagePicture.tsx";
 import { ShownScanPagePicture, useShownScanPageAspectRatio } from "./ShownScanPagePicture.tsx";
 

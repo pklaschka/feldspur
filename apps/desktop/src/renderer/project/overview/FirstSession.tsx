@@ -3,7 +3,7 @@
  * the session will stand in the header and the rooms that follow.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { NewSessionInput } from "../../../shared/api.ts";
+import type { NewSessionInput } from "../../../shared/api/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Sheet } from "../../ui/index.ts";
 import { CreateSessionButton, NewSessionForm, useNewSessionForm } from "./NewSessionForm.tsx";

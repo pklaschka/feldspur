@@ -23,9 +23,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { useCommandInfo, type Command } from "../../commands/index.ts";
-import { Button, IconButton, type ButtonProps } from "../buttons/Button.tsx";
+import { Button, type ButtonProps, IconButton } from "../buttons/index.ts";
 import { Icon, type IconName } from "../Icon.tsx";
-import { Kbd } from "../text/Kbd.tsx";
+import { Kbd } from "../textParts/index.ts";
 import { cx } from "../cx.ts";
 import styles from "./Menu.module.css";
 import { getInvokerProps } from "./invoker.ts";

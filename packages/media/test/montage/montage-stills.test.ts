@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../../src/import/import.ts";
 import { DEFAULT_FORMAT } from "../../src/montage/layout.ts";
 import { renderMontage, type OverlayRenderer } from "../../src/montage/montage-video.ts";
-import { createSessionTranscript } from "../../src/documents/session-transcript.ts";
+import { createSessionTranscript } from "../../src/session-transcript/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "../fixtures.ts";
 
 const FPS = DEFAULT_FORMAT.fps;

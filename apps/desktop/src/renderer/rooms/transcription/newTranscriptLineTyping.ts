@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { isOverlayOpen } from "../../commands/index.ts";
-import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "./textFields/focusTargets.ts";
+import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "./textFields/index.ts";
 
 /** Where typed text already has a place, or a key means something of its own. */
 const TYPING_TARGET_SELECTOR =

@@ -1,7 +1,7 @@
 /** The left half of the photo subject sheet: the whole picture, or the sentence why there is none. */
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { EnlargeablePicture } from "../EnlargeablePicture.tsx";

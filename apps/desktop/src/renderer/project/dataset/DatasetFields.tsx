@@ -11,8 +11,7 @@ import type { DatasetInfo } from "@feldspur/core/model";
 import { ACCESS_SUGGESTIONS, cleanDataset, toKeywordList, LICENSE_SUGGESTIONS } from "@feldspur/media/dataset";
 import { useRef, type ReactNode } from "react";
 import { Button, Field, TagInput, TextArea, TextInput } from "../../ui/index.ts";
-import { PeopleField } from "../people/PeopleField.tsx";
-import { useResearchers } from "../people/useResearchers.ts";
+import { PeopleField, useResearchers } from "../people/index.ts";
 import styles from "./DatasetFields.module.css";
 
 /** Properties of `DatasetFields`. */

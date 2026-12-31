@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from "react";
-import type { TranscriptLineView } from "../../../../../shared/api.ts";
+import type { TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { transcription } from "../../store.ts";
 import {
   editTranscriptLine,

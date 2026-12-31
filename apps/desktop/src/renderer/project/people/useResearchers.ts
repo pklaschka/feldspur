@@ -3,7 +3,7 @@
  * straight into the cache (`setResearchers`); every call is one step of the project's history, so it can be undone.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ResearcherInput, ResearcherView } from "../../../shared/api.ts";
+import type { ResearcherInput, ResearcherView } from "../../../shared/api/index.ts";
 import { getResearchersQuery, setResearchers, usePlatform } from "../../platform/index.ts";
 
 /**

@@ -3,12 +3,12 @@
  * as the design shows it (`text-import`), and what changes with the file: a recording without lines, a file that names
  * its speakers, lines behind the end of the recording, a file that cannot be used, and the question before replacing.
  */
-import type { RecordingTranscriptImportPreview } from "../../../shared/api.ts";
+import type { RecordingTranscriptImportPreview } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../../rooms/transcription/index.ts";
 import { showAfterSteps, type GalleryStep } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 import { showRoomWithPlayableRecordings } from "./transcription-playback.tsx";

@@ -7,7 +7,7 @@
 import { defineBusyError, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 import { verifyFolder, type FolderCheck } from "@feldspur/media";
-import { IPC, type ExportFolderCheckRun } from "../../shared/api.ts";
+import { IPC, type ExportFolderCheckRun } from "../../shared/api/index.ts";
 import { getMainWindow } from "../state.ts";
 
 const E = defineErrors("main/export-folder-check-run", {

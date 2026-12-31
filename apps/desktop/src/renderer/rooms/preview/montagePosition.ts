@@ -5,7 +5,7 @@
  * “Zwischenzeiten überspringen” switches. Pure functions over the shots of the montage (`MontagePreview.shots`).
  */
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
-import type { MontagePreview, MontagePreviewShot } from "../../../shared/api.ts";
+import type { MontagePreview, MontagePreviewShot } from "../../../shared/api/index.ts";
 import { findShotIndexAt } from "../../montage/index.ts";
 
 /**

@@ -4,17 +4,17 @@
  */
 import { contextKey } from "@feldspur/core/resolve";
 import { useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
 import { FILTERS } from "../filter.ts";
 import {
   findLargeViewDialogKey,
-  isImage,
   getPages,
   getPhotosToStackOnto,
   getPredecessors,
-} from "../fileTasks/fileTasks.ts";
+  isImage,
+} from "../fileDialogs/index.ts";
 import { material, type FileDialogRequest } from "../store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../../files/index.ts";

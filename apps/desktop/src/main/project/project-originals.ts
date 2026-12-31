@@ -10,7 +10,7 @@ import { dirname } from "node:path";
 import type { FieldSession, Id, ProjectStore, Source } from "@feldspur/core";
 import { getNowIso } from "@feldspur/core/time";
 import { checkSources, type FileCheck } from "@feldspur/media";
-import type { OriginalAtRisk, OriginalsFolder, ProjectOriginals } from "../../shared/api.ts";
+import type { OriginalAtRisk, OriginalsFolder, ProjectOriginals } from "../../shared/api/index.ts";
 import { getAllSources, hashCache, getQuickFileChecks } from "./originals.ts";
 
 /** When every original of a project was last read in full, as an ISO time. */

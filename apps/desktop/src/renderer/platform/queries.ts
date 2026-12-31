@@ -9,7 +9,7 @@
 import type { MontageMode } from "@feldspur/core/montage";
 import { toMilliseconds } from "@feldspur/core/time";
 import { infiniteQueryOptions, MutationCache, notifyManager, QueryClient, queryOptions } from "@tanstack/react-query";
-import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api.ts";
+import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api/index.ts";
 import type { Platform } from "./platform.ts";
 
 const HISTORY_KEY = ["history"] as const;

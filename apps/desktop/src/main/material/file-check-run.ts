@@ -5,7 +5,7 @@
  * reloaded.
  */
 import { defineBusyError, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
-import { IPC, type FileCheckProgress, type FileCheckRun } from "../../shared/api.ts";
+import { IPC, type FileCheckProgress, type FileCheckRun } from "../../shared/api/index.ts";
 import { getMainWindow } from "../state.ts";
 
 const E = defineErrors("main/file-check-run", {

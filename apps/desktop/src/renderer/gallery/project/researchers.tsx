@@ -2,10 +2,10 @@
  * States of the gallery for the part “Forschende” of “Projekt und Datensatz”: the list, a project without
  * researchers, the row's menu, and the dialog while adding and after the main process rejected an ORCID iD.
  */
-import type { ResearcherView } from "../../../shared/api.ts";
+import type { ResearcherView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
-import { SESSION_ID } from "../fixtures.ts";
+import { SESSION_ID } from "../fixtures/index.ts";
 import type { GalleryState } from "../states.tsx";
 
 const RESEARCHERS_PATH = "/project/researchers";

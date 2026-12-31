@@ -5,7 +5,7 @@
  */
 import type { Id, PlainDateTimeMs } from "@feldspur/core";
 import { getSessionEpisodes, isRecordingWithSound } from "@feldspur/media";
-import type { EpisodeView, GapView } from "../../shared/api.ts";
+import type { EpisodeView, GapView } from "../../shared/api/index.ts";
 import type { SessionViewBasis } from "./view-basis.ts";
 
 /**

@@ -10,9 +10,9 @@
 import type { Device, EvidenceKind, ProjectStore, Source } from "@feldspur/core";
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
-import { IMAGE_KINDS, type ImageKind } from "../../shared/api.ts";
-import { changeWithDateFromMaterial } from "../time-evidence/material-date.ts";
-import { getSessionOfSources } from "../material/sources.ts";
+import { IMAGE_KINDS, type ImageKind } from "../../shared/api/index.ts";
+import { changeWithDateFromMaterial } from "../time-evidence/index.ts";
+import { getSessionOfSources } from "../material/index.ts";
 
 const E = defineErrors("main/page-images", {
   mainImageOfSelf: defineInputError(),

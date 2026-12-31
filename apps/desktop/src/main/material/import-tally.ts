@@ -6,7 +6,7 @@
  */
 import type { SourceKind } from "@feldspur/core/model";
 import { toPlainDateString } from "@feldspur/core/time";
-import type { ImportedFileWarning, OtherDate, ScanTally, SourceView } from "../../shared/api.ts";
+import type { ImportedFileWarning, OtherDate, ScanTally, SourceView } from "../../shared/api/index.ts";
 
 /** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);

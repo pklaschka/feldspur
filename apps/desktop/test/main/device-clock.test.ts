@@ -16,7 +16,7 @@ import {
   setDeviceStampMeaning,
 } from "../../src/main/time-evidence/device-clock.ts";
 import { findAnchoredDevice, getDeviceClockState } from "../../src/renderer/platform/device-clock.ts";
-import { splitAheadOfReferenceMs } from "../../src/renderer/rooms/timeline/deviceClocks/table/deviceClockOffset.ts";
+import { splitAheadOfReferenceMs } from "../../src/renderer/rooms/timeline/tasks/deviceClocks/table/deviceClockOffset.ts";
 import { getSessionView } from "../../src/main/view/view.ts";
 
 let folder: string;

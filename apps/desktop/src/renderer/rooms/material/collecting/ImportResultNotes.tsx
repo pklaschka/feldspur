@@ -2,7 +2,7 @@ import { restoreFromWire } from "@feldspur/core/errors";
 import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../../errors/index.ts";
-import type { ImportedFileWarning, OtherDate, SourceView } from "../../../../shared/api.ts";
+import type { ImportedFileWarning, OtherDate, SourceView } from "../../../../shared/api/index.ts";
 import type { Collected as CollectOutcome } from "../../../platform/index.ts";
 import { LinkButton, Note } from "../../../ui/index.ts";
 import { getOpenWarnings, WARNING_TEXT } from "./collectText.ts";

@@ -1,7 +1,7 @@
 /** The sum at the bottom of the dialog “Alle Einsätze ausgeben” (`ProjectExportDialog.tsx`). */
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SessionInProjectExportOverview } from "../../../shared/api.ts";
+import type { SessionInProjectExportOverview } from "../../../shared/api/index.ts";
 import { formatDurationShort, formatExportSize } from "../../i18n/index.ts";
 import styles from "./ProjectExportSummary.module.css";
 

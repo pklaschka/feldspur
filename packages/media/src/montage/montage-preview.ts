@@ -12,7 +12,7 @@ import { type MediaRef, type MontageShot, type MontageShotKind, planShots } from
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import { getOverlayHeader, type OverlayHeader } from "./montage-video.ts";
-import type { SessionTranscript } from "../documents/session-transcript.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 
 /** A running recording in one shot of the preview. */
 export interface MontagePreviewMedia {

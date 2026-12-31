@@ -6,7 +6,7 @@ import { DEFAULT_FORMAT, type MontageFormat, type RESOLUTIONS, getWidthFor } fro
 import { type Id } from "@feldspur/core";
 import { type MontageQuality } from "@feldspur/core/montage";
 import { type MontageShot, planShots } from "./montage-shots.ts";
-import { type SessionTranscript } from "../documents/session-transcript.ts";
+import type { SessionTranscript } from "../session-transcript/index.ts";
 
 /** What `estimateMontageBytes` says about the size of a montage video, in bytes. */
 interface MontageBytesEstimate {
