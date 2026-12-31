@@ -3,8 +3,7 @@
  * speaker label typed in front moves into the speaker field and back, which line Enter creates, and how the text of a
  * line that could not be created comes back.
  */
-import type { NewTranscriptLineDraft } from "../../store.ts";
-import { parseLeadingSpeaker, toOneParagraph } from "../transcriptLines.ts";
+import { type NewTranscriptLineDraft, parseLeadingSpeaker, toOneParagraph } from "../../model/index.ts";
 
 /** A line as `addTranscriptLine` takes it. */
 export interface NewTranscriptLine {

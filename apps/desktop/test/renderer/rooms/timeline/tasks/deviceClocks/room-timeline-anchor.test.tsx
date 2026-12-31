@@ -10,17 +10,17 @@ import { getSessionPlainDateTimeMs } from "../../../../../../src/renderer/galler
 import { addDays } from "@feldspur/core/time";
 import { toMediaPosition } from "../../../../../../src/shared/duration-digits.ts";
 import { playback, resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
+import { click, closeApps, getToasts, openApp, press, settleAfter, type } from "../../../../shell/shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "../../../../../stand-in-players.ts";
 import {
+  createObservedTimeEvidenceInput,
   findDeviceClockFiles,
   findLikelyReferencePoint,
   findReferenceRecordings,
   getAnchorOffsetMs,
   getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
-  createObservedTimeEvidenceInput,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorPoints.ts";
-import { click, closeApps, getToasts, openApp, press, settleAfter, type } from "../../../../shell/shell-app.tsx";
-import { standInForPlayersAndWebAudio } from "../../../../../stand-in-players.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/anchorPoints.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PHOTO = getSource("f9");

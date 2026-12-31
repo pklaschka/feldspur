@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ANCHOR_POINT_KINDS, type AnchorPointKind } from "../anchorPoints.ts";
+import { ANCHOR_POINT_KINDS, type AnchorPointKind } from "../../../model/index.ts";
 import styles from "./AnchorPointPane.module.css";
 
 /** Properties of `AnchorPointPane`. */

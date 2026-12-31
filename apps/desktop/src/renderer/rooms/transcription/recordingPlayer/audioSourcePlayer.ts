@@ -7,17 +7,19 @@
 import type { MonotonicMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import {
-  type CuableMediaElement,
-  CuedMedia,
   findRecordingsNear,
   getMediaSecondsAt,
-  JointStart,
-  type MediaTarget,
   type PlayableRecording,
   releaseSound,
   type Sound,
-  StartLatency,
 } from "../../../session/index.ts";
+import {
+  type CuableMediaElement,
+  CuedMedia,
+  JointStart,
+  type MediaTarget,
+  StartLatency,
+} from "../../../sound/index.ts";
 
 /** What is needed of the media element that plays another recording's sound. */
 export type AudioSourceSound = Sound & CuableMediaElement & Pick<HTMLMediaElement, "addEventListener">;

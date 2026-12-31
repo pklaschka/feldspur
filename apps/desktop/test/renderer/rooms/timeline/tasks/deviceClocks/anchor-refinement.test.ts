@@ -11,15 +11,14 @@ import { SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/se
 import { formatDurationDigits } from "../../../../../../src/renderer/i18n/index.ts";
 import {
   clampRefinementOffsetMs,
-  findAnchorRefinement,
+  getAnchorRefinementAtPlace,
+  getEmptyViewFractions,
   getRefinedAnchorOffsetMs,
   getRefinementStereoPair,
-  getEmptyViewFractions,
-  VISIBLE_DURATIONS_MS,
   isRefinedPointInFile,
   isWaveformMoved,
-  getAnchorRefinementAtPlace,
   toRefinedAnchorInput,
+  VISIBLE_DURATIONS_MS,
 } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/anchorRefinement.ts";
 import { getRefinementTicks } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/waveforms/anchorRefinementTicks.ts";
 import { getWaveformShape } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/waveforms/waveformShape.ts";
@@ -29,6 +28,7 @@ import {
   getWaveformTileRanges,
 } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/waveforms/waveformTiles.ts";
 import { showsUndoMessage } from "../../../../../../src/renderer/shell/history.ts";
+import { findAnchorRefinement } from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement.ts";
 
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = SESSION_VIEW.anchors[0]!;

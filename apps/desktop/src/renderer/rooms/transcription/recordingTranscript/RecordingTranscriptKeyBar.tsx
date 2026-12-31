@@ -5,7 +5,7 @@ import { Kbd, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { RecordingPointTime } from "../subject/index.ts";
 import { transcription } from "../store.ts";
-import { formatTranscriptLineTime } from "./transcriptLines.ts";
+import { formatTranscriptLineTime } from "../model/index.ts";
 import styles from "./RecordingTranscriptKeyBar.module.css";
 
 /**

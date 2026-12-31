@@ -8,16 +8,8 @@ import { useId } from "react";
 import type { SessionView } from "../../../shared/api/index.ts";
 import { runCommand } from "../../commands/index.ts";
 import { getEnvelopesQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
-import { getAxisRange, getContentRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import {
-  getTracks,
-  Timeline,
-  TimelineMinimap,
-  type Track,
-  useOccupiedRange,
-  useTimelineViewport,
-} from "./axis/index.ts";
+import { Timeline, TimelineMinimap, useOccupiedRange, useTimelineViewport } from "./axis/index.ts";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { preventPressOnSpaceKeyUp, togglePlaybackOnSpaceKeyDown } from "./spaceKey.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
@@ -25,6 +17,8 @@ import { ConflictInspector, findInspectedDecisionPoint, TaskPanel } from "./task
 import { useTimelinePlayback } from "./playback/index.ts";
 import { FileInspector, useInspectedFile } from "./fileInspector/index.ts";
 import { useOpenTask } from "./useOpenTask.ts";
+import { getAxisRange, getContentRange } from "../../model/index.ts";
+import { getTracks, type Track } from "./model/index.ts";
 import styles from "./Room.module.css";
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */

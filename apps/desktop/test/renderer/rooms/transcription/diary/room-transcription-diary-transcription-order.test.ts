@@ -6,16 +6,16 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DIARY_ENTRY_WITHOUT_SCAN } from "../../../../../src/renderer/gallery/fixtures/timeline-diary-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "../../../../../src/renderer/gallery/transcription/transcription-fixture.ts";
-import {
-  getDiaryEntryPlaceOnScan,
-  getUntranscribedDiaryEntries,
-  getDiaryTranscriptionNeighbours,
-  getDiaryTranscriptionOrder,
-  isTranscriptionWorkDone,
-} from "../../../../../src/renderer/rooms/transcription/diary/entryNavigation/diaryTranscriptionOrder.ts";
 import { getDiaryTranscriptionTally } from "../../../../../src/renderer/rooms/transcription/diary/entryNavigation/diaryTranscriptionTally.ts";
 import { getDiaryListItems } from "../../../../../src/renderer/rooms/transcription/list/sections/transcriptionListItems.ts";
 import type { DiaryEntryView, SessionView } from "../../../../../src/shared/api/index.ts";
+import {
+  getDiaryEntryPlaceOnScan,
+  getDiaryTranscriptionNeighbours,
+  getDiaryTranscriptionOrder,
+  getUntranscribedDiaryEntries,
+  isTranscriptionWorkDone,
+} from "../../../../../src/renderer/rooms/transcription/model/diaryTranscriptionOrder.ts";
 
 describe("order of typing up", () => {
   it("leads through the entries on scans first, then framed context, then what has no scan", () => {

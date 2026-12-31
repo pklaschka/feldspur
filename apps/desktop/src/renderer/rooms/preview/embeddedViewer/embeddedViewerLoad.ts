@@ -6,7 +6,7 @@
 import type { AppliedVolume } from "@feldspur/core/volume";
 import type { MontagePreview, SessionPreview, SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { getMontagePreviewMediaBySourceId } from "../../../montage/index.ts";
-import { getAppliedVolumeOfSource } from "../../../platform/index.ts";
+import { getAppliedVolumeOfSource } from "../../../sound/index.ts";
 
 /** The parts of the message `load` that come from the session's view. */
 export interface EmbeddedViewerSources {

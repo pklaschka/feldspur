@@ -1,6 +1,6 @@
 import { toCSSVars } from "../../../../ui/index.ts";
-import { formatPercent } from "../../../../session/index.ts";
 import type { GhostPlacement, TrackItemGhost } from "./placementPreview.ts";
+import { formatPercent } from "../../../../model/index.ts";
 import styles from "./TimelineItemGhost.module.css";
 
 /** Properties of `TimelineItemGhost`. */

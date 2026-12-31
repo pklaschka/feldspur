@@ -6,18 +6,18 @@ import { useCommand } from "../../../commands/index.ts";
 import { playback, usePlayback, useUncachedMediaAddress } from "../../../platform/index.ts";
 import {
   AudioSourceSelect,
-  clampToRange,
   findRecordingRange,
   isAudioSourceAvailable,
   isRecordingCovering,
+  type RecordingRange,
   VideoLightbox,
   type VideoLightboxLoadState,
   type VideoLightboxPlayback,
-  type RecordingRange,
 } from "../../../session/index.ts";
 import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "../commands.ts";
 import { hasNoRecordingToPlay, timeline } from "../store.ts";
 import { useVideoAtPlayhead } from "../playback/index.ts";
+import { clampToRange } from "../../../model/index.ts";
 
 /** Properties of `TimelineVideoLightbox`. */
 export interface TimelineVideoLightboxProps {

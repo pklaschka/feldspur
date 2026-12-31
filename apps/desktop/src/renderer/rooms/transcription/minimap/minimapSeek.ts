@@ -5,9 +5,9 @@
  */
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
-import { findMediaMsAtPlayhead, type MinimapSeekDirection } from "../../../session/index.ts";
-import { getRecordings } from "../subject/index.ts";
-import { getTranscriptLinesOfRecording } from "../recordingTranscript/index.ts";
+import type { MinimapSeekDirection } from "../../../session/index.ts";
+import { findMediaMsAtPlayhead } from "../../../model/index.ts";
+import { getRecordings, getTranscriptLinesOfRecording } from "../model/index.ts";
 
 /** A recording and the point in it, in ms from the start of the file, at which it stands at a time. */
 export interface RecordingPoint {

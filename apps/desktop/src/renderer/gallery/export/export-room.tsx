@@ -21,7 +21,7 @@ import {
 } from "./export-fixture.ts";
 import { ENDED_EXPORT_STATES } from "./export-ended.tsx";
 import { STALE_EXPORT_STATES } from "./export-stale.tsx";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/export`;
 

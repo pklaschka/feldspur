@@ -5,7 +5,7 @@
  * time at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
  */
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
-import { getAxisDurationMs, type AxisRange } from "../../../session/index.ts";
+import { type AxisRange, getAxisDurationMs } from "../../../model/index.ts";
 
 /** The farthest and the closest zoom of an axis, in pixels per minute. */
 export interface ZoomRange {

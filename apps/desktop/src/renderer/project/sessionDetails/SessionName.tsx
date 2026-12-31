@@ -7,9 +7,9 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
 import { useErrorToast } from "../../errors/index.ts";
 import { TextInput } from "../../ui/index.ts";
-import { NewSessionFields } from "../overview/index.ts";
 import { useSessionActions } from "./SessionActions.tsx";
 import { useSessionMutations } from "./useSessionMutations.ts";
+import { NewSessionFields } from "./NewSessionFields.tsx";
 import styles from "./SessionName.module.css";
 
 /**

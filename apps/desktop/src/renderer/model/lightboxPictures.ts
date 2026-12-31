@@ -2,7 +2,7 @@
  * Which pictures of a file can be shown in the lightbox, one after the other (`FilePictureLightbox.tsx`). Pure
  * calculation from the session's view, tested in `apps/desktop/test/renderer/platform/lightbox-pictures.test.ts`.
  */
-import type { ScanPageView, SessionView, SourceView } from "../../../shared/api/index.ts";
+import type { ScanPageView, SessionView, SourceView } from "../../shared/api/index.ts";
 
 /** One picture to show in the lightbox: an image file, or a page of a PDF scan. */
 export interface LightboxPicture {

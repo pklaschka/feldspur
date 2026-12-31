@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { SessionView } from "../../../../../../shared/api/index.ts";
-import { findAnchorRefinement, type AnchorRefinement } from "./anchorRefinement.ts";
 import { timeline } from "../../../store.ts";
+import { type AnchorRefinement, findAnchorRefinement } from "../../../model/index.ts";
 
 /**
  * The anchor that is finely aligned in the task panel (“Feinabgleich”), as the room's store names it: a set anchor,

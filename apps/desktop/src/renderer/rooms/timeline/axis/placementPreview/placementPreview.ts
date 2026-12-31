@@ -5,10 +5,14 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceView } from "../../../../../shared/api/index.ts";
-import { getAxisFraction, type AxisRange } from "../../../../session/index.ts";
-import { type AnchorPointKind, SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "../../tasks/index.ts";
-import type { PendingAnchor } from "../../store.ts";
-import type { TimelineItem, Track } from "../tracks/index.ts";
+import { type AxisRange, getAxisFraction } from "../../../../model/index.ts";
+import {
+  type AnchorPointKind,
+  type PendingAnchor,
+  SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
+  type TimelineItem,
+  type Track,
+} from "../../model/index.ts";
 
 /**
  * The outline of an item at a place it does not lie at: where it lay before (`before`), or where it would move

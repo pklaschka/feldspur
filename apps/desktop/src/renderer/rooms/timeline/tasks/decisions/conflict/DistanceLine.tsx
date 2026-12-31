@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../../../shared/api/index.ts";
-import { isRecording } from "../../../../../files/index.ts";
 import { formatDurationWithUnit } from "../../../../../i18n/index.ts";
 import { getChoiceDistanceMs, type ConflictChoice } from "./conflictChoices.ts";
+import { isRecording } from "../../../../../model/index.ts";
 import styles from "./DistanceLine.module.css";
 
 /** “Abstand 7:28 Min. · das Video ist 7:28 Min. lang”: how far the times lie apart, beside the recording's length. */

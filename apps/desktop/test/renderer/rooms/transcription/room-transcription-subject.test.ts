@@ -11,7 +11,7 @@ import {
   getRecordings,
   getSubjectSearch,
   getTranscriptionSubject,
-} from "../../../../src/renderer/rooms/transcription/subject/subject.ts";
+} from "../../../../src/renderer/rooms/transcription/model/subject.ts";
 
 /** The photo F-001 of the sample session, kept as context. */
 const PHOTO_ID = SESSION_VIEW.sources.find((source) => source.sourceKind === "photo")!.id;

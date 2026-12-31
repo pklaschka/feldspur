@@ -2,7 +2,7 @@
 import { useCommandInfo } from "../../../commands/index.ts";
 import { Button, Kbd } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import type { PhotoSubjectNeighbours } from "./photoSubjectOrder.ts";
+import type { PhotoSubjectNeighbours } from "../model/index.ts";
 import styles from "./PhotoSubjectStepButtons.module.css";
 
 /** Properties of `PhotoSubjectStepButtons`. */

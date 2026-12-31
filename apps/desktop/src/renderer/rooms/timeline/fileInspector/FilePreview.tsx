@@ -5,15 +5,11 @@ import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { Badge, EnlargeButton, Icon } from "../../../ui/index.ts";
-import {
-  FilePictureLightbox,
-  hasLightboxPicture,
-  ScanPagePicture,
-  findRecordingRange,
-} from "../../../session/index.ts";
+import { FilePictureLightbox, findRecordingRange, ScanPagePicture } from "../../../session/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { TimelineVideoLightbox } from "./TimelineVideoLightbox.tsx";
 import { useVideoAtPlayhead } from "../playback/index.ts";
+import { hasLightboxPicture } from "../../../model/index.ts";
 import styles from "./FilePreview.module.css";
 
 /** The room's commands whose keys apply while a photo or scan is in the lightbox; ← and → page there. */

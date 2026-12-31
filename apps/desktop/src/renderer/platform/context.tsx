@@ -10,8 +10,8 @@ import { followCollecting } from "./collecting.ts";
 import { followFileCheckRun } from "./file-check.ts";
 import { followExportFolderCheckRun, followExportRun } from "./export/index.ts";
 import type { Platform } from "./platform.ts";
-import { followVolumeLevelsMeasurement } from "./volume/index.ts";
 import { followWindowClosing } from "./windowClosing.ts";
+import { followVolumeLevelsMeasurement } from "./volume-measurement.ts";
 
 const PlatformContext = createContext<Platform | null>(null);
 

@@ -6,10 +6,10 @@ import { Plural, Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../../shared/api/index.ts";
-import { getHighlightedParts, getTextFromSearchedPlace } from "../../platform/index.ts";
 import { LineClampedText, NoValue, SessionDateAndTitle, useOverflows } from "../../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
 import { isPlainTimeStringQuery } from "./searchQuery.ts";
+import { getHighlightedParts, getTextFromSearchedPlace } from "../../model/index.ts";
 import styles from "./SearchResults.module.css";
 
 /** A hit with its place in the list (for the keys) and the session it is in. */

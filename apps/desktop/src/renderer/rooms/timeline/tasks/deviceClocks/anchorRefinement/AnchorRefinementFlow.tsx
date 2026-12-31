@@ -12,7 +12,6 @@ import {
   getAnchorRefinementAtPlace,
   toRefinedAnchorInput,
   VISIBLE_DURATIONS_MS,
-  type AnchorRefinement,
   type VisibleDuration,
 } from "./anchorRefinement.ts";
 import { AnchorRefinementControls } from "./AnchorRefinementControls.tsx";
@@ -24,6 +23,7 @@ import { TaskPanelFlowHeader } from "../../taskParts/index.ts";
 import { useLoudSpotChoice } from "./useLoudSpotChoice.ts";
 import { useRefinementDraft } from "./useRefinementDraft.ts";
 import { useSessionChangeMutation } from "../../../useSessionChangeMutation.ts";
+import type { AnchorRefinement } from "../../../model/index.ts";
 import styles from "./AnchorRefinementFlow.module.css";
 
 /** Properties of `AnchorRefinementFlow`. */

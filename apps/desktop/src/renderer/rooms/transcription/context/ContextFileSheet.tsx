@@ -9,16 +9,16 @@ import type { ContextView, SessionView, SourceView } from "../../../../shared/ap
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
-import { countSearchedWordsSideBySide } from "../../../platform/index.ts";
 import { SavedMark, Sheet } from "../../../ui/index.ts";
 import { SheetBar } from "../SheetBar.tsx";
 import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { useIsMountedRef } from "../leaving.ts";
 import { SearchedText, TextFieldGroup, useIsPlaceHighlighted, useSearchQueryAt } from "../textFields/index.ts";
 import { MentionedBy } from "../diary/index.ts";
-import { hasImageDescription, ImageDescriptionField, useImageDescriptionDraft } from "../photo/index.ts";
-import { getContextLabel } from "../subject/index.ts";
+import { ImageDescriptionField, useImageDescriptionDraft } from "../photo/index.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
+import { countSearchedWordsSideBySide } from "../../../model/index.ts";
+import { getContextLabel, hasImageDescription } from "../model/index.ts";
 import styles from "./ContextFileSheet.module.css";
 
 /** Properties of `ContextFileSheet`. */

@@ -5,8 +5,8 @@
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api/index.ts";
-import { isRecording } from "../files/index.ts";
-import { getAppliedVolumeOfSource } from "../platform/index.ts";
+import { isRecording } from "../model/index.ts";
+import { getAppliedVolumeOfSource } from "../sound/index.ts";
 
 /** A recording that can sound: an audio or video file with a position on the axis. */
 export interface PlayableRecording {

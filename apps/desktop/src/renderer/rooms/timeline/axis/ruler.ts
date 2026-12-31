@@ -12,7 +12,8 @@ import {
   type PlainDateTimeMs,
 } from "@feldspur/core/time";
 import { formatDate, formatMonth } from "../../../i18n/index.ts";
-import { getTickPlainDateTimeMsList, isAcrossDays, type AxisRange } from "../../../session/index.ts";
+import { isAcrossDays } from "../../../session/index.ts";
+import { type AxisRange, getTickPlainDateTimeMsList } from "../../../model/index.ts";
 
 /** The distance between two ticks of the ruler. */
 export interface TickStep {

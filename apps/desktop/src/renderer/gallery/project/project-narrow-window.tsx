@@ -6,7 +6,7 @@ import { showApp, showInNarrowWindow } from "../acting.tsx";
 import { CHANGE_LOG } from "./project-fixture.ts";
 import { AT_RISK } from "./project-originals.tsx";
 import { RESEARCHERS } from "./researchers.tsx";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 /** The parts whose forms, tables, chips and buttons need the most room. */
 export const PROJECT_NARROW_WINDOW_STATES: readonly GalleryState[] = [

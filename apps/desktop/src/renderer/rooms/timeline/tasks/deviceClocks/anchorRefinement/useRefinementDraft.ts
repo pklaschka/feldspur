@@ -5,9 +5,8 @@ import type { AutomaticAlignmentResult } from "../../../../../../shared/api/inde
 import { playback, usePlatform, type Platform } from "../../../../../platform/index.ts";
 import {
   clampRefinementOffsetMs,
-  getRefinedDeviceClockMediaMs,
   getAnchorRefinementAtPlace,
-  type AnchorRefinement,
+  getRefinedDeviceClockMediaMs,
 } from "./anchorRefinement.ts";
 import { clampAnchorPlaceOffsetMs, findAnchorPlaceLimits } from "./anchorPlace.ts";
 import {
@@ -17,6 +16,7 @@ import {
   UNCHANGED_REFINEMENT_DRAFT,
   type RefinementDraft,
 } from "./refinementDraft.ts";
+import type { AnchorRefinement } from "../../../model/index.ts";
 
 /** What “Automatisch ausrichten” asks the main process: both points, and how far to look around the moved one. */
 type AutomaticAlignmentRequest = Parameters<Platform["findAutomaticAlignment"]>[0];

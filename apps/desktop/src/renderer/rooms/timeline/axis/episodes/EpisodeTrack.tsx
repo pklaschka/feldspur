@@ -2,15 +2,20 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useId, useRef, type Ref } from "react";
 import type { EpisodeView, SessionView } from "../../../../../shared/api/index.ts";
-import { areEpisodesProvisional, isRecording } from "../../../../files/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
 import { toCSSVars } from "../../../../ui/index.ts";
-import { formatPercent, getAxisFraction, type AxisRange } from "../../../../session/index.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "../timelineViewport.ts";
 import { EpisodeTrackItem, type EpisodeTrackItemProps } from "./EpisodeTrackItem.tsx";
 import { PendingEpisodes } from "./PendingEpisodes.tsx";
 import { EpisodeMenu, type EpisodeMenuProps } from "./EpisodeMenu.tsx";
 import { useSessionChangeMutation } from "../../useSessionChangeMutation.ts";
+import {
+  areEpisodesProvisional,
+  type AxisRange,
+  formatPercent,
+  getAxisFraction,
+  isRecording,
+} from "../../../../model/index.ts";
 import styles from "./EpisodeTrack.module.css";
 
 /** Properties of `EpisodeTrack`. */

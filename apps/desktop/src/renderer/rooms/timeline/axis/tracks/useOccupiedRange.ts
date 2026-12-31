@@ -1,12 +1,12 @@
 import type { SessionView } from "../../../../../shared/api/index.ts";
+import { type TrackItemGhost, useGetPlacementPreview } from "../placementPreview/index.ts";
 import {
+  type AxisRange,
   clampToRange,
   getContentRange,
   getPlainDateTimeMsAtAxisFraction,
-  type AxisRange,
-} from "../../../../session/index.ts";
-import { type TrackItemGhost, useGetPlacementPreview } from "../placementPreview/index.ts";
-import type { Track } from "./tracks.ts";
+} from "../../../../model/index.ts";
+import type { Track } from "../../model/index.ts";
 
 /**
  * From when to when something stands on the axis right now, which is how far one can scroll (`TimelineViewport`): see

@@ -2,11 +2,11 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { Icon, toCSSVars } from "../../../../ui/index.ts";
-import { formatPercent } from "../../../../session/index.ts";
 import { AnchorLink } from "./AnchorLink.tsx";
-import type { AnchorPointPlacement } from "../tracks/index.ts";
 import styles from "./AnchorMark.module.css";
 import { getInvokerProps } from "../../../../ui/index.ts";
+import { formatPercent } from "../../../../model/index.ts";
+import type { AnchorPointPlacement } from "../../model/index.ts";
 
 /** Properties of `AnchorMark`. */
 export interface AnchorMarkProps {

@@ -8,13 +8,14 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ProposalView, SessionView } from "../../../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { getViewWithNothingToDecide } from "../../../../../../src/renderer/gallery/timeline/timeline-views.ts";
-import { findDeviceProposal, resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
+import { resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
 import {
   findClearProposals,
   isClearProposal,
 } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/proposals.ts";
 import { showsUndoMessage } from "../../../../../../src/renderer/shell/history.ts";
 import { click, closeApps, getToasts, openApp, press } from "../../../../shell/shell-app.tsx";
+import { findDeviceProposal } from "../../../../../../src/renderer/model/deviceClock.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PHONE = SESSION_VIEW.devices.find((device) => device.id === "phone")!;

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { onPosition } from "../../../platform/index.ts";
-import type { AxisRange } from "../../../session/index.ts";
 import { TimelineViewport } from "./timelineViewport.ts";
 import { timeline } from "../store.ts";
+import type { AxisRange } from "../../../model/index.ts";
 
 /**
  * The `TimelineViewport` (zoom and scroll position) of one session's axis: it opens where the room was left, follows

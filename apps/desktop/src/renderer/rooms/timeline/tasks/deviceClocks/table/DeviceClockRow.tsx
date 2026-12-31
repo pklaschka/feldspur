@@ -2,11 +2,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../../../../shared/api/index.ts";
 import { formatDurationDigitsWithDays } from "../../../../../i18n/index.ts";
-import { findDeviceProposal, getDeviceClockState, type Platform } from "../../../../../platform/index.ts";
+import type { Platform } from "../../../../../platform/index.ts";
 import { NoValue, useSettle } from "../../../../../ui/index.ts";
 import { DeviceClockActions } from "./DeviceClockActions.tsx";
 import { DeviceClockName } from "./DeviceClockName.tsx";
 import { DeviceClockBasis } from "./DeviceClockBasis.tsx";
+import { findDeviceProposal, getDeviceClockState } from "../../../../../model/index.ts";
 import styles from "./DeviceClockRow.module.css";
 
 /** Asks the row of a device to take the focus; a new object for each request. */

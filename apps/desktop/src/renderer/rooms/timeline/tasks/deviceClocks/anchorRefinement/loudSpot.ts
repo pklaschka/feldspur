@@ -12,10 +12,9 @@ import {
   type AnchorPlaceEnvelopes,
   type AnchorPlaceRange,
 } from "./anchorPlace.ts";
-import type { AnchorPoint } from "../anchorPoints.ts";
-import type { AnchorRefinement } from "./anchorRefinement.ts";
 import { getLoudnessValueAt, type Envelope } from "../../../../../session/index.ts";
 import { getPeakAmplitude, type MediaRange } from "./waveforms/index.ts";
+import type { AnchorPoint, AnchorRefinement } from "../../../model/index.ts";
 
 /** A loud spot of one of the two recordings, as far as its envelope tells; its peak lies in the range. */
 export interface LoudSpot extends MediaRange {

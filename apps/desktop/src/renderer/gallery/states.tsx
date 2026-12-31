@@ -34,26 +34,7 @@ import {
 } from "./transcription/index.ts";
 import { UI_BASICS, UI_CHOICES, UI_DATA, UI_FIELDS, UI_OVERLAYS } from "./ui/index.ts";
 import { UNSAVED_CHANGES_STATES } from "./unsaved-changes.tsx";
-
-/** A building block on its own sits in `main`, so the page has a main area as in the app. */
-export interface GalleryState {
-  /** Part of the address: `gallery.html?state=<id>`. */
-  id: string;
-  /** Module the state belongs to; structures the list. */
-  group: string;
-  title: string;
-  /**
-   * The screen of the approved design this state implements: `docs/redesign/entwurf/mock.html?s=<design>`. The check
-   * run with `FELDSPUR_DESIGN_COMPARE` puts both side by side; layout and controls must match (see AGENTS.md).
-   */
-  design?: string;
-  /**
-   * The state is the loading placeholder “Lädt …” itself, because its data never comes. The check run then waits for
-   * the placeholder; in every other state it waits for it to go, and reports one that stays.
-   */
-  showsLoadingPlaceholder?: boolean;
-  render: () => ReactNode;
-}
+import type { GalleryState } from "./galleryState.ts";
 
 const HELP_BUTTON_SELECTOR = 'header button[aria-haspopup="menu"]';
 

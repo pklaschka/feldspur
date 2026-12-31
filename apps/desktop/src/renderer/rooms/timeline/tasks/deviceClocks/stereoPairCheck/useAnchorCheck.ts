@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import type { DeviceView, SessionView } from "../../../../../../shared/api/index.ts";
-import { findAnchorRefinement } from "../anchorRefinement/index.ts";
 import { getStereoPair, type StereoPair } from "./stereoPair.ts";
 import { timeline } from "../../../store.ts";
+import { findAnchorRefinement } from "../../../model/index.ts";
 
 /** The check of a set anchor by ear: which one, whose clock it sets, and its two recordings as they sound. */
 export interface AnchorCheck {

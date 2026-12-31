@@ -1,9 +1,9 @@
 import type { DeviceView, ProposalView, SessionView } from "../../../../../../shared/api/index.ts";
 import { useCommand } from "../../../../../commands/index.ts";
-import { findDeviceProposal } from "../../../../../platform/index.ts";
 import { TIMELINE_COMMANDS } from "../../../commands.ts";
 import { findDeviceWithWaitingProposal } from "../proposals.ts";
 import { timeline } from "../../../store.ts";
+import { findDeviceProposal } from "../../../../../model/index.ts";
 
 /**
  * The keys of the task “Uhren” while the table of clocks shows: Enter accepts the suggestion of the first row whose

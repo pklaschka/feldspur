@@ -4,8 +4,8 @@
  * the session's view.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { AnchorView, SessionView } from "../../../../../shared/api/index.ts";
-import { findAnchoredDevice } from "../../../../platform/index.ts";
+import type { AnchorView, SessionView } from "../../../../shared/api/index.ts";
+import { findAnchoredDevice } from "../../../model/index.ts";
 
 /** The name of one of an anchor's two ends, as `AnchorView` holds them: `a` in the first file, `b` in the second. */
 export type AnchorEndName = keyof Pick<AnchorView, "a" | "b">;
@@ -36,4 +36,15 @@ export function hasOtherAnchorForSameDevice(
   return sessionView.anchors.some(
     (other) => other.id !== anchor.id && findAnchoredDevice(other, sessionView)?.id === deviceId,
   );
+}
+
+/**
+ * The first set anchor that sets the clock of a device; `null` when none does. A device with several anchors leads to
+ * the first; the others are reached at their marks on the axis.
+ */
+export function findDeviceAnchor(
+  sessionView: Pick<SessionView, "sources" | "allDevices" | "anchors">,
+  deviceId: string,
+): AnchorView | null {
+  return sessionView.anchors.find((anchor) => findAnchoredDevice(anchor, sessionView)?.id === deviceId) ?? null;
 }

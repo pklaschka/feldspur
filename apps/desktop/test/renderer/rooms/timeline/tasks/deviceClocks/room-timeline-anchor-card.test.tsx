@@ -6,21 +6,19 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AnchorView, DeviceView, SessionView } from "../../../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import {
-  findAnchoredDevice,
-  findDeviceAnchor,
-  resetRoomStores,
-} from "../../../../../../src/renderer/platform/index.ts";
-import {
-  findAnchorPlainDateTimeMs,
-  hasOtherAnchorForSameDevice,
-} from "../../../../../../src/renderer/rooms/timeline/axis/anchors/anchors.ts";
+import { resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AnchorLink } from "../../../../../../src/renderer/rooms/timeline/axis/anchors/AnchorLink.tsx";
-import { getTracks } from "../../../../../../src/renderer/rooms/timeline/axis/tracks/tracks.ts";
 import { showsUndoMessage } from "../../../../../../src/renderer/shell/history.ts";
 import { click, closeApps, getToasts, openApp, press, settleAfter } from "../../../../shell/shell-app.tsx";
-import { getAxisFraction, getAxisRange } from "../../../../../../src/renderer/session/axisRange.ts";
+import { findAnchoredDevice } from "../../../../../../src/renderer/model/deviceClock.ts";
+import {
+  findAnchorPlainDateTimeMs,
+  findDeviceAnchor,
+  hasOtherAnchorForSameDevice,
+} from "../../../../../../src/renderer/rooms/timeline/model/anchors.ts";
+import { getTracks } from "../../../../../../src/renderer/rooms/timeline/model/tracks.ts";
+import { getAxisFraction, getAxisRange } from "../../../../../../src/renderer/model/axisRange.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */

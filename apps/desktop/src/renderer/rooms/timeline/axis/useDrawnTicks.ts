@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "../../../session/index.ts";
 import { getDrawnTickBlocks, getRulerTicks, getTickBlockRange, type TickBlocks, type TickStep } from "./ruler.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
+import { type AxisRange, getPlainDateTimeMsAtAxisFraction } from "../../../model/index.ts";
 
 /** Until the viewport is measured, no tick is drawn. */
 const NO_TICKS: TickBlocks = { firstBlockIndex: 0, lastBlockIndex: 0 };

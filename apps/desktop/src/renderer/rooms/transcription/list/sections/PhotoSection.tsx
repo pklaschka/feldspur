@@ -2,14 +2,14 @@ import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
-import { toHourMinutePlainTimeString } from "../../../../session/index.ts";
 import { getDescriptionProps, getSharedTooltipProps, Icon } from "../../../../ui/index.ts";
-import { hasImageDescription } from "../../photo/index.ts";
 import { transcription } from "../../store.ts";
 import { SourceKindMark } from "./SourceKindMark.tsx";
 import { LIST_ROW_ATTRIBUTE, ListRowLink } from "../ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import { getPhotoSubjectListItems, type PhotoSubjectListItem } from "./transcriptionListItems.ts";
+import { toHourMinutePlainTimeString } from "../../../../model/index.ts";
+import { hasImageDescription } from "../../model/index.ts";
 import styles from "./PhotoSection.module.css";
 
 /**

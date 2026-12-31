@@ -6,7 +6,6 @@ import { msg } from "@lingui/core/macro";
 import type { ReactNode } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api/index.ts";
 import { Sheet } from "../../../ui/index.ts";
-import { ContextTextDeleteButton, useEmptyContextTextRemoval } from "../context/index.ts";
 import { TextFieldGroup } from "../textFields/index.ts";
 import { JumpOriginBar } from "../subject/index.ts";
 import { transcription } from "../store.ts";
@@ -21,9 +20,6 @@ import {
   DiaryEntryTileStrip,
   DiaryTranscriptionStepButtons,
   type DiaryTranscriptionSteps,
-  getDiaryEntryPlaceOnScan,
-  isContextDiaryEntry,
-  isContextTextWithoutScan,
   isInSessionTranscript,
   useDiaryTranscriptionSteps,
 } from "./entryNavigation/index.ts";
@@ -32,6 +28,8 @@ import { MentionedBy } from "./ReferenceLine.tsx";
 import { DiaryEntryScan } from "./scan/index.ts";
 import { DiaryTranscriptionFooter } from "./DiaryTranscriptionFooter.tsx";
 import { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
+import { ContextTextDeleteButton, useEmptyContextTextRemoval } from "./contextText/index.ts";
+import { getDiaryEntryPlaceOnScan, isContextDiaryEntry, isContextTextWithoutScan } from "../model/index.ts";
 import styles from "./DiaryTranscriptionSheet.module.css";
 
 /** Properties of `DiaryTranscriptionSheet`. */

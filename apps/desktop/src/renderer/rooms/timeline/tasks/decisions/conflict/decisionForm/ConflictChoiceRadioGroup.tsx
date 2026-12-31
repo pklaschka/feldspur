@@ -3,11 +3,11 @@
  */
 import { Plural, Trans } from "@lingui/react/macro";
 import type { SourceView } from "../../../../../../../shared/api/index.ts";
-import { isRecording } from "../../../../../../files/index.ts";
 import { Caption, RadioGroup } from "../../../../../../ui/index.ts";
 import { ConflictChoiceConsequence } from "./ConflictChoiceConsequence.tsx";
 import { ConflictChoiceLabel } from "./ConflictChoiceLabel.tsx";
 import type { ConflictChoice } from "../conflictChoices.ts";
+import { isRecording } from "../../../../../../model/index.ts";
 
 /** Properties of `ConflictChoiceRadioGroup`. */
 export interface ConflictChoiceRadioGroupProps {

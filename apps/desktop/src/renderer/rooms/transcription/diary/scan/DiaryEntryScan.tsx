@@ -5,14 +5,14 @@
 import { Trans } from "@lingui/react/macro";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../../shared/api/index.ts";
-import { findScanPageOfDiaryEntryFrame } from "../../../../session/index.ts";
 import { EnlargeablePicture } from "../../EnlargeablePicture.tsx";
 import { MissingOriginalNote } from "../../MissingOriginalNote.tsx";
 import { transcription } from "../../store.ts";
-import { isContextDiaryEntry } from "../entryNavigation/index.ts";
 import { DiaryEntryFrameCrop } from "./DiaryEntryFrameCrop.tsx";
 import { DiaryEntryScanCaption } from "./DiaryEntryScanCaption.tsx";
 import { WholeScanPage } from "./WholeScanPage.tsx";
+import { findScanPageOfDiaryEntryFrame } from "../../../../model/index.ts";
+import { isContextDiaryEntry } from "../../model/index.ts";
 import styles from "./DiaryEntryScan.module.css";
 
 /** Properties of `DiaryEntryScan`. */

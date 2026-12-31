@@ -13,8 +13,8 @@ import {
 } from "../../../../src/renderer/gallery/timeline/timeline-inspector.tsx";
 import { setLocale } from "../../../../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import { acceptsTimeEvidence, getTimedNeighbours } from "../../../../src/renderer/files/index.ts";
 import { click, closeApps, openApp, settle, type } from "../../shell/shell-app.tsx";
+import { acceptsTimeEvidence, getTimedNeighbours } from "../../../../src/renderer/model/fileTasks.ts";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { FieldGroup, Segmented } from "../../../../../ui/index.ts";
-import type { ObservedTimeSense } from "../anchorPoints.ts";
+import type { ObservedTimeSense } from "../../../model/index.ts";
 import styles from "./ObservedTimeSenseChoice.module.css";
 
 /**

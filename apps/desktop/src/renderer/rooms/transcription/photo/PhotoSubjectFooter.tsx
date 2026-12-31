@@ -2,8 +2,8 @@
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { SourceView } from "../../../../shared/api/index.ts";
-import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { SubjectLink } from "../subject/index.ts";
+import { toHourMinutePlainTimeString } from "../../../model/index.ts";
 import styles from "./PhotoSubjectFooter.module.css";
 
 /** Properties of `PhotoSubjectFooter`. */

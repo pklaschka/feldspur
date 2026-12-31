@@ -7,12 +7,12 @@ import { toMilliseconds } from "@feldspur/core/time";
 import type { ExportStatus, SessionView, SourceNoteView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { DIARY_VIEW, SESSION_ID } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import {
   getViewWithEveryScanPageDone,
   getViewWithNothingToDecide,
   VIEW_WITH_EVERY_CLOCK_SYNCED,
 } from "./timeline-views.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
 

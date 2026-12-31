@@ -7,9 +7,7 @@ import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { toCSSVars, usePaintedCanvas } from "../../ui/index.ts";
-import { formatPercent } from "../axisRange.ts";
 import { getEnvelopeShape } from "../envelope.ts";
-import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
 import { useVideoLightboxPositionMediaSeconds, type VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 import { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "./recordingSeekKeys.ts";
 import { getRecordingSeekBarTicks } from "./recordingSeekBarTicks.ts";
@@ -20,6 +18,7 @@ import {
   SeekBarPointerTooltip,
   usePointedSeekBarPosition,
 } from "./SeekBarPointerTooltip.tsx";
+import { formatPercent, getPlainDateTimeMsAtMediaMs } from "../../model/index.ts";
 import styles from "./RecordingSeekBar.module.css";
 
 /** Properties of `RecordingSeekBar`. */

@@ -3,9 +3,10 @@
  * a field one types in (a field cannot hold marks). Both stay until the next key or press (`useSearchMarkEnd`).
  */
 import { useEffect, type RefObject } from "react";
-import { findBestSearchedPlace, getHighlightedParts } from "../../../platform/index.ts";
 import { scrollToFieldSelection } from "./scrollToFieldSelection.ts";
-import { transcription, type TranscriptionPlace } from "../store.ts";
+import { transcription } from "../store.ts";
+import { findBestSearchedPlace, getHighlightedParts } from "../../../model/index.ts";
+import type { TranscriptionPlace } from "../model/index.ts";
 
 /** A text with the searched words marked (`<mark>`); as it is while nothing was searched (`null`). */
 export function SearchedText(props: { text: string; searchQuery: string | null }) {

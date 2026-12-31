@@ -7,7 +7,7 @@ import {
   maskPlainTimeString,
   normalizePlainTimeString,
   stepPlainTimeString,
-} from "../../../src/renderer/ui/fields/plainTimeString.ts";
+} from "../../../src/shared/plain-time-string.ts";
 
 describe("time-of-day field as a mask", () => {
   it.each`

@@ -18,7 +18,7 @@ import {
   showExportRoom,
   WRITTEN,
 } from "./export-fixture.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 /** The ways an export can end, each with its card. */
 export const ENDED_EXPORT_STATES: readonly GalleryState[] = [

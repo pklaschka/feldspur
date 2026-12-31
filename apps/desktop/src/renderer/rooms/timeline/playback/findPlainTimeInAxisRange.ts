@@ -1,5 +1,5 @@
 import { addDays, toPlainDateTime, toPlainDateTimeMs } from "@feldspur/core/time";
-import type { AxisRange } from "../../../session/index.ts";
+import type { AxisRange } from "../../../model/index.ts";
 
 /**
  * Where a time of day (typed at the playhead, without a date) is on the axis: on the day of the playhead, or,

@@ -9,7 +9,6 @@ import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
 import { DIARY_ENTRY_WITHOUT_SCAN, PDF_SCAN_ID, SESSION_ID } from "../fixtures/index.ts";
 import { WindowFrame } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { withScanPictures } from "../timeline/index.ts";
 import {
   createDiaryStandIns,
@@ -19,6 +18,7 @@ import {
   DIARY_TRANSCRIPTION_VIEW,
   WAITING_DIARY_ENTRY_ID,
 } from "./transcription-diary-fixture.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 /** A session whose scan pages are shown turned by 90 degrees. */
 const VIEW_WITH_TURNED_SCAN: SessionView = {

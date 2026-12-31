@@ -11,7 +11,7 @@ import {
   getAxisFraction,
   getAxisRangeAround,
   getPlainDateTimeMsAtAxisFraction,
-} from "../../../../src/renderer/session/axisRange.ts";
+} from "../../../../src/renderer/model/axisRange.ts";
 
 const VISIBLE_WIDTH_PX = 1000;
 /** The closest zoom shows 1000 px at 240 px per minute. */

@@ -8,9 +8,9 @@ import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
 import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 

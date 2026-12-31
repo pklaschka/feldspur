@@ -6,7 +6,6 @@ import { AnchorMark } from "../anchors/index.ts";
 import { TRACK_HEADER_ATTRIBUTE } from "../timelineViewport.ts";
 import type { Envelope } from "../../../../session/index.ts";
 import { TimelineItemButton } from "./TimelineItemButton.tsx";
-import type { TimelineItem, Track } from "./tracks.ts";
 import {
   getPreviousStartAxisFractionByItemId,
   PendingAnchorMark,
@@ -14,6 +13,7 @@ import {
   TimelineItemGhost,
   type TrackPlacementPreview,
 } from "../placementPreview/index.ts";
+import type { TimelineItem, Track } from "../../model/index.ts";
 import styles from "./TimelineTrack.module.css";
 
 /** Properties of `TimelineTrack`. */

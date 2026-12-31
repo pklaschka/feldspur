@@ -6,14 +6,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainDateString } from "@feldspur/core/time";
 import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
-import { acceptsTimeEvidence, EvidenceList, FilePlacement, getFileFormatName } from "../../../files/index.ts";
+import { EvidenceList, FilePlacement } from "../../../files/index.ts";
 import { formatBytes, formatDate, formatDurationWithUnit, SOURCE_KIND_NAME } from "../../../i18n/index.ts";
-import { hasOpenConflict } from "../../../session/index.ts";
 import { Caption, Dialog, LinkButton, PathText, SessionDate } from "../../../ui/index.ts";
 import { ConflictBadge, OriginalState } from "../fileRows/index.ts";
 import styles from "./FileDetails.module.css";
 import { FILE_LINK_TEXT, getFileLinks } from "./fileLinks.ts";
 import { material } from "../store.ts";
+import { acceptsTimeEvidence, getFileFormatName, hasOpenConflict } from "../../../model/index.ts";
 
 /** What every part of the details needs. */
 interface FileDetailsPartProps {

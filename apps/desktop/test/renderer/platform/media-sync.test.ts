@@ -3,15 +3,11 @@
  * sound is cued and starts, the start of several together, and which of them leads.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  CuedMedia,
-  getCorrectedPlaybackRate,
-  JointStart,
-  LeadingMedia,
-  SOUND_CORRECTION,
-  StartLatency,
-} from "../../../src/renderer/session/mediaSync/index.ts";
 import { MockMedium, type MockMediumOptions } from "../../mock-medium.ts";
+import { CuedMedia, StartLatency } from "../../../src/renderer/sound/cuedMedia.ts";
+import { getCorrectedPlaybackRate, SOUND_CORRECTION } from "../../../src/renderer/sound/driftCorrection.ts";
+import { JointStart } from "../../../src/renderer/sound/jointStart.ts";
+import { LeadingMedia } from "../../../src/renderer/sound/leadingMedia.ts";
 
 /** A frame at 60 pictures per second, rounded. */
 const FRAME_DURATION_MS = 16;

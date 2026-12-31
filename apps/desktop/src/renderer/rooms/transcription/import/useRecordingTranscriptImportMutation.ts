@@ -3,8 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SessionView, RecordingTranscriptImportInput, TranscriptLineView } from "../../../../shared/api/index.ts";
 import { setPendingUndoMessageText, setSessionView, usePlatform } from "../../../platform/index.ts";
 import { transcription } from "../store.ts";
-import { getTranscriptLinesOfRecording } from "../recordingTranscript/index.ts";
 import { getImportUndoMessageText } from "./importTexts.ts";
+import { getTranscriptLinesOfRecording } from "../model/index.ts";
 
 /**
  * Imports a transcript file into a recording as one undo step. When it is done, the message with “Rückgängig” says

@@ -6,9 +6,15 @@
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import type { SessionView, SourceView } from "../../../../../../shared/api/index.ts";
-import { createVolumeRouting, getAppliedVolumeOfSource, type VolumeRouting } from "../../../../../platform/index.ts";
-import { getCorrectedPlaybackRate, isPlacementUncertain, SOUND_CORRECTION } from "../../../../../session/index.ts";
-import type { StoredAnchorPoint } from "../anchorPoints.ts";
+import {
+  createVolumeRouting,
+  getAppliedVolumeOfSource,
+  getCorrectedPlaybackRate,
+  SOUND_CORRECTION,
+  type VolumeRouting,
+} from "../../../../../sound/index.ts";
+import { isPlacementUncertain } from "../../../../../model/index.ts";
+import type { StoredAnchorPoint } from "../../../model/index.ts";
 
 /** One of the two recordings that sound together. */
 export interface StereoPairSide {

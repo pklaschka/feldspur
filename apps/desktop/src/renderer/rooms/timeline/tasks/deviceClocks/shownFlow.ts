@@ -3,10 +3,10 @@
  * for the head of the panel; the task itself draws the flow (`DeviceClockTask`).
  */
 import type { SessionView } from "../../../../../shared/api/index.ts";
-import type { TaskPanelFlow } from "../../store.ts";
 import { findAnchorCheck, findProposalCheck } from "./stereoPairCheck/index.ts";
 import { findAnchorFlowDevice } from "./anchorFlow/index.ts";
 import { findRefinementById } from "./anchorRefinement/index.ts";
+import type { TaskPanelFlow } from "../../model/index.ts";
 
 /** What the task panel needs to know of a flow that replaces its task. */
 export interface ShownFlow {

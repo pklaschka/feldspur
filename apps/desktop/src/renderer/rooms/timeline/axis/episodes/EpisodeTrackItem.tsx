@@ -2,9 +2,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { toCSSVars } from "../../../../ui/index.ts";
 import type { EpisodeEdge } from "../../../../../shared/api/index.ts";
-import { formatPercent, getAxisFraction, toHourMinutePlainTimeString } from "../../../../session/index.ts";
 import { clampEdgePlainDateTimeMs } from "./episodes.ts";
 import { useEdgeMove, type EdgeGripHandlers, type EdgeMoveInput } from "./useEdgeMove.ts";
+import { formatPercent, getAxisFraction, toHourMinutePlainTimeString } from "../../../../model/index.ts";
 import styles from "./EpisodeTrackItem.module.css";
 
 /** Properties of `EpisodeTrackItem`: the episode, the axis it lies on, and what a moved boundary calls. */

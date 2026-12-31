@@ -4,15 +4,15 @@
  */
 import type { DiaryEntryFrame, ScanPageView } from "../../../../../shared/api/index.ts";
 import {
-  formatPercent,
+  type DiaryEntryFrameBox,
   getShownDiaryEntryFrameBox,
+  type ScanPagePictureProps,
   ShownScanPagePicture,
   useShownScanPageAspectRatio,
-  type DiaryEntryFrameBox,
-  type ScanPagePictureProps,
 } from "../../../../session/index.ts";
 import { useState } from "react";
 import { toCSSVars } from "../../../../ui/index.ts";
+import { formatPercent } from "../../../../model/index.ts";
 import styles from "./DiaryEntryFrameCrop.module.css";
 
 /** Properties of `DiaryEntryFrameCrop`. */

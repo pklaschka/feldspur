@@ -1,11 +1,11 @@
 import { Trans } from "@lingui/react/macro";
 import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../../../../shared/api/index.ts";
-import { findDeviceAnchor, type Platform } from "../../../../../platform/index.ts";
+import type { Platform } from "../../../../../platform/index.ts";
 import { Button } from "../../../../../ui/index.ts";
-import { findAnchorRefinement } from "../anchorRefinement/index.ts";
 import { DeviceClockMenu } from "./DeviceClockMenu.tsx";
 import { hasFruitlessAnalysis, isClearProposal } from "../proposals.ts";
 import { timeline } from "../../../store.ts";
+import { findAnchorRefinement, findDeviceAnchor } from "../../../model/index.ts";
 import styles from "./DeviceClockActions.module.css";
 
 /** Properties of `DeviceClockActions`. */

@@ -6,8 +6,8 @@ import type { Peaks } from "@feldspur/core/waveform";
 import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { getWaveformPeaksQuery, usePlatform, type Platform } from "../../../../../../platform/index.ts";
-import type { AnchorPoint } from "../../anchorPoints.ts";
 import { getTilePeakCount, getWaveformTileRanges, overlapsMediaRange, type MediaRange } from "./waveformTiles.ts";
+import type { AnchorPoint } from "../../../../model/index.ts";
 
 /** The part of a waveform that is in view. */
 interface WaveformView {

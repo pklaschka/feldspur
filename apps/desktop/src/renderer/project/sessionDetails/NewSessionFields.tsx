@@ -8,7 +8,7 @@ import { useId, useState, type FocusEvent, type KeyboardEvent } from "react";
 import type { SessionPatch } from "../../../shared/api/index.ts";
 import { Icon, TextInput } from "../../ui/index.ts";
 import { HalfTypedDateError, OptionalSessionDateInput } from "./OptionalSessionDateInput.tsx";
-import { useSessionActions } from "../sessionDetails/index.ts";
+import { useSessionActions } from "./SessionActions.tsx";
 import styles from "./NewSessionFields.module.css";
 
 /**

@@ -7,8 +7,8 @@
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../cx.ts";
-import { getCutTextTooltipProps } from "../overlays/index.ts";
 import { ELLIPSIS, truncateMiddle } from "./truncateMiddle.ts";
+import { getCutTextTooltipProps } from "../tooltip/index.ts";
 import styles from "./MiddleTruncatedText.module.css";
 
 /** Properties of `MiddleTruncatedText`. */

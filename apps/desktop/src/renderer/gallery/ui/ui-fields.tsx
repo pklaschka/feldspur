@@ -18,7 +18,7 @@ import {
 } from "../../ui/index.ts";
 import { SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { Column, StageRow, Stage } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 /** The states of the form controls, in the order of the overview. */
 export const UI_FIELDS: readonly GalleryState[] = [

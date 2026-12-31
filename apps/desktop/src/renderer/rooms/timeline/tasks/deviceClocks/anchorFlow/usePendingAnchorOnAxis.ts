@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import type { AnchorPoint } from "../anchorPoints.ts";
 import { timeline } from "../../../store.ts";
+import type { AnchorPoint } from "../../../model/index.ts";
 
 /**
  * Lets the time axis show the anchor that is being set: the two points as marks on their tracks and, once

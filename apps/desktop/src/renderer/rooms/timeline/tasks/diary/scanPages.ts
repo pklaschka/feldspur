@@ -4,9 +4,9 @@
  * Pure calculation, tested in `apps/desktop/test/diary-scan-diary-page-labels.test.ts`.
  */
 import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../../shared/api/index.ts";
-import { findScanPageOfDiaryEntryFrame } from "../../../../session/index.ts";
 import { isOpenScanPage } from "./diaryProgress.ts";
 import type { DiaryTaskSearch } from "./diaryTaskSearch.ts";
+import { findScanPageOfDiaryEntryFrame } from "../../../../model/index.ts";
 
 /** A diary scan with its scan pages, in the order of the pages: one group of the list at the left. */
 export interface ScanGroup {

@@ -8,7 +8,7 @@ import { ProjectStore } from "@feldspur/core";
 import { createPlainDateTimeMs, MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { getSessionView } from "../../../src/main/view/view.ts";
-import { areEpisodesProvisional } from "../../../src/renderer/files/fileTasks.ts";
+import { areEpisodesProvisional } from "../../../src/renderer/model/fileTasks.ts";
 
 let store: ProjectStore;
 let sessionId: string;

@@ -19,6 +19,8 @@ import {
   type LightboxKeyHint,
 } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
+import { LightboxScanPage } from "./LightboxScanPage.tsx";
+import { PicturePosition, PictureThumbnailPager } from "./PictureThumbnailPager.tsx";
 import {
   arePagesOfOnePDF,
   getImageDescriptionOfLightboxPictures,
@@ -27,9 +29,7 @@ import {
   LIGHTBOX_PICTURE_STEPS,
   type LightboxPicture,
   type LightboxPictureStep,
-} from "./lightboxPictures.ts";
-import { LightboxScanPage } from "./LightboxScanPage.tsx";
-import { PicturePosition, PictureThumbnailPager } from "./PictureThumbnailPager.tsx";
+} from "../../model/index.ts";
 import styles from "./FilePictureLightbox.module.css";
 
 /** Properties of `FilePictureLightbox`. */

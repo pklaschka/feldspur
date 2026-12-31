@@ -7,7 +7,7 @@ import { restoreFromWire, type ErrorKind, type WireError } from "@feldspur/core/
 import { ErrorNote } from "../errors/index.ts";
 import { createQueryClient, createMockPlatform, PlatformProvider } from "../platform/index.ts";
 import { Lone } from "./stage/index.ts";
-import type { GalleryState } from "./states.tsx";
+import type { GalleryState } from "./galleryState.ts";
 
 /** Cause chain with two links, as it arises for instance when opening a foreign file. */
 const EXAMPLE_CAUSE = {

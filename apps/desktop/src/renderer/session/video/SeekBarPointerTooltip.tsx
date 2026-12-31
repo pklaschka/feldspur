@@ -6,8 +6,6 @@ import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur
 import { Trans } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FocusEvent, type PointerEvent } from "react";
 import { showTooltipAt, toCSSVars, Tooltip } from "../../ui/index.ts";
-import { formatPercent } from "../axisRange.ts";
-import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
 import type { VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 import { KEY_STEP_DURATION_MS } from "./recordingSeekKeys.ts";
 import {
@@ -15,6 +13,7 @@ import {
   formatTranscriptLineBeginning,
   type SeekBarTranscriptLine,
 } from "./recordingSeekBarTranscriptLines.ts";
+import { formatPercent, getPlainDateTimeMsAtMediaMs } from "../../model/index.ts";
 import styles from "./SeekBarPointerTooltip.module.css";
 
 /** Properties of `SeekBarPointerTooltip`. */

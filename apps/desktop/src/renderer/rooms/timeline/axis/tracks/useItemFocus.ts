@@ -1,7 +1,7 @@
 import { useState, type FocusEvent, type KeyboardEvent } from "react";
 import { OWN_ARROW_KEYS_PROPS } from "../../../../commands/index.ts";
 import { getItemSelector, ITEM_ID_ATTRIBUTE } from "./itemElement.ts";
-import { findItemIdForKey, isItemMoveKey, type Track } from "./tracks.ts";
+import { findItemIdForKey, isItemMoveKey, type Track } from "../../model/index.ts";
 
 /**
  * The keyboard's way over the items of the tracks: Tab reaches one item only (the one focused last, else the

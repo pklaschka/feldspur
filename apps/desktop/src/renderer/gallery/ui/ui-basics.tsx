@@ -24,7 +24,7 @@ import {
   getTooltipProps,
 } from "../../ui/index.ts";
 import { Column, StageRow, Stage, Tile, Tiles } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
 const COMMANDS = defineCommands("gallery", {

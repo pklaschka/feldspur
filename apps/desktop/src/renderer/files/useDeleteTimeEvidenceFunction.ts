@@ -10,8 +10,8 @@ import {
   usePlatform,
   type UndoMessageText,
 } from "../platform/index.ts";
-import { getEnteredPlainTimeString } from "./placementEvidence.ts";
 import type { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { getEnteredPlainTimeString } from "../model/index.ts";
 
 /**
  * Deletes a time evidence someone entered. Where it had set the clock of a device, that clock is no longer synced by

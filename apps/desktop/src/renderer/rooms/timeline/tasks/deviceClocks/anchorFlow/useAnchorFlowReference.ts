@@ -2,20 +2,20 @@ import { useState } from "react";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../../../../../shared/steps.ts";
 import type { SessionView } from "../../../../../../shared/api/index.ts";
 import type { Platform } from "../../../../../platform/index.ts";
+import type { ReferenceTimeOrigin } from "./ReferencePointPane.tsx";
+import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
 import {
+  type AnchorPoint,
+  type AnchorPrecision,
   createObservedTimeEvidenceInput,
   findLikelyReferencePoint,
   findReferenceRecordings,
   getAnchorOffsetMs,
   getAnchorOffsetMsFromObservedTime,
-  toAnchorInput,
-  type AnchorPoint,
-  type AnchorPrecision,
+  type ObservedTimePrecision,
   type ObservedTimeSense,
-} from "../anchorPoints.ts";
-import type { ObservedTimePrecision } from "../../../observedTimePrecision.ts";
-import type { ReferenceTimeOrigin } from "./ReferencePointPane.tsx";
-import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
+  toAnchorInput,
+} from "../../../model/index.ts";
 
 /**
  * A change that sets the anchor: the call to the main process that the two panes describe, and the name of the step

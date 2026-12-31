@@ -41,9 +41,6 @@ export {
   FieldGroup,
   FilterChips,
   type FilterChipTone,
-  isCompletePlainTimeString,
-  normalizePlainTimeString,
-  parseCompletePlainTimeString,
   PlainTimeInput,
   RadioGroup,
   Segmented,
@@ -60,20 +57,22 @@ export {
   CommandMenuItem,
   Dialog,
   ExplanationPopover,
-  getCutTextTooltipProps,
-  getDescriptionProps,
   getInvokerProps,
-  getSharedTooltipProps,
-  getTooltipProps,
   MenuButton,
   MenuItem,
   MenuSeparator,
-  SharedTooltip,
   Sheet,
+} from "./overlays/index.ts";
+export {
+  getCutTextTooltipProps,
+  getDescriptionProps,
+  getSharedTooltipProps,
+  getTooltipProps,
+  SharedTooltip,
   showTooltipAt,
   Tooltip,
   useFieldTooltipHandlers,
-} from "./overlays/index.ts";
+} from "./tooltip/index.ts";
 export { Disclosure, Resizer, ScrollList, Table, useOverflows } from "./layout/index.ts";
 export { toCSSVars } from "./cssVars.ts";
 export { cx } from "./cx.ts";

@@ -4,7 +4,7 @@ import type { EvidenceView } from "../../../shared/api/index.ts";
 import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
 import { Badge, IconButton, NoValue, Switch } from "../../ui/index.ts";
 import { getEvidenceKindName } from "./evidenceKindText.ts";
-import { getEnteredPlainTimeString, getEvidenceTimes, isEnteredTimeEvidence } from "../placementEvidence.ts";
+import { getEnteredPlainTimeString, getEvidenceTimes, isEnteredTimeEvidence } from "../../model/index.ts";
 import styles from "./EvidenceListItem.module.css";
 
 /** Properties of `EvidenceListItem`. */

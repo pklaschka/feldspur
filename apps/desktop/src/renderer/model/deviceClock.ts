@@ -84,14 +84,3 @@ export function findAnchoredDevice(
   if (firstDevice?.offsetAnchorId === anchor.id || secondDevice?.isReference) return firstDevice;
   return secondDevice;
 }
-
-/**
- * The first set anchor that sets the clock of a device; `null` when none does. A device with several anchors leads to
- * the first; the others are reached at their marks on the axis.
- */
-export function findDeviceAnchor(
-  sessionView: Pick<SessionView, "sources" | "allDevices" | "anchors">,
-  deviceId: string,
-): AnchorView | null {
-  return sessionView.anchors.find((anchor) => findAnchoredDevice(anchor, sessionView)?.id === deviceId) ?? null;
-}

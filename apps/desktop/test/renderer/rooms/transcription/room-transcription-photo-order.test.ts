@@ -11,7 +11,7 @@ import {
   findPhotoPlace,
   getPhotoSubjectNeighbours,
   getPhotoSubjects,
-} from "../../../../src/renderer/rooms/transcription/photo/photoSubjectOrder.ts";
+} from "../../../../src/renderer/rooms/transcription/model/photoSubjectOrder.ts";
 
 describe("order of describing photos", () => {
   it("counts a stack as one subject and leads on to the next one", () => {

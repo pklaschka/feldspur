@@ -7,9 +7,9 @@
 import type { SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 import { VIEW_WITH_ACCEPTED_PROPOSAL } from "./timeline-views.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 

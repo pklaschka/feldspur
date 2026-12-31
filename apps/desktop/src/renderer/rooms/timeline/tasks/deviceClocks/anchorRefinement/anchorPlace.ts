@@ -6,10 +6,9 @@
  * A place is counted as `anchorPlaceOffsetMs`: how far it lies after the place the anchor ties now, in whole ms, the
  * same in both recordings.
  */
-import type { AnchorRefinement } from "./anchorRefinement.ts";
-import type { AnchorPoint } from "../anchorPoints.ts";
 import type { Envelope } from "../../../../../session/index.ts";
 import type { MediaRange } from "./waveforms/index.ts";
+import type { AnchorPoint, AnchorRefinement } from "../../../model/index.ts";
 
 /** A stretch of places: from the first to the last, counted as `anchorPlaceOffsetMs`. */
 export interface AnchorPlaceRange {

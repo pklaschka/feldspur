@@ -8,16 +8,16 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
+import styles from "./PlainTimeInput.module.css";
+import { cx } from "../cx.ts";
+import { useFieldAttributes } from "./Field.tsx";
+import { FIELD_FRAME } from "./Input.tsx";
 import {
   getPlainTimeStringLength,
   maskPlainTimeString,
   normalizePlainTimeString,
   stepPlainTimeString,
-} from "./plainTimeString.ts";
-import styles from "./PlainTimeInput.module.css";
-import { cx } from "../cx.ts";
-import { useFieldAttributes } from "./Field.tsx";
-import { FIELD_FRAME } from "./Input.tsx";
+} from "../../../shared/plain-time-string.ts";
 
 /** Properties of `PlainTimeInput`. */
 export interface PlainTimeInputProps {

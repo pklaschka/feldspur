@@ -4,11 +4,9 @@
  * `apps/desktop/test/renderer/rooms/transcription/room-transcription-list-items.test.ts`.
  */
 import type { DiaryEntryView, SessionView, SourceView } from "../../../../../shared/api/index.ts";
-import { findMainScanIdOfDiaryEntry } from "../../../../session/index.ts";
-import { isContextDiaryEntry } from "../../diary/index.ts";
-import { getPhotosOfSubject, getPhotoSubjects } from "../../photo/index.ts";
-import { getRecordings } from "../../subject/index.ts";
 import type { RecordingListOrder } from "../../transcriptionSettings.ts";
+import { findMainScanIdOfDiaryEntry } from "../../../../model/index.ts";
+import { getPhotosOfSubject, getPhotoSubjects, getRecordings, isContextDiaryEntry } from "../../model/index.ts";
 
 /** A recording as a row of the list. */
 export interface RecordingListItem {

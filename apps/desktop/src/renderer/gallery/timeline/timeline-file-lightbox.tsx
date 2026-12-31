@@ -6,10 +6,10 @@
 import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { MAGNIFIED_AREA_SELECTOR, showAfterSteps, showApp } from "../acting.tsx";
 import { DIARY_VIEW, PDF_SCAN_ID, SESSION_ID, VIEW_WITH_PHOTO_STACK } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
 import { VIEW_WITH_EVIDENCE } from "./timeline-inspector.tsx";
 import { withPicturesAndPlayableRecordings, withUnreadableMedia } from "./timeline-media.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 /** The path of the room “Zeitachse” in the session of the gallery. */
 const ROOM = `/session/${SESSION_ID}/timeline`;

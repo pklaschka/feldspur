@@ -4,7 +4,7 @@
  */
 import { showAfterSteps, showApp, showInNarrowWindow } from "../acting.tsx";
 import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "../material-selectors.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 /** The link that unfolds the photos of the fourth device (the camera). */
 const CAMERA_UNFOLD_SELECTOR = 'main section:nth-of-type(4) p button[aria-expanded="false"]';

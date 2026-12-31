@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useRef, type MouseEvent } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import { playback } from "../../../../platform/index.ts";
-import { getPlainDateTimeMsAtAxisFraction, Playhead, type AxisRange } from "../../../../session/index.ts";
+import { Playhead } from "../../../../session/index.ts";
 import { AnchorCard, useOpenAnchorId } from "../anchors/index.ts";
 import { CollapsedTimelineTrack } from "./CollapsedTimelineTrack.tsx";
 import { getScanPageCounts, useCurrentDeviceId } from "../../tasks/index.ts";
@@ -14,9 +14,10 @@ import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
 import { Ruler } from "../Ruler.tsx";
 import { getOpenTarget, getOpenTargetAddress } from "../../open.ts";
 import { TimelineTrack } from "./TimelineTrack.tsx";
-import type { TimelineItem, Track } from "./tracks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
 import { useGetPlacementPreview } from "../placementPreview/index.ts";
+import { type AxisRange, getPlainDateTimeMsAtAxisFraction } from "../../../../model/index.ts";
+import type { TimelineItem, Track } from "../../model/index.ts";
 import styles from "./Timeline.module.css";
 
 /** Properties of `Timeline`. */

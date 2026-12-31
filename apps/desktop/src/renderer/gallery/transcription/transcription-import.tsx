@@ -9,9 +9,9 @@ import { TRANSCRIPTION_COMMANDS } from "../../rooms/transcription/index.ts";
 import { showAfterSteps, type GalleryStep } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
 import { SESSION_ID } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 import { showRoomWithPlayableRecordings } from "./transcription-playback.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 

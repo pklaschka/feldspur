@@ -5,10 +5,9 @@
  * photo, a GPS track, a note) is shown in “Material”.
  */
 import type { SourceView } from "../../../shared/api/index.ts";
-import { findMediaMsAtPlayhead } from "../../session/index.ts";
-import { isRecording } from "../../files/index.ts";
 import { TIMELINE_TASK_PATHS, type TimelineTaskId } from "./taskPaths.ts";
-import type { TimelineItem } from "./axis/index.ts";
+import { findMediaMsAtPlayhead, isRecording } from "../../model/index.ts";
+import type { TimelineItem } from "./model/index.ts";
 
 /** A place an item opens in: another room, or a task of this one. */
 interface OpenPlace {

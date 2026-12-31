@@ -3,8 +3,8 @@
  * done, and where an entry stands in it. Pure calculation from the session's view, tested in
  * `apps/desktop/test/renderer/rooms/transcription/diary/room-transcription-diary-transcription-order.test.ts`.
  */
-import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
-import { findMainScanIdOfDiaryEntry } from "../../../../session/index.ts";
+import type { DiaryEntryView, SessionView } from "../../../../shared/api/index.ts";
+import { findMainScanIdOfDiaryEntry } from "../../../model/index.ts";
 
 /** The items before and after one, and where “Nächster Eintrag” leads from it. */
 export interface DiaryTranscriptionNeighbours {

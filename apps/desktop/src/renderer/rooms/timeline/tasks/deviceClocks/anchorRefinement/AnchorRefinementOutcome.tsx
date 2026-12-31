@@ -2,11 +2,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { formatSecondsDigits, formatUncertainty } from "../../../../../i18n/index.ts";
 import { AnchorPlaceText } from "./AnchorPlaceText.tsx";
 import {
-  getRefinedDeviceClockMediaMs,
   getEmptyViewFractions,
+  getRefinedDeviceClockMediaMs,
   isRefinedPointInFile,
   isWaveformMoved,
-  type AnchorRefinement,
 } from "./anchorRefinement.ts";
 import {
   getDraftUncertaintyMs,
@@ -14,6 +13,7 @@ import {
   REFINEMENT_STEPS,
   type RefinementDraft,
 } from "./refinementDraft.ts";
+import type { AnchorRefinement } from "../../../model/index.ts";
 import styles from "./AnchorRefinementOutcome.module.css";
 
 /** Properties of `AnchorRefinementOutcome`. */

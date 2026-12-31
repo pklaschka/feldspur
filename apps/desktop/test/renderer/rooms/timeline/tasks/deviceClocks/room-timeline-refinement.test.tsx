@@ -9,10 +9,10 @@ import type { Peaks } from "@feldspur/core/waveform";
 import type { AutomaticAlignmentResult, AnchorView, SessionView } from "../../../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { playback, resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
-import { findAnchorRefinement } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/anchorRefinement.ts";
 import { timeline } from "../../../../../../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter } from "../../../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../../../stand-in-players.ts";
+import { findAnchorRefinement } from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */

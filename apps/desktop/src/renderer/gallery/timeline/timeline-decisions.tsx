@@ -7,7 +7,6 @@
 import type { SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { SESSION_ID } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import {
   VIEW_DECIDED,
   VIEW_NOTHING_TO_DECIDE,
@@ -16,6 +15,7 @@ import {
   VIEW_WITH_GROUP,
 } from "./timeline-decisions-fixture.ts";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const TASK = `/session/${SESSION_ID}/timeline/decisions`;
 

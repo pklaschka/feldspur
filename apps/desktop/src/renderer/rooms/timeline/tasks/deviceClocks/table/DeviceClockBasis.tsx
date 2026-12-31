@@ -8,9 +8,9 @@ import type {
   SessionView,
 } from "../../../../../../shared/api/index.ts";
 import { formatDurationDigits } from "../../../../../i18n/index.ts";
-import { findAnchoredDevice, getProposedClockState } from "../../../../../platform/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../../../../ui/index.ts";
 import { hasFruitlessAnalysis, isClearProposal } from "../proposals.ts";
+import { findAnchoredDevice, getProposedClockState } from "../../../../../model/index.ts";
 import styles from "./DeviceClockBasis.module.css";
 
 /** Properties of `DeviceClockBasis`. */

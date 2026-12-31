@@ -5,8 +5,9 @@
 import type { ReactNode } from "react";
 import type { ContextView, SessionView } from "../../../../shared/api/index.ts";
 import { useLingui } from "@lingui/react/macro";
-import { SubjectLink, type TranscriptionSubjectSearch } from "../subject/index.ts";
+import { SubjectLink } from "../subject/index.ts";
 import { getCutTextTooltipProps } from "../../../ui/index.ts";
+import type { TranscriptionSubjectSearch } from "../model/index.ts";
 import styles from "./ReferenceLine.module.css";
 
 /** Properties of `MentionedBy`. */

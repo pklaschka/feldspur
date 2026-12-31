@@ -14,12 +14,12 @@ import {
 import { createFailure } from "../../../../src/renderer/gallery/errors.tsx";
 import { setLocale } from "../../../../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import { getContextChoice } from "../../../../src/renderer/files/index.ts";
-import { getPages, getPredecessors } from "../../../../src/renderer/rooms/material/fileDialogs/fileTasks.ts";
 import { material } from "../../../../src/renderer/rooms/material/store.ts";
 import type { SourceView } from "../../../../src/shared/api/index.ts";
 import { click, closeApps, openApp, settle, type } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
+import { getContextChoice } from "../../../../src/renderer/model/fileTasks.ts";
+import { getPages, getPredecessors } from "../../../../src/renderer/rooms/material/model/fileTasks.ts";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;

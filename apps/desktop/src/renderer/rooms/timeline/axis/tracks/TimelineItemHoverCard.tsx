@@ -4,11 +4,11 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useEffect, useState, type RefObject } from "react";
 import { formatDurationDigits } from "../../../../i18n/index.ts";
-import { isPlacementUncertain } from "../../../../session/index.ts";
 import { Tooltip } from "../../../../ui/index.ts";
 import { ITEM_ID_ATTRIBUTE } from "./itemElement.ts";
 import { getOpenAction, type OpenAction } from "../../open.ts";
-import type { TimelineItem, Track } from "./tracks.ts";
+import { isPlacementUncertain } from "../../../../model/index.ts";
+import type { TimelineItem, Track } from "../../model/index.ts";
 import styles from "./TimelineItemHoverCard.module.css";
 
 /** Properties of `TimelineItemHoverCard`. */

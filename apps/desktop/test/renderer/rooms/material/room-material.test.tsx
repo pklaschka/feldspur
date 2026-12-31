@@ -8,12 +8,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { SessionView } from "../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { formatDurationDigits, setLocale } from "../../../../src/renderer/i18n/index.ts";
-import { getDeviceClockState, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
 import { getDeviceGroups, getDeviceTally } from "../../../../src/renderer/rooms/material/devices/devices.ts";
 import { countFilterMatches, getOfferedFilters } from "../../../../src/renderer/rooms/material/filter.ts";
 import { getOtherPlacementBasisKinds } from "../../../../src/renderer/rooms/material/fileRows/placementBasisText.ts";
 import { applyMaterialEvent, type MaterialState } from "../../../../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "../../shell/shell-app.tsx";
+import { getDeviceClockState } from "../../../../src/renderer/model/deviceClock.ts";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;

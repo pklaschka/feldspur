@@ -2,8 +2,8 @@
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
-import type { PhotoPlace } from "./photoSubjectOrder.ts";
 import type { ImageDescriptionDraftHandle } from "./imageDescription/index.ts";
+import type { PhotoPlace } from "../model/index.ts";
 
 /** What `usePhotoStackChanges` gives the sheet. */
 export interface PhotoStackChanges {

@@ -8,14 +8,7 @@ export {
   isOpenDecisionPoint,
   parseDecisionsTaskSearch,
 } from "./decisions/index.ts";
-export {
-  type AnchorPointKind,
-  DeviceClockTask,
-  findAnchorRefinement,
-  SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
-  type StoredAnchorPoint,
-  useCurrentDeviceId,
-} from "./deviceClocks/index.ts";
+export { DeviceClockTask, useCurrentDeviceId } from "./deviceClocks/index.ts";
 export {
   DiaryTask,
   type DiaryTaskSearch,

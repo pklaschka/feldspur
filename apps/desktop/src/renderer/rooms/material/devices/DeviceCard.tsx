@@ -14,10 +14,11 @@ import { DeviceName } from "./DeviceName.tsx";
 import { DeviceTally } from "./DeviceTally.tsx";
 import { FileRow } from "../fileRows/index.ts";
 import { FoldLabel } from "./FoldLabel.tsx";
-import { getDeviceClockState, SOURCE_KIND_ICON } from "../../../platform/index.ts";
+import { SOURCE_KIND_ICON } from "../../../platform/index.ts";
 import { material } from "../store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
+import { getDeviceClockState } from "../../../model/index.ts";
 import styles from "./DeviceCard.module.css";
 
 /** Properties of `DeviceCard`. */

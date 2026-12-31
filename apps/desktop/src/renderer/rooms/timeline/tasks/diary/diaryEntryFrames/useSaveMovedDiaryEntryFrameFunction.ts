@@ -2,11 +2,11 @@ import type { RotationDegrees } from "@feldspur/core/model";
 import { useLingui } from "@lingui/react/macro";
 import { announce } from "../../../../../ui/index.ts";
 import {
+  type DiaryEntryFrameBox,
   findDiaryEntryFrameByKey,
   getFileDiaryEntryFrameBox,
-  type DiaryEntryFrameBox,
-  type DiaryEntryFrameOnScanPage,
 } from "../../../../../session/index.ts";
+import type { DiaryEntryFrameOnScanPage } from "../../../../../model/index.ts";
 
 /**
  * Saving a frame that was moved or resized on a scan page (what `useDiaryEntryFrameEditing` commits): the box on the

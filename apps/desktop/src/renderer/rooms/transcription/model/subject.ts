@@ -6,8 +6,8 @@
  * `apps/desktop/test/renderer/rooms/transcription/room-transcription-subject.test.ts`.
  */
 import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../../shared/api/index.ts";
-import { isRecording } from "../../../files/index.ts";
-import { getPhotosOfSubject, getPhotoSubjects } from "../photo/index.ts";
+import { isRecording } from "../../../model/index.ts";
+import { getPhotosOfSubject, getPhotoSubjects } from "./photoSubjectOrder.ts";
 
 /**
  * The part of the room's address after the `?` that names the subject: the same names as the jump target of every

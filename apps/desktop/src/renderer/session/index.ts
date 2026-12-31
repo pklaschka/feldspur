@@ -3,18 +3,6 @@
  * scan pages with their frames, recordings that play along the time). See `README.md`.
  */
 export {
-  clampToRange,
-  formatPercent,
-  getAxisDurationMs,
-  getAxisFraction,
-  getAxisRange,
-  getContentRange,
-  getPlainDateTimeMsAtAxisFraction,
-  getTickPlainDateTimeMsList,
-  toHourMinutePlainTimeString,
-  type AxisRange,
-} from "./axisRange.ts";
-export {
   findRecordingRange,
   getAudioSourceCandidatesOfSession,
   isAudioSourceAvailable,
@@ -35,8 +23,6 @@ export {
 } from "./video/index.ts";
 export { getMinimapMarks, Minimap, type MinimapSeekDirection } from "./minimap/index.ts";
 export { formatMoment, isAcrossDays } from "./moment.ts";
-export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
-export { findUnsyncedDeviceOf, hasOpenConflict, isPlacementUncertain } from "./placementCertainty.ts";
 export { Playhead } from "./Playhead.tsx";
 export {
   findRecordingsAt,
@@ -58,31 +44,15 @@ export {
   type DiaryEntryFrameBox,
   type DiaryEntryFrameEditMode,
   type DiaryEntryFrameNudgeKey,
-  type DiaryEntryFrameOnScanPage,
   DiaryEntryFrameOutlines,
   type DiaryEntryFrameOutlinesEditing,
   FilePictureLightbox,
   findDiaryEntryFrameByKey,
-  findMainScanIdOfDiaryEntry,
-  findScanPageOfDiaryEntryFrame,
-  getDiaryEntryFrameFlagText,
   getDiaryEntryFrameKey,
-  getDiaryEntryFramesOnScanPage,
   getFileDiaryEntryFrameBox,
   getShownDiaryEntryFrameBox,
-  hasLightboxPicture,
   ScanPagePicture,
   type ScanPagePictureProps,
   ShownScanPagePicture,
   useShownScanPageAspectRatio,
 } from "./scan/index.ts";
-export {
-  type CuableMediaElement,
-  CuedMedia,
-  getCorrectedPlaybackRate,
-  JointStart,
-  LeadingMedia,
-  type MediaTarget,
-  SOUND_CORRECTION,
-  StartLatency,
-} from "./mediaSync/index.ts";

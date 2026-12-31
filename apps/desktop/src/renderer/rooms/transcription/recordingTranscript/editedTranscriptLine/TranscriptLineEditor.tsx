@@ -14,11 +14,11 @@ import {
   getNextCaretIndex,
   saveEditedTranscriptLineChangesSoFar,
 } from "./transcriptLineEdit.ts";
-import { toOneParagraph } from "../transcriptLines.ts";
 import { useEditedTranscriptLineCommands } from "./useEditedTranscriptLineCommands.ts";
 import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFunction.ts";
 import { useTranscriptLineDraft } from "./useTranscriptLineDraft.ts";
 import { TranscriptLineSpeakerInput } from "./TranscriptLineSpeakerInput.tsx";
+import { toOneParagraph } from "../../model/index.ts";
 import styles from "./TranscriptLineEditor.module.css";
 
 /** Properties of `TranscriptLineEditor`. */

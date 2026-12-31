@@ -1,10 +1,10 @@
 import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../../shared/api/index.ts";
 import {
   DiaryEntryFrameOutlines,
-  getDiaryEntryFramesOnScanPage,
   ShownScanPagePicture,
   useShownScanPageAspectRatio,
 } from "../../../../session/index.ts";
+import { getDiaryEntryFramesOnScanPage } from "../../../../model/index.ts";
 
 /** Properties of `WholeScanPage`. */
 export interface WholeScanPageProps {

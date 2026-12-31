@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import type { SessionView } from "../../../../../../../shared/api/index.ts";
 import { useCommand } from "../../../../../../commands/index.ts";
 import { ErrorNote } from "../../../../../../errors/index.ts";
-import { isRecording, TimeEntry } from "../../../../../../files/index.ts";
+import { TimeEntry } from "../../../../../../files/index.ts";
 import { Checkbox, TextArea } from "../../../../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../../../../commands.ts";
 import { ConflictChoiceRadioGroup, NONE_OF_THE_CHOICES } from "./ConflictChoiceRadioGroup.tsx";
@@ -17,6 +17,7 @@ import { ConflictDecisionKeysNote } from "./ConflictDecisionKeysNote.tsx";
 import { ConflictDecisionReasonLabel } from "./ConflictDecisionReasonLabel.tsx";
 import type { DecisionPoint } from "../../decisionPoints.ts";
 import { useRecordConflictDecisionMutation } from "./useRecordConflictDecisionMutation.ts";
+import { isRecording } from "../../../../../../model/index.ts";
 import styles from "./ConflictDecisionForm.module.css";
 
 /** Properties of `ConflictDecisionForm`. */

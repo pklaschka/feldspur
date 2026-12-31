@@ -7,13 +7,13 @@ import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { DiaryEntryView } from "../../../../../shared/api/index.ts";
 import { Field, TextArea, TextInput } from "../../../../ui/index.ts";
 import { useIsPlaceHighlighted, useSearchedPlaceSelection, useSearchQueryAt } from "../../textFields/index.ts";
-import { countSearchedWordsSideBySide } from "../../../../platform/index.ts";
 import { SearchHitInOtherEntryModeNote } from "./SearchHitInOtherEntryModeNote.tsx";
 import { useSearchHitInOtherEntryMode } from "./useSearchHitInOtherEntryMode.ts";
 import { TEXT_FIELD_BY_DIARY_ENTRY_MODE } from "./diaryEntryDraft.ts";
 import { DiaryEntryModeChoice } from "./DiaryEntryModeChoice.tsx";
-import { isContextDiaryEntry, isContextTextWithoutScan } from "../entryNavigation/index.ts";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
+import { countSearchedWordsSideBySide } from "../../../../model/index.ts";
+import { isContextDiaryEntry, isContextTextWithoutScan } from "../../model/index.ts";
 import styles from "./DiaryEntryTextFields.module.css";
 
 /** Properties of `DiaryEntryTextFields`. */

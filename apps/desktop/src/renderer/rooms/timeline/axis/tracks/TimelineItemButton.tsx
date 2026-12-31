@@ -2,12 +2,13 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { getTooltipProps, toCSSVars } from "../../../../ui/index.ts";
-import { formatPercent, hasOpenConflict, isPlacementUncertain, type Envelope } from "../../../../session/index.ts";
+import type { Envelope } from "../../../../session/index.ts";
 import { ConflictSign } from "./ConflictSign.tsx";
 import { EnvelopeCanvas } from "./EnvelopeCanvas.tsx";
-import type { TimelineItem } from "./tracks.ts";
 import { SPACE_PLAYS_ATTRIBUTE } from "../../spaceKey.ts";
 import { ITEM_ID_ATTRIBUTE } from "./itemElement.ts";
+import { formatPercent, hasOpenConflict, isPlacementUncertain } from "../../../../model/index.ts";
+import type { TimelineItem } from "../../model/index.ts";
 import styles from "./TimelineItemButton.module.css";
 
 /** Properties of `TimelineItemButton`. */

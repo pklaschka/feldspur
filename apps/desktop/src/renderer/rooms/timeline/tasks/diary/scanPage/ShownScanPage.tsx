@@ -5,11 +5,10 @@
 import { useRef } from "react";
 import { Magnifier } from "../../../../../ui/index.ts";
 import {
+  type DiaryEntryFrameBox,
   DiaryEntryFrameOutlines,
-  getDiaryEntryFramesOnScanPage,
   getShownDiaryEntryFrameBox,
   ShownScanPagePicture,
-  type DiaryEntryFrameBox,
 } from "../../../../../session/index.ts";
 import {
   DrawnDiaryEntryFrame,
@@ -19,6 +18,7 @@ import {
 } from "../diaryEntryFrames/index.ts";
 import type { ScanPageCanvasProps } from "./ScanPageCanvas.tsx";
 import { useScanPagePointerHandlers } from "./useScanPagePointerHandlers.ts";
+import { getDiaryEntryFramesOnScanPage } from "../../../../../model/index.ts";
 import styles from "./ShownScanPage.module.css";
 
 /** Properties of `ShownScanPage`: those of the canvas but the half shown, which the canvas cuts out. */

@@ -7,7 +7,7 @@ import type { OverlayFrame, OverlayHeader } from "@feldspur/media";
 import { getWidthFor } from "@feldspur/media/layout";
 import { MontageOverlayPicture } from "./MontageOverlayPicture.tsx";
 import { StageRow, Stage } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const OVERLAY_HEADER: OverlayHeader = {
   title: "Wochenmarkt, zweiter Besuch",

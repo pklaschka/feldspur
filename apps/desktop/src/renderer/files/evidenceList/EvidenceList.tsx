@@ -3,9 +3,9 @@ import { useRef } from "react";
 import type { SourceView } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { EvidenceListItem } from "./EvidenceListItem.tsx";
-import { getEvidenceInListOrder } from "../placementEvidence.ts";
 import { useDeleteTimeEvidenceFunction } from "../useDeleteTimeEvidenceFunction.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
+import { getEvidenceInListOrder } from "../../model/index.ts";
 import styles from "./EvidenceList.module.css";
 
 /**

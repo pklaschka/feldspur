@@ -18,11 +18,11 @@ import {
   VIEW_WITH_EVIDENCE,
 } from "../../../../src/renderer/gallery/timeline/timeline-inspector.tsx";
 import { toMilliseconds } from "@feldspur/core/time";
-import { getFileFormatName } from "../../../../src/renderer/files/index.ts";
 import { setLocale } from "../../../../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
 import { material } from "../../../../src/renderer/rooms/material/store.ts";
 import { click, closeApps, getToasts, openApp, press, settleAfter } from "../../shell/shell-app.tsx";
+import { getFileFormatName } from "../../../../src/renderer/model/fileName.ts";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 

@@ -1,13 +1,13 @@
 import { useEffect, type RefObject } from "react";
 import { onPosition, playback, usePlayback } from "../../../platform/index.ts";
 import {
-  clampToRange,
   getMediaSecondsAt,
   isRecordingCovering,
   keepSilentVideoInStep,
   type RecordingRange,
 } from "../../../session/index.ts";
 import { AXIS_PLAYBACK_RATE } from "./axisSounds.ts";
+import { clampToRange } from "../../../model/index.ts";
 
 /**
  * What a video can show while the playhead stands past its end, each with whether that is its last frame.

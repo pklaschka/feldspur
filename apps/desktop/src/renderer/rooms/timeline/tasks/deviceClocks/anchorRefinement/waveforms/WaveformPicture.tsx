@@ -1,11 +1,11 @@
 import { roundToMultiple } from "@feldspur/core/round";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { toCSSVars, usePaintedCanvas } from "../../../../../../ui/index.ts";
-import type { AnchorPoint } from "../../anchorPoints.ts";
 import type { DevicePixelSize } from "./devicePixelSize.ts";
 import { getWaveformShape, type WaveformShape } from "./waveformShape.ts";
 import { useWaveformTiles } from "./useWaveformTiles.ts";
 import { getReachableMediaRange } from "./waveformTiles.ts";
+import type { AnchorPoint } from "../../../../model/index.ts";
 import styles from "./WaveformPicture.module.css";
 
 /** Properties of `WaveformPicture`. */

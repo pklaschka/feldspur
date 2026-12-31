@@ -4,8 +4,7 @@
  * abgleichen”). Pure functions over the session's view.
  */
 import type { DeviceView, SessionView, SourceView } from "../../../../shared/api/index.ts";
-import { isRecording } from "../../../files/index.ts";
-import { findUnsyncedDeviceOf, isPlacementUncertain } from "../../../session/index.ts";
+import { findUnsyncedDeviceOf, isPlacementUncertain, isRecording } from "../../../model/index.ts";
 
 /** The files of a session whose place is only assumed, as the note in the room's lead tells of them. */
 export interface UncertainPlacements {

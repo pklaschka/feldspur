@@ -1,7 +1,8 @@
 import { useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { RecordingPlayer } from "../recordingPlayer/index.ts";
-import { HIGHLIGHT_DURATION_MS, transcription, type TranscriptionSearchMark } from "../store.ts";
+import { HIGHLIGHT_DURATION_MS, transcription } from "../store.ts";
+import type { TranscriptionSearchMark } from "../model/index.ts";
 
 declare module "@tanstack/react-router" {
   /**

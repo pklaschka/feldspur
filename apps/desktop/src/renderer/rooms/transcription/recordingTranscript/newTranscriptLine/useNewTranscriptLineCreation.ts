@@ -1,7 +1,7 @@
 import { notifyManager } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
-import { transcription, type NewTranscriptLineDraft } from "../../store.ts";
+import { transcription } from "../../store.ts";
 import { useIsMountedRef } from "../../leaving.ts";
 import { createSerialQueue } from "../../serialQueue.ts";
 import {
@@ -12,6 +12,7 @@ import {
   type NewTranscriptLine,
 } from "./newTranscriptLineDraft.ts";
 import { useTranscriptLineChangeFunction, useUnsavedTranscriptLineToast } from "../editedTranscriptLine/index.ts";
+import type { NewTranscriptLineDraft } from "../../model/index.ts";
 
 /** What `useNewTranscriptLineCreation` gives the lines of a recording. */
 export interface NewTranscriptLineCreation {

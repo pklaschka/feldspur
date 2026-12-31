@@ -3,13 +3,6 @@ import { useState } from "react";
 import type { DeviceView, SessionView, SourceView } from "../../../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../../../errors/index.ts";
 import { getPrecisionChoices, PRECISION_QUESTION } from "../../../../../i18n/index.ts";
-import {
-  ANCHOR_PRECISION_UNCERTAINTY_MS,
-  findDeviceClockFiles,
-  findObservedTimeSenseOfFile,
-  type AnchorPoint,
-} from "../anchorPoints.ts";
-import { OBSERVED_TIME_PRECISION_UNCERTAINTY_MS } from "../../../observedTimePrecision.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockHelp } from "../DeviceClockHelp.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
@@ -19,6 +12,13 @@ import { useAnchorFlowReference, type AnchorChange } from "./useAnchorFlowRefere
 import { useSessionChangeMutation } from "../../../useSessionChangeMutation.ts";
 import { useAnchorFlowPlayback } from "./useAnchorFlowPlayback.ts";
 import { setSyncedClockUndoMessageText } from "../syncedClockMessage.ts";
+import {
+  ANCHOR_PRECISION_UNCERTAINTY_MS,
+  type AnchorPoint,
+  findDeviceClockFiles,
+  findObservedTimeSenseOfFile,
+  OBSERVED_TIME_PRECISION_UNCERTAINTY_MS,
+} from "../../../model/index.ts";
 import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */

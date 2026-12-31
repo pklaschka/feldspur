@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { SessionView, SourceView } from "../../../src/shared/api/index.ts";
 import { SESSION_VIEW } from "../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { createSourceView } from "../../../src/renderer/gallery/fixtures/material-fixture.ts";
-import { findUnsyncedDeviceOf, isPlacementUncertain } from "../../../src/renderer/session/index.ts";
+import { findUnsyncedDeviceOf, isPlacementUncertain } from "../../../src/renderer/model/placementCertainty.ts";
 
 const PHOTO = { id: "photo", label: "F-01", sourceKind: "photo", fileName: "IMG_0230.jpg" } as const;
 

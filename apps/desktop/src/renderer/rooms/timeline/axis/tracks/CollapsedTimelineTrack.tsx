@@ -3,9 +3,9 @@
  */
 import { Plural, Trans } from "@lingui/react/macro";
 import { toCSSVars } from "../../../../ui/index.ts";
-import { formatPercent } from "../../../../session/index.ts";
 import { TRACK_HEADER_ATTRIBUTE } from "../timelineViewport.ts";
-import type { TimelineItem, Track } from "./tracks.ts";
+import { formatPercent } from "../../../../model/index.ts";
+import type { TimelineItem, Track } from "../../model/index.ts";
 import styles from "./CollapsedTimelineTrack.module.css";
 
 /** A recording as the row draws it: a thin line in the color of its kind. */

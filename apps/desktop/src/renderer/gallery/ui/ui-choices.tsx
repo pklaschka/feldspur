@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Segmented, SegmentedLink, SegmentedNav, Switch } from "../../ui/index.ts";
 import { Column, StageRow, Stage } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 /** The states of switch and segmented choice. */
 export const UI_CHOICES: readonly GalleryState[] = [

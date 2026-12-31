@@ -5,7 +5,7 @@
  */
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
-import type { LightboxPictureStep } from "./lightboxPictures.ts";
+import type { LightboxPictureStep } from "../../model/index.ts";
 
 /** Name of the thumbnail pager below a PDF page in the lightbox. */
 export const SCAN_PAGE_THUMBNAIL_PAGER_NAME = msg({

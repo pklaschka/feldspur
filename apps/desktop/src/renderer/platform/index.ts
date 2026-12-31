@@ -1,15 +1,6 @@
 /** Door of the `platform` module: the UI's seam to the outside. Structure and rules in `README.md` next to it. */
 export { getAnalysisErrorQuery, getAnalysisRunQuery, setAnalysisError } from "./analysis.ts";
-export {
-  applyVolume,
-  createVolumeRouting,
-  getAppliedVolumeOfSource,
-  getVolumeLevelsMeasurementQuery,
-  releaseVolume,
-  resetVolumeLevelsMeasurement,
-  setListeningGain,
-  type VolumeRouting,
-} from "./volume/index.ts";
+export { getVolumeLevelsMeasurementQuery, resetVolumeLevelsMeasurement } from "./volume-measurement.ts";
 export { getBridge } from "./bridge.ts";
 export { getCollectedQuery, getCollectingQuery, keepOtherDate, setCollected, type Collected } from "./collecting.ts";
 export {
@@ -20,13 +11,6 @@ export {
   type FileCheckOutcome,
 } from "./file-check.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
-export {
-  findAnchoredDevice,
-  findDeviceAnchor,
-  findDeviceProposal,
-  getDeviceClockState,
-  getProposedClockState,
-} from "./device-clock.ts";
 export {
   createExportStandIns,
   createMockPlatform,
@@ -93,14 +77,6 @@ export {
   invalidateSessionView,
   removeSessionQueries,
 } from "./queries.ts";
-export {
-  countSearchedWordsSideBySide,
-  findBestSearchedPlace,
-  getTextFromSearchedPlace,
-  shortenTextBefore,
-  type SearchedPlace,
-} from "./searchedPlace.ts";
-export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
 export { countOpenWork, type OpenWorkItem, type OpenWorkContext, type OpenWorkGroup } from "./openWork.ts";

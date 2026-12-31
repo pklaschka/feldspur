@@ -5,7 +5,7 @@ import type { RotationDegrees } from "@feldspur/core/model";
 import { getShownDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameBox.ts";
 import type { DiaryEntryFrameNudgeKey } from "./diaryEntryFrameEditModes.ts";
 import { DiaryEntryFrameOutline, getDiaryEntryFrameKey } from "./DiaryEntryFrameOutline.tsx";
-import type { DiaryEntryFrameOnScanPage } from "./diaryEntryFramesOnScanPage.ts";
+import type { DiaryEntryFrameOnScanPage } from "../../model/index.ts";
 
 /** How the frames on a scan page are edited; all boxes are in the coordinates of the page as shown. */
 export interface DiaryEntryFrameOutlinesEditing {

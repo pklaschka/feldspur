@@ -1,9 +1,9 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { EpisodeView } from "../../../../../shared/api/index.ts";
-import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "../../../../session/index.ts";
 import type { TimelineViewport } from "../timelineViewport.ts";
 import { clampEdgePlainDateTimeMs, findEdgeStepDurationMs, getEdgePlainDateTimeMs } from "./episodes.ts";
 import type { EpisodeEdge } from "../../../../../shared/api/index.ts";
+import { type AxisRange, getPlainDateTimeMsAtAxisFraction } from "../../../../model/index.ts";
 
 /** What `useEdgeMove` needs to know about the episode and the axis it lies on. */
 export interface EdgeMoveInput {

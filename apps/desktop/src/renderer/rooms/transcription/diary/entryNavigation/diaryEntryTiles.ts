@@ -3,7 +3,7 @@
  * calculation, tested in `apps/desktop/test/renderer/rooms/transcription/diary/room-transcription-diary-entry-tiles.test.ts`.
  */
 import type { DiaryEntryView, DiaryEntryMode, SessionView } from "../../../../../shared/api/index.ts";
-import { getDiaryEntriesOfScan, getDiaryTranscriptionOrder, isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
+import { getDiaryEntriesOfScan, getDiaryTranscriptionOrder, isContextDiaryEntry } from "../../model/index.ts";
 
 /**
  * How much of an entry is typed up: its entry mode once it is, `untranscribed` before, whatever entry mode is preset.

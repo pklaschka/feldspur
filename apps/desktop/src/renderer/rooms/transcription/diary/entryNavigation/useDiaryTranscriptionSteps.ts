@@ -12,15 +12,15 @@ import { getSessionViewQuery, usePlatform } from "../../../../platform/index.ts"
 import { announce, showToast } from "../../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../../commands.ts";
 import { useShowSubjectFunction } from "../../subject/index.ts";
-import {
-  getUntranscribedDiaryEntries,
-  getDiaryTranscriptionNeighbours,
-  getDiaryTranscriptionOrder,
-  isContextTextWithoutScan,
-  type DiaryTranscriptionNeighbours,
-} from "./diaryTranscriptionOrder.ts";
 import { useFormatDiaryTranscriptionTallyFunction } from "./DiaryTranscriptionTally.tsx";
 import type { DiaryEntryDraftHandle } from "../diaryEntryText/index.ts";
+import {
+  type DiaryTranscriptionNeighbours,
+  getDiaryTranscriptionNeighbours,
+  getDiaryTranscriptionOrder,
+  getUntranscribedDiaryEntries,
+  isContextTextWithoutScan,
+} from "../../model/index.ts";
 
 /** What `useDiaryTranscriptionSteps` gives the sheet. */
 export interface DiaryTranscriptionSteps {

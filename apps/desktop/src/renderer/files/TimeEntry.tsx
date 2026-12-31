@@ -17,24 +17,14 @@ import {
 } from "../../shared/api/index.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDate, formatPrecisionChoice, formatUncertainty, PRECISION_QUESTION } from "../i18n/index.ts";
-import {
-  Button,
-  PlainTimeInput,
-  Dialog,
-  Field,
-  FieldGroup,
-  Kbd,
-  LinkButton,
-  normalizePlainTimeString,
-  Note,
-  Segmented,
-} from "../ui/index.ts";
+import { Button, Dialog, Field, FieldGroup, Kbd, LinkButton, Note, PlainTimeInput, Segmented } from "../ui/index.ts";
 import { EnteredTimeEvidenceList } from "./evidenceList/index.ts";
-import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
 import { useDeleteTimeEvidenceFunction } from "./useDeleteTimeEvidenceFunction.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { normalizePlainTimeString } from "../../shared/plain-time-string.ts";
+import { getContextChoice } from "../model/index.ts";
 
 /** Where the person knows the time from, in words, and how precise such a time usually is. */
 const TIME_ORIGINS = {

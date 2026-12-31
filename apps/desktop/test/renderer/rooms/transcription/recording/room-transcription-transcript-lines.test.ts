@@ -7,14 +7,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createSerialQueue } from "../../../../../src/renderer/rooms/transcription/serialQueue.ts";
 import {
-  findTranscriptLineAtPosition,
-  formatTranscriptLineTime,
-  getTranscriptLinePatch,
-  splitTranscriptLineText,
-  parseLeadingSpeaker,
-  toOneParagraph,
-} from "../../../../../src/renderer/rooms/transcription/recordingTranscript/transcriptLines.ts";
-import {
   EMPTY_NEW_TRANSCRIPT_LINE_DRAFT,
   getNewTranscriptLine,
   getNewTranscriptLineDraftAfterTranscriptLine,
@@ -25,6 +17,14 @@ import {
   getNewTranscriptLineDraftWithText,
 } from "../../../../../src/renderer/rooms/transcription/recordingTranscript/newTranscriptLine/newTranscriptLineDraft.ts";
 import { getNewTranscriptLineAtMediaMs } from "../../../../../src/renderer/rooms/transcription/recordingTranscript/newTranscriptLine/newTranscriptLineTime.ts";
+import {
+  findTranscriptLineAtPosition,
+  formatTranscriptLineTime,
+  getTranscriptLinePatch,
+  parseLeadingSpeaker,
+  splitTranscriptLineText,
+  toOneParagraph,
+} from "../../../../../src/renderer/rooms/transcription/model/transcriptLines.ts";
 
 describe("speaker label in front of a line", () => {
   it.each([

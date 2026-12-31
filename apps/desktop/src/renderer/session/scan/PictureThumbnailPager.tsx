@@ -5,15 +5,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { IconButton, toCSSVars } from "../../ui/index.ts";
+import { ScanPagePicture } from "./ScanPagePicture.tsx";
+import { getScanPagePositionMessage, SCAN_PAGE_STEP_LABELS, SCAN_PAGE_THUMBNAIL_PAGER_NAME } from "./scanPageTexts.ts";
 import {
   getLightboxPictureKey,
   getPictureThumbnailPagerRange,
   LIGHTBOX_PICTURE_STEPS,
   type LightboxPicture,
   type LightboxPictureStep,
-} from "./lightboxPictures.ts";
-import { ScanPagePicture } from "./ScanPagePicture.tsx";
-import { getScanPagePositionMessage, SCAN_PAGE_STEP_LABELS, SCAN_PAGE_THUMBNAIL_PAGER_NAME } from "./scanPageTexts.ts";
+} from "../../model/index.ts";
 import styles from "./PictureThumbnailPager.module.css";
 
 /** Properties of `PictureThumbnailPager`. */

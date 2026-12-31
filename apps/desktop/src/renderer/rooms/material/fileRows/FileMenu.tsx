@@ -8,16 +8,18 @@ import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
 import { FILTERS } from "../filter.ts";
+import { material } from "../store.ts";
+import { needsRelink, useRelink } from "./relink.ts";
+import { useSessionChangeMutation } from "../../../files/index.ts";
 import {
+  type FileDialogRequest,
   findLightboxDialogKey,
   getPages,
   getPhotosToStackOnto,
   getPredecessors,
   isImage,
-} from "../fileDialogs/index.ts";
-import { material, type FileDialogRequest } from "../store.ts";
-import { needsRelink, useRelink } from "./relink.ts";
-import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../../files/index.ts";
+} from "../model/index.ts";
+import { acceptsTimeEvidence, getContextChoice, isRecording } from "../../../model/index.ts";
 
 /** What each group of entries in a file's menu needs: the file, its session, and how an entry acts. */
 interface FileMenuItemsProps {

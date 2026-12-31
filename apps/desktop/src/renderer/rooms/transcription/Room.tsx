@@ -17,14 +17,7 @@ import { ContextFileSheet } from "./context/index.ts";
 import { DiaryTranscriptionSheet } from "./diary/index.ts";
 import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
 import { RecordingTranscriptImportDialog } from "./import/index.ts";
-import {
-  getContextLabel,
-  type TranscriptionSubject,
-  useArrival,
-  useHighlightEnd,
-  useSearchMarkEnd,
-  useTranscriptionSubject,
-} from "./subject/index.ts";
+import { useArrival, useHighlightEnd, useSearchMarkEnd, useTranscriptionSubject } from "./subject/index.ts";
 import { TranscriptionList } from "./list/index.ts";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
 import { useTypingIntoNewTranscriptLine } from "./newTranscriptLineTyping.ts";
@@ -34,6 +27,7 @@ import { type RecordingPlayer, useRecordingPlayer } from "./recordingPlayer/inde
 import { transcription } from "./store.ts";
 import { RecordingTranscriptPane } from "./recordingTranscript/index.ts";
 import { TranscriptionMinimap } from "./minimap/index.ts";
+import { getContextLabel, type TranscriptionSubject } from "./model/index.ts";
 import styles from "./Room.module.css";
 
 /**

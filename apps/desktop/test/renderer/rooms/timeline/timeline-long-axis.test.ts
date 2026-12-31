@@ -20,12 +20,12 @@ import {
 } from "../../../../src/renderer/rooms/timeline/axis/axis.ts";
 import { formatRulerTick, getRulerTicks, getTickStep } from "../../../../src/renderer/rooms/timeline/axis/ruler.ts";
 import {
+  type AxisRange,
   getAxisDurationMs,
   getAxisFraction,
   getAxisRange,
   getAxisRangeAround,
-  type AxisRange,
-} from "../../../../src/renderer/session/axisRange.ts";
+} from "../../../../src/renderer/model/axisRange.ts";
 
 const VISIBLE_WIDTH_PX = 1000;
 

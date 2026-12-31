@@ -5,8 +5,8 @@
 import { createFailure } from "../errors.tsx";
 import { showApp } from "../acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 

@@ -27,7 +27,7 @@ import {
 import {
   getDiaryEntryFrameFlagText,
   getDiaryEntryFramesOnScanPage,
-} from "../../../../../../src/renderer/session/scan/diaryEntryFramesOnScanPage.ts";
+} from "../../../../../../src/renderer/model/diaryEntryFramesOnScanPage.ts";
 
 describe("scan pages of a session", () => {
   it("counts the scan pages that are still open", () => {

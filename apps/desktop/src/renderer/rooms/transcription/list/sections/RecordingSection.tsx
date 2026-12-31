@@ -2,7 +2,6 @@ import { msg, plural } from "@lingui/core/macro";
 import { Plural, useLingui } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { useId } from "react";
-import { getFileNameWithoutExtension } from "../../../../files/index.ts";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import {
   Badge,
@@ -26,6 +25,7 @@ import {
 import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "../ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
+import { getFileNameWithoutExtension } from "../../../../model/index.ts";
 import styles from "./RecordingSection.module.css";
 
 /** The small marks behind a recording's state, each with its class in `RecordingSection.module.css`. */

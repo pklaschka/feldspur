@@ -7,8 +7,8 @@ import type { FileCheckRun, OriginalsSearchResult, SessionView } from "../../../
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import { getFileEntrySelector, getFileMenuSelector } from "../material-selectors.ts";
-import type { GalleryState } from "../states.tsx";
 import { withUnreadableMedia } from "../timeline/index.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 

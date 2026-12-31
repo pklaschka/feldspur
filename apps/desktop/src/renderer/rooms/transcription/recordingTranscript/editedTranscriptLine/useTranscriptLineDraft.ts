@@ -5,7 +5,6 @@ import { setSessionView } from "../../../../platform/index.ts";
 import { transcription } from "../../store.ts";
 import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { reopenTranscriptLineEditor, setEditedTranscriptLineDraft } from "./transcriptLineEdit.ts";
-import { getTranscriptLinePatch } from "../transcriptLines.ts";
 import {
   findUnsavedTranscriptLineEdit,
   forgetUnsavedTranscriptLineEdit,
@@ -14,6 +13,7 @@ import {
 } from "./unsavedTranscriptLineEdits.ts";
 import { useUnsavedTranscriptLineToast } from "./useUnsavedTranscriptLineToast.ts";
 import { useSavingEditedTranscriptLineWhenWindowLeaves } from "./useSavingEditedTranscriptLineWhenWindowLeaves.ts";
+import { getTranscriptLinePatch } from "../../model/index.ts";
 
 /** What `useTranscriptLineDraft` gives the editor of a line. */
 export interface TranscriptLineDraft {

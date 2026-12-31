@@ -10,7 +10,6 @@ import { showAfterSteps } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
 import { SESSION_ID } from "../fixtures/index.ts";
 import { WindowFrame } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { showRoomWithPlayableRecordings } from "./transcription-playback.tsx";
 import {
   DESIGN_VIEW,
@@ -19,6 +18,7 @@ import {
   MISSING_ORIGINAL_VIEW,
   UNREAD_IMPORT_VIEW,
 } from "./transcription-transcript-fixture.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 /** V-02 at the point the design shows: 8:22 into the file, 10:41:34. */

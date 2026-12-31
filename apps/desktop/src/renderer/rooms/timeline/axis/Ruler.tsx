@@ -6,18 +6,18 @@ import { formatPlainDateTimeMs, toPlainDateString, type PlainDateTimeMs } from "
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useSyncExternalStore } from "react";
 import { formatDate } from "../../../i18n/index.ts";
-import {
-  formatPercent,
-  getAxisFraction,
-  getPlainDateTimeMsAtAxisFraction,
-  isAcrossDays,
-  toHourMinutePlainTimeString,
-  type AxisRange,
-} from "../../../session/index.ts";
+import { isAcrossDays } from "../../../session/index.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { formatRulerTick, type TickStep } from "./ruler.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import { useDrawnTicks } from "./useDrawnTicks.ts";
+import {
+  type AxisRange,
+  formatPercent,
+  getAxisFraction,
+  getPlainDateTimeMsAtAxisFraction,
+  toHourMinutePlainTimeString,
+} from "../../../model/index.ts";
 import styles from "./Ruler.module.css";
 
 /** Properties of `Ruler`. */

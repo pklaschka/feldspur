@@ -38,29 +38,29 @@ import {
   getAudibleRecordings,
   type TimelineState,
 } from "../../../../src/renderer/rooms/timeline/store.ts";
-import {
-  findItemIdForKey,
-  getTracks,
-  isItemMoveKey,
-  type TimelineItem,
-} from "../../../../src/renderer/rooms/timeline/axis/tracks/tracks.ts";
 import { click, closeApps, fire, leave, openApp, settleAfter, type } from "../../shell/shell-app.tsx";
-import {
-  getAxisRange,
-  getContentRange,
-  getOverviewTickStepDurationMs,
-  getPlainDateTimeMsAtAxisFraction,
-  getAxisFraction,
-  getTickPlainDateTimeMsList,
-  toHourMinutePlainTimeString,
-  formatPercent,
-} from "../../../../src/renderer/session/axisRange.ts";
 import {
   findRecordingsAt,
   findRecordingsNear,
   getMediaSecondsAt,
   getPlayableRecordings,
 } from "../../../../src/renderer/session/sounds.ts";
+import {
+  findItemIdForKey,
+  getTracks,
+  isItemMoveKey,
+  type TimelineItem,
+} from "../../../../src/renderer/rooms/timeline/model/tracks.ts";
+import {
+  formatPercent,
+  getAxisFraction,
+  getAxisRange,
+  getContentRange,
+  getOverviewTickStepDurationMs,
+  getPlainDateTimeMsAtAxisFraction,
+  getTickPlainDateTimeMsList,
+  toHourMinutePlainTimeString,
+} from "../../../../src/renderer/model/axisRange.ts";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;

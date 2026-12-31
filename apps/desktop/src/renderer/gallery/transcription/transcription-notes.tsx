@@ -9,9 +9,9 @@ import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp, type GalleryStep } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
 import { SESSION_ID } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { createPeaksWithLoudMoment, withPlayableRecordings } from "../timeline/index.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 /** The two notes of the design on V-02, and one on another recording that must not show. */
 const NOTES: SourceNoteView[] = [

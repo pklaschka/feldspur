@@ -15,11 +15,11 @@ import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
 import { RecordingPointTime } from "../../subject/index.ts";
 import { transcription } from "../../store.ts";
 import { editTranscriptLine, keepTranscriptLineInWorkOnPress } from "./transcriptLineEdit.ts";
-import { formatTranscriptLineTime } from "../transcriptLines.ts";
 import { TranscriptLineEditor } from "./TranscriptLineEditor.tsx";
 import { getTranscriptLineTooltipProps } from "./TranscriptLineTooltips.tsx";
 import { useTranscriptLineWithEditOnItsWay } from "./unsavedTranscriptLineEdits.ts";
 import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFunction.ts";
+import { formatTranscriptLineTime } from "../../model/index.ts";
 import styles from "./TranscriptLineRow.module.css";
 
 /** Properties of `TranscriptLineRow`. All compare by `===` from one drawing to the next, so `memo` holds. */

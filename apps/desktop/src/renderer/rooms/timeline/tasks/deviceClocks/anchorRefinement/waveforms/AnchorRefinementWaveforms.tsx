@@ -3,20 +3,20 @@ import type { WaveformScale } from "@feldspur/core/waveform";
 import { useState } from "react";
 import { formatSecondsDigits } from "../../../../../../i18n/index.ts";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../../../../../ui/index.ts";
-import { formatPercent, Playhead, type AxisRange } from "../../../../../../session/index.ts";
+import { Playhead } from "../../../../../../session/index.ts";
 import {
-  isWaveformMoved,
+  getEmptyViewFractions,
   getRefinedDeviceClockMediaMs,
   getRefinementOffsetLimits,
-  getEmptyViewFractions,
-  type AnchorRefinement,
+  isWaveformMoved,
 } from "../anchorRefinement.ts";
-import type { AnchorPoint } from "../../anchorPoints.ts";
 import { AnchorRefinementTicks } from "./AnchorRefinementTicks.tsx";
 import { observeDevicePixelSize, type DevicePixelSize } from "./devicePixelSize.ts";
 import { useWaveformDragHandlers } from "./useWaveformDragHandlers.ts";
 import { useIsWaveformMissing } from "./useWaveformTiles.ts";
 import { FILL_OPACITY, WaveformPicture } from "./WaveformPicture.tsx";
+import { type AxisRange, formatPercent } from "../../../../../../model/index.ts";
+import type { AnchorPoint, AnchorRefinement } from "../../../../model/index.ts";
 import styles from "./AnchorRefinementWaveforms.module.css";
 
 /** Properties of `AnchorRefinementWaveforms`. */

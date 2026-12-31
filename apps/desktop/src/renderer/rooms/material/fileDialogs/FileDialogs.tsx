@@ -10,13 +10,13 @@ import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileDetails } from "./FileDetails.tsx";
 import { FileMove } from "./FileMove.tsx";
-import { getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
 import { MaterialVideoLightbox } from "./MaterialVideoLightbox.tsx";
 import { SessionMove } from "./SessionMove.tsx";
-import { material, type FileDialogRequest } from "../store.ts";
+import { material } from "../store.ts";
 
 import { FilePictureLightbox } from "../../../session/index.ts";
 import { TimeEntry, useSessionChangeMutation } from "../../../files/index.ts";
+import { type FileDialogRequest, getPages, getPhotosToStackOnto, getPredecessors } from "../model/index.ts";
 
 /** The call to the main process that changes the session. */
 type SessionChange = Parameters<ReturnType<typeof useSessionChangeMutation>["mutate"]>[0];

@@ -8,10 +8,15 @@
  * the query through `useDeferredValue`, so typing never waits for it.
  */
 import type { ContextView, SessionView } from "../../../../shared/api/index.ts";
-import { countSearchedWordsSideBySide, normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
-import { getPhotoSubjects, hasImageDescription } from "../photo/index.ts";
-import type { TranscriptionPlace } from "../store.ts";
-import { getContextLabel, getContextSubjectSearch, type TranscriptionSubjectSearch } from "../subject/index.ts";
+import { countSearchedWordsSideBySide, normalizeForComparing, splitNormalizedWords } from "../../../model/index.ts";
+import {
+  getContextLabel,
+  getContextSubjectSearch,
+  getPhotoSubjects,
+  hasImageDescription,
+  type TranscriptionPlace,
+  type TranscriptionSubjectSearch,
+} from "../model/index.ts";
 
 /** One place the search found. */
 export interface TranscriptionSearchHit {

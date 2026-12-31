@@ -19,7 +19,7 @@ import {
   PDF_SCAN_ID,
   SESSION_ID,
 } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
 /** The double page S. 2–3 of the PDF scan, the scan page the design shows. */

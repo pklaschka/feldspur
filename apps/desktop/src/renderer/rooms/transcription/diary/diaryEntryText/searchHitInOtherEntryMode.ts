@@ -4,14 +4,14 @@
  * `apps/desktop/test/renderer/rooms/transcription/diary/room-transcription-diary-search-hit.test.ts`.
  */
 import type { DiaryEntryMode } from "../../../../../shared/api/index.ts";
+import { getTableKeys } from "../../tableKeys.ts";
+import { TEXT_FIELD_BY_DIARY_ENTRY_MODE, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 import {
   countSearchedWordsSideBySide,
   findBestSearchedPlace,
-  shortenTextBefore,
   type SearchedPlace,
-} from "../../../../platform/index.ts";
-import { getTableKeys } from "../../tableKeys.ts";
-import { TEXT_FIELD_BY_DIARY_ENTRY_MODE, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
+  shortenTextBefore,
+} from "../../../../model/index.ts";
 
 /** The entry modes that have a text. */
 export type DiaryEntryTextMode = Exclude<DiaryEntryMode, "scan">;

@@ -23,7 +23,7 @@ import {
 } from "../../ui/index.ts";
 import { MagnifiedPicture } from "../MagnifiedPicture.tsx";
 import { Column, StageRow, Spacer, Stage, ToastPlace } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
 const COMMANDS = defineCommands("gallery/overlays", {

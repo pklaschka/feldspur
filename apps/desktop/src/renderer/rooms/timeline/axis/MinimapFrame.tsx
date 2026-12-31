@@ -1,13 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { OWN_ARROW_KEYS_PROPS } from "../../../commands/index.ts";
-import {
-  formatPercent,
-  getPlainDateTimeMsAtAxisFraction,
-  formatMoment,
-  type AxisRange,
-} from "../../../session/index.ts";
+import { formatMoment } from "../../../session/index.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
+import { type AxisRange, formatPercent, getPlainDateTimeMsAtAxisFraction } from "../../../model/index.ts";
 import styles from "./MinimapFrame.module.css";
 
 /** Properties of `MinimapFrame`. */

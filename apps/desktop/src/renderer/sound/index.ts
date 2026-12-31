@@ -1,6 +1,7 @@
 /**
- * Door for keeping several media elements in step with one playhead. Free of React and stores, because the page of the
- * embedded viewer (`rooms/preview/embeddedViewer/page`) uses it too and may load neither. See `../README.md`.
+ * Door of `sound`: how loud a recording plays, and how several media elements keep in step with one playhead. Free of
+ * React and stores, because the page of the embedded viewer (`rooms/preview/embeddedViewer/page`) uses it too and may
+ * load neither. See `README.md`.
  *
  * What `update` means, here and in everything that plays with these parts (`AxisSounds`, `AudioSourcePlayer`,
  * `MontageMediaElements`, `usePlayer`, `montagePreviewPlayer`): as in the main loop of a game, whoever moves the
@@ -11,7 +12,16 @@
  * Before that, while the elements get ready to start together, the loop calls `updateWarmUp` instead, whose return
  * value says whether the warm-up is over.
  */
-export { CuedMedia, StartLatency, type CuableMediaElement, type MediaTarget } from "./cuedMedia.ts";
-export { getCorrectedPlaybackRate, SOUND_CORRECTION, type DriftCorrection } from "./driftCorrection.ts";
+export { type CuableMediaElement, CuedMedia, type MediaTarget, StartLatency } from "./cuedMedia.ts";
+export { type DriftCorrection, getCorrectedPlaybackRate, SOUND_CORRECTION } from "./driftCorrection.ts";
 export { JointStart } from "./jointStart.ts";
 export { LeadingMedia } from "./leadingMedia.ts";
+export {
+  applyVolume,
+  closeSharedAudioContext,
+  createVolumeRouting,
+  getAppliedVolumeOfSource,
+  releaseVolume,
+  setListeningGain,
+  type VolumeRouting,
+} from "./volumeRouting.ts";

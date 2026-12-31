@@ -12,11 +12,6 @@ import {
   VIEW_WITH_LONG_RECORDING,
 } from "../../../../src/renderer/gallery/timeline/timeline-inspector.tsx";
 import { formatDurationWithUnit } from "../../../../src/renderer/i18n/index.ts";
-import {
-  findBasisFile,
-  getEvidenceInListOrder,
-  getEvidenceTimes,
-} from "../../../../src/renderer/files/placementEvidence.ts";
 import { playback, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
 import {
   acceptsTimeEvidence,
@@ -29,7 +24,12 @@ import {
 import { getTranscriptionOpenTarget } from "../../../../src/renderer/rooms/timeline/open.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
-import { findMediaMsAtPlayhead } from "../../../../src/renderer/session/placement.ts";
+import {
+  findBasisFile,
+  getEvidenceInListOrder,
+  getEvidenceTimes,
+} from "../../../../src/renderer/model/placementEvidence.ts";
+import { findMediaMsAtPlayhead } from "../../../../src/renderer/model/placement.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 

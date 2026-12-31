@@ -6,7 +6,7 @@ import {
   MATERIAL_ROOM_PATH as ROOM,
 } from "../material-selectors.ts";
 import { RESEARCHERS } from "../project/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const withResearchers = { getResearchers: async () => RESEARCHERS };
 

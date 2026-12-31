@@ -5,11 +5,11 @@
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
 import { getPlainDateTimeMsNear, getPlainDateTimeRangeNearPoint, toMilliseconds } from "@feldspur/core/time";
-import type { AnchorInput, SessionView, SourceView, TimeEvidenceInput } from "../../../../../shared/api/index.ts";
-import { toMediaPosition } from "../../../../../shared/duration-digits.ts";
-import { isRecording } from "../../../../files/index.ts";
-import { parseCompletePlainTimeString } from "../../../../ui/index.ts";
-import type { ObservedTimePrecision } from "../../observedTimePrecision.ts";
+import type { AnchorInput, SessionView, SourceView, TimeEvidenceInput } from "../../../../shared/api/index.ts";
+import { toMediaPosition } from "../../../../shared/duration-digits.ts";
+import { isRecording } from "../../../model/index.ts";
+import { parseCompletePlainTimeString } from "../../../../shared/plain-time-string.ts";
+import type { ObservedTimePrecision } from "./observedTimePrecision.ts";
 
 /** A point in a file: the file and how far into it, from its start. A photo has only the point 0. */
 export interface AnchorPoint {

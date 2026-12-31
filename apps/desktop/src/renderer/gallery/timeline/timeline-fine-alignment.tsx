@@ -10,9 +10,9 @@ import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp, showInWindow, type GalleryStep } from "../acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import { createSpeechEnvelope, createSpeechPeaks, type SpeechRecording } from "../speech-sound.ts";
-import type { GalleryState } from "../states.tsx";
 import { TRIPOD_ROW_SELECTOR } from "./timeline-clocks.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 /** What differs between the states: where the anchor lies and how long both recordings share. */
 interface FineAlignmentScene {

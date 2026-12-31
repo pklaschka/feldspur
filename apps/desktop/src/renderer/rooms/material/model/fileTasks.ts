@@ -6,9 +6,8 @@
  */
 import type { SourceKind } from "@feldspur/core";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
-import { isRecording } from "../../../files/index.ts";
-import { hasLightboxPicture } from "../../../session/index.ts";
-import type { FileDialogRequest } from "../store.ts";
+import { hasLightboxPicture, isRecording } from "../../../model/index.ts";
+import type { FileDialogRequest } from "./fileDialogRequest.ts";
 
 /** The keys of the two dialogs that open a file in the lightbox: its picture, or a video with its playback. */
 // union: picks two of the dialog keys of `FileDialogRequest`

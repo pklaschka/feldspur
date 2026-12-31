@@ -5,7 +5,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../../shared/api/index.ts";
 import { Button } from "../../../../ui/index.ts";
-import { hasImageDescription } from "../photoSubjectOrder.ts";
+import { hasImageDescription } from "../../model/index.ts";
 import styles from "./PreviousPhotoSubjectOffers.module.css";
 
 /** Properties of `PreviousPhotoSubjectOffers`. */

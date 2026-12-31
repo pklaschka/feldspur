@@ -2,8 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { onPosition, playback } from "../../platform/index.ts";
-import { clampToRange, getPlainDateTimeMsAtAxisFraction, type AxisRange } from "../axisRange.ts";
 import { formatMoment } from "../moment.ts";
+import { type AxisRange, clampToRange, getPlainDateTimeMsAtAxisFraction } from "../../model/index.ts";
 
 /** Properties of `SeekableMinimapLine`. */
 export interface SeekableMinimapLineProps {

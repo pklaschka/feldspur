@@ -12,7 +12,6 @@ import { useCommandInfo, useKeyLabelParts, type Command } from "../../commands/i
 import { getEnvelopesQuery, invalidateSessionView, usePlatform } from "../../platform/index.ts";
 import { Button, Kbd, LightboxKeyHints, LightboxTrouble, setTroubleDisplayNameOnHalloween } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
-import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
 import {
   useIsVideoLightboxPlaying,
   useVideoLightboxPositionMediaSeconds,
@@ -22,6 +21,7 @@ import { useVideoLightboxTrouble, type VideoLightboxLoadState } from "./videoLig
 import { RecordingSeekBar } from "./RecordingSeekBar.tsx";
 import { getTranscriptLinesOfRecording } from "./recordingSeekBarTranscriptLines.ts";
 import { RestingAudioSourceChoice, RestingPlaybackRate } from "./RestingVideoControls.tsx";
+import { getPlainDateTimeMsAtMediaMs } from "../../model/index.ts";
 import styles from "./VideoLightbox.module.css";
 
 /** Properties of `VideoLightbox`. */

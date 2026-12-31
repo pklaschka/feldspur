@@ -8,9 +8,9 @@ import {
   type AnchorPlaceEnvelopes,
 } from "../anchorPlace.ts";
 import { AnchorPlaceSlider } from "./AnchorPlaceSlider.tsx";
-import type { AnchorRefinement } from "../anchorRefinement.ts";
 import { type DevicePixelSize, observeDevicePixelSize } from "../waveforms/index.ts";
 import type { LoudSpot } from "../loudSpot.ts";
+import type { AnchorRefinement } from "../../../../model/index.ts";
 import styles from "./AnchorPlaceStrip.module.css";
 
 /** Properties of `AnchorPlaceStrip`. */

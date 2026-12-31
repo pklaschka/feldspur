@@ -1,9 +1,9 @@
 /** The bar above the photo subject sheet: when the photo was taken, which subject it belongs to, and the way to the next without a text. */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { LinkButton } from "../../../ui/index.ts";
 import { SheetBar } from "../SheetBar.tsx";
-import type { PhotoPlace } from "./photoSubjectOrder.ts";
+import { toHourMinutePlainTimeString } from "../../../model/index.ts";
+import type { PhotoPlace } from "../model/index.ts";
 
 /** Properties of `PhotoSubjectBar`. */
 export interface PhotoSubjectBarProps {

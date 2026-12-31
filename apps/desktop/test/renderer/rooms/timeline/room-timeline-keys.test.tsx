@@ -9,9 +9,9 @@ import type { SessionView } from "../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { getSessionPlainDateTimeMs } from "../../../../src/renderer/gallery/fixtures/material-fixture.ts";
 import { playback, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import { getContentRange } from "../../../../src/renderer/session/axisRange.ts";
 import { closeApps, fire, openApp, press, settleAfter, type } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
+import { getContentRange } from "../../../../src/renderer/model/axisRange.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const CLEAR_PROPOSAL = SESSION_VIEW.proposals[0]!;

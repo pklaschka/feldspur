@@ -12,9 +12,9 @@ import {
   getJustSyncedPlacementPreview,
   getPendingAnchorPlacementPreview,
 } from "../../../../../../src/renderer/rooms/timeline/axis/placementPreview/placementPreview.ts";
-import { getTracks, type TimelineItem } from "../../../../../../src/renderer/rooms/timeline/axis/tracks/tracks.ts";
 import { click, closeApps, openApp, type } from "../../../../shell/shell-app.tsx";
-import { getAxisRange } from "../../../../../../src/renderer/session/axisRange.ts";
+import { getTracks, type TimelineItem } from "../../../../../../src/renderer/rooms/timeline/model/tracks.ts";
+import { getAxisRange } from "../../../../../../src/renderer/model/axisRange.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const RANGE = getAxisRange(SESSION_VIEW)!;

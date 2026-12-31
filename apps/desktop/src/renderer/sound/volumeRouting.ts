@@ -10,7 +10,7 @@
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { COMPRESSOR, getAppliedVolume, LIMIT_DB, toGain, type AppliedVolume } from "@feldspur/core/volume";
-import type { SourceView } from "../../../shared/api/index.ts";
+import type { SourceView } from "../../shared/api/index.ts";
 
 /**
  * Gain, compressor and limiter for one sound, as a piece of a Web Audio graph: what comes in at `inputNode` leaves at

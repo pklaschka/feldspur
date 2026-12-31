@@ -8,18 +8,18 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restoreFromWire } from "@feldspur/core/errors";
 import {
-  findDeviceProposal,
   getAnalysisErrorQuery,
   getAnalysisRunQuery,
   invalidateEnvelopes,
+  type Platform,
   setAnalysisError,
   setSessionView,
   usePlatform,
-  type Platform,
 } from "../../../../platform/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
 import { showToast } from "../../../../ui/index.ts";
 import { getAnchorSearchIssueMessage } from "./anchorSearchIssueMessage.ts";
+import { findDeviceProposal } from "../../../../model/index.ts";
 
 /** What the main process answers when a run has ended. */
 type AnalysisResult = Awaited<ReturnType<Platform["analyze"]>>;

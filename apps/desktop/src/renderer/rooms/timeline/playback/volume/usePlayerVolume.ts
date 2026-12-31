@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { SourceView } from "../../../../../shared/api/index.ts";
-import { applyVolume, getAppliedVolumeOfSource, releaseVolume } from "../../../../platform/index.ts";
+import { applyVolume, getAppliedVolumeOfSource, releaseVolume } from "../../../../sound/index.ts";
 
 /**
  * Lets a player in the page sound with the volume that applies to its recording, as in the montage video and on the

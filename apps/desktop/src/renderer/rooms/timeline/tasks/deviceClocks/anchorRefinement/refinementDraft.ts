@@ -4,12 +4,8 @@
  * new draft from the last one.
  */
 import type { AutomaticAlignmentResult } from "../../../../../../shared/api/index.ts";
-import {
-  CLEAR_DISTINCTNESS,
-  isWaveformMoved,
-  REFINED_UNCERTAINTY_MS,
-  type AnchorRefinement,
-} from "./anchorRefinement.ts";
+import { CLEAR_DISTINCTNESS, isWaveformMoved, REFINED_UNCERTAINTY_MS } from "./anchorRefinement.ts";
+import type { AnchorRefinement } from "../../../model/index.ts";
 
 /** The changes to an anchor that are not stored yet. */
 export interface RefinementDraft {

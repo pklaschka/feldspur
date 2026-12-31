@@ -6,8 +6,8 @@ import { memo, type ReactNode } from "react";
 import type { SourceView } from "../../../../shared/api/index.ts";
 import { RecordingPointTime } from "../subject/index.ts";
 import { transcription } from "../store.ts";
-import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import type { ExternalTranscriptItem } from "./externalTranscriptItems.ts";
+import { formatTranscriptLineTime } from "../model/index.ts";
 import styles from "./ExternalTranscriptItemRow.module.css";
 
 /** Properties of `ExternalTranscriptItemRow`. */

@@ -7,7 +7,6 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
-import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
 import {
   DIARY_ENTRY_TILE_STATES,
   getDiaryEntryTiles,
@@ -15,6 +14,7 @@ import {
   type DiaryEntryTileState,
 } from "./diaryEntryTiles.ts";
 import { getDescriptionProps, getSharedTooltipProps } from "../../../../ui/index.ts";
+import { isContextDiaryEntry } from "../../model/index.ts";
 import styles from "./DiaryEntryTileStrip.module.css";
 
 /** Properties of `DiaryEntryTileStrip`. */

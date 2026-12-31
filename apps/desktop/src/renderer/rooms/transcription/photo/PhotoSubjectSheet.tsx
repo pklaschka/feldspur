@@ -16,10 +16,9 @@ import { PhotoSubjectStepButtons } from "./PhotoSubjectStepButtons.tsx";
 import { PhotoTileStrip } from "./PhotoTileStrip.tsx";
 import { PhotoPicture } from "./PhotoPicture.tsx";
 import { PhotoStackActions } from "./PhotoStackActions.tsx";
-import { findPhotoPlace, getPhotosOfSubject, hasImageDescription } from "./photoSubjectOrder.ts";
-import type { PhotoPlace } from "./photoSubjectOrder.ts";
 import { usePhotoSubjectSteps } from "./usePhotoSubjectSteps.ts";
 import { usePhotoStackChanges } from "./usePhotoStackChanges.ts";
+import { findPhotoPlace, getPhotosOfSubject, hasImageDescription, type PhotoPlace } from "../model/index.ts";
 import styles from "./PhotoSubjectSheet.module.css";
 
 /** Properties of `PhotoSubjectSheet`. */

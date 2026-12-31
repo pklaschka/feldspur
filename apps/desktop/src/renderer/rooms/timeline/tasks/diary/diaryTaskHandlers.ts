@@ -4,7 +4,7 @@
  * an entry, marking a scan page empty, paging in the list of scan pages.
  */
 import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
-import { findScanPageOfDiaryEntryFrame, type DiaryEntryFrameBox } from "../../../../session/index.ts";
+import type { DiaryEntryFrameBox } from "../../../../session/index.ts";
 import type { useSessionChangeMutation } from "../../useSessionChangeMutation.ts";
 import { type ExtraFrame, getContinuationDiaryEntryFrameBox } from "./diaryEntryFrames/index.ts";
 import { getDiaryEntriesWithoutScan, type DiaryPlace } from "./scanPages.ts";
@@ -12,6 +12,7 @@ import type { ScanPageDiaryEntryListProps } from "./diaryEntryList/index.ts";
 import type { ScanPageListProps } from "./ScanPageList.tsx";
 import type { useDiaryEntryCreateMutation } from "../../../../files/index.ts";
 import type { DiaryPlaceInAddress } from "./useDiaryPlace.ts";
+import { findScanPageOfDiaryEntryFrame } from "../../../../model/index.ts";
 
 /** What `drawDiaryEntryFrame` works with: the task's mutations, its place and “Weiteren Rahmen ziehen”. */
 interface DrawDiaryEntryFrameOptions {

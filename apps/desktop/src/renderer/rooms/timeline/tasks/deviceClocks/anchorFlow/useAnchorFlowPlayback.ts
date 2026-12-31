@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { SourceView } from "../../../../../../shared/api/index.ts";
 import { playback } from "../../../../../platform/index.ts";
-import { isRecording } from "../../../../../files/index.ts";
 import { timeline } from "../../../store.ts";
+import { isRecording } from "../../../../../model/index.ts";
 
 /**
  * Which recording of “Anker setzen” the shared playback plays, as in fine alignment: “Abspielen” above the axis and

@@ -5,7 +5,7 @@
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceNoteView, SourceView } from "../../../../shared/api/index.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
-import { getPlainDateTimeMsAtMediaMs, toHourMinutePlainTimeString } from "../../../session/index.ts";
+import { getPlainDateTimeMsAtMediaMs, toHourMinutePlainTimeString } from "../../../model/index.ts";
 
 /**
  * Which part of a recording a note is about, in ms from the start of the file: `fromMediaMs` `null` for the whole

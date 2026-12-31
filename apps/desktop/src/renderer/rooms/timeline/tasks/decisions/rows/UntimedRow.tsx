@@ -1,9 +1,9 @@
 import { Trans } from "@lingui/react/macro";
-import { getContextChoice } from "../../../../../files/index.ts";
 import { Badge } from "../../../../../ui/index.ts";
 import type { RowProps } from "./DecisionPointRow.tsx";
 import { DecisionPointSubject } from "./DecisionPointSubject.tsx";
 import { EnterTimeLink, RowActionLink, RowActions } from "./RowActions.tsx";
+import { getContextChoice } from "../../../../../model/index.ts";
 
 /** A file without a time of day. */
 export function UntimedRow({

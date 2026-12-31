@@ -5,7 +5,7 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { createPlannedExportFiles, LAST_EXPORT, showExportRoom } from "./export-fixture.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 /** What an outdated export can say beyond the screen of the design. */
 export const STALE_EXPORT_STATES: readonly GalleryState[] = [

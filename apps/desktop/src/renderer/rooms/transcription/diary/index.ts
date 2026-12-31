@@ -7,5 +7,5 @@ export {
 } from "./diaryEntryText/index.ts";
 export { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
 export { DiaryTranscriptionSheet } from "./DiaryTranscriptionSheet.tsx";
-export { isContextDiaryEntry, isContextTextWithoutScan, isTranscriptionWorkDone } from "./entryNavigation/index.ts";
 export { MentionedBy } from "./ReferenceLine.tsx";
+export { useUnopenedContextTextRemoval } from "./contextText/index.ts";

@@ -4,7 +4,7 @@ import type { SourceView } from "../../../../../shared/api/index.ts";
 import { announce } from "../../../../ui/index.ts";
 import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
 import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
-import { formatTranscriptLineTime } from "../transcriptLines.ts";
+import { formatTranscriptLineTime } from "../../model/index.ts";
 
 /**
  * Gives the function behind “Zeit hierher”: sets the time mark of a line to the point heard as it is called, and reads

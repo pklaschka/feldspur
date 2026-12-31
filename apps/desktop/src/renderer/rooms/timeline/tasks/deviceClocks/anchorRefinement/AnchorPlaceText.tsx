@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import { getPlainDateTimeMsAtMediaMs } from "../../../../../session/index.ts";
-import type { AnchorPoint } from "../anchorPoints.ts";
 import { formatMediaPlace } from "./mediaPlaceText.ts";
+import { getPlainDateTimeMsAtMediaMs } from "../../../../../model/index.ts";
+import type { AnchorPoint } from "../../../model/index.ts";
 
 /** Properties of `AnchorPlaceText`. */
 export interface AnchorPlaceTextProps {

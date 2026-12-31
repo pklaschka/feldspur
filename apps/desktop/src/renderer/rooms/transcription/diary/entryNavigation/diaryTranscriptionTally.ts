@@ -4,7 +4,7 @@
  * `apps/desktop/test/renderer/rooms/transcription/diary/room-transcription-diary-transcription-order.test.ts`.
  */
 import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
-import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
+import { isContextDiaryEntry } from "../../model/index.ts";
 
 /** What stands in the session transcript once the diary is typed up (“9 Einträge …, 7 mit Text, 2 als Scan.”). */
 export interface DiaryTranscriptionTally {

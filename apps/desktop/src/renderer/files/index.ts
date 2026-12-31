@@ -3,15 +3,7 @@
  * the questions it asks of a file, where a file lies and what names a time for it, and the mutations that change what a
  * session holds). See `README.md`.
  */
-export {
-  acceptsTimeEvidence,
-  areEpisodesProvisional,
-  getContextChoice,
-  getTimedNeighbours,
-  isRecording,
-} from "./fileTasks.ts";
 export { EvidenceList, getEvidenceKindName } from "./evidenceList/index.ts";
-export { getFileFormatName, getFileNameWithoutExtension } from "./fileName.ts";
 export { FilePlacement } from "./FilePlacement.tsx";
 export { TimeEntry } from "./TimeEntry.tsx";
 export { useDiaryEntryCreateError, useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";

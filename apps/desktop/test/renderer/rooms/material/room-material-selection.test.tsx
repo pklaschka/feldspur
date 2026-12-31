@@ -8,13 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { setLocale } from "../../../../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import {
-  getChosenSources,
-  getKindToSwitchAllTo,
-  getChosenPhotoStack,
-} from "../../../../src/renderer/rooms/material/fileDialogs/fileTasks.ts";
 import type { SourceView } from "../../../../src/shared/api/index.ts";
 import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "../../shell/shell-app.tsx";
+import {
+  getChosenPhotoStack,
+  getChosenSources,
+  getKindToSwitchAllTo,
+} from "../../../../src/renderer/rooms/material/model/fileTasks.ts";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;

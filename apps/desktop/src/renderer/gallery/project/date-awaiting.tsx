@@ -7,7 +7,7 @@ import type { Platform } from "../../platform/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { OVERVIEW, PROJECT, SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import { getFileDetailsSelector } from "../material-selectors.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 /** “Einsatzdaten…” in the header, beside the session's title and place. */

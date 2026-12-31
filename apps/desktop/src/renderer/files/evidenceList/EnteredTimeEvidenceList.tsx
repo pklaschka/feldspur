@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { EvidenceView, SourceView } from "../../../shared/api/index.ts";
 import { formatUncertainty } from "../../i18n/index.ts";
 import { Button, FieldGroup } from "../../ui/index.ts";
+import { getEnteredPlainTimeString, getEvidenceInListOrder, isEnteredTimeEvidence } from "../../model/index.ts";
 import styles from "./EnteredTimeEvidenceList.module.css";
-import { getEnteredPlainTimeString, getEvidenceInListOrder, isEnteredTimeEvidence } from "../placementEvidence.ts";
 
 /**
  * The line “Schon eingetragen” of the dialog “Uhrzeit eintragen”: the time evidence someone entered for the file so

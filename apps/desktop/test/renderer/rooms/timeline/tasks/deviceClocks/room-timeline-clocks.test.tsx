@@ -12,7 +12,7 @@ import {
   getViewWithNothingToDecide,
 } from "../../../../../../src/renderer/gallery/timeline/timeline-views.ts";
 import { formatDurationDigitsWithDays, setLocale } from "../../../../../../src/renderer/i18n/index.ts";
-import { getDeviceClockState, resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
+import { resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
 import {
   parseTypedOffsetDurationMs,
   splitAheadOfReferenceMs,
@@ -20,6 +20,7 @@ import {
 import { applyTimelineEvent, type TimelineState } from "../../../../../../src/renderer/rooms/timeline/store.ts";
 import buttonStyles from "../../../../../../src/renderer/ui/buttons/Button.module.css";
 import { click, closeApps, fire, openApp, type } from "../../../../shell/shell-app.tsx";
+import { getDeviceClockState } from "../../../../../../src/renderer/model/deviceClock.ts";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;

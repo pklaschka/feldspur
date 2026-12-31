@@ -8,7 +8,7 @@ import {
   getTranscriptionSubject,
   type TranscriptionSubject,
   type TranscriptionSubjectSearch,
-} from "./subject.ts";
+} from "../model/index.ts";
 
 /**
  * What the room shows on the right, read from its address. An address that names nothing is replaced by the one of

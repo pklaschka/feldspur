@@ -4,11 +4,11 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceView } from "../../../../../../shared/api/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { isRecording } from "../../../../../files/index.ts";
-import { getDeviceClockPlainDateTimeMs, type AnchorPoint } from "../anchorPoints.ts";
 import { FilePicker } from "./FilePicker.tsx";
 import { FramePicker } from "./framePicker/index.ts";
 import type { ReferenceTimeOrigin } from "./ReferencePointPane.tsx";
+import { isRecording } from "../../../../../model/index.ts";
+import { type AnchorPoint, getDeviceClockPlainDateTimeMs } from "../../../model/index.ts";
 
 /** Properties of `DeviceClockPointPane`. */
 export interface DeviceClockPointPaneProps {

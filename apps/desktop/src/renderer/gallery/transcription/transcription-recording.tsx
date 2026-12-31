@@ -10,10 +10,10 @@ import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
 import { SESSION_ID } from "../fixtures/index.ts";
 import { WindowFrame } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { withPlayableRecordings } from "../timeline/index.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 import { DESIGN_VOLUME, getSpeechLikePeaks, showRoomWithPlayableRecordings } from "./transcription-playback.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 

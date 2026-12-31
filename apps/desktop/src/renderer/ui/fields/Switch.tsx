@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { cx } from "../cx.ts";
-import { getDescriptionProps, getSharedTooltipProps } from "../overlays/index.ts";
+import { getDescriptionProps, getSharedTooltipProps } from "../tooltip/index.ts";
 import styles from "./Switch.module.css";
 
 /** Properties of `Switch`. */

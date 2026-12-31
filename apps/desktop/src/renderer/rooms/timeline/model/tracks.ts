@@ -3,6 +3,7 @@
  * at their fraction of the axis. Pure functions over the session's view; positions come computed from the main process
  * and are only turned into fractions here.
  */
+import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import type {
   AnchorView,
   DeviceClockState,
@@ -10,11 +11,9 @@ import type {
   DiaryEntryView,
   SessionView,
   SourceView,
-} from "../../../../../shared/api/index.ts";
-import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
-import { getDeviceClockState } from "../../../../platform/index.ts";
-import { getAxisFraction, type AxisRange } from "../../../../session/index.ts";
-import type { AnchorEndName } from "../anchors/index.ts";
+} from "../../../../shared/api/index.ts";
+import { type AxisRange, getAxisFraction, getDeviceClockState } from "../../../model/index.ts";
+import type { AnchorEndName } from "./anchors.ts";
 
 /** Something on a track. `startAxisFraction` and `lengthAxisFraction` are fractions of the axis (`getAxisFraction`). */
 export type TimelineItem =

@@ -20,7 +20,7 @@ import {
 import { CommandButton } from "../../ui/index.ts";
 import { Collecting, DropZone, ImportResultNotes, useCollect } from "./collecting/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { FileDialogs, getChosenSources, useOpenFileLightboxCommand } from "./fileDialogs/index.ts";
+import { FileDialogs, useOpenFileLightboxCommand } from "./fileDialogs/index.ts";
 import { DeviceCard, getDeviceGroups } from "./devices/index.ts";
 import { useEndLostDrag } from "./drag.ts";
 import { Empty } from "./Empty.tsx";
@@ -33,6 +33,7 @@ import { RunningFileCheck } from "./RunningFileCheck.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { material } from "./store.ts";
 import { useSessionChangeMutation } from "../../files/index.ts";
+import { getChosenSources } from "./model/index.ts";
 import styles from "./Room.module.css";
 
 /**

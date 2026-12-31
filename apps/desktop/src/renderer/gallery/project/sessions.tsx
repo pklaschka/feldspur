@@ -8,7 +8,7 @@ import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFieldSession, OVERVIEW, PROJECT, SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
 import { RESEARCHERS } from "./researchers.tsx";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 /** The menu of the first session in the bar, and one of its entries by position. */

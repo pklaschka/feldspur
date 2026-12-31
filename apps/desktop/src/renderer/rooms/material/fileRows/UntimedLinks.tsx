@@ -6,8 +6,9 @@ import { Trans } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { LinkButton } from "../../../ui/index.ts";
-import { acceptsTimeEvidence, getContextChoice, useSessionChangeMutation } from "../../../files/index.ts";
+import { useSessionChangeMutation } from "../../../files/index.ts";
 import { material } from "../store.ts";
+import { acceptsTimeEvidence, getContextChoice } from "../../../model/index.ts";
 
 /**
  * The two ways out for a file without a time of day, as links in the column “Zeitbeleg” of its row: “Uhrzeit

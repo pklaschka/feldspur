@@ -4,9 +4,10 @@
  */
 import { useEffect, useEffectEvent } from "react";
 import { attachHandler, HELP_COMMANDS, runCommand, useCommand, useEscapeCommand } from "../../../commands/index.ts";
-import { PREVIEW_COMMANDS, SOLO_TRACK_COMMANDS, VIEWER_ACTION_BY_COMMAND } from "../commands.ts";
+import { PREVIEW_COMMANDS, SOLO_TRACK_COMMANDS } from "../commands.ts";
 import type { RoomToEmbeddedViewerMessage } from "./messages.ts";
 import { preview } from "../store.ts";
+import { VIEWER_ACTION_BY_COMMAND } from "./viewerActionByCommand.ts";
 
 /**
  * Attaches the room's commands that act inside the embedded viewer, while it shows a preview.

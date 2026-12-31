@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../../../ui/index.ts";
-import { formatPercent } from "../../../../session/index.ts";
-import type { AnchorPointKind } from "../../tasks/index.ts";
+import { formatPercent } from "../../../../model/index.ts";
+import type { AnchorPointKind } from "../../model/index.ts";
 import styles from "./PendingAnchorMark.module.css";
 
 /** Properties of `PendingAnchorMark`. */

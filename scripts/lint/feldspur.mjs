@@ -29,18 +29,34 @@ const LINTED_FILE = /\.[cm]?[jt]sx?$/;
  * shows everything and is imported by no one.
  */
 const MAY_IMPORT = {
-  gallery: ["shell", "project", "rooms", "session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
-  shell: ["project", "rooms", "session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
-  project: ["errors", "ui", "commands", "i18n", "platform"],
-  rooms: ["session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
-  session: ["files", "errors", "ui", "commands", "i18n", "platform"],
+  gallery: [
+    "shell",
+    "project",
+    "rooms",
+    "session",
+    "montage",
+    "sound",
+    "files",
+    "errors",
+    "ui",
+    "commands",
+    "platform",
+    "model",
+    "i18n",
+  ],
+  shell: ["project", "rooms", "session", "montage", "files", "errors", "ui", "commands", "platform", "model", "i18n"],
+  project: ["errors", "ui", "commands", "platform", "model", "i18n"],
+  rooms: ["session", "montage", "sound", "files", "errors", "ui", "commands", "platform", "model", "i18n"],
+  session: ["sound", "files", "errors", "ui", "commands", "platform", "model", "i18n"],
   montage: [],
-  files: ["errors", "ui", "commands", "i18n", "platform"],
-  errors: ["ui", "i18n", "platform"],
+  sound: [],
+  files: ["errors", "ui", "commands", "platform", "model", "i18n"],
+  errors: ["ui", "platform", "i18n"],
   ui: ["commands", "i18n"],
   commands: ["i18n"],
+  platform: ["model", "i18n"],
+  model: ["i18n"],
   i18n: [],
-  platform: ["i18n"],
 };
 
 /** Comments that let code hear something (`no-hearing-code`); a sound that “is heard” is meant literally. */

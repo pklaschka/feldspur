@@ -19,13 +19,6 @@
  * React is told only what it draws differently (the step of the ruler); whoever follows the viewport
  * itself (the minimap, the slider) subscribes and writes to its own element.
  */
-import {
-  clampToRange,
-  formatPercent,
-  getAxisFraction,
-  getPlainDateTimeMsAtAxisFraction,
-  type AxisRange,
-} from "../../../session/index.ts";
 import { attachMiddleButtonPan } from "./middleButtonPan.ts";
 import {
   areAxisPartsTouching,
@@ -48,17 +41,14 @@ import {
   type ZoomRange,
 } from "./axis.ts";
 import { getTickStep, type TickStep } from "./ruler.ts";
-
-/** What of the viewport is worth keeping when the room is left and opened again. */
-export interface RememberedViewport {
-  /** The zoom in pixels per minute; `null` while the whole axis fits and shall keep fitting. */
-  pxPerMinute: number | null;
-  /**
-   * The moment at the left edge of the visible part. A moment and not a fraction of the axis, so it stays put when the
-   * axis spans another stretch by the time the room opens again.
-   */
-  startPlainDateTimeMs: number;
-}
+import {
+  type AxisRange,
+  clampToRange,
+  formatPercent,
+  getAxisFraction,
+  getPlainDateTimeMsAtAxisFraction,
+} from "../../../model/index.ts";
+import type { RememberedViewport } from "../model/index.ts";
 
 /** What the viewport shows right now: its zoom and its visible part. */
 interface TimelineViewState {

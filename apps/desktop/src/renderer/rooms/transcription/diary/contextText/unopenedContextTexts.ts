@@ -4,10 +4,10 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import type { DiaryEntryView } from "../../../../shared/api/index.ts";
-import { createRoomStore, getSessionViewQuery, setSessionView, usePlatform } from "../../../platform/index.ts";
-import { useAfterLeaving } from "../../../session/index.ts";
-import { isContextTextWithoutScan } from "../diary/index.ts";
+import type { DiaryEntryView } from "../../../../../shared/api/index.ts";
+import { createRoomStore, getSessionViewQuery, setSessionView, usePlatform } from "../../../../platform/index.ts";
+import { useAfterLeaving } from "../../../../session/index.ts";
+import { isContextTextWithoutScan } from "../../model/index.ts";
 
 /** What can happen to the texts. */
 type UnopenedContextTextsEvent =

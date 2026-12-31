@@ -17,7 +17,7 @@ import {
   useSettle,
 } from "../../ui/index.ts";
 import { Column, Pane, Place, StageRow, Split, Stage } from "../stage/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const DEVICES = [
   { name: "Pixel 9 (Zuri)", files: 214, clockOffset: "+00:00:02", state: "stimmt" },

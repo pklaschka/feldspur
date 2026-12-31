@@ -9,8 +9,8 @@ import type { SourceView } from "../../../../shared/api/index.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { showToast } from "../../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "../commands.ts";
-import { findLightboxDialogKey } from "./fileTasks.ts";
 import { material } from "../store.ts";
+import { findLightboxDialogKey } from "../model/index.ts";
 
 // lingui-set comment="Message in the room “Material” after the key F (“Gewählte Datei groß ansehen”) when nothing can be shown in the lightbox: says why"
 /** Why the chosen files cannot be shown in the lightbox, each with the sentence that says so. */

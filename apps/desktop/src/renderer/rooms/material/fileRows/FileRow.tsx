@@ -7,7 +7,6 @@ import { memo } from "react";
 import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
-import { hasOpenConflict } from "../../../session/index.ts";
 import {
   Badge,
   Checkbox,
@@ -31,6 +30,7 @@ import { OtherEvidence } from "./OtherEvidence.tsx";
 import styles from "./FileRow.module.css";
 import { material } from "../store.ts";
 import { UntimedLinks } from "./UntimedLinks.tsx";
+import { hasOpenConflict } from "../../../model/index.ts";
 
 /** Properties of `FileRow`. */
 export interface FileRowProps {

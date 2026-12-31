@@ -10,8 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { playback } from "../../../src/renderer/platform/index.ts";
 import { Minimap } from "../../../src/renderer/session/minimap/Minimap.tsx";
 import { getMinimapMarks } from "../../../src/renderer/session/minimap/minimapMarks.ts";
-import { getPlainDateTimeMsAtMediaMs } from "../../../src/renderer/session/placement.ts";
 import { interact, mount } from "../ui/ui-render.tsx";
+import { getPlainDateTimeMsAtMediaMs } from "../../../src/renderer/model/placement.ts";
 
 const TEN_O_CLOCK = Date.UTC(2026, 8, 14, 10);
 

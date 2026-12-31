@@ -5,8 +5,8 @@
  */
 import type { ConflictGroupView, DeviceView, SessionView, SourceView } from "../../../../../shared/api/index.ts";
 import { findOpenTimeWorkKind, type OpenTimeWorkKind } from "@feldspur/core/open-work";
-import { findUnsyncedDeviceOf } from "../../../../session/index.ts";
 import type { DecisionPointFilter } from "./decisionsTaskSearch.ts";
+import { findUnsyncedDeviceOf } from "../../../../model/index.ts";
 
 /**
  * A decision point of the task “Zu entscheiden”. `id` is what the address names as the decision point shown

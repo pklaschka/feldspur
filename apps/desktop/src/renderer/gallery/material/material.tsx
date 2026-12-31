@@ -18,8 +18,8 @@ import {
 } from "../material-selectors.ts";
 import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { WITH_OTHER_DATE, WITH_REMARKS } from "./material-results.ts";
-import type { GalleryState } from "../states.tsx";
 import { VIEW_WITH_ENTERED_TIMES, withPlayableRecordings, withScanPictures } from "../timeline/index.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 /** “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";

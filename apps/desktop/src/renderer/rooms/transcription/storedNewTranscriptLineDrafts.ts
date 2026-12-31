@@ -4,7 +4,7 @@
  * recording's id, which no other project has.
  */
 import { readStored, writeStored } from "../../platform/index.ts";
-import type { NewTranscriptLineDraft } from "./store.ts";
+import type { NewTranscriptLineDraft } from "./model/index.ts";
 
 /** Drafts by the recording's id. */
 type NewTranscriptLineDrafts = Readonly<Record<string, NewTranscriptLineDraft>>;

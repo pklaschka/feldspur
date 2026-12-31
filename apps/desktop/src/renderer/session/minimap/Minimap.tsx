@@ -3,19 +3,19 @@ import { useLingui } from "@lingui/react/macro";
 import { memo, type PointerEvent, type ReactNode } from "react";
 import type { EpisodeView } from "../../../shared/api/index.ts";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../ui/index.ts";
+import type { MinimapBar, MinimapDot } from "./minimapMarks.ts";
+import { formatDateOfMoment, formatMoment } from "../moment.ts";
+import { Playhead } from "../Playhead.tsx";
+import { SeekableMinimapLine, type MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 import {
+  type AxisRange,
   formatPercent,
   getAxisFraction,
   getAxisRangeAround,
   getOverviewTickStepDurationMs,
   getTickPlainDateTimeMsList,
   toHourMinutePlainTimeString,
-  type AxisRange,
-} from "../axisRange.ts";
-import type { MinimapBar, MinimapDot } from "./minimapMarks.ts";
-import { formatDateOfMoment, formatMoment } from "../moment.ts";
-import { Playhead } from "../Playhead.tsx";
-import { SeekableMinimapLine, type MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
+} from "../../model/index.ts";
 import styles from "./Minimap.module.css";
 
 /**

@@ -5,7 +5,7 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import type { TranscriptLineView } from "../../../../../shared/api/index.ts";
 import type { RecordingPlayerSnapshot } from "../../recordingPlayer/index.ts";
-import { findTranscriptLineAtPosition } from "../transcriptLines.ts";
+import { findTranscriptLineAtPosition } from "../../model/index.ts";
 
 /** How long it takes from the first word heard to the first character typed. */
 const TYPING_REACTION_DURATION_MS = toMilliseconds({ seconds: 1, milliseconds: 500 });

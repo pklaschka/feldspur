@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit } from "../../../../../i18n/index.ts";
 import { Button, Field, FieldGroup, Segmented, TextInput } from "../../../../../ui/index.ts";
-import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "../anchorPoints.ts";
+import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "../../../model/index.ts";
 import styles from "./AnchorFlowResult.module.css";
 
 /** Properties of `AnchorFlowResult`. */

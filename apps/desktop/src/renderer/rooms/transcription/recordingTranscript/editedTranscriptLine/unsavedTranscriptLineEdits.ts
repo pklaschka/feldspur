@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from "react";
 import type { TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { askBeforeLosingText } from "../../../../platform/index.ts";
-import { getTranscriptLinePatch } from "../transcriptLines.ts";
+import { getTranscriptLinePatch } from "../../model/index.ts";
 
 /** What was typed into the fields of a line that was left. */
 export interface UnsavedTranscriptLineEdit {

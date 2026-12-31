@@ -6,7 +6,7 @@
  */
 import { toPlainDateString, toPlainDateTime } from "@feldspur/core/time";
 import { formatDate } from "../i18n/index.ts";
-import { toHourMinutePlainTimeString, type AxisRange } from "./axisRange.ts";
+import { type AxisRange, toHourMinutePlainTimeString } from "../model/index.ts";
 
 /**
  * A moment of a session as its hours and minutes, with the day in front if the session's content lies on several. Day

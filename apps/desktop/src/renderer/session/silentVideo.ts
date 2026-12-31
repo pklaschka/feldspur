@@ -1,4 +1,4 @@
-import { getCorrectedPlaybackRate, type DriftCorrection } from "./mediaSync/index.ts";
+import { type DriftCorrection, getCorrectedPlaybackRate } from "../sound/index.ts";
 
 /** Where a silent video is to stand. */
 export interface SilentVideoTarget {

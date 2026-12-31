@@ -43,7 +43,7 @@ import { addDays } from "@feldspur/core/time";
 import {
   createObservedTimeEvidenceInput,
   getAnchorOffsetMsFromObservedTime,
-} from "../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorPoints.ts";
+} from "../../src/renderer/rooms/timeline/model/anchorPoints.ts";
 
 let folder: string;
 let store: ProjectStore;

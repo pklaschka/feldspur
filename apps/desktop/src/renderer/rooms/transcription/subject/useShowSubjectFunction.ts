@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import type { TranscriptionSubjectSearch } from "./subject.ts";
+import type { TranscriptionSubjectSearch } from "../model/index.ts";
 
 /**
  * Gives the function that opens a subject of the room “Transkription”, also from another room (a message that stayed

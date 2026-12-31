@@ -6,7 +6,6 @@
 import type { SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { SESSION_ID } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { withScanPictures } from "../timeline/index.ts";
 import {
   CONTEXT_PHOTO_ID,
@@ -16,6 +15,7 @@ import {
   DIARY_TRANSCRIPTION_VIEW,
   VIEW_WITH_CONTEXT_FILE,
 } from "./transcription-diary-fixture.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 

@@ -3,10 +3,10 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
-import { areEpisodesProvisional, isRecording } from "../../../../files/index.ts";
 import { announce, Button } from "../../../../ui/index.ts";
 import { isFocusElsewhere } from "../../isFocusElsewhere.ts";
 import { useAllVolumeLevelsMeasureMutation, VolumeLevelsMeasurementProgress } from "../../playback/index.ts";
+import { areEpisodesProvisional, isRecording } from "../../../../model/index.ts";
 import styles from "./PendingEpisodes.module.css";
 
 /**

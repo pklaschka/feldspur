@@ -33,12 +33,12 @@ import {
   UNCERTAIN_PHOTO,
   UNCERTAIN_VIDEO,
 } from "./preview-uncertain-fixture.ts";
-import type { GalleryState } from "../states.tsx";
 // A `data:` address, as the frame's media elements are loaded with CORS and a file of the gallery has no origin.
 import STILL_VIDEO_ADDRESS from "../recording-still.webm?inline";
 // `picture.svg` as pixels: the room decodes every photo as a bitmap, which Chromium does not do with an SVG.
 import PICTURE_ADDRESS from "../picture.webp?inline";
 import { getSilentRecordingAddress } from "../timeline/index.ts";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/preview`;
 

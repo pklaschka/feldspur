@@ -1,12 +1,12 @@
 import type { SessionView } from "../../../../../shared/api/index.ts";
-import type { AxisRange } from "../../../../session/index.ts";
 import {
   getJustSyncedPlacementPreview,
   getPendingAnchorPlacementPreview,
   type TrackPlacementPreview,
 } from "./placementPreview.ts";
 import { timeline } from "../../store.ts";
-import type { Track } from "../tracks/index.ts";
+import type { AxisRange } from "../../../../model/index.ts";
+import type { Track } from "../../model/index.ts";
 
 /**
  * What each track shows of a change to its device's clock: the anchor that is being set (`AnchorFlow` says it

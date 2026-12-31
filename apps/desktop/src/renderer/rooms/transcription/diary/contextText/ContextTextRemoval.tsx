@@ -6,13 +6,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import type { DiaryEntryView } from "../../../../shared/api/index.ts";
-import { ErrorNote } from "../../../errors/index.ts";
-import { setSessionView, usePlatform } from "../../../platform/index.ts";
-import { Button, Dialog } from "../../../ui/index.ts";
-import { useAfterLeaving } from "../../../session/index.ts";
-import { type DiaryEntryDraftHandle, isContextTextWithoutScan } from "../diary/index.ts";
 import { unopenedContextTexts } from "./unopenedContextTexts.ts";
+import type { DiaryEntryView } from "../../../../../shared/api/index.ts";
+import { ErrorNote } from "../../../../errors/index.ts";
+import { setSessionView, usePlatform } from "../../../../platform/index.ts";
+import { Button, Dialog } from "../../../../ui/index.ts";
+import { useAfterLeaving } from "../../../../session/index.ts";
+import type { DiaryEntryDraftHandle } from "../diaryEntryText/index.ts";
+import { isContextTextWithoutScan } from "../../model/index.ts";
 
 /** Properties of `ContextTextDeleteButton`. */
 export interface ContextTextDeleteButtonProps {

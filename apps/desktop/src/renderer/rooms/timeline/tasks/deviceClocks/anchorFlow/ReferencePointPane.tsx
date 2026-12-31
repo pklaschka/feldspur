@@ -5,9 +5,9 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceView } from "../../../../../../shared/api/index.ts";
 import { Field, PlainTimeInput, Segmented, Select } from "../../../../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { getReferencePlainDateTimeMs, type AnchorPoint, type ObservedTimeSense } from "../anchorPoints.ts";
 import { FramePicker } from "./framePicker/index.ts";
 import { ObservedTimeSenseChoice } from "./ObservedTimeSenseChoice.tsx";
+import { type AnchorPoint, getReferencePlainDateTimeMs, type ObservedTimeSense } from "../../../model/index.ts";
 
 /** Properties of `ReferencePointPane`. */
 export interface ReferencePointPaneProps {

@@ -15,7 +15,8 @@ import {
   SOURCE_KIND_COUNT,
   SOURCE_KINDS,
 } from "../../../../i18n/index.ts";
-import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../../../platform/index.ts";
+import { setPendingUndoMessageText, type UndoMessageText } from "../../../../platform/index.ts";
+import { getDeviceClockState } from "../../../../model/index.ts";
 
 /** The files of a device that lie elsewhere after a change, and how far they moved (later is positive). */
 interface MovedFiles {

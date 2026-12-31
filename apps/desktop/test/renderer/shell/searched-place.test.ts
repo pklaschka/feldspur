@@ -1,6 +1,6 @@
 /** Which place of a text a search hit selects (`platform/searchedPlace.ts`). */
 import { describe, expect, it } from "vite-plus/test";
-import { findBestSearchedPlace, getTextFromSearchedPlace } from "../../../src/renderer/platform/index.ts";
+import { findBestSearchedPlace, getTextFromSearchedPlace } from "../../../src/renderer/model/searchedPlace.ts";
 
 describe("the place of a text with the most searched words side by side", () => {
   it.each`

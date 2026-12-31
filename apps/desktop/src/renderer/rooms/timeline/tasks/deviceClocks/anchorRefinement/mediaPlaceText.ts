@@ -1,7 +1,7 @@
 import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { formatDurationDigits } from "../../../../../i18n/index.ts";
-import type { AnchorPoint } from "../anchorPoints.ts";
+import type { AnchorPoint } from "../../../model/index.ts";
 
 /**
  * How far into its recording a place lies: “6:10 in A-01”. It names the place an anchor ties where the recording that

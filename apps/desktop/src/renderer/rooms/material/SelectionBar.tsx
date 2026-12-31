@@ -9,11 +9,11 @@ import { MATERIAL_COMMANDS } from "./commands.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "./drag.ts";
-import { getChosenPhotoStack, getKindToSwitchAllTo } from "./fileDialogs/index.ts";
 import { NewDeviceZone } from "./devices/index.ts";
 import styles from "./SelectionBar.module.css";
 import { material } from "./store.ts";
 import { useSessionChangeMutation } from "../../files/index.ts";
+import { getChosenPhotoStack, getKindToSwitchAllTo } from "./model/index.ts";
 
 /** How many short labels the picture under the pointer names; more would make it wider than a device. */
 const DRAG_PICTURE_LABEL_LIMIT = 3;

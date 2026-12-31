@@ -5,13 +5,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_WITH_PHOTO_STACK } from "../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { DIARY_VIEW, PDF_SCAN_ID } from "../../../src/renderer/gallery/fixtures/timeline-diary-fixture.ts";
+import type { SessionView } from "../../../src/shared/api/index.ts";
 import {
   arePagesOfOnePDF,
   getImageDescriptionOfLightboxPictures,
   getLightboxPictures,
   getPictureThumbnailPagerRange,
-} from "../../../src/renderer/session/scan/lightboxPictures.ts";
-import type { SessionView } from "../../../src/shared/api/index.ts";
+} from "../../../src/renderer/model/lightboxPictures.ts";
 
 describe("the pictures in the lightbox one after the other", () => {
   it("are the photos of a stack, the one on top first, whichever of them was opened", () => {

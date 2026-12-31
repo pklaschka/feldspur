@@ -6,7 +6,7 @@
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { TimelineViewport } from "../../../../src/renderer/rooms/timeline/axis/timelineViewport.ts";
-import { formatPercent } from "../../../../src/renderer/session/index.ts";
+import { formatPercent } from "../../../../src/renderer/model/axisRange.ts";
 
 const VISIBLE_WIDTH_PX = 1000;
 const TWO_YEARS = {

@@ -4,8 +4,7 @@
  * were compared without any suggestion coming out of it; and which device the table and the axis set off.
  */
 import type { DeviceView, ProposalView, SessionView } from "../../../../../shared/api/index.ts";
-import { findDeviceProposal } from "../../../../platform/index.ts";
-import { isRecording } from "../../../../files/index.ts";
+import { findDeviceProposal, isRecording } from "../../../../model/index.ts";
 
 /**
  * The highest confidence a weak match can get: the analysis puts a match it calls certain into 0.5 … 1 and every

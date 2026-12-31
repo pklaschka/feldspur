@@ -20,8 +20,8 @@ import {
   type ShownFlow,
 } from "../deviceClocks/index.ts";
 import { countOpenScanPages, DiaryHelp, DiaryTaskLead, DiaryTaskTools } from "../diary/index.ts";
-import type { TaskPanelFlow } from "../../store.ts";
 import type { TimelineTaskId } from "../../taskPaths.ts";
+import type { TaskPanelFlow } from "../../model/index.ts";
 
 /** What the task panel needs to know of a task to offer it as a tab and a key and to draw what surrounds it. */
 export interface TimelineTask {

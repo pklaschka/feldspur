@@ -13,7 +13,7 @@ import { createExportStandIns } from "../../platform/index.ts";
 import { showAfterSteps, showApp, type GalleryStep } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
 import { createWireError } from "../export/index.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const DEFAULTS_PAGE = "/project/export";
 

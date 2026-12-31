@@ -4,15 +4,7 @@
  */
 import { createRoomStore } from "../../platform/index.ts";
 import type { FilterId } from "./filter.ts";
-
-/** A dialog that is open: what it is for and which file it is about. */
-export interface FileDialogRequest {
-  kind: keyof typeof FILE_DIALOG_KEYS;
-  /** The file it is about; “another device” and “another session” take several, every other dialog the first. */
-  sourceIds: readonly string[];
-  /** For “another device” and “another session”: the dialog starts on the new one, with the field for its name. */
-  startOnNew?: boolean;
-}
+import type { FileDialogRequest } from "./model/index.ts";
 
 /** What the room remembers while a session is open. */
 export interface MaterialState {
@@ -57,28 +49,6 @@ export type MaterialEvent =
   | { type: "chooseNone" }
   /** A drag of the chosen files starts or ends (dropped anywhere, or given up). */
   | { type: "setDraggingChosen"; isDragging: boolean };
-
-/** The keys of the room's file dialogs, one per dialog; each dialog is about one file. */
-const FILE_DIALOG_KEYS = {
-  /** What is known about the file. */
-  fileDetailsDialog: "fileDetailsDialog",
-  /** Putting the file under another device, or a new one. */
-  deviceMoveDialog: "deviceMoveDialog",
-  /** Making an image a further image of a diary page. */
-  pageImageDialog: "pageImageDialog",
-  /** Stacking a photo onto another that shows the same. */
-  photoStackDialog: "photoStackDialog",
-  /** Marking a recording as the continuation of another. */
-  continuationDialog: "continuationDialog",
-  /** The file's picture in the lightbox. */
-  pictureLightboxDialog: "pictureLightboxDialog",
-  /** A video in the lightbox, with its playback. */
-  videoLightboxDialog: "videoLightboxDialog",
-  /** Entering a time of day by hand. */
-  timeEntryDialog: "timeEntryDialog",
-  /** Moving the file into another session, or a new one. */
-  sessionMoveDialog: "sessionMoveDialog",
-} as const satisfies Record<string, string>;
 
 /** The room as it opens: every file shown by the filter “all”, nothing chosen, no dialog. */
 const INITIAL_MATERIAL_STATE: MaterialState = {

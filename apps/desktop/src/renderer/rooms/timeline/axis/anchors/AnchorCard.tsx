@@ -5,16 +5,20 @@ import type { AnchorView, DeviceView, SessionView } from "../../../../../shared/
 import { useCommand, useCommandInfo } from "../../../../commands/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
 import { formatDurationDigitsWithDays, formatUncertainty } from "../../../../i18n/index.ts";
-import { findAnchoredDevice, getDeviceClockState } from "../../../../platform/index.ts";
 import { Button, Icon, IconButton, Kbd } from "../../../../ui/index.ts";
 import { formatAnchorNote } from "./anchorNote.ts";
-import { findAnchorRefinement } from "../../tasks/index.ts";
-import { timeline, type TaskPanelFlow } from "../../store.ts";
-import { findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
+import { timeline } from "../../store.ts";
 import { TIMELINE_COMMANDS } from "../../commands.ts";
 import { useAnchorCard } from "./useAnchorCard.ts";
 import { useShowClocksTaskFunction } from "../../useOpenTask.ts";
 import { useSessionChangeMutation } from "../../useSessionChangeMutation.ts";
+import { findAnchoredDevice, getDeviceClockState } from "../../../../model/index.ts";
+import {
+  findAnchorPlainDateTimeMs,
+  findAnchorRefinement,
+  hasOtherAnchorForSameDevice,
+  type TaskPanelFlow,
+} from "../../model/index.ts";
 import styles from "./AnchorCard.module.css";
 
 /** Properties of `AnchorCard`. */

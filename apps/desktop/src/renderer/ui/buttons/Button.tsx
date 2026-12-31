@@ -14,7 +14,7 @@ import styles from "./Button.module.css";
 import { cx } from "../cx.ts";
 import { Icon, type IconName } from "../Icon.tsx";
 import { Kbd } from "../textParts/index.ts";
-import { getTooltipProps, Tooltip } from "../overlays/index.ts";
+import { getTooltipProps, Tooltip } from "../tooltip/index.ts";
 
 /** Properties of `Button`: those of `<button>` plus look, icons and tooltip. */
 export interface ButtonProps extends ComponentProps<"button"> {

@@ -3,13 +3,12 @@ import { useState, type PointerEvent } from "react";
 import {
   DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE,
   DIARY_ENTRY_FRAME_KEY_ATTRIBUTE,
+  type DiaryEntryFrameBox,
+  type DiaryEntryFrameEditMode,
   findDiaryEntryFrameByKey,
   getDiaryEntryFrameKey,
   getFileDiaryEntryFrameBox,
   getShownDiaryEntryFrameBox,
-  type DiaryEntryFrameBox,
-  type DiaryEntryFrameEditMode,
-  type DiaryEntryFrameOnScanPage,
 } from "../../../../../session/index.ts";
 import {
   type DiaryEntryFrameEditing,
@@ -17,6 +16,7 @@ import {
   isDiaryEntryFrameBoxLargeEnough,
   type ScanPagePoint,
 } from "../diaryEntryFrames/index.ts";
+import type { DiaryEntryFrameOnScanPage } from "../../../../../model/index.ts";
 
 /** What `useScanPagePointerHandlers` needs to know of the scan page shown. */
 interface ScanPagePointerOptions {

@@ -6,7 +6,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, type KeyboardEvent } from "react";
 import { getTooltipProps, toCSSVars, Tooltip } from "../../ui/index.ts";
-import { formatPercent } from "../axisRange.ts";
 import type { DiaryEntryFrameBox } from "./diaryEntryFrameBox.ts";
 import {
   DIARY_ENTRY_FRAME_EDIT_MODES,
@@ -14,7 +13,7 @@ import {
   isDiaryEntryFrameNudgeKey,
   type DiaryEntryFrameNudgeKey,
 } from "./diaryEntryFrameEditModes.ts";
-import { getDiaryEntryFrameFlagText, type DiaryEntryFrameOnScanPage } from "./diaryEntryFramesOnScanPage.ts";
+import { type DiaryEntryFrameOnScanPage, formatPercent, getDiaryEntryFrameFlagText } from "../../model/index.ts";
 import styles from "./DiaryEntryFrameOutline.module.css";
 
 /** What the keys on a frame's flag do, where the frame can be edited. */

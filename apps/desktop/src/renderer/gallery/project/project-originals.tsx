@@ -7,7 +7,7 @@ import type { OriginalsSearchResult, ProjectInfo, ProjectOriginals } from "../..
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { PROJECT, SESSION_ID } from "../fixtures/index.ts";
 import { CHANGE_LOG } from "./project-fixture.ts";
-import type { GalleryState } from "../states.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const ORIGINALS_PATH = "/project/originals";
 const SSD = "/Volumes/Feld-SSD/Zoo";

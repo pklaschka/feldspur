@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { SessionView, SourceView, RecordingTranscriptImportMode } from "../../../../shared/api/index.ts";
 import { focusByAttribute, TRANSCRIPT_LINE_TEXT_ATTRIBUTE } from "../textFields/index.ts";
-import { getTranscriptLinesOfRecording } from "../recordingTranscript/index.ts";
 import { useRecordingTranscriptFile, type RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
 import { useRecordingTranscriptImportMutation } from "./useRecordingTranscriptImportMutation.ts";
+import { getTranscriptLinesOfRecording } from "../model/index.ts";
 
 /** State and handlers of the import dialog, as its form and its footer take them. */
 export type ImportDialogState = ReturnType<typeof useImportDialog>;

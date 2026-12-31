@@ -6,10 +6,10 @@
 import type { DeviceView, SessionView } from "../../../shared/api/index.ts";
 import { showAfterSteps, showApp } from "../acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "../fixtures/index.ts";
-import type { GalleryState } from "../states.tsx";
 import { withPicturesAndPlayableRecordings, withPlayableRecordings } from "./timeline-media.tsx";
 import { getViewWithCameraAnchored } from "./timeline-views.ts";
 import { PHONE_ROW_SELECTOR, PHOTOS_ROW_SELECTOR, TRIPOD_ROW_SELECTOR } from "./timeline-clocks.tsx";
+import type { GalleryState } from "../galleryState.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 

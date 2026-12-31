@@ -15,10 +15,6 @@ import {
   getStripFraction,
 } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/anchorPlace.ts";
 import {
-  findAnchorRefinement,
-  type AnchorRefinement,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/anchorRefinement.ts";
-import {
   findLoudSpotNear,
   getLoudSpotPeakPlaceOffsetMs,
 } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/loudSpot.ts";
@@ -31,6 +27,10 @@ import {
   getDraftWithPlace,
   UNCHANGED_REFINEMENT_DRAFT,
 } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/refinementDraft.ts";
+import {
+  type AnchorRefinement,
+  findAnchorRefinement,
+} from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement.ts";
 
 const HOUR_MS = 3_600_000;
 
