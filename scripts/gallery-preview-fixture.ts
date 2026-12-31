@@ -3,7 +3,7 @@
  * the designs `vorschau` and `vorschau-kontext` as a project in memory, asked with the same `getSessionPreview` as in
  * the app. The gallery and the tests of the UI read the files through `renderer/gallery/preview/preview-fixture.ts`.
  *
- *   vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts
+ *   vpx --import ./scripts/raw-imports.mjs --import ./scripts/electron-stand-in.mjs scripts/gallery-preview-fixture.ts
  *
  * Run it after every change to the viewer or the session transcript; `apps/desktop/test/renderer/rooms/preview/preview-fixture.test.ts` fails
  * as long as the files are out of date.
@@ -13,7 +13,6 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ProjectStore } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
-import { getSessionPreview } from "../apps/desktop/src/main/session/session-preview.ts";
 import type { SessionPreview } from "../apps/desktop/src/shared/api/index.ts";
 import {
   addDevices,
@@ -24,6 +23,7 @@ import {
   RECORDER,
   SESSION_ID,
 } from "./gallery-preview-session.ts";
+import { getSessionPreview } from "../apps/desktop/src/main/preview/session-preview.ts";
 
 const GALLERY_FOLDER = join(import.meta.dirname, "../apps/desktop/src/renderer/gallery/preview");
 

@@ -36,7 +36,6 @@ import type {
   SessionExportOverrides,
 } from "../../../shared/api/index.ts";
 import { getExportContents } from "../export-contents.ts";
-import { learnMontageRenderDuration } from "../export-duration.ts";
 import { findFormerSessionExportFolder, getSessionExportFolder, getMontageCacheRoot } from "../export-folder.ts";
 import { getMissingBytes } from "../export-missing-space.ts";
 import { findPathToFix } from "../export-path-to-fix.ts";
@@ -57,11 +56,11 @@ import {
   trackExportRun,
   type ExportRunReporter,
 } from "../export-run.ts";
-import { getProjectExportDefaults } from "./project-export-defaults.ts";
-import { learnMontageSize } from "../montage-size.ts";
 import { setAsideOneTimeExportFolders, useUpOneTimeExportFolder } from "../one-time-export-folder.ts";
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 import { planSessionExport } from "./session-export-plan.ts";
+import { getProjectExportDefaults } from "../project-export-defaults.ts";
+import { learnMontageRenderDuration, learnMontageSize } from "../estimates/index.ts";
 
 /** One export of a session: the project, whose window page draws, which session, into which folder. */
 export interface SessionExportJob {

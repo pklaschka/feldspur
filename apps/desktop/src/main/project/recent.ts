@@ -2,7 +2,7 @@
  * Recently opened projects: a small list in the app's user data folder, newest first. In addition, the app reports
  * every file to the operating system (Dock, jump list, “Recent”).
  *
- * The list belongs to the machine, not to the project. `state.ts` adds every opened project; the UI's start page
+ * The list belongs to the machine, not to the project. `project-lifecycle/` adds every opened project; the UI's start page
  * (`src/renderer/project/start/Recent.tsx`) reads and maintains it via `ipc/project.ts`.
  *
  * Each entry also keeps the place where work stopped in the project (`lastPlace`, “zuletzt: 14.09. Wochenmarkt ·

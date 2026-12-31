@@ -5,9 +5,9 @@
 import { IPC, type ResearcherInput } from "../../shared/api/index.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { cleanResearcher, getResearchers } from "../project/index.ts";
-import { requireStore } from "../state.ts";
 import { handle } from "./handle.ts";
 import { handleUndoableChange } from "./undoable.ts";
+import { requireStore } from "../open-project.ts";
 
 export function registerResearchersIpc(): void {
   handle(IPC.getResearchers, () => getResearchers(requireStore()));

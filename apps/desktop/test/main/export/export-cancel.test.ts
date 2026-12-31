@@ -26,7 +26,7 @@ vi.mock("electron", () => ({
 const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { abortExport, getSessionExportOutcome, isExportRunning } =
   await import("../../../src/main/export/export-run.ts");
-const { setWindow } = await import("../../../src/main/state.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 
 describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and errors", () => {
   let folder: string;

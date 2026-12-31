@@ -8,13 +8,13 @@ import type {
   Id,
   Placement,
   PlacementBasis,
-  SourceKind,
   StampMeaning,
   TimeEvidence,
 } from "@feldspur/core";
 import type { ConflictGroupView, DeviceView } from "../../shared/api/index.ts";
 import { getPersonShort } from "@feldspur/core/person-short";
 import { getPersonNameOfDevice, type SessionViewBasis } from "./view-basis.ts";
+import { findDominantSourceKind } from "../../shared/source-kind.ts";
 
 /** An open conflict of one file: the evidence its place rests on against the one that contradicts it most. */
 interface ConflictCase {
@@ -22,19 +22,6 @@ interface ConflictCase {
   deviceId: Id;
   placementBasisKind: PlacementBasis["kind"];
   strongestContradiction: EvidenceComparison;
-}
-
-/** The kinds of sources in the order in which one of them stands for a whole device. */
-const SOURCE_KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] as const;
-
-/**
- * The kind that stands for a device, for its icon and color: the first of video, audio, photo, diary … that one of
- * its sources has.
- *
- * @param kinds The kinds of the device's sources; `other` for a device without sources.
- */
-export function findDominantSourceKind(kinds: readonly SourceKind[]): SourceKind {
-  return SOURCE_KIND_RANK.find((sourceKind) => kinds.includes(sourceKind)) ?? "other";
 }
 
 /** All devices of the session, including those without a clock of their own (diary). */

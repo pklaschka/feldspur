@@ -6,7 +6,7 @@
  */
 import { defineBusyError, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
 import { IPC, type FileCheckProgress, type FileCheckRun } from "../../shared/api/index.ts";
-import { getMainWindow } from "../state.ts";
+import { getMainWindow } from "../window/index.ts";
 
 const E = defineErrors("main/file-check-run", {
   /** A second check or search was asked for while one runs; they read the same files. */

@@ -26,7 +26,7 @@ describe("The preview in the gallery", () => {
     ${"preview-fixture-silent-recording.json"} | ${SILENT_RECORDING_SESSION_PREVIEW}
     ${"preview-fixture-parallel-videos.json"}  | ${PARALLEL_VIDEOS_SESSION_PREVIEW}
   `(
-    "$fileName is up to date (otherwise: vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts)",
+    "$fileName is up to date (otherwise: vpx --import ./scripts/raw-imports.mjs --import ./scripts/electron-stand-in.mjs scripts/gallery-preview-fixture.ts)",
     ({ fileName, sessionPreview }) => {
       expect(sessionPreview).toEqual(currentFixtures[fileName as string]);
     },

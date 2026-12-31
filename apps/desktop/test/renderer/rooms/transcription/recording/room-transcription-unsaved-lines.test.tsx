@@ -374,7 +374,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
 });
 
 function createRefusal() {
-  return Object.assign(new Error("refused"), { code: "main/state.projectSwitched" });
+  return Object.assign(new Error("refused"), { code: "main/open-project.projectSwitched" });
 }
 function createChangeNotSavedError() {
   return createFailure("core/db/save.changeNotSaved", "outside", {

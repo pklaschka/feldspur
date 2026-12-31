@@ -23,7 +23,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: mockPowerSaveBlocker(),
 }));
-vi.mock("../../../src/main/export/scopes/project-export-defaults.ts", () => ({
+vi.mock("../../../src/main/export/project-export-defaults.ts", () => ({
   getProjectExportDefaults: () => project.projectExportDefaults,
 }));
 const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
@@ -34,7 +34,7 @@ const { forgetExportOutcomes, getSessionExportOutcome, setSessionExportOutcome }
   await import("../../../src/main/export/export-run.ts");
 const { forgetOneTimeExportFolders, setOneTimeExportFolder } =
   await import("../../../src/main/export/one-time-export-folder.ts");
-const { setWindow } = await import("../../../src/main/state.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 
 describe("the part of a montage ID that changed", () => {
   it.each`

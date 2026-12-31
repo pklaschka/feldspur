@@ -243,7 +243,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     title: "Ausgabe: the overview cannot be loaded",
     render: showApp(ROOM, {
       ...createExportStandIns(),
-      getSessionExportOverview: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+      getSessionExportOverview: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
     }),
   },
   {

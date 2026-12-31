@@ -8,3 +8,4 @@ export { getStartWindowBackgroundColor, setWindowBackgroundColor } from "./windo
 export { closeWhenSystemSessionEnds, saveBeforeClosing, type SaveBeforeLeaving } from "./window-closing.ts";
 export { recoverWindow } from "./window-recovery.ts";
 export { getStartWindowSizes, keepMinimumSizeWithinDisplay } from "./window-size.ts";
+export { getMainWindow, getParentWindow, setWindow } from "./main-window.ts";

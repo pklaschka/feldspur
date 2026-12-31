@@ -21,8 +21,7 @@ import {
   isPreviewableImage,
   type SessionViewBasis,
 } from "./view-basis.ts";
-// door: the script for the gallery's example data runs this without Electron, which the door would load.
-import { getLookbackMinutes } from "../diary/lookback.ts";
+import { getLookbackMinutes } from "../../shared/lookback.ts";
 
 /**
  * The session's diary entries in reading order, as the task “Tagebuch” lists them and the export writes them

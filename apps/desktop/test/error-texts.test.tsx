@@ -81,19 +81,19 @@ describe("details for development", () => {
     ${"outside"} | ${true}
     ${"bug"}     | ${true}
   `("kind $kind: details $details", ({ kind, details }) => {
-    expect(getShownError(createFailure("main/state.noProject", kind), i18n).details !== null).toBe(details);
+    expect(getShownError(createFailure("main/open-project.noProject", kind), i18n).details !== null).toBe(details);
   });
 
   it("name code, module, channel, values and the raw text", () => {
     const shown = getShownError(
-      createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "empty" }),
+      createFailure("main/project-lifecycle.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "empty" }),
       i18n,
     );
-    expect(shown.details).toContain("code: main/state.cannotOpen");
-    expect(shown.details).toContain("origin: main/state");
+    expect(shown.details).toContain("code: main/project-lifecycle.cannotOpen");
+    expect(shown.details).toContain("origin: main/project-lifecycle");
     expect(shown.details).toContain("channel: session:update");
     expect(shown.details).toContain('params: {"file":"Zoo.feldspur","problem":"empty"}');
-    expect(shown.details).toContain("message: main/state.cannotOpen roh");
+    expect(shown.details).toContain("message: main/project-lifecycle.cannotOpen roh");
   });
 
   it.each`
@@ -105,7 +105,7 @@ describe("details for development", () => {
     "word the problem of a project file the main process names as $problemValues.problem",
     ({ problemValues, hint }) => {
       const shown = getShownError(
-        createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", ...problemValues }),
+        createFailure("main/project-lifecycle.cannotOpen", "outside", { file: "Zoo.feldspur", ...problemValues }),
         i18n,
       );
       expect([shown.title, shown.hint]).toEqual(["„Zoo.feldspur“ lässt sich nicht öffnen.", hint]);
@@ -117,8 +117,8 @@ describe("details for development", () => {
     const error = restoreFromWire(
       toWire(
         new FeldspurError({
-          code: "main/state.cannotOpen",
-          origin: "main/state",
+          code: "main/project-lifecycle.cannotOpen",
+          origin: "main/project-lifecycle",
           kind: "outside",
           params: { file: "Zoo.feldspur", problem: "empty" },
           cause: new Error("ffmpeg exited with 1", { cause: disk }),
@@ -209,11 +209,11 @@ describe("Message", () => {
 describe("bridge", () => {
   it("turns what a call throws back into the error from the main process", async () => {
     const wire = {
-      code: "main/state.noProject",
-      origin: "main/state",
+      code: "main/open-project.noProject",
+      origin: "main/open-project",
       kind: "state" as const,
       params: {},
-      message: "main/state.noProject",
+      message: "main/open-project.noProject",
     };
     const api = addErrorRevival(
       createMockPlatform({
@@ -224,7 +224,7 @@ describe("bridge", () => {
         },
       }),
     );
-    await expect(api.getCurrentProject()).rejects.toMatchObject({ code: "main/state.noProject", kind: "state" });
+    await expect(api.getCurrentProject()).rejects.toMatchObject({ code: "main/open-project.noProject", kind: "state" });
     // Anything foreign, even if thrown immediately, becomes an unexpected error from the bridge
     expect(() => api.getPathForFile(new File([], "a"))).toThrow(
       expect.objectContaining({ code: "unexpected", origin: "renderer/platform" }),

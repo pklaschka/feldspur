@@ -10,7 +10,7 @@
 import { isSamePath } from "@feldspur/media";
 import type { ProjectStore } from "@feldspur/core";
 import { getSessionExportOutcome } from "./export-run.ts";
-import { getProjectExportDefaults } from "./scopes/index.ts";
+import { getProjectExportDefaults } from "./project-export-defaults.ts";
 
 /** A chosen folder. */
 interface OneTimeExportFolder {

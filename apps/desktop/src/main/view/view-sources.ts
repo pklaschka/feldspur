@@ -23,7 +23,6 @@ import type {
   SourceView,
   VolumeView,
 } from "../../shared/api/index.ts";
-import { getQuickFileChecks } from "../project/index.ts";
 import {
   findDeviceClockStartPlainDateTimeMs,
   getMainSourceId,
@@ -32,6 +31,7 @@ import {
   isPreviewableImage,
   type SessionViewBasis,
 } from "./view-basis.ts";
+import { getQuickFileChecks } from "../originals/index.ts";
 
 /** The conflict summary of a file without a place: nothing to compare. */
 const NO_CONFLICT: ConflictSummary = {

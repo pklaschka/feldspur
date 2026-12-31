@@ -5,8 +5,9 @@
  */
 import { existsSync } from "node:fs";
 import { isExportRunning } from "../export/index.ts";
-import { replaceOutdatedWindowPage, type SaveBeforeLeaving } from "../window/index.ts";
-import { getCurrentStore, getMainWindow, openStore, reportExternalOpenError } from "../state.ts";
+import { getMainWindow, replaceOutdatedWindowPage, type SaveBeforeLeaving } from "../window/index.ts";
+import { getCurrentStore } from "../open-project.ts";
+import { openStore, reportExternalOpenError } from "./project-lifecycle.ts";
 
 /** The saving of the window and its question; `null` before `main.ts` has created the window. */
 let projectSaving: { saveBeforeLeaving: SaveBeforeLeaving; mayLoseUnsaved: () => boolean } | null = null;

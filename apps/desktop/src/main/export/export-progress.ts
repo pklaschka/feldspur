@@ -7,8 +7,7 @@ import type { ExportFileProgress, ExportStep, MontagePosition } from "@feldspur/
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ExportProgress } from "../../shared/api/index.ts";
 import type { ExportRunReporter } from "./export-run.ts";
-import { getExportTimeProgress, type ExportWorkload } from "./export-workload.ts";
-import { createRemainingDurationCountdown } from "./remaining-duration.ts";
+import { createRemainingDurationCountdown, type ExportWorkload, getExportTimeProgress } from "./estimates/index.ts";
 
 /** Which part of the running export one session is: the whole of it, or a stretch of an export of all sessions. */
 export interface ExportRunStretch {

@@ -20,10 +20,12 @@ const { ipcMain, state } = await vi.hoisted(async () => {
   return { ipcMain: new Emitter(), state: mainState };
 });
 vi.mock("electron", () => ({ ipcMain, app: { quit: vi.fn() }, powerMonitor: { on: vi.fn() } }));
-vi.mock("../../../src/main/state.ts", () => state);
+vi.mock("../../../src/main/project-lifecycle/project-lifecycle.ts", () => state);
+vi.mock("../../../src/main/open-project.ts", () => state);
+vi.mock("../../../src/main/window/main-window.ts", () => state);
 vi.mock("../../../src/main/export/export-run.ts", () => ({ isExportRunning: () => false }));
 const { openProjectFromOutside, setProjectSaving, switchProject } =
-  await import("../../../src/main/project/project-switch.ts");
+  await import("../../../src/main/project-lifecycle/project-switch.ts");
 const { isCalledByOutdatedWindowPage } = await import("../../../src/main/window/outdated-window-page.ts");
 const { keepAtFullSpeed } = await import("../../../src/main/window/background-throttling.ts");
 const { closeWhenSystemSessionEnds, saveBeforeClosing } = await import("../../../src/main/window/window-closing.ts");

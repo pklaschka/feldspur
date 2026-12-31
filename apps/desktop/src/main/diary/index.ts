@@ -13,8 +13,6 @@ export {
   setDiaryEntryFrameDiaryPageNumber,
   setDiaryEntryKind,
 } from "./diary.ts";
-export { getLookbackDurationMs, getLookbackMinutes } from "./lookback.ts";
-export { releaseMarginNotes } from "./margin-notes.ts";
 export {
   type PageImagesErrors,
   setImageDescription,

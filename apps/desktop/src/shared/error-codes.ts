@@ -14,15 +14,8 @@ import type {
   DeviceClockErrors,
   TypedTimesErrors,
 } from "../main/time-evidence/index.ts";
+import type { BackupErrors, CitationErrors, FollowUpsErrors, ResearchersErrors } from "../main/project/index.ts";
 import type {
-  BackupErrors,
-  CitationErrors,
-  FollowUpsErrors,
-  OriginalsErrors,
-  ResearchersErrors,
-} from "../main/project/index.ts";
-import type {
-  ContextErrors,
   EditsErrors,
   EpisodesErrors,
   NotesErrors,
@@ -46,8 +39,11 @@ import type {
   SessionsIpcErrors,
   SyncIpcErrors,
 } from "../main/ipc/index.ts";
-import type { StateErrors } from "../main/state.ts";
+import type { OpenProjectErrors } from "../main/open-project.ts";
+import type { ProjectLifecycleErrors } from "../main/project-lifecycle/index.ts";
 import type { SharedCitationErrors } from "./citation.ts";
+import type { OriginalsErrors } from "../main/originals/index.ts";
+import type { ContextErrors } from "../main/context/index.ts";
 
 /** Errors registered by the main process and the shared files. */
 export type MainErrors = AnchorsErrors &
@@ -80,7 +76,8 @@ export type MainErrors = AnchorsErrors &
   SessionErrors &
   SessionMoveErrors &
   SourcesErrors &
-  StateErrors &
+  OpenProjectErrors &
+  ProjectLifecycleErrors &
   RecordingTranscriptErrors &
   TypedTimesErrors &
   SharedCitationErrors;

@@ -94,7 +94,7 @@ export const STATES: readonly GalleryState[] = [
       [{ click: "main [data-project-row]" }],
       showApp("/", {
         getCurrentProject: async () => null,
-        openRecent: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+        openRecent: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
       }),
     ),
   },
@@ -118,7 +118,9 @@ export const STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       // “Projekt öffnen…”: the first entry after the recent projects
       [{ click: 'nav [role="menu"] hr + [role="menuitem"]' }],
-      showApp("/overview", { openProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")) }),
+      showApp("/overview", {
+        openProject: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
+      }),
     ),
   },
   {
@@ -241,7 +243,7 @@ export const STATES: readonly GalleryState[] = [
     group: "shell",
     title: "Project cannot be read",
     render: showApp("/", {
-      getCurrentProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+      getCurrentProject: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
     }),
   },
   {

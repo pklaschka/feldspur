@@ -16,7 +16,7 @@
  * process: automatically in `apps/desktop/src/main/project/backup.ts`, by hand and when restoring in
  * `apps/desktop/src/main/ipc/backups.ts`, before upgrading an older file in `ProjectStore.open`
  * (`packages/core/src/db/store.ts`). `checkProjectFile` runs before an existing file is opened
- * (`apps/desktop/src/main/state.ts`).
+ * (`apps/desktop/src/main/project-lifecycle/project-lifecycle.ts`).
  */
 import {
   existsSync,

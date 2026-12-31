@@ -23,7 +23,9 @@ export const TRANSCRIPTION_ROOM_STATES: readonly GalleryState[] = [
     id: "transcription-room-error",
     group: "rooms/transcription",
     title: "Room “Transkription” of a session that cannot be read",
-    render: showApp(ROOM, { getSession: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")) }),
+    render: showApp(ROOM, {
+      getSession: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
+    }),
   },
   {
     id: "transcription-room-empty",

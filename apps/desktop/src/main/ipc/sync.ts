@@ -40,18 +40,13 @@ import {
   replaceAnchor,
 } from "../time-evidence/index.ts";
 import { getSessionView } from "../view/index.ts";
-import { findUnreachableSourcesForAnalysis } from "../project/index.ts";
-import {
-  getMainWindow,
-  runningAnalyses,
-  runningVolumeMeasurements,
-  requireStore,
-  requireStillOpen,
-  runWhileOpen,
-} from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { defineBusyError, defineErrors, type ErrorsOf, defineOutsideError, toWire } from "@feldspur/core/errors";
+import { findUnreachableSourcesForAnalysis } from "../originals/index.ts";
+import { getMainWindow } from "../window/index.ts";
+import { runningAnalyses, runningVolumeMeasurements } from "../running-jobs.ts";
+import { requireStillOpen, requireStore, runWhileOpen } from "../open-project.ts";
 
 const E = defineErrors("main/ipc/sync", {
   analysisRunning: defineBusyError(),

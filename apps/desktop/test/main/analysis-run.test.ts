@@ -52,7 +52,9 @@ vi.mock("@feldspur/media", async (importOriginal) => ({
   analyzeSession: ((...args) => media.analyze!(...args)) satisfies typeof analyzeSession,
 }));
 const { registerIpc } = await import("../../src/main/ipc/index.ts");
-const { closeStore, openStore, requireStore, setWindow } = await import("../../src/main/state.ts");
+const { closeStore, openStore } = await import("../../src/main/project-lifecycle/project-lifecycle.ts");
+const { requireStore } = await import("../../src/main/open-project.ts");
+const { setWindow } = await import("../../src/main/window/main-window.ts");
 registerIpc();
 
 setWindow({
@@ -150,7 +152,7 @@ describe("the audio analysis in the main process", () => {
     openStore(join(folder, `Anderes-${projectCount}.feldspur`), { create: true });
 
     // Then
-    await expect(search).rejects.toThrow("main/state.projectSwitched");
+    await expect(search).rejects.toThrow("main/open-project.projectSwitched");
     expect(announcedRuns.at(-1)).toBeNull();
     expect(await call(IPC.getAnalysisRun)).toBeNull();
   });

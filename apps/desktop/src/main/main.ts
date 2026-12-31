@@ -2,7 +2,7 @@
  * Entry point of the main process (Electron): create the window, register the protocol for original files and all IPC
  * calls (`apps/desktop/src/main/ipc/`), accept project files from outside (argument, double click, “Open with”).
  *
- * How the app is split: the main process holds the open project (`state.ts`) and works with files, ffmpeg and the
+ * How the app is split: the main process holds the open project (`open-project.ts`) and works with files, ffmpeg and the
  * project file (`packages/core`, `packages/media`). The UI (`src/renderer`) runs sandboxed in the window and reaches it
  * only via the bridge `window.feldspur` (`src/preload/preload.ts`, interface in `src/shared/api/index.ts`).
  */
@@ -16,11 +16,12 @@ import type { NativeTextKey } from "../shared/native-texts.ts";
 import { abortExport, getMontageCacheRoot, isExportRunning, waitForExportRunEnd } from "./export/index.ts";
 import { createFileResponse, createUnreadableOriginalResponse } from "./material/index.ts";
 import { resolveToolPaths } from "./tools.ts";
-import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS, openProjectFromOutside, setProjectSaving } from "./project/index.ts";
+import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./project/index.ts";
 import { registerIpc } from "./ipc/index.ts";
 import {
   applyRememberedUILocale,
   closeWhenSystemSessionEnds,
+  getMainWindow,
   getNativeText,
   getStartWindowBackgroundColor,
   getStartWindowSizes,
@@ -28,17 +29,18 @@ import {
   recoverWindow,
   saveBeforeClosing,
   setNativeTextsListener,
+  setWindow,
 } from "./window/index.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
 import {
   autoBackup,
   closeStore,
-  getCurrentStore,
-  getMainWindow,
+  openProjectFromOutside,
   openStore,
   reportExternalOpenError,
-  setWindow,
-} from "./state.ts";
+  setProjectSaving,
+} from "./project-lifecycle/index.ts";
+import { getCurrentStore } from "./open-project.ts";
 
 /** The texts of a question before the window closes or another project opens. */
 type LeavingQuestionTexts = Record<"stayButton" | "leaveButton" | "message" | "detail", NativeTextKey>;

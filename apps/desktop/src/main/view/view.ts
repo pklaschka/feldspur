@@ -19,11 +19,11 @@ import { getAnchorViews, getProposalViews } from "./view-anchors.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDeviceViews, getDevicesWithClock, getConflictGroupViews } from "./view-devices.ts";
 import { getContextViews, getDiaryEntryViews } from "./view-diary.ts";
-import { getLookbackMinutes } from "../diary/index.ts";
 import { getEpisodeAndGapViews } from "./view-episodes.ts";
 import { getSourceNoteViews, getTranscriptLineViews } from "./view-notes.ts";
 import { getScanPageViews } from "./view-scan-pages.ts";
 import { getPlacementsBeforeChange, getSourceViews } from "./view-sources.ts";
+import { getLookbackMinutes } from "../../shared/lookback.ts";
 
 /**
  * Load a session, compute the time resolution and prepare it as views for the UI.

@@ -96,7 +96,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
     title: "Defaults for the export: they cannot be read",
     render: showApp(DEFAULTS_PAGE, {
       ...createExportStandIns(),
-      getProjectExportDefaults: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+      getProjectExportDefaults: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
     }),
   },
   {
@@ -177,7 +177,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
             createExportSession(0, { outcomeKind: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }),
             createExportSession(1, {
               outcomeKind: "failed",
-              error: toWire(createFailure("main/state.cannotOpen", "outside")),
+              error: toWire(createFailure("main/project-lifecycle.cannotOpen", "outside")),
             }),
             createExportSession(2, { outcomeKind: "cancelled" }),
             createExportSession(3, { outcomeKind: "pending" }),

@@ -101,7 +101,7 @@ export const PREVIEW_ROOM_STATES: GalleryState[] = [
     group: "rooms/preview",
     title: "Preview cannot be built: message with “Erneut versuchen”",
     render: showPreviewRoom(PREVIEW_VIEW, {
-      getSessionPreview: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+      getSessionPreview: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
     }),
   },
   {
@@ -266,7 +266,7 @@ function createFailingRebuildStandIns(): Pick<Platform, "getSessionPreview" | "o
   return {
     getSessionPreview: async (sessionId, montageMode) => {
       if (montageMode === "realtime" && ++realtimeAnswerCount > 1)
-        throw createFailure("main/state.cannotOpen", "outside");
+        throw createFailure("main/project-lifecycle.cannotOpen", "outside");
       return SESSION_PREVIEW_STAND_INS.getSessionPreview(sessionId, montageMode);
     },
     onMenuCommand: (runCommand) => {

@@ -16,10 +16,10 @@ import {
   setDeviceStampMeaning,
 } from "../time-evidence/index.ts";
 import { getSessionView } from "../view/index.ts";
-import { requireStore, requireStillOpen } from "../state.ts";
 import { IPC, type FeldspurApi } from "../../shared/api/index.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
+import { requireStillOpen, requireStore } from "../open-project.ts";
 
 const E = defineErrors("main/ipc/device-clock", {
   timeZoneUnknown: defineInputError<{ given: string }>(),

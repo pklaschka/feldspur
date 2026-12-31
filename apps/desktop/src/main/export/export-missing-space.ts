@@ -17,7 +17,7 @@ import {
 } from "@feldspur/media";
 import { getMontageCacheRoot } from "./export-folder.ts";
 import { getExportSettings } from "./export-settings.ts";
-import { getLearnedPictureSizeFactor } from "./montage-size.ts";
+import { getLearnedPictureSizeFactor } from "./estimates/index.ts";
 
 /** The export that stopped: which session, into which export folder, with which settings asked for. */
 interface StoppedSessionExport {

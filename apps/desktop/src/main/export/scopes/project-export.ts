@@ -36,7 +36,6 @@ import { setAsideOneTimeExportFolders } from "../one-time-export-folder.ts";
 import type { ExportRunStretch } from "../export-progress.ts";
 import { setProjectExportOutcome, trackExportRun, type ExportRunReporter } from "../export-run.ts";
 import { getExportSettings } from "../export-settings.ts";
-import { estimateExportDurationMs, getExportWeightMs, type ExportWorkload } from "../export-workload.ts";
 import { planSessionExport } from "./session-export-plan.ts";
 import {
   findForeignTopFile,
@@ -56,6 +55,7 @@ import {
   toWire,
   type WireError,
 } from "@feldspur/core/errors";
+import { estimateExportDurationMs, type ExportWorkload, getExportWeightMs } from "../estimates/index.ts";
 
 /** What `runProjectExport` is given besides the folder: the settings, the software and the sessions. */
 type ProjectExportOptions = ProjectFolderTopOptions & {

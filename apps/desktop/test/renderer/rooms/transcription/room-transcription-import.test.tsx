@@ -170,7 +170,7 @@ describe("dialog “Transkript importieren”", () => {
 
   it("stays open with what was typed when the import fails", async () => {
     await openImport("v2", {
-      importRecordingTranscript: () => Promise.reject(createFailure("main/state.projectSwitched", "state")),
+      importRecordingTranscript: () => Promise.reject(createFailure("main/open-project.projectSwitched", "state")),
     });
     await type(getSpeakerField(), "B1");
     await submitForm();

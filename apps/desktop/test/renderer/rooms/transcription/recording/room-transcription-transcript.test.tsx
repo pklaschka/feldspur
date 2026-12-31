@@ -202,7 +202,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     // Given a main process that refuses the line
     const backend = createTranscriptLineBackend();
     backend.addTranscriptLine.mockRejectedValue(
-      Object.assign(new Error("refused"), { code: "main/state.projectSwitched" }),
+      Object.assign(new Error("refused"), { code: "main/open-project.projectSwitched" }),
     );
     await openRecording("v2", backend);
     // When a line is created
@@ -326,7 +326,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     await click(getButton("Zeit hierher"));
     await pressKey({ key: "Escape" });
     // When it is refused
-    await settleAfter(() => refuse(Object.assign(new Error("refused"), { code: "main/state.projectSwitched" })));
+    await settleAfter(() => refuse(Object.assign(new Error("refused"), { code: "main/open-project.projectSwitched" })));
     // Then a message says so
     expect(getToasts()).toHaveLength(1);
   });
@@ -425,7 +425,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     // Given a main process that refuses the change
     const backend = createTranscriptLineBackend();
     backend.updateTranscriptLine.mockRejectedValue(
-      Object.assign(new Error("refused"), { code: "main/state.projectSwitched" }),
+      Object.assign(new Error("refused"), { code: "main/open-project.projectSwitched" }),
     );
     await openRecording("v2", backend);
     // When a line is changed and left

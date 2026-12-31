@@ -14,8 +14,7 @@ import {
   type TranscriptLinePatch,
 } from "../../shared/api/index.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
-import { getNativeText } from "../window/index.ts";
-import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
 import {
   addTranscriptLine,
   deleteTranscriptLine,
@@ -29,6 +28,7 @@ import {
 import { getSessionView } from "../view/index.ts";
 import { handle } from "./handle.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
+import { requireStillOpen, requireStore } from "../open-project.ts";
 
 /** The labels of the steps that import a transcript, by how it joins the existing lines. */
 const RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL = {

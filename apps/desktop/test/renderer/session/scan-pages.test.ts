@@ -15,9 +15,9 @@ import {
   setScanPageNumbering,
   setScanPageRotation,
 } from "../../../src/main/diary/scan-pages.ts";
-import { getContextLocation } from "../../../src/main/session/context.ts";
 import { findHistoryTarget } from "../../../src/main/project/history-target.ts";
 import { getSessionView } from "../../../src/main/view/view.ts";
+import { getContextLocation } from "../../../src/main/context/context.ts";
 
 let folder: string;
 let store: ProjectStore;

@@ -37,7 +37,7 @@ vi.mock("electron", () => ({
     setApplicationMenu: (menu: unknown[]) => (built.template = menu),
   },
 }));
-vi.mock("../../../src/main/state.ts", () => ({
+vi.mock("../../../src/main/window/main-window.ts", () => ({
   getMainWindow: () => ({
     webContents: {
       send: (...args: unknown[]) => built.sent.push(args),

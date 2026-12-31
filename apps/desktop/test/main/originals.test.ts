@@ -8,14 +8,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { getSessionView } from "../../src/main/view/view.ts";
 import {
   checkOriginals,
+  findUnreachableSourcesForAnalysis,
   relinkDuplicates,
   relinkFile,
   searchOriginals,
-  findUnreachableSourcesForAnalysis,
-} from "../../src/main/project/originals.ts";
-import { getSessionView } from "../../src/main/view/view.ts";
+} from "../../src/main/originals/originals.ts";
 
 let folder: string;
 let store: ProjectStore;

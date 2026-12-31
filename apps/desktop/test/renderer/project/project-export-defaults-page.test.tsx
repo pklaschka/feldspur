@@ -103,7 +103,9 @@ describe("the page “Vorgaben für die Ausgabe”", () => {
   it("says why a change was not saved and keeps the saved choice", async () => {
     // Given
     const setProjectExportDefaults = () =>
-      Promise.reject(new FeldspurError({ code: "main/state.noProjectOpen", origin: "main/state", kind: "bug" }));
+      Promise.reject(
+        new FeldspurError({ code: "main/open-project.noProjectOpen", origin: "main/open-project", kind: "bug" }),
+      );
     await openPage({}, { setProjectExportDefaults });
 
     // When

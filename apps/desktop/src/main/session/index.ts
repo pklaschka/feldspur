@@ -1,19 +1,5 @@
 /** Door of `session`: sessions with their notes, episodes, edits and preview. */
 export {
-  type ContextErrors,
-  createContextText,
-  dropRefsTo,
-  getContextLocation,
-  getContextName,
-  getContextPosition,
-  moveContext,
-  setContext,
-  setContextDetails,
-  setDiaryEntryContext,
-  setDiaryEntryRefs,
-  sortContextByPage,
-} from "./context.ts";
-export {
   addTimeEvidence,
   type EditsErrors,
   findDeviceSyncedByTimeEvidence,
@@ -41,5 +27,4 @@ export {
   updateTranscriptLine,
 } from "./recording-transcript.ts";
 export { moveSourcesToSession, type SessionMoveErrors, type SessionTarget } from "./session-move.ts";
-export { getSessionPreview, logImageRefJPEGFailure } from "./session-preview.ts";
 export { createSession, type SessionErrors, updateSessionDetails } from "./session.ts";

@@ -10,7 +10,7 @@
  */
 import { app, Menu, type MenuItemConstructorOptions } from "electron";
 import { IPC, MENU_ROLES, SUBMENU_ROLES, type AppMenu, type MenuEntry } from "../../shared/api/index.ts";
-import { getMainWindow } from "../state.ts";
+import { getMainWindow } from "./main-window.ts";
 
 /** What the menu needs from outside; tests pass their own. */
 export interface MenuActions {

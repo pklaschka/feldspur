@@ -224,7 +224,7 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ type: "Gespräch mit Testperson B.", into: TEXT_FIELD_SELECTOR }, { leave: TEXT_FIELD_SELECTOR }],
       showSheet(DIARY_TRANSCRIPTION_VIEW, OPEN_DIARY_ENTRY_ID, {
-        patchDiaryEntry: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+        patchDiaryEntry: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
       }),
     ),
   },
@@ -258,7 +258,7 @@ function getRoomPath(diaryEntryId: string) {
 /** The same sheet with a PDF scan whose pages cannot be drawn. */
 function withBrokenPDF(render: () => ReactNode) {
   return () => (
-    <PDFPagePainterProvider value={() => Promise.reject(createFailure("main/state.cannotOpen", "outside"))}>
+    <PDFPagePainterProvider value={() => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside"))}>
       {render()}
     </PDFPagePainterProvider>
   );

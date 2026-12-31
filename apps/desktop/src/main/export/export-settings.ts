@@ -20,7 +20,7 @@ import {
 import type { OverviewSession } from "../../shared/api/index.ts";
 import { findExportRecordInFolder, getSessionExportFolder } from "./export-folder.ts";
 import { getChangeLogReasons } from "./stale-export-reasons.ts";
-import { getProjectExportDefaults } from "./scopes/index.ts";
+import { getProjectExportDefaults } from "./project-export-defaults.ts";
 
 /**
  * Settings as they determine the result of one session: episode cut only if the session forms episodes, audio tracks

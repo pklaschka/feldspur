@@ -20,7 +20,7 @@ export function mockWebContents(send: (channel: string, ...args: never[]) => unk
 /**
  * Makes a stand-in the app's main window, which is told of the running export.
  *
- * @param setWindow From `main/state.ts`, which a test imports only once Electron is replaced.
+ * @param setWindow From `main/window/main-window.ts`, which a test imports only once Electron is replaced.
  * @param onExportRun Told what the main process says about the run; null: it is over.
  * @param onRequest Told every other message, such as the request for overlays.
  * @returns The window's page and everything that was said about the run, in order.

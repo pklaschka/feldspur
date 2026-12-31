@@ -6,10 +6,10 @@
  */
 import { resolveTimeline, type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
 import { handle } from "./handle.ts";
-import { requireStore } from "../state.ts";
 import { updateSessionDateFromMaterial } from "../time-evidence/index.ts";
 import { getSessionView } from "../view/index.ts";
 import type { CallArgs, CallChannel, CallReply, SessionView } from "../../shared/api/index.ts";
+import { requireStore } from "../open-project.ts";
 
 /** A channel whose call replies with the new view of the changed session: its reply type takes a `SessionView`. */
 type SessionChangeChannel = { [C in CallChannel]: SessionView extends CallReply<C> ? C : never }[CallChannel];

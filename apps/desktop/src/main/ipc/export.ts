@@ -11,7 +11,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ProjectExportDefaults, MontageMode, ProjectStore } from "@feldspur/core";
 import { dialog, shell, type WebContents } from "electron";
-import { getNativeText } from "../window/index.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -51,14 +51,14 @@ import {
   showPathInFileManager,
   takeUpOneTimeExportFolder,
 } from "../export/index.ts";
-import { getSessionPreview, logImageRefJPEGFailure } from "../session/index.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { estimateMontageBytesPerHour, getExportFileKind, getMontageFormat, isSamePath } from "@feldspur/media";
 import { getCitationInfo } from "../project/index.ts";
 import { formatSoftwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
-import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { createBugError } from "@feldspur/core/errors";
+import { getSessionPreview, logImageRefJPEGFailure } from "../preview/index.ts";
+import { requireStillOpen, requireStore, runWhileOpen } from "../open-project.ts";
 
 /** Label of the undo step for every change of the defaults. */
 const DEFAULTS_STEP_LABEL = "Vorgaben für die Ausgabe geändert";

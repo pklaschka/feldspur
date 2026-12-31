@@ -4,7 +4,7 @@
  * reports here; the UI listens (`onCollecting`) and can ask (`getCollecting`), for example after it was reloaded.
  */
 import { IPC, type Collecting } from "../../shared/api/index.ts";
-import { getMainWindow } from "../state.ts";
+import { getMainWindow } from "../window/index.ts";
 
 let running: Collecting | null = null;
 

@@ -48,7 +48,7 @@ vi.mock("../../../src/main/export/export-run.ts", async (importOriginal) => ({
   requireNoExportRun: exportRunMocks.requireNoExportRun,
 }));
 // Kept in the project's own words, so that only this file's rules are tested, not how the defaults are stored.
-vi.mock("../../../src/main/export/scopes/project-export-defaults.ts", () => {
+vi.mock("../../../src/main/export/project-export-defaults.ts", () => {
   const getProjectExportDefaults = (store: ProjectStore) =>
     ProjectExportDefaults.parse(JSON.parse(store.getMeta("test_defaults") ?? "{}"));
   return {
@@ -61,7 +61,9 @@ vi.mock("../../../src/main/export/scopes/project-export-defaults.ts", () => {
 });
 const { registerExportIpc } = await import("../../../src/main/ipc/export.ts");
 const { getSessionExportOutcome, setSessionExportOutcome } = await import("../../../src/main/export/export-run.ts");
-const { closeStore, openStore, requireStore, setWindow } = await import("../../../src/main/state.ts");
+const { closeStore, openStore } = await import("../../../src/main/project-lifecycle/project-lifecycle.ts");
+const { requireStore } = await import("../../../src/main/open-project.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 const { getOneTimeExportFolder } = await import("../../../src/main/export/one-time-export-folder.ts");
 registerExportIpc();
 

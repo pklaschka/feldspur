@@ -14,7 +14,7 @@ import { mockWebContents } from "../../mock-webcontents.ts";
 vi.mock("electron", () => ({ app: { getPath: () => "" }, powerSaveBlocker: {} }));
 const { cancelExportFolderCheck, checkExportFolder, getCurrentExportFolderCheckRun } =
   await import("../../../src/main/export/export-folder-check-run.ts");
-const { setWindow } = await import("../../../src/main/state.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 
 describe("the check of an export folder", () => {
   let folder: string;

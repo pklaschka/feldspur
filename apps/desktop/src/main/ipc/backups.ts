@@ -24,19 +24,13 @@ import {
 import { getNowIso } from "@feldspur/core/time";
 import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api/index.ts";
 import { log } from "@feldspur/media";
-import { getBackupCopyPath, switchProject } from "../project/index.ts";
+import { getBackupCopyPath } from "../project/index.ts";
 import { isExportRunning } from "../export/index.ts";
-import {
-  autoBackup,
-  getBindingOptions,
-  getCurrentStore,
-  getLastFailedPath,
-  getParentWindow,
-  openStore,
-  requireStore,
-} from "../state.ts";
-import { getNativeText } from "../window/index.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
 import { handle } from "./handle.ts";
+import { autoBackup, getLastFailedPath, openStore, switchProject } from "../project-lifecycle/index.ts";
+import { getBindingOptions } from "../native-binding.ts";
+import { getCurrentStore, requireStore } from "../open-project.ts";
 
 const E = defineErrors("main/ipc/backups", {
   backupUnreadable: defineOutsideError<ProjectFileProblemValues>(),

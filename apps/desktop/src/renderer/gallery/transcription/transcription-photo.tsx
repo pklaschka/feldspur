@@ -100,7 +100,7 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ type: "Zwei Kinder am Zaun", into: "main section textarea" }],
       showPhoto(UNDESCRIBED_PHOTO_ID, PHOTO_VIEW, {
-        setImageDescription: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+        setImageDescription: () => Promise.reject(createFailure("main/project-lifecycle.cannotOpen", "outside")),
       }),
     ),
   },

@@ -1,70 +1,47 @@
 /**
- * State of the main process: open project, window, running jobs. The IPC calls in ipc/ access it only through here;
- * `requireStillOpen` captures the rule for calls with `await`.
+ * Opening and closing a project, and what begins and ends with one: its automatic backups, its running jobs, what an
+ * export remembers, and its place in the recent list. `open-project.ts` holds the project meanwhile.
  */
-import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
-import { app, type BrowserWindow } from "electron";
+import { basename } from "node:path";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
 import { findSaveFailureReason } from "@feldspur/core/save-failure";
-import { IPC, type ProjectInfo } from "../shared/api/index.ts";
-import { abortExport, forgetExportOutcomes, forgetOneTimeExportFolders, isExportRunning } from "./export/index.ts";
-import { cancelFileCheckRun } from "./material/index.ts";
-import { refreshLastPlace, rememberProject } from "./project/index.ts";
-// door: the one backup is created while this file loads, and the door would load files that need this one first.
-import { AutoBackup } from "./project/backup.ts";
 import {
   defineBusyError,
   defineErrors,
-  type ErrorsOf,
   defineOutsideError,
-  defineStateError,
+  type ErrorsOf,
   toFeldspurError,
   toWire,
   type WireError,
 } from "@feldspur/core/errors";
+import { IPC, type ProjectInfo } from "../../shared/api/index.ts";
+import { abortExport, forgetExportOutcomes, forgetOneTimeExportFolders, isExportRunning } from "../export/index.ts";
+import { cancelFileCheckRun } from "../material/index.ts";
+import { AutoBackup, refreshLastPlace, rememberProject } from "../project/index.ts";
+import { getMainWindow } from "../window/index.ts";
+import { getCurrentStore, requireProjectInfo, setCurrentStore } from "../open-project.ts";
+import { runningAnalyses, runningImports, runningVolumeMeasurements } from "../running-jobs.ts";
+import { getBindingOptions } from "../native-binding.ts";
 
-const E = defineErrors("main/state", {
-  noProject: defineStateError(),
-  projectSwitched: defineStateError(),
+const E = defineErrors("main/project-lifecycle", {
   openDuringExport: defineBusyError(),
   cannotOpen: defineOutsideError<{ file: string } & ProjectFileProblemValues>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
-export type StateErrors = ErrorsOf<typeof E>;
+export type ProjectLifecycleErrors = ErrorsOf<typeof E>;
 
-/** Collecting run per session, for cancelling. */
-export const runningImports = new Map<string, AbortController>();
-/** Sessions whose audio tracks are currently being analysed, for cancelling. */
-export const runningAnalyses = new Map<string, AbortController>();
-/** Sessions whose recordings are all being measured (“Alle Dateien messen”), for stopping when the project closes. */
-export const runningVolumeMeasurements = new Map<string, AbortController>();
 /** Automatic backups of the open project; `main.ts` triggers them regularly (`backup.ts`). */
 export const autoBackup = new AutoBackup();
 
-/** The open project; null while none is open. */
-let store: ProjectStore | null = null;
-/** The app's one window; null before it is created. */
-let mainWindow: BrowserWindow | null = null;
 /** Last failed open: “Sicherung als Kopie öffnen…” (open backup as copy) looks for backups there first. */
 let lastFailedPath: string | null = null;
 
 /** An error on opening a project from outside the UI that the UI has not shown yet. */
 let pendingExternalOpenError: WireError | null = null;
 
-/** The open project, if one is open. */
-export function getCurrentStore(): ProjectStore | null {
-  return store;
-}
-
 /** Path of the project that last failed to open; null after the next successful open. */
 export function getLastFailedPath(): string | null {
   return lastFailedPath;
-}
-
-/** The main window; null before it is created (project file as an argument at startup). */
-export function getMainWindow(): BrowserWindow | null {
-  return mainWindow;
 }
 
 /**
@@ -73,8 +50,8 @@ export function getMainWindow(): BrowserWindow | null {
  * UI is already listening. The UI asks once more when it starts, for an error from before the window was there.
  */
 export function reportExternalOpenError(error: unknown): void {
-  pendingExternalOpenError = toWire(toFeldspurError(error, "main/state"));
-  mainWindow?.webContents.send(IPC.externalOpenFailed);
+  pendingExternalOpenError = toWire(toFeldspurError(error, "main/project-lifecycle"));
+  getMainWindow()?.webContents.send(IPC.externalOpenFailed);
 }
 
 /** The error on opening from outside that the UI has not shown yet, or null; taking it clears it. */
@@ -84,69 +61,9 @@ export function takePendingExternalOpenError(): WireError | null {
   return error;
 }
 
-/** The main window as parent for dialogs. */
-export function getParentWindow(): BrowserWindow {
-  return mainWindow!;
-}
-
-/** Takes the main window once `main.ts` has created it. */
-export function setWindow(createdWindow: BrowserWindow): void {
-  mainWindow = createdWindow;
-}
-
-/** The open project as the UI needs it: path, name and the list of sessions (tabs). */
-export function getProjectInfo(): ProjectInfo | null {
-  return store ? requireProjectInfo() : null;
-}
-
-/**
- * The open project as the UI needs it, for an IPC call that requires one; otherwise the same error as `requireStore`.
- */
-export function requireProjectInfo(): ProjectInfo {
-  const projectStore = requireStore();
-  return {
-    path: projectStore.path,
-    name: projectStore.getMeta("project_name") ?? basename(projectStore.path),
-    sessions: projectStore.listSessions(),
-  };
-}
-
-/** The open project for an IPC call that requires one; otherwise an error with a message for the UI. */
-export function requireStore(): ProjectStore {
-  if (!store) throw E.noProject();
-  return store;
-}
-
-/**
- * After every `await` in an IPC call: is the project from before still open? Otherwise the call ends with an
- * understandable message instead of writing into a closed or different project.
- */
-export function requireStillOpen(givenStore: ProjectStore): ProjectStore {
-  if (store !== givenStore) throw E.projectSwitched();
-  return givenStore;
-}
-
-/**
- * Wait for a job that itself still writes to the project after an `await` (first compute a checksum or level, then
- * save). If the project has been switched in the meantime, that is what counts, not the follow-up error from the closed
- * project.
- */
-export async function runWhileOpen<T>(givenStore: ProjectStore, work: Promise<T>): Promise<T> {
-  try {
-    return await work;
-  } finally {
-    requireStillOpen(givenStore);
-  }
-}
-
-/** Options for everything in `packages/core` that opens a project file (including checking and copying backups). */
-export function getBindingOptions(): { nativeBinding?: string } {
-  const nativeBinding = findNativeBinding();
-  return nativeBinding ? { nativeBinding } : {};
-}
-
 /** Close the project; before that, back up changes since the last automatic backup. */
 export function closeStore(): void {
+  const store = getCurrentStore();
   if (!store) return;
   // A running analysis, collecting run, check of originals or export reads and writes this project; it ends with the
   // project. A search for originals cannot stop early; it ends as usual and then names the switch (`runWhileOpen`).
@@ -160,7 +77,7 @@ export function closeStore(): void {
   autoBackup.detach();
   refreshLastPlace(store);
   store.close();
-  store = null;
+  setCurrentStore(null);
 }
 
 /**
@@ -193,22 +110,13 @@ export function openStore(projectFilePath: string, options: { create: boolean; f
       })
     : openExistingStore(projectFilePath);
   closeStore();
-  store = openedStore;
+  setCurrentStore(openedStore);
   lastFailedPath = null;
-  autoBackup.attach(store, { fresh });
+  autoBackup.attach(openedStore, { fresh });
   const projectInfo = requireProjectInfo();
-  mainWindow?.setTitle(`Feldspur · ${projectInfo.name}`);
+  getMainWindow()?.setTitle(`Feldspur · ${projectInfo.name}`);
   rememberProject(projectInfo.path, projectInfo.name);
   return projectInfo;
-}
-
-/** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
-function findNativeBinding(): string | undefined {
-  const candidates = [
-    join(process.resourcesPath ?? "", "native", "better_sqlite3.node"),
-    join(app.getAppPath(), "native", `${process.platform}-${process.arch}`, "better_sqlite3.node"),
-  ];
-  return candidates.find((candidatePath) => existsSync(candidatePath));
 }
 
 /**

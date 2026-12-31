@@ -29,15 +29,16 @@ vi.mock("electron", () => ({
   },
   powerSaveBlocker: mockPowerSaveBlocker(),
 }));
-vi.mock("../../../src/main/export/export-duration.ts", () => ({
+vi.mock("../../../src/main/export/estimates/export-duration.ts", () => ({
   estimateMontageRenderDurationMs: () => learned.renderDurationMs,
 }));
 const exportRunModule = await import("../../../src/main/export/export-run.ts");
 const { createExportProgress, WHOLE_EXPORT_RUN } = await import("../../../src/main/export/export-progress.ts");
-const { estimateExportDurationMs, getExportTimeProgress } = await import("../../../src/main/export/export-workload.ts");
+const { estimateExportDurationMs, getExportTimeProgress } =
+  await import("../../../src/main/export/estimates/export-workload.ts");
 const { askRendererForOverlays, askRendererForImageRefJPEGs, registerOverlayBridge } =
   await import("../../../src/main/export/export-renderer-bridge.ts");
-const { setWindow } = await import("../../../src/main/state.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => {

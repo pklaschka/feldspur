@@ -1,5 +1,5 @@
 /**
- * Estimated size of the montage video in the “Ausgeben” (export) step (`apps/desktop/src/main/export/montage-size.ts`): the
+ * Estimated size of the montage video in the “Ausgeben” (export) step (`apps/desktop/src/main/export/estimates/montage-size.ts`): the
  * estimate learns from the last exports. The second part needs ffmpeg, otherwise skipped.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -17,7 +17,8 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: mockPowerSaveBlocker(),
 }));
-const { learnMontageSize, getLearnedPictureSizeFactor } = await import("../../../src/main/export/montage-size.ts");
+const { learnMontageSize, getLearnedPictureSizeFactor } =
+  await import("../../../src/main/export/estimates/montage-size.ts");
 const { getSessionExportOverview } = await import("../../../src/main/export/scopes/session-export-overview.ts");
 
 const sizeFactorPath = join(userData, "groessenschaetzung.json");

@@ -8,9 +8,9 @@ import type { ProjectStore } from "@feldspur/core";
 import { countDaysBetween, isPlainDateString } from "@feldspur/core/time";
 import { cleanDataset } from "@feldspur/media";
 import type { NewSessionInput, SessionPatch } from "../../shared/api/index.ts";
-import { getLookbackDurationMs } from "../diary/index.ts";
 import { listTypedTimes, moveTypedTimesByDays, updateSessionDateFromMaterial } from "../time-evidence/index.ts";
 import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
+import { getLookbackDurationMs } from "../../shared/lookback.ts";
 
 const E = defineErrors("main/session", {
   titleEmpty: defineInputError(),

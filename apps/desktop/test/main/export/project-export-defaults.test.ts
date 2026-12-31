@@ -21,7 +21,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: mockPowerSaveBlocker(),
 }));
 const { getProjectExportDefaults, setProjectExportDefaults } =
-  await import("../../../src/main/export/scopes/project-export-defaults.ts");
+  await import("../../../src/main/export/project-export-defaults.ts");
 const { getExportSettings } = await import("../../../src/main/export/export-settings.ts");
 const { getSessionExportOverview } = await import("../../../src/main/export/scopes/session-export-overview.ts");
 

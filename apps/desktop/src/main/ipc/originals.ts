@@ -8,6 +8,10 @@ import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { dialog } from "electron";
 import { IPC } from "../../shared/api/index.ts";
+import { cancelFileCheckRun, getCurrentFileCheckRun, trackFileCheckRun } from "../material/index.ts";
+import { getSessionView } from "../view/index.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
+import { handle } from "./handle.ts";
 import {
   acceptNewVersion,
   checkOriginals,
@@ -17,12 +21,8 @@ import {
   relinkFile,
   searchOriginals,
   searchOriginalsAmong,
-} from "../project/index.ts";
-import { cancelFileCheckRun, getCurrentFileCheckRun, trackFileCheckRun } from "../material/index.ts";
-import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
-import { getSessionView } from "../view/index.ts";
-import { getNativeText } from "../window/index.ts";
-import { handle } from "./handle.ts";
+} from "../originals/index.ts";
+import { requireStillOpen, requireStore, runWhileOpen } from "../open-project.ts";
 
 /** Registers the calls for the originals: of one session, then of the whole project. */
 export function registerOriginalsIpc(): void {

@@ -32,12 +32,12 @@ vi.mock("electron", () => ({
 const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { abortExport, getCurrentExportRun, getProjectExportOutcome, getSessionExportOutcome } =
   await import("../../../src/main/export/export-run.ts");
-const { setProjectExportDefaults } = await import("../../../src/main/export/scopes/project-export-defaults.ts");
+const { setProjectExportDefaults } = await import("../../../src/main/export/project-export-defaults.ts");
 const { runProjectExport } = await import("../../../src/main/export/scopes/project-export.ts");
 const { getOneTimeExportFolder, setOneTimeExportFolder, takeUpOneTimeExportFolder } =
   await import("../../../src/main/export/one-time-export-folder.ts");
 const { getSessionExportOverview } = await import("../../../src/main/export/scopes/session-export-overview.ts");
-const { setWindow } = await import("../../../src/main/state.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 
 const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: true, originals: true });
 

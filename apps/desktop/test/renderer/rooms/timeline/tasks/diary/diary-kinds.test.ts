@@ -8,7 +8,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { contextKey, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { setContext, setDiaryEntryRefs } from "../../../../../../src/main/session/context.ts";
 import {
   addDiaryEntryFrame,
   confirmDiaryEntryEnd,
@@ -19,6 +18,7 @@ import {
   setDiaryEntryKind,
 } from "../../../../../../src/main/diary/diary.ts";
 import { getSessionView } from "../../../../../../src/main/view/view.ts";
+import { setContext, setDiaryEntryRefs } from "../../../../../../src/main/context/context.ts";
 
 let folder: string;
 let store: ProjectStore;

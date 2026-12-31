@@ -20,7 +20,7 @@ const EXAMPLE_CAUSE = {
 
 /** Example values for the texts of the codes whose text needs some; the gallery shows them filled in. */
 const FAILURE_PARAMS = {
-  "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "notFeldspur" },
+  "main/project-lifecycle.cannotOpen": { file: "Zoo 2026.feldspur", problem: "notFeldspur" },
   "main/session.dateFormat": { given: "12.3." },
 } as const satisfies Record<string, WireError["params"]>;
 
@@ -30,7 +30,7 @@ const ERROR_KIND_STATES: readonly GalleryState[] = [
   ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
   ["state", "Does not fit the current state (state)", "main/decisions.placementChanged", "state"] as const,
   ["missing", "No longer there (missing)", "core/db.notFound", "missing"] as const,
-  ["outside", "Environment does not cooperate (outside)", "main/state.cannotOpen", "outside"] as const,
+  ["outside", "Environment does not cooperate (outside)", "main/project-lifecycle.cannotOpen", "outside"] as const,
   ["bug", "Unexpected (bug)", "unexpected", "bug"] as const,
 ].map(([id, title, code, kind]): GalleryState => ({
   id: `error-${id}`,
@@ -56,7 +56,7 @@ export const ERROR_STATES: readonly GalleryState[] = [...ERROR_KIND_STATES, COLL
  * A made-up error for a gallery state, built exactly like an error the main process sends to the window
  * (`restoreFromWire`, as in `platform/bridge.ts`), so it shows with the same text, hint and details as in the app.
  *
- * @param code The error's code, such as `main/state.cannotOpen`; it picks the text.
+ * @param code The error's code, such as `main/project-lifecycle.cannotOpen`; it picks the text.
  * @param kind What kind of error it is; `outside` and `bug` get a cause chain for the details.
  * @param params Values for the text; without them the example values for this code (`FAILURE_PARAMS`).
  */

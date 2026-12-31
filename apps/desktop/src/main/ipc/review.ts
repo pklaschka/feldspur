@@ -22,19 +22,10 @@ import {
 import {
   addEpisodeAround,
   addNote,
-  createContextText,
   deleteNote,
-  getContextLocation,
-  getContextName,
-  getContextPosition,
   getTimelineEnvelope,
   getTimelineEnvelopes,
-  moveContext,
   moveEpisodeEdge,
-  setContext,
-  setContextDetails,
-  setDiaryEntryRefs,
-  sortContextByPage,
   updateNote,
 } from "../session/index.ts";
 import { handle } from "./handle.ts";
@@ -56,11 +47,22 @@ import {
   setScanPageRotation,
 } from "../diary/index.ts";
 import { getSessionView } from "../view/index.ts";
-import { requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { registerRecordingTranscriptIpc } from "./recording-transcript.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
+import {
+  createContextText,
+  getContextLocation,
+  getContextName,
+  getContextPosition,
+  moveContext,
+  setContext,
+  setContextDetails,
+  setDiaryEntryRefs,
+  sortContextByPage,
+} from "../context/index.ts";
+import { requireStore } from "../open-project.ts";
 
 const E = defineErrors("main/ipc/review", {
   noSoundTrack: defineStateError<{ label: string }>(),

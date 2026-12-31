@@ -229,7 +229,7 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
       .fn()
       .mockResolvedValueOnce(null)
       .mockRejectedValueOnce(
-        new FeldspurError({ code: "main/state.noProjectOpen", origin: "main/state", kind: "state" }),
+        new FeldspurError({ code: "main/open-project.noProjectOpen", origin: "main/open-project", kind: "state" }),
       );
     await openDialog({ exportProject });
 
@@ -261,7 +261,11 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
 });
 
 describe("how “Alle Einsätze ausgeben” ended", () => {
-  const failure = new FeldspurError({ code: "main/state.noProjectOpen", origin: "main/state", kind: "state" });
+  const failure = new FeldspurError({
+    code: "main/open-project.noProjectOpen",
+    origin: "main/open-project",
+    kind: "state",
+  });
 
   it.each`
     outcome                                                                       | says

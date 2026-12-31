@@ -6,8 +6,8 @@
 import type { ProjectStore } from "@feldspur/core";
 import { getSessionAppliedVolumes, type FileState } from "@feldspur/media";
 import type { OriginalsCheck, OriginalsCheckCounts } from "../../shared/api/index.ts";
-import { checkOriginals } from "../project/index.ts";
 import type { ExportProgressReporter } from "./export-progress.ts";
+import { checkOriginals } from "../originals/index.ts";
 
 /** What the check of the originals found, in numbers, for the row “Originale geprüft”. */
 export function countOriginalsCheck({ checks }: OriginalsCheck): OriginalsCheckCounts {

@@ -35,11 +35,11 @@ const WHOLE_DURATION_SECONDS = 535;
 const STILL_SEGMENT_SECONDS = 0.3;
 
 vi.mock("electron", () => ({ app: { getPath: () => "" } }));
-vi.mock("../../../src/main/export/export-duration.ts", () => ({
+vi.mock("../../../src/main/export/estimates/export-duration.ts", () => ({
   estimateMontageRenderDurationMs: () => learned.renderDurationMs,
 }));
 const { createExportProgress, WHOLE_EXPORT_RUN } = await import("../../../src/main/export/export-progress.ts");
-const { createRemainingDurationCountdown } = await import("../../../src/main/export/remaining-duration.ts");
+const { createRemainingDurationCountdown } = await import("../../../src/main/export/estimates/remaining-duration.ts");
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => {

@@ -5,7 +5,7 @@
  * (`getAnalysisRun`), for example after it was reloaded.
  */
 import { IPC, type AnalysisRun } from "../shared/api/index.ts";
-import { getMainWindow } from "./state.ts";
+import { getMainWindow } from "./window/index.ts";
 
 let currentRun: AnalysisRun | null = null;
 

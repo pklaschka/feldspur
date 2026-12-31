@@ -8,11 +8,11 @@ import type {
   ProjectExportOverview,
   SessionInProjectExportOverview,
 } from "../../../shared/api/index.ts";
-import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { getExportFolderReadiness } from "../export-folder.ts";
 import { getSessionExportSummary } from "../export-settings.ts";
-import { estimateExportDurationMs } from "../export-workload.ts";
 import { findNothingToExportReason, getNextSessionExport, type NextSessionExport } from "./session-export-overview.ts";
+import { getProjectExportDefaults } from "../project-export-defaults.ts";
+import { estimateExportDurationMs } from "../estimates/index.ts";
 
 /** What the dialog “Alle Einsätze ausgeben” shows before it starts: every session of the project, by date. */
 export function getProjectExportOverview(store: ProjectStore): ProjectExportOverview {

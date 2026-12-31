@@ -247,7 +247,7 @@ seines Bereichs (`apps/desktop/src/shared/api/bridge-*.ts`), Brücke in `apps/de
 `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er Daten: `handleUndoableChange` oder `handleSessionChange`
 aus `ipc/undoable.ts`). Alle drei sind über den Kanal gegen die Methode in `FeldspurApi` typisiert; Argumente und
 Antwort prüft also `tsc`. Offenes Projekt, Fenster und laufende Arbeiten nur über
-`apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `requireStillOpen(store)` prüfen, ob noch dasselbe Projekt
+`apps/desktop/src/main/open-project.ts`, `window/main-window.ts` und `running-jobs.ts`. Nach jedem `await` im Handler mit `requireStillOpen(store)` prüfen, ob noch dasselbe Projekt
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await runWhileOpen(store, …)` auf sie
 warten.
 

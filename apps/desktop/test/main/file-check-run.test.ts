@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { FileCheckRun } from "../../src/shared/api/index.ts";
 
 const sent: (FileCheckRun | null)[] = [];
-vi.mock("../../src/main/state.ts", () => ({
+vi.mock("../../src/main/window/main-window.ts", () => ({
   getMainWindow: () => ({
     webContents: {
       isDestroyed: () => false,

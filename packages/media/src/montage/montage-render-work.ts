@@ -4,7 +4,7 @@
  * about how long the rest takes (a field day of nine hours can hold one hour of video).
  *
  * Context: `renderMontage` (`montage-video.ts`) reports its progress in this measure, the app estimates the duration
- * with it (`apps/desktop/src/main/export/export-duration.ts`, `export-workload.ts`). The unit is one millisecond of montage in which
+ * with it (`apps/desktop/src/main/export/estimates/export-duration.ts`, `export-workload.ts`). The unit is one millisecond of montage in which
  * one video runs; resolution and frame rate are not part of it (`getPictureScale`).
  */
 import type { MontageFormat } from "./layout.ts";

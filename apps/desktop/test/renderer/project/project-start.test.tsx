@@ -59,11 +59,11 @@ describe("start page", () => {
   it("says why a project opened from outside did not open, on start and when the main process tells", async () => {
     // Given: an error kept from before the window was there, and one that comes later
     const createOpenError = (file: string) => ({
-      code: "main/state.cannotOpen",
-      origin: "main/state",
+      code: "main/project-lifecycle.cannotOpen",
+      origin: "main/project-lifecycle",
       kind: "outside" as const,
       params: { file, problem: "notFeldspur" },
-      message: "main/state.cannotOpen",
+      message: "main/project-lifecycle.cannotOpen",
     });
     let tellOpenFailed = () => {};
     const takePendingExternalOpenError = vi

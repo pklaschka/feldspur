@@ -34,11 +34,11 @@ const { runSessionExport } = await import("../../../src/main/export/scopes/sessi
 const { abortExport, getSessionExportOutcome } = await import("../../../src/main/export/export-run.ts");
 const { getOneTimeExportFolder, setOneTimeExportFolder } =
   await import("../../../src/main/export/one-time-export-folder.ts");
-const { setWindow } = await import("../../../src/main/state.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 const { getExportStatus, getOverviewSessions } = await import("../../../src/main/export/export-settings.ts");
 const { runProjectExport } = await import("../../../src/main/export/scopes/project-export.ts");
 const { getProjectExportDefaults, setProjectExportDefaults } =
-  await import("../../../src/main/export/scopes/project-export-defaults.ts");
+  await import("../../../src/main/export/project-export-defaults.ts");
 const { getProjectExportOverview } = await import("../../../src/main/export/scopes/project-export-overview.ts");
 const { getSessionExportOverview } = await import("../../../src/main/export/scopes/session-export-overview.ts");
 

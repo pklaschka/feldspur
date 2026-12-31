@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createContextText } from "../../src/main/session/context.ts";
 import {
   addDiaryEntryFrame,
   createDiaryEntry,
@@ -21,6 +20,7 @@ import {
 import { setDiaryEntryTranscribed } from "../../src/main/diary/diary-transcribed.ts";
 import { continueScanPageNumbering, setScanPageNumbering } from "../../src/main/diary/scan-pages.ts";
 import { getSessionView } from "../../src/main/view/view.ts";
+import { createContextText } from "../../src/main/context/context.ts";
 
 let folder: string;
 let store: ProjectStore;

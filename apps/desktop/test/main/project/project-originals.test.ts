@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { acceptNewVersion, getAllSources, searchOriginalsAmong } from "../../../src/main/project/originals.ts";
-import { getProjectOriginals, checkProjectOriginals } from "../../../src/main/project/project-originals.ts";
+import { acceptNewVersion, getAllSources, searchOriginalsAmong } from "../../../src/main/originals/originals.ts";
+import { checkProjectOriginals, getProjectOriginals } from "../../../src/main/originals/project-originals.ts";
 
 let folder: string;
 let store: ProjectStore;

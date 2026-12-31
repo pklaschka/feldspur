@@ -13,8 +13,8 @@ import {
 } from "@feldspur/media";
 import { findExportRecordInFolder, getSessionExportFolder } from "../export-folder.ts";
 import { getExportSettings } from "../export-settings.ts";
-import { getExportWorkload, type ExportWorkload } from "../export-workload.ts";
-import { getExpectedOriginalStates } from "../../project/index.ts";
+import { getExpectedOriginalStates } from "../../originals/index.ts";
+import { type ExportWorkload, getExportWorkload } from "../estimates/index.ts";
 
 /** What the next export of a session does. */
 export interface SessionExportPlan {

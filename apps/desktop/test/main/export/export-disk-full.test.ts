@@ -34,7 +34,7 @@ vi.mock("@feldspur/media", async (importOriginal) => {
   return { ...media, exportSession };
 });
 const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
-const { setWindow } = await import("../../../src/main/state.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 
 describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {
   let folder: string;

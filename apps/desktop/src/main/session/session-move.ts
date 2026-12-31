@@ -10,7 +10,6 @@
 import { contextKey, type Device, type FieldSession, type Id, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { countDaysBetween } from "@feldspur/core/time";
-import { dropRefsTo } from "./context.ts";
 import {
   changeWithDateFromMaterial,
   listTimeEvidencesWithUnknownDate,
@@ -18,6 +17,7 @@ import {
   updateSessionDateFromMaterial,
 } from "../time-evidence/index.ts";
 import { getSessionOfSources } from "../material/index.ts";
+import { dropRefsTo } from "../context/index.ts";
 
 /** Where moved files go: a session id, or `{ newTitle }` for a new session that is created for them. */
 export type SessionTarget = string | { newTitle: string };

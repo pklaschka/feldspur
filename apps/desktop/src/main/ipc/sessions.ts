@@ -9,7 +9,7 @@
  */
 import { dialog } from "electron";
 import { applyImport, countMissingScanPages, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
-import { getNativeText } from "../window/index.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
 import { handle } from "./handle.ts";
 import {
   findOtherDates,
@@ -38,7 +38,7 @@ import {
 import { getExportingSessionId } from "../export/index.ts";
 import { changeWithDateFromMaterial } from "../time-evidence/index.ts";
 import { createSession, moveSourcesToSession, type SessionTarget, updateSessionDetails } from "../session/index.ts";
-import { linkFollowUps, relinkDuplicates, setFollows } from "../project/index.ts";
+import { linkFollowUps, setFollows } from "../project/index.ts";
 import {
   setImageDescription,
   setMainImage,
@@ -48,15 +48,6 @@ import {
   stackPhotos,
 } from "../diary/index.ts";
 import { getSessionView } from "../view/index.ts";
-import {
-  runningAnalyses,
-  runningImports,
-  getParentWindow,
-  requireProjectInfo,
-  requireStillOpen,
-  requireStore,
-  runWhileOpen,
-} from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import {
@@ -67,6 +58,9 @@ import {
   defineOutsideError,
   toWire,
 } from "@feldspur/core/errors";
+import { relinkDuplicates } from "../originals/index.ts";
+import { runningAnalyses, runningImports } from "../running-jobs.ts";
+import { requireProjectInfo, requireStillOpen, requireStore, runWhileOpen } from "../open-project.ts";
 
 /** What reading the files for collecting found, or how far it came before it was cancelled. */
 type ScanOutcome =

@@ -36,7 +36,8 @@ vi.mock("electron", () => ({
   powerSaveBlocker: { start: () => 0, stop: () => {}, isStarted: () => false },
 }));
 const { registerIpc } = await import("../../src/main/ipc/index.ts");
-const { closeStore, openStore, requireStore } = await import("../../src/main/state.ts");
+const { closeStore, openStore } = await import("../../src/main/project-lifecycle/project-lifecycle.ts");
+const { requireStore } = await import("../../src/main/open-project.ts");
 registerIpc();
 
 beforeEach(() => {

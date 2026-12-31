@@ -186,14 +186,14 @@ describe("room “Vorschau”: what stands in the viewer's place", () => {
     // Given: the preview cannot be built at first
     const getSessionPreview = vi
       .fn<Platform["getSessionPreview"]>()
-      .mockRejectedValueOnce(createFailure("main/state.cannotOpen", "outside"))
+      .mockRejectedValueOnce(createFailure("main/project-lifecycle.cannotOpen", "outside"))
       .mockResolvedValue(SESSION_PREVIEW);
     vi.spyOn(console, "error").mockImplementation(() => {});
     await openApp(ROOM, PROJECT, { getSession: async () => PREVIEW_VIEW, getSessionPreview });
     // Then: the lead stays, and the message says so
     expect(getHeadings()).toEqual(["Hier kommt alles zusammen.", "Die Vorschau lässt sich nicht aufbauen."]);
     expect(document.querySelector("main [data-error-code]")!.getAttribute("data-error-code")).toBe(
-      "main/state.cannotOpen",
+      "main/project-lifecycle.cannotOpen",
     );
     // When: “Erneut versuchen” is pressed
     const retryButton = [...document.querySelectorAll("main button")].find(
@@ -211,13 +211,13 @@ describe("room “Vorschau”: what stands in the viewer's place", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { frameStandIn } = await openRoomWithFrame(ROOM, { getSessionPreview });
     await click(getGapSwitch());
-    getSessionPreview.mockRejectedValue(createFailure("main/state.cannotOpen", "outside"));
+    getSessionPreview.mockRejectedValue(createFailure("main/project-lifecycle.cannotOpen", "outside"));
     // When: the cut in real time is asked for again
     await click(getGapSwitch());
     // Then: the viewer stays, with the note above it
     expect(document.querySelector("main")!.textContent).toContain("Die Vorschau zeigt noch den vorigen Stand");
     expect(document.querySelector("main [data-error-code]")!.getAttribute("data-error-code")).toBe(
-      "main/state.cannotOpen",
+      "main/project-lifecycle.cannotOpen",
     );
     expect(getFrame().hidden).toBe(false);
     expect(frameStandIn.location.reload).not.toHaveBeenCalled();

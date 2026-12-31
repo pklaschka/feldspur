@@ -39,7 +39,8 @@ vi.mock("electron", () => ({
   powerSaveBlocker: { start: () => 0, stop: () => {}, isStarted: () => false },
 }));
 const { registerIpc } = await import("../src/main/ipc/index.ts");
-const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
+const { closeStore, openStore } = await import("../src/main/project-lifecycle/project-lifecycle.ts");
+const { requireStore } = await import("../src/main/open-project.ts");
 registerIpc();
 
 describe("a project file from an older version that may only be read", () => {
@@ -55,7 +56,7 @@ describe("a project file from an older version that may only be read", () => {
     // When, Then
     expect(() => openStore(otherPath, { create: false })).toThrow(
       expect.objectContaining({
-        code: "main/state.cannotOpen",
+        code: "main/project-lifecycle.cannotOpen",
         params: { file: "Schreibgeschuetzt.feldspur", problem: "readOnly" },
       }),
     );

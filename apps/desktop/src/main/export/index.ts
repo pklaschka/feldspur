@@ -24,7 +24,7 @@ export {
   waitForExportRunEnd,
 } from "./export-run.ts";
 export { getExportStatus, getOverviewSessions } from "./export-settings.ts";
-export { getLearnedPictureSizeFactor } from "./montage-size.ts";
+export { getLearnedPictureSizeFactor } from "./estimates/index.ts";
 export {
   forgetOneTimeExportFolder,
   forgetOneTimeExportFolders,
@@ -36,11 +36,10 @@ export {
 export { allowShowingInFolder, showAllowedPathInFolder } from "./paths-to-show.ts";
 export {
   findProjectReadmePath,
-  getProjectExportDefaults,
   getProjectExportOverview,
   getSessionExportOverview,
   type ProjectExportErrors,
   runProjectExport,
   runSessionExport,
-  setProjectExportDefaults,
 } from "./scopes/index.ts";
+export { getProjectExportDefaults, setProjectExportDefaults } from "./project-export-defaults.ts";

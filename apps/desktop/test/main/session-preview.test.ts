@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { ProjectStore, type MontageMode } from "@feldspur/core";
 import { toMilliseconds, toPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { getSessionPreview } from "../../src/main/session/session-preview.ts";
+import { getSessionPreview } from "../../src/main/preview/session-preview.ts";
 
 let store: ProjectStore;
 let sessionId: string;

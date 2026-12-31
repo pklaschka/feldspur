@@ -14,7 +14,9 @@ import { clipboard, ClipboardItem, dialog, shell } from "electron";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo } from "@feldspur/core";
 import {
+  getMainWindow,
   getNativeText,
+  getParentWindow,
   rememberUILocale,
   setAppMenu,
   setNativeTexts,
@@ -40,25 +42,21 @@ import {
   getRecentProjects,
   lookupCitationDoi,
   rememberLastPlace,
-  switchProject,
 } from "../project/index.ts";
 import { allowShowingInFolder, getOverviewSessions, showAllowedPathInFolder } from "../export/index.ts";
 import { getSessionView } from "../view/index.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { isCitationLink } from "../../shared/citation.ts";
 import type { NativeTexts } from "../../shared/native-texts.ts";
+import { defineErrors, type ErrorsOf, defineMissingError } from "@feldspur/core/errors";
+import { openStore, switchProject, takePendingExternalOpenError } from "../project-lifecycle/index.ts";
 import {
   getCurrentStore,
-  openStore,
-  getParentWindow,
   getProjectInfo,
   requireProjectInfo,
-  requireStore,
   requireStillOpen,
-  takePendingExternalOpenError,
-  getMainWindow,
-} from "../state.ts";
-import { defineErrors, type ErrorsOf, defineMissingError } from "@feldspur/core/errors";
+  requireStore,
+} from "../open-project.ts";
 
 const E = defineErrors("main/ipc/project", {
   projectNotFound: defineMissingError<{ path: string }>(),

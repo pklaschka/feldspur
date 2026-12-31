@@ -1,5 +1,5 @@
 /**
- * How long a montage video takes (`apps/desktop/src/main/export/export-duration.ts`): learned from the last ones rendered,
+ * How long a montage video takes (`apps/desktop/src/main/export/estimates/export-duration.ts`): learned from the last ones rendered,
  * null as long as nothing is known.
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ const SMALL_FORMAT: MontageFormat = { height: 360, fps: 25, quality: "balanced" 
 
 vi.mock("electron", () => ({ app: { getPath: () => userData } }));
 const { estimateMontageRenderDurationMs, learnMontageRenderDuration } =
-  await import("../../../src/main/export/export-duration.ts");
+  await import("../../../src/main/export/estimates/export-duration.ts");
 
 const estimateFilePath = join(userData, "dauerschaetzung.json");
 const HOUR_DURATION_MS = toMilliseconds({ hours: 1 });

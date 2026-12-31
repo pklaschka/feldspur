@@ -10,7 +10,7 @@
  * message shows in the part “Sicherungen” (backups) of “Projekt und Datensatz”, whose list comes from here as well
  * (`AutoBackup.overview`, with the changes each backup holds and where its copy would go).
  *
- * `state.ts` holds the one `AutoBackup` and reports opening and closing (`attach`, `detach`), `main.ts` calls `tick`
+ * `project-lifecycle/` holds the one `AutoBackup` and reports opening and closing (`attach`, `detach`), `main.ts` calls `tick`
  * every `AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS`. How and where backups are written lives in `packages/core`
  * (`backupTo`, `rotateBackups`); manual backups and opening one as a copy go through `ipc/backups.ts`.
  */

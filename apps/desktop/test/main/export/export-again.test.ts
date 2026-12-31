@@ -26,7 +26,7 @@ vi.mock("electron", () => ({
 const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
 const { showAllowedPathInFolder } = await import("../../../src/main/export/paths-to-show.ts");
 const { abortExport } = await import("../../../src/main/export/export-run.ts");
-const { setWindow } = await import("../../../src/main/state.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 const { getExportSettings } = await import("../../../src/main/export/export-settings.ts");
 
 describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {

@@ -21,7 +21,7 @@ const electron = vi.hoisted(() => ({
   openPathAnswer: "",
 }));
 
-const SWITCHED = "main/state.projectSwitched";
+const SWITCHED = "main/open-project.projectSwitched";
 
 let callCount = 0;
 /** The development log (`handle.ts`), where the switch is expected to appear instead of in the test output. */
@@ -62,7 +62,9 @@ vi.mock("@feldspur/media", async (importOriginal) => {
   };
 });
 const { registerIpc } = await import("../../../src/main/ipc/index.ts");
-const { closeStore, openStore, requireStore, setWindow } = await import("../../../src/main/state.ts");
+const { closeStore, openStore } = await import("../../../src/main/project-lifecycle/project-lifecycle.ts");
+const { requireStore } = await import("../../../src/main/open-project.ts");
+const { setWindow } = await import("../../../src/main/window/main-window.ts");
 const { trackExportRun } = await import("../../../src/main/export/export-run.ts");
 registerIpc();
 // Otherwise set by the build (vite.config.ts); the export names the release date in the LIESMICH.
@@ -95,7 +97,7 @@ describe("project switch during a file dialog", () => {
     // Then: the call does not continue in the old, closed project
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(existsSync(chosen)).toBe(false);
-    expect(log).toHaveBeenCalledWith(`[fehler] ${channel} main/state ${SWITCHED}`);
+    expect(log).toHaveBeenCalledWith(`[fehler] ${channel} main/open-project ${SWITCHED}`);
   });
 });
 
@@ -159,7 +161,7 @@ describe("project switch while a call is computing", () => {
     openStore(join(folder, `Zweites-${callCount}.feldspur`), { create: true });
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
-    expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureVolumeLevel} main/state ${SWITCHED}`);
+    expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureVolumeLevel} main/open-project ${SWITCHED}`);
   });
 });
 
@@ -179,7 +181,7 @@ describe("while an export runs", () => {
       () => new Promise<void>((resolve) => (endExport = resolve)),
     );
     // When, Then: the project stays, with the session that is exported
-    await expect(call(IPC.openRecent, otherProjectPath)).rejects.toThrow("main/state.openDuringExport");
+    await expect(call(IPC.openRecent, otherProjectPath)).rejects.toThrow("main/project-lifecycle.openDuringExport");
     await expect(call(IPC.deleteSession, exportedSessionId)).rejects.toThrow("main/ipc/sessions.deleteWhileExport");
     expect(requireStore()).toBe(store);
     expect(store.listSessions().map((session) => session.id)).toContain(exportedSessionId);

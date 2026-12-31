@@ -17,8 +17,6 @@ import {
 } from "@feldspur/core";
 import type { DiaryEntryPatch, DiaryEntryFrame } from "../../shared/api/index.ts";
 import { isTranscribedAfterPatch } from "../../shared/diary-transcribed.ts";
-import { dropRefsTo, setDiaryEntryContext } from "../session/index.ts";
-import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
 import { getLabelledScanPageOf, getSessionDiaryEntriesInReadingOrder, getSessionViewBasis } from "../view/index.ts";
 import { getSessionPlainDateTimeRange, parsePlainTimeStringNear } from "../time-evidence/index.ts";
 import {
@@ -28,7 +26,8 @@ import {
   defineMissingError,
   defineStateError,
 } from "@feldspur/core/errors";
-import { getLookbackDurationMs } from "./lookback.ts";
+import { dropRefsTo, findMarginNoteHost, releaseMarginNotes, setDiaryEntryContext } from "../context/index.ts";
+import { getLookbackDurationMs } from "../../shared/lookback.ts";
 
 const E = defineErrors("main/diary", {
   diaryEntryFrameNeedsDiaryScan: defineStateError(),

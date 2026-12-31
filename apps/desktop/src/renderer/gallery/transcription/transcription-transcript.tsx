@@ -174,7 +174,7 @@ export const TRANSCRIPTION_TRANSCRIPT_STATES: readonly GalleryState[] = [
       ],
       showRoomWithPlayableRecordings(VIDEO_AT_DESIGN_POINT, {
         getSession: async () => DESIGN_VIEW,
-        addTranscriptLine: () => Promise.reject(createFailure("main/state.projectSwitched", "state")),
+        addTranscriptLine: () => Promise.reject(createFailure("main/open-project.projectSwitched", "state")),
       }),
     ),
   },
