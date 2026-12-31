@@ -4,7 +4,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Field, TextArea } from "../../../ui/index.ts";
-import { useIsPlaceHighlighted, useSearchQueryAt, useSearchedPlaceSelection } from "../SearchedText.tsx";
+import { useIsPlaceHighlighted, useSearchQueryAt, useSearchedPlaceSelection } from "../textFields/SearchedText.tsx";
 import { DiaryTranscriptionSaveStatus } from "../diary/DiaryTranscriptionSaveStatus.tsx";
 import { PreviousPhotoSubjectOffers, type PreviousPhotoSubjectOffersProps } from "./PreviousPhotoSubjectOffers.tsx";
 import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";

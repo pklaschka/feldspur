@@ -3,7 +3,7 @@ import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { HELP_COMMANDS, useCommandInfo, type Command } from "../../../commands/index.ts";
 import { Kbd, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import { RecordingPointTime } from "../RecordingPointTime.tsx";
+import { RecordingPointTime } from "../subject/RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import styles from "./RecordingTranscriptKeyBar.module.css";

@@ -129,7 +129,7 @@ Alternativtext und wird in beiden Suchen gefunden.
 Ein **Foto** ist eine Datei. Ein **Motiv** (`photoSubject`) ist, was einmal zählt: ein einzelnes Foto oder ein **Stapel**
 von Fotos, die dasselbe zeigen. Ein Motiv hat die Uhrzeit des obersten Fotos und eine Beschreibung, die an diesem Foto
 steht. Gespeichert ist ein Stapel wie ein weiteres Bild einer Tagebuchseite (`Source.mainImageId`);
-was dabei mit Beschreibungen und Uhrzeiten geschieht, steht in `apps/desktop/src/main/page-images.ts`.
+was dabei mit Beschreibungen und Uhrzeiten geschieht, steht in `apps/desktop/src/main/diary/page-images.ts`.
 
 | Datei                                                                                                                                                                              | Was                                                                                                                                                                                                                        |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -264,7 +264,7 @@ Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersa
 Zeiger, Tonquelle, Zustände, Minimap). Jeder Test, der eine Aufnahme im Raum öffnet, ruft vorher
 `standInForPlayersAndWebAudio()`: happy-dom hat kein Web Audio, und ohne `readyState` bliebe der Spieler bei „lädt“.
 
-`apps/desktop/test/transcription.e2e.ts` (läuft mit `vp run e2e`, braucht ffmpeg): die gebaute App mit echten
+`apps/desktop/test/e2e/transcription.e2e.ts` (läuft mit `vp run e2e`, braucht ffmpeg): die gebaute App mit echten
 Aufnahmen, die ffmpeg erzeugt: einsammeln, Rahmen ziehen, abspielen, Zeile anlegen, bei Tempo 1,5 den Abstand des
 fremden Tons zum Bild messen (höchstens 0,3 s; gemessen 0,05 bis 0,08 s), SRT importieren, Eintrag abtippen,
 Neustart. `transcription-notes-context.e2e.ts`: Notiz, Kontext schreiben und am Griff umordnen, Hinweg zur Zeitachse und

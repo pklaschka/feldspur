@@ -26,6 +26,8 @@ export default defineConfig({
       { name: "feldspur", specifier: "./scripts/lint/feldspur.mjs" },
     ],
     rules: {
+      "feldspur/max-folder-files": ["error", 30],
+      "feldspur/recommended-folder-files": ["warn", 20],
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
     },

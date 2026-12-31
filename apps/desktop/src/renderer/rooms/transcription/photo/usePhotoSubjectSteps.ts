@@ -5,7 +5,7 @@
 import type { SessionView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
+import { useShowSubjectFunction } from "../subject/useShowSubjectFunction.ts";
 import {
   getPhotoSubjectNeighbours,
   getPhotoSubjects,

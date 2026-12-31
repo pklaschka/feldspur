@@ -4,8 +4,8 @@
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): episodes and waveforms in the room “Zeitachse”
  * (`rooms/timeline/EpisodeTrack.tsx`, `WaveformPicture.tsx`); work notes, diary and context in the room
- * “Transkription” (`rooms/transcription/`). The rules live in `../episodes.ts`,
- * `../notes.ts`, `../diary.ts` and `../context.ts`.
+ * “Transkription” (`rooms/transcription/`). The rules live in `../session/episodes.ts`,
+ * `../session/notes.ts`, `../diary/diary.ts` and `../session/context.ts`.
  */
 import { contextKey, getDiaryEntryKind, type ProjectStore } from "@feldspur/core";
 import { computeEnvelope, getDrawnPeakSampleRate, packEnvelope, readPeaks } from "@feldspur/media";
@@ -29,7 +29,7 @@ import {
   setContextDetails,
   setDiaryEntryRefs,
   sortContextByPage,
-} from "../context.ts";
+} from "../session/context.ts";
 import { handle } from "./handle.ts";
 import {
   addDiaryEntryFrame,
@@ -42,17 +42,17 @@ import {
   removeDiaryEntryFrame,
   setDiaryEntryKind,
   setDiaryEntryFrameDiaryPageNumber,
-} from "../diary.ts";
+} from "../diary/diary.ts";
 import {
   continueScanPageNumbering,
   setScanPageHasNoDiaryEntry,
   setScanPageNumbering,
   setScanPageRotation,
-} from "../scan-pages.ts";
-import { addNote, deleteNote, updateNote } from "../notes.ts";
-import { addEpisodeAround, getTimelineEnvelope, getTimelineEnvelopes, moveEpisodeEdge } from "../episodes.ts";
-import { setDiaryEntryTranscribed } from "../diary-transcribed.ts";
-import { getSessionView } from "../view.ts";
+} from "../diary/scan-pages.ts";
+import { addNote, deleteNote, updateNote } from "../session/notes.ts";
+import { addEpisodeAround, getTimelineEnvelope, getTimelineEnvelopes, moveEpisodeEdge } from "../session/episodes.ts";
+import { setDiaryEntryTranscribed } from "../diary/diary-transcribed.ts";
+import { getSessionView } from "../view/view.ts";
 import { requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { registerRecordingTranscriptIpc } from "./recording-transcript.ts";

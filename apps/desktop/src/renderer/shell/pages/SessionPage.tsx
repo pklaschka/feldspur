@@ -7,10 +7,10 @@ import { Outlet, useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { resetRoomStores } from "../../platform/index.ts";
 import { useProject } from "../../project/index.ts";
-import { AppPage } from "../Frame.tsx";
-import { PageHead } from "../PageHead.tsx";
+import { AppPage } from "../frame/Frame.tsx";
+import { PageHead } from "../frame/PageHead.tsx";
 import { findRoom } from "../rooms.ts";
-import { SessionHead } from "../SessionHead.tsx";
+import { SessionHead } from "../frame/SessionHead.tsx";
 import { useOpenRoomId } from "../useOpenRoomId.ts";
 import { NotFound } from "./NotFound.tsx";
 

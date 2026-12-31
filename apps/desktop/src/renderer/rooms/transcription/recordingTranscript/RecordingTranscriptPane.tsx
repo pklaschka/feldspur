@@ -6,13 +6,13 @@ import { useLingui } from "@lingui/react/macro";
 import { useRef, useState, type ReactNode } from "react";
 import type { SessionView, SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { UnreadImportBar } from "../import/UnreadImportBar.tsx";
-import { JumpOriginBar } from "../JumpOriginBar.tsx";
+import { JumpOriginBar } from "../subject/JumpOriginBar.tsx";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcriptionSettings } from "../store.ts";
 import { EmptyRecordingTranscriptMessage } from "./EmptyRecordingTranscriptMessage.tsx";
-import { editTranscriptLine } from "./transcriptLineEdit.ts";
+import { editTranscriptLine } from "./editedTranscriptLine/transcriptLineEdit.ts";
 import { getTranscriptLinesOfRecording } from "./transcriptLines.ts";
-import { NewTranscriptLineRow } from "./NewTranscriptLineRow.tsx";
+import { NewTranscriptLineRow } from "./newTranscriptLine/NewTranscriptLineRow.tsx";
 import {
   getExternalTranscriptItems,
   getTranscriptListItems,
@@ -21,9 +21,9 @@ import {
 import { RecordingTranscriptBar } from "./RecordingTranscriptBar.tsx";
 import { RecordingTranscriptKeyBar } from "./RecordingTranscriptKeyBar.tsx";
 import { TranscriptLineList } from "./TranscriptLineList.tsx";
-import { useEditedTranscriptLineOfRecording } from "./useEditedTranscriptLineOfRecording.ts";
-import { useNewTranscriptLineCreation } from "./useNewTranscriptLineCreation.ts";
-import { useTranscriptLineStepping } from "./useTranscriptLineStepping.ts";
+import { useEditedTranscriptLineOfRecording } from "./editedTranscriptLine/useEditedTranscriptLineOfRecording.ts";
+import { useNewTranscriptLineCreation } from "./newTranscriptLine/useNewTranscriptLineCreation.ts";
+import { useTranscriptLineStepping } from "./editedTranscriptLine/useTranscriptLineStepping.ts";
 import styles from "./RecordingTranscriptPane.module.css";
 
 /** Properties of `RecordingTranscriptPane`. */

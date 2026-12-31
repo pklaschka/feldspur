@@ -8,11 +8,11 @@ import { app, type BrowserWindow } from "electron";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
 import { findSaveFailureReason } from "@feldspur/core/save-failure";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
-import { abortExport, forgetExportOutcomes, isExportRunning } from "./export-run.ts";
-import { forgetOneTimeExportFolders } from "./one-time-export-folder.ts";
-import { cancelFileCheckRun } from "./file-check-run.ts";
-import { refreshLastPlace, rememberProject } from "./recent.ts";
-import { AutoBackup } from "./backup.ts";
+import { abortExport, forgetExportOutcomes, isExportRunning } from "./export/export-run.ts";
+import { forgetOneTimeExportFolders } from "./export/one-time-export-folder.ts";
+import { cancelFileCheckRun } from "./material/file-check-run.ts";
+import { refreshLastPlace, rememberProject } from "./project/recent.ts";
+import { AutoBackup } from "./project/backup.ts";
 import {
   defineBusyError,
   defineErrors,

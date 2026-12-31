@@ -4,7 +4,7 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { useDraft } from "../../../session/index.ts";
 import { Field, TextInput } from "../../../ui/index.ts";
-import { useSearchedPlaceSelection } from "../SearchedText.tsx";
+import { useSearchedPlaceSelection } from "../textFields/SearchedText.tsx";
 import styles from "./ContextDetailField.module.css";
 
 /** Properties of `ContextDetailField`. */

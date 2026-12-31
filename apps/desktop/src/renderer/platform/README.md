@@ -36,9 +36,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   wieder, gemerkt auf diesem Rechner (`stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
   für Tests.
 - `useSaveBeforeWindowCloses(sichern)`: sichert, was getippt ist, bevor das Fenster schließt oder ein anderes Projekt
-  öffnet (auch per Doppelklick auf die Datei, `main/project-switch.ts`). Nur nötig für Felder, die nicht (nur) beim
+  öffnet (auch per Doppelklick auf die Datei, `main/project/project-switch.ts`). Nur nötig für Felder, die nicht (nur) beim
   Verlassen sichern; das Feld mit dem Fokus verlässt `followWindowClosing()` selbst (`PlatformProvider`), sobald der
-  Hauptprozess das Schließen ansagt (`main/window-closing.ts`). Vorher läuft noch einmal, was das Band „Nicht
+  Hauptprozess das Schließen ansagt (`main/window/window-closing.ts`). Vorher läuft noch einmal, was das Band „Nicht
   gespeichert“ hält. Schlägt etwas davon fehl, dauert es länger als fünf Sekunden oder steht noch Text nur in der
   Oberfläche (`askBeforeLosingText(prüfen)`), fragt der Hauptprozess: „Zurück“ oder „Trotzdem schließen“ (bzw.
   „Trotzdem öffnen“). Beim Abmelden oder Herunterfahren schließt das Fenster ebenso: unter Windows über
@@ -139,7 +139,7 @@ ausgeben, einen Ausgabeordner prüfen), gehört dem Hauptprozess, auch der Stand
 nie selbst zusammen.
 Jeder solche Vorgang hat dieselben drei Teile:
 
-1. **Der Hauptprozess führt den Stand** (`main/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft
+1. **Der Hauptprozess führt den Stand** (`main/material/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft
    für welchen Einsatz, Fortschritt, „bricht ab“, am Ende `null`. Auf Nachfrage nennt er ihn (`getCollecting`), damit
    auch ein neu geladenes Fenster ihn kennt.
 2. **`platform` spiegelt ihn**: eine Abfrage (`getCollectingQuery`) und ein Hörer für die ganze App (`followCollecting`

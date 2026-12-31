@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { HELP_COMMANDS, useCommand, useCommandInfo } from "../../commands/index.ts";
 import { Icon, IconButton, LinkButton } from "../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { ConflictSign } from "./ConflictSign.tsx";
+import { ConflictSign } from "./tracks/ConflictSign.tsx";
 import styles from "./Legend.module.css";
 
 /**

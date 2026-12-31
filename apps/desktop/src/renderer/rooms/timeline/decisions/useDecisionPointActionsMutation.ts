@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { RefObject } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { announce } from "../../../ui/index.ts";
-import { TIMELINE_TASKS } from "../tasks.ts";
+import { TIMELINE_TASKS } from "../taskPanel/tasks.ts";
 import { useSessionChangeMutation, type SessionChange } from "../useSessionChangeMutation.ts";
 import type { useDecisionKeyHint } from "./DecisionKeyHint.tsx";
 import type { FileDecisionPoint } from "./decisionPoints.ts";

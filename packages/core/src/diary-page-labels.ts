@@ -6,8 +6,8 @@
  * both pages depending on their position.
  *
  * Part of the diary: the main process sorts and numbers the entries of the view with it
- * (`apps/desktop/src/main/view-diary.ts`), the export writes the labels into source citation and session transcript
- * (`packages/media/src/session-transcript.ts`, `packages/media/src/context.ts`). Only what is entered per scan page
+ * (`apps/desktop/src/main/view/view-diary.ts`), the export writes the labels into source citation and session transcript
+ * (`packages/media/src/documents/session-transcript.ts`, `packages/media/src/context.ts`). Only what is entered per scan page
  * (`ScanPage`) and the page number on the frame (`DiaryEntry.frames[].diaryPageNumber`) are stored; everything else is
  * computed here. Without Node.
  */

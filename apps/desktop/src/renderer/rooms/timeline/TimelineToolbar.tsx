@@ -6,11 +6,11 @@ import { useCommand } from "../../commands/index.ts";
 import { Button, Slider, Switch } from "../../ui/index.ts";
 import type { AxisRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import type { TimelineViewport } from "./timelineViewport.ts";
+import type { TimelineViewport } from "./axis/timelineViewport.ts";
 import { Legend } from "./Legend.tsx";
-import { PlaybackButton } from "./PlaybackButton.tsx";
-import { PlaybackTimeField } from "./PlaybackTimeField.tsx";
-import { useEpisodesSwitchMutation } from "./useEpisodesSwitchMutation.ts";
+import { PlaybackButton } from "./playback/PlaybackButton.tsx";
+import { PlaybackTimeField } from "./playback/PlaybackTimeField.tsx";
+import { useEpisodesSwitchMutation } from "./episodes/useEpisodesSwitchMutation.ts";
 import styles from "./TimelineToolbar.module.css";
 import { getInvokerProps } from "../../ui/index.ts";
 

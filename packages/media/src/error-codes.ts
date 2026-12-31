@@ -5,15 +5,15 @@
  *
  * Types only, so the UI can import the file without pulling in Node modules.
  */
-import type { AnalyzeErrors } from "./analyze.ts";
-import type { MediaExportErrors } from "./export-errors.ts";
-import type { ImportErrors } from "./import.ts";
-import type { OriginalsCopyErrors } from "./originals-copy.ts";
+import type { AnalyzeErrors } from "./analysis/analyze.ts";
+import type { MediaExportErrors } from "./export/export-errors.ts";
+import type { ImportErrors } from "./import/import.ts";
+import type { OriginalsCopyErrors } from "./export/originals-copy.ts";
 import type { PDFPagesErrors } from "./pdf-pages.ts";
 import type { ProcessErrors } from "./process.ts";
-import type { StillsErrors } from "./stills.ts";
-import type { RecordingTranscriptImportErrors } from "./recording-transcript-import.ts";
-import type { WriteCheckErrors } from "./write-check.ts";
+import type { StillsErrors } from "./montage/stills.ts";
+import type { RecordingTranscriptImportErrors } from "./import/recording-transcript-import.ts";
+import type { WriteCheckErrors } from "./export/write-check.ts";
 
 export type MediaErrors = AnalyzeErrors &
   MediaExportErrors &

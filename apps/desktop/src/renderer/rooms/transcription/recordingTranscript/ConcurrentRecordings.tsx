@@ -4,7 +4,7 @@ import { getSharedTooltipProps, LinkButton } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcription } from "../store.ts";
-import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
+import { useShowSubjectFunction } from "../subject/useShowSubjectFunction.ts";
 import { getConcurrentRecordings, getSameMomentAtMediaMs } from "./externalTranscriptItems.ts";
 import styles from "./ConcurrentRecordings.module.css";
 

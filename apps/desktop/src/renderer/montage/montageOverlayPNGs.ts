@@ -1,6 +1,6 @@
 /**
  * The overlays of the montage video as pictures: during an export the main process asks for them in chunks
- * (`apps/desktop/src/main/export-renderer-bridge.ts`), and FFmpeg lays them over the videos.
+ * (`apps/desktop/src/main/export/export-renderer-bridge.ts`), and FFmpeg lays them over the videos.
  */
 import type { OverlayFrame, OverlayHeader } from "@feldspur/media";
 import { getMontageLayout, type MontageFormat } from "@feldspur/media/layout";

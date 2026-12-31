@@ -6,7 +6,7 @@
 import { showAfterSteps, showApp, type GalleryStep } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { PROJECT, SESSION_VIEW } from "./fixtures.ts";
-import { DEVICE_MENU_SELECTOR, getDeviceEntrySelector, MATERIAL_ROOM_PATH } from "./material-selectors.ts";
+import { DEVICE_MENU_SELECTOR, getDeviceEntrySelector, MATERIAL_ROOM_PATH } from "./material/material-selectors.ts";
 import type { GalleryState } from "./states.tsx";
 
 const RENAMING_FIELD_SELECTOR = "main section:nth-of-type(3) h2 input";

@@ -8,10 +8,10 @@ import { createContext, use, useEffect, type ReactNode } from "react";
 import { followAnalysisRun } from "./analysis.ts";
 import { followCollecting } from "./collecting.ts";
 import { followFileCheckRun } from "./file-check.ts";
-import { followExportFolderCheckRun } from "./exportFolderCheck.ts";
-import { followExportRun } from "./exportRun.ts";
+import { followExportFolderCheckRun } from "./export/exportFolderCheck.ts";
+import { followExportRun } from "./export/exportRun.ts";
 import type { Platform } from "./platform.ts";
-import { followVolumeLevelsMeasurement } from "./volume-measurement.ts";
+import { followVolumeLevelsMeasurement } from "./volume/volume-measurement.ts";
 import { followWindowClosing } from "./windowClosing.ts";
 
 const PlatformContext = createContext<Platform | null>(null);

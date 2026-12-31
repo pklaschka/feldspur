@@ -1,11 +1,11 @@
 /**
  * Writes what the main process answers for the room “Vorschau” (preview) into the state gallery: the made-up session of
  * the designs `vorschau` and `vorschau-kontext` as a project in memory, asked with the same `getSessionPreview` as in
- * the app. The gallery and the tests of the UI read the files through `renderer/gallery/preview-fixture.ts`.
+ * the app. The gallery and the tests of the UI read the files through `renderer/gallery/preview/preview-fixture.ts`.
  *
  *   vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts
  *
- * Run it after every change to the viewer or the session transcript; `apps/desktop/test/preview-fixture.test.ts` fails
+ * Run it after every change to the viewer or the session transcript; `apps/desktop/test/rooms/preview/preview-fixture.test.ts` fails
  * as long as the files are out of date.
  */
 import { spawnSync } from "node:child_process";
@@ -13,7 +13,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ProjectStore } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
-import { getSessionPreview } from "../apps/desktop/src/main/session-preview.ts";
+import { getSessionPreview } from "../apps/desktop/src/main/session/session-preview.ts";
 import type { SessionPreview } from "../apps/desktop/src/shared/api.ts";
 import {
   addDevices,

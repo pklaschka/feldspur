@@ -13,7 +13,7 @@
  */
 import { ipcMain } from "electron";
 import { toFeldspurError, toWire } from "@feldspur/core/errors";
-import { isCalledByOutdatedWindowPage } from "../outdated-window-page.ts";
+import { isCalledByOutdatedWindowPage } from "../window/outdated-window-page.ts";
 import type { CallArgs, CallChannel, CallReply, IpcReply } from "../../shared/api.ts";
 
 /** Like `ipcMain.handle`, with uniform error transport. Foreign errors count as unexpected (`bug`). */

@@ -6,12 +6,12 @@ import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import type { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { DiaryEntriesWithoutScanNote } from "./DiaryEntriesWithoutScanNote.tsx";
 import { drawDiaryEntryFrame } from "./diaryTaskHandlers.ts";
-import { PageNumberingSheet } from "./PageNumberingSheet.tsx";
+import { PageNumberingSheet } from "./pageNumbering/PageNumberingSheet.tsx";
 import { findNeighbourScanPage, getScanPagesOfScan, hasFollowingScansOfDevice, type DiaryPlace } from "./scanPages.ts";
-import { ScanPageWorkspace, type ScanPageWorkspaceProps } from "./ScanPageWorkspace.tsx";
+import { ScanPageWorkspace, type ScanPageWorkspaceProps } from "./scanPage/ScanPageWorkspace.tsx";
 import type { useDiaryEntryCreateMutation } from "../../../files/index.ts";
 import type { DiaryPlaceInAddress } from "./useDiaryPlace.ts";
-import type { ExtraFrame } from "./useExtraFrame.ts";
+import type { ExtraFrame } from "./diaryEntryFrames/useExtraFrame.ts";
 
 /** Properties of `ShownDiaryPlace`. */
 export interface ShownDiaryPlaceProps {

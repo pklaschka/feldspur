@@ -1,6 +1,6 @@
 /**
  * Where a context item lands when it is moved in the list, with the keyboard or by dragging. Pure, tested in
- * `apps/desktop/test/room-transcription-context-positions.test.ts`.
+ * `apps/desktop/test/rooms/transcription/room-transcription-context-positions.test.ts`.
  */
 
 /** The directions a context item can be moved in with the keyboard, each with the step in positions. */

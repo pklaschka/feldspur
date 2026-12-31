@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { TaskHelp } from "../TaskHelp.tsx";
+import { TaskHelp } from "../taskPanel/TaskHelp.tsx";
 
 /**
  * “Wie funktioniert das?” of the task “Zu entscheiden”: what the decision points are and that every decision can be

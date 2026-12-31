@@ -1,13 +1,13 @@
 /**
  * What the list on the left of the room “Transkription” shows, computed from the session's view: recordings with the
  * state of their lines, the diary per scan, and the photos. Pure, tested in
- * `apps/desktop/test/room-transcription-list-items.test.ts`.
+ * `apps/desktop/test/rooms/transcription/room-transcription-list-items.test.ts`.
  */
 import type { DiaryEntryView, SessionView, SourceView } from "../../../../shared/api.ts";
 import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
-import { isContextDiaryEntry } from "../diary/diaryTranscriptionOrder.ts";
+import { isContextDiaryEntry } from "../diary/progress/diaryTranscriptionOrder.ts";
 import { getPhotosOfSubject, getPhotoSubjects } from "../photo/photoSubjectOrder.ts";
-import { getRecordings } from "../subject.ts";
+import { getRecordings } from "../subject/subject.ts";
 import type { RecordingListOrder } from "../transcriptionSettings.ts";
 
 /** A recording as a row of the list. */

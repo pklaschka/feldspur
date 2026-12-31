@@ -6,8 +6,8 @@ import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { LinkButton } from "../../../ui/index.ts";
 import { SubjectLink } from "./SubjectLink.tsx";
-import { DiaryTranscriptionTally } from "./DiaryTranscriptionTally.tsx";
-import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
+import { DiaryTranscriptionTally } from "./progress/DiaryTranscriptionTally.tsx";
+import { isContextDiaryEntry } from "./progress/diaryTranscriptionOrder.ts";
 import styles from "./DiaryTranscriptionFooter.module.css";
 
 /** Properties of `DiaryTranscriptionFooter`. */

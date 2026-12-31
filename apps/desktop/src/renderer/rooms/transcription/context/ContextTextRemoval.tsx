@@ -11,8 +11,8 @@ import { ErrorNote } from "../../../errors/index.ts";
 import { setSessionView, usePlatform } from "../../../platform/index.ts";
 import { Button, Dialog } from "../../../ui/index.ts";
 import { useAfterLeaving } from "../../../session/index.ts";
-import { isContextTextWithoutScan } from "../diary/diaryTranscriptionOrder.ts";
-import type { DiaryEntryDraftHandle } from "../diary/useDiaryEntryDraft.ts";
+import { isContextTextWithoutScan } from "../diary/progress/diaryTranscriptionOrder.ts";
+import type { DiaryEntryDraftHandle } from "../diary/diaryEntryText/useDiaryEntryDraft.ts";
 import { unopenedContextTexts } from "./unopenedContextTexts.ts";
 
 /** Properties of `ContextTextDeleteButton`. */

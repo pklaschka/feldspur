@@ -46,8 +46,8 @@ type CallMethod<C extends CallChannel> = Extract<FeldspurApi[CallKeyOf<C>], (...
  *
  * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls.
  * `overlay:` and `image-ref-jpeg:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
- * `apps/desktop/src/main/export-renderer-bridge.ts`), `window:` likewise when the window closes
- * (`apps/desktop/src/main/window-closing.ts`). The order of the entries has no meaning.
+ * `apps/desktop/src/main/export/export-renderer-bridge.ts`), `window:` likewise when the window closes
+ * (`apps/desktop/src/main/window/window-closing.ts`). The order of the entries has no meaning.
  */
 export const IPC = {
   newProject: "project:new",

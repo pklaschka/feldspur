@@ -1,5 +1,5 @@
 /** A media element that plays by the test's clock, for tests of recordings that run in step. */
-import type { AxisSound } from "../src/renderer/rooms/timeline/axisSounds.ts";
+import type { AxisSound } from "../src/renderer/rooms/timeline/playback/axisSounds.ts";
 
 /** What a `FakeMedium` is like; what is missing behaves as in a small file on a fast drive. */
 export interface FakeMediumOptions {

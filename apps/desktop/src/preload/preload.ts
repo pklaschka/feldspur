@@ -223,7 +223,7 @@ const api: FeldspurApi = {
   openProjectReadme: () => call(IPC.openProjectReadme),
   showProjectExportFolder: () => call(IPC.showProjectExportFolder),
   // Request and reply belong together via `requestId`; the main process waits for the reply (`askRenderer` in
-  // main/export-renderer-bridge.ts).
+  // main/export/export-renderer-bridge.ts).
   onOverlayRequest: (render) => {
     const listener = (
       _event: unknown,

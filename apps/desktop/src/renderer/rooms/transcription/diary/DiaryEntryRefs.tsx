@@ -6,10 +6,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { ContextView, DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { IconButton, MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
 import { useGetContextNameFunction } from "../list/ContextSection.tsx";
-import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
+import { getContextLabel, getContextSubjectSearch } from "../subject/subject.ts";
 import { ReferenceChip, ReferenceLine } from "./ReferenceLine.tsx";
 import { useDiaryEntryRefChanges } from "./useDiaryEntryRefChanges.ts";
-import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
+import type { SessionSaveQueue } from "./diaryEntryText/useSessionSaveQueue.ts";
 
 /** Properties of `DiaryEntryRefs`. */
 export interface DiaryEntryRefsProps {

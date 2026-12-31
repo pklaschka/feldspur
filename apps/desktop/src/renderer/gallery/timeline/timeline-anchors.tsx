@@ -1,0 +1,189 @@
+/**
+ * States of the gallery for the room “Zeitachse” that are about anchors: the card of a set anchor on the axis, the
+ * flow that sets one by hand, and listening to a set anchor. Listed by `timeline.tsx` among the room's states; those of
+ * fine alignment are in `timeline-fine-alignment.tsx`.
+ */
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
+import { showAfterSteps, showApp } from "../acting.tsx";
+import { SESSION_ID, SESSION_VIEW } from "../fixtures.ts";
+import type { GalleryState } from "../states.tsx";
+import { withPicturesAndPlayableRecordings, withPlayableRecordings } from "./timeline-media.tsx";
+import { getViewWithCameraAnchored } from "./timeline-views.ts";
+import { PHONE_ROW_SELECTOR, PHOTOS_ROW_SELECTOR, TRIPOD_ROW_SELECTOR } from "./timeline-clocks.tsx";
+
+const ROOM = `/session/${SESSION_ID}/timeline`;
+
+/** The lower mark of the anchor that ties the camera on the tripod to the recorder. */
+const ANCHOR_MARK_SELECTOR = 'main li:nth-child(2) button[aria-haspopup="dialog"][aria-expanded]';
+
+const [TRIPOD_FIRST_VIDEO, TRIPOD_SECOND_VIDEO] = ["v1", "v2"].map((sourceId) =>
+  SESSION_VIEW.sources.find((source) => source.id === sourceId)!,
+);
+/** The session with a second anchor that ties the start of the tripod camera's second video to its first one. */
+const VIEW_WITH_ANCHOR_ON_ONE_TRACK: SessionView = {
+  ...SESSION_VIEW,
+  anchors: [
+    ...SESSION_VIEW.anchors,
+    {
+      ...SESSION_VIEW.anchors[0]!,
+      id: "anchor-same-track",
+      a: { sourceId: "v2", atMediaMs: 0 },
+      b: {
+        sourceId: "v1",
+        atMediaMs: TRIPOD_SECOND_VIDEO!.startPlainDateTimeMs! - TRIPOD_FIRST_VIDEO!.startPlainDateTimeMs!,
+      },
+    },
+  ],
+};
+
+/**
+ * The session with no suggestion for the phone and its photos without a time of its clock, so that the first file
+ * of the phone in “Anker setzen” is its video.
+ */
+const VIEW_WITH_PHONE_VIDEO_FIRST: SessionView = {
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) =>
+    source.deviceId === "phone" && source.sourceKind === "photo"
+      ? { ...source, deviceClockStartPlainDateTimeMs: null }
+      : source,
+  ),
+  proposals: [],
+};
+
+/** “Anker setzen” in the flow, the button before “Abbrechen”. */
+const SET_ANCHOR_BUTTON_SELECTOR = "main section[data-task] button:has(> svg):has(+ button)";
+
+/** The session after the time read in a photo set the photos' clock. */
+const VIEW_AFTER_OBSERVED_TIME: SessionView = {
+  ...SESSION_VIEW,
+  devices: SESSION_VIEW.devices.map(withPhotoClockSetFromObservedTime),
+  allDevices: SESSION_VIEW.allDevices.map(withPhotoClockSetFromObservedTime),
+};
+
+/** The steps that read a time in the photo the flow shows first. */
+const READ_TIME_IN_PHOTO_STEPS = [
+  { click: `${PHOTOS_ROW_SELECTOR} td:last-child button:first-of-type` },
+  // “Uhrzeit ist zu sehen oder zu hören”
+  { click: 'main h3 + div [role="radiogroup"] label:last-child input' },
+  { type: "10:20:47", into: 'main h3 + div + div input[inputmode="numeric"]' },
+];
+
+/** The states about anchors, in the order one meets them. */
+export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
+  {
+    id: "timeline-anchor-card",
+    design: "anker-detail",
+    group: "rooms/timeline",
+    title: "Time axis with the card of a set anchor open at its mark",
+    render: showAfterSteps([{ click: ANCHOR_MARK_SELECTOR }], showApp(ROOM)),
+  },
+  {
+    id: "timeline-anchor",
+    design: "zeitachse-anker",
+    group: "rooms/timeline",
+    title:
+      "Flow that sets an anchor for the photos by hand; the axis shows the first point and where the photos would move",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${PHOTOS_ROW_SELECTOR} td:last-child button:first-of-type` },
+          // The same moment is shown in the tripod's video, so the axis shows where the photos would move.
+          { type: "v1", into: "main section[data-task] select" },
+        ],
+        showApp(ROOM),
+      ),
+    ),
+  },
+  {
+    id: "timeline-anchor-set",
+    design: "zeitachse-anker-gesetzt",
+    group: "rooms/timeline",
+    title:
+      "Right after an anchor set by hand synced the photos' clock: the row says “eben gesetzt”, the photos move into place, a message offers “Rückgängig”",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${PHOTOS_ROW_SELECTOR} td:last-child button:first-of-type` },
+          { type: "v1", into: "main section[data-task] select" },
+          { click: SET_ANCHOR_BUTTON_SELECTOR },
+        ],
+        showApp(ROOM, getAnchorSettingCalls()),
+      ),
+    ),
+  },
+  {
+    id: "timeline-anchor-listening",
+    group: "rooms/timeline",
+    title: "Work area while the set anchor of the tripod camera is listened to, opened from the menu of its clock",
+    render: withPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` },
+          { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(1)` },
+        ],
+        showApp(ROOM),
+      ),
+    ),
+  },
+  {
+    id: "timeline-anchor-visible-time",
+    group: "rooms/timeline",
+    title:
+      "Anchor flow with a time that is read in the photo instead of a second recording; “Abspielen” rests, as no pane shows a recording",
+    render: withPicturesAndPlayableRecordings(showAfterSteps(READ_TIME_IN_PHOTO_STEPS, showApp(ROOM))),
+  },
+  {
+    id: "timeline-anchor-visible-time-set",
+    group: "rooms/timeline",
+    title: "Table of clocks right after the time read in a photo set the photos' clock: the row says “eben gesetzt”",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [...READ_TIME_IN_PHOTO_STEPS, { click: SET_ANCHOR_BUTTON_SELECTOR }],
+        showApp(ROOM, { addTimeEvidence: async () => VIEW_AFTER_OBSERVED_TIME }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-anchor-visible-time-in-video",
+    group: "rooms/timeline",
+    title: "Anchor flow with a time at a point of a video: asks whether it is seen or heard",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${PHONE_ROW_SELECTOR} td:last-child button:first-of-type` },
+          // “Uhrzeit ist zu sehen oder zu hören”
+          { click: 'main h3 + div [role="radiogroup"] label:last-child input' },
+          { type: "10:24:00", into: 'main h3 + div + div input[inputmode="numeric"]' },
+        ],
+        showApp(ROOM, { getSession: async () => VIEW_WITH_PHONE_VIDEO_FIRST }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-anchor-same-track",
+    group: "rooms/timeline",
+    title: "Time axis with an anchor between two videos of the tripod camera: one mark on its track, not two",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_ANCHOR_ON_ONE_TRACK }),
+  },
+];
+
+/**
+ * The calls of a session in which an anchor gets set for the photos: once it is, the history names the step, so the
+ * message with “Rückgängig” appears as in the app.
+ */
+function getAnchorSettingCalls() {
+  let isAnchorSet = false;
+  return {
+    addAnchor: async () => {
+      isAnchorSet = true;
+      return getViewWithCameraAnchored(SESSION_VIEW, true);
+    },
+    getHistoryState: async () =>
+      isAnchorSet ? { undo: "Anker gesetzt", redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
+  };
+}
+
+/** The photos with their clock 1:03 behind, as the time read in the photo says. */
+function withPhotoClockSetFromObservedTime(device: DeviceView): DeviceView {
+  return device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device;
+}

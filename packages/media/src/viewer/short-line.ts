@@ -9,8 +9,8 @@
  * texts that exist as text alone are read back (`getDiaryTimesText`).
  */
 import { toPlainTimeString, type Id, type Source } from "@feldspur/core";
-import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "../clock-word.ts";
-import type { SessionTranscript, SessionTranscriptEntry } from "../session-transcript.ts";
+import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "../documents/clock-word.ts";
+import type { SessionTranscript, SessionTranscriptEntry } from "../documents/session-transcript.ts";
 
 /** A line of the session transcript in its short form. */
 export interface ShortLine {

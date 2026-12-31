@@ -1,6 +1,6 @@
 /**
  * What the minimap (`Minimap`) draws of the files: a bar per recording, a dot per file at one
- * moment. Pure calculation, tested in `apps/desktop/test/session-minimap.test.tsx`.
+ * moment. Pure calculation, tested in `apps/desktop/test/session/session-minimap.test.tsx`.
  */
 import type { SourceKind } from "@feldspur/core";
 import type { SourceView } from "../../shared/api.ts";

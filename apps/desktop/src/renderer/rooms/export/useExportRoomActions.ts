@@ -14,12 +14,12 @@ import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { EXPORT_FOLDER_GONE_TEXT } from "../../i18n/index.ts";
 import { showToast } from "../../ui/index.ts";
-import { getSessionExportFolderPath } from "./sessionExportFolderPath.ts";
+import { getSessionExportFolderPath } from "./exportFolder/sessionExportFolderPath.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "./exportRoomActions.ts";
 import type { ExportRoomState } from "./exportRoomState.ts";
 import { useExportCommands } from "./useExportCommands.ts";
-import type { useExportFolderCheck } from "./useExportFolderCheck.ts";
-import { useOneTimeExportFolderActions } from "./useOneTimeExportFolderActions.ts";
+import type { useExportFolderCheck } from "./exportFolder/useExportFolderCheck.ts";
+import { useOneTimeExportFolderActions } from "./exportFolder/useOneTimeExportFolderActions.ts";
 import type { useSessionExport } from "./useSessionExport.ts";
 
 /** What the actions are built from. */

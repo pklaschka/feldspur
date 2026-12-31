@@ -4,8 +4,8 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { ProjectSettings, useProject } from "../../project/index.ts";
-import { AppPage } from "../Frame.tsx";
-import { PageHead } from "../PageHead.tsx";
+import { AppPage } from "../frame/Frame.tsx";
+import { PageHead } from "../frame/PageHead.tsx";
 import { NotFound } from "./NotFound.tsx";
 
 /** Header and content of “Projekt und Datensatz”. */

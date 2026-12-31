@@ -6,4 +6,4 @@ export { TranscriptionRoom } from "./Room.tsx";
 export { TRANSCRIPTION_COMMANDS } from "./commands.ts";
 export type { TranscriptionSearchMark } from "./store.ts";
 export { TRANSCRIPTION_KEY_SHEET } from "./keySheet.ts";
-export { isTranscriptionWorkDone } from "./diary/diaryTranscriptionOrder.ts";
+export { isTranscriptionWorkDone } from "./diary/progress/diaryTranscriptionOrder.ts";

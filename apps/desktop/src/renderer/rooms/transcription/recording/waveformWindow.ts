@@ -1,6 +1,6 @@
 /**
  * Which stretch of a recording the waveform of the room “Transkription” shows around the point of the playback, and
- * in which tiles its peaks are fetched. Pure, tested in `apps/desktop/test/room-transcription-waveform-window.test.ts`.
+ * in which tiles its peaks are fetched. Pure, tested in `apps/desktop/test/rooms/transcription/recording/room-transcription-waveform-window.test.ts`.
  */
 
 /** The stretch of a recording the waveform shows, and where the mark of the playback stands in it. */

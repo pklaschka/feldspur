@@ -73,7 +73,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   (`HeaderTools`); ein Hauptknopf der Seite steht zwischen Suche und Hilfe. So wünschte es Zuri für den Kopf eines Einsatzes (Entwurf `zeitachse-uebernommen`); die Übersicht
   im Entwurf (`uebersicht`) zeigt die Suche vorn, aber Werkzeuge, die von Seite zu Seite die Plätze tauschen, findet
   die Hand nicht wieder. Deshalb gilt eine Reihenfolge für alle Seiten.
-- **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/recent.ts`): Der Rahmen meldet jeden
+- **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/project/recent.ts`): Der Rahmen meldet jeden
   neuen Ort als Werte mit dem Pfad seines Projekts (`rememberPlace`; eine Meldung, die erst nach einem Wechsel des
   Projekts ankommt, verwirft der Hauptprozess), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der
   Hauptprozess behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. Zum Ort gehört nur, was in
@@ -108,7 +108,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   `/session/<Einsatz>/timeline/diary?diaryEntry=<Eintrag>`, eine Scanseite (Seitenzählung, „kein Eintrag“, Drehen; Art
   `scanPage` des Ziels, kein Treffer der Suche)
   `/session/<Einsatz>/timeline/diary?scan=<Scan>&scanPageIndex=<Scanseite>` (`getRoomPlaceAddress` in `jumpTarget.ts`;
-  das Ziel bestimmt `main/history-target.ts`). In Textfeldern bleibt `Strg+Z` beim Feld.
+  das Ziel bestimmt `main/project/history-target.ts`). In Textfeldern bleibt `Strg+Z` beim Feld.
 
 - **Die Suche** durchsucht, was in den Ansichten der Einsätze schon steht (Transkription, Notizen, Tagebuch, Quellen,
   Episoden), ohne Rücksicht auf Groß und Klein und Akzente; eine Uhrzeit findet alles aus dieser Minute. „Alle
@@ -121,7 +121,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   hervorgehoben (`toSearchMark` in `search.ts`).
 
 - **Das Anwendungsmenü** speist sich aus demselben Register wie Knöpfe und Tasten (`menu.ts`). Die Oberfläche schickt
-  es fertig beschriftet an den Hauptprozess (`main/menu.ts`), neu bei jedem Wechsel der Sprache und immer, wenn ein
+  es fertig beschriftet an den Hauptprozess (`main/window/menu.ts`), neu bei jedem Wechsel der Sprache und immer, wenn ein
   Befehl zu gelten beginnt oder aufhört. Die Tasten zeigt das Menü nur an; gebunden sind sie im Fenster, das dem
   Tastaturlayout folgt (unter macOS bindet das System sie zusätzlich, dort sieht das Fenster die Taste zuerst). Ein
   neuer Befehl gehört auch in `menu.ts`; ein Test prüft, dass keiner fehlt (bis auf die Reihe gleichartiger Tasten,

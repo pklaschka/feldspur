@@ -1,6 +1,6 @@
 /**
  * The times written above the strip of a recording in the large view of a video (`RecordingStrip`). Pure calculation,
- * tested in `apps/desktop/test/recording-strip.test.ts`.
+ * tested in `apps/desktop/test/session/recording-strip.test.ts`.
  */
 import { formatDuration, MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
 

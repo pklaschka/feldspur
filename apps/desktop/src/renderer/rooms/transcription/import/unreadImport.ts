@@ -1,6 +1,6 @@
 /**
  * The mark “importiert, noch nicht gelesen” on transcript lines, computed without React: which lines carry it and which
- * of them comes next. Tested in `apps/desktop/test/room-transcription-unread-import.test.tsx`.
+ * of them comes next. Tested in `apps/desktop/test/rooms/transcription/room-transcription-unread-import.test.tsx`.
  */
 import type { TranscriptLineView } from "../../../../shared/api.ts";
 

@@ -15,7 +15,7 @@ import {
 import { formatDurationDigitsWithDays, formatFileCount, formatLabelList } from "../../i18n/index.ts";
 import { getDecisionPoints, isOpenDecisionPoint, type DecisionPoint } from "./decisions/decisionPoints.ts";
 import { isOpenScanPage } from "./diary/diaryProgress.ts";
-import { TIMELINE_TASKS } from "./tasks.ts";
+import { TIMELINE_TASKS } from "./taskPanel/tasks.ts";
 
 /** The kinds of open decisions the list names, each with the words of its open work item: sentence and link. */
 const DECISION_POINT_TEXTS = {

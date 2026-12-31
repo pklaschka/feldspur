@@ -9,7 +9,7 @@ import { useCommandInfo, type Command } from "../../commands/index.ts";
 import { Icon, LinkButton, toCSSVars, type IconName } from "../../ui/index.ts";
 import type { CitedMoment } from "./citationText.ts";
 import { EXPORT_COMMANDS } from "./commands.ts";
-import { ExportFolderCheckLink } from "./ExportFolderCheckLink.tsx";
+import { ExportFolderCheckLink } from "./exportFolder/ExportFolderCheckLink.tsx";
 import type { ExportRoomActions } from "./exportRoomActions.ts";
 import type { ExportRoomState } from "./exportRoomState.ts";
 import { CancelledCard } from "./status/CancelledCard.tsx";

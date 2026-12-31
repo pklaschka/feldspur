@@ -2,7 +2,7 @@
  * What is still open on the time axis: contradictions between time evidence, files without a time, uncertain
  * positions, scan pages not yet sorted. Decided here once, so that the numbers in the app (task “Zu entscheiden”, list
  * “Offen”; `apps/desktop/src/renderer/rooms/timeline/decisions/decisionPoints.ts`,
- * `apps/desktop/src/main/view-scan-pages.ts`) and the companion log of an export (`packages/media/src/open-work.ts`)
+ * `apps/desktop/src/main/view/view-scan-pages.ts`) and the companion log of an export (`packages/media/src/open-work.ts`)
  * say the same. Pure functions without Node, for the UI too.
  */
 import type { SourceKind } from "./model.ts";

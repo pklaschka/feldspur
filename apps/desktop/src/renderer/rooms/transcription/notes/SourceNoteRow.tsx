@@ -5,8 +5,8 @@ import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { announce, Checkbox, getDescriptionProps } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { RecordingPointTime } from "../RecordingPointTime.tsx";
-import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../SearchedText.tsx";
+import { RecordingPointTime } from "../subject/RecordingPointTime.tsx";
+import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../textFields/SearchedText.tsx";
 import { formatSourceNoteRange, type SourceNoteRange } from "./sourceNoteRange.ts";
 import styles from "./SourceNoteRow.module.css";
 

@@ -7,7 +7,7 @@ import { useRouter } from "@tanstack/react-router";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { createRoomStore, getSessionViewQuery, setSessionView, usePlatform } from "../../../platform/index.ts";
 import { useAfterLeaving } from "../../../session/index.ts";
-import { isContextTextWithoutScan } from "../diary/diaryTranscriptionOrder.ts";
+import { isContextTextWithoutScan } from "../diary/progress/diaryTranscriptionOrder.ts";
 
 /** What can happen to the texts. */
 type UnopenedContextTextsEvent =

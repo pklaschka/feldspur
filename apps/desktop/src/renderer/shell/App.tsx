@@ -10,7 +10,7 @@ import { renderMontageOverlayPNGs } from "../montage/index.ts";
 import { createQueryClient, MontageVideoImageRenderer, PlatformProvider, type Platform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
 import { Devtools } from "./Devtools.tsx";
-import { NativeMenu } from "./NativeMenu.tsx";
+import { NativeMenu } from "./nativeMenu/NativeMenu.tsx";
 import { createAppRouter } from "./router.tsx";
 import { keepSelectAllInFields } from "./selectAll.ts";
 import { WindowBackgroundColor } from "./WindowBackgroundColor.tsx";

@@ -6,7 +6,7 @@ date: 2026-11-30
 date-format: "D. MMMM YYYY"
 lang: de
 filters:
-  - handbuch/anfuehrungszeichen.lua
+  - handbuch/filter/anfuehrungszeichen.lua
 # Ohne fancy_lists, sonst wird ein Zeilenanfang wie "z. B." zur Aufzählung.
 from: markdown-fancy_lists
 format:
@@ -18,7 +18,7 @@ format:
     template: handbuch/_readme-vorlage.md
 ---
 
-{{< include handbuch/_hinweise.qmd >}}
+{{< include handbuch/bausteine/_hinweise.qmd >}}
 
 ![Zeitachse mit dem erfundenen Testmarkt](docs/zeitachse.png)
 
@@ -29,16 +29,16 @@ Ein Eintrag kann auf einer anderen Seite weitergehen.
 
 # Installieren
 
-{{< include handbuch/_installieren.qmd >}}
+{{< include handbuch/bausteine/_installieren.qmd >}}
 
 # Entstehung mit generativer KI
 
-{{< include handbuch/_ki-kern.qmd >}}
+{{< include handbuch/bausteine/_ki-kern.qmd >}}
 
 Meine Haltung zur Nutzung sogenannter KI steht ausführlich im
 [Begleittext](https://pklaschka.github.io/feldspur/#sec-ki).
 
-{{< include handbuch/_zitieren.qmd >}}
+{{< include handbuch/bausteine/_zitieren.qmd >}}
 
 Für die Spiegelung nach Zenodo ist das Repository dort einmalig zu aktivieren. Danach erzeugt jede veröffentlichte
 GitHub-Release automatisch einen Zenodo-Datensatz mit eigener DOI; die Metadaten stehen in [`.zenodo.json`](.zenodo.json),
@@ -213,7 +213,7 @@ Tag hält die Commits fest. Den Changelog-Abschnitt per kleinem PR nach `main` h
 Der Workflow prüft und testet zuerst unter Linux, Windows und macOS (die CI prüft Pull Requests und `main`
 sonst nur unter Linux, alle Plattformen mit dem Label `💻 alle-plattformen` oder von Hand), schreibt den Abschnitt in [`CHANGELOG.md`](CHANGELOG.md), setzt die Version in
 `package.json`, `apps/desktop/package.json`, `CITATION.cff` und `.zenodo.json`, zieht Version und Stand in den
-Zitierbeispielen (`handbuch/_zitieren.qmd`) und im README-Kopf (`date` in `README.qmd`, `README.md` gleich mit)
+Zitierbeispielen (`handbuch/bausteine/_zitieren.qmd`) und im README-Kopf (`date` in `README.qmd`, `README.md` gleich mit)
 nach, committet "Release vX" auf `main`, taggt, baut die Installer für alle Plattformen und legt die GitHub-Release
 mit Installern, `SHA256SUMS.txt` und dem PDF-Handbuch an. Das Handbuch rendert [`handbook.yml`](.github/workflows/handbook.yml) mit Quarto
 und hängt es als `Feldspur-Handbuch-<version>.pdf` an, dazu eine Druckfassung mit 3 mm Beschnitt rundum

@@ -7,9 +7,9 @@ import type { ContextView, DiaryEntryView } from "../../../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
 import { unopenedContextTexts } from "../context/unopenedContextTexts.ts";
-import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
-import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
-import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
+import { getContextLabel, getContextSubjectSearch } from "../subject/subject.ts";
+import { useShowSubjectFunction } from "../subject/useShowSubjectFunction.ts";
+import type { SessionSaveQueue } from "./diaryEntryText/useSessionSaveQueue.ts";
 
 /**
  * The changes to an entry's references, each through the sheet's queue of saves (a changed reference waits for the

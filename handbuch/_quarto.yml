@@ -20,9 +20,9 @@ manuscript:
 lang: de
 # Gerade Anführungszeichen im Quelltext, deutsch gesetzt (siehe anfuehrungszeichen.lua).
 filters:
-  - anfuehrungszeichen.lua
+  - filter/anfuehrungszeichen.lua
   # Tastenkürzel als Tasten: [Strg+O]{.kbd}, siehe tasten.lua.
-  - tasten.lua
+  - filter/tasten.lua
 number-sections: true
 fig-cap-location: bottom
 crossref:
@@ -96,12 +96,12 @@ format:
     # Hinweiskästen ohne Symbolpaket aus dem Netz setzen, siehe kaesten.lua.
     filters:
       - at: pre-ast
-        path: kaesten.lua
+        path: filter/kaesten.lua
       # Überschriften ohne Nummer ohne Quartos Hülle setzen, siehe ueberschriften.lua.
       - at: pre-ast
-        path: ueberschriften.lua
-      - tasten.lua
+        path: filter/ueberschriften.lua
+      - filter/tasten.lua
       # Spaltenbreiten nach Inhalt, siehe tabellen.lua.
-      - tabellen.lua
+      - filter/tabellen.lua
       # Einleitungssatz und Liste nicht trennen, siehe zusammenhalt.lua.
-      - zusammenhalt.lua
+      - filter/zusammenhalt.lua

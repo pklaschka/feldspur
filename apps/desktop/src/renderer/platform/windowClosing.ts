@@ -1,6 +1,6 @@
 /**
  * Saving what is typed before the window closes or another project opens. Fields save as they are left; neither of the
- * two leaves them. The main process therefore asks before (`apps/desktop/src/main/window-closing.ts`), and the answer goes
+ * two leaves them. The main process therefore asks before (`apps/desktop/src/main/window/window-closing.ts`), and the answer goes
  * out once everything typed is in the project, or could not be saved: then the main process asks the person.
  *
  * Most fields need nothing for it: the one with the focus is left here. A field that also saves without being left

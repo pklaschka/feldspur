@@ -3,7 +3,7 @@ import type { KeyboardEvent } from "react";
 import { useCommand, useCommandInfo } from "../../../commands/index.ts";
 import { Icon, TextInput } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import { focusByAttribute, TRANSCRIPT_SEARCH_FIELD_ATTRIBUTE } from "../focusTargets.ts";
+import { focusByAttribute, TRANSCRIPT_SEARCH_FIELD_ATTRIBUTE } from "../textFields/focusTargets.ts";
 import { transcription } from "../store.ts";
 import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";
 import styles from "./TranscriptSearchField.module.css";

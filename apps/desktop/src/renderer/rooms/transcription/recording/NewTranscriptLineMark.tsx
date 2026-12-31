@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { transcription } from "../store.ts";
-import { getNewTranscriptLineAtMediaMs } from "../recordingTranscript/newTranscriptLineTime.ts";
+import { getNewTranscriptLineAtMediaMs } from "../recordingTranscript/newTranscriptLine/newTranscriptLineTime.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import styles from "./NewTranscriptLineMark.module.css";
 

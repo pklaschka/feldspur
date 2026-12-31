@@ -7,7 +7,7 @@
 
 /**
  * Custom protocol through which the UI may display and play originals: read-only, only sources of the open project,
- * only image, PDF, audio and video files (`apps/desktop/src/main/media-response.ts`).
+ * only image, PDF, audio and video files (`apps/desktop/src/main/material/media-response.ts`).
  */
 export const MEDIA_SCHEME = "feldspur-media";
 

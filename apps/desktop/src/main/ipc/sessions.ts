@@ -5,14 +5,14 @@
  * Counterparts in the UI (`apps/desktop/src/renderer/`): collecting in the room “Material”
  * (`rooms/material/collect.ts`), the menu on a file there (`rooms/material/FileMenu.tsx`) and the sessions of the
  * project (`project/useSessionMutations.ts`, `project/SessionDetails.tsx`). The actual work is done by
- * `scanPaths`/`applyImport` from `packages/media` and `../sources.ts`, `../session.ts`.
+ * `scanPaths`/`applyImport` from `packages/media` and `../material/sources.ts`, `../session/session.ts`.
  */
 import { dialog } from "electron";
 import { applyImport, countMissingScanPages, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
-import { getNativeText } from "../native-texts.ts";
+import { getNativeText } from "../window/native-texts.ts";
 import { handle } from "./handle.ts";
-import { getCurrentCollecting, reportCollecting } from "../collecting.ts";
-import { findOtherDates, getImportedFileWarnings, getScanTally } from "../import-tally.ts";
+import { getCurrentCollecting, reportCollecting } from "../material/collecting.ts";
+import { findOtherDates, getImportedFileWarnings, getScanTally } from "../material/import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
@@ -23,12 +23,12 @@ import {
   type PickKind,
   type SessionPatch,
 } from "../../shared/api.ts";
-import { getExportingSessionId } from "../export-run.ts";
-import { changeWithDateFromMaterial } from "../material-date.ts";
-import { createSession, updateSessionDetails } from "../session.ts";
-import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
-import { mergeDevices, removeDevice, setDevicePerson } from "../devices.ts";
-import { linkFollowUps, setFollows } from "../follow-ups.ts";
+import { getExportingSessionId } from "../export/export-run.ts";
+import { changeWithDateFromMaterial } from "../time-evidence/material-date.ts";
+import { createSession, updateSessionDetails } from "../session/session.ts";
+import { moveSourcesToSession, type SessionTarget } from "../session/session-move.ts";
+import { mergeDevices, removeDevice, setDevicePerson } from "../material/devices.ts";
+import { linkFollowUps, setFollows } from "../project/follow-ups.ts";
 import {
   setImageDescription,
   setMainImage,
@@ -36,10 +36,10 @@ import {
   setSourceKind,
   setSourcesKind,
   stackPhotos,
-} from "../page-images.ts";
-import { moveSource, moveSources, removeSource, removeSources } from "../sources.ts";
-import { getSessionView } from "../view.ts";
-import { relinkDuplicates } from "../originals.ts";
+} from "../diary/page-images.ts";
+import { moveSource, moveSources, removeSource, removeSources } from "../material/sources.ts";
+import { getSessionView } from "../view/view.ts";
+import { relinkDuplicates } from "../project/originals.ts";
 import {
   runningAnalyses,
   runningImports,
@@ -227,7 +227,7 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
   }
 }
 
-/** Arranging sources: removing, moving between sessions, kind, main page and follow-up recording (`../sources.ts`). */
+/** Arranging sources: removing, moving between sessions, kind, main page and follow-up recording (`../material/sources.ts`). */
 function registerSourceArrangementIpc(): void {
   handleSessionChange(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (store, sourceId: string) =>
     removeSource(store, sourceId),
@@ -303,7 +303,7 @@ function registerSourceArrangementIpc(): void {
   );
 }
 
-/** Arranging devices (`../sources.ts`): renaming, merging, removing and assigning the person who carried one. */
+/** Arranging devices (`../material/sources.ts`): renaming, merging, removing and assigning the person who carried one. */
 function registerDeviceArrangementIpc(): void {
   handleSessionChange(
     IPC.renameDevice,

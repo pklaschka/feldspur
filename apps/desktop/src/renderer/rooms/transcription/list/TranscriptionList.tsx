@@ -3,7 +3,7 @@ import { useDeferredValue, useId, type KeyboardEvent } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
 import { useUnopenedContextTextRemoval } from "../context/unopenedContextTexts.ts";
 import { transcription } from "../store.ts";
-import type { TranscriptionSubject } from "../subject.ts";
+import type { TranscriptionSubject } from "../subject/subject.ts";
 import { ContextSection } from "./ContextSection.tsx";
 import { DiarySection } from "./DiarySection.tsx";
 import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";

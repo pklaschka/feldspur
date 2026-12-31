@@ -136,7 +136,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add CHANGELOG.md package.json apps/desktop/package.json CITATION.cff .zenodo.json \
-            README.qmd README.md handbuch/_zitieren.qmd
+            README.qmd README.md handbuch/bausteine/_zitieren.qmd
           git commit -m "Release v$V"
           git tag -a "v$V" -m "Feldspur $V"
           if [ "$PROBELAUF" = "true" ]; then

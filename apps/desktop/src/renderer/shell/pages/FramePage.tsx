@@ -2,7 +2,7 @@
 import { Navigate, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useProject } from "../../project/index.ts";
-import { Frame } from "../Frame.tsx";
+import { Frame } from "../frame/Frame.tsx";
 
 /** The frame around the open route; without a project it leads back to the start. */
 export function FramePage() {

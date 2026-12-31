@@ -46,8 +46,8 @@ export type Role = z.infer<typeof Role>;
  * Kind of source. Determines the short label (V, A, F, T, N, G, X; `LABEL_PREFIX` in `packages/core/src/db/store.ts`)
  * and the shape on the timeline: “video” and “audio” are ranges, everything else points in time. “diary” = diary scan
  * (image or PDF), “note” = text file, “gps” = track recording. Detected from file extension and name when collecting
- * (`packages/media/src/classify.ts`); photo and diary scan can be switched by hand (`setSourceKind` in
- * `apps/desktop/src/main/page-images.ts`).
+ * (`packages/media/src/import/classify.ts`); photo and diary scan can be switched by hand (`setSourceKind` in
+ * `apps/desktop/src/main/diary/page-images.ts`).
  */
 export const SourceKind = z.enum(["video", "audio", "photo", "diary", "note", "gps", "other"]);
 export type SourceKind = z.infer<typeof SourceKind>;
@@ -56,7 +56,7 @@ export type SourceKind = z.infer<typeof SourceKind>;
  * Dataset details (issue #206): what researchers say about their material, all optional and as text. Entered once for
  * the project (`project_meta`, key `dataset`), overridable per session (`FieldSession.dataset`); an empty field in the
  * session means “as in the project”. People one per line, keywords separated by commas. Read and merged in
- * `packages/media/src/dataset.ts`.
+ * `packages/media/src/dataset/dataset.ts`.
  */
 export const DatasetInfo = z.object({
   title: z.string().optional(),
@@ -105,7 +105,7 @@ export const FieldSession = z.object({
   dataset: DatasetInfo.default({}),
   /**
    * The date follows the material: it is the day of the earliest placed recording and moves when an earlier one comes
-   * in (`apps/desktop/src/main/material-date.ts`). Before any recording is placed, `date` is the day the session was
+   * in (`apps/desktop/src/main/time-evidence/material-date.ts`). Before any recording is placed, `date` is the day the session was
    * created. Becomes false once a date is set by hand; sessions from before migration 25 are all dated by hand.
    */
   isDateFollowingMaterial: z.boolean().default(false),
@@ -114,7 +114,7 @@ export const FieldSession = z.object({
    * `date` is then only the day the session was created on. Nobody may take it for the day in the field: whoever shows,
    * prints or names something by the date asks this first. Stored, although it follows from the places of the
    * recordings, so that a session can be listed without resolving its timeline; every step that can change it brings it
-   * up to date (`apps/desktop/src/main/material-date.ts`), and the change log leaves it out (`DERIVED_COLUMNS`,
+   * up to date (`apps/desktop/src/main/time-evidence/material-date.ts`), and the change log leaves it out (`DERIVED_COLUMNS`,
    * `db/history.ts`).
    */
   isDateUnknown: z.boolean().default(false),
@@ -299,7 +299,7 @@ export type EvidenceClock = z.infer<typeof EvidenceClock>;
 /**
  * Time evidence (`TimeEvidence`): a statement of when a point in a source was. A source can have several;
  * `packages/core/src/resolve.ts` works out which applies and whether they contradict each other. Collecting creates the
- * kinds “metadata” and “filename” (`packages/media/src/evidence.ts`); “anchor” is derived by time resolution itself and
+ * kinds “metadata” and “filename” (`packages/media/src/import/evidence.ts`); “anchor” is derived by time resolution itself and
  * not stored; the others come from actions in the app.
  */
 export const TimeEvidence = z.object({
@@ -319,7 +319,7 @@ export const TimeEvidence = z.object({
    * Only the time of day was stated, and nobody knew the day: typed while the session's date still waited for its
    * material (`FieldSession.isDateUnknown`). The day in `plainDateTimeMs` is then the one the session was created
    * on, and says nothing about the day in the field. Once a file states the day, the time moves there and the mark goes
-   * (`apps/desktop/src/main/material-date.ts`); while the session's date is set by hand, the time counts on that day.
+   * (`apps/desktop/src/main/time-evidence/material-date.ts`); while the session's date is set by hand, the time counts on that day.
    */
   isDateUnknown: z.boolean().default(false),
   /**
@@ -343,7 +343,7 @@ export type TimeEvidence = z.infer<typeof TimeEvidence>;
 /**
  * Anchor (`SyncAnchor`): “this moment in source A = this moment in source B”. An anchor yields a device's clock offset
  * or directly the position of a source without its own time (`packages/core/src/resolve.ts`). Suggestions (“clap”,
- * “audio-correlation” = audio track comparison) are found by `packages/media/src/sync.ts`.
+ * “audio-correlation” = audio track comparison) are found by `packages/media/src/analysis/sync.ts`.
  */
 export const SyncAnchor = z.object({
   id: Id,
@@ -361,7 +361,7 @@ export const SyncAnchor = z.object({
   confidence: z.number().min(0).max(1).nullable().default(null),
   /**
    * Only for kind “clap”: how many claps of the device's recordings agree on the same clock offset (`votes` of the
-   * proposal in `packages/media/src/sync.ts`). null for other kinds and for anchors from before project file stage 23,
+   * proposal in `packages/media/src/analysis/sync.ts`). null for other kinds and for anchors from before project file stage 23,
    * whose note still holds the German sentence the analysis wrote then.
    */
   matchingClapCount: z.number().int().positive().nullable().default(null),
@@ -576,7 +576,7 @@ export type AudioAnalysis = z.infer<typeof AudioAnalysis>;
 export const ExportSettings = z.object({
   /** Export the montage video too. */
   video: z.boolean(),
-  /** Edit list for DaVinci Resolve (FCPXML, `packages/media/src/fcpxml.ts`). */
+  /** Edit list for DaVinci Resolve (FCPXML, `packages/media/src/montage/fcpxml.ts`). */
   resolve: z.boolean(),
   /** Mix the audio of all devices; false = only the audio of the main source. */
   mixAudio: z.boolean(),
@@ -634,7 +634,7 @@ export type ProjectExportDefaults = z.infer<typeof ProjectExportDefaults>;
  * - content: SHA-256 over everything from the project file that goes into session transcript, variables, log and video
  * - originals: per source size and modification time of the original file at export (“missing” if it was missing)
  * - version: method of the fingerprint; a different one always counts as outdated
- * Computed and compared in `packages/media/src/export-state.ts`.
+ * Computed and compared in `packages/media/src/export/export-state.ts`.
  */
 export const ExportFingerprint = z.object({
   version: z.number().int(),

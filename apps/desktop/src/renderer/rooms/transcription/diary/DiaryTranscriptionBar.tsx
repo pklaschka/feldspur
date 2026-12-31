@@ -7,7 +7,7 @@ import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { LinkButton, Switch } from "../../../ui/index.ts";
 import { transcription } from "../store.ts";
-import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
+import { isContextDiaryEntry } from "./progress/diaryTranscriptionOrder.ts";
 import { SheetBar } from "./SheetBar.tsx";
 
 /** Properties of `DiaryTranscriptionBar`. */

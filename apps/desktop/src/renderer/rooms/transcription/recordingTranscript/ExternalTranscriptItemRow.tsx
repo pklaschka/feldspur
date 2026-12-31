@@ -4,7 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { memo, type ReactNode } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
-import { RecordingPointTime } from "../RecordingPointTime.tsx";
+import { RecordingPointTime } from "../subject/RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import type { ExternalTranscriptItem } from "./externalTranscriptItems.ts";

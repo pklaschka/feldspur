@@ -6,10 +6,10 @@
  * Applies with the same values when listening in the app (Web Audio) and in the montage video (FFmpeg). The
  * original files stay unchanged. Without Node, so the UI can use it directly.
  *
- * Who uses it: the audio analysis measures the volume level (`packages/media/src/analyze.ts`), the montage builds the
- * FFmpeg filters from it (`packages/media/src/audio.ts`), the sidebar of a recording sets it
- * (`apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx`), and whatever lets a recording sound in the app
- * routes it through the same gain, compressor and limiter (`apps/desktop/src/renderer/platform/volumeRouting.ts`).
+ * Who uses it: the audio analysis measures the volume level (`packages/media/src/analysis/analyze.ts`), the montage builds the
+ * FFmpeg filters from it (`packages/media/src/analysis/audio.ts`), the sidebar of a recording sets it
+ * (`apps/desktop/src/renderer/rooms/timeline/volume/VolumeControl.tsx`), and whatever lets a recording sound in the app
+ * routes it through the same gain, compressor and limiter (`apps/desktop/src/renderer/platform/volume/volumeRouting.ts`).
  * All of them ask `getAppliedVolume` what is done to the sound. The setting per source is saved in
  * `Source.volumeMode`, `volumeManualGainDb` and `isVolumeCompressed` (`packages/core/src/model.ts`); `getVolumeSetting`
  * is the one place that reads it from there.

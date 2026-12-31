@@ -6,13 +6,13 @@
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { findScanPageOfDiaryEntryFrame, type DiaryEntryFrameBox } from "../../../session/index.ts";
 import type { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
-import { getContinuationDiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
+import { getContinuationDiaryEntryFrameBox } from "./diaryEntryFrames/diaryEntryFrameEdit.ts";
 import { getDiaryEntriesWithoutScan, type DiaryPlace } from "./scanPages.ts";
 import type { ScanPageDiaryEntryListProps } from "./ScanPageDiaryEntryList.tsx";
 import type { ScanPageListProps } from "./ScanPageList.tsx";
 import type { useDiaryEntryCreateMutation } from "../../../files/index.ts";
 import type { DiaryPlaceInAddress } from "./useDiaryPlace.ts";
-import type { ExtraFrame } from "./useExtraFrame.ts";
+import type { ExtraFrame } from "./diaryEntryFrames/useExtraFrame.ts";
 
 /** What `drawDiaryEntryFrame` works with: the task's mutations, its place and “Weiteren Rahmen ziehen”. */
 interface DrawDiaryEntryFrameOptions {

@@ -6,10 +6,10 @@ import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
 import type { TranscriptListItem } from "./externalTranscriptItems.ts";
-import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
-import { TranscriptLineTooltips } from "./TranscriptLineTooltips.tsx";
+import { TranscriptLineRow } from "./editedTranscriptLine/TranscriptLineRow.tsx";
+import { TranscriptLineTooltips } from "./editedTranscriptLine/TranscriptLineTooltips.tsx";
 import { useActiveTranscriptLineFollowing } from "./useActiveTranscriptLineFollowing.ts";
-import { useSetClosedTranscriptLineTimeToPosition } from "./useSetClosedTranscriptLineTimeToPosition.ts";
+import { useSetClosedTranscriptLineTimeToPosition } from "./editedTranscriptLine/useSetClosedTranscriptLineTimeToPosition.ts";
 import { useListScrollToTranscriptLines } from "./useListScrollToTranscriptLines.ts";
 import styles from "./TranscriptLineList.module.css";
 

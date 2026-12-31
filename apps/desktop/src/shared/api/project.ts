@@ -38,7 +38,7 @@ export interface BackupCopyRequest {
 
 /**
  * The newest changes a backup holds, read from the change log of the open project by time (`getBackupChangeSummaries`
- * in `apps/desktop/src/main/changelog.ts`), not from the backup file.
+ * in `apps/desktop/src/main/project/changelog.ts`), not from the backup file.
  */
 export interface BackupChangeSummary {
   /**
@@ -53,7 +53,7 @@ export interface BackupChangeSummary {
   newestStep: ChangeStep | null;
 }
 
-/** An entry of the “Zuletzt geöffnet” (recent) list on the start page (`apps/desktop/src/main/recent.ts`). */
+/** An entry of the “Zuletzt geöffnet” (recent) list on the start page (`apps/desktop/src/main/project/recent.ts`). */
 export interface RecentProject {
   path: string;
   name: string;

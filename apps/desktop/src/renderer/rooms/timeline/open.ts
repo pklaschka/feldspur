@@ -6,9 +6,9 @@
  */
 import type { SourceView } from "../../../shared/api.ts";
 import { findMediaMsAtPlayhead } from "../../session/index.ts";
-import { isRecording } from "./anchorPoints.ts";
-import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
-import type { TimelineItem } from "./tracks.ts";
+import { isRecording } from "./anchors/anchorPoints.ts";
+import { TIMELINE_TASKS, type TimelineTaskId } from "./taskPanel/tasks.ts";
+import type { TimelineItem } from "./tracks/tracks.ts";
 
 /** A place an item opens in: another room, or a task of this one. */
 interface OpenPlace {

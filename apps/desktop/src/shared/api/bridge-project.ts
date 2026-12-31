@@ -108,12 +108,12 @@ export interface ProjectApi {
   setNativeTexts(texts: NativeTexts): Promise<void>;
   /**
    * The language the UI shows (“de”, “en”), kept for the next start: Chromium writes dates in native date fields in the
-   * language it starts with (`main/ui-locale.ts`).
+   * language it starts with (`main/window/ui-locale.ts`).
    */
   rememberUILocale(locale: string): Promise<void>;
   /**
    * The color the page has at its edges, as “#rrggbb”: the window behind the page takes it, so that nothing brighter
-   * flashes while it is resized (`main/window-background-color.ts`).
+   * flashes while it is resized (`main/window/window-background-color.ts`).
    */
   setWindowBackgroundColor(hexColor: string): Promise<void>;
   /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
@@ -123,7 +123,7 @@ export interface ProjectApi {
   /**
    * The window is about to close, or another project to open, and that waits until `saveTyped` has saved what is typed.
    * When it resolves to `false` (not everything could be saved), or takes longer than a few seconds, the main process
-   * asks whether to go on anyway (`apps/desktop/src/main/window-closing.ts`). Returns the unsubscribe function.
+   * asks whether to go on anyway (`apps/desktop/src/main/window/window-closing.ts`). Returns the unsubscribe function.
    */
   onWindowClosing(saveTyped: () => Promise<boolean>): () => void;
   /** Takes back or restores typing in the focused text field, as the field's own undo does. */

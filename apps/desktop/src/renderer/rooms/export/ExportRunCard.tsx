@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { ExportRun, ProjectInfo } from "../../../shared/api.ts";
 import { getExportRunQuery, usePlatform } from "../../platform/index.ts";
 import { Progress, SessionDateAndTitle } from "../../ui/index.ts";
-import { EXPORT_STEP_TEXT } from "./exportStepText.ts";
+import { EXPORT_STEP_TEXT } from "./texts/exportStepText.ts";
 import styles from "./ExportRunCard.module.css";
 
 /**

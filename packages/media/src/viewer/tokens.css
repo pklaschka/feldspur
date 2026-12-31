@@ -82,7 +82,7 @@
   --delay-leave: 100ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  /* Preview of the session transcript: exactly the colors of the .docx (packages/media/src/docx.ts, kept equal by a
+  /* Preview of the session transcript: exactly the colors of the .docx (packages/media/src/documents/docx.ts, kept equal by a
      test). */
   --session-transcript-plain-time-color: #5f6b73;
   --session-transcript-card-color: #6b7a80;

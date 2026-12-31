@@ -6,7 +6,7 @@ import { useSessionChangeMutation } from "../../../files/index.ts";
 import { announce } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { findMovedContextPosition, type ContextMoveDirection } from "./contextPositions.ts";
-import { getContextLabel } from "../subject.ts";
+import { getContextLabel } from "../subject/subject.ts";
 import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";
 import { CONTEXT_KEY_ATTRIBUTE } from "./useContextDrag.ts";
 

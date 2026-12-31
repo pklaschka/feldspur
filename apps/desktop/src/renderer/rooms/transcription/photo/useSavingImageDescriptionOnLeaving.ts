@@ -4,7 +4,7 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { formatErrorLine } from "../../../errors/index.ts";
 import { useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
+import { useShowSubjectFunction } from "../subject/useShowSubjectFunction.ts";
 import { isImageDescriptionDraftUnsaved, type ImageDescriptionDraftMemory } from "./imageDescriptionDraftMemory.ts";
 import { findUnsavedImageDescriptionDraft, unsavedImageDescriptionDrafts } from "./unsavedImageDescriptionDrafts.ts";
 

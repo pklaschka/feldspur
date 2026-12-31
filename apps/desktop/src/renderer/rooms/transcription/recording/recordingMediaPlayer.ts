@@ -3,7 +3,7 @@
  * recording, and where another recording's sound is chosen (“Ton hören von”), an `AudioSourcePlayer` runs along with
  * it: both start together after a short warm-up. The own sound alone starts at once. No React in here;
  * `useRecordingPlayer` makes one per open recording. Tested in
- * `apps/desktop/test/room-transcription-recording-player.test.ts`.
+ * `apps/desktop/test/rooms/transcription/recording/room-transcription-recording-player.test.ts`.
  */
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import { isRecordingCovering, type PlayableRecording } from "../../../session/index.ts";

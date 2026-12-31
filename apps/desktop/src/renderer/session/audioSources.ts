@@ -1,6 +1,6 @@
 /**
  * “Ton hören von”: which other recordings can lend their sound to the picture of the open one, and whether the chosen
- * one runs at a point. Pure, tested in `apps/desktop/test/session-audio-sources.test.ts`.
+ * one runs at a point. Pure, tested in `apps/desktop/test/session/session-audio-sources.test.ts`.
  */
 import type { SessionView, SourceView } from "../../shared/api.ts";
 import { getPlayableRecordings, type PlayableRecording } from "./sounds.ts";

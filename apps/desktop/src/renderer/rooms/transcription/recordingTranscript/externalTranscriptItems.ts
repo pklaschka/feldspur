@@ -1,7 +1,7 @@
 /**
  * What stands at the same time elsewhere while a recording runs (“Andere Spuren”): other recordings that begin, their
  * lines, photos and diary entries, each at its point in the open recording, and the list that sets them between the
- * recording's own lines. Pure, tested in `apps/desktop/test/room-transcription-external-transcript-items.test.ts`.
+ * recording's own lines. Pure, tested in `apps/desktop/test/rooms/transcription/recording/room-transcription-external-transcript-items.test.ts`.
  */
 import type { DiaryEntryView, SessionView, SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { isRecording } from "../../../files/index.ts";

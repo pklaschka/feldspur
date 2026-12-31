@@ -6,7 +6,7 @@ import { Trans } from "@lingui/react/macro";
 import { useId, type ReactNode } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { Caption, getTooltipProps, Icon, LinkButton, Tooltip } from "../../../ui/index.ts";
-import { DiaryEntryCard } from "./DiaryEntryCard.tsx";
+import { DiaryEntryCard } from "./diaryEntryCard/DiaryEntryCard.tsx";
 import { DiaryEntryRow } from "./DiaryEntryRow.tsx";
 import { getMarginNoteTargets, type DiaryPlace } from "./scanPages.ts";
 import styles from "./ScanPageDiaryEntryList.module.css";

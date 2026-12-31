@@ -56,7 +56,7 @@ import { SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
 import { FIRST_ROOM, findRoom } from "./rooms.ts";
-import { parseJumpTargetSearch } from "./jumpTarget.ts";
+import { parseJumpTargetSearch } from "./search/jumpTarget.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
 interface RouterContext {

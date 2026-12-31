@@ -7,8 +7,8 @@
 import { resolveTimeline, type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
 import { handle } from "./handle.ts";
 import { requireStore } from "../state.ts";
-import { updateSessionDateFromMaterial } from "../material-date.ts";
-import { getSessionView } from "../view.ts";
+import { updateSessionDateFromMaterial } from "../time-evidence/material-date.ts";
+import { getSessionView } from "../view/view.ts";
 import type { CallArgs, CallChannel, CallReply, SessionView } from "../../shared/api.ts";
 
 /** A channel whose call replies with the new view of the changed session: its reply type takes a `SessionView`. */

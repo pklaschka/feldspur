@@ -97,7 +97,7 @@ stateDiagram-v2
 
 Gemessen in der gebauten App (Linux, zwei bis vier Aufnahmen): vorher 30 bis 180 ms auseinander, und das blieb so;
 nachher meist unter 8 ms, gleich nach dem Start oder Einsetzen vereinzelt bis 32 ms, nach etwa einer Sekunde ausgeglichen.
-`test/playback-in-step.e2e.ts` misst das in „Zeitachse“ und „Vorschau“ nach.
+`test/e2e/playback-in-step.e2e.ts` misst das in „Zeitachse“ und „Vorschau“ nach.
 
 **Rahmen nur zeigen:** `DiaryEntryFrameOutlines` ohne `editing` zeichnet Rahmen und Fähnchen, ein Klick aufs Fähnchen
 wählt den Eintrag; Griffe, Tasten und der Hinweis zum Ziehen fehlen. Was eine Änderung aus einem Rahmen macht, rechnet

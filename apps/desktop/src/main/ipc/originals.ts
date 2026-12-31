@@ -1,7 +1,7 @@
 /**
  * IPC calls for the originals: checking, searching and relinking within one session and for the whole project (page
- * “Originaldateien” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/Originals.tsx`), and taking a
- * changed file as the new original. Relinking and taking a new version are steps of the history (`../originals.ts`
+ * “Originaldateien” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/originals/Originals.tsx`), and taking a
+ * changed file as the new original. Relinking and taking a new version are steps of the history (`../project/originals.ts`
  * records them); checking only reads.
  */
 import { existsSync } from "node:fs";
@@ -15,12 +15,12 @@ import {
   relinkFile,
   searchOriginals,
   searchOriginalsAmong,
-} from "../originals.ts";
-import { trackFileCheckRun, cancelFileCheckRun, getCurrentFileCheckRun } from "../file-check-run.ts";
-import { getProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
+} from "../project/originals.ts";
+import { trackFileCheckRun, cancelFileCheckRun, getCurrentFileCheckRun } from "../material/file-check-run.ts";
+import { getProjectOriginals, checkProjectOriginals } from "../project/project-originals.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
-import { getSessionView } from "../view.ts";
-import { getNativeText } from "../native-texts.ts";
+import { getSessionView } from "../view/view.ts";
+import { getNativeText } from "../window/native-texts.ts";
 import { handle } from "./handle.ts";
 
 /** Registers the calls for the originals: of one session, then of the whole project. */

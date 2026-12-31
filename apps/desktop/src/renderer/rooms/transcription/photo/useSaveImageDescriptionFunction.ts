@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { usePlatform } from "../../../platform/index.ts";
-import type { SessionSaveQueue } from "../diary/useSessionSaveQueue.ts";
+import type { SessionSaveQueue } from "../diary/diaryEntryText/useSessionSaveQueue.ts";
 import { isImageDescriptionDraftUnsaved, type ImageDescriptionDraftMemory } from "./imageDescriptionDraftMemory.ts";
 
 /**

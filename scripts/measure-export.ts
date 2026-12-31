@@ -223,7 +223,7 @@ async function run(name: string, store: ProjectStore, sessionId: string, cacheFo
   let soundAt = 0;
   setLogEnabled(true);
   const previousLogSink = setLogSink((line) => {
-    // The lines of the montage log (`packages/media/src/montage-video.ts`).
+    // The lines of the montage log (`packages/media/src/montage/montage-video.ts`).
     if (/segment .* is being rendered/.test(line)) computed++;
     if (/segment .* from the cache/.test(line)) cached++;
     if (/joins \d+ segments/.test(line)) joinAt = performance.now();

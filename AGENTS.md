@@ -65,7 +65,7 @@ release. Add a tool name to select part of the graph. For example, run
   Gespeichert und über IPC gereicht werden weiter Zahlen (`PlainDateTimeMs`, ms seit 1970 am Ort) und ISO-Texte, weil
   Temporal-Objekte nicht durch IPC gehen. `Date.now()` für Laufzeiten und Drosseln ist in Ordnung. Zwei Ausnahmen
   bleiben bei `Date`: das Skript des Viewers (`packages/media/src/viewer/runtime.ts`, läuft in fremden Browsern) und
-  `utimes` in `packages/media/src/montage-video.ts` (Node verlangt dort ein `Date`).
+  `utimes` in `packages/media/src/montage/montage-video.ts` (Node verlangt dort ein `Date`).
 - Keine echten Forschungsdaten in Tests oder Fixtures.
 - Arbeitsprotokoll (Issue #168): Schritte mit Dateien (Einsammeln, Prüfen, Originale suchen, Ausgeben, Montage,
   Sicherungen, jeder ffmpeg/ffprobe-Aufruf mit Befehlszeile) mit `log(bereich, text)` aus `packages/media/src/log.ts`
@@ -207,10 +207,10 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
    Verlauf nicht und fehlt im Änderungsprotokoll.
 3. Sonst einen deutschen Namen für die CSV in `TABLE_LABEL` (`apps/desktop/src/shared/changelog.ts`, ein Test prüft
    das) und den Namen der Oberfläche in `TABLE_TEXT` (`apps/desktop/src/renderer/i18n/changeLogTexts.ts`, der Typ
-   verlangt ihn) und prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/changelog.ts`) die Zeilen dem richtigen
+   verlangt ihn) und prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/project/changelog.ts`) die Zeilen dem richtigen
    Einsatz zuordnet (`session_id` oder `source_id`).
 4. Gehört die Tabelle zu einem Einsatz: in die Löschliste von `deleteSession` (`packages/core/src/db/store.ts`).
-5. Bestimmt sie, was ausgegeben wird: in `getContentHash` (`packages/media/src/export-state.ts`), sonst bleibt eine
+5. Bestimmt sie, was ausgegeben wird: in `getContentHash` (`packages/media/src/export/export-state.ts`), sonst bleibt eine
    veraltete Ausgabe „aktuell“.
 6. Nach dem Release, das die Stufe enthält: ihren Fingerabdruck in `FROZEN` (`packages/core/test/migrations.test.ts`)
    nachtragen.
@@ -243,10 +243,10 @@ warten.
 
 **Neue Ausgabe-Option:** in `ExportSettings` (`packages/core/src/model.ts`) mit Vorgabewert ergänzen;
 `ProjectExportDefaults` (die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach
-`getExportSettings` (`apps/desktop/src/main/export-settings.ts`), die Attrappe `PROJECT_EXPORT_DEFAULTS`
-(`renderer/platform/fakeExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
-(`packages/media/src/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
-gehört sie außerdem in deren Schlüssel (`packages/media/src/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
+`getExportSettings` (`apps/desktop/src/main/export/export-settings.ts`), die Attrappe `PROJECT_EXPORT_DEFAULTS`
+(`renderer/platform/fakes/fakeExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
+(`packages/media/src/export/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
+gehört sie außerdem in deren Schlüssel (`packages/media/src/export/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
 sonst bleibt eine veraltete Datei im Ordner liegen.
 
 ## Aus Reviews gelernt
@@ -604,8 +604,8 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Kommentare mit.
 - **`vp run test` bleibt still**: keine Warnungen von React (`act(...)`, unbekannte Tags) und keine Fehler in der
   Ausgabe. `scripts/quiet-console.ts` lässt jeden Test scheitern, der unerwartet auf `console.error`/`console.warn`
-  schreibt; so fällt auch ein Raum auf, den eine Fehlergrenze still auffängt. Was React neu zeichnet, läuft in `act`: in UI-Tests über die Hilfen aus `test/shell-app.tsx` (`click`,
-  `press`, `type`, für alles andere `fire`/`settleAfter`) bzw. `interact` aus `test/ui-render.tsx`; jede gemountete
+  schreibt; so fällt auch ein Raum auf, den eine Fehlergrenze still auffängt. Was React neu zeichnet, läuft in `act`: in UI-Tests über die Hilfen aus `test/shell/shell-app.tsx` (`click`,
+  `press`, `type`, für alles andere `fire`/`settleAfter`) bzw. `interact` aus `test/ui/ui-render.tsx`; jede gemountete
   Wurzel wird nach dem Test wieder abgebaut. Stand-ins des Hauptprozesses liefern vollständige Antworten
   (`createSessionView()`). Erwartete Logzeilen fängt der Test mit `vi.spyOn(console, …)` und prüft sie. Lokal sieht
   man die Ausgabe nur ohne Agent-Erkennung von Vitest: `AI_AGENT= CLAUDECODE= vp test run`. (#378)

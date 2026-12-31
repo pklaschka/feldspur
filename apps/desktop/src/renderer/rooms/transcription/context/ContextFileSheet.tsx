@@ -14,13 +14,13 @@ import { SavedMark, Sheet } from "../../../ui/index.ts";
 import { SheetBar } from "../diary/SheetBar.tsx";
 import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { useIsMountedRef } from "../leaving.ts";
-import { TextFieldGroup } from "../TextFieldGroup.tsx";
+import { TextFieldGroup } from "../textFields/TextFieldGroup.tsx";
 import { MentionedBy } from "../diary/ReferenceLine.tsx";
 import { ImageDescriptionField } from "../photo/ImageDescriptionField.tsx";
 import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { useImageDescriptionDraft } from "../photo/useImageDescriptionDraft.ts";
-import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../SearchedText.tsx";
-import { getContextLabel } from "../subject.ts";
+import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../textFields/SearchedText.tsx";
+import { getContextLabel } from "../subject/subject.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import styles from "./ContextFileSheet.module.css";
 

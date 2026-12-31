@@ -16,7 +16,7 @@ export type {
 
 /**
  * What the room “Vorschau” (preview) shows of a session (issue #131): the viewer in its app version and the montage
- * for playing from the originals. Built by `getSessionPreview` (`apps/desktop/src/main/session-preview.ts`), shown in
+ * for playing from the originals. Built by `getSessionPreview` (`apps/desktop/src/main/session/session-preview.ts`), shown in
  * a frame of its own (`apps/desktop/src/renderer/rooms/preview/`).
  */
 export interface SessionPreview {

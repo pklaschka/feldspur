@@ -9,7 +9,7 @@
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import type { DiaryTaskSearch } from "../rooms/timeline/index.ts";
-import { getRoomPlace, type RoomPlace, type JumpTargetSearch } from "./jumpTarget.ts";
+import { getRoomPlace, type RoomPlace, type JumpTargetSearch } from "./search/jumpTarget.ts";
 
 /**
  * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump

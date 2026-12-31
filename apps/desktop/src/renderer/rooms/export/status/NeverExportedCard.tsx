@@ -4,7 +4,7 @@ import type { SessionExportOverview } from "../../../../shared/api.ts";
 import { CommandButton } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
-import { MontageIdText } from "../MontageIdText.tsx";
+import { MontageIdText } from "../montageVideo/MontageIdText.tsx";
 import { DeletedFilesNote } from "./DeletedFilesNote.tsx";
 import { ExportElsewhereNote } from "./ExportElsewhereNote.tsx";
 import { NextExportDurationNote } from "./NextExportDurationNote.tsx";

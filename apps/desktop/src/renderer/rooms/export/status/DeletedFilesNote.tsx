@@ -2,7 +2,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { PlannedExportFile } from "../../../../shared/api.ts";
 import { formatBytes, toIntlLocale } from "../../../i18n/index.ts";
-import { EXPORT_FILE_ROWS } from "../exportFileRows.ts";
+import { EXPORT_FILE_ROWS } from "../exportFileList/exportFileRows.ts";
 import styles from "./DeletedFilesNote.module.css";
 
 /** The copies of the originals as the sentence on what is deleted names them: never the originals themselves. */

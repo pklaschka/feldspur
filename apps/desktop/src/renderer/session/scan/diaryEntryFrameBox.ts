@@ -1,7 +1,7 @@
 /**
  * Where the frame (“Rahmen”) of a diary entry lies on its scan page, in the coordinates of the file and on the page as
  * shown, which may be turned. Everything in relative coordinates 0 … 1 of the page. Pure calculation, tested in
- * `apps/desktop/test/diary-entry-frame-edit.test.ts`.
+ * `apps/desktop/test/rooms/timeline/diary/diary-entry-frame-edit.test.ts`.
  */
 import type { RotationDegrees } from "@feldspur/core/model";
 import type { DiaryEntryFrame } from "../../../shared/api.ts";

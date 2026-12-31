@@ -316,7 +316,7 @@ Tag hält die Commits fest. Den Changelog-Abschnitt per kleinem PR nach `main` h
 Der Workflow prüft und testet zuerst unter Linux, Windows und macOS (die CI prüft Pull Requests und `main`
 sonst nur unter Linux, alle Plattformen mit dem Label `💻 alle-plattformen` oder von Hand), schreibt den Abschnitt in [`CHANGELOG.md`](CHANGELOG.md), setzt die Version in
 `package.json`, `apps/desktop/package.json`, `CITATION.cff` und `.zenodo.json`, zieht Version und Stand in den
-Zitierbeispielen (`handbuch/_zitieren.qmd`) und im README-Kopf (`date` in `README.qmd`, `README.md` gleich mit)
+Zitierbeispielen (`handbuch/bausteine/_zitieren.qmd`) und im README-Kopf (`date` in `README.qmd`, `README.md` gleich mit)
 nach, committet „Release vX“ auf `main`, taggt, baut die Installer für alle Plattformen und legt die GitHub-Release
 mit Installern, `SHA256SUMS.txt` und dem PDF-Handbuch an. Das Handbuch rendert [`handbook.yml`](.github/workflows/handbook.yml) mit Quarto
 und hängt es als `Feldspur-Handbuch-<version>.pdf` an, dazu eine Druckfassung mit 3 mm Beschnitt rundum

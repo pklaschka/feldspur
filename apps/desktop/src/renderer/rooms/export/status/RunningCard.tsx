@@ -5,8 +5,8 @@ import type { ExportProgress, ExportRun } from "../../../../shared/api.ts";
 import { formatBytes } from "../../../i18n/index.ts";
 import { CommandButton, Progress } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
-import { EXPORT_STEP_TEXT } from "../exportStepText.ts";
-import { formatEstimatedDuration } from "../exportTexts.ts";
+import { EXPORT_STEP_TEXT } from "../texts/exportStepText.ts";
+import { formatEstimatedDuration } from "../texts/exportTexts.ts";
 import { StatusCard, StatusCardNote } from "./StatusCard.tsx";
 import styles from "./RunningCard.module.css";
 

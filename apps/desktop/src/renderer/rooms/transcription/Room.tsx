@@ -17,7 +17,7 @@ import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
 import { DiaryTranscriptionSheet } from "./diary/DiaryTranscriptionSheet.tsx";
 import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
 import { RecordingTranscriptImportDialog } from "./import/RecordingTranscriptImportDialog.tsx";
-import { getContextLabel } from "./subject.ts";
+import { getContextLabel } from "./subject/subject.ts";
 import { TranscriptionList } from "./list/TranscriptionList.tsx";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
 import { useTypingIntoNewTranscriptLine } from "./newTranscriptLineTyping.ts";
@@ -26,11 +26,11 @@ import { RecordingPane } from "./recording/RecordingPane.tsx";
 import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
 import { transcription } from "./store.ts";
-import type { TranscriptionSubject } from "./subject.ts";
+import type { TranscriptionSubject } from "./subject/subject.ts";
 import { RecordingTranscriptPane } from "./recordingTranscript/RecordingTranscriptPane.tsx";
-import { TranscriptionMinimap } from "./TranscriptionMinimap.tsx";
-import { useArrival, useHighlightEnd, useSearchMarkEnd } from "./useArrival.ts";
-import { useTranscriptionSubject } from "./useTranscriptionSubject.ts";
+import { TranscriptionMinimap } from "./minimap/TranscriptionMinimap.tsx";
+import { useArrival, useHighlightEnd, useSearchMarkEnd } from "./subject/useArrival.ts";
+import { useTranscriptionSubject } from "./subject/useTranscriptionSubject.ts";
 import styles from "./Room.module.css";
 
 /**

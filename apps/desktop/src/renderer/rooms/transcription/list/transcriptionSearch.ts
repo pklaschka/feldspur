@@ -2,7 +2,7 @@
  * The search of the room “Transkription” (“Im Transkript suchen”): finds the words typed in the lines of all
  * recordings, in the texts of the diary entries, in the descriptions of the photos, in the context items and in the
  * notes on files. Computed in the renderer from the session's view; pure, tested in
- * `apps/desktop/test/room-transcription-search.test.ts`.
+ * `apps/desktop/test/rooms/transcription/room-transcription-search.test.ts`.
  *
  * It walks everything once per query. Measured at 5 000 lines (test “stays fast”): a few milliseconds; the list reads
  * the query through `useDeferredValue`, so typing never waits for it.
@@ -11,8 +11,8 @@ import type { ContextView, SessionView } from "../../../../shared/api.ts";
 import { countSearchedWordsSideBySide, normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
 import { getPhotoSubjects, hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import type { TranscriptionPlace } from "../store.ts";
-import type { TranscriptionSubjectSearch } from "../subject.ts";
-import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
+import type { TranscriptionSubjectSearch } from "../subject/subject.ts";
+import { getContextLabel, getContextSubjectSearch } from "../subject/subject.ts";
 
 /** One place the search found. */
 export interface TranscriptionSearchHit {

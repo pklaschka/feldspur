@@ -11,11 +11,15 @@
  * rules are explained in `apps/desktop/src/renderer/README.md`, tested in `scripts/lint/feldspur.test.ts`.
  */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import { findModuleFunctionConstants } from "./module-functions.mjs";
 import { checkModuleOrder } from "./module-order.mjs";
 
 const RENDERER = "/apps/desktop/src/renderer/";
+
+/** The files Oxlint checks, and that can carry a report about their folder. */
+const LINTED_FILE = /\.[cm]?[jt]sx?$/;
 
 /**
  * What a module may import (besides itself). `shell` assembles everything; the state gallery (`gallery`)
@@ -104,6 +108,14 @@ const rules = {
       };
     },
   },
+
+  "max-folder-files": createFolderSizeRule(
+    "The limit is hard: split the folder by task, so that each subfolder holds what belongs together.",
+  ),
+
+  "recommended-folder-files": createFolderSizeRule(
+    "This is a recommendation: check whether some of the files form a task of their own that deserves a subfolder.",
+  ),
 
   "max-lines": {
     meta: { type: "suggestion", schema: [{ type: "integer" }] },
@@ -1291,4 +1303,37 @@ function reason(comment, word) {
 
 function inRenderer(context) {
   return context.filename.replaceAll("\\", "/").includes(RENDERER);
+}
+
+/**
+ * Reports a folder that holds more files than the number in the options. Every file directly in it counts, stylesheets
+ * and tests too; subfolders do not. One file speaks for its folder: the first by name that Oxlint checks.
+ */
+function createFolderSizeRule(advice) {
+  return {
+    meta: { type: "suggestion", schema: [{ type: "integer" }] },
+    create(context) {
+      const [max] = context.options;
+      return {
+        Program(node) {
+          const names = listFileNames(dirname(context.filename));
+          if (names.length <= max || names.find((name) => LINTED_FILE.test(name)) !== basename(context.filename))
+            return;
+          context.report({
+            node,
+            loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
+            message: `The folder holds ${names.length} files (limit ${max}, subfolders not counted). ${advice}`,
+          });
+        },
+      };
+    },
+  };
+}
+
+/** The files directly in a folder, by name; hidden ones (`.DS_Store`) do not count. */
+function listFileNames(folder) {
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith("."))
+    .map((entry) => entry.name)
+    .sort();
 }

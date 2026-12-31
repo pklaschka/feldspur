@@ -1,17 +1,17 @@
 /**
  * IPC calls for device clocks, part of syncing: reference clock, offset, date, reading of the timestamps, time zone,
  * reading the time evidence from the files anew and clearing the decisions on a device's files. The rules live in
- * `../device-clock.ts` and `../edits.ts`.
+ * `../time-evidence/device-clock.ts` and `../session/edits.ts`.
  */
 import { existsSync } from "node:fs";
 import type { StampMeaning } from "@feldspur/core";
 import { applyReread, rereadChanges, rereadSource, type SourceFileMetadata } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
-import { clearDeviceChecks } from "../decisions.ts";
-import { changeWithDateFromMaterial } from "../material-date.ts";
-import { getSessionView } from "../view.ts";
+import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../time-evidence/device-clock.ts";
+import { clearDeviceChecks } from "../time-evidence/decisions.ts";
+import { changeWithDateFromMaterial } from "../time-evidence/material-date.ts";
+import { getSessionView } from "../view/view.ts";
 import { requireStore, requireStillOpen } from "../state.ts";
 import { IPC, type FeldspurApi } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";

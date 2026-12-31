@@ -198,7 +198,7 @@ export function formatGermanDate(plainDateString: string): string {
 /**
  * Set versions in the files that carry one. packages/* stay unchanged.
  * Besides the metadata (package.json, CITATION.cff, .zenodo.json) also the citation examples in the handbook
- * (handbuch/_zitieren.qmd) and the “Stand” (date) of the README (README.qmd). README.md is updated right away, just as
+ * (handbuch/bausteine/_zitieren.qmd) and the “Stand” (date) of the README (README.qmd). README.md is updated right away, just as
  * `vp run readme` would generate it; the CI check (README matches the building blocks) thus stays green.
  */
 export function bumpFiles(root: string, version: string, date: string): string[] {
@@ -222,7 +222,7 @@ export function bumpFiles(root: string, version: string, date: string): string[]
     text
       .replace(/\(Version [^)\s]+\)/g, `(Version ${version})`)
       .replace(/\(Stand: [^)]+\)/g, `(Stand: ${formatGermanDate(date)})`);
-  edit("handbuch/_zitieren.qmd", setCiteExamples);
+  edit("handbuch/bausteine/_zitieren.qmd", setCiteExamples);
   edit("README.qmd", (text) => text.replace(/^date: .*$/m, `date: ${date}`));
   edit("README.md", (text) => setCiteExamples(text).replace(/^Stand: .*$/m, `Stand: ${formatGermanDate(date)}`));
   edit("CITATION.cff", (text) => {

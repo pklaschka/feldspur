@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useId, type ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { Caption } from "../../../ui/index.ts";
-import { focusByAttribute } from "../focusTargets.ts";
+import { focusByAttribute } from "../textFields/focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { sourceNoteEdits } from "./sourceNoteEdits.ts";
 import { getSourceNotesOfRecording } from "./sourceNoteRange.ts";

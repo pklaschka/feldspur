@@ -5,8 +5,8 @@
  */
 import type { FieldSession } from "@feldspur/core";
 import type { CitationInfo, ProjectInfo, RecentProject, SessionView } from "../../shared/api.ts";
-import { ANCHORS, DEVICES, PROPOSALS } from "./material-devices-fixture.ts";
-import { getSessionPlainDateTimeMs, SOURCES } from "./material-fixture.ts";
+import { ANCHORS, DEVICES, PROPOSALS } from "./material/material-devices-fixture.ts";
+import { getSessionPlainDateTimeMs, SOURCES } from "./material/material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
 /** The time of day at which the first recent project was opened today, as the design shows it. */

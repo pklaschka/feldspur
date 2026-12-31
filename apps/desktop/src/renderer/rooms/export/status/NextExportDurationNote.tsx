@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { SessionExportOverview } from "../../../../shared/api.ts";
-import { formatEstimatedDuration } from "../exportTexts.ts";
+import { formatEstimatedDuration } from "../texts/exportTexts.ts";
 import { StatusCardNote } from "./StatusCard.tsx";
 
 /**

@@ -8,7 +8,7 @@
  * After the last event (photo, scan, diary entry) the video keeps running for at least one minute, so
  * its position lies safely inside the video and does not fall on the last frame.
  *
- * Part of the export: `packages/media/src/session-transcript.ts` plans with it and enters the positions as timestamps
+ * Part of the export: `packages/media/src/documents/session-transcript.ts` plans with it and enters the positions as timestamps
  * into the session transcript; montage video, viewer and edit list follow the same plan. Only computing happens here
  * (time of day ↔ position in the video); cutting happens in `packages/media`. The episodes come from
  * `packages/core/src/episodes.ts`.
@@ -108,7 +108,7 @@ export type MontageQuality = keyof typeof MONTAGE_QUALITIES;
 export function planMontage(
   episodeResult: EpisodeResult,
   /**
-   * Time of day per photo (source) or per diary entry (the caller in `packages/media/src/session-transcript.ts` passes
+   * Time of day per photo (source) or per diary entry (the caller in `packages/media/src/documents/session-transcript.ts` passes
    * the noted-at time); undefined = do not show separately in cards.
    */
   timeOf: (kind: "source" | "diary", id: Id) => PlainDateTimeMs | undefined,

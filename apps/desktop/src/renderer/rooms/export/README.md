@@ -8,13 +8,13 @@ Ausgabe für die Leiste (`ExportRunCard`), die offenen Punkte des Raums (`getExp
 `EXPORT_STEP_TEXT`, die Namen der Arbeitsschritte einer Ausgabe; dazu die Ordnerprüfung, die überall gilt:
 `useStartExportFolderCheckFunction` und `ExportFolderCheckOutcomeDialog` (einmal im Rahmen). Der Hauptprozess meldet
 den laufenden Schritt als Schlüssel (`ExportProgress.exportStep`, Liste `EXPORT_STEPS` in
-`packages/media/src/export-steps.ts`); den Namen schreibt die Oberfläche.
+`packages/media/src/export/export-steps.ts`); den Namen schreibt die Oberfläche.
 
 **Aufbau:** `Room.tsx` lädt die Übersicht (`SessionExportOverview`) und zeigt Gerippe oder Fehler; `ExportRoomContent`
 setzt Leiste (`ExportFolderBar`), Liste der Dateien (`ExportFileList`) und Statusspalte (`ExportStatusColumn`) zusammen.
 In welchem Zustand der Raum ist, rechnet `exportRoomState.ts` aus Übersicht, laufender Ausgabe und letztem Ausgang; was
 jede Zeile der Liste zeigt, rechnet `exportFileListRows.ts`. Beides ist rein und einzeln getestet
-(`apps/desktop/test/room-export.test.tsx`). Die Karten der Statusspalte liegen in `status/`, eine je Zustand.
+(`apps/desktop/test/rooms/export/room-export.test.tsx`). Die Karten der Statusspalte liegen in `status/`, eine je Zustand.
 
 **Zustände** (`ExportRoomState`), in dieser Rangfolge: Ausgabe läuft, nichts auszugeben, Ausgabe hat angehalten
 (Originalprüfung, Fehler, abgebrochen), ein Ordner nur für die nächste Ausgabe gewählt, gerade in einen anderen Ordner
@@ -37,7 +37,7 @@ den er für diesen Einsatz kennt: den Ausgabeordner, den einmalig gewählten ode
 (`isKnownTargetExportFolder` in `main/ipc/export.ts`).
 
 **Einmalig in einen anderen Ordner:** „Einmalig in anderen Ordner ausgeben…“ wählt nur den Ordner und startet nichts.
-Der Hauptprozess merkt ihn sich je Einsatz (`main/one-time-export-folder.ts`), und die Übersicht spricht ab dann von diesem
+Der Hauptprozess merkt ihn sich je Einsatz (`main/export/one-time-export-folder.ts`), und die Übersicht spricht ab dann von diesem
 Ordner: Pfad, Dateiliste, Größen, was dort schon liegt und was gelöscht würde (`oneTimeExportFolder`). Der Raum zeigt
 `OneTimeExportCard` mit „Ausgeben“ und „Doch in den Ausgabeordner“; Letzteres steht auch oben in der Leiste, damit es
 nach einem Fehler oder Abbruch erreichbar ist. Verbraucht ist der Ordner, sobald eine Ausgabe dorthin fertig ist. Nach
@@ -92,7 +92,7 @@ springen. Ist noch nichts gelernt und kaum gerechnet, steht dort „Restzeit noc
 (`exportFailureDiagnosis.ts`); die Knöpfe dazu zeichnet `RemedyButton.tsx`. Ein neuer Fehler ohne Eintrag bekommt
 „Erneut versuchen“. Liegt etwas
 im Ordner im Weg (fremde Datei, offene Datei, fehlende Schreibrechte), steht „Im Ordner zeigen“ dabei. Welche Datei das
-ist, weiß nur der Hauptprozess (`main/export-path-to-fix.ts`, `pathToFix` im Ausgang); die Oberfläche nennt ihm nur den
+ist, weiß nur der Hauptprozess (`main/export/export-path-to-fix.ts`, `pathToFix` im Ausgang); die Oberfläche nennt ihm nur den
 Einsatz. Jeder neue Versuch geht in denselben Ordner und behält, was der gescheiterte anders machte
 (`getRepeatedRequest`): Nach „Dieses Mal in 540p ausgeben“ folgt 360p. Eine seither gewählte Auflösung geht vor.
 

@@ -12,9 +12,9 @@ import { TimeEntry } from "../../../files/index.ts";
 import { CommandButton, Kbd } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { timeline } from "../store.ts";
-import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
-import { TaskProgressLead } from "../TaskProgressLead.tsx";
-import { useTaskSessionView } from "../useTaskSessionView.ts";
+import { TaskPanelHeader } from "../taskPanel/TaskPanelHeader.tsx";
+import { TaskProgressLead } from "../taskPanel/TaskProgressLead.tsx";
+import { useTaskSessionView } from "../taskPanel/useTaskSessionView.ts";
 import {
   filterDecisionPoints,
   hasConflictInspector,

@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { closeApps, fire, openApp } from "./shell-app.tsx";
+import { closeApps, fire, openApp } from "./shell/shell-app.tsx";
 
 afterEach(() => {
   closeApps();

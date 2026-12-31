@@ -98,7 +98,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg xvfb
           cd apps/desktop
-          FELDSPUR_E2E_APP="$PWD/release/dist/linux-unpacked/feldspur" xvfb-run -a vpx test/smoke.e2e.ts
+          FELDSPUR_E2E_APP="$PWD/release/dist/linux-unpacked/feldspur" xvfb-run -a vpx test/e2e/smoke.e2e.ts
 
       - uses: actions/upload-artifact@v7
         with:

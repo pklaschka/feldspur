@@ -8,11 +8,11 @@ import { useState } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { Button } from "../../../ui/index.ts";
-import { TaskLead } from "../TaskLead.tsx";
-import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
-import { TaskProgressLead } from "../TaskProgressLead.tsx";
+import { TaskLead } from "../taskPanel/TaskLead.tsx";
+import { TaskPanelHeader } from "../taskPanel/TaskPanelHeader.tsx";
+import { TaskProgressLead } from "../taskPanel/TaskProgressLead.tsx";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
-import { useTaskSessionView } from "../useTaskSessionView.ts";
+import { useTaskSessionView } from "../taskPanel/useTaskSessionView.ts";
 import { DiaryHelp } from "./DiaryHelp.tsx";
 import { getScanPageDiaryEntryListHandlers, getScanPageListHandlers } from "./diaryTaskHandlers.ts";
 import { getDiaryReturnRoom, type DiaryTaskSearch } from "./diaryTaskSearch.ts";
@@ -22,7 +22,7 @@ import { getDiaryEntriesAtPlace, getDiaryEntriesWithoutScan, getScanGroups } fro
 import { ShownDiaryPlace } from "./ShownDiaryPlace.tsx";
 import { useDiaryEntryCreateMutation } from "../../../files/index.ts";
 import { useDiaryPlace, type DiaryPlaceInAddress } from "./useDiaryPlace.ts";
-import { useExtraFrame } from "./useExtraFrame.ts";
+import { useExtraFrame } from "./diaryEntryFrames/useExtraFrame.ts";
 import styles from "./DiaryTask.module.css";
 
 /** Properties of `DiaryTaskBody`. */

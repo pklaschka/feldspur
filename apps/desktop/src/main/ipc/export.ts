@@ -5,13 +5,13 @@
  * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/export/`) and “Vorschau”
  * (`rooms/preview/`), “Alle Einsätze ausgeben” and the defaults (`project/ProjectExport….tsx`). The export is not an
  * undo step: it does not change research data, only the record of the last export; a change of the defaults is one. The
- * export's work is in `../session-export.ts`.
+ * export's work is in `../export/runs/session-export.ts`.
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ProjectExportDefaults, MontageMode, ProjectStore } from "@feldspur/core";
 import { dialog, shell, type WebContents } from "electron";
-import { getNativeText } from "../native-texts.ts";
+import { getNativeText } from "../window/native-texts.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -22,8 +22,8 @@ import {
   type SessionExportRequest,
   type SessionExportOutcome,
 } from "../../shared/api.ts";
-import { getProjectExportDefaults, setProjectExportDefaults } from "../project-export-defaults.ts";
-import { runSessionExport } from "../session-export.ts";
+import { getProjectExportDefaults, setProjectExportDefaults } from "../export/runs/project-export-defaults.ts";
+import { runSessionExport } from "../export/runs/session-export.ts";
 import {
   abortExport,
   forgetSessionExportOutcome,
@@ -32,31 +32,31 @@ import {
   getSessionExportOutcome,
   setProjectExportOutcome,
   requireNoExportRun,
-} from "../export-run.ts";
-import { getExportStatus } from "../export-settings.ts";
-import { showPathInFileManager } from "../export-path-to-fix.ts";
+} from "../export/export-run.ts";
+import { getExportStatus } from "../export/export-settings.ts";
+import { showPathInFileManager } from "../export/export-path-to-fix.ts";
 import {
   forgetOneTimeExportFolder,
   getOneTimeExportFolder,
   isProjectExportFolder,
   setOneTimeExportFolder,
   takeUpOneTimeExportFolder,
-} from "../one-time-export-folder.ts";
-import { registerOverlayBridge } from "../export-renderer-bridge.ts";
-import { getSessionPreview, logImageRefJPEGFailure } from "../session-preview.ts";
-import { getSessionExportOverview } from "../session-export-overview.ts";
-import { findProjectReadmePath, runProjectExport } from "../project-export.ts";
-import { getProjectExportOverview } from "../project-export-overview.ts";
+} from "../export/one-time-export-folder.ts";
+import { registerOverlayBridge } from "../export/export-renderer-bridge.ts";
+import { getSessionPreview, logImageRefJPEGFailure } from "../session/session-preview.ts";
+import { getSessionExportOverview } from "../export/runs/session-export-overview.ts";
+import { findProjectReadmePath, runProjectExport } from "../export/runs/project-export.ts";
+import { getProjectExportOverview } from "../export/runs/project-export-overview.ts";
 import {
   cancelExportFolderCheck,
   checkExportFolder,
   getCurrentExportFolderCheckRun,
   requireNoExportFolderCheck,
-} from "../export-folder-check-run.ts";
-import { getLearnedPictureSizeFactor } from "../montage-size.ts";
+} from "../export/export-folder-check-run.ts";
+import { getLearnedPictureSizeFactor } from "../export/montage-size.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { estimateMontageBytesPerHour, getExportFileKind, getMontageFormat, isSamePath } from "@feldspur/media";
-import { getCitationInfo } from "../citation.ts";
+import { getCitationInfo } from "../project/citation.ts";
 import { formatSoftwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";

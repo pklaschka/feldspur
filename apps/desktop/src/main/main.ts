@@ -13,15 +13,15 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { pruneMontageCache, removeOutdatedWorkFolders, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
-import { abortExport, isExportRunning, waitForExportRunEnd } from "./export-run.ts";
-import { getMontageCacheRoot } from "./export-folder.ts";
-import { createFileResponse, createUnreadableOriginalResponse } from "./media-response.ts";
+import { abortExport, isExportRunning, waitForExportRunEnd } from "./export/export-run.ts";
+import { getMontageCacheRoot } from "./export/export-folder.ts";
+import { createFileResponse, createUnreadableOriginalResponse } from "./material/media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
-import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./backup.ts";
+import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./project/backup.ts";
 import { registerIpc } from "./ipc/index.ts";
-import { getNativeText, setNativeTextsListener } from "./native-texts.ts";
+import { getNativeText, setNativeTextsListener } from "./window/native-texts.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
-import { applyRememberedUILocale } from "./ui-locale.ts";
+import { applyRememberedUILocale } from "./window/ui-locale.ts";
 import {
   autoBackup,
   closeStore,
@@ -31,11 +31,11 @@ import {
   reportExternalOpenError,
   setWindow,
 } from "./state.ts";
-import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
-import { getStartWindowBackgroundColor } from "./window-background-color.ts";
-import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
-import { recoverWindow } from "./window-recovery.ts";
-import { getStartWindowSizes, keepMinimumSizeWithinDisplay } from "./window-size.ts";
+import { openProjectFromOutside, setProjectSaving } from "./project/project-switch.ts";
+import { getStartWindowBackgroundColor } from "./window/window-background-color.ts";
+import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window/window-closing.ts";
+import { recoverWindow } from "./window/window-recovery.ts";
+import { getStartWindowSizes, keepMinimumSizeWithinDisplay } from "./window/window-size.ts";
 
 /** The texts of a question before the window closes or another project opens. */
 type LeavingQuestionTexts = Record<"stayButton" | "leaveButton" | "message" | "detail", NativeTextKey>;

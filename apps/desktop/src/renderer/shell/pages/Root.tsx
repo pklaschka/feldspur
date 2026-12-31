@@ -7,7 +7,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Outlet } from "@tanstack/react-router";
 import { ErrorNote } from "../../errors/index.ts";
 import { MessagePage, SharedTooltip } from "../../ui/index.ts";
-import { Help } from "../Help.tsx";
+import { Help } from "../help/Help.tsx";
 import { Messages } from "../Messages.tsx";
 import { Pending } from "../Pending.tsx";
 import { StrayDrop } from "../StrayDrop.tsx";

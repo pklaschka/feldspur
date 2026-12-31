@@ -15,8 +15,8 @@
  * 4. Repeat until nothing changes anymore (anchors can form chains).
  *
  * Belongs to “Abgleichen” (sync) and “Durchsehen” (review), but is needed wherever a position is asked for: the main
- * process builds a session's view from it (`apps/desktop/src/main/view.ts`) and checks changes
- * (`apps/desktop/src/main/edits.ts`); `packages/media` uses the result for episodes, anchor suggestions and the session
+ * process builds a session's view from it (`apps/desktop/src/main/view/view.ts`) and checks changes
+ * (`apps/desktop/src/main/session/edits.ts`); `packages/media` uses the result for episodes, anchor suggestions and the session
  * transcript. The input (`ResolveInput`) is loaded by `ProjectStore.loadResolveInput`
  * (`packages/core/src/db/store.ts`). The result is never stored.
  *
@@ -52,7 +52,7 @@ import {
 
 /**
  * Status of a source in the UI: "ok" = certain, "check" = needs checking. "unplaced" (without position, “zuordnen”) is
- * not set by this file: sources without a position are missing from `placements`, `apps/desktop/src/main/view.ts` adds
+ * not set by this file: sources without a position are missing from `placements`, `apps/desktop/src/main/view/view.ts` adds
  * the status.
  */
 export type PlacementStatus = "ok" | "check" | "unplaced";
@@ -149,7 +149,7 @@ export interface ConflictSummary {
 
 /**
  * Position of a source on the timeline (`PlainDateTimeMs`, device clock already corrected) with reason, status and
- * comparison of all evidence. `apps/desktop/src/main/view-sources.ts` builds the source's view for the UI
+ * comparison of all evidence. `apps/desktop/src/main/view/view-sources.ts` builds the source's view for the UI
  * (`SourceView`) from it.
  */
 export interface Placement {
@@ -1133,7 +1133,7 @@ function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
  */
 function pickBest(candidates: Candidate[]): Candidate | undefined {
   return candidates.toSorted((candidateA, candidateB) => {
-    // Confirmed before by hand: a new manual entry removes the confirmation (apps/desktop/src/main/edits.ts).
+    // Confirmed before by hand: a new manual entry removes the confirmation (apps/desktop/src/main/session/edits.ts).
     for (const evidenceKind of ["checked", "manual"] as const)
       if ((candidateA.evidence.evidenceKind === evidenceKind) !== (candidateB.evidence.evidenceKind === evidenceKind))
         return candidateA.evidence.evidenceKind === evidenceKind ? -1 : 1;

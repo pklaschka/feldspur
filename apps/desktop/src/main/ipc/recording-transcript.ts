@@ -1,7 +1,7 @@
 /**
  * IPC calls for the transcript lines of a recording: create, change, split, delete, mark as read, and import a finished
  * transcript with its preview. Registered with the other calls for transcribing (`review.ts`). The rules live in
- * `../recording-transcript.ts`; the counterpart in the UI is the room “Transkription” (`rooms/transcription/`).
+ * `../session/recording-transcript.ts`; the counterpart in the UI is the room “Transkription” (`rooms/transcription/`).
  */
 import { dialog } from "electron";
 import { RECORDING_TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
@@ -14,7 +14,7 @@ import {
   type TranscriptLinePatch,
 } from "../../shared/api.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
-import { getNativeText } from "../native-texts.ts";
+import { getNativeText } from "../window/native-texts.ts";
 import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
 import {
   addTranscriptLine,
@@ -25,8 +25,8 @@ import {
   readRecordingTranscriptFile,
   splitTranscriptLine,
   updateTranscriptLine,
-} from "../recording-transcript.ts";
-import { getSessionView } from "../view.ts";
+} from "../session/recording-transcript.ts";
+import { getSessionView } from "../view/view.ts";
 import { handle } from "./handle.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 

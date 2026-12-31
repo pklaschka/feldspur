@@ -24,7 +24,7 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 - **Neuer Einsatz** (`SessionActions.tsx`, `NewSessionFields.tsx`; Entwurf `neu`): Der Befehl legt den Einsatz sofort
   an, als „Neuer Einsatz“ ohne Datum, und öffnet ihn im Material. Sein Datum folgt dann dem Material: Bis eine Datei
   sagt, welcher Tag es war, trägt er den Tag des Anlegens, danach den Tag der frühesten Aufnahme
-  (`FieldSession.isDateFollowingMaterial`, gesetzt im Hauptprozess, `main/material-date.ts`). Eine eingetippte Uhrzeit
+  (`FieldSession.isDateFollowingMaterial`, gesetzt im Hauptprozess, `main/time-evidence/material-date.ts`). Eine eingetippte Uhrzeit
   nennt keinen Tag, auch nicht an einer Aufnahme: Solange das Datum unbekannt ist, wird sie so vermerkt
   (`TimeEvidence.isDateUnknown`), und sobald es feststeht, zieht sie mit, wie die Notierzeit eines Eintrags ohne Scan.
   Den Tag des Anlegens zeigt die App nirgends: Am Einsatz ist gespeichert, dass noch kein Datum da ist
@@ -81,7 +81,7 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
 - **Forschende** (`Researchers.tsx`, `ResearcherDialog.tsx`, `useResearchers.ts`): wer im Feld war, mit Kürzel, ORCID iD
   und den geführten Geräten. Ein Gerät gibt es je Einsatz neu; gleiche Geräte (Name und Art) fasst der Hauptprozess zu
   einem Eintrag zusammen. Hinzufügen und Ändern laufen über einen Dialog, den Namen und die ORCID iD prüft der
-  Hauptprozess (`main/researchers.ts`). Entfernen fragt nicht nach, sondern meldet sich mit „Rückgängig“; die Geräte
+  Hauptprozess (`main/project/researchers.ts`). Entfernen fragt nicht nach, sondern meldet sich mit „Rückgängig“; die Geräte
   der Person bleiben und gehören dann niemandem.
 
 - **Tabellen** dieser Seite (Forschende, Sicherungen, Änderungsprotokoll, Originaldateien) passen in das kleinste
@@ -92,7 +92,7 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
   die Originale aller Einsätze liegen, nach Ordnern, und wie sie stehen. „Alle Prüfsummen prüfen“ liest jede Datei
   ganz, „Originale suchen…“ (oben für alle, in der Tabelle „Ordner suchen…“ für einen Ordner) erkennt Dateien an der
   Prüfsumme. Eine veränderte Datei lässt sich als neue Fassung übernehmen oder durch die ursprüngliche ersetzen; beides
-  ist ein Schritt für Rückgängig. Die Werte rechnet `main/project-originals.ts`; der laufende Vorgang liegt im
+  ist ein Schritt für Rückgängig. Die Werte rechnet `main/project/project-originals.ts`; der laufende Vorgang liegt im
   Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
 - **Sicherungen** (`Backups.tsx`, Entwurf `projekt-sicherungen`): neueste oben, die ersten sechs, darunter „4 ältere
@@ -102,10 +102,10 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
   Kopie (`copyPath` aus dem Hauptprozess), „Speicherort ändern…“ fragt den Dialog des Systems. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert. Die Spalte „Letzte Änderungen in diesem Stand“
   (`BackupChangeSummarySentence.tsx`) liest der Hauptprozess nach der Zeit aus dem Änderungsprotokoll des offenen Projekts,
-  ohne die Sicherungen zu öffnen (`getBackupChangeSummaries` in `main/changelog.ts`, Kosten dort).
+  ohne die Sicherungen zu öffnen (`getBackupChangeSummaries` in `main/project/changelog.ts`, Kosten dort).
 - **Änderungsprotokoll** (`ChangeLog.tsx`, Entwurf `projekt-protokoll`): eine Tabelle mit Wann, Einsatz, Was und
   Änderung; die letzte Zelle klappt die Werte vorher und nachher auf. Seitenweise geladen, als CSV speicherbar. Jeder Schritt nennt seine Einsätze, die der Hauptprozess aus `session_id` oder `source_id` der
-  geänderten Zeilen bestimmt (`getChangeLogSteps` in `main/changelog.ts`); Einsatz und Suche stehen als
+  geänderten Zeilen bestimmt (`getChangeLogSteps` in `main/project/changelog.ts`); Einsatz und Suche stehen als
   `?session=…&query=…` in der Adresse und werden im Hauptprozess angewandt (`ChangeLogFilter.tsx`, Einsätze als
   `FilterChips` aus `ui`). Sein Schlüssel im
   Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung aktuell. Bereiche, Felder, Arten der Änderung und Werte schreibt
@@ -123,7 +123,7 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
   Montagevideo geht, setzt der Hauptprozess durch. Anders als im Entwurf ist das Montagevideo wählbar.
 
 - `DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
-  steht in `packages/media/src/dataset.ts`.
+  steht in `packages/media/src/dataset/dataset.ts`.
 - `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD, bei Mitwirkenden dazu die Rolle (eine Zeile in `PersonRow.tsx`, die Zeilen und ihre
   Änderungen in `usePersonDrafts.ts`, was an einer Zeile falsch sein kann in `personProblems.ts`). Gespeichert wird
   ein Text mit einer Person je Zeile, die Rolle nach einem Tabulator (`formatContributors`). Darunter (`AddPersonArea.tsx`) „Person aus „Forschende“ hinzufügen“

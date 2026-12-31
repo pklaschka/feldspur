@@ -28,7 +28,7 @@ import {
 import { showToast, type ToastInput } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
 import { getStepName, showsUndoMessage, findShownPlace } from "./history.ts";
-import { getRoomPlaceAddress } from "./jumpTarget.ts";
+import { getRoomPlaceAddress } from "./search/jumpTarget.ts";
 
 /** The message after a step was taken back (`undo`) or done again (`redo`), with what the step did. */
 const STEP_DONE_TEXT = {

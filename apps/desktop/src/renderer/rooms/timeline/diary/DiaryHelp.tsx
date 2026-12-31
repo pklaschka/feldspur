@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import { TaskHelp } from "../TaskHelp.tsx";
+import { TaskHelp } from "../taskPanel/TaskHelp.tsx";
 
-/** The handbook's section on the field diary (`handbuch/_handbuch-tagebuch.qmd`). */
+/** The handbook's section on the field diary (`handbuch/bausteine/_handbuch-tagebuch.qmd`). */
 const DIARY_SECTION = "sec-tagebuch";
 
 /**

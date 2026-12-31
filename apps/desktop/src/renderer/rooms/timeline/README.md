@@ -467,7 +467,7 @@ der Kopf schmaler als 40rem (1280 px mit Seitenleiste), steht die Taste N nur no
 
 ## Schmales Fenster
 
-Das Fenster ist mindestens 1280 × 720 groß (`main/window-size.ts`). Mit „Größer“ (125 %) bleiben davon 1024 × 576
+Das Fenster ist mindestens 1280 × 720 groß (`main/window/window-size.ts`). Mit „Größer“ (125 %) bleiben davon 1024 × 576
 Pixel, auf einem kleinen Bildschirm auch ohne Zoom; mit der Seitenleiste einer Datei hat der Raum dann rund 470 Pixel. Der Raum richtet sich nach dem Platz, den seine Teile haben, nicht nach dem Fenster (Container Queries):
 
 - Die Spalte des Raums rollt selbst, und was in ihr steht, behält seine Höhe (`Room.module.css`): In einem niedrigen
@@ -512,7 +512,7 @@ Lage feststeht, und nur zehn Minuten um die Schätzung; weiter weg gibt es Zufal
 Treffer (ein einzelner Klatscher, eine vage Ähnlichkeit) zählt dort nur so weit neben der Schätzung, wie sie selbst
 ungenau ist, mindestens eine Minute (`MIN_WEAK_PROPOSAL_DISTANCE_MS`); ab zwei passenden Klatschern gilt er auch weiter weg. Ihr Vorschlag steht neben der
 Schätzung (`DeviceClockBasis`), und „Uhr stimmt“ oder eine getippte Abweichung erledigt ihn. War nichts zu vergleichen,
-nennt die Suche den Grund als Wert (`AnchorSearchIssue`, `packages/media/src/sync.ts`) und `getAnchorSearchIssueMessage`
+nennt die Suche den Grund als Wert (`AnchorSearchIssue`, `packages/media/src/analysis/sync.ts`) und `getAnchorSearchIssueMessage`
 macht daraus den Satz: warum nicht, und was hilft.
 
 Am Ende sagt eine Meldung oben über der Achse, wie viele Vorschläge warten. Was nicht verglichen werden konnte, steht als

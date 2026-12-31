@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import { getRecentProjectsQuery, usePlatform } from "../../platform/index.ts";
 import { Start, useProject } from "../../project/index.ts";
-import { getStartPlace } from "../place.ts";
+import { getStartPlace } from "../frame/place.ts";
 import { findRoomPlaceLabel } from "../rooms.ts";
 
 /** The start, or the way on into the open project. */
