@@ -205,8 +205,7 @@ function PictureThumbnailButton(props: {
           scan={lightboxPicture.source}
           scanPageIndex={lightboxPicture.scanPage.scanPageIndex}
           resolutionWidthPx={THUMBNAIL_PDF_RESOLUTION_WIDTH_PX}
-          offersRetry={false}
-          saysFailure={false}
+          onFailureShow="nothing"
         />
       </span>
     </button>

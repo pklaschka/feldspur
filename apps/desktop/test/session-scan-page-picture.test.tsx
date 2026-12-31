@@ -54,9 +54,18 @@ describe("a scan page that cannot be shown", () => {
   });
 
   it("offers no button where screen readers do not reach", async () => {
-    const { host } = await mountPicture({ offersRetry: false });
+    const { host } = await mountPicture({ onFailureShow: "message" });
     await interact(() => void host.querySelector("img")!.dispatchEvent(new Event("error")));
+    expect(host.textContent).toContain("seite-1.jpg lässt sich nicht anzeigen.");
     expect(host.querySelector("button")).toBeNull();
+  });
+
+  it("leaves its place empty where the caller says it, and still reports the failure", async () => {
+    const { host, onFailureChange } = await mountPicture({ onFailureShow: "nothing" });
+    await interact(() => void host.querySelector("img")!.dispatchEvent(new Event("error")));
+    expect(host.querySelector("img")).toBeNull();
+    expect(host.textContent).toBe("");
+    expect(onFailureChange.mock.calls).toEqual([[true]]);
   });
 });
 

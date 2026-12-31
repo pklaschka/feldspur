@@ -26,36 +26,51 @@ export interface ScanPagePictureProps {
   onFailureChange?: (isFailed: boolean) => void;
   /** How far the parent turns the picture clockwise (0 by default): the sentence in its place is turned back by it. */
   rotationDegrees?: number;
-  /** Offers “Erneut laden” with the sentence that the picture cannot be shown; on by default. */
-  offersRetry?: boolean;
   /**
-   * Whether a picture that cannot be shown says so in its place; on by default. Off, its place stays empty: for a
-   * small picture inside a button, where the caller says it (`onFailureChange`) or the lightbox picture beside it does.
+   * What stands in the place of a picture that cannot be shown (`SHOWN_ON_PICTURE_FAILURE`); `"message-and-retry"` by
+   * default.
    */
-  saysFailure?: boolean;
+  onFailureShow?: ShownOnPictureFailure;
 }
 
 /** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
 type PictureProps = ScanPagePictureProps & { onFailed: () => void };
 
+/** What can stand in the place of a picture that cannot be shown, each with the parts it has. */
+const SHOWN_ON_PICTURE_FAILURE = {
+  /** The sentence that the picture cannot be shown, and “Erneut laden”. */
+  "message-and-retry": { hasMessage: true, hasRetryButton: true },
+  /** The sentence alone: where screen readers do not reach, so a button there would be out of their reach. */
+  message: { hasMessage: true, hasRetryButton: false },
+  /**
+   * Its place stays empty: for a small picture inside a button, where the caller says it (`onFailureChange`) or the
+   * lightbox picture beside it does.
+   */
+  nothing: { hasMessage: false, hasRetryButton: false },
+} as const satisfies Record<string, { hasMessage: boolean; hasRetryButton: boolean }>;
+
+/** What stands in the place of a picture that cannot be shown: the keys of `SHOWN_ON_PICTURE_FAILURE`. */
+type ShownOnPictureFailure = keyof typeof SHOWN_ON_PICTURE_FAILURE;
+
 /**
  * The picture of a scan page, upright as the file holds it: an `<img>` for an image scan, a `<canvas>` for a page of a
  * PDF. It fills the box its parent gives it; the parent learns the proportions through `onMeasured` and turns the
  * picture with CSS (`rotationDegrees`). A picture that cannot be shown says so in its place, upright however the
- * page is turned, and offers to try again; another page is tried by itself.
+ * page is turned, and offers to try again, unless `onFailureShow` asks for less; another page is tried by itself.
  */
 export function ScanPagePicture(props: ScanPagePictureProps) {
   const { scan, scanPageIndex, onFailureChange } = props;
   const [failedPictureKey, setFailedPictureKey] = useState<string | null>(null);
   const pictureKey = `${scan.id}#${scanPageIndex}`;
   if (failedPictureKey === pictureKey) {
-    if (props.saysFailure === false) return null;
+    const { hasMessage, hasRetryButton } = SHOWN_ON_PICTURE_FAILURE[props.onFailureShow ?? "message-and-retry"];
+    if (!hasMessage) return null;
     return (
       <PictureFailure
         scan={scan}
         rotationDegrees={props.rotationDegrees ?? 0}
         onRetry={
-          (props.offersRetry ?? true)
+          hasRetryButton
             ? () => {
                 setFailedPictureKey(null);
                 onFailureChange?.(false);

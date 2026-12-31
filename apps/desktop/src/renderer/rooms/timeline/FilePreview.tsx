@@ -139,7 +139,7 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
         scan={source}
         scanPageIndex={0}
         resolutionWidthPx={PDF_SCAN_RESOLUTION_WIDTH_PX}
-        offersRetry={false}
+        onFailureShow="message"
       />
     );
   }
