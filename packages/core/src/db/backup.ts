@@ -13,7 +13,7 @@
  * Restoring never goes over the original, always into a new file (“Als Kopie öffnen”, open as copy).
  *
  * Only the building blocks live here (names, folders, copying, checking). When to back up is decided by the main
- * process: automatically in `apps/desktop/src/main/backup.ts`, by hand and when restoring in
+ * process: automatically in `apps/desktop/src/main/project/backup.ts`, by hand and when restoring in
  * `apps/desktop/src/main/ipc/backups.ts`, before upgrading an older file in `ProjectStore.open`
  * (`packages/core/src/db/store.ts`). `checkProjectFile` runs before an existing file is opened
  * (`apps/desktop/src/main/state.ts`).
@@ -39,7 +39,7 @@ import { findSaveFailureReason } from "./save-failure.ts";
 /** Reason for a backup; part of the file name (`KIND_NAMES`). */
 export type BackupKind = "automatic" | "before-update" | "manual";
 
-/** A found backup, as the UI lists it (`apps/desktop/src/renderer/project/Backups.tsx`). */
+/** A found backup, as the UI lists it (`apps/desktop/src/renderer/project/backups/Backups.tsx`). */
 export interface BackupInfo {
   path: string;
   fileName: string;

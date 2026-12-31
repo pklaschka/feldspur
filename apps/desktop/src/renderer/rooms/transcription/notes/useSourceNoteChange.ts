@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { SessionView } from "../../../../shared/api.ts";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { setSessionView, type Platform } from "../../../platform/index.ts";

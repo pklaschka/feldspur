@@ -3,8 +3,7 @@ import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../../shared/playback-keys.
 import { useCommand } from "../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { stepPlaybackRate } from "./playbackRate.ts";
-import type { RecordingPlayer } from "./recordingPlayer.ts";
-import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 
 /**
  * Attaches what the room's playback commands do while a recording is open: “Abspielen, Anhalten” (F4, also while a line

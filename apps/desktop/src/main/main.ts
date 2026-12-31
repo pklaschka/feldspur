@@ -4,24 +4,32 @@
  *
  * How the app is split: the main process holds the open project (`state.ts`) and works with files, ffmpeg and the
  * project file (`packages/core`, `packages/media`). The UI (`src/renderer`) runs sandboxed in the window and reaches it
- * only via the bridge `window.feldspur` (`src/preload/preload.ts`, interface in `src/shared/api.ts`).
+ * only via the bridge `window.feldspur` (`src/preload/preload.ts`, interface in `src/shared/api/index.ts`).
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { app, BrowserWindow, crashReporter, dialog, protocol } from "electron";
 import { toMilliseconds } from "@feldspur/core/time";
 import { pruneMontageCache, removeOutdatedWorkFolders, setLogEnabled, setToolPaths } from "@feldspur/media";
-import { MEDIA_SCHEME } from "../shared/api.ts";
+import { MEDIA_SCHEME } from "../shared/api/index.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
-import { abortExport, isExportRunning, waitForExportRunEnd } from "./export-run.ts";
-import { getMontageCacheRoot } from "./export-folder.ts";
-import { createFileResponse, createUnreadableOriginalResponse } from "./media-response.ts";
+import { abortExport, getMontageCacheRoot, isExportRunning, waitForExportRunEnd } from "./export/index.ts";
+import { createFileResponse, createUnreadableOriginalResponse } from "./material/index.ts";
 import { resolveToolPaths } from "./tools.ts";
-import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./backup.ts";
+import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS, openProjectFromOutside, setProjectSaving } from "./project/index.ts";
 import { registerIpc } from "./ipc/index.ts";
-import { getNativeText, setNativeTextsListener } from "./native-texts.ts";
+import {
+  applyRememberedUILocale,
+  closeWhenSystemSessionEnds,
+  getNativeText,
+  getStartWindowBackgroundColor,
+  getStartWindowSizes,
+  keepMinimumSizeWithinDisplay,
+  recoverWindow,
+  saveBeforeClosing,
+  setNativeTextsListener,
+} from "./window/index.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
-import { applyRememberedUILocale } from "./ui-locale.ts";
 import {
   autoBackup,
   closeStore,
@@ -31,11 +39,6 @@ import {
   reportExternalOpenError,
   setWindow,
 } from "./state.ts";
-import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
-import { getStartWindowBackgroundColor } from "./window-background-color.ts";
-import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
-import { recoverWindow } from "./window-recovery.ts";
-import { getStartWindowSizes, keepMinimumSizeWithinDisplay } from "./window-size.ts";
 
 /** The texts of a question before the window closes or another project opens. */
 type LeavingQuestionTexts = Record<"stayButton" | "leaveButton" | "message" | "detail", NativeTextKey>;

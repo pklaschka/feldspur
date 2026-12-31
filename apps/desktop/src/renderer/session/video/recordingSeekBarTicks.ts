@@ -1,6 +1,6 @@
 /**
  * The times written above the seek bar of a recording in the lightbox of a video (`RecordingSeekBar`). Pure calculation,
- * tested in `apps/desktop/test/recording-seek-bar.test.ts`.
+ * tested in `apps/desktop/test/renderer/session/recording-seek-bar.test.ts`.
  */
 import { formatDuration, MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
 

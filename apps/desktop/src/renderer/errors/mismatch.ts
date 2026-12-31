@@ -5,7 +5,7 @@
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { Mismatch } from "../../shared/api.ts";
+import type { Mismatch } from "../../shared/api/index.ts";
 
 /** The sentence per kind of mismatch; `noAccess` names the system's code when there is one. */
 const MISMATCH_TEXT = {

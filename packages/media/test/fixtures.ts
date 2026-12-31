@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { MontageFormat } from "../src/layout.ts";
+import type { MontageFormat } from "../src/montage/layout.ts";
 
 /** Video arguments per codec beside H.264: HEVC (libx265) and MPEG-4 Part 2, which the app window does not play. */
 const VIDEO_CODEC_ARGS = {

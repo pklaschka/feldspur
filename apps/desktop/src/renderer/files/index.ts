@@ -10,8 +10,7 @@ export {
   getTimedNeighbours,
   isRecording,
 } from "./fileTasks.ts";
-export { EvidenceList } from "./EvidenceList.tsx";
-export { getEvidenceKindName } from "./evidenceKindText.ts";
+export { EvidenceList, getEvidenceKindName } from "./evidenceList/index.ts";
 export { getFileFormatName, getFileNameWithoutExtension } from "./fileName.ts";
 export { FilePlacement } from "./FilePlacement.tsx";
 export { TimeEntry } from "./TimeEntry.tsx";

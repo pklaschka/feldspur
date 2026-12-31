@@ -1,8 +1,8 @@
 /**
  * The shots of a montage as the UI asks for them: which one runs at a position, and which recordings the montage plays
- * at all. Pure functions over `MontagePreview` (`packages/media/src/montage-preview.ts`).
+ * at all. Pure functions over `MontagePreview` (`packages/media/src/montage/montage-preview.ts`).
  */
-import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../shared/api.ts";
+import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../shared/api/index.ts";
 
 /**
  * Which shot runs at a position of the montage.

@@ -1,10 +1,10 @@
 /**
  * `window.feldspur`: the UI's bridge to the main process (project file, files, ffmpeg). The methods are described by
- * `FeldspurApi` in `apps/desktop/src/shared/api.ts`; the bridge is set up by `apps/desktop/src/preload/preload.ts`, the
+ * `FeldspurApi` in `apps/desktop/src/shared/api/index.ts`; the bridge is set up by `apps/desktop/src/preload/preload.ts`, the
  * handlers live under `apps/desktop/src/main/ipc/`. In the UI only `apps/desktop/src/renderer/platform/bridge.ts`
  * accesses it (lint rule `feldspur/no-bridge`).
  */
-import type { FeldspurApi } from "../shared/api.ts";
+import type { FeldspurApi } from "../shared/api/index.ts";
 
 declare global {
   /**

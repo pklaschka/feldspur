@@ -1,10 +1,10 @@
 import { toPlainTimeString } from "@feldspur/core/time";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { SessionView } from "../../../../shared/api.ts";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 import { LineClampedText } from "../../../ui/index.ts";
-import { SearchedText } from "../SearchedText.tsx";
+import { SearchedText } from "../textFields/index.ts";
 import { transcription } from "../store.ts";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { MAX_SEARCH_HIT_COUNT, searchTranscription, type TranscriptionSearchHit } from "./transcriptionSearch.ts";

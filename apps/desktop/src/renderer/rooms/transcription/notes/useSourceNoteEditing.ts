@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffectEvent, useLayoutEffect, useState } from "react";
-import type { SessionView, SourceNoteView } from "../../../../shared/api.ts";
+import type { SessionView, SourceNoteView } from "../../../../shared/api/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { createSerialQueue } from "../serialQueue.ts";
 import { isSameSourceNoteDraft, type SourceNoteDraft } from "./newSourceNoteDrafts.ts";

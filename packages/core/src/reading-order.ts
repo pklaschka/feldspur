@@ -1,8 +1,8 @@
 /**
  * Reading order of the diary (= „Lesereihenfolge“): the order in which the scans, their pages and the entries on them
  * are read, as the task “Tagebuch” lists them. One place for all who order by it: the main process numbers the
- * entries of the view and finds the entry a margin note belongs to (`apps/desktop/src/main/view-diary.ts`), the
- * export lists margin notes and entries with the same noted-at time in it (`packages/media/src/session-transcript.ts`),
+ * entries of the view and finds the entry a margin note belongs to (`apps/desktop/src/main/view/view-diary.ts`), the
+ * export lists margin notes and entries with the same noted-at time in it (`packages/media/src/session-transcript/session-transcript.ts`),
  * and the context items without an order of their own follow it (`getContextItems` in `resolve.ts`). Without Node.
  */
 import type { DiaryEntry, Source } from "./model.ts";

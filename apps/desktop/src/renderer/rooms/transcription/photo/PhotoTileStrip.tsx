@@ -1,6 +1,6 @@
 /** The strip above the photo subject sheet for a stack of photos: one tile per photo, to go straight to any of them. */
 import { useLingui } from "@lingui/react/macro";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { getDescriptionProps, getSharedTooltipProps } from "../../../ui/index.ts";
 import styles from "./PhotoTileStrip.module.css";
 

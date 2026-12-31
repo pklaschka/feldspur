@@ -6,7 +6,7 @@
 import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState, type KeyboardEvent } from "react";
-import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import type { Command } from "../../commands/index.ts";
 import { invalidateSessionView } from "../../platform/index.ts";
 import {

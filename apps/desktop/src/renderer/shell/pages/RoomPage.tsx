@@ -10,9 +10,9 @@ import { SessionOpenWorkProvider } from "../../platform/index.ts";
 import { MessagePage } from "../../ui/index.ts";
 import { NAV_COMMANDS } from "../commands.ts";
 import { findRoom } from "../rooms.ts";
-import { useOpenWork } from "../useOpenWork.ts";
+import { useOpenWork } from "../openWork/index.ts";
 import { useOpenRoomId } from "../useOpenRoomId.ts";
-import { useSeekToJumpTarget } from "../useSeekToJumpTarget.ts";
+import { useSeekToJumpTarget } from "../search/index.ts";
 import { NotFound } from "./NotFound.tsx";
 
 /**

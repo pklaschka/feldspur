@@ -2,7 +2,7 @@
  * The application menu (menu bar) as the UI sends it to the main process (`setMenu`): its menus and entries, and the
  * value lists of what the system's own menu items do.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 /** One entry of the application menu: a command of the UI, something the system does itself, or a line. */

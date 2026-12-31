@@ -3,7 +3,7 @@
  * evidence states. Pure functions over the file's `SourceView`; `FilePlacement` and `EvidenceList` write the words.
  */
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { EvidenceView, SourceView } from "../../shared/api.ts";
+import type { EvidenceView, SourceView } from "../../shared/api/index.ts";
 
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
 export function findBasisFile(source: SourceView, sources: readonly SourceView[]): SourceView | null {

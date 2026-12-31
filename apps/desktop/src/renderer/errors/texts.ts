@@ -11,9 +11,7 @@
 import { msg } from "@lingui/core/macro";
 import { UNEXPECTED } from "@feldspur/core/errors";
 import type { AllErrors } from "../../shared/error-codes.ts";
-import { CORE_TEXTS } from "./texts/core.ts";
-import { MAIN_TEXTS } from "./texts/main.ts";
-import { MEDIA_TEXTS } from "./texts/media.ts";
+import { CORE_TEXTS, MAIN_TEXTS, MEDIA_TEXTS } from "./texts/index.ts";
 import type { ErrorText, ErrorTexts } from "./types.ts";
 
 /** For everything unexpected and for codes this version of the UI does not know. */

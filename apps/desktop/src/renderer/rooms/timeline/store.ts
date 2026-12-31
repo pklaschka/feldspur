@@ -5,9 +5,9 @@
  * Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
-import type { StoredAnchorPoint } from "./anchorPoints.ts";
+import type { StoredAnchorPoint } from "./tasks/index.ts";
 import type { TimelineTaskId } from "./taskPaths.ts";
-import type { RememberedViewport } from "./timelineViewport.ts";
+import type { RememberedViewport } from "./axis/index.ts";
 
 /**
  * What takes the place of the task in the task panel for a while, until it is settled or left.

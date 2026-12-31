@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from "react";
-import type { TranscriptLineView } from "../../../../shared/api.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import type { TranscriptLineView } from "../../../../shared/api/index.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { findTranscriptLineAtPosition } from "./transcriptLines.ts";
 import { findTranscriptLineRow } from "./findTranscriptLineRow.ts";
 

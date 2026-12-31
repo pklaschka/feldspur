@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { exportSession } from "../src/export.ts";
-import { applyImport, scanPaths } from "../src/import.ts";
+import { exportSession } from "../src/export/export.ts";
+import { applyImport, scanPaths } from "../src/import/import.ts";
 import { log, logCommand, logSize, setLogEnabled, setLogSink } from "../src/log.ts";
 import { hasFFmpeg, makeFieldDay } from "./fixtures.ts";
 

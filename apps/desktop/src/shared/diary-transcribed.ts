@@ -1,10 +1,10 @@
 /**
  * When a diary entry counts as typed up (= „abgetippt“, `DiaryEntry.isTranscribed`): decided by the change of entry
- * mode or text itself. The main process stores it (`main/diary.ts`), and the diary transcription sheet and the
+ * mode or text itself. The main process stores it (`main/diary/diary.ts`), and the diary transcription sheet and the
  * stand-ins of gallery and tests foresee it with the same rule.
  */
 import type { DiaryEntry } from "@feldspur/core/model";
-import type { DiaryEntryPatch } from "./api.ts";
+import type { DiaryEntryPatch } from "./api/index.ts";
 
 /** What of an entry decides whether it counts as typed up. */
 export type DiaryEntryForm = Pick<DiaryEntry, "diaryEntryMode" | "shortText" | "fullText" | "isTranscribed">;

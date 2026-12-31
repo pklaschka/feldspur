@@ -1,15 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
 import { useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../shared/api/index.ts";
 import { Button } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
 import type { TranscriptListItem } from "./externalTranscriptItems.ts";
-import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
-import { TranscriptLineTooltips } from "./TranscriptLineTooltips.tsx";
+import {
+  TranscriptLineRow,
+  TranscriptLineTooltips,
+  useSetClosedTranscriptLineTimeToPosition,
+} from "./editedTranscriptLine/index.ts";
 import { useActiveTranscriptLineFollowing } from "./useActiveTranscriptLineFollowing.ts";
-import { useSetClosedTranscriptLineTimeToPosition } from "./useSetClosedTranscriptLineTimeToPosition.ts";
 import { useListScrollToTranscriptLines } from "./useListScrollToTranscriptLines.ts";
 import styles from "./TranscriptLineList.module.css";
 

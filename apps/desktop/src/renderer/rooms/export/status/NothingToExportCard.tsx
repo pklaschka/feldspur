@@ -3,7 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { Ref } from "react";
-import type { SessionExportability } from "../../../../shared/api.ts";
+import type { SessionExportability } from "../../../../shared/api/index.ts";
 import { SESSION_DETAILS_COMMANDS } from "../../../commands/index.ts";
 import { CommandButton } from "../../../ui/index.ts";
 import { StatusCard } from "./StatusCard.tsx";

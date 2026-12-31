@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import type { FocusEvent } from "react";
-import type { SourceNoteView, SourceView } from "../../../../shared/api.ts";
+import type { SourceNoteView, SourceView } from "../../../../shared/api/index.ts";
 import { useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { IconButton } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { sourceNoteEdits } from "./sourceNoteEdits.ts";
 import { SourceNoteFields } from "./SourceNoteFields.tsx";
 import { useSourceNoteEditing } from "./useSourceNoteEditing.ts";

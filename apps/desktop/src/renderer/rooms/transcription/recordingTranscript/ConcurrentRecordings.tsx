@@ -1,10 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { getSharedTooltipProps, LinkButton } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 import { transcription } from "../store.ts";
-import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
+import { useShowSubjectFunction } from "../subject/index.ts";
 import { getConcurrentRecordings, getSameMomentAtMediaMs } from "./externalTranscriptItems.ts";
 import styles from "./ConcurrentRecordings.module.css";
 

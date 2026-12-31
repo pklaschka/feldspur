@@ -5,14 +5,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { useCommand } from "../../commands/index.ts";
 import { Switch } from "../../ui/index.ts";
 import { PREVIEW_COMMANDS } from "./commands.ts";
 import { getTimelineRoomAddress } from "./editAddress.ts";
 import { ProvisionalEpisodesNote } from "./ProvisionalEpisodesNote.tsx";
 import { preview } from "./store.ts";
-import { UncertainPlacementNote } from "./UncertainPlacementNote.tsx";
+import { UncertainPlacementNote } from "./uncertainPlacementNote/index.ts";
 import styles from "./PreviewLead.module.css";
 
 /**

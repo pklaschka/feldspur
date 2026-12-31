@@ -16,7 +16,7 @@ import { I18nRoot, setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
 import {
   createQueryClient,
-  createFakePlatform,
+  createMockPlatform,
   PlatformProvider,
   type Platform,
 } from "../src/renderer/platform/index.ts";
@@ -216,7 +216,7 @@ describe("bridge", () => {
       message: "main/state.noProject",
     };
     const api = addErrorRevival(
-      createFakePlatform({
+      createMockPlatform({
         getCurrentProject: () =>
           Promise.reject(new Error(`Error invoking remote method: Error: feldspur-error:${JSON.stringify(wire)}`)),
         getPathForFile: () => {
@@ -256,7 +256,7 @@ function getDefinedCodes(): string[] {
 async function show(error: unknown, calls: Partial<Platform> = {}) {
   const host = document.createElement("div");
   const tree: ReactNode = (
-    <PlatformProvider platform={createFakePlatform(calls)} queryClient={createQueryClient()}>
+    <PlatformProvider platform={createMockPlatform(calls)} queryClient={createQueryClient()}>
       <I18nRoot>
         <ErrorNote error={error} />
       </I18nRoot>

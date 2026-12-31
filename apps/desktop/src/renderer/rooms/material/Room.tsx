@@ -7,7 +7,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { useCommand } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
@@ -18,20 +18,13 @@ import {
   usePlatform,
 } from "../../platform/index.ts";
 import { CommandButton } from "../../ui/index.ts";
-import { useCollect } from "./collect.ts";
-import { ImportResultNotes } from "./ImportResultNotes.tsx";
-import { Collecting } from "./Collecting.tsx";
+import { Collecting, DropZone, ImportResultNotes, useCollect } from "./collecting/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { FileDialogs } from "./FileDialogs.tsx";
-import { DeviceCard } from "./DeviceCard.tsx";
-import { getDeviceGroups } from "./devices.ts";
+import { FileDialogs, getChosenSources, useOpenFileLightboxCommand } from "./fileDialogs/index.ts";
+import { DeviceCard, getDeviceGroups } from "./devices/index.ts";
 import { useEndLostDrag } from "./drag.ts";
-import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
-import { getFileRowId } from "./FileRow.tsx";
-import { useScrollToNewFile } from "./useScrollToNewFile.ts";
-import { useOpenFileLightboxCommand } from "./useOpenFileLightboxCommand.ts";
-import { getChosenSources } from "./fileTasks.ts";
+import { getFileRowId, useScrollToNewFile } from "./fileRows/index.ts";
 import { countFilterMatches } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
 import { useFileCheck } from "./file-check.ts";

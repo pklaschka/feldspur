@@ -1,11 +1,11 @@
 /**
- * States of the gallery for the band „Nicht gespeichert“ (`shell/UnsavedChangesBand.tsx`). The design shows it in the
+ * States of the gallery for the band „Nicht gespeichert“ (`shell/frame/UnsavedChangesBand.tsx`). The design shows it in the
  * room “Transkription”, which is not built yet; the band belongs to the frame and looks the same in every room, so the
  * states rename the phone in the room “Material” while the drive with the project file is gone.
  */
 import { showAfterSteps, showApp, type GalleryStep } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
-import { PROJECT, SESSION_VIEW } from "./fixtures.ts";
+import { PROJECT, SESSION_VIEW } from "./fixtures/index.ts";
 import { DEVICE_MENU_SELECTOR, getDeviceEntrySelector, MATERIAL_ROOM_PATH } from "./material-selectors.ts";
 import type { GalleryState } from "./states.tsx";
 

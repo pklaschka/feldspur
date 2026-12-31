@@ -1,15 +1,15 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
-import type { LastSessionExport } from "../../../../shared/api.ts";
+import type { LastSessionExport } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { usePlatform } from "../../../platform/index.ts";
 import { formatBytes, formatDateTime } from "../../../i18n/index.ts";
 import { Badge, CommandButton, CommandIconButton, LinkButton, Note } from "../../../ui/index.ts";
 import type { CitedMoment } from "../citationText.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
-import { MontageIdText } from "../MontageIdText.tsx";
+import { MontageIdText } from "../montageVideo/index.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
-import { formatTookDuration } from "../exportTexts.ts";
+import { formatTookDuration } from "../exportTexts/index.ts";
 import { StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
 import styles from "./FinishedCard.module.css";
 

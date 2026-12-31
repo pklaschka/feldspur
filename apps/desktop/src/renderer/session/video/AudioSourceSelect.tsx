@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, type ReactNode } from "react";
-import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { getFileNameWithoutExtension } from "../../files/index.ts";
 import { announce, getTooltipProps, Select, Tooltip } from "../../ui/index.ts";
 import { getAudioSourceCandidatesOfSession } from "../audioSources.ts";

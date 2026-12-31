@@ -2,7 +2,7 @@
  * How exactly a time of day was typed that is read or heard in a file itself: “Anker setzen” asks it when the time
  * takes the place of the second point, and the sidebar of a file asks it for a time entered there.
  */
-import { PRECISION_UNCERTAINTY_MS, type Precision } from "../../../shared/api.ts";
+import { PRECISION_UNCERTAINTY_MS, type Precision } from "../../../shared/api/index.ts";
 
 /**
  * How exactly a time that is read or heard can be typed: per level the choice offers the ± uncertainty in

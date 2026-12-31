@@ -11,9 +11,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createSessionTranscript, getSessionTranscriptOptions } from "@feldspur/media";
-import { formatMixTrackTitle } from "../packages/media/src/montage-video.ts";
+import { formatMixTrackTitle } from "../packages/media/src/montage/montage-video.ts";
 import { formatSessionTranscriptHtml } from "../packages/media/src/viewer/html.ts";
-import type { Still } from "../packages/media/src/stills.ts";
+import type { Still } from "../packages/media/src/montage/stills.ts";
 import { createDesignStore, SESSION_ID } from "./gallery-preview-session.ts";
 
 const VIDEO_FILE_NAME = "Beispiel.mp4";

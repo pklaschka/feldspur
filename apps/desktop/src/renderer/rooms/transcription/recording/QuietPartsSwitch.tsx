@@ -1,10 +1,9 @@
 import { Trans } from "@lingui/react/macro";
-import type { SessionView } from "../../../../shared/api.ts";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { Switch } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "./recordingPlayer.ts";
-import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 
 /** Properties of `QuietPartsSwitch`. */
 export interface QuietPartsSwitchProps {

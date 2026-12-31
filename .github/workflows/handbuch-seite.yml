@@ -1,7 +1,7 @@
 name: Handbuch-Webseite
 
-# Baut Begleittext und Handbuch (handbuch/) als Webseite mit PDF und veröffentlicht sie auf GitHub Pages.
-# Prüft außerdem, dass README.md zu README.qmd und den Textbausteinen in handbuch/ passt.
+# Baut Begleittext und Handbuch (handbook/) als Webseite mit PDF und veröffentlicht sie auf GitHub Pages.
+# Prüft außerdem, dass README.md zu README.qmd und den Textbausteinen in handbook/ passt.
 # Einmalig nötig: Settings → Pages → Source „GitHub Actions“.
 # In Pull Requests wird nur gebaut und geprüft, nicht veröffentlicht.
 on:
@@ -9,14 +9,14 @@ on:
   push:
     branches: [main]
     paths:
-      - "handbuch/**"
+      - "handbook/**"
       - "README.qmd"
       - "README.md"
       - ".github/actions/quarto/**"
       - ".github/workflows/handbuch-seite.yml"
   pull_request:
     paths:
-      - "handbuch/**"
+      - "handbook/**"
       - "README.qmd"
       - "README.md"
       - ".github/actions/quarto/**"
@@ -45,14 +45,14 @@ jobs:
         run: |
           vp run readme
           git diff --exit-code README.md || {
-            echo "::error::README.md passt nicht zu README.qmd und handbuch/. Bitte \`vp run readme\` ausführen."
+            echo "::error::README.md passt nicht zu README.qmd und handbook/. Bitte \`vp run readme\` ausführen."
             exit 1
           }
       # Quarto baut Webseite und PDF; check-external.ts bricht ab, wenn die Seite etwas von fremden Servern lädt.
-      - run: quarto render handbuch
+      - run: quarto render handbook
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: handbuch/_site
+          path: handbook/_site
           # Wird nur im selben Lauf veröffentlicht.
           retention-days: 1
 

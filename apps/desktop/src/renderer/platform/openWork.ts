@@ -6,7 +6,7 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import type { ToOptions } from "@tanstack/react-router";
-import type { ExportStatus } from "../../shared/api.ts";
+import type { ExportStatus } from "../../shared/api/index.ts";
 
 /**
  * One open work item (= „offene Aufgabe“) of the list “Offen”: a sentence and the link that leads to the exact place

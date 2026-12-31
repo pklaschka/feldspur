@@ -2,7 +2,7 @@
  * Channel names of the calls between UI and main process, and the types of their arguments and replies by channel
  * (`CallArgs`, `CallReply`), which bridge and handlers share.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
@@ -46,8 +46,8 @@ type CallMethod<C extends CallChannel> = Extract<FeldspurApi[CallKeyOf<C>], (...
  *
  * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls.
  * `overlay:` and `image-ref-jpeg:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
- * `apps/desktop/src/main/export-renderer-bridge.ts`), `window:` likewise when the window closes
- * (`apps/desktop/src/main/window-closing.ts`). The order of the entries has no meaning.
+ * `apps/desktop/src/main/export/export-renderer-bridge.ts`), `window:` likewise when the window closes
+ * (`apps/desktop/src/main/window/window-closing.ts`). The order of the entries has no meaning.
  */
 export const IPC = {
   newProject: "project:new",

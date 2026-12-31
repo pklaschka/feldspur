@@ -6,7 +6,9 @@
 import { SECOND_DURATION_MS, type MonotonicMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
-import { applyVolume, closeSharedAudioContext, setListeningGain } from "../../../../platform/volume/index.ts";
+// door: the page inside the frame only sets the volume, and the door would bring the query cache of the measurement along.
+import { applyVolume, closeSharedAudioContext, setListeningGain } from "../../../../platform/volume/volumeRouting.ts";
+// door: the page inside the frame has neither React nor stores, so it takes the small door.
 import { CuedMedia, JointStart, LeadingMedia, StartLatency } from "../../../../session/mediaSync/index.ts";
 import { assignElements } from "./assignElements.ts";
 import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";

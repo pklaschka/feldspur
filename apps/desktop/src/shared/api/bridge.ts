@@ -2,7 +2,7 @@
  * `FeldspurApi`: all calls available to the UI as `window.feldspur` (`apps/desktop/src/preload/preload.ts`), split by
  * UI area. A UI module can thus state which part it needs (`MaterialApi`) instead of requiring the whole interface.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { MaterialApi } from "./bridge-material.ts";

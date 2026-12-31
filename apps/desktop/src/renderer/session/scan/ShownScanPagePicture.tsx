@@ -3,7 +3,7 @@
  * lightbox.
  */
 import { useState, type ReactNode } from "react";
-import type { ScanPageView } from "../../../shared/api.ts";
+import type { ScanPageView } from "../../../shared/api/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import { isTurnedSideways } from "./diaryEntryFrameBox.ts";
 import { ScanPagePicture, type ScanPagePictureProps } from "./ScanPagePicture.tsx";

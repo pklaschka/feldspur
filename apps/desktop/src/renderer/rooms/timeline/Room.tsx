@@ -5,26 +5,26 @@
  */
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useId } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { runCommand } from "../../commands/index.ts";
 import { getEnvelopesQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { getAxisRange, getContentRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { TimelineMinimap } from "./TimelineMinimap.tsx";
+import {
+  getTracks,
+  Timeline,
+  TimelineMinimap,
+  type Track,
+  useOccupiedRange,
+  useTimelineViewport,
+} from "./axis/index.ts";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { preventPressOnSpaceKeyUp, togglePlaybackOnSpaceKeyDown } from "./spaceKey.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
-import { Timeline } from "./Timeline.tsx";
-import { getTracks, type Track } from "./tracks.ts";
-import { TaskPanel } from "./TaskPanel.tsx";
-import { useTimelinePlayback } from "./useTimelinePlayback.ts";
-import { useTimelineViewport } from "./useTimelineViewport.ts";
-import { FileInspector } from "./FileInspector.tsx";
-import { useInspectedFile } from "./useInspectedFile.ts";
-import { useOccupiedRange } from "./useOccupiedRange.ts";
+import { ConflictInspector, findInspectedDecisionPoint, TaskPanel } from "./tasks/index.ts";
+import { useTimelinePlayback } from "./playback/index.ts";
+import { FileInspector, useInspectedFile } from "./fileInspector/index.ts";
 import { useOpenTask } from "./useOpenTask.ts";
-import { ConflictInspector } from "./decisions/ConflictInspector.tsx";
-import { findInspectedDecisionPoint } from "./decisions/decisionPoints.ts";
 import styles from "./Room.module.css";
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */

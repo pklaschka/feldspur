@@ -1,7 +1,7 @@
 import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans } from "@lingui/react/macro";
 import type { ReactNode, Ref } from "react";
-import type { SessionExportOutcome } from "../../../../shared/api.ts";
+import type { SessionExportOutcome } from "../../../../shared/api/index.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
 import { ExportAgainButton } from "./ExportAgainButton.tsx";
 import {

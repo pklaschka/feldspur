@@ -2,10 +2,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { ExportRun, ProjectInfo } from "../../../shared/api.ts";
+import type { ExportRun, ProjectInfo } from "../../../shared/api/index.ts";
 import { getExportRunQuery, usePlatform } from "../../platform/index.ts";
 import { Progress, SessionDateAndTitle } from "../../ui/index.ts";
-import { EXPORT_STEP_TEXT } from "./exportStepText.ts";
+import { EXPORT_STEP_TEXT } from "./exportTexts/index.ts";
 import styles from "./ExportRunCard.module.css";
 
 /**

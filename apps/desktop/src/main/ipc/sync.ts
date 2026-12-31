@@ -5,7 +5,7 @@
  * Counterparts in the UI (`apps/desktop/src/renderer/`): the room “Zeitachse” (`rooms/timeline/`): suggestions and
  * anchors, fine alignment (`AnchorRefinementFlow.tsx`) and the sidebar for a file (`FileInspector.tsx`), which also
  * resolves conflicts; times by hand also in the room “Material” (`files/TimeEntry.tsx`). The rules live in
- * `../edits.ts`, `../decisions.ts` and `../anchors.ts`; a position is never stored here, only evidence and anchors from
+ * `../session/edits.ts`, `../time-evidence/decisions.ts` and `../time-evidence/anchors.ts`; a position is never stored here, only evidence and anchors from
  * which `packages/core/src/resolve.ts` recomputes it.
  */
 import type { ProjectStore, VolumeSetting } from "@feldspur/core";
@@ -20,18 +20,27 @@ import {
   type DecideManyInput,
   type TimeEvidenceInput,
   type VolumeLevelsMeasurement,
-} from "../../shared/api.ts";
+} from "../../shared/api/index.ts";
 import {
   addTimeEvidence,
   findDeviceSyncedByTimeEvidence,
   removeEvidence,
   setVolumeSetting,
   toggleEvidence,
-} from "../edits.ts";
-import { confirmPlacement, decideMany, decidePlacement } from "../decisions.ts";
-import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
-import { getSessionView } from "../view.ts";
-import { findUnreachableSourcesForAnalysis } from "../originals.ts";
+} from "../session/index.ts";
+import {
+  addManualAnchor,
+  confirmAnchors,
+  confirmPlacement,
+  decideMany,
+  decidePlacement,
+  findProposalsToConfirm,
+  formatEvidenceKindHolds,
+  getEvidenceKindName,
+  replaceAnchor,
+} from "../time-evidence/index.ts";
+import { getSessionView } from "../view/index.ts";
+import { findUnreachableSourcesForAnalysis } from "../project/index.ts";
 import {
   getMainWindow,
   runningAnalyses,
@@ -42,7 +51,6 @@ import {
 } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { formatEvidenceKindHolds, getEvidenceKindName } from "../evidence-kind-text.ts";
 import { defineBusyError, defineErrors, type ErrorsOf, defineOutsideError, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {

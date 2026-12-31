@@ -5,22 +5,19 @@
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
-import type { ContextView, SessionView, SourceView } from "../../../../shared/api.ts";
+import type { ContextView, SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
 import { countSearchedWordsSideBySide } from "../../../platform/index.ts";
 import { SavedMark, Sheet } from "../../../ui/index.ts";
-import { SheetBar } from "../diary/SheetBar.tsx";
+import { SheetBar } from "../SheetBar.tsx";
 import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { useIsMountedRef } from "../leaving.ts";
-import { TextFieldGroup } from "../TextFieldGroup.tsx";
-import { MentionedBy } from "../diary/ReferenceLine.tsx";
-import { ImageDescriptionField } from "../photo/ImageDescriptionField.tsx";
-import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
-import { useImageDescriptionDraft } from "../photo/useImageDescriptionDraft.ts";
-import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../SearchedText.tsx";
-import { getContextLabel } from "../subject.ts";
+import { SearchedText, TextFieldGroup, useIsPlaceHighlighted, useSearchQueryAt } from "../textFields/index.ts";
+import { MentionedBy } from "../diary/index.ts";
+import { hasImageDescription, ImageDescriptionField, useImageDescriptionDraft } from "../photo/index.ts";
+import { getContextLabel } from "../subject/index.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import styles from "./ContextFileSheet.module.css";
 

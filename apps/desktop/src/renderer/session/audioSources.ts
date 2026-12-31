@@ -1,8 +1,8 @@
 /**
  * “Ton hören von”: which other recordings can lend their sound to the picture of the open one, and whether the chosen
- * one runs at a point. Pure, tested in `apps/desktop/test/session-audio-sources.test.ts`.
+ * one runs at a point. Pure, tested in `apps/desktop/test/renderer/session/session-audio-sources.test.ts`.
  */
-import type { SessionView, SourceView } from "../../shared/api.ts";
+import type { SessionView, SourceView } from "../../shared/api/index.ts";
 import { getPlayableRecordings, type PlayableRecording } from "./sounds.ts";
 
 /** Where a recording lies on the time axis: from its start up to, but not at, its end (`PlainDateTimeMs`). */

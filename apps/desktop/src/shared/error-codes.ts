@@ -8,39 +8,45 @@
  */
 import type { CoreErrors } from "@feldspur/core/error-codes";
 import type { MediaErrors } from "@feldspur/media/error-codes";
-import type { AnchorsErrors } from "../main/anchors.ts";
-import type { BackupErrors } from "../main/backup.ts";
-import type { CitationErrors } from "../main/citation.ts";
-import type { ContextErrors } from "../main/context.ts";
-import type { DecisionsErrors } from "../main/decisions.ts";
-import type { DevicesErrors } from "../main/devices.ts";
-import type { DiaryErrors } from "../main/diary.ts";
-import type { EditsErrors } from "../main/edits.ts";
-import type { EpisodesErrors } from "../main/episodes.ts";
-import type { ExportRendererBridgeErrors } from "../main/export-renderer-bridge.ts";
-import type { ExportRunErrors } from "../main/export-run.ts";
-import type { FollowUpsErrors } from "../main/follow-ups.ts";
-import type { BackupIpcErrors } from "../main/ipc/backups.ts";
-import type { DeviceClockIpcErrors } from "../main/ipc/device-clock.ts";
-import type { ProjectIpcErrors } from "../main/ipc/project.ts";
-import type { ReviewIpcErrors } from "../main/ipc/review.ts";
-import type { ScanPagesErrors } from "../main/scan-pages.ts";
-import type { SessionsIpcErrors } from "../main/ipc/sessions.ts";
-import type { SyncIpcErrors } from "../main/ipc/sync.ts";
-import type { NotesErrors } from "../main/notes.ts";
-import type { OriginalsErrors } from "../main/originals.ts";
-import type { ExportFolderCheckRunErrors } from "../main/export-folder-check-run.ts";
-import type { PageImagesErrors } from "../main/page-images.ts";
-import type { FileCheckRunErrors } from "../main/file-check-run.ts";
-import type { ProjectExportErrors } from "../main/project-export.ts";
-import type { ResearchersErrors } from "../main/researchers.ts";
-import type { DeviceClockErrors } from "../main/device-clock.ts";
-import type { SessionErrors } from "../main/session.ts";
-import type { SessionMoveErrors } from "../main/session-move.ts";
-import type { SourcesErrors } from "../main/sources.ts";
+import type {
+  AnchorsErrors,
+  DecisionsErrors,
+  DeviceClockErrors,
+  TypedTimesErrors,
+} from "../main/time-evidence/index.ts";
+import type {
+  BackupErrors,
+  CitationErrors,
+  FollowUpsErrors,
+  OriginalsErrors,
+  ResearchersErrors,
+} from "../main/project/index.ts";
+import type {
+  ContextErrors,
+  EditsErrors,
+  EpisodesErrors,
+  NotesErrors,
+  RecordingTranscriptErrors,
+  SessionErrors,
+  SessionMoveErrors,
+} from "../main/session/index.ts";
+import type { DevicesErrors, FileCheckRunErrors, SourcesErrors } from "../main/material/index.ts";
+import type { DiaryErrors, PageImagesErrors, ScanPagesErrors } from "../main/diary/index.ts";
+import type {
+  ExportFolderCheckRunErrors,
+  ExportRendererBridgeErrors,
+  ExportRunErrors,
+  ProjectExportErrors,
+} from "../main/export/index.ts";
+import type {
+  BackupIpcErrors,
+  DeviceClockIpcErrors,
+  ProjectIpcErrors,
+  ReviewIpcErrors,
+  SessionsIpcErrors,
+  SyncIpcErrors,
+} from "../main/ipc/index.ts";
 import type { StateErrors } from "../main/state.ts";
-import type { RecordingTranscriptErrors } from "../main/recording-transcript.ts";
-import type { TypedTimesErrors } from "../main/typed-times.ts";
 import type { SharedCitationErrors } from "./citation.ts";
 
 /** Errors registered by the main process and the shared files. */

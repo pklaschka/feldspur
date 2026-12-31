@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useId, type ReactNode } from "react";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { Dialog, Progress } from "../../../ui/index.ts";
 import { ImportDialogActions } from "./ImportDialogActions.tsx";

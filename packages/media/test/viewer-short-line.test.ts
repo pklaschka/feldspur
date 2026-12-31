@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { MontageSegment } from "@feldspur/core";
-import type { SessionTranscript, SessionTranscriptEntry } from "../src/session-transcript.ts";
+import type { SessionTranscript, SessionTranscriptEntry } from "../src/session-transcript/session-transcript.ts";
 import { getShortLine } from "../src/viewer/short-line.ts";
 
 /** Lead-in, episode 1, gap, episode 2, tail; every gap is a card of three seconds. */

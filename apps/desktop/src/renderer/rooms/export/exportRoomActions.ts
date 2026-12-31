@@ -2,7 +2,7 @@
  * What the cards and links of the room “Ausgabe” can ask the room to do; built once for the whole room
  * (`useExportRoomActions.ts`).
  */
-import type { ProjectExportDefaults, SessionExportOutcome, SessionExportRequest } from "../../../shared/api.ts";
+import type { ProjectExportDefaults, SessionExportOutcome, SessionExportRequest } from "../../../shared/api/index.ts";
 
 /** The calls of the room “Ausgabe” that its parts trigger with a button or link. */
 export interface ExportRoomActions {

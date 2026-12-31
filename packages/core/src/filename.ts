@@ -7,7 +7,7 @@
  * Names with day and month but no year ("21. Sept. um 11-42") need the date of the file's metadata beside them
  * (`parseYearlessTimeFromFilename`).
  *
- * Part of collecting: `packages/media/src/evidence.ts` turns the result into time evidence (`TimeEvidence`) of kind
+ * Part of collecting: `packages/media/src/import/evidence.ts` turns the result into time evidence (`TimeEvidence`) of kind
  * “filename”. The custom pattern is stored on the device (`Device.filenamePattern`).
  */
 import { isValidPlainDateTime, createPlainDateTimeMs, type PlainDateTimeMs, toMilliseconds } from "./time.ts";

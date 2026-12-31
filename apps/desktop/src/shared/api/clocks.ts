@@ -3,7 +3,7 @@
  * suggestions from the audio analysis and its run. The `…View` types are parts of the session's view, the `…Input`
  * types what the UI sends back.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { DeviceClock, SourceKind } from "@feldspur/core";

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { applyImport, scanPaths } from "../src/import.ts";
+import { applyImport, scanPaths } from "../src/import/import.ts";
 import { countMissingScanPages, countPDFPages, isPDFJSDrawingSetupWarning } from "../src/pdf-pages.ts";
 import { makePDF } from "./fixtures.ts";
 

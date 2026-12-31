@@ -14,7 +14,7 @@ import {
   type SessionView,
   type SourceView,
   type TimeOrigin,
-} from "../../shared/api.ts";
+} from "../../shared/api/index.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDate, formatPrecisionChoice, formatUncertainty, PRECISION_QUESTION } from "../i18n/index.ts";
 import {
@@ -29,7 +29,7 @@ import {
   Note,
   Segmented,
 } from "../ui/index.ts";
-import { EnteredTimeEvidenceList } from "./EnteredTimeEvidenceList.tsx";
+import { EnteredTimeEvidenceList } from "./evidenceList/index.ts";
 import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";

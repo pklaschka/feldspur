@@ -3,13 +3,13 @@
  * one.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ContextView, DiaryEntryView, SessionView } from "../../../../shared/api.ts";
+import type { ContextView, DiaryEntryView, SessionView } from "../../../../shared/api/index.ts";
 import { IconButton, MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
-import { useGetContextNameFunction } from "../list/ContextSection.tsx";
-import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
+import { useGetContextNameFunction } from "../list/index.ts";
+import { getContextLabel, getContextSubjectSearch } from "../subject/index.ts";
 import { ReferenceChip, ReferenceLine } from "./ReferenceLine.tsx";
 import { useDiaryEntryRefChanges } from "./useDiaryEntryRefChanges.ts";
-import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
+import type { SessionSaveQueue } from "./diaryEntryText/index.ts";
 
 /** Properties of `DiaryEntryRefs`. */
 export interface DiaryEntryRefsProps {

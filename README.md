@@ -1,4 +1,5 @@
-<!-- Erzeugt aus README.qmd und handbuch/ (vp run readme). Bitte dort ändern, nicht hier. -->
+<!-- Erzeugt aus README.qmd und handbook/ (vp run readme). Bitte dort ändern, nicht hier. -->
+<!-- many-files: Git, GitHub, Zenodo und die Werkzeuge suchen ihre Dateien im obersten Ordner. -->
 <div align="center">
 
 <img src="packaging/icon.svg" alt="" width="112">
@@ -259,20 +260,20 @@ Abgleich mit dem Begleitprotokoll des Testpakets als Test:
 
 ## Handbuch und README
 
-Begleittext und Handbuch liegen als [Quarto](https://quarto.org)-Manuskript in [`handbuch/`](handbuch) (Text unter
+Begleittext und Handbuch liegen als [Quarto](https://quarto.org)-Manuskript in [`handbook/`](handbook) (Text unter
 CC BY 4.0). **Diese README wird aus `README.qmd` und denselben Textbausteinen erzeugt**; Änderungen bitte dort machen.
 Bauen mit Quarto 1.9 im PATH:
 
 ```sh
-quarto render handbuch                 # Webseite und PDF nach handbuch/_site/ (auch: vp run handbook)
+quarto render handbook                 # Webseite und PDF nach handbook/_site/ (auch: vp run handbook)
 vp run readme                          # README.md aus README.qmd neu erzeugen (quarto render + vp fmt)
 ```
 
 Das PDF setzt das in Quarto enthaltene Typst, LaTeX ist nicht nötig. Die Webseite lädt nichts von fremden Servern
-(keine CDNs, keine Webfonts) und setzt keine Cookies; `handbuch/check-external.ts` prüft das nach jedem Rendern. Der Workflow
+(keine CDNs, keine Webfonts) und setzt keine Cookies; `handbook/check-external.ts` prüft das nach jedem Rendern. Der Workflow
 „Handbuch-Webseite“ prüft außerdem, dass README.md zu den Quellen passt, und veröffentlicht die Seite bei Änderungen
 auf main über GitHub Pages (einmalig unter Settings → Pages die Quelle „GitHub Actions“ wählen). Bildschirmfotos in
-`handbuch/bilder/` zeigen nur erfundene Daten.
+`handbook/images/` zeigen nur erfundene Daten.
 
 ## Installationspaket
 
@@ -316,7 +317,7 @@ Tag hält die Commits fest. Den Changelog-Abschnitt per kleinem PR nach `main` h
 Der Workflow prüft und testet zuerst unter Linux, Windows und macOS (die CI prüft Pull Requests und `main`
 sonst nur unter Linux, alle Plattformen mit dem Label `💻 alle-plattformen` oder von Hand), schreibt den Abschnitt in [`CHANGELOG.md`](CHANGELOG.md), setzt die Version in
 `package.json`, `apps/desktop/package.json`, `CITATION.cff` und `.zenodo.json`, zieht Version und Stand in den
-Zitierbeispielen (`handbuch/_zitieren.qmd`) und im README-Kopf (`date` in `README.qmd`, `README.md` gleich mit)
+Zitierbeispielen (`handbook/includes/_zitieren.qmd`) und im README-Kopf (`date` in `README.qmd`, `README.md` gleich mit)
 nach, committet „Release vX“ auf `main`, taggt, baut die Installer für alle Plattformen und legt die GitHub-Release
 mit Installern, `SHA256SUMS.txt` und dem PDF-Handbuch an. Das Handbuch rendert [`handbook.yml`](.github/workflows/handbook.yml) mit Quarto
 und hängt es als `Feldspur-Handbuch-<version>.pdf` an, dazu eine Druckfassung mit 3 mm Beschnitt rundum

@@ -1,9 +1,9 @@
 /** The line below the photo subject sheet: which photo subject comes next, and the way to the time axis. */
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { toHourMinutePlainTimeString } from "../../../session/index.ts";
-import { SubjectLink } from "../diary/SubjectLink.tsx";
+import { SubjectLink } from "../subject/index.ts";
 import styles from "./PhotoSubjectFooter.module.css";
 
 /** Properties of `PhotoSubjectFooter`. */

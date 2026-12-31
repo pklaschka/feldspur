@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { SessionView, SourceView, RecordingTranscriptImportMode } from "../../../../shared/api.ts";
-import { focusByAttribute, TRANSCRIPT_LINE_TEXT_ATTRIBUTE } from "../focusTargets.ts";
-import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcriptLines.ts";
+import type { SessionView, SourceView, RecordingTranscriptImportMode } from "../../../../shared/api/index.ts";
+import { focusByAttribute, TRANSCRIPT_LINE_TEXT_ATTRIBUTE } from "../textFields/index.ts";
+import { getTranscriptLinesOfRecording } from "../recordingTranscript/index.ts";
 import { useRecordingTranscriptFile, type RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
 import { useRecordingTranscriptImportMutation } from "./useRecordingTranscriptImportMutation.ts";
 

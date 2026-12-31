@@ -1,16 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef } from "react";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { useCommand } from "../../commands/index.ts";
 import { Button, Slider, Switch } from "../../ui/index.ts";
 import type { AxisRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import type { TimelineViewport } from "./timelineViewport.ts";
+import { type TimelineViewport, useEpisodesSwitchMutation } from "./axis/index.ts";
 import { Legend } from "./Legend.tsx";
-import { PlaybackButton } from "./PlaybackButton.tsx";
-import { PlaybackTimeField } from "./PlaybackTimeField.tsx";
-import { useEpisodesSwitchMutation } from "./useEpisodesSwitchMutation.ts";
+import { PlaybackButton, PlaybackTimeField } from "./playback/index.ts";
 import styles from "./TimelineToolbar.module.css";
 import { getInvokerProps } from "../../ui/index.ts";
 

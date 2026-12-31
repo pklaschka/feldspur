@@ -5,7 +5,7 @@
  * they are shown. The type `DeviceClockState` lives in `shared/api/clocks.ts`, so that `ui` can show it.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api.ts";
+import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api/index.ts";
 
 /**
  * How a device's clock stands.
@@ -83,4 +83,15 @@ export function findAnchoredDevice(
   const secondDevice = findDeviceOfSource(anchor.b.sourceId);
   if (firstDevice?.offsetAnchorId === anchor.id || secondDevice?.isReference) return firstDevice;
   return secondDevice;
+}
+
+/**
+ * The first set anchor that sets the clock of a device; `null` when none does. A device with several anchors leads to
+ * the first; the others are reached at their marks on the axis.
+ */
+export function findDeviceAnchor(
+  sessionView: Pick<SessionView, "sources" | "allDevices" | "anchors">,
+  deviceId: string,
+): AnchorView | null {
+  return sessionView.anchors.find((anchor) => findAnchoredDevice(anchor, sessionView)?.id === deviceId) ?? null;
 }

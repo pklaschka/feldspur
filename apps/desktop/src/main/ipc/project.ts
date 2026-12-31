@@ -3,9 +3,9 @@
  * `backups.ts`.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`shell/App.tsx`,
- * `project/Recent.tsx`), undo (`shell/history.ts`, `shell/History.tsx`), change log (`project/ChangeLog.tsx`), overview
- * (`project/Overview.tsx`), backups (`project/Backups.tsx`) and “Feldspur zitieren” (cite Feldspur,
- * `shell/Citation.tsx`).
+ * `project/start/Recent.tsx`), undo (`shell/history.ts`, `shell/History.tsx`), change log (`project/changeLog/ChangeLog.tsx`), overview
+ * (`project/overview/Overview.tsx`), backups (`project/backups/Backups.tsx`) and “Feldspur zitieren” (cite Feldspur,
+ * `shell/help/Citation.tsx`).
  */
 import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -13,9 +13,13 @@ import { basename, dirname, join } from "node:path";
 import { clipboard, ClipboardItem, dialog, shell } from "electron";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo } from "@feldspur/core";
-import { getNativeText, setNativeTexts } from "../native-texts.ts";
-import { rememberUILocale } from "../ui-locale.ts";
-import { setWindowBackgroundColor } from "../window-background-color.ts";
+import {
+  getNativeText,
+  rememberUILocale,
+  setAppMenu,
+  setNativeTexts,
+  setWindowBackgroundColor,
+} from "../window/index.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -25,17 +29,22 @@ import {
   type PlaceInProject,
   type TextEdit,
   TEXT_EDITS,
-} from "../../shared/api.ts";
-import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
-import { setAppMenu } from "../menu.ts";
-import { getOverviewSessions } from "../export-settings.ts";
-import { allowShowingInFolder, showAllowedPathInFolder } from "../paths-to-show.ts";
-import { getSessionView } from "../view.ts";
-import { findHistoryTarget } from "../history-target.ts";
-import { switchProject } from "../project-switch.ts";
+} from "../../shared/api/index.ts";
+import {
+  cancelCitationLookup,
+  findHistoryTarget,
+  forgetProject,
+  formatChangeLogCsv,
+  getChangeLogSteps,
+  getCitationInfo,
+  getRecentProjects,
+  lookupCitationDoi,
+  rememberLastPlace,
+  switchProject,
+} from "../project/index.ts";
+import { allowShowingInFolder, getOverviewSessions, showAllowedPathInFolder } from "../export/index.ts";
+import { getSessionView } from "../view/index.ts";
 import { handleUndoableChange } from "./undoable.ts";
-import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";
-import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../citation.ts";
 import { isCitationLink } from "../../shared/citation.ts";
 import type { NativeTexts } from "../../shared/native-texts.ts";
 import {
@@ -193,13 +202,13 @@ function registerAppIpc(): void {
     if (isCitationLink(String(url))) await shell.openExternal(String(url));
   });
   handle(IPC.showInFolder, (_event, path: string) => showAllowedPathInFolder(String(path)));
-  // Application menu: built by the UI from its commands (`renderer/shell/menu.ts`).
+  // Application menu: built by the UI from its commands (`renderer/shell/nativeMenu/menu.ts`).
   handle(IPC.setMenu, (_event, menus: AppMenu[]) => setAppMenu(menus));
   // Texts of the operating system's own windows, in the UI's language (`shared/native-texts.ts`).
   handle(IPC.setNativeTexts, (_event, texts: NativeTexts) => setNativeTexts(texts));
-  // The UI's language for the start of the next window (`../ui-locale.ts`); anything but a language code is ignored.
+  // The UI's language for the start of the next window (`../window/ui-locale.ts`); anything but a language code is ignored.
   handle(IPC.rememberUILocale, (_event, locale: string) => rememberUILocale(String(locale)));
-  // The ground of the page, for the window behind it (`../window-background-color.ts`); anything but a hex color is
+  // The ground of the page, for the window behind it (`../window/window-background-color.ts`); anything but a hex color is
   // ignored.
   handle(IPC.setWindowBackgroundColor, (_event, hexColor: string) =>
     setWindowBackgroundColor(getMainWindow(), String(hexColor)),

@@ -413,7 +413,7 @@ export const MIGRATIONS: readonly string[] = [
   `,
   // 24: whether the compressor is on reads as a state, in the column as in the code (`Source.isVolumeCompressed`),
   // instead of the verb “compress”. Only the name changes, never a value; the change log gets the same name, as in
-  // stage 20. The export fingerprint contains the name (`FINGERPRINT_VERSION` in `packages/media/src/export-state.ts`).
+  // stage 20. The export fingerprint contains the name (`FINGERPRINT_VERSION` in `packages/media/src/export/export-state.ts`).
   `
   ALTER TABLE sources RENAME COLUMN volume_compress TO is_volume_compressed;
   UPDATE change_log
@@ -426,7 +426,7 @@ export const MIGRATIONS: readonly string[] = [
     WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.volume_compress') IS NOT NULL;
   `,
   // 25: a session's date can follow its material: while it does, it is the day of the earliest placed recording, until
-  // a date is set by hand (`apps/desktop/src/main/material-date.ts`). Sessions from before were all dated by hand, so
+  // a date is set by hand (`apps/desktop/src/main/time-evidence/material-date.ts`). Sessions from before were all dated by hand, so
   // they start with 0 and their dates never move; neither the montage ID nor the export fingerprint contains the value.
   `
   ALTER TABLE sessions ADD COLUMN is_date_following_material INTEGER NOT NULL DEFAULT 0;
@@ -441,7 +441,7 @@ export const MIGRATIONS: readonly string[] = [
   // Plus the PDF page counts as a cache, and per diary entry the entry a margin note (= „Randnotiz“, an entry without
   // its own time) belongs to and whether the researcher said that an entry ends on its page. In the frames of diary
   // entries the scan page is called `scanPageIndex` instead of `page`, in the change log too (as in stage 19); the
-  // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/session-transcript.ts`).
+  // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/session-transcript/session-transcript.ts`).
   // The page number entered by hand on a frame is called `diaryPageNumber` instead of `pageNo` (the montage ID hashes
   // it as `pageNo`), and the column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in
   // the change log too.
@@ -638,7 +638,7 @@ export const MIGRATIONS: readonly string[] = [
   // settings of an export, the number of a step and the name of the project. A bare “kind”, “mode” or “name” does not
   // say of what. The change log gets the same new names. Only names change, never a value; the montage ID contains none
   // of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 at the time, in
-  // `packages/media/src/export-state.ts`).
+  // `packages/media/src/export/export-state.ts`).
   `
   ALTER TABLE sources RENAME COLUMN kind TO source_kind;
   ALTER TABLE time_evidence RENAME COLUMN kind TO evidence_kind;

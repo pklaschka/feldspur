@@ -1,8 +1,8 @@
 /**
  * The transcript lines of a recording as its seek bar in the lightbox of a video marks and names them
- * (`RecordingSeekBar`). Pure calculation, tested in `apps/desktop/test/recording-seek-bar.test.ts`.
+ * (`RecordingSeekBar`). Pure calculation, tested in `apps/desktop/test/renderer/session/recording-seek-bar.test.ts`.
  */
-import type { TranscriptLineView } from "../../../shared/api.ts";
+import type { TranscriptLineView } from "../../../shared/api/index.ts";
 
 /** A transcript line as the seek bar knows it: where its stroke stands, and what the mark at the pointer says of it. */
 export type SeekBarTranscriptLine = Pick<TranscriptLineView, "atMediaMs" | "speaker" | "text">;

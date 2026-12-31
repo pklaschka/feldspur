@@ -2,9 +2,9 @@
  * The photo subjects of the room “Transkription” in the order of the list and of “Nächstes Motiv”. A photo is one file;
  * a photo subject (= „Motiv“) is what counts once: a single photo, or a stack (= „Stapel“) of photos that show the
  * same. It is held by its photo on top, which has its time and its description. Pure, tested in
- * `apps/desktop/test/room-transcription-photo-order.test.ts`.
+ * `apps/desktop/test/renderer/rooms/transcription/room-transcription-photo-order.test.ts`.
  */
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 
 /** Where a photo stands: its subject among the photo subjects, and itself among the photos of that subject. */
 export interface PhotoPlace {

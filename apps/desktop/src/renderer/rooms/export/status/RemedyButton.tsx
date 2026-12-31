@@ -1,6 +1,6 @@
 /** The ways out of a failed export (`FailedCard.tsx`), each as a button. Which ones, `exportFailureDiagnosis.ts` says. */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ExportSpaceNeed, ProjectExportDefaults, SessionExportRequest } from "../../../../shared/api.ts";
+import type { ExportSpaceNeed, ProjectExportDefaults, SessionExportRequest } from "../../../../shared/api/index.ts";
 import { Button, CommandButton } from "../../../ui/index.ts";
 import { formatVideoHeight } from "../../../i18n/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";

@@ -7,12 +7,12 @@ import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
 import { findSaveFailureReason } from "@feldspur/core/save-failure";
-import { IPC, type ProjectInfo } from "../shared/api.ts";
-import { abortExport, forgetExportOutcomes, isExportRunning } from "./export-run.ts";
-import { forgetOneTimeExportFolders } from "./one-time-export-folder.ts";
-import { cancelFileCheckRun } from "./file-check-run.ts";
-import { refreshLastPlace, rememberProject } from "./recent.ts";
-import { AutoBackup } from "./backup.ts";
+import { IPC, type ProjectInfo } from "../shared/api/index.ts";
+import { abortExport, forgetExportOutcomes, forgetOneTimeExportFolders, isExportRunning } from "./export/index.ts";
+import { cancelFileCheckRun } from "./material/index.ts";
+import { refreshLastPlace, rememberProject } from "./project/index.ts";
+// door: the one backup is created while this file loads, and the door would load files that need this one first.
+import { AutoBackup } from "./project/backup.ts";
 import {
   defineBusyError,
   defineErrors,

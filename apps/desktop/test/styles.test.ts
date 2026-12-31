@@ -31,7 +31,7 @@ describe("filter chips for the kinds of files", () => {
     ${"photo"}
     ${"diary"}
   `("a chip for $sourceKind has the soft ground of its kind, its border and icon the full color", ({ sourceKind }) => {
-    const chipRule = read("ui/FilterChips.module.css").split(`&.${sourceKind} {`)[1]!.split("}")[0];
+    const chipRule = read("ui/fields/FilterChips.module.css").split(`&.${sourceKind} {`)[1]!.split("}")[0];
     expect(chipRule).toContain(`--chip-ground-color: var(--kind-${sourceKind}-soft);`);
     expect(chipRule).toContain(`--chip-tone-color: var(--kind-${sourceKind});`);
   });
@@ -43,7 +43,7 @@ describe("table of the folders with originals", () => {
     ${"“Größe stimmt”"} | ${"sizeOnlyState"}
     ${"“unverändert”"}  | ${"unchangedState"}
   `("$state stays on one line", ({ className }) => {
-    const stateRule = read("project/OriginalFolders.module.css").split(`.${className} {`)[1]!.split("}")[0];
+    const stateRule = read("project/originals/OriginalFolders.module.css").split(`.${className} {`)[1]!.split("}")[0];
     expect(stateRule).toContain("white-space: nowrap;");
   });
 });

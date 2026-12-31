@@ -1,7 +1,7 @@
 /**
  * Developer tool: collect a folder, import it into an in-memory project
  * and print the table from sketch A. Uses the same building blocks as the app: `scanPaths` and `applyImport`
- * (collecting, `packages/media/src/import.ts`) and `resolveTimeline` (position from time evidence,
+ * (collecting, `packages/media/src/import/import.ts`) and `resolveTimeline` (position from time evidence,
  * `packages/core/src/resolve.ts`). The project lives only in memory, nothing changes on disk.
  *
  *   pnpm probe <folder> [--reference <file name>] [--anchor <a.ext>@<sec>=<b.ext>@<sec>] [--diary <file>@<hh:mm>]

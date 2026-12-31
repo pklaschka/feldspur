@@ -1,6 +1,6 @@
 /*
  * The tooltips of the page (`packages/media/src/viewer/tooltips.ts`), styled as those of the app
- * (`ui/Tooltip.module.css`). The script places them, so nothing here says where they stand.
+ * (`ui/overlays/Tooltip.module.css`). The script places them, so nothing here says where they stand.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
 @layer design {

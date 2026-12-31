@@ -1,4 +1,4 @@
-import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../../shared/api.ts";
+import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../../shared/api/index.ts";
 import {
   DiaryEntryFrameOutlines,
   getDiaryEntryFramesOnScanPage,

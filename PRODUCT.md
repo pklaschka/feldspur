@@ -141,7 +141,7 @@ Montage-ID für jede Ausgabe. Aussagen über andere Werkzeuge und über Literatu
 
 - Die eigene Forschung als Ausgangsfall: „Mehr-als-menschliche Kommunikation – von (und mit?) Ottern im Kontext
   Zoo“, vier Tage, 708 Artefakte (Handbuch, Kapitel „Motivation“).
-- Handbuch (`handbuch/`), mit Einordnung gegenüber QDA-Programmen, Annotation und Schnitt samt Literatur.
+- Handbuch (`handbook/`), mit Einordnung gegenüber QDA-Programmen, Annotation und Schnitt samt Literatur.
 - Vortrag am Lehrstuhl für Europäische Ethnologie / Empirische Kulturwissenschaft der Uni Würzburg, 26.11.2026,
   Folien und Handout (Repo `feldspur-slides`).
 - Infografik-Leitfaden und Graphical Abstract (Projektdateien, `feldspur-design/infografik`).

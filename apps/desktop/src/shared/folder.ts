@@ -1,6 +1,6 @@
 /**
  * Folders as they are shown, with the home folder as “~”. `formatFolder` is for “Zuletzt geöffnet” (recent) and is
- * computed by the main process (`apps/desktop/src/main/recent.ts`), which knows the home folder; `shortenHomeFolder` is
+ * computed by the main process (`apps/desktop/src/main/project/recent.ts`), which knows the home folder; `shortenHomeFolder` is
  * for the export folder in the UI, which does not.
  */
 

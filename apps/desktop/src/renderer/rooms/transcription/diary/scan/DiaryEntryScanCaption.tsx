@@ -3,7 +3,7 @@
  * on.
  */
 import { Trans } from "@lingui/react/macro";
-import type { DiaryEntryView, ScanPageView, SessionView } from "../../../../../shared/api.ts";
+import type { DiaryEntryView, ScanPageView, SessionView } from "../../../../../shared/api/index.ts";
 import { Badge, LinkButton } from "../../../../ui/index.ts";
 import styles from "./DiaryEntryScanCaption.module.css";
 

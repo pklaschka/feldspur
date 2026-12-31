@@ -2,7 +2,7 @@
  * How certain the place of a file on the time axis is, and which device's clock would settle an uncertain one. Pure
  * functions over the session's view.
  */
-import type { DeviceView, SessionView, SourceView } from "../../shared/api.ts";
+import type { DeviceView, SessionView, SourceView } from "../../shared/api/index.ts";
 
 /**
  * Whether Feldspur only assumes where a file lies: the time axis draws it dashed (hollow for a photo) until its

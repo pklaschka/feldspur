@@ -86,7 +86,7 @@ jobs:
       # an dem scripts/lint/feldspur.test.ts scheitert.
       - run: vp run test --shard=${{ matrix.teil }}/${{ env.TEST_TEILE }}
 
-  # Die Rauchtests (apps/desktop/test/*.e2e.ts) laufen einzeln nacheinander; test/run-e2e.ts verteilt sie reihum auf
+  # Die Rauchtests (apps/desktop/test/e2e/*.e2e.ts) laufen einzeln nacheinander; test/e2e/run-e2e.ts verteilt sie reihum auf
   # die Teile. Jeder Teil baut die App selbst (rund 15 Sekunden).
   e2e:
     strategy:

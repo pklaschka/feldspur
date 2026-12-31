@@ -4,7 +4,7 @@
  * functions without React or DOM. Moments are `PlainDateTimeMs` (date and time at the session's place).
  */
 import { MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
-import type { SessionView } from "../../shared/api.ts";
+import type { SessionView } from "../../shared/api/index.ts";
 
 /** The stretch of time the axis spans. */
 export interface AxisRange {

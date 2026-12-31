@@ -14,7 +14,7 @@
 import type { AppliedVolume } from "@feldspur/core/volume";
 import type { ViewerActionName, ViewerPlaybackSettings, ViewerViewState } from "@feldspur/media/viewer-runtime";
 import type { KeyTooltip } from "@feldspur/media/viewer-tooltips";
-import type { SessionPreview } from "../../../../shared/api.ts";
+import type { SessionPreview } from "../../../../shared/api/index.ts";
 
 /** What the room gives the frame once after `ready`: everything to show, and where to open. */
 export interface LoadEmbeddedViewerMessage {

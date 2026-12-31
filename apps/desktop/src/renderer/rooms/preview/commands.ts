@@ -18,7 +18,7 @@
 import { msg } from "@lingui/core/macro";
 import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
 import { defineCommands, type Command } from "../../commands/index.ts";
-import type { EmbeddedViewerActionName } from "./embeddedViewer/messages.ts";
+import type { EmbeddedViewerActionName } from "./embeddedViewer/index.ts";
 
 /**
  * The commands of the room: playing and moving through the montage, the session transcript and the time line of the

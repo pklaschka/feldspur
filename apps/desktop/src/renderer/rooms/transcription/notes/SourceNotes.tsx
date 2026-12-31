@@ -1,9 +1,9 @@
 import { Trans } from "@lingui/react/macro";
 import { useEffect, useId, type ReactNode } from "react";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { Caption } from "../../../ui/index.ts";
-import { focusByAttribute } from "../focusTargets.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { focusByAttribute } from "../textFields/index.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { sourceNoteEdits } from "./sourceNoteEdits.ts";
 import { getSourceNotesOfRecording } from "./sourceNoteRange.ts";
 import { NEW_SOURCE_NOTE_LINK_ATTRIBUTE, NewSourceNote } from "./NewSourceNote.tsx";

@@ -1,7 +1,12 @@
 /** The column “Kontext” (context) as HTML for the viewer's page (`html.ts`), and where references to its items lead. */
-import { CLOCK_WORD_ON_SCREEN, toContextDetailsWithClockWord } from "../clock-word.ts";
-import type { ImageRef, SessionTranscript, SessionTranscriptContext } from "../session-transcript.ts";
-import type { Still } from "../stills.ts";
+import {
+  CLOCK_WORD_ON_SCREEN,
+  type ImageRef,
+  type SessionTranscript,
+  type SessionTranscriptContext,
+  toContextDetailsWithClockWord,
+} from "../session-transcript/index.ts";
+import type { Still } from "../montage/index.ts";
 import { CLOSE_ICON, escapeHtml } from "./html-parts.ts";
 import { formatImagesHtml } from "./images-html.ts";
 import { omitFullTextLabel } from "./short-line.ts";

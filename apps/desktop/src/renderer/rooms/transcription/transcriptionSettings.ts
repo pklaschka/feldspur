@@ -2,7 +2,7 @@
  * How one likes to listen and read in the room “Transkription”: window of the waveform, tempo, “Andere Spuren zeigen”,
  * the order of the recordings in the list.
  * Here are the values offered, the defaults and the transitions; the store that holds them is `transcriptionSettings`
- * in `store.ts`. Pure, tested in `apps/desktop/test/room-transcription-settings.test.ts`.
+ * in `store.ts`. Pure, tested in `apps/desktop/test/renderer/rooms/transcription/room-transcription-settings.test.ts`.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 

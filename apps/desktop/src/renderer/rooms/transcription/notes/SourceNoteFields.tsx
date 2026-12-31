@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { TextArea } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import type { SourceNoteDraft } from "./newSourceNoteDrafts.ts";
 import { SourceNoteRangeFields } from "./SourceNoteRangeFields.tsx";
 import styles from "./SourceNoteFields.module.css";

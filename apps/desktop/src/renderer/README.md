@@ -24,8 +24,24 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 
 - **Modulgrenzen** (`feldspur/module-boundaries`): Räume kennen einander nicht. Ein fremdes Modul wird nur über
   seine `index.ts` eingebunden und nur in der Richtung der Tabelle oben.
+- **Jeder Ordner hat eine Tür** (dieselbe Regel, gilt im ganzen Code der App und der Pakete): Auch ein Unterordner zeigt
+  nach außen nur seine `index.ts`, und sie nennt nur, was außerhalb gebraucht wird. Wer von weiter weg kommt, nimmt die
+  Tür des äußersten Ordners, den er betritt: Was in `ui/overlays` liegt, reicht `ui/index.ts` weiter.
+  Direkt, ohne Tür, binden einander ein: die Dateien eines Ordners, und Dateien eines Unterordners die losen Dateien der
+  Ordner darüber (`tasks/diary/DiaryTask.tsx` nimmt `../../store.ts`). Die eigene Tür und die eines Ordners darüber
+  nimmt niemand von innen, das führt im Kreis. `rooms` selbst hat keine Tür, denn es fasst die Räume nur zusammen.
+  Brächte eine Tür etwas mit, das am Ziel nicht laufen kann (Node in der Oberfläche, React auf der Seite im Rahmen),
+  steht über dem Import `// door: <warum>`.
+  Zwei Ordner dürfen einander über ihre Türen einbinden, solange keine Datei den anderen schon **beim Laden** braucht
+  (eine Konstante auf oberster Ebene, die einen Wert von drüben liest): Er ist dann vielleicht noch nicht da und ohne
+  Meldung `undefined`. Solche Werte gehören in eine lose Datei des gemeinsamen Ordners darüber (`itemElement.ts` im Raum
+  „Zeitachse“).
+- **Größe eines Ordners** (`feldspur/max-folder-files`, `feldspur/recommended-folder-files`, gilt im ganzen Code):
+  höchstens 30 Dateien direkt in einem Ordner, ab 21 ein Hinweis, den nur eine Begründung in der `README.md` des
+  Ordners aufhebt (`<!-- many-files: <warum> -->`). Geteilt wird nach Aufgabe (`AGENTS.md`, „Ordner
+  bleiben überschaubar“).
 - **Brücke** (`feldspur/no-bridge`): `window.feldspur` steht nur in `platform/bridge.ts`. Alle anderen holen die
-  Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `createFakePlatform()` ein.
+  Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `createMockPlatform()` ein.
 - **Zeiten** (`feldspur/no-date`): `Temporal` statt `Date`; `Date.now()` für Laufzeiten ist erlaubt.
 - **Dauern** (`feldspur/duration-with-unit`, gilt für den ganzen Code der App): `toMilliseconds({ seconds: 2 })` statt
   `2000`.

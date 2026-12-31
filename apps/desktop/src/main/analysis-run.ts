@@ -4,7 +4,7 @@
  * `collecting.ts`). `ipc/sync.ts` does the analysing and reports here; the UI listens (`onAnalysisRun`) and can ask
  * (`getAnalysisRun`), for example after it was reloaded.
  */
-import { IPC, type AnalysisRun } from "../shared/api.ts";
+import { IPC, type AnalysisRun } from "../shared/api/index.ts";
 import { getMainWindow } from "./state.ts";
 
 let currentRun: AnalysisRun | null = null;

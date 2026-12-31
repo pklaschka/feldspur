@@ -4,7 +4,7 @@
  * sources. Drawn on a canvas in the UI, because the LGPL build of FFmpeg cannot set text. The main area stays
  * transparent, the videos lie beneath it.
  *
- * Areas and cells come from `packages/media/src/layout.ts` (`getMontageLayout`, `getVideoTiles`), by which FFmpeg
+ * Areas and cells come from `packages/media/src/montage/layout.ts` (`getMontageLayout`, `getVideoTiles`), by which FFmpeg
  * places the videos too. The words are German in every language of the UI: they are part of the montage,
  * whose other texts (episode, card) also come in German from the main process.
  */

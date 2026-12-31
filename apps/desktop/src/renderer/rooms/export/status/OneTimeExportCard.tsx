@@ -1,11 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode, Ref } from "react";
-import type { SessionExportOverview } from "../../../../shared/api.ts";
+import type { SessionExportOverview } from "../../../../shared/api/index.ts";
 import { formatDateTime } from "../../../i18n/index.ts";
 import { CommandButton } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
-import { DeletedFilesNote } from "./DeletedFilesNote.tsx";
-import { NextExportDurationNote } from "./NextExportDurationNote.tsx";
+import { DeletedFilesNote, NextExportDurationNote } from "./notes/index.ts";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 import styles from "./OneTimeExportCard.module.css";
 

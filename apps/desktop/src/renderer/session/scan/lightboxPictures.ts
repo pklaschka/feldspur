@@ -1,8 +1,8 @@
 /**
  * Which pictures of a file can be shown in the lightbox, one after the other (`FilePictureLightbox.tsx`). Pure
- * calculation from the session's view, tested in `apps/desktop/test/lightbox-pictures.test.ts`.
+ * calculation from the session's view, tested in `apps/desktop/test/renderer/platform/lightbox-pictures.test.ts`.
  */
-import type { ScanPageView, SessionView, SourceView } from "../../../shared/api.ts";
+import type { ScanPageView, SessionView, SourceView } from "../../../shared/api/index.ts";
 
 /** One picture to show in the lightbox: an image file, or a page of a PDF scan. */
 export interface LightboxPicture {
@@ -71,7 +71,7 @@ export function arePagesOfOnePDF(lightboxPictures: readonly LightboxPicture[]): 
 /**
  * What the pictures show, in words (“Beschreibung”): the description of the photo on top of the stack, which the
  * project keeps for the stack as a whole (stacking joins the photos' descriptions there and empties the others,
- * `main/page-images.ts`). So it reads the same at every picture of the stack.
+ * `main/diary/page-images.ts`). So it reads the same at every picture of the stack.
  *
  * @returns An empty text where nothing was written down.
  */

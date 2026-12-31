@@ -1,19 +1,21 @@
 import { useLingui } from "@lingui/react/macro";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import type { ProjectExportDefaults, ExportRun, SessionExportOverview, SessionView } from "../../../shared/api.ts";
+import type {
+  ProjectExportDefaults,
+  ExportRun,
+  SessionExportOverview,
+  SessionView,
+} from "../../../shared/api/index.ts";
 import { getProjectQuery, usePlatform } from "../../platform/index.ts";
-import { ExportFileList } from "./ExportFileList.tsx";
-import { getExportFileListRows } from "./exportFileListRows.ts";
-import { MontageVideoSettings } from "./MontageVideoSettings.tsx";
-import { OriginalsCheckedRow } from "./OriginalsCheckedRow.tsx";
-import { ExportFolderBar } from "./ExportFolderBar.tsx";
+import { ExportFileList, getExportFileListRows, OriginalsCheckedRow } from "./exportFileList/index.ts";
+import { MontageVideoSettings } from "./montageVideo/index.ts";
+import { ExportFolderBar, useExportFolderCheck } from "./exportFolder/index.ts";
 import { getExportRoomState, getShownExport, type ExportRoomState } from "./exportRoomState.ts";
 import { ExportStatusColumn } from "./ExportStatusColumn.tsx";
-import { useFailureReason } from "./status/FailedCard.tsx";
+import { useFailureReason } from "./status/index.ts";
 import { useCitation } from "./useCitation.ts";
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
-import { useExportFolderCheck } from "./useExportFolderCheck.ts";
 import { useExportRoomActions } from "./useExportRoomActions.ts";
 import { useSessionExport } from "./useSessionExport.ts";
 

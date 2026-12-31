@@ -1,6 +1,6 @@
 /**
  * All states of the state gallery. A state shows a building block or the whole app at one place, with a stand-in
- * instead of the main process (`createFakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`)
+ * instead of the main process (`createMockPlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`)
  * lists them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
  */
 import type { ReactNode } from "react";
@@ -8,32 +8,31 @@ import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp, type GalleryStep } from "./acting.tsx";
 import { Placeholder } from "../ui/index.ts";
 import { ERROR_STATES, createFailure } from "./errors.tsx";
-import { CITATION, PROJECT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
-import { MATERIAL_STATES } from "./material.tsx";
-import { MONTAGE_OVERLAY_STATES } from "./montage-overlay.tsx";
-import { EXPORT_GALLERY_STATES } from "./export-room.tsx";
-import { PREVIEW_ROOM_STATES } from "./preview-room.tsx";
-import { TIMELINE_STATES } from "./timeline.tsx";
-import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
-import { PROJECT_NARROW_WINDOW_STATES } from "./project-narrow-window.tsx";
-import { PROJECT_EXPORT_GALLERY_STATES } from "./project-export.tsx";
-import { RESEARCHER_STATES } from "./researchers.tsx";
-import { DATE_AWAITING_STATES } from "./date-awaiting.tsx";
-import { SESSION_STATES } from "./sessions.tsx";
-import { TRANSCRIPTION_ROOM_STATES } from "./transcription-room.tsx";
-import { TRANSCRIPTION_LIST_STATES } from "./transcription-list.tsx";
-import { TRANSCRIPTION_RECORDING_STATES } from "./transcription-recording.tsx";
-import { TRANSCRIPTION_TRANSCRIPT_STATES } from "./transcription-transcript.tsx";
-import { TRANSCRIPTION_IMPORT_STATES } from "./transcription-import.tsx";
-import { TRANSCRIPTION_NOTES_STATES } from "./transcription-notes.tsx";
-import { TRANSCRIPTION_DIARY_STATES } from "./transcription-diary.tsx";
-import { TRANSCRIPTION_CONTEXT_STATES } from "./transcription-context.tsx";
-import { TRANSCRIPTION_PHOTO_STATES } from "./transcription-photo.tsx";
-import { UI_BASICS } from "./ui-basics.tsx";
-import { UI_CHOICES } from "./ui-choices.tsx";
-import { UI_FIELDS } from "./ui-fields.tsx";
-import { UI_DATA } from "./ui-data.tsx";
-import { UI_OVERLAYS } from "./ui-overlays.tsx";
+import { CITATION, PROJECT, SESSION_ID, SESSION_VIEW } from "./fixtures/index.ts";
+import { MATERIAL_STATES } from "./material/index.ts";
+import { MONTAGE_OVERLAY_STATES, PREVIEW_ROOM_STATES } from "./preview/index.ts";
+import { EXPORT_GALLERY_STATES } from "./export/index.ts";
+import { TIMELINE_STATES } from "./timeline/index.ts";
+import {
+  DATE_AWAITING_STATES,
+  PROJECT_EXPORT_GALLERY_STATES,
+  PROJECT_NARROW_WINDOW_STATES,
+  PROJECT_ORIGINALS_STATES,
+  RESEARCHER_STATES,
+  SESSION_STATES,
+} from "./project/index.ts";
+import {
+  TRANSCRIPTION_CONTEXT_STATES,
+  TRANSCRIPTION_DIARY_STATES,
+  TRANSCRIPTION_IMPORT_STATES,
+  TRANSCRIPTION_LIST_STATES,
+  TRANSCRIPTION_NOTES_STATES,
+  TRANSCRIPTION_PHOTO_STATES,
+  TRANSCRIPTION_RECORDING_STATES,
+  TRANSCRIPTION_ROOM_STATES,
+  TRANSCRIPTION_TRANSCRIPT_STATES,
+} from "./transcription/index.ts";
+import { UI_BASICS, UI_CHOICES, UI_DATA, UI_FIELDS, UI_OVERLAYS } from "./ui/index.ts";
 import { UNSAVED_CHANGES_STATES } from "./unsaved-changes.tsx";
 
 /** A building block on its own sits in `main`, so the page has a main area as in the app. */

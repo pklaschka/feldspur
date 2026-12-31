@@ -3,12 +3,12 @@
  * zeigen”.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { DiaryEntryView } from "../../../../shared/api.ts";
+import type { DiaryEntryView } from "../../../../shared/api/index.ts";
 import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { LinkButton, Switch } from "../../../ui/index.ts";
 import { transcription } from "../store.ts";
-import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
-import { SheetBar } from "./SheetBar.tsx";
+import { isContextDiaryEntry } from "./entryNavigation/index.ts";
+import { SheetBar } from "../SheetBar.tsx";
 
 /** Properties of `DiaryTranscriptionBar`. */
 export interface DiaryTranscriptionBarProps {
