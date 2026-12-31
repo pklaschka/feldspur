@@ -81,7 +81,7 @@ export interface AnchorInput {
 }
 
 /**
- * A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session.
+ * A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `model` reads it off the session.
  */
 export interface DeviceClockState {
   kind: DeviceClockStateKind;

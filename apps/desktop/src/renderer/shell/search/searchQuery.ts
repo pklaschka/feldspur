@@ -1,6 +1,6 @@
 /**
  * The time of day in a query of the search, as people type it. Comparing words and marking what a query found is in
- * `platform` (`text.ts`), the entries and the matching itself in `search.ts`.
+ * `model` (`text.ts`), the entries and the matching itself in `search.ts`.
  */
 
 /** A time of day as people type it: hours with one or two digits, minutes, optionally seconds. */

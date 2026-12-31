@@ -1,4 +1,4 @@
-/** Door of `diary`: diary entries, margin notes and scan pages in the project file. */
+/** Door of `diary`: diary entries and scan pages in the project file. */
 export { setDiaryEntryTranscribed } from "./diary-transcribed.ts";
 export {
   addDiaryEntryFrame,

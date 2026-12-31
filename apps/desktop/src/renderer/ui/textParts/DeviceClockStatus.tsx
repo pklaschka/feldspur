@@ -7,7 +7,7 @@ import styles from "./DeviceClockStatus.module.css";
 
 /** Properties of `DeviceClockStatus`. */
 export interface DeviceClockStatusProps {
-  /** How the clock stands; `getDeviceClockState()` in `platform` reads it off the session. */
+  /** How the clock stands; `getDeviceClockState()` in `model` reads it off the session. */
   deviceClockState: DeviceClockState;
   /** Puts the anchor sign in front of the number of anchors (“⚓ 1 Anker”) instead of a dot (“· 1 Anker”). */
   showAnchorIcon?: boolean;

@@ -8,7 +8,7 @@ import { Caption, CommandIconButton, Disclosure, FileNameText } from "../../../u
 import { EvidenceList, FilePlacement } from "../../../files/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { FileActions } from "./FileActions.tsx";
-import { acceptsTimeEvidence } from "./fileInspector.ts";
+import { acceptsTimeEvidence } from "../../../model/index.ts";
 import { FilePreview } from "./FilePreview.tsx";
 import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
 import { VOLUME_MODE_TEXT, VolumeControl } from "../playback/index.ts";

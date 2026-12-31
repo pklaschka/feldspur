@@ -26,9 +26,9 @@ export interface RecordingMediaPlayerOptions extends Pick<AudioSourcePlayerOptio
   playbackRate: number;
   /** Whose sound is heard at the start; the recording's own id for its own. */
   audioSourceId: string;
-  /** Lets a player sound with the volume that applies to it (`applyVolume` of `platform`). */
+  /** Lets a player sound with the volume that applies to it (`applyVolume` of `sound`). */
   applyVolume: (player: HTMLMediaElement | AudioSourceSound, appliedVolume: AppliedVolume | null) => void;
-  /** Takes a player out of the audio graph as it goes (`releaseVolume` of `platform`). */
+  /** Takes a player out of the audio graph as it goes (`releaseVolume` of `sound`). */
   releaseVolume: (player: HTMLMediaElement | AudioSourceSound) => void;
   /**
    * Told the moment on the time axis the playback stands at, at every change, for the shared playhead; not called

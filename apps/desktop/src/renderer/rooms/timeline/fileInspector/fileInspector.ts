@@ -1,7 +1,7 @@
 /**
  * What the sidebar of a file (`FileInspector`) sends as values: a time entered for the file.
  * Pure functions; the components write the words. What the room “Material” says of a file's place and evidence as
- * well comes from `files`.
+ * well comes from `model` and `files`.
  */
 import type { SourceView, TimeEvidenceInput } from "../../../../shared/api/index.ts";
 import { toMediaPosition } from "../../../../shared/duration-digits.ts";
@@ -28,9 +28,4 @@ export function createTimeEvidenceInput(
   return isRecording(source)
     ? { ...typedTimeEvidence, evidenceKind: "spoken", atMediaPosition: toMediaPosition(atMediaMs) }
     : { ...typedTimeEvidence, evidenceKind: "manual", atMediaPosition: "", origin: "read", syncDevice: false };
-}
-
-/** Whether a file takes a time of day as evidence: not a diary page, whose time is the noted-at time of its entries. */
-export function acceptsTimeEvidence(source: Pick<SourceView, "sourceKind" | "mainImageId">): boolean {
-  return source.sourceKind !== "diary" && !source.mainImageId;
 }

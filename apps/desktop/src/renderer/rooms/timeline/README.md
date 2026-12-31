@@ -88,7 +88,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Ein Ende eines gesetzten Ankers auf einer Spur                              | Komponente `AnchorMark`, Daten `AnchorPointPlacement` (`Track.anchorPointPlacements`)                                                                                                                                            |
 | Gestrichelte Linie zwischen den zwei Enden                                  | `AnchorLink`, sie führt zu `otherPointTrackIndex`                                                                                                                                                                                |
 | Karte eines Ankers, und welcher gerade offen ist                            | `AnchorCard`; in der Adresse `?anchor=`, `useOpenAnchorId()`                                                                                                                                                                     |
-| Gerät, dessen Uhr ein Anker stellt                                          | `findAnchoredDevice()` (in `platform`)                                                                                                                                                                                           |
+| Gerät, dessen Uhr ein Anker stellt                                          | `findAnchoredDevice()` (in `renderer/model`)                                                                                                                                                                                     |
 | „Feinabgleich“                                                              | `AnchorRefinementFlow` (Ablauf `anchorRefinement`), Daten `AnchorRefinement`, rechte Spalte `AnchorRefinementResult`, ihre Sätze `AnchorRefinementOutcome`                                                                       |
 | Die zwei Wellen: steht still, wird gezogen                                  | `referencePoint` und `deviceClockPoint`; je ein `WaveformPicture` in `AnchorRefinementWaveforms`, beide in derselben Fläche                                                                                                      |
 | Abspielstelle beim „Anhören“ im Feinabgleich                                | `ListenPlayhead` (ein `Playhead` mit `onlyWhilePlaying`)                                                                                                                                                                         |
@@ -255,7 +255,7 @@ Die **Zeichenerklärung** ist ein `popover="auto"` unter ihrem Knopf (CSS-Anker 
 das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 `TIMELINE_COMMANDS.showLegend` öffnet sie auch aus dem Hilfe-Menü; dort steht er nur, solange der Raum offen ist.
 Ihr Zeichen für „Widerspruch“ ist `ConflictSign` (rund, „≠“); dasselbe hängt auf der Achse an der oberen linken Ecke
-jeder Datei, deren Widerspruch zwischen Zeitbelegen offen ist (`hasOpenConflict` aus `session`: `open` oder `stale`).
+jeder Datei, deren Widerspruch zwischen Zeitbelegen offen ist (`hasOpenConflict` aus `renderer/model`: `open` oder `stale`).
 Es steht neben dem Knopf der Datei, nicht darin (der Knopf eines Fotos ist zur Raute gedreht), nimmt keine Klicks an
 und ist nur Bild: Der Name des Knopfs sagt „…, Widerspruch zwischen Zeitbelegen“.
 
@@ -314,7 +314,7 @@ Arbeitsbereichs, beim Anhören bleibt er und trägt den Titel an der Stelle der 
 Der `<Outlet />` behält in jedem Zustand denselben Platz: Neu eingehängt, beendete „Uhren“ ihren Ablauf.
 
 Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
-`platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
+`renderer/model`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
 getippt (`DeviceClockOffsetRow`): Feld, „geht vor“ oder „geht nach“, Enter hält fest, Esc bricht ab. Ganze Tage („1 T 0:12“)
 sind die Datumskorrektur der Geräteuhr (`DeviceView.dateShiftDays`, mit umgekehrtem Vorzeichen), der Rest die
 Abweichung; `setDeviceOffset` setzt beides in einem Schritt (`setDeviceOffsetByHand` im Hauptprozess, ein Schritt im
@@ -323,7 +323,7 @@ Vorschlag; das Feld öffnet mit ihr und liest sie wieder (Tage als „T“, „T
 nimmt Abweichung und Datumskorrektur zurück. Nach „Festhalten“ oder „Abbrechen“ geht der Fokus auf das Menü „⋯“ der
 Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie einer getippten vor (#213); dort ist
 „Abweichung von Hand ändern“ nicht wählbar. Eine Zeile nennt nur die Anker, die ihre Uhr stellen (`findAnchoredDevice`
-in `platform`, auch für „1 Anker“ im Kopf der Spur); ein Anker, der ein anderes Gerät an einer Datei dieses Geräts misst,
+in `renderer/model`, auch für „1 Anker“ im Kopf der Spur); ein Anker, der ein anderes Gerät an einer Datei dieses Geräts misst,
 steht in der Zeile des anderen. Nach „eben gesetzt“ sagt die Zeile bei einem von Hand gesetzten Anker „von Hand“. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
 deutschen Satz `AnchorView.description` aus dem Hauptprozess zeigt die Tabelle nicht.
 
@@ -531,7 +531,7 @@ Am Ende sagt eine Meldung oben über der Achse, wie viele Vorschläge warten. Wa
 Hinweis über der Tabelle, bis er ausgeblendet wird oder eine neue Suche beginnt. Ein Gerät, dessen Tonspuren alle
 verglichen sind (`SourceView.hasAudioAnalysis`) und zu keiner anderen Aufnahme passen, zeigt „kein Vorschlag“.
 
-Je Gerät zählt der sicherste Vorschlag (`findDeviceProposal` in `platform`). Passt die Tonspur deutlich
+Je Gerät zählt der sicherste Vorschlag (`findDeviceProposal` in `renderer/model`). Passt die Tonspur deutlich
 (`isClearProposal`), ist „Übernehmen“ der Hauptknopf der Zeile; sonst bittet die Zeile, erst hineinzuhören. Eindeutig
 heißt: Zuversicht über 0,5 (die Analyse gibt einem sicheren Treffer 0,5 … 1, jedem anderen 0 … 0,5). „Alle
 eindeutigen übernehmen“ steht neben der Suche, sobald zwei eindeutige Vorschläge warten, und ist ein Schritt im
@@ -690,7 +690,7 @@ gibt es nicht.
 `SpokenTimeEntry`: „Uhrzeit eintragen oder Stelle mit Uhrzeit markieren“ (bei Fotos nur „Uhrzeit eintragen“; nicht bei
 Tagebuchseiten und weiteren Bildern einer Seite, `acceptsTimeEvidence`) klappt ein kleines Formular auf: Uhrzeit (ohne
 Doppelpunkt getippt), wie genau sie bekannt ist, und bei einer Aufnahme ein Satz, zu welcher Stelle sie gehört. Die
-Stelle ist die unter dem Abspielkopf (`findMediaMsAtPlayhead` aus `session`); gelesen wird sie beim Eintragen, der Satz folgt dem
+Stelle ist die unter dem Abspielkopf (`findMediaMsAtPlayhead` aus `renderer/model`); gelesen wird sie beim Eintragen, der Satz folgt dem
 Abspielkopf nur in ganzen Sekunden. Eine Aufnahme bekommt eine angesagte Uhrzeit (`spoken`), jede andere Datei eine
 von Hand abgelesene (`manual`, `syncDevice: false`); beides gilt nur für diese Datei, die Uhr des Geräts stellt ein
 Anker (`createTimeEvidenceInput`). Öffnen setzt den Fokus ins Uhrzeitfeld, Schließen (nach „Eintragen“, mit „Abbrechen“ oder mit Esc im Formular, das die Taste dann für sich behält)

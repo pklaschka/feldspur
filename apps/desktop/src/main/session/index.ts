@@ -1,4 +1,4 @@
-/** Door of `session`: sessions with their notes, episodes, edits and preview. */
+/** Door of `session`: sessions with their notes, episodes and edits. */
 export {
   addTimeEvidence,
   type EditsErrors,

@@ -57,3 +57,4 @@ export {
   shortenTextBefore,
 } from "./searchedPlace.ts";
 export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";
+export { getTranscriptLinesOfRecording } from "./transcriptLines.ts";

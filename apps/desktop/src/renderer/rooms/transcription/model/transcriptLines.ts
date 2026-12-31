@@ -114,16 +114,6 @@ export function formatTranscriptLineTime(source: Pick<SourceView, "startPlainDat
     : toPlainTimeString(source.startPlainDateTimeMs + atMediaMs);
 }
 
-/** The lines of one recording out of all lines of the session, sorted by their time mark. */
-export function getTranscriptLinesOfRecording(
-  transcriptLines: readonly TranscriptLineView[],
-  sourceId: string,
-): TranscriptLineView[] {
-  return transcriptLines
-    .filter((transcriptLine) => transcriptLine.sourceId === sourceId)
-    .toSorted((a, b) => a.atMediaMs - b.atMediaMs);
-}
-
 /**
  * What leaving an edited line stores: exactly the fields that changed, the text as one paragraph without white space
  * around it. An emptied text is not stored (a line without text cannot be; deleting has its own button), and the time

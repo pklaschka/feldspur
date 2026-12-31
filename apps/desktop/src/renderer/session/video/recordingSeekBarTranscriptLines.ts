@@ -10,16 +10,6 @@ export type SeekBarTranscriptLine = Pick<TranscriptLineView, "atMediaMs" | "spea
 /** The mark at the pointer names at most this many characters of a line's text; the rest is cut (“…”). */
 const TRANSCRIPT_LINE_BEGINNING_MAX_CHARACTER_COUNT = 60;
 
-/** The transcript lines of one recording, in the order of their points. */
-export function getTranscriptLinesOfRecording(
-  transcriptLines: readonly TranscriptLineView[],
-  sourceId: string,
-): SeekBarTranscriptLine[] {
-  return transcriptLines
-    .filter((transcriptLine) => transcriptLine.sourceId === sourceId)
-    .toSorted((a, b) => a.atMediaMs - b.atMediaMs);
-}
-
 /**
  * The transcript line whose stroke a point of the seek bar lies on: the nearest one within reach.
  *

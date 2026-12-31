@@ -24,7 +24,7 @@ import {
 import { RecordingTranscriptBar } from "./RecordingTranscriptBar.tsx";
 import { RecordingTranscriptKeyBar } from "./RecordingTranscriptKeyBar.tsx";
 import { TranscriptLineList } from "./TranscriptLineList.tsx";
-import { getTranscriptLinesOfRecording } from "../model/index.ts";
+import { getTranscriptLinesOfRecording } from "../../../model/index.ts";
 import styles from "./RecordingTranscriptPane.module.css";
 
 /** Properties of `RecordingTranscriptPane`. */

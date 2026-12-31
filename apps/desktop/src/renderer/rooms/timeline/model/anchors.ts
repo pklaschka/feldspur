@@ -1,6 +1,6 @@
 /**
  * What the set anchors of a session say beyond their two ends: the moment they tie, and the device whose clock they
- * set (`findAnchoredDevice`, in `platform`, since the state of a clock counts its anchors by it). Pure functions over
+ * set (`findAnchoredDevice`, in `renderer/model`, since the state of a clock counts its anchors by it). Pure functions over
  * the session's view.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";

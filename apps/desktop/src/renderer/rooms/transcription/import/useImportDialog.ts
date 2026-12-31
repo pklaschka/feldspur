@@ -3,7 +3,7 @@ import type { SessionView, SourceView, RecordingTranscriptImportMode } from "../
 import { focusByAttribute, TRANSCRIPT_LINE_TEXT_ATTRIBUTE } from "../textFields/index.ts";
 import { useRecordingTranscriptFile, type RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
 import { useRecordingTranscriptImportMutation } from "./useRecordingTranscriptImportMutation.ts";
-import { getTranscriptLinesOfRecording } from "../model/index.ts";
+import { getTranscriptLinesOfRecording } from "../../../model/index.ts";
 
 /** State and handlers of the import dialog, as its form and its footer take them. */
 export type ImportDialogState = ReturnType<typeof useImportDialog>;

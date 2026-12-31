@@ -19,3 +19,4 @@ Was nur ein Raum wissen will, steht in dessen eigenem `model/` (`rooms/timeline/
 | `lightboxPictures.ts`           | welche Bilder in der Großansicht zusammengehören (`getLightboxPictures`) und welche davon in der Leiste stehen; `getLightboxPictureKey` unterscheidet sie |
 | `diaryEntryFramesOnScanPage.ts` | welche Rahmen auf einer Scanseite liegen, Text am Fähnchen                                                                                                |
 | `searchedPlace.ts`, `text.ts`   | welche Stelle eines Texts zur Suche passt; Texte vergleichen und hervorheben                                                                              |
+| `transcriptLines.ts`            | welche Zeilen einer Transkription zu einer Aufnahme gehören                                                                                               |

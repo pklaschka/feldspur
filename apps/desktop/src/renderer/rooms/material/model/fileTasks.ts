@@ -2,7 +2,7 @@
  * What can be done with one file of the session, worked out from the session's view: which files it can hang on and
  * what several chosen files can become together. Pure functions; the menu (`FileMenu.tsx`) and the dialogs
  * (`FileDialogs.tsx`) only show what these return. What the room “Zeitachse” asks of a file as well (may it leave the
- * chronology, does it take a time by hand) lives in `files`.
+ * chronology, does it take a time by hand) lives in `renderer/model`.
  */
 import type { SourceKind } from "@feldspur/core";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";

@@ -19,9 +19,8 @@ import {
 } from "./videoLightboxPlayback.ts";
 import { useVideoLightboxTrouble, type VideoLightboxLoadState } from "./videoLightboxTrouble.ts";
 import { RecordingSeekBar } from "./RecordingSeekBar.tsx";
-import { getTranscriptLinesOfRecording } from "./recordingSeekBarTranscriptLines.ts";
 import { RestingAudioSourceChoice, RestingPlaybackRate } from "./RestingVideoControls.tsx";
-import { getPlainDateTimeMsAtMediaMs } from "../../model/index.ts";
+import { getPlainDateTimeMsAtMediaMs, getTranscriptLinesOfRecording } from "../../model/index.ts";
 import styles from "./VideoLightbox.module.css";
 
 /** Properties of `VideoLightbox`. */

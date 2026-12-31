@@ -1,6 +1,6 @@
 /**
  * The arithmetic of zooming and scrolling the time axis: how far one can zoom and where a zoom leaves the visible
- * stretch. Which stretch of time the axis spans and where a moment lies on it is in `session` (`axisRange.ts`), which
+ * stretch. Which stretch of time the axis spans and where a moment lies on it is in `model` (`axisRange.ts`), which
  * the minimap shares. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and
  * time at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
  */

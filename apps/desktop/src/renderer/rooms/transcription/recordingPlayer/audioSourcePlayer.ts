@@ -28,9 +28,9 @@ export type AudioSourceSound = Sound & CuableMediaElement & Pick<HTMLMediaElemen
 export interface AudioSourcePlayerOptions {
   /** Makes the media element for another recording's sound, loaded and with its volume applied. */
   createAudioSourceSound: (recording: PlayableRecording) => AudioSourceSound;
-  /** Lets a sound be heard with the volume that applies to it (`applyVolume` of `platform`). */
+  /** Lets a sound be heard with the volume that applies to it (`applyVolume` of `sound`). */
   applyVolume: (audioSourceSound: AudioSourceSound, appliedVolume: AppliedVolume | null) => void;
-  /** Takes a sound out of the audio graph as it goes (`releaseVolume` of `platform`). */
+  /** Takes a sound out of the audio graph as it goes (`releaseVolume` of `sound`). */
   releaseVolume: (audioSourceSound: AudioSourceSound) => void;
   /** Told the recording whose sound cannot be played. */
   onFailed: (sourceId: string) => void;

@@ -4,12 +4,12 @@
  * (`recordingSeekBarTranscriptLines.ts`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
+import { getTranscriptLinesOfRecording } from "../../../src/renderer/model/index.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { getSessionPlainDateTimeMs } from "../../../src/renderer/gallery/fixtures/material-fixture.ts";
 import { getRecordingSeekBarTicks } from "../../../src/renderer/session/video/recordingSeekBarTicks.ts";
 import {
   findTranscriptLineNear,
-  getTranscriptLinesOfRecording,
   formatTranscriptLineBeginning,
 } from "../../../src/renderer/session/video/recordingSeekBarTranscriptLines.ts";
 

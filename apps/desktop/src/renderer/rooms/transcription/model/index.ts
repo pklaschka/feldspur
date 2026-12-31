@@ -34,7 +34,6 @@ export {
   findTranscriptLineAtPosition,
   formatTranscriptLineTime,
   getTranscriptLinePatch,
-  getTranscriptLinesOfRecording,
   parseLeadingSpeaker,
   splitTranscriptLineText,
   toOneParagraph,

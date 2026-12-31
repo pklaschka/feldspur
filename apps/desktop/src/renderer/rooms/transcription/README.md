@@ -20,7 +20,7 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 gesuchten Worte sind hervorgehoben, wo sie gefunden wurden, und dorthin wird gerollt. In Text, der nur dasteht (Zeile,
 Notiz), sind sie ein `<mark>` (`SearchedText`); in einem Textfeld (Bildbeschreibung, Tagebuch, Kontext) sind sie
 markiert (`useSearchedPlaceSelection`), und das Feld ist kurz getönt (`useIsPlaceHighlighted`, 2 s). Ein Feld kann nur
-eine Stelle markieren: die, an der die meisten gesuchten Wörter beisammenstehen (`findBestSearchedPlace` in `platform`).
+eine Stelle markieren: die, an der die meisten gesuchten Wörter beisammenstehen (`findBestSearchedPlace` in `renderer/model`).
 Die Hervorhebung der Worte, `<mark>` wie Markierung im Feld, bleibt, bis man die nächste Taste drückt oder irgendwo
 hinklickt (`useSearchMarkEnd`), statt nach einer Zeit zu verblassen, die man verpassen kann.
 Ein Tagebucheintrag hat zwei Texte, und die Suche findet Worte in beiden. Steht der Treffer nur in der Form, die gerade

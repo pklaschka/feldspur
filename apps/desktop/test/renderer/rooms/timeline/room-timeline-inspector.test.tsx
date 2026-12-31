@@ -13,10 +13,8 @@ import {
 } from "../../../../src/renderer/gallery/timeline/timeline-inspector.tsx";
 import { formatDurationWithUnit } from "../../../../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import {
-  acceptsTimeEvidence,
-  createTimeEvidenceInput,
-} from "../../../../src/renderer/rooms/timeline/fileInspector/fileInspector.ts";
+import { acceptsTimeEvidence } from "../../../../src/renderer/model/index.ts";
+import { createTimeEvidenceInput } from "../../../../src/renderer/rooms/timeline/fileInspector/fileInspector.ts";
 import {
   formatGainDb,
   getVolumeSettingWith,

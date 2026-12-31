@@ -67,7 +67,7 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
  * Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is the noted-at time of
  * its entries.
  */
-export function acceptsTimeEvidence(source: SourceView) {
+export function acceptsTimeEvidence(source: Pick<SourceView, "sourceKind" | "mainImageId">): boolean {
   return source.sourceKind !== "diary" && !source.mainImageId;
 }
 
