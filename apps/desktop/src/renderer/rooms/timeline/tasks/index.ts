@@ -9,7 +9,6 @@ export {
   parseDecisionsTaskSearch,
 } from "./decisions/index.ts";
 export {
-  type AnchorPoint,
   type AnchorPointKind,
   DeviceClockTask,
   findAnchorRefinement,

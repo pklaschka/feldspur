@@ -1,10 +1,5 @@
 /** Door of `deviceClocks`: the task of syncing the device clocks. */
-export {
-  type AnchorPoint,
-  type AnchorPointKind,
-  SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
-  type StoredAnchorPoint,
-} from "./anchorPoints.ts";
+export { type AnchorPointKind, SMALLEST_SHOWN_ANCHOR_OFFSET_MS, type StoredAnchorPoint } from "./anchorPoints.ts";
 export { findAnchorRefinement } from "./anchorRefinement/index.ts";
 export { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 export { countOpenDeviceClocks, countSyncedDeviceClocks, isEveryDeviceClockSynced } from "./deviceClockProgress.ts";
