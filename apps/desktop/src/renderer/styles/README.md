@@ -121,6 +121,9 @@ etwa für einen Handler, heißt es `dialogContent`. Prüft `feldspur/css-module-
   (`scripts/lint/stylelint-feldspur.mjs`): `feldspur/known-tokens` (jede `var(--name)` gibt es in `tokens.css` oder
   in der Datei selbst), `feldspur/module-shape` (Ebene, Hauptklasse, kein Präfix, zwei Klassen nur als
   geschachtelte Variante `&.primary`) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `100vw`/`100vh` und `em`; in Rechnungen gar keine).
+  Die Reihenfolge im Block ist fest: Variablen, Eigenschaften, geschachtelte Selektoren. Die Eigenschaften sortiert
+  `stylelint-order` nach Recess (erst `display` und Lage, dann Maße, Schrift und Farben, `user-select` weit hinten).
+  Niemand sortiert von Hand, das macht `vp run fix`.
 - **Oxlint** (`feldspur/css-module-classes`): Jede Klasse, die der Code nennt, gibt es im Module, und jede Klasse im
   Module wird benutzt. Ein Tippfehler in `styles.hitList` fällt damit beim Prüfen auf, nicht erst am Bildschirm.
   Eine ausgeschriebene Klasse (`className="flex"`) meldet die Regel ebenfalls.

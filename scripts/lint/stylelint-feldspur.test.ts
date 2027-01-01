@@ -45,10 +45,13 @@ describe("Rules for stylesheets", () => {
     ${"a variant nested in its class"}       | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; &.small { margin: 0; } } }"}                                             | ${[]}
     ${"a length written out"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { inline-size: 18px; } }"}                                                            | ${["feldspur/named-lengths"]}
     ${"a length with a name"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { --box: 18px; inline-size: var(--box); } }"}                                         | ${[]}
-    ${"a hairline and zero may stay"}        | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { border: var(--hairline) solid var(--line); margin: 0px; } }"}                       | ${[]}
+    ${"a hairline and zero may stay"}        | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0px; border: var(--hairline) solid var(--line); } }"}                       | ${[]}
     ${"a pixel written out"}                 | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { border: 1px solid var(--line); } }"}                                                | ${["feldspur/named-lengths"]}
     ${"a length written into a calculation"} | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { --inner: calc(var(--radius-control) - 1px); margin: var(--inner); } }"}             | ${["feldspur/named-lengths"]}
     ${"a calculation of names only"}         | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { --inner: calc(var(--radius-control) - var(--hairline)); margin: var(--inner); } }"} | ${[]}
+    ${"looks before layout"}                 | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { user-select: none; display: block; } }"}                                            | ${["order/properties-order"]}
+    ${"a variable below a property"}         | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: var(--gap); --gap: 1ch; } }"}                                               | ${["order/order"]}
+    ${"a property below a nested selector"}  | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { & .label { margin: 0; } margin: 0; } }"}                                            | ${["order/order"]}
     ${"the tokens may write values out"}     | ${"styles/tokens.css"}    | ${":root { --accent: #a4441f; --text-body: 14.5px; --motion: 150ms; }"}                                   | ${[]}
   `("$scenario", async ({ file, code, rules }) => {
     expect(await getFiredRules(file, code)).toEqual(rules);

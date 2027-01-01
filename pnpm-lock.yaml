@@ -63,6 +63,12 @@ importers:
       stylelint:
         specifier: ^18.2.0
         version: 18.2.0
+      stylelint-config-recess-order:
+        specifier: ^7.10.2
+        version: 7.10.2(stylelint-order@9.0.0(stylelint@18.2.0))(stylelint@18.2.0)
+      stylelint-order:
+        specifier: ^9.0.0
+        version: 9.0.0(stylelint@18.2.0)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -123,7 +129,7 @@ importers:
         version: 0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-hotkeys-devtools':
         specifier: 1.0.2
-        version: 1.0.2(@solidjs/web@2.0.5(solid-js@2.0.5))(@tanstack/hotkeys@1.1.0)(@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)
+        version: 1.0.2(@solidjs/web@2.0.5(solid-js@1.9.20))(@tanstack/hotkeys@1.1.0)(@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)
       '@tanstack/react-query-devtools':
         specifier: 5.108.4
         version: 5.108.4(@tanstack/react-query@5.108.4(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
@@ -3668,6 +3674,11 @@ packages:
     resolution: {integrity: sha512-GwxlMgTTXwIom+ebC7an3k6RaJDwklRQQnfiXsLPGicu8FYV/k/+1/9YY2OU2+r938H2t4X0TDxoif+HP2rjzQ==}
     engines: {node: '>=4'}
 
+  postcss-sorting@11.0.0:
+    resolution: {integrity: sha512-7+2QRoi+2f1h/KP0ZTHQZiwKG5DDQo504XbnY5YB9nmLdTfQ1DKCIB86Zhm3WHGAT13Q+iYBByz9Lj4eedE5cg==}
+    peerDependencies:
+      postcss: ^8.4.20
+
   postcss-value-parser@4.2.0:
     resolution: {integrity: sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==}
 
@@ -3975,6 +3986,18 @@ packages:
   strip-json-comments@5.0.3:
     resolution: {integrity: sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw==}
     engines: {node: '>=14.16'}
+
+  stylelint-config-recess-order@7.10.2:
+    resolution: {integrity: sha512-KZZTagoOcnqljXAeNeyFR7p+gs5axByiCbMdjx3KY2erCgSg79yZf/zL2DwVTfZwi6qS8t/mhlpxF+zo4Ru19A==}
+    peerDependencies:
+      stylelint: ^16.18.0 || ^17.0.0 || ^18.0.0
+      stylelint-order: ^7.0.0 || ^8.0.0 || ^9.0.0
+
+  stylelint-order@9.0.0:
+    resolution: {integrity: sha512-zcDFbwWU6yDpjkhsiZiv3T27nLYqleYZJS/pSe0pdwp3lHLeR8eXFjRUHyr0D/iEVkZ4yFSGoAS3nesPeggzTg==}
+    engines: {node: '>=20.19.0'}
+    peerDependencies:
+      stylelint: ^16.18.0 || ^17.0.0 || ^18.0.0
 
   stylelint@18.2.0:
     resolution: {integrity: sha512-QTXlfi4m+jnei3ZgWOk4NqtLdCXEGNaM8MYAu9mCx+f+WrXJXL6qZiM9mA/GU8ZFZLZry/8vxFwPJTBVcy5MfQ==}
@@ -5642,7 +5665,7 @@ snapshots:
       react: 19.3.1
       solid-js: 1.9.20
 
-  '@tanstack/devtools-utils@0.8.0(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/react@19.3.0)(react@19.3.1)(solid-js@2.0.5)':
+  '@tanstack/devtools-utils@0.8.0(@solidjs/web@2.0.5(solid-js@1.9.20))(@types/react@19.3.0)(react@19.3.1)(solid-js@2.0.5)':
     optionalDependencies:
       '@solidjs/web': 2.0.5(solid-js@2.0.5)
       '@types/react': 19.3.0
@@ -5667,7 +5690,7 @@ snapshots:
     dependencies:
       '@solidjs/web': 2.0.5(solid-js@2.0.5)
       '@tanstack/devtools-ui': 0.8.0(csstype@3.2.3)
-      '@tanstack/devtools-utils': 0.8.0(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/react@19.3.0)(react@19.3.1)(solid-js@2.0.5)
+      '@tanstack/devtools-utils': 0.8.0(@solidjs/web@2.0.5(solid-js@1.9.20))(@types/react@19.3.0)(react@19.3.1)(solid-js@2.0.5)
       '@tanstack/hotkeys': 1.1.0
       clsx: 2.1.1
       goober: 2.2.0(csstype@3.2.3)
@@ -5715,7 +5738,7 @@ snapshots:
       - csstype
       - utf-8-validate
 
-  '@tanstack/react-hotkeys-devtools@1.0.2(@solidjs/web@2.0.5(solid-js@2.0.5))(@tanstack/hotkeys@1.1.0)(@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)':
+  '@tanstack/react-hotkeys-devtools@1.0.2(@solidjs/web@2.0.5(solid-js@1.9.20))(@tanstack/hotkeys@1.1.0)(@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)':
     dependencies:
       '@tanstack/devtools-utils': 0.8.0(@solidjs/web@2.0.5(solid-js@1.9.20))(@types/react@19.3.0)(react@19.3.1)(solid-js@1.9.20)
       '@tanstack/hotkeys-devtools': 1.15.2(@tanstack/hotkeys@1.1.0)(@types/react@19.3.0)(csstype@3.2.3)(react@19.3.1)
@@ -7555,6 +7578,10 @@ snapshots:
     dependencies:
       util-deprecate: 1.0.2
 
+  postcss-sorting@11.0.0(postcss@8.5.34):
+    dependencies:
+      postcss: 8.5.34
+
   postcss-value-parser@4.2.0: {}
 
   postcss@8.5.34:
@@ -7848,6 +7875,17 @@ snapshots:
       ansi-regex: 6.6.0
 
   strip-json-comments@5.0.3: {}
+
+  stylelint-config-recess-order@7.10.2(stylelint-order@9.0.0(stylelint@18.2.0))(stylelint@18.2.0):
+    dependencies:
+      stylelint: 18.2.0
+      stylelint-order: 9.0.0(stylelint@18.2.0)
+
+  stylelint-order@9.0.0(stylelint@18.2.0):
+    dependencies:
+      postcss: 8.5.34
+      postcss-sorting: 11.0.0(postcss@8.5.34)
+      stylelint: 18.2.0
 
   stylelint@18.2.0:
     dependencies:

@@ -10,7 +10,7 @@
     "check": "vp check && vp run lint:css && tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.json && knip && vp run i18n:check",
     "lint:css": "stylelint \"apps/desktop/src/renderer/styles/*.css\" \"apps/desktop/src/renderer/**/*.module.css\" \"packages/media/src/viewer/style/*.css\"",
     "knip": "knip",
-    "fix": "vp check --fix",
+    "fix": "vp run lint:css --fix && vp check --fix",
     "probe": "vpx --import ./scripts/raw-imports.mjs scripts/probe-folder.ts",
     "desktop": "vp run @feldspur/desktop#build && vp run @feldspur/desktop#start",
     "dev": "vpx scripts/dev.ts",
@@ -36,6 +36,8 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "knip": "^6.48.0",
     "stylelint": "^18.2.0",
+    "stylelint-config-recess-order": "^7.10.2",
+    "stylelint-order": "^9.0.0",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"
   },
