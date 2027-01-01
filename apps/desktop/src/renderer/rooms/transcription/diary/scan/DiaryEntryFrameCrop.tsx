@@ -2,14 +2,12 @@
  * The frame of a diary entry cut out of its scan page: what the diary transcription sheet shows on the left while
  * “Ganze Scanseite zeigen” is off.
  */
-import type { DiaryEntryFrame, ScanPageView } from "../../../../../shared/api.ts";
+import type { DiaryEntryFrame, ScanPageView } from "../../../../../shared/api/index.ts";
+import { type DiaryEntryFrameBox, formatPercent, getShownDiaryEntryFrameBox } from "../../../../model/index.ts";
 import {
-  formatPercent,
-  getShownDiaryEntryFrameBox,
+  type ScanPagePictureProps,
   ShownScanPagePicture,
   useShownScanPageAspectRatio,
-  type DiaryEntryFrameBox,
-  type ScanPagePictureProps,
 } from "../../../../session/index.ts";
 import { useState } from "react";
 import { toCSSVars } from "../../../../ui/index.ts";

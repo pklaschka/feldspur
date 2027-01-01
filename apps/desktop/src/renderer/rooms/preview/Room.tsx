@@ -9,9 +9,9 @@ import { useQuery, useSuspenseQuery, type UseQueryResult } from "@tanstack/react
 import { useSearch } from "@tanstack/react-router";
 import { useId } from "react";
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { SessionPreview, SessionView } from "../../../shared/api.ts";
+import type { SessionPreview, SessionView } from "../../../shared/api/index.ts";
 import { getSessionPreviewQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
-import { EmbeddedViewer } from "./embeddedViewer/EmbeddedViewer.tsx";
+import { EmbeddedViewer } from "./embeddedViewer/index.ts";
 import { OutdatedPreviewNote } from "./OutdatedPreviewNote.tsx";
 import { PreviewError } from "./PreviewError.tsx";
 import { PreviewLead } from "./PreviewLead.tsx";

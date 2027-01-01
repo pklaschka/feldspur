@@ -2,14 +2,14 @@
  * The data the viewer's script works with (`ViewerData`): sections of the montage, audio tracks, device tracks with
  * their waveforms, and the times diary entries refer to. Everything else is in the page as HTML (`html.ts`).
  */
-import { DEFAULT_FORMAT } from "../layout.ts";
-import { type Envelope, getStoredPercentile } from "../audio.ts";
+import { getDeviceTracks, planShots } from "../montage/index.ts";
+import { type Envelope, getStoredPercentile } from "../analysis/index.ts";
 import { type Id, type MontagePlan } from "@feldspur/core";
 import { formatDate, toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
-import { OUTPUT_LOCALE } from "../output-locale.ts";
-import type { SessionTranscript, SessionTranscriptHeader } from "../session-transcript.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
-import { getDeviceTracks, planShots } from "../montage-shots.ts";
+import { DEFAULT_FORMAT } from "../montage/index.shared.ts";
+import { OUTPUT_LOCALE } from "../output-locale.shared.ts";
+import type { SessionTranscript, SessionTranscriptHeader } from "../session-transcript/index.shared.ts";
 
 /**
  * Data for the script; everything else is in the page as HTML. Times in ms video time.
@@ -21,7 +21,7 @@ export interface ViewerData {
   title: string;
   /** Field day, already in the page's notation (DD.MM.YYYY). */
   date: string;
-  /** Full montage ID (three blocks), see `handbuch/_begriffe.qmd`. */
+  /** Full montage ID (three blocks), see `handbook/includes/_begriffe.qmd`. */
   montageId: string;
   mediaFile: string;
   durationMs: number;
@@ -180,7 +180,7 @@ function getLanes(
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
-  // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that
+  // The same montage shots and frame numbers from which `packages/media/src/montage/montage-video.ts` builds the video: that
   // way the bars lie exactly where the recording can be heard in the video.
   const montageShots = planShots(sessionTranscript, fps);
   const frameMs = 1000 / fps;

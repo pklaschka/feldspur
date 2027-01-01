@@ -1,8 +1,7 @@
 import { Plural, useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { Badge, getSharedTooltipProps, Switch } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 import { transcriptionSettings } from "../store.ts";
 import { ConcurrentRecordings } from "./ConcurrentRecordings.tsx";
 import styles from "./RecordingTranscriptBar.module.css";

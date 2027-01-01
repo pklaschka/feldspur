@@ -170,7 +170,7 @@
     }
   }
 
-  /* A message stands where the app's own stand (`ui/Toast.module.css`): centred at the upper edge, dark on every
+  /* A message stands where the app's own stand (`ui/messages/Toast.module.css`): centred at the upper edge, dark on every
      ground, not over the first line of the session transcript. */
   .toast {
     position: fixed;

@@ -4,7 +4,7 @@
  */
 import { msg } from "@lingui/core/macro";
 import { isExportCurrent } from "@feldspur/media/export-files";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../../platform/index.ts";
 

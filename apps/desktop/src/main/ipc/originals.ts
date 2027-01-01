@@ -1,27 +1,28 @@
 /**
  * IPC calls for the originals: checking, searching and relinking within one session and for the whole project (page
- * “Originaldateien” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/Originals.tsx`), and taking a
- * changed file as the new original. Relinking and taking a new version are steps of the history (`../originals.ts`
+ * “Originaldateien” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/originals/Originals.tsx`), and taking a
+ * changed file as the new original. Relinking and taking a new version are steps of the history (`../originals/originals.ts`
  * records them); checking only reads.
  */
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { dialog } from "electron";
-import { IPC } from "../../shared/api.ts";
+import { IPC } from "../../shared/api/index.ts";
+import { cancelFileCheckRun, getCurrentFileCheckRun, trackFileCheckRun } from "../material/index.ts";
+import { getSessionView } from "../view/index.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
+import { handle } from "./handle.ts";
 import {
   acceptNewVersion,
   checkOriginals,
+  checkProjectOriginals,
   getAllSources,
+  getProjectOriginals,
   relinkFile,
   searchOriginals,
   searchOriginalsAmong,
-} from "../originals.ts";
-import { trackFileCheckRun, cancelFileCheckRun, getCurrentFileCheckRun } from "../file-check-run.ts";
-import { getProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
-import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
-import { getSessionView } from "../view.ts";
-import { getNativeText } from "../native-texts.ts";
-import { handle } from "./handle.ts";
+} from "../originals/index.ts";
+import { requireStillOpen, requireStore, runWhileOpen } from "../open-project.ts";
 
 /** Registers the calls for the originals: of one session, then of the whole project. */
 export function registerOriginalsIpc(): void {

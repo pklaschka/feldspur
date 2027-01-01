@@ -1,8 +1,8 @@
 import { useEffect, useState, type RefObject } from "react";
-import type { TranscriptLineView } from "../../../../shared/api.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { findTranscriptLineAtPosition } from "./transcriptLines.ts";
+import type { TranscriptLineView } from "../../../../shared/api/index.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { findTranscriptLineRow } from "./findTranscriptLineRow.ts";
+import { findTranscriptLineAtPosition } from "../model/index.ts";
 
 /** Marks the row of the active line. */
 const ACTIVE_TRANSCRIPT_LINE_ATTRIBUTE = "data-active";

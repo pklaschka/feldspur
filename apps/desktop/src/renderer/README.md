@@ -3,20 +3,22 @@
 Die Oberfläche von Feldspur, neu aufgebaut für v0.6.0 (#251). Dieser Ordner ist in Module geteilt; jedes zeigt
 nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 
-| Modul      | Aufgabe                                                                                                       | Darf einbinden                                                                |
-| ---------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                                                | alles                                                                         |
-| `project`  | Start, Übersicht, Projekt und Datensatz                                                                       | `errors`, `ui`, `commands`, `i18n`, `platform`                                |
-| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `export`                  | `session`, `montage`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform` |
-| `session`  | Was mehr als ein Raum vom ganzen Einsatz zeigt (Minimap, Scanseite mit Rahmen, Tonabgleich)                   | `files`, `errors`, `ui`, `commands`, `i18n`, `platform`                       |
-| `montage`  | Was die Montage an einer Stelle zeigt, ohne React und Stylesheets (auch für die Seite im Rahmen der Vorschau) | nichts                                                                        |
-| `files`    | Was mehr als ein Raum mit einer Datei des Einsatzes tut („Uhrzeit eintragen“, Lage und Zeitbelege)            | `errors`, `ui`, `commands`, `i18n`, `platform`                                |
-| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                                         | `ui`, `i18n`, `platform`                                                      |
-| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                                     | `commands`, `i18n`                                                            |
-| `commands` | Befehlsregister, Tastenbindung, Layouts                                                                       | `i18n`                                                                        |
-| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                                 | nichts                                                                        |
-| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                                     | `i18n`                                                                        |
-| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen                              | alles; niemand bindet sie ein                                                 |
+| Modul      | Aufgabe                                                                                                         | Darf einbinden                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                                                  | alles außer `sound` und `gallery`                                                               |
+| `project`  | Start, Übersicht, Projekt und Datensatz                                                                         | `errors`, `ui`, `commands`, `i18n`, `platform`, `model`                                         |
+| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `export`                    | `session`, `montage`, `sound`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`, `model` |
+| `session`  | Was mehr als ein Raum vom ganzen Einsatz zeigt (Minimap, Scanseite mit Rahmen, Tonabgleich)                     | `sound`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`, `model`                       |
+| `montage`  | Was die Montage an einer Stelle zeigt, ohne React und Stylesheets (auch für die Seite im Rahmen der Vorschau)   | nichts                                                                                          |
+| `sound`    | Lautstärke und Gleichlauf mehrerer Aufnahmen, ohne React und Stores (auch für die Seite im Rahmen der Vorschau) | nichts                                                                                          |
+| `files`    | Was mehr als ein Raum mit einer Datei des Einsatzes tut („Uhrzeit eintragen“, Lage und Zeitbelege)              | `errors`, `ui`, `commands`, `i18n`, `platform`, `model`                                         |
+| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                                           | `ui`, `i18n`, `platform`                                                                        |
+| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                                       | `commands`, `i18n`                                                                              |
+| `commands` | Befehlsregister, Tastenbindung, Layouts                                                                         | `i18n`                                                                                          |
+| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                                   | nichts                                                                                          |
+| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                                       | `i18n`, `model`                                                                                 |
+| `model`    | Typen und reine Funktionen, die mehr als ein Modul braucht; was gilt, unabhängig davon, wer es zeigt            | `i18n`                                                                                          |
+| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen                                | alles; niemand bindet sie ein                                                                   |
 
 ## Regeln, die Lint prüft
 
@@ -24,8 +26,27 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 
 - **Modulgrenzen** (`feldspur/module-boundaries`): Räume kennen einander nicht. Ein fremdes Modul wird nur über
   seine `index.ts` eingebunden und nur in der Richtung der Tabelle oben.
+- **Jeder Ordner hat eine Tür** (dieselbe Regel, gilt im ganzen Code der App und der Pakete): Auch ein Unterordner zeigt
+  nach außen nur seine `index.ts`, und sie nennt nur, was außerhalb gebraucht wird. Wer von weiter weg kommt, nimmt die
+  Tür des äußersten Ordners, den er betritt: Was in `ui/overlays` liegt, reicht `ui/index.ts` weiter.
+  Direkt, ohne Tür, binden einander ein: die Dateien eines Ordners, und Dateien eines Unterordners die losen Dateien der
+  Ordner darüber (`tasks/diary/DiaryTask.tsx` nimmt `../../store.ts`). Die eigene Tür und die eines Ordners darüber
+  nimmt niemand von innen, das führt im Kreis. `rooms` selbst hat keine Tür, denn es fasst die Räume nur zusammen.
+  Was überall läuft (`*.shared.ts`), hat eine eigene Tür, `index.shared.ts`. Eine Ausnahme (`// door: <warum>` über dem
+  Import) ist das letzte Mittel: Meist gehört, was gebraucht wird, in ein Modell oder in eine Datei, die überall läuft.
+- **Keine Kreise zwischen Ordnern** (`feldspur/no-folder-circles`, gilt überall wie die Türen): Braucht ein Ordner den
+  anderen, braucht der ihn nicht auch, weder direkt noch über Ecken, auch nicht für einen Typ. Dateien neben einem
+  Ordner zählen mit. Ein Kreis zeigt, dass etwas am falschen Ort liegt; die Meldung nennt ihn.
+- **Modell** (`feldspur/model-files`): Was in einem Ordner `model` liegt, sind Typen und reine Funktionen. Es bindet nur
+  andere Modelle, `i18n`, `apps/desktop/src/shared` und den Kern ein (`model/README.md`).
+- **Dateien, die überall laufen** (`feldspur/shared-files`): Eine `*.shared.ts` und jede Datei in `apps/desktop/src/shared` lädt nur ihresgleichen und nennt nichts,
+  das es nur in Node oder nur im Browser gibt. Typen darf sie von überall nehmen.
+- **Größe eines Ordners** (`feldspur/max-folder-files`, `feldspur/recommended-folder-files`, gilt im ganzen Code):
+  höchstens 30 Dateien direkt in einem Ordner, ab 21 ein Hinweis, den nur eine Begründung in der `README.md` des
+  Ordners aufhebt (`<!-- many-files: <warum> -->`). Geteilt wird nach Aufgabe (`AGENTS.md`, „Ordner
+  bleiben überschaubar“).
 - **Brücke** (`feldspur/no-bridge`): `window.feldspur` steht nur in `platform/bridge.ts`. Alle anderen holen die
-  Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `createFakePlatform()` ein.
+  Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `createMockPlatform()` ein.
 - **Zeiten** (`feldspur/no-date`): `Temporal` statt `Date`; `Date.now()` für Laufzeiten ist erlaubt.
 - **Dauern** (`feldspur/duration-with-unit`, gilt für den ganzen Code der App): `toMilliseconds({ seconds: 2 })` statt
   `2000`.

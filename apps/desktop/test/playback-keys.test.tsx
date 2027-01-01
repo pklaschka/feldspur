@@ -4,9 +4,9 @@
  * they do nothing there, also nothing of the browser's. What they do in the other rooms is tested with each room.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures/session-fixture.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { closeApps, fire, openApp } from "./shell-app.tsx";
+import { closeApps, fire, openApp } from "./renderer/shell/shell-app.tsx";
 
 afterEach(() => {
   closeApps();

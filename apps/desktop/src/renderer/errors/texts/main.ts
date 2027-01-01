@@ -390,10 +390,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     }),
   }),
 
-  "main/state.noProject": { title: msg`Kein Projekt geöffnet.` },
-  "main/state.projectSwitched": { title: msg`Das Projekt wurde inzwischen gewechselt.` },
-  "main/state.openDuringExport": OPEN_DURING_EXPORT,
-  "main/state.cannotOpen": ({ file: fileName, problem }) => ({
+  "main/open-project.noProject": { title: msg`Kein Projekt geöffnet.` },
+  "main/open-project.projectSwitched": { title: msg`Das Projekt wurde inzwischen gewechselt.` },
+  "main/project-lifecycle.openDuringExport": OPEN_DURING_EXPORT,
+  "main/project-lifecycle.cannotOpen": ({ file: fileName, problem }) => ({
     title: msg({ comment: "{fileName}: name of the file", message: `„${fileName}“ lässt sich nicht öffnen.` }),
     hint: PROJECT_FILE_PROBLEM_TEXT[problem],
   }),

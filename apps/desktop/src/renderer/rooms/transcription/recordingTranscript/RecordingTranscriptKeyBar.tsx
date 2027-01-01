@@ -1,11 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../shared/api/index.ts";
 import { HELP_COMMANDS, useCommandInfo, type Command } from "../../../commands/index.ts";
 import { Kbd, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import { RecordingPointTime } from "../RecordingPointTime.tsx";
+import { RecordingPointTime } from "../subject/index.ts";
 import { transcription } from "../store.ts";
-import { formatTranscriptLineTime } from "./transcriptLines.ts";
+import { formatTranscriptLineTime } from "../model/index.ts";
 import styles from "./RecordingTranscriptKeyBar.module.css";
 
 /**

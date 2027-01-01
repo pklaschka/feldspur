@@ -1,0 +1,195 @@
+import { useLingui } from "@lingui/react/macro";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { type MouseEvent, useEffect, useId, useRef } from "react";
+import type { SessionView } from "../../../../../shared/api/index.ts";
+import { playback } from "../../../../platform/index.ts";
+import { Playhead } from "../../../../session/index.ts";
+import { AnchorCard, useOpenAnchorId } from "../anchors/index.ts";
+import { CollapsedTimelineTrack } from "./CollapsedTimelineTrack.tsx";
+import { useCurrentDeviceId } from "../../tasks/index.ts";
+import { type TimelineViewport, TRACK_HEADER_ATTRIBUTE } from "../timelineViewport.ts";
+import { type AxisRange, type Envelope, getPlainDateTimeMsAtAxisFraction } from "../../../../model/index.ts";
+import { EpisodeTrack } from "../episodes/index.ts";
+import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
+import { Ruler } from "../Ruler.tsx";
+import {
+  getAnchorIdOnTrack,
+  getItemIdsOnTrack,
+  getOpenTarget,
+  getOpenTargetAddress,
+  getSelectedItemId,
+  getTrackScanPageCounts,
+  isDiaryTrack,
+  type TimelineItem,
+  type Track,
+} from "../../model/index.ts";
+import { TimelineTrack } from "./TimelineTrack.tsx";
+import { useItemFocus } from "./useItemFocus.ts";
+import { useGetPlacementPreview } from "../placementPreview/index.ts";
+import styles from "./Timeline.module.css";
+
+/** Properties of `Timeline`. */
+export interface TimelineProps {
+  tracks: readonly Track[];
+  axisRange: AxisRange;
+  viewport: TimelineViewport;
+  /** Id for the scrolling element, which the frame on the minimap controls. */
+  id: string;
+  /** The session on the axis: its id for the addresses, its episodes for their row. */
+  sessionView: SessionView;
+  /** The envelopes of the session's analysed sound tracks, by the id of their source. */
+  envelopes: Readonly<Record<string, Envelope>>;
+  /**
+   * `"diary"` while the task “Tagebuch” is open: the ruler's head names the stretch of time in sight instead of “Gerät
+   * und Uhr”, the row “Aufnahmen, zum Vergleich” (`CollapsedTimelineTrack`) takes the place of the episodes, and of the
+   * tracks only the diary's stay, set off, with the number of open scan pages. Without it, the whole axis.
+   */
+  focus?: "diary";
+}
+
+/**
+ * The time axis itself: a ruler with the times and, below it, the episode track of a session that forms episodes
+ * (`EpisodeTrack`) and one track per device (`TimelineTrack`), on one sheet. The
+ * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel
+ * zooms around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item,
+ * selects it, which the address then carries; a double click opens it where one goes on working with it, and a card at
+ * the item under the pointer says more about it. The marks of the set anchors open the anchor's card (`AnchorCard`).
+ * Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
+ * the first and last of the track.
+ */
+export function Timeline(props: TimelineProps) {
+  const { t } = useLingui();
+  const { axisRange, viewport, sessionView, focus } = props;
+  const isDiaryOpen = focus === "diary";
+  const tracks = isDiaryOpen ? props.tracks.filter(isDiaryTrack) : props.tracks;
+  const scroller = useScroller(viewport);
+  const { selectedItemId, selectItem, openItem } = useSelectedItem(sessionView.session.id, focus);
+  const { openAnchorId, openAnchor } = useOpenAnchorId();
+  const anchorCardId = useId();
+  const getPlacementPreview = useGetPlacementPreview(sessionView, axisRange);
+  const currentDeviceId = useCurrentDeviceId(sessionView);
+  const trackElements = useRef<HTMLUListElement>(null);
+  const hoverCardId = useId();
+  const { tabStopItemId, trackListProps, focusTabStop } = useItemFocus(tracks, selectedItemId);
+  return (
+    <section
+      className={styles.timeline}
+      aria-label={t({
+        comment: "Name of the region with the ruler and the tracks of all devices",
+        message: "Zeitachse",
+      })}
+    >
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the axis is a shortcut for the pointer; by keyboard, the playback commands move the playhead */}
+      <div ref={scroller} id={props.id} className={styles.scroller} onClick={getSeekToPointer(viewport, axisRange)}>
+        <RowsAboveTracks {...props} />
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys and focus of the items inside are handled once for the list (roving tabindex, useItemFocus) */}
+        <ul ref={trackElements} className={styles.tracks} {...trackListProps}>
+          {tracks.map((track) => {
+            const isCurrent = isDiaryOpen || track.device?.id === currentDeviceId;
+            return (
+              <TimelineTrack
+                key={track.device?.id ?? "withoutDevice"}
+                track={track}
+                {...getItemIdsOnTrack(track, { selectedItemId, tabStopItemId })}
+                onSelect={selectItem}
+                onOpen={openItem}
+                envelopes={props.envelopes}
+                hoverCardId={hoverCardId}
+                openAnchorId={getAnchorIdOnTrack(track, openAnchorId)}
+                anchorCardId={anchorCardId}
+                onOpenAnchor={openAnchor}
+                placementPreview={getPlacementPreview(track)}
+                isCurrent={isCurrent}
+                {...getTrackScanPageCounts(track, sessionView)}
+              />
+            );
+          })}
+        </ul>
+        <div className={styles.playheadLayer}>
+          <Playhead axisRange={axisRange} />
+        </div>
+      </div>
+      {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
+      <TimelineItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
+      <AnchorCard
+        id={anchorCardId}
+        sessionView={sessionView}
+        onDeleted={focusTabStop}
+        revealMark={viewport.revealUnlessLaidOut}
+      />
+    </section>
+  );
+}
+
+/**
+ * What lies above the tracks: the ruler, then the episode track of a session that forms episodes, or, while the task
+ * “Tagebuch” is open, the row “Aufnahmen, zum Vergleich” with the recordings of all tracks.
+ */
+function RowsAboveTracks(props: TimelineProps) {
+  const { sessionView, axisRange, viewport, focus } = props;
+  const isDiaryOpen = focus === "diary";
+  const isEpisodeTrackShown = !isDiaryOpen && sessionView.session.episodes;
+  return (
+    <>
+      <Ruler axisRange={axisRange} viewport={viewport} focus={focus} />
+      {isDiaryOpen && <CollapsedTimelineTrack tracks={props.tracks} />}
+      {isEpisodeTrackShown && <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />}
+    </>
+  );
+}
+
+/** The ref for the element that scrolls. */
+function useScroller(viewport: TimelineViewport) {
+  const scroller = useRef<HTMLDivElement>(null);
+  // Syncs the viewport (outside React) with the element that scrolls.
+  useEffect(() => viewport.attach(scroller.current!), [viewport]);
+  return scroller;
+}
+
+/**
+ * The selected item, which the address carries, with the functions that select an item and open one where one goes
+ * on working with it. Both functions depend on the session and the router only, which keeps them stable: the compiler
+ * keeps them, and the `memo` of the tracks holds.
+ */
+function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
+  const navigate = useNavigate();
+  const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
+  const selectItem = (item: TimelineItem) => {
+    if (item.kind === "diaryEntry" && focus === "diary") {
+      // The task “Tagebuch” shows the scan page of the entry: the scan page the address named before must go, or it
+      // would stay in sight (`findDiaryPlace` takes `scan` before `diaryEntry`). What else the task holds stays.
+      const diaryEntryId = item.diaryEntry.id;
+      void navigate({
+        to: ".",
+        search: (previous) => ({
+          ...previous,
+          diaryEntry: diaryEntryId,
+          scan: undefined,
+          scanPageIndex: undefined,
+          source: undefined,
+        }),
+        replace: true,
+      });
+      return;
+    }
+    const search = item.kind === "diaryEntry" ? { diaryEntry: item.diaryEntry.id } : { source: item.id };
+    void navigate({ to: ".", search, replace: true });
+  };
+  const openItem = (item: TimelineItem) => {
+    void navigate(getOpenTargetAddress(sessionId, getOpenTarget(item, playback.get().positionPlainDateTimeMs)));
+  };
+  return { selectedItemId, selectItem, openItem };
+}
+
+/**
+ * The handler of a click anywhere on the axis, on an item too (which the click selects as well): it puts the playhead
+ * where the click lands.
+ */
+function getSeekToPointer(viewport: TimelineViewport, axisRange: AxisRange) {
+  return (event: MouseEvent<HTMLDivElement>) => {
+    // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
+    if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
+    const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
+    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
+  };
+}

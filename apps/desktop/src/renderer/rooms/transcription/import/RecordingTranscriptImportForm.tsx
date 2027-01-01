@@ -5,7 +5,7 @@ import type {
   SourceView,
   RecordingTranscriptImportMode,
   RecordingTranscriptImportPreview,
-} from "../../../../shared/api.ts";
+} from "../../../../shared/api/index.ts";
 import { formatDurationDigits, formatDurationWithUnit } from "../../../i18n/index.ts";
 import { Button, Field, FieldGroup, Icon, Note, Segmented, TextInput } from "../../../ui/index.ts";
 import { formatFileSummary } from "./importTexts.ts";

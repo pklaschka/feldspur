@@ -4,7 +4,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { SourceView } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api/index.ts";
 import { useMediaAddress, usePDFPagePainter } from "../../platform/index.ts";
 import { LinkButton, toCSSVars } from "../../ui/index.ts";
 import styles from "./ScanPagePicture.module.css";

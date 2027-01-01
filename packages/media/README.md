@@ -2,13 +2,14 @@
 
 Alles, was Mediendateien und die Ausgabe betrifft, ohne Oberfläche und ohne Electron: Material lesen und einordnen,
 Ton auswerten, Montage planen und rechnen, Ausgabeordner schreiben und prüfen. FFmpeg läuft als eigener Prozess.
-Einstieg: `src/index.ts`; was auch die Oberfläche braucht, hat eigene Einstiege ohne Node (`@feldspur/media/export-files`,
-`@feldspur/media/layout`).
+Einstieg: `src/index.ts`; was auch die Oberfläche braucht, liegt in Dateien, die überall laufen (`*.shared.ts`, ohne Node), und hat eigene
+Einstiege (`@feldspur/media/export-files`, `@feldspur/media/layout`; Liste in `package.json`). Innerhalb des Pakets reicht
+ein Ordner solche Dateien über seine zweite Tür weiter, `index.shared.ts`.
 
 ## Wie eine Ausgabe entsteht
 
-`exportSession` (`src/export.ts`) schreibt den Ordner eines Einsatzes. Welcher Ordner das ist und mit welchen
-Vorgaben, entscheidet die App (`apps/desktop/src/main/session-export.ts`).
+`exportSession` (`src/export/export.ts`) schreibt den Ordner eines Einsatzes. Welcher Ordner das ist und mit welchen
+Vorgaben, entscheidet die App (`apps/desktop/src/main/export/scopes/session-export.ts`).
 
 1. **Plan** (`export-settings.ts`, `export-plan.ts`, `export-folder-plan.ts`, `export-names.ts`): was die Vorgaben
    bedeuten, welche Dateien entstehen und unter welchen Namen. Der Raum „Ausgabe“ zeigt denselben Plan vorher an.
@@ -137,7 +138,7 @@ hat:
   Ausgabe schon belegt, aber noch nicht ersetzt hatte. Eine solche Datei wird wie bisher neu geschrieben oder
   entfernt.
 - _Die gemeinsamen Dateien von „Alle Einsätze ausgeben“_ oben im Ausgabeordner (LIESMICH, Metadaten, Kopie der
-  Projektdatei) haben keinen Stempel und werden ersetzt (`apps/desktop/src/main/project-export-folder.ts`).
+  Projektdatei) haben keinen Stempel und werden ersetzt (`apps/desktop/src/main/export/scopes/project-export-folder.ts`).
 - _Gleiche Größe binnen zwei Sekunden_ nach der Ausgabe geändert: bleibt unerkannt.
 - _Zwischen der letzten Prüfung und dem Umbenennen oder Löschen selbst_ liegt kein Warten mehr, aber auch kein
   Schloss: Wer genau dann speichert, verliert seine Fassung.
@@ -147,9 +148,9 @@ hat:
   dem Öffnen einer älteren Sicherung halten Dateien an, die deren Stand nicht kennt und für die die Liste nicht
   bürgt.
 
-**Tests:** `test/export-changed-files.test.ts` (geändert vor und während der Ausgabe), `test/export-stamp-off.test.ts`
-(Stempel weicht ab, Liste bürgt), `test/export-folder-stamps.test.ts` und `test/export-project-copy-race.test.ts` (die
-Augenblicke um das Umbenennen), `test/export-ownership.test.ts` (wem eine Datei gehört).
+**Tests:** `test/export/export-changed-files.test.ts` (geändert vor und während der Ausgabe), `test/export/export-stamp-off.test.ts`
+(Stempel weicht ab, Liste bürgt), `test/export/folder/export-folder-stamps.test.ts` und `test/export/export-project-copy-race.test.ts` (die
+Augenblicke um das Umbenennen), `test/export/folder/export-ownership.test.ts` (wem eine Datei gehört).
 
 ## Viewer ansehen, ohne auszugeben
 

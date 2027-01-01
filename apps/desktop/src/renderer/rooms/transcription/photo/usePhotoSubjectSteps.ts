@@ -2,18 +2,18 @@
  * Going from subject to subject on the photo subject sheet: “Nächstes Motiv”, “Voriges Motiv”, “Zum nächsten ohne
  * Beschreibung”. Every step saves first and does not go on while saving fails.
  */
-import type { SessionView } from "../../../../shared/api.ts";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
+import { useShowSubjectFunction } from "../subject/index.ts";
+import type { ImageDescriptionDraftHandle } from "./imageDescription/index.ts";
 import {
   getPhotoSubjectNeighbours,
   getPhotoSubjects,
   hasImageDescription,
   type PhotoPlace,
   type PhotoSubjectNeighbours,
-} from "./photoSubjectOrder.ts";
-import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
+} from "../model/index.ts";
 
 /** What `usePhotoSubjectSteps` gives the sheet. */
 export interface PhotoSubjectSteps {

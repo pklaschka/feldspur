@@ -1,9 +1,9 @@
 /** Stacking photos that show the same on the photo subject sheet, and undoing or rearranging a stack. */
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
-import type { PhotoPlace } from "./photoSubjectOrder.ts";
-import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
+import type { ImageDescriptionDraftHandle } from "./imageDescription/index.ts";
+import type { PhotoPlace } from "../model/index.ts";
 
 /** What `usePhotoStackChanges` gives the sheet. */
 export interface PhotoStackChanges {

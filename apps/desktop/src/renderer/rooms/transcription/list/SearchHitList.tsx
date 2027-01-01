@@ -1,13 +1,16 @@
-import { toPlainTimeString } from "@feldspur/core/time";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { SessionView } from "../../../../shared/api.ts";
-import { formatDurationDigits } from "../../../i18n/index.ts";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import { LineClampedText } from "../../../ui/index.ts";
-import { SearchedText } from "../SearchedText.tsx";
+import { SearchedText } from "../textFields/index.ts";
 import { transcription } from "../store.ts";
 import { ListRowLink } from "./ListRowLink.tsx";
-import { MAX_SEARCH_HIT_COUNT, searchTranscription, type TranscriptionSearchHit } from "./transcriptionSearch.ts";
+import {
+  getHitTimeText,
+  MAX_SEARCH_HIT_COUNT,
+  searchTranscription,
+  type TranscriptionSearchHit,
+} from "../model/index.ts";
 import styles from "./SearchHitList.module.css";
 
 /** How many lines of a hit's sentence the list shows at most. */
@@ -91,14 +94,4 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
       </LineClampedText>
     </ListRowLink>
   );
-}
-
-/**
- * The time a hit shows behind its label: the time of day with seconds for what lies on the time axis, the point in
- * the recording (“8:22”) for a line of a recording without a place, nothing for a diary entry or context item (their
- * label says which).
- */
-function getHitTimeText(hit: TranscriptionSearchHit): string | null {
-  if (hit.atMediaMs === null) return null;
-  return hit.plainDateTimeMs === null ? formatDurationDigits(hit.atMediaMs) : toPlainTimeString(hit.plainDateTimeMs);
 }

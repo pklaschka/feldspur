@@ -2,12 +2,11 @@
  * The left half of the viewer's page (`html.ts`) as HTML: title, video, playback bar and timeline. The IDs are the
  * interface to `runtime.ts` and `style.ts`.
  */
-import { CLOCK_WORD_ON_SCREEN } from "../clock-word.ts";
-import type { SessionTranscript } from "../session-transcript.ts";
 import APP_ICON_SVG from "./app-icon.svg?raw";
 import { ICON, escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-parts.ts";
 import { formatSessionDate, formatSessionEdges } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
+import { CLOCK_WORD_ON_SCREEN, type SessionTranscript } from "../session-transcript/index.shared.ts";
 
 /** Which device tracks are heard (filled by the script), with the way back to all of them. */
 const MIX_STATE_HTML = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" style="visibility:hidden">Alle hören</button>`;

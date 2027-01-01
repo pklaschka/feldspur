@@ -4,7 +4,7 @@
  * It lies outside any component, so a sidebar opened again while it measures still shows how far it is.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { VolumeLevelsMeasurement } from "../../shared/api.ts";
+import type { VolumeLevelsMeasurement } from "../../shared/api/index.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 

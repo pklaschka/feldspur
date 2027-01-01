@@ -2,7 +2,7 @@
  * A change the project file did not take because of where it lies: the drive is gone, the file is read-only, the drive
  * is full, or another program holds the file locked. SQLite rolls such a change back as a whole, so nothing of it is
  * kept; the UI says so in its band „Nicht gespeichert“ and offers to run the change again
- * (`apps/desktop/src/renderer/shell/useUnsavedChanges.ts`).
+ * (`apps/desktop/src/renderer/shell/frame/useUnsavedChanges.ts`).
  *
  * `History.record` (`history.ts`) throws the error for every step whose write fails like that. Every other error of a
  * step (an input that does not fit, a row that is gone) stays as it is.

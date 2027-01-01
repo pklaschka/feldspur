@@ -1,0 +1,42 @@
+## Vorschau {#sec-ansehen}
+
+Im Schritt **Vorschau** siehst du Montage und Einsatztranskript so, wie sie nach der Ausgabe im Viewer (@sec-viewer)
+aussehen. Gerechnet wird dabei nichts: Links spielen die Originale an der Stelle, an der sie im Montagevideo stehen,
+rechts läuft das Einsatztranskript mit. So fällt vor der Ausgabe auf, was noch nicht stimmt.
+
+Der Unterschied zu **Durchsehen** (@sec-durchsehen): Dort arbeitest du am Material und legst fest, wann jede
+Aufnahme lief. In der Vorschau schaust du dir das Ergebnis davon an, so wie es später jemand im Viewer sieht. Ändern
+lässt sich hier nichts; der Stift an einer Zeile führt in den Schritt, in dem du es änderst.
+
+![Vorschau: links die Montage aus den Originalen, rechts das Einsatztranskript](images/ansehen.png){#fig-ansehen}
+
+Bedient wird der Schritt wie der Viewer: Ein Klick auf eine Zeile springt zur Stelle, die Zeitleiste zeigt Episoden,
+Fotos, Tagebuch und je Gerät eine Spur, und die Taste [?]{.kbd} zeigt alle Tasten. Hat der Einsatz mehrere Geräte,
+hörst du sie gleich einzeln: Jede Gerätespur hat die Knöpfe **S** (nur diese Spur) und **M** (stumm). Hat der
+Einsatz Episoden, wählst du mit **Nach Episoden schneiden**, welche Fassung du siehst; der Schalter ist derselbe wie
+in „Ausgeben“. Beim Umschalten bleibst du beim selben Moment des Einsatzes. Lag er in einer Pause, die in den
+Episoden nur eine Tafel ist, stehst du am Beginn dieser Tafel.
+
+### Von der Zeile zur Bearbeitung
+
+Fällt dir ein Fehler auf, führt der Knopf mit dem Stift an der Zeile dorthin, wo sie entsteht. Er erscheint, wenn du
+mit der Maus über die Zeile fährst, steht immer an der Zeile, die gerade läuft, und nennt sein Ziel. Die Taste
+[E]{.kbd} bearbeitet die laufende Zeile.
+
+| Zeile                   | Knopf            | öffnet                                                   |
+| ----------------------- | ---------------- | -------------------------------------------------------- |
+| Mitschrift              | **Mitschreiben** | das Mitschreiben an dieser Stelle (@sec-mitschreiben)    |
+| Tagebucheintrag         | **Tagebuch**     | Abtippen auf der Seite des Eintrags, auch im PDF (@sec-tagebuch) |
+| Aufnahme, Foto, Episode | **Durchsehen**   | „Durchsehen“ mit der Quelle oder Episode (@sec-durchsehen) |
+| Sync-Signal             | **Abgleichen**   | „Abgleichen“ mit der Aufnahme (@sec-abgleichen)          |
+
+: Wohin der Stift an einer Zeile führt {#tbl-ansehen-bearbeiten}
+
+Zurück in der Vorschau stehst du wieder an derselben Stelle, und die Änderung ist schon zu sehen. Das gilt auch, wenn
+du zwischendurch einen anderen Schritt öffnest: Der Text steht so da, wie du ihn verlassen hast.
+
+::: {.callout-note}
+### Zitiert wird aus der Ausgabe
+Die Vorschau zeigt den Stand von jetzt, die Ausgabe hält einen Stand fest. **Stelle kopieren** gibt es
+deshalb nur im ausgegebenen Viewer; zitiere aus der Ausgabe (@sec-stelle-zitieren).
+:::

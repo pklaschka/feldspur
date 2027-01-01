@@ -1,7 +1,7 @@
-@font-face{font-family:"Source Sans 3";src:url(../../../handbuch/schriften/source-sans-3-latin-wght-normal.woff2) format("woff2");font-weight:200 900;font-style:normal}
-@font-face{font-family:"Source Sans 3";src:url(../../../handbuch/schriften/source-sans-3-latin-wght-italic.woff2) format("woff2");font-weight:200 900;font-style:italic}
-@font-face{font-family:"Source Serif 4";src:url(../../../handbuch/schriften/source-serif-4-latin-opsz-normal.woff2) format("woff2");font-weight:200 900;font-style:normal}
-@font-face{font-family:"Source Serif 4";src:url(../../../handbuch/schriften/source-serif-4-latin-opsz-italic.woff2) format("woff2");font-weight:200 900;font-style:italic}
+@font-face{font-family:"Source Sans 3";src:url(../../../handbook/fonts/source-sans-3-latin-wght-normal.woff2) format("woff2");font-weight:200 900;font-style:normal}
+@font-face{font-family:"Source Sans 3";src:url(../../../handbook/fonts/source-sans-3-latin-wght-italic.woff2) format("woff2");font-weight:200 900;font-style:italic}
+@font-face{font-family:"Source Serif 4";src:url(../../../handbook/fonts/source-serif-4-latin-opsz-normal.woff2) format("woff2");font-weight:200 900;font-style:normal}
+@font-face{font-family:"Source Serif 4";src:url(../../../handbook/fonts/source-serif-4-latin-opsz-italic.woff2) format("woff2");font-weight:200 900;font-style:italic}
 :root{
   --bg:#e7ebe3;--panel:#fcfbf7;--panel-2:#f4f5ef;--sunken:#dfe4da;--ink:#26241f;--ink-2:#47443c;--muted:#5b5d53;
   --line:#d7dccf;--line-2:#bcc2b3;--accent:#a4441f;--accent-ink:#fffaf2;--accent-soft:#f3e1d3;

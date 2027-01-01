@@ -23,7 +23,7 @@ Texte bleiben vollständig, nur Galerie und Tests schalten um (`setLocale`).
 
 Native Datumsfelder (`<input type="date">`) schreiben das Datum in der Sprache, mit der Chromium startet („14.09.2026“
 statt „09/14/2026“), nicht nach `lang`. Darum meldet die Oberfläche ihre Sprache dem Hauptprozess (`NativeMenu` in
-`shell`, `rememberUILocale`), der sie für den nächsten Start behält und Chromium darin startet (`main/ui-locale.ts`).
+`shell`, `rememberUILocale`), der sie für den nächsten Start behält und Chromium darin startet (`main/window/ui-locale.ts`).
 Nach einem Wechsel der Sprache folgen die Datumsfelder deshalb erst beim nächsten Start.
 
 ## Text schreiben

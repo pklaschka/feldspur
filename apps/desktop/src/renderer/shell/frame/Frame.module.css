@@ -1,0 +1,98 @@
+/*
+ * The frame of an open project (`Frame.tsx`): the bar at the left, beside it the page with its header and its main
+ * area, which is what scrolls.
+ */
+@layer app {
+  .frame {
+    display: flex;
+    /* As high as the window: `html`, `body` and `#root` fill it (base.css). */
+    block-size: 100%;
+    background-color: var(--background);
+    color: var(--ink);
+  }
+
+  /* First stop of the Tab key; seen only while it has focus. */
+  .skipLink {
+    /* The link is a little lower than a button: it floats over the bar and must not cover its first entry. */
+    --padding-block: 6px;
+
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    z-index: 10;
+    border-radius: var(--radius-control);
+    padding: var(--padding-block) var(--space-3);
+    background-color: var(--panel);
+    box-shadow: var(--shadow-floating);
+
+    /*
+     * Out of sight until focused, as `[data-visually-hidden]` in base.css: the smallest box screen readers still read.
+     */
+    &:not(:focus) {
+      --speck-size: 1px;
+
+      inline-size: var(--speck-size);
+      block-size: var(--speck-size);
+      margin: calc(-1 * var(--speck-size));
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    /* The main area reads its own width from it, scrollbar included (`--main-area-width`). */
+    container-type: inline-size;
+  }
+
+  /* The short messages appear at its upper edge (`ui/messages/Toast.module.css`). */
+  .mainArea {
+    flex: 1;
+    /* Text for screen readers only (`[data-visually-hidden]`) is positioned: it scrolls with this area, instead of
+       making the window itself scroll a second time. */
+    position: relative;
+    anchor-name: --toast-place;
+    min-block-size: 0;
+    overflow: auto;
+    outline: none;
+    container-type: inline-size;
+
+    /* Width of the main area with its scrollbar: measured against `.page`, the container around it. */
+    --main-area-width: 100cqi;
+
+    /*
+     * The scrollbar's room is kept whether the content is long enough to scroll or not, so nothing jumps sideways when
+     * a filter shortens a list. A page that fills the height and scrolls in areas of its own keeps none.
+     */
+    &:not([data-content-fills-height]) {
+      scrollbar-gutter: stable;
+    }
+
+    /*
+     * What a page leaves free at its end edge: the scrollbar's room counts as part of it, so the content stands as far
+     * from the right edge as from the left, with and without a scrollbar, and also where the system draws scrollbars
+     * over the content and they take no room.
+     */
+    & > * {
+      --page-end-padding: max(var(--space-2), var(--space-6) - (var(--main-area-width) - 100cqi));
+    }
+  }
+
+  /* Registered, so each is a length worked out where it is set, not where it is used (`cqi` differs there). */
+  @property --main-area-width {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  @property --page-end-padding {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+}

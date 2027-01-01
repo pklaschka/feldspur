@@ -2,9 +2,9 @@
  * The images of a line or a context item as HTML for the viewer's page (`html.ts`): embedded in the HTML file, empty
  * places in the app, which loads each image when it comes into sight.
  */
-import type { ImageRef } from "../session-transcript.ts";
-import type { Still } from "../stills.ts";
+import type { Still } from "../montage/index.ts";
 import { escapeHtml } from "./html-parts.ts";
+import type { ImageRef } from "../session-transcript/index.shared.ts";
 
 /** The images of one line or context item. */
 export interface ImagesHtmlInput {

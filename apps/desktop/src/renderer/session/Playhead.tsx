@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { onPosition, playback, usePlayback } from "../platform/index.ts";
-import { getAxisFraction, formatPercent, type AxisRange } from "./axisRange.ts";
+import { type AxisRange, formatPercent, getAxisFraction } from "../model/index.ts";
 import styles from "./Playhead.module.css";
 
 /**

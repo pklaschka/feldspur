@@ -1,7 +1,7 @@
 /** Words on the montage video that the room “Ausgabe” and the page “Vorgaben für die Ausgabe” say alike. */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { MontageQuality } from "../../shared/api.ts";
+import type { MontageQuality } from "../../shared/api/index.ts";
 
 /** The quality levels of the montage video, as the choice names them. */
 export const MONTAGE_QUALITY_TEXT = {

@@ -1,14 +1,13 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { keepSilentVideoInStep, VideoLightbox } from "../../../session/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { PlaybackRateMenu } from "./PlaybackRateMenu.tsx";
-import type { RecordingPlayer } from "./recordingPlayer.ts";
-import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 import styles from "./RecordingVideoLightbox.module.css";
 
 /** Properties of `RecordingVideoLightbox`. */

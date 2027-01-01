@@ -4,22 +4,19 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
-import type {
-  LastSessionExport,
-  ProjectExportDefaults,
-  SessionExportOverview,
-  SessionExportRequest,
-} from "../../../shared/api.ts";
+import type { LastSessionExport, ProjectExportDefaults, SessionExportOverview } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { EXPORT_FOLDER_GONE_TEXT } from "../../i18n/index.ts";
 import { showToast } from "../../ui/index.ts";
-import { getSessionExportFolderPath } from "./sessionExportFolderPath.ts";
-import { getRepeatedRequest, type ExportRoomActions } from "./exportRoomActions.ts";
-import type { ExportRoomState } from "./exportRoomState.ts";
+import { type useExportFolderCheck, useOneTimeExportFolderActions } from "./exportFolder/index.ts";
+import {
+  type ExportRoomActions,
+  type ExportRoomState,
+  getNextRequest,
+  getSuggestedCheckFolder,
+} from "./model/index.ts";
 import { useExportCommands } from "./useExportCommands.ts";
-import type { useExportFolderCheck } from "./useExportFolderCheck.ts";
-import { useOneTimeExportFolderActions } from "./useOneTimeExportFolderActions.ts";
 import type { useSessionExport } from "./useSessionExport.ts";
 
 /** What the actions are built from. */
@@ -121,24 +118,4 @@ function useOpenExportFunctions(sessionId: string) {
       if (!isShown) showToast({ tone: "bad", text: t(EXPORT_FOLDER_GONE_TEXT) });
     }, showErrorToast);
   return { showSessionExportFolder, showPathToFix, openViewer };
-}
-
-/** The folder the check offers first: the one of the export shown, otherwise the one the next export writes. */
-function getSuggestedCheckFolder(
-  { sessionExportFolder }: SessionExportOverview,
-  shownExport: LastSessionExport | null,
-): string | undefined {
-  if (shownExport) return shownExport.folder;
-  return sessionExportFolder ? getSessionExportFolderPath(sessionExportFolder) : undefined;
-}
-
-/** What “Ausgeben” asks for: the stopped export again, the folder chosen for this one time, or simply the defaults. */
-function getNextRequest(
-  exportRoomState: ExportRoomState,
-  projectExportDefaults: ProjectExportDefaults,
-): SessionExportRequest {
-  if (exportRoomState.roomStateKind === "stopped")
-    return getRepeatedRequest(exportRoomState.sessionExportOutcome, projectExportDefaults);
-  // The folder the room shows, named outright: whatever happens meanwhile, the export goes nowhere else.
-  return exportRoomState.roomStateKind === "oneTime" ? { targetExportFolder: exportRoomState.oneTimeExportFolder } : {};
 }

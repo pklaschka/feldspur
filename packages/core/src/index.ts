@@ -10,9 +10,34 @@ export * from "./time.ts";
 export * from "./model.ts";
 export * from "./filename.ts";
 export * from "./resolve.ts";
-export { ProjectStore, FILE_FORMAT, SCHEMA_VERSION, type OpenOptions } from "./db/store.ts";
-export * from "./db/backup.ts";
-export { History, type ChangeEntry, type ChangeStep, type HistoryState, type TouchedRow } from "./db/history.ts";
+export {
+  BACKUP_KEEP,
+  type BackupInfo,
+  type BackupKind,
+  type ChangeEntry,
+  type ChangeStep,
+  checkProjectFile,
+  copyProjectFile,
+  FILE_FORMAT,
+  formatFileStamp,
+  getBackupFileName,
+  getBackupFolder,
+  getBackups,
+  getComputerClockPlainDateTime,
+  getNextBackupPath,
+  History,
+  type HistoryState,
+  type OpenOptions,
+  PROJECT_FILE_PROBLEMS,
+  type ProjectFileCheck,
+  type ProjectFileProblem,
+  type ProjectFileProblemValues,
+  ProjectStore,
+  rotateBackups,
+  SCHEMA_VERSION,
+  type TouchedRow,
+  vacuumInto,
+} from "./db/index.ts";
 export * from "./episodes.ts";
 export * from "./montage.ts";
 export * from "./waveform.ts";

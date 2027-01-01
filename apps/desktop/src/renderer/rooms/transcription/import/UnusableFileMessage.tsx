@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { SourceView, RecordingTranscriptImportPreview } from "../../../../shared/api.ts";
+import type { SourceView, RecordingTranscriptImportPreview } from "../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 import { Note } from "../../../ui/index.ts";

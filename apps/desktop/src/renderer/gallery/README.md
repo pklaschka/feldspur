@@ -21,15 +21,15 @@ Sie dient dreimal:
 ## Einen Zustand ergänzen
 
 Ein Zustand ist ein Eintrag in `states.tsx`: Kennung, Gruppe, Titel und eine Funktion, die ihn zeichnet. Die
-Zustände der Bausteine aus `ui` stehen in eigenen Dateien (`ui-*.tsx`, Rahmen dafür in `stage/`). Wer einen
+Zustände der Bausteine aus `ui` stehen in eigenen Dateien (`ui/ui-*.tsx`, Rahmen dafür in `stage/`). Wer einen
 Baustein oder einen Zustand eines Raums baut, trägt ihn dort im selben PR ein. Was vom Hauptprozess käme, liefert
-`createFakePlatform` mit Beispieldaten aus `fixtures.ts`; die Daten sind erfunden und bleiben klein und fest, damit
+`createMockPlatform` mit Beispieldaten aus `fixtures/session-fixture.ts`; die Daten sind erfunden und bleiben klein und fest, damit
 Bilder vergleichbar bleiben.
 
-Zur Ausgabe gehören `export-room.tsx` (die Bildschirme `ordner*` und was der Entwurf nicht zeigt),
-`export-ended.tsx` (wie eine Ausgabe enden kann), `export-stale.tsx` (was eine veraltete Ausgabe sonst noch
-sagt), `project-export.tsx` (Vorgaben und „Alle Einsätze ausgeben“) und `montage-overlay.tsx` (die Leisten des
-Montagevideos); ihre Beispieldaten stehen in `export-fixture.ts`.
+Zur Ausgabe gehören `export/export-room.tsx` (die Bildschirme `ordner*` und was der Entwurf nicht zeigt),
+`export/export-ended.tsx` (wie eine Ausgabe enden kann), `export/export-stale.tsx` (was eine veraltete Ausgabe sonst noch
+sagt), `project/project-export.tsx` (Vorgaben und „Alle Einsätze ausgeben“) und `preview/montage-overlay.tsx` (die Leisten des
+Montagevideos); ihre Beispieldaten stehen in `export/export-fixture.ts`.
 
 Setzt ein Zustand einen Bildschirm des Entwurfs um, nennt `design` ihn (`docs/redesign/entwurf/mock.html?s=<design>`).
 Mit `FELDSPUR_DESIGN_COMPARE=<Ordner>` legt `vp run gallery` statt der Prüfung je solchem Zustand ein Bild „Entwurf |

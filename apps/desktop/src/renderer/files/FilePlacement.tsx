@@ -2,10 +2,10 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { SourceView } from "../../shared/api.ts";
+import type { SourceView } from "../../shared/api/index.ts";
 import { formatUncertainty } from "../i18n/index.ts";
 import { Badge } from "../ui/index.ts";
-import { findBasisFile } from "./placementEvidence.ts";
+import { findBasisFile } from "../model/index.ts";
 import styles from "./FilePlacement.module.css";
 
 /**

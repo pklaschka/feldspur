@@ -1,7 +1,7 @@
 # Glossar Deutsch und Englisch
 
 Die Begriffe von Feldspur mit ihrer englischen Entsprechung. Die deutsche Erklärung steht im Handbuch
-(`handbuch/_begriffe.qmd`). **Die englischen Begriffe sind ein Vorschlag vom 02.12.2026 und noch nicht von Zuri
+(`handbook/includes/_begriffe.qmd`). **Die englischen Begriffe sind ein Vorschlag vom 02.12.2026 und noch nicht von Zuri
 abgenommen.** Vor der Stufe „Englisch“ wird die Liste durchgesehen; bis dahin gilt sie, damit früh übersetzte
 Texte wenigstens einheitlich sind.
 

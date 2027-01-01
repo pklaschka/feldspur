@@ -2,7 +2,7 @@ import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import type { SessionView } from "../../shared/api.ts";
+import type { SessionView } from "../../shared/api/index.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import {
   getSessionViewQuery,
@@ -10,8 +10,8 @@ import {
   usePlatform,
   type UndoMessageText,
 } from "../platform/index.ts";
-import { getEnteredPlainTimeString } from "./placementEvidence.ts";
 import type { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { getEnteredPlainTimeString } from "../model/index.ts";
 
 /**
  * Deletes a time evidence someone entered. Where it had set the clock of a device, that clock is no longer synced by

@@ -1,11 +1,10 @@
 import { SECOND_DURATION_MS, formatDuration, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { SOURCE_KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
 import { EnlargeButton, Icon, Progress } from "../../../ui/index.ts";
-import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
-import type { RecordingPlayer } from "./recordingPlayer.ts";
-import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
+import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/index.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 import styles from "./RecordingPicture.module.css";
 
 /** Properties of `RecordingPicture`. */

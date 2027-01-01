@@ -1,7 +1,7 @@
 /**
  * IPC calls for the transcript lines of a recording: create, change, split, delete, mark as read, and import a finished
  * transcript with its preview. Registered with the other calls for transcribing (`review.ts`). The rules live in
- * `../recording-transcript.ts`; the counterpart in the UI is the room “Transkription” (`rooms/transcription/`).
+ * `../session/recording-transcript.ts`; the counterpart in the UI is the room “Transkription” (`rooms/transcription/`).
  */
 import { dialog } from "electron";
 import { RECORDING_TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
@@ -12,10 +12,9 @@ import {
   type RecordingTranscriptImportMode,
   type TranscriptLineSplit,
   type TranscriptLinePatch,
-} from "../../shared/api.ts";
+} from "../../shared/api/index.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
-import { getNativeText } from "../native-texts.ts";
-import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
 import {
   addTranscriptLine,
   deleteTranscriptLine,
@@ -25,10 +24,11 @@ import {
   readRecordingTranscriptFile,
   splitTranscriptLine,
   updateTranscriptLine,
-} from "../recording-transcript.ts";
-import { getSessionView } from "../view.ts";
+} from "../session/index.ts";
+import { getSessionView } from "../view/index.ts";
 import { handle } from "./handle.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
+import { requireStillOpen, requireStore } from "../open-project.ts";
 
 /** The labels of the steps that import a transcript, by how it joins the existing lines. */
 const RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL = {

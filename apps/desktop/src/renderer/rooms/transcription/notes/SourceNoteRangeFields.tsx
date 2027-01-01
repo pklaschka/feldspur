@@ -1,15 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../shared/api/index.ts";
 import { Button, IconButton } from "../../../ui/index.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import {
   formatSourceNoteRange,
   getSourceNoteRangeWithEnd,
   getSourceNoteRangeWithStart,
-  WHOLE_FILE_RANGE,
   type SourceNoteRange,
-} from "./sourceNoteRange.ts";
+  WHOLE_FILE_RANGE,
+} from "../model/index.ts";
 import styles from "./SourceNoteRangeFields.module.css";
 
 /** Properties of `SourceNoteRangeFields`. */

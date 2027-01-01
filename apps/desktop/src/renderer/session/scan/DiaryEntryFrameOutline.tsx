@@ -4,17 +4,19 @@
  * variables.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useId } from "react";
 import { getTooltipProps, toCSSVars, Tooltip } from "../../ui/index.ts";
-import { formatPercent } from "../axisRange.ts";
-import type { DiaryEntryFrameBox } from "./diaryEntryFrameBox.ts";
 import {
   DIARY_ENTRY_FRAME_EDIT_MODES,
   DIARY_ENTRY_FRAME_HANDLES,
-  isDiaryEntryFrameNudgeKey,
+  type DiaryEntryFrameBox,
   type DiaryEntryFrameNudgeKey,
-} from "./diaryEntryFrameEditModes.ts";
-import { getDiaryEntryFrameFlagText, type DiaryEntryFrameOnScanPage } from "./diaryEntryFramesOnScanPage.ts";
+  type DiaryEntryFrameOnScanPage,
+  formatPercent,
+  getDiaryEntryFrameFlagText,
+  getDiaryEntryFrameKey,
+  isDiaryEntryFrameNudgeKey,
+} from "../../model/index.ts";
 import styles from "./DiaryEntryFrameOutline.module.css";
 
 /** What the keys on a frame's flag do, where the frame can be edited. */
@@ -112,19 +114,6 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
         ))}
     </div>
   );
-}
-
-/** The key of a frame as `DIARY_ENTRY_FRAME_KEY_ATTRIBUTE` holds it. */
-export function getDiaryEntryFrameKey(frameOnScanPage: Pick<DiaryEntryFrameOnScanPage, "diaryEntry" | "frameIndex">) {
-  return `${frameOnScanPage.diaryEntry.id}#${frameOnScanPage.frameIndex}`;
-}
-
-/** The frame whose key (`getDiaryEntryFrameKey`) is given, among those on a scan page; `undefined` for none. */
-export function findDiaryEntryFrameByKey(
-  frames: readonly DiaryEntryFrameOnScanPage[],
-  frameKey: string | null | undefined,
-): DiaryEntryFrameOnScanPage | undefined {
-  return frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
 }
 
 /**

@@ -5,7 +5,7 @@
  * All input is validated with the Zod schemas from model.ts before it
  * is stored.
  *
- * The file is opened in `apps/desktop/src/main/state.ts`. From there the main process modules
+ * The file is opened in `apps/desktop/src/main/project-lifecycle/project-lifecycle.ts`. From there the main process modules
  * (`apps/desktop/src/main/*.ts`, `ipc/`) and `packages/media` (collecting, audio analysis, export) pass the
  * `ProjectStore` on and call its methods. The methods are kept plain (create, read, change, delete per table); the
  * domain rules live with the callers, the tables in `packages/core/src/db/schema.ts`.

@@ -3,16 +3,28 @@
  * devices.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): collecting in the room “Material”
- * (`rooms/material/collect.ts`), the menu on a file there (`rooms/material/FileMenu.tsx`) and the sessions of the
- * project (`project/useSessionMutations.ts`, `project/SessionDetails.tsx`). The actual work is done by
- * `scanPaths`/`applyImport` from `packages/media` and `../sources.ts`, `../session.ts`.
+ * (`rooms/material/collecting/collect.ts`), the menu on a file there (`rooms/material/fileRows/FileMenu.tsx`) and the sessions of the
+ * project (`project/sessionDetails/useSessionMutations.ts`, `project/sessionDetails/SessionDetails.tsx`). The actual work is done by
+ * `scanPaths`/`applyImport` from `packages/media` and `../material/sources.ts`, `../session/session.ts`.
  */
 import { dialog } from "electron";
 import { applyImport, countMissingScanPages, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
-import { getNativeText } from "../native-texts.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
 import { handle } from "./handle.ts";
-import { getCurrentCollecting, reportCollecting } from "../collecting.ts";
-import { findOtherDates, getImportedFileWarnings, getScanTally } from "../import-tally.ts";
+import {
+  findOtherDates,
+  getCurrentCollecting,
+  getImportedFileWarnings,
+  getScanTally,
+  mergeDevices,
+  moveSource,
+  moveSources,
+  removeDevice,
+  removeSource,
+  removeSources,
+  reportCollecting,
+  setDevicePerson,
+} from "../material/index.ts";
 import {
   IPC,
   PICK_KINDS,
@@ -22,13 +34,11 @@ import {
   type NewSessionInput,
   type PickKind,
   type SessionPatch,
-} from "../../shared/api.ts";
-import { getExportingSessionId } from "../export-run.ts";
-import { changeWithDateFromMaterial } from "../material-date.ts";
-import { createSession, updateSessionDetails } from "../session.ts";
-import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
-import { mergeDevices, removeDevice, setDevicePerson } from "../devices.ts";
-import { linkFollowUps, setFollows } from "../follow-ups.ts";
+} from "../../shared/api/index.ts";
+import { getExportingSessionId } from "../export/index.ts";
+import { changeWithDateFromMaterial } from "../time-evidence/index.ts";
+import { createSession, moveSourcesToSession, type SessionTarget, updateSessionDetails } from "../session/index.ts";
+import { linkFollowUps, setFollows } from "../project/index.ts";
 import {
   setImageDescription,
   setMainImage,
@@ -36,19 +46,8 @@ import {
   setSourceKind,
   setSourcesKind,
   stackPhotos,
-} from "../page-images.ts";
-import { moveSource, moveSources, removeSource, removeSources } from "../sources.ts";
-import { getSessionView } from "../view.ts";
-import { relinkDuplicates } from "../originals.ts";
-import {
-  runningAnalyses,
-  runningImports,
-  getParentWindow,
-  requireProjectInfo,
-  requireStillOpen,
-  requireStore,
-  runWhileOpen,
-} from "../state.ts";
+} from "../diary/index.ts";
+import { getSessionView } from "../view/index.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import {
@@ -59,6 +58,9 @@ import {
   defineOutsideError,
   toWire,
 } from "@feldspur/core/errors";
+import { relinkDuplicates } from "../originals/index.ts";
+import { runningAnalyses, runningImports } from "../running-jobs.ts";
+import { requireProjectInfo, requireStillOpen, requireStore, runWhileOpen } from "../open-project.ts";
 
 /** What reading the files for collecting found, or how far it came before it was cancelled. */
 type ScanOutcome =
@@ -227,7 +229,7 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
   }
 }
 
-/** Arranging sources: removing, moving between sessions, kind, main page and follow-up recording (`../sources.ts`). */
+/** Arranging sources: removing, moving between sessions, kind, main page and follow-up recording (`../material/sources.ts`). */
 function registerSourceArrangementIpc(): void {
   handleSessionChange(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (store, sourceId: string) =>
     removeSource(store, sourceId),
@@ -303,7 +305,7 @@ function registerSourceArrangementIpc(): void {
   );
 }
 
-/** Arranging devices (`../sources.ts`): renaming, merging, removing and assigning the person who carried one. */
+/** Arranging devices (`../material/sources.ts`): renaming, merging, removing and assigning the person who carried one. */
 function registerDeviceArrangementIpc(): void {
   handleSessionChange(
     IPC.renameDevice,

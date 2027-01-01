@@ -10,7 +10,7 @@ import { APP_NAME } from "../../i18n/index.ts";
 import { Button, LinkButton } from "../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import styles from "./Empty.module.css";
-import { MaterialFormatsHelp } from "./MaterialFormatsHelp.tsx";
+import { MaterialFormatsHelp } from "./collecting/index.ts";
 
 /**
  * The room “Material” of a session without files: an invitation to drop everything the day in the field produced, with

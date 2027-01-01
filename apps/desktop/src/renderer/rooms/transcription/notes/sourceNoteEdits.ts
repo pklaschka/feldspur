@@ -4,14 +4,7 @@
  * open exactly as long as it has an entry here.
  */
 import { askBeforeLosingText, createRoomStore } from "../../../platform/index.ts";
-import { isSameSourceNoteDraft, type SourceNoteDraft } from "./newSourceNoteDrafts.ts";
-
-/** A note being changed. */
-export interface SourceNoteEdit {
-  draft: SourceNoteDraft;
-  /** The stored note the draft was made on; once the project holds another (undo), the draft is out of date. */
-  savedDraft: SourceNoteDraft;
-}
+import { isSameSourceNoteDraft, type SourceNoteDraft, type SourceNoteEdit } from "../model/index.ts";
 
 /** The notes being changed. */
 interface SourceNoteEditsState {

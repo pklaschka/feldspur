@@ -3,27 +3,24 @@
  * line and the key bar.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useRef, useState, type ReactNode } from "react";
-import type { SessionView, SourceView, TranscriptLineView } from "../../../../shared/api.ts";
-import { UnreadImportBar } from "../import/UnreadImportBar.tsx";
-import { JumpOriginBar } from "../JumpOriginBar.tsx";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { type ReactNode, useRef, useState } from "react";
+import type { SessionView, SourceView, TranscriptLineView } from "../../../../shared/api/index.ts";
+import { UnreadImportBar } from "../import/index.ts";
+import { JumpOriginBar } from "../subject/index.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { transcriptionSettings } from "../store.ts";
 import { EmptyRecordingTranscriptMessage } from "./EmptyRecordingTranscriptMessage.tsx";
-import { editTranscriptLine } from "./transcriptLineEdit.ts";
-import { getTranscriptLinesOfRecording } from "./transcriptLines.ts";
-import { NewTranscriptLineRow } from "./NewTranscriptLineRow.tsx";
 import {
-  getExternalTranscriptItems,
-  getTranscriptListItems,
-  type TranscriptListItem,
-} from "./externalTranscriptItems.ts";
+  editTranscriptLine,
+  useEditedTranscriptLineOfRecording,
+  useTranscriptLineStepping,
+} from "./editedTranscriptLine/index.ts";
+import { NewTranscriptLineRow, useNewTranscriptLineCreation } from "./newTranscriptLine/index.ts";
+import { getExternalTranscriptItems, getTranscriptListItems, type TranscriptListItem } from "../model/index.ts";
 import { RecordingTranscriptBar } from "./RecordingTranscriptBar.tsx";
 import { RecordingTranscriptKeyBar } from "./RecordingTranscriptKeyBar.tsx";
 import { TranscriptLineList } from "./TranscriptLineList.tsx";
-import { useEditedTranscriptLineOfRecording } from "./useEditedTranscriptLineOfRecording.ts";
-import { useNewTranscriptLineCreation } from "./useNewTranscriptLineCreation.ts";
-import { useTranscriptLineStepping } from "./useTranscriptLineStepping.ts";
+import { getTranscriptLinesOfRecording } from "../../../model/index.ts";
 import styles from "./RecordingTranscriptPane.module.css";
 
 /** Properties of `RecordingTranscriptPane`. */

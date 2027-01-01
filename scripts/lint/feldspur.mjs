@@ -11,29 +11,60 @@
  * rules are explained in `apps/desktop/src/renderer/README.md`, tested in `scripts/lint/feldspur.test.ts`.
  */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { findFolderCircle, isShared } from "./folder-circles.mjs";
+import {
+  ENVIRONMENT_NAMES,
+  isModel,
+  modelImportProblem,
+  runsEverywhere,
+  sharedImportProblem,
+} from "./import-levels.mjs";
 import { findModuleFunctionConstants } from "./module-functions.mjs";
 import { checkModuleOrder } from "./module-order.mjs";
 
 const RENDERER = "/apps/desktop/src/renderer/";
+
+/** The source trees whose folders have doors. The top folder of each has none; a package's is its `package.json`. */
+const SOURCE_TREE = /^.*\/(?:apps\/[^/]+\/src\/(?:main|preload|renderer|shared)|packages\/[^/]+\/src)\//;
+
+/** The files Oxlint checks, and that can carry a report about their folder. */
+const LINTED_FILE = /\.[cm]?[jt]sx?$/;
 
 /**
  * What a module may import (besides itself). `shell` assembles everything; the state gallery (`gallery`)
  * shows everything and is imported by no one.
  */
 const MAY_IMPORT = {
-  gallery: ["shell", "project", "rooms", "session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
-  shell: ["project", "rooms", "session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
-  project: ["errors", "ui", "commands", "i18n", "platform"],
-  rooms: ["session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
-  session: ["files", "errors", "ui", "commands", "i18n", "platform"],
+  gallery: [
+    "shell",
+    "project",
+    "rooms",
+    "session",
+    "montage",
+    "sound",
+    "files",
+    "errors",
+    "ui",
+    "commands",
+    "platform",
+    "model",
+    "i18n",
+  ],
+  shell: ["project", "rooms", "session", "montage", "files", "errors", "ui", "commands", "platform", "model", "i18n"],
+  project: ["errors", "ui", "commands", "platform", "model", "i18n"],
+  rooms: ["session", "montage", "sound", "files", "errors", "ui", "commands", "platform", "model", "i18n"],
+  session: ["sound", "files", "errors", "ui", "commands", "platform", "model", "i18n"],
   montage: [],
-  files: ["errors", "ui", "commands", "i18n", "platform"],
-  errors: ["ui", "i18n", "platform"],
+  sound: [],
+  files: ["errors", "ui", "commands", "platform", "model", "i18n"],
+  errors: ["ui", "platform", "i18n"],
   ui: ["commands", "i18n"],
   commands: ["i18n"],
+  platform: ["model", "i18n"],
+  model: ["i18n"],
   i18n: [],
-  platform: ["i18n"],
 };
 
 /** Comments that let code hear something (`no-hearing-code`); a sound that “is heard” is meant literally. */
@@ -64,12 +95,72 @@ const rules = {
   "module-boundaries": {
     meta: { type: "problem", schema: [] },
     create(context) {
-      const check = (node) => {
-        if (!node.source) return;
-        const problem = boundaryProblem(context.filename, String(node.source.value));
+      return onImports((node, source) => {
+        const isDoorExplained = isExplainedAbove(context.sourceCode, node, "door");
+        const problem = boundaryProblem(context.filename, source, { isDoorExplained });
         if (problem) context.report({ node: node.source, message: problem });
+      });
+    },
+  },
+
+  "no-folder-circles": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      const file = context.filename.replaceAll("\\", "/");
+      const tree = SOURCE_TREE.exec(file)?.[0];
+      if (!tree) return {};
+      return onImports((node, source) => {
+        const circle = source.startsWith(".") ? findFolderCircle(tree, file, resolve(file, source)) : null;
+        if (!circle) return;
+        context.report({
+          node: node.source,
+          message: `Folders need each other in a circle: ${circle.map((place) => `\`${place}\``).join(" → ")}. Then none of them can be read, tested or moved alone. Usually one file lies in the wrong place: move the type or function both sides need to where it belongs, often into a \`model\` folder or a module of its own (AGENTS.md, “Ordner hängen nicht im Kreis voneinander ab”).`,
+        });
+      });
+    },
+  },
+
+  "shared-files": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      const file = context.filename.replaceAll("\\", "/");
+      if (!runsEverywhere(file)) return {};
+      return {
+        ...onImports((node, source) => {
+          const message = sharedImportProblem(source, resolve(file, source), { isTypeOnly: isTypeOnly(node) });
+          if (message) context.report({ node: node.source, message });
+        }),
+        "Program:exit"() {
+          for (const identifier of listEnvironmentNames(context)) {
+            context.report({
+              node: identifier,
+              message: `\`${identifier.name}\` does not exist everywhere, but a shared file (\`*.shared.ts\` or in \`apps/desktop/src/shared\`) runs everywhere. Instead take the value as a parameter, or move the file if it belongs to one place.`,
+            });
+          }
+        },
       };
-      return { ImportDeclaration: check, ExportNamedDeclaration: check, ExportAllDeclaration: check };
+    },
+  },
+
+  "model-files": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      const file = context.filename.replaceAll("\\", "/");
+      if (!isModel(file)) return {};
+      return {
+        ...onImports((node, source) => {
+          const message = modelImportProblem(source, resolve(file, source), { isTypeOnly: isTypeOnly(node) });
+          if (message) context.report({ node: node.source, message });
+        }),
+        "Program:exit"() {
+          for (const identifier of listEnvironmentNames(context)) {
+            context.report({
+              node: identifier,
+              message: `\`${identifier.name}\` makes a model depend on the place it runs in, but a model holds types and pure functions. Instead take the value as a parameter.`,
+            });
+          }
+        },
+      };
     },
   },
 
@@ -106,6 +197,15 @@ const rules = {
       };
     },
   },
+
+  "max-folder-files": createFolderSizeRule(
+    "The limit is hard: split the folder by task, so that each subfolder holds what belongs together.",
+  ),
+
+  "recommended-folder-files": createFolderSizeRule(
+    "This is a recommendation: check whether some of the files form a task of their own that deserves a subfolder. If the folder is better in one piece, say why in its README.md: `<!-- many-files: <why> -->`.",
+    { mayBeJustified: true },
+  ),
 
   "max-lines": {
     meta: { type: "suggestion", schema: [{ type: "integer" }] },
@@ -1190,24 +1290,14 @@ export function moduleOf(path) {
   return { kind: parts[0], name: parts[0] };
 }
 
-/** Checks an import; returns the message text, or null if it is fine. */
-export function boundaryProblem(file, source) {
-  const from = moduleOf(file);
-  if (!from || !source.startsWith(".")) return null;
+/**
+ * Checks an import; returns the message text, or null if it is fine. A reason above it (`isDoorExplained`) lets it go
+ * past a door, but never against the direction of the dependencies.
+ */
+export function boundaryProblem(file, source, { isDoorExplained = false } = {}) {
+  if (!source.startsWith(".")) return null;
   const target = resolve(file, source);
-  const to = moduleOf(target);
-  if (!to || to.kind === "root" || to.name === from.name) return null;
-  if (from.kind !== "root" && !MAY_IMPORT[from.kind]?.includes(to.kind)) {
-    const why =
-      from.kind === "rooms" && to.kind === "rooms"
-        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files` or `session`; assembly happens in `shell`."
-        : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
-    return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
-  }
-  if (!target.endsWith("/index.ts")) {
-    return `\`${to.name}\` is imported past its door. A module shows only its index.ts to the outside, so its inside can be rebuilt freely. Instead import \`${to.name}/index.ts\` and export what is needed there.`;
-  }
-  return null;
+  return directionProblem(file, target) ?? (isDoorExplained ? null : doorProblem(file.replaceAll("\\", "/"), target));
 }
 
 /** Checks a name for retired words; returns the message text, or null if it is fine. */
@@ -1218,6 +1308,43 @@ export function retiredWordProblem(name) {
       return `\`${name}\` uses “${word}”, which was turned down. Now: ${replacement}. If the word means something else here, say so above it: \`// retired: <why>\` (AGENTS.md, “Entschiedene Wörter kommen nicht zurück”).`;
   }
   return null;
+}
+
+/** Whether a module of the UI may import the target's module at all: the direction of the dependencies. */
+function directionProblem(file, target) {
+  const from = moduleOf(file);
+  const to = moduleOf(target);
+  if (!from || !to || from.kind === "root" || to.kind === "root" || to.name === from.name) return null;
+  if (MAY_IMPORT[from.kind]?.includes(to.kind)) return null;
+  const why =
+    from.kind === "rooms" && to.kind === "rooms"
+      ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files`, `session` or, for types and pure functions, `model`; assembly happens in `shell`."
+      : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
+  return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
+}
+
+/**
+ * Whether an import enters each folder by its door. Files of one folder import each other directly, and so do files of a
+ * subfolder and the plain files of a folder above them. Every other folder is entered through its `index.ts`, the
+ * outermost one first: a folder inside another is not visible from outside unless the outer door passes it on.
+ */
+function doorProblem(file, target) {
+  const tree = SOURCE_TREE.exec(target)?.[0];
+  if (!tree || !/\.tsx?$/.test(target)) return null;
+  const importerFolders = file.startsWith(tree) ? file.slice(tree.length).split("/").slice(0, -1) : [];
+  const targetFolders = target.slice(tree.length).split("/").slice(0, -1);
+  let depth = 0;
+  while (depth < targetFolders.length && targetFolders[depth] === importerFolders[depth]) depth++;
+  if (depth === targetFolders.length) {
+    if (depth === 0 || !/\/index(?:\.shared)?\.ts$/.test(target)) return null;
+    return `\`${targetFolders.join("/")}\` is imported through its own door. Inside a folder, files import each other directly; going through its door leads around in a circle. Instead import the file that holds what is needed.`;
+  }
+  // `rooms` only groups the rooms and has no door of its own.
+  const isRoom = tree.endsWith(RENDERER) && targetFolders[depth] === "rooms";
+  const folder = targetFolders.slice(0, depth + (isRoom ? 2 : 1)).join("/");
+  const door = isShared(target) ? "index.shared.ts" : "index.ts";
+  if (target === `${tree}${folder}/${door}`) return null;
+  return `\`${folder}\` is imported past its door. A folder shows only its \`index.ts\` to the outside, and what runs everywhere in its \`index.shared.ts\`, so its inside can be rebuilt freely. Instead import \`${folder}/${door}\` and export what is needed there. If the door would bring along what must not come (Node into the UI), what is needed probably belongs in a \`.shared.ts\` file or in a model (AGENTS.md, “Ordner hängen nicht im Kreis voneinander ab”); only if that is impossible, say why above the import: \`// door: <why>\`.`;
 }
 
 /** The words of a name in lower case: `openPointsSheet`, `open-points-sheet` and `OPEN_POINTS` start alike. */
@@ -1237,6 +1364,39 @@ function resolve(file, source) {
     else if (part !== ".") out.push(part);
   }
   return out.join("/");
+}
+
+/**
+ * Visitors that call back for every import and every export from another file, with what it names: also for a file loaded
+ * later (`import("…")`) and for a type named in place (`import("…").Name`).
+ */
+function onImports(check) {
+  const visit = (node) => {
+    if (typeof node.source?.value === "string") check(node, node.source.value);
+  };
+  return {
+    ImportDeclaration: visit,
+    ExportNamedDeclaration: visit,
+    ExportAllDeclaration: visit,
+    ImportExpression: visit,
+    TSImportType: visit,
+  };
+}
+
+/** The places where a file uses a name that exists only in Node or only in a browser; types do not count. */
+function listEnvironmentNames(context) {
+  return context.sourceCode.scopeManager.globalScope.through
+    .map(({ identifier }) => identifier)
+    .filter((identifier) => ENVIRONMENT_NAMES.has(identifier.name) && !identifier.parent.type.startsWith("TS"));
+}
+
+/** Whether an import or export brings only types, so that nothing of it is left once the code runs. */
+function isTypeOnly(node) {
+  if (node.type === "TSImportType" || (node.importKind ?? node.exportKind) === "type") return true;
+  const specifiers = node.specifiers ?? [];
+  return (
+    specifiers.length > 0 && specifiers.every((specifier) => (specifier.importKind ?? specifier.exportKind) === "type")
+  );
 }
 
 /** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
@@ -1293,4 +1453,45 @@ function reason(comment, word) {
 
 function inRenderer(context) {
   return context.filename.replaceAll("\\", "/").includes(RENDERER);
+}
+
+/**
+ * Reports a folder that holds more files than the number in the options. Every file directly in it counts, stylesheets
+ * and tests too; subfolders do not. One file speaks for its folder: the first by name that Oxlint checks. With
+ * `mayBeJustified`, a reason in the folder's README silences the report.
+ */
+function createFolderSizeRule(advice, { mayBeJustified = false } = {}) {
+  return {
+    meta: { type: "suggestion", schema: [{ type: "integer" }] },
+    create(context) {
+      const [max] = context.options;
+      return {
+        Program(node) {
+          const folder = dirname(context.filename);
+          const names = listFileNames(folder);
+          if (names.length <= max || names.find((name) => LINTED_FILE.test(name)) !== basename(context.filename))
+            return;
+          if (mayBeJustified && names.includes("README.md") && isFolderSizeJustified(join(folder, "README.md"))) return;
+          context.report({
+            node,
+            loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
+            message: `The folder holds ${names.length} files (limit ${max}, subfolders not counted). ${advice}`,
+          });
+        },
+      };
+    },
+  };
+}
+
+/** Whether a README says why its folder holds many files: `<!-- many-files: <why> -->`. An empty reason does not count. */
+function isFolderSizeJustified(readme) {
+  return /<!--\s*many-files:\s*(?!-->)\S/.test(readFileSync(readme, "utf8"));
+}
+
+/** The files directly in a folder, by name; hidden ones (`.DS_Store`) do not count. */
+function listFileNames(folder) {
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith("."))
+    .map((entry) => entry.name)
+    .sort();
 }

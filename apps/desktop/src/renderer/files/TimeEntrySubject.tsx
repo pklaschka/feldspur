@@ -5,9 +5,9 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useState } from "react";
-import type { SessionView, SourceView } from "../../shared/api.ts";
+import type { SessionView, SourceView } from "../../shared/api/index.ts";
 import { useMediaAddress } from "../platform/index.ts";
-import { getTimedNeighbours } from "./fileTasks.ts";
+import { getTimedNeighbours } from "../model/index.ts";
 import styles from "./TimeEntrySubject.module.css";
 
 /**

@@ -14,7 +14,7 @@ Gezeichnet für 1440 × 900. Neben die Galerie legen: `FELDSPUR_DESIGN_COMPARE=<
 
 **Ändern:** Quellen sind `part_*.js` und `mock.css`; `build.sh` setzt daraus `mock.js` zusammen (mit committen).
 Ändert sich der Entwurf, ändert sich diese Attrappe im selben PR oder vorher, nach Zuris Zustimmung. Schriften und
-Symbol kommen aus `handbuch/schriften/` und `packaging/icon.svg`.
+Symbol kommen aus `handbook/fonts/` und `packaging/icon.svg`.
 
 ## Bildschirme
 

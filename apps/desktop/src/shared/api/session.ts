@@ -1,13 +1,13 @@
 /**
  * `SessionView`: the whole session as the UI shows it. The main process rebuilds the view after every change
- * (`apps/desktop/src/main/view.ts`) and sends it back as the reply. Plus replies that bring a new view along: the
+ * (`apps/desktop/src/main/view/view.ts`) and sends it back as the reply. Plus replies that bring a new view along: the
  * result of collecting and the history (undo).
  *
  * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (fields ending in `…PlainDateTimeMs`) are the
  * date and time at the session's place (`PlainDateTimeMs`,
  * `packages/core/src/time.ts`); points in a recording (`…MediaMs`) count from the start of the file.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
@@ -27,7 +27,7 @@ export interface PlacementBeforeChangeView {
 
 /**
  * The whole session as the UI shows it. Almost every call that changes something replies with a fresh `SessionView`
- * (`getSessionView`, `apps/desktop/src/main/view.ts`); the UI replaces its state with it.
+ * (`getSessionView`, `apps/desktop/src/main/view/view.ts`); the UI replaces its state with it.
  */
 export interface SessionView {
   session: FieldSession;

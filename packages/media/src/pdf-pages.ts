@@ -11,7 +11,7 @@
  * itself warns “Please use the `legacy` build in Node.js environments” when the default build loads in Node
  * (`src/display/node_utils.js`); which runtimes each build supports, the README leaves to the FAQ
  * (https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions#faq-support). The UI draws pages with the default
- * build (`renderer/platform/pdfPages.tsx`), since Electron's Chromium is such a newest browser.
+ * build (`renderer/platform/images/pdfPages.tsx`), since Electron's Chromium is such a newest browser.
  *
  * Counted when a PDF is collected (`inspectFile`, stored by `applyImport`) and afterwards for PDFs collected before
  * (`countMissingScanPages`, called by the main process when a session's view is built). The count is kept in the cache

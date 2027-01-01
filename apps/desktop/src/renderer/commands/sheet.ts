@@ -1,7 +1,7 @@
 /**
  * What a module says about its commands for the sheet “Alle Tasten” (all keys), beyond name and key: which commands
  * share a row, and under which heading the commands of one of its parts stand. Only the shapes live here, so that a
- * room can declare them without knowing `shell`, which draws the sheet (`shell/KeySheet.tsx`).
+ * room can declare them without knowing `shell`, which draws the sheet (`shell/help/KeySheet.tsx`).
  */
 import type { MessageDescriptor } from "@lingui/core";
 import type { Command, CommandScope } from "./define.ts";
@@ -30,7 +30,7 @@ export interface KeySheetRow {
 
 /**
  * A section of the sheet as a room declares it: a part of the room with a scope of its own (a task, a sheet), and the
- * heading its commands stand under. The sheet makes a `KeySheetSection` of it (`shell/help.ts`).
+ * heading its commands stand under. The sheet makes a `KeySheetSection` of it (`shell/help/help.ts`).
  */
 export interface KeySheetSectionInput {
   scope: CommandScope;

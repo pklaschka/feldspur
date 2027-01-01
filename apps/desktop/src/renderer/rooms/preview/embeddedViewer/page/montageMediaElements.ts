@@ -6,10 +6,17 @@
 import { SECOND_DURATION_MS, type MonotonicMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
-import { applyVolume, closeSharedAudioContext, setListeningGain } from "../../../../platform/volume/index.ts";
-import { CuedMedia, JointStart, LeadingMedia, StartLatency } from "../../../../session/mediaSync/index.ts";
 import { assignElements } from "./assignElements.ts";
 import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";
+import {
+  applyVolume,
+  closeSharedAudioContext,
+  CuedMedia,
+  JointStart,
+  LeadingMedia,
+  setListeningGain,
+  StartLatency,
+} from "../../../../sound/index.ts";
 
 /** What the player knows about the originals of the montage (from the message `load`). */
 export interface MontageOriginals {

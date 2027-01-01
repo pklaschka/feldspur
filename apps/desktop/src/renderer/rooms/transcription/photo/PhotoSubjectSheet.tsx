@@ -5,22 +5,20 @@
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
-import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { Sheet } from "../../../ui/index.ts";
-import { TextFieldGroup } from "../TextFieldGroup.tsx";
-import { JumpOriginBar } from "../JumpOriginBar.tsx";
-import { ImageDescriptionField } from "./ImageDescriptionField.tsx";
+import { TextFieldGroup } from "../textFields/index.ts";
+import { JumpOriginBar } from "../subject/index.ts";
+import { ImageDescriptionField, useImageDescriptionDraft } from "./imageDescription/index.ts";
 import { PhotoSubjectBar } from "./PhotoSubjectBar.tsx";
 import { PhotoSubjectFooter } from "./PhotoSubjectFooter.tsx";
 import { PhotoSubjectStepButtons } from "./PhotoSubjectStepButtons.tsx";
 import { PhotoTileStrip } from "./PhotoTileStrip.tsx";
 import { PhotoPicture } from "./PhotoPicture.tsx";
 import { PhotoStackActions } from "./PhotoStackActions.tsx";
-import { findPhotoPlace, getPhotosOfSubject, hasImageDescription } from "./photoSubjectOrder.ts";
-import type { PhotoPlace } from "./photoSubjectOrder.ts";
-import { useImageDescriptionDraft } from "./useImageDescriptionDraft.ts";
 import { usePhotoSubjectSteps } from "./usePhotoSubjectSteps.ts";
 import { usePhotoStackChanges } from "./usePhotoStackChanges.ts";
+import { findPhotoPlace, getPhotosOfSubject, hasImageDescription, type PhotoPlace } from "../model/index.ts";
 import styles from "./PhotoSubjectSheet.module.css";
 
 /** Properties of `PhotoSubjectSheet`. */

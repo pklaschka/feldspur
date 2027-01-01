@@ -2,7 +2,7 @@
  * The originals behind the sources: checking them (existence, size, SHA-256), searching a folder for missing ones, the
  * page “Originaldateien” (original files) of the whole project, and the run of a check or search.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { FileCheck, FileState, Mismatch } from "@feldspur/media";

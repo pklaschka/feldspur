@@ -113,7 +113,7 @@ try {
 }
 
 // Console errors are expected only in the state that shows a read error.
-const unexpected = errors.filter((text) => !text.includes("main/state.cannotOpen"));
+const unexpected = errors.filter((text) => !text.includes("main/project-lifecycle.cannotOpen"));
 for (const line of [...findings.sort(), ...unexpected.map((text) => `Konsole: ${text}`)]) console.error(line);
 if (findings.length || unexpected.length) {
   console.error(`state gallery: ${findings.length} findings, ${unexpected.length} console errors`);

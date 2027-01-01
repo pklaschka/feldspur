@@ -139,7 +139,7 @@ export interface ExportApi {
 
   /**
    * The UI draws the montage video's overlays. Reverse direction: during the export the main process asks
-   * (`askRenderer`, `apps/desktop/src/main/export-renderer-bridge.ts`), `render` delivers one PNG per frame.
+   * (`askRenderer`, `apps/desktop/src/main/export/export-renderer-bridge.ts`), `render` delivers one PNG per frame.
    */
   onOverlayRequest(
     render: (

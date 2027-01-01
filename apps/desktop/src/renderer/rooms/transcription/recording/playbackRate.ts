@@ -2,8 +2,8 @@
 import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { announce } from "../../../ui/index.ts";
-import { PLAYBACK_RATES } from "../transcriptionSettings.ts";
-import type { RecordingPlayer } from "./recordingPlayer.ts";
+import { PLAYBACK_RATES } from "../model/index.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 
 /** Which way a step of the tempo goes, as the offset in `PLAYBACK_RATES`. */
 const PLAYBACK_RATE_STEPS = {

@@ -3,7 +3,7 @@
  * the step (`shell/History.tsx`). The frame only knows the step's name (“Vorschlag übernommen”); the room knows what
  * followed from it (“Handy Testperson A geht 0:12 vor. 1 Video und 5 Fotos liegen jetzt 0:12 Min. früher.”). The room
  * leaves its sentences here as its change succeeds; the frame takes them when the step shows up in the history, or
- * shows the step's name when nothing was left. Kept outside React, like the messages themselves (`ui/toasts.ts`).
+ * shows the step's name when nothing was left. Kept outside React, like the messages themselves (`ui/messages/toasts.ts`).
  */
 
 /** The sentences a room leaves for the message after its step. */

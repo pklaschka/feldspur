@@ -1,7 +1,7 @@
 /**
  * Room “Vorschau” (preview): the viewer and the montage for playing from the originals.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { ImageRef, MontagePreview, SessionTranscriptEntryOrigin } from "@feldspur/media";
@@ -16,7 +16,7 @@ export type {
 
 /**
  * What the room “Vorschau” (preview) shows of a session (issue #131): the viewer in its app version and the montage
- * for playing from the originals. Built by `getSessionPreview` (`apps/desktop/src/main/session-preview.ts`), shown in
+ * for playing from the originals. Built by `getSessionPreview` (`apps/desktop/src/main/preview/session-preview.ts`), shown in
  * a frame of its own (`apps/desktop/src/renderer/rooms/preview/`).
  */
 export interface SessionPreview {

@@ -9,7 +9,7 @@
  * asking mutation puts it in with `setFileCheckOutcome`, as it does with the session's new view.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { FileCheckRun, OriginalsSearchResult } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult } from "../../shared/api/index.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 

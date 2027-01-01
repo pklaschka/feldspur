@@ -5,31 +5,32 @@
  */
 import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useState, type KeyboardEvent } from "react";
-import type { SessionView, SourceView } from "../../../shared/api.ts";
+import { type KeyboardEvent, useEffect, useEffectEvent, useState } from "react";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import type { Command } from "../../commands/index.ts";
 import { invalidateSessionView } from "../../platform/index.ts";
 import {
   Button,
   hasModifierKey,
+  type LightboxKeyHint,
   LightboxKeyHints,
   LightboxTrouble,
   LineClampedText,
   setTroubleDisplayNameOnHalloween,
-  type LightboxKeyHint,
 } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
+import { LightboxScanPage } from "./LightboxScanPage.tsx";
+import { PicturePosition, PictureThumbnailPager } from "./PictureThumbnailPager.tsx";
 import {
   arePagesOfOnePDF,
+  findOpenedPictureIndex,
   getImageDescriptionOfLightboxPictures,
   getLightboxPictureKey,
   getLightboxPictures,
   LIGHTBOX_PICTURE_STEPS,
   type LightboxPicture,
   type LightboxPictureStep,
-} from "./lightboxPictures.ts";
-import { LightboxScanPage } from "./LightboxScanPage.tsx";
-import { PicturePosition, PictureThumbnailPager } from "./PictureThumbnailPager.tsx";
+} from "../../model/index.ts";
 import styles from "./FilePictureLightbox.module.css";
 
 /** Properties of `FilePictureLightbox`. */
@@ -369,22 +370,4 @@ function useClosedWithoutPicture(isOpenWithoutPicture: boolean, onClose: () => v
   useEffect(() => {
     if (isOpenWithoutPicture) reportClosed();
   }, [isOpenWithoutPicture]);
-}
-
-/**
- * At which of the pictures the lightbox opens: the page asked for of the file, else the file's first.
- *
- * @returns -1 when the file is not among the pictures.
- */
-function findOpenedPictureIndex(
-  lightboxPictures: readonly LightboxPicture[],
-  source: SourceView,
-  openedScanPageIndex: number | undefined,
-): number {
-  const openedPageIndex = lightboxPictures.findIndex(
-    (lightboxPicture) =>
-      lightboxPicture.source.id === source.id && lightboxPicture.scanPage.scanPageIndex === openedScanPageIndex,
-  );
-  if (openedPageIndex !== -1) return openedPageIndex;
-  return lightboxPictures.findIndex((lightboxPicture) => lightboxPicture.source.id === source.id);
 }

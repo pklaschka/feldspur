@@ -5,7 +5,7 @@ export type NativeTexts = Record<NativeTextKey, string>;
  * Texts the main process shows in the operating system's own windows: titles, buttons and filters of file dialogs,
  * the questions before closing (during an export, with unsaved typing), the about panel. The main process has no
  * catalog of its own; the UI words every key in its language and sends them (`setNativeTexts`,
- * `renderer/shell/nativeTexts.ts`), as it does for the menu. Each entry says where the text appears.
+ * `renderer/shell/nativeMenu/nativeTexts.ts`), as it does for the menu. Each entry says where the text appears.
  */
 export const NATIVE_TEXT_KEYS = {
   /** File filter for project files. */

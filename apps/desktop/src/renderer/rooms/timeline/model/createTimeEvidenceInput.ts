@@ -1,0 +1,26 @@
+import type { SourceView, TimeEvidenceInput } from "../../../../shared/api/index.ts";
+import { toMediaPosition } from "../../../../shared/duration-digits.ts";
+import { isRecording } from "../../../model/index.ts";
+import type { ObservedTimePrecision } from "./observedTimePrecision.ts";
+
+/**
+ * A time entered for a file in its sidebar, as the main process takes it. In a recording it is a time said or shown
+ * at a point (`spoken`); any other file gets the time as read by the person (`manual`). Only this file moves: the
+ * device's clock is set with an anchor.
+ */
+export function createTimeEvidenceInput(
+  source: SourceView,
+  atMediaMs: number,
+  observedPlainTimeString: string,
+  precision: ObservedTimePrecision,
+): TimeEvidenceInput {
+  const typedTimeEvidence = {
+    sourceId: source.id,
+    plainTimeString: observedPlainTimeString.trim(),
+    precision,
+    note: "",
+  };
+  return isRecording(source)
+    ? { ...typedTimeEvidence, evidenceKind: "spoken", atMediaPosition: toMediaPosition(atMediaMs) }
+    : { ...typedTimeEvidence, evidenceKind: "manual", atMediaPosition: "", origin: "read", syncDevice: false };
+}

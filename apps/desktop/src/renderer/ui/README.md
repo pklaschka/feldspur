@@ -60,7 +60,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 
 `Magnifier` liegt als letztes Kind in dem Element, das das gezeigte Bild genau bedeckt (positioniert), und folgt dem
 Zeiger darüber selbst, ohne React neu zu zeichnen. Sie erscheint sofort dort, wo der Zeiger beim Einschalten schon
-steht (`lastPointerClientPoint.ts` führt seine Lage ab dem Laden mit), verschwindet, wenn er das Bild verlässt, und kommt
+steht (`lightbox/lastPointerClientPoint.ts` führt seine Lage ab dem Laden mit), verschwindet, wenn er das Bild verlässt, und kommt
 beim Wiedereintritt an der neuen Stelle zurück. Ohne Zeiger über dem Bild gibt es keine Linse, außer die Tastatur steht
 an einer Stelle des Bildes (`keyboardPoint`, etwa ein Rahmen, dessen Fähnchen den Tastaturfokus zeigt): Dann steht sie
 dort, bis der Zeiger über das Bild fährt. Wer zuletzt bewegt wurde, Zeiger oder Tastatur, hat die Linse. Sie kopiert aus dem Element, das `getMagnifiedElement` liefert (`<img>`,
@@ -88,7 +88,7 @@ dort, bis der Zeiger über das Bild fährt. Wer zuletzt bewegt wurde, Zeiger ode
   Klassen und Werten aus `styles/tokens.css`; Regeln und Beispiel in `styles/README.md`. Was ein Aufrufer als `className` mitgibt, landet am äußersten Element.
 - **Varianten als benannte Werte, nicht als Schalter:** `variant="primary"`, `tone="warn"`, nicht `isPrimary`. Für
   einen anderen Aufbau gibt es einen eigenen Baustein (`IconButton` neben `Button`).
-- **Jeder Baustein steht in der Zustandsgalerie** (`gallery/ui-*.tsx`), in allen Zuständen, die er kennt.
+- **Jeder Baustein steht in der Zustandsgalerie** (`gallery/ui/ui-*.tsx`), in allen Zuständen, die er kennt.
 
 ## Knopf und Befehl
 
@@ -207,7 +207,7 @@ gleiche Spalten wie `Field`, für Screenreader eine Gruppe mit Namen. Jedes Eing
 Liste bleiben beim Browser, nur das Aussehen kommt von hier.
 
 `PlainTimeInput` springt nach der letzten Ziffer bewusst nicht ins nächste Feld (WCAG 3.2.2). ↑ und ↓ zählen eine
-Minute, mit Umschalt zehn. Die Maske selbst steht in `plainTimeString.ts` und ist ohne Oberfläche geprüft. Dort steht auch,
+Minute, mit Umschalt zehn. Die Maske selbst steht in `apps/desktop/src/shared/plain-time-string.ts` und ist ohne Oberfläche geprüft. Dort steht auch,
 ob das Getippte schon eine vollständige Uhrzeit ist, wie der Hauptprozess sie liest (`isCompletePlainTimeString`,
 `parseCompletePlainTimeString`).
 

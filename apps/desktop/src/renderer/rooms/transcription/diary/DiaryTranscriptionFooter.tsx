@@ -3,11 +3,11 @@
  * up, and the way to the time axis.
  */
 import { Trans } from "@lingui/react/macro";
-import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
+import type { DiaryEntryView, SessionView } from "../../../../shared/api/index.ts";
 import { LinkButton } from "../../../ui/index.ts";
-import { SubjectLink } from "./SubjectLink.tsx";
-import { DiaryTranscriptionTally } from "./DiaryTranscriptionTally.tsx";
-import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
+import { SubjectLink } from "../subject/index.ts";
+import { DiaryTranscriptionTally } from "./entryNavigation/index.ts";
+import { isContextDiaryEntry } from "../model/index.ts";
 import styles from "./DiaryTranscriptionFooter.module.css";
 
 /** Properties of `DiaryTranscriptionFooter`. */

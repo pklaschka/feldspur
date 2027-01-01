@@ -4,26 +4,28 @@
  * the room where a line asks for it. Everything goes as messages (`messages.ts`, `useFrameMessages.ts`); the frame has
  * no bridge.
  */
-import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
+import { type PlainDateTimeMs, SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useEffectEvent, type RefObject } from "react";
-import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
+import { type RefObject, useEffect, useEffectEvent } from "react";
+import type { SessionPreview, SessionView } from "../../../../shared/api/index.ts";
 import { HELP_COMMANDS, runCommand } from "../../../commands/index.ts";
 import { playback, setLastViewedInPreviewPlainDateTimeMs } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import { getDeviceClockSyncAddress, getEditAddress, getMaterialRoomAddress } from "../editAddress.ts";
-import { getMontageMsAtPlainDateTimeMs } from "../montagePosition.ts";
 import {
   findSessionTranscriptEntryIndexAt,
+  getDeviceClockSyncAddress,
+  getEditAddress,
+  getMaterialRoomAddress,
+  getMontageMsAtPlainDateTimeMs,
   getViewAtPlainDateTimeMs,
   toRememberedPreviewView,
-} from "../rememberedPreviewView.ts";
+} from "../model/index.ts";
 import { preview } from "../store.ts";
 import { useLeaveToEditFunction } from "../useLeaveToEditFunction.ts";
 import type { EmbeddedViewerToRoomMessage, LoadEmbeddedViewerMessage } from "./messages.ts";
-import { useFrameContent, type FrameContent } from "./useFrameContent.ts";
-import { createSendToEmbeddedViewer, useFrameMessages, type SendToEmbeddedViewer } from "./useFrameMessages.ts";
+import { type FrameContent, useFrameContent } from "./useFrameContent.ts";
+import { createSendToEmbeddedViewer, type SendToEmbeddedViewer, useFrameMessages } from "./useFrameMessages.ts";
 import { useImageRefJPEGDelivery } from "./useImageRefJPEGDelivery.ts";
 
 /** What the room gives the connection. */

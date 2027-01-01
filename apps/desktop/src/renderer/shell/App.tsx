@@ -1,6 +1,6 @@
 /**
  * Root of the UI: provides the outward interface and the cache and hands over to the router. Mounted by
- * `apps/desktop/src/renderer/main.tsx`; tests pass in a stand-in (`createFakePlatform`) and an in-memory history.
+ * `apps/desktop/src/renderer/main.tsx`; tests pass in a stand-in (`createMockPlatform`) and an in-memory history.
  */
 import { RouterProvider, type RouterHistory } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -10,7 +10,7 @@ import { renderMontageOverlayPNGs } from "../montage/index.ts";
 import { createQueryClient, MontageVideoImageRenderer, PlatformProvider, type Platform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
 import { Devtools } from "./Devtools.tsx";
-import { NativeMenu } from "./NativeMenu.tsx";
+import { NativeMenu } from "./nativeMenu/index.ts";
 import { createAppRouter } from "./router.tsx";
 import { keepSelectAllInFields } from "./selectAll.ts";
 import { WindowBackgroundColor } from "./WindowBackgroundColor.tsx";

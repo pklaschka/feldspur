@@ -1,6 +1,6 @@
 /** The citation of a moment of the session that the card “Der Ordner steht.” offers (`citationText.ts`). */
 import { useQuery } from "@tanstack/react-query";
-import type { LastSessionExport, SessionExportOverview, SessionView } from "../../../shared/api.ts";
+import type { LastSessionExport, SessionExportOverview, SessionView } from "../../../shared/api/index.ts";
 import {
   getLastViewedInPreviewPlainDateTimeMsQuery,
   getProjectOverviewQuery,

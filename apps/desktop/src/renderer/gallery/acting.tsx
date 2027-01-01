@@ -5,15 +5,14 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useLayoutEffect, type ReactNode } from "react";
 import {
-  createFakePlatform,
+  createMockPlatform,
   createExportStandIns,
   createTranscriptionStandIns,
   type Platform,
 } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { WindowFrame } from "./stage/index.ts";
-import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
-import { OVERVIEW } from "./overview-fixture.ts";
+import { CITATION, ENVELOPES, OVERVIEW, PROJECT, RECENT, SESSION_ID, SESSION_VIEW } from "./fixtures/index.ts";
 import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
 /**
@@ -43,7 +42,7 @@ export type GalleryStep =
   | { pressKey: string; atKeyPosition: string; on: string };
 
 /**
- * What the smallest window the app allows (`SMALLEST_WINDOW_SIZE_PX` in `src/main/window-size.ts`, 1280 × 720) leaves
+ * What the smallest window the app allows (`SMALLEST_WINDOW_SIZE_PX` in `src/main/window/window-size.ts`, 1280 × 720) leaves
  * with the app enlarged to 125 % (Ctrl+Plus), in CSS pixels: the narrowest the app has to work in.
  */
 const NARROW_WINDOW_SIZE = { width: 1024, height: 576 } as const;
@@ -82,7 +81,7 @@ export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactN
   const getSession = () => (calls.getSession ?? (async () => SESSION_VIEW))(SESSION_ID);
   return () => (
     <App
-      platform={createFakePlatform({ ...REPLIES, ...createTranscriptionStandIns(getSession), ...calls })}
+      platform={createMockPlatform({ ...REPLIES, ...createTranscriptionStandIns(getSession), ...calls })}
       history={createMemoryHistory({ initialEntries: [at] })}
     />
   );

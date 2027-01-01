@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, type RefObject } from "react";
-import type { TranscriptLineView } from "../../../../shared/api.ts";
-import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import type { TranscriptLineView } from "../../../../shared/api/index.ts";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { findTranscriptLineRow } from "./findTranscriptLineRow.ts";
-import { findTranscriptLineAtPosition } from "./transcriptLines.ts";
+import { findTranscriptLineAtPosition } from "../model/index.ts";
 
 /**
  * Rolls the list of lines to where one looks: as it opens, to the line at the point of the playback, which then stands

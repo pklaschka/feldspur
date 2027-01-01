@@ -1,10 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffectEvent, useLayoutEffect, useState } from "react";
-import type { SessionView, SourceNoteView } from "../../../../shared/api.ts";
+import type { SessionView, SourceNoteView } from "../../../../shared/api/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { createSerialQueue } from "../serialQueue.ts";
-import { isSameSourceNoteDraft, type SourceNoteDraft } from "./newSourceNoteDrafts.ts";
-import { sourceNoteEdits, type AfterSourceNoteSaving, type SourceNoteEdit } from "./sourceNoteEdits.ts";
+import {
+  getCurrentDraft,
+  getSavedSourceNoteDraft,
+  isSameSourceNoteDraft,
+  type SourceNoteDraft,
+  type SourceNoteEdit,
+} from "../model/index.ts";
+import { type AfterSourceNoteSaving, sourceNoteEdits } from "./sourceNoteEdits.ts";
 import { useSourceNoteChange } from "./useSourceNoteChange.ts";
 
 /**
@@ -50,15 +56,6 @@ export function useSourceNoteEditing(sessionId: string, sourceNote: SourceNoteVi
       }),
     saveSourceNote,
     deleteOpenSourceNote: (onDeleted: () => void) => runAfterLastChange(() => removeSourceNote(onDeleted)),
-  };
-}
-
-/** What of a stored note its fields can change. */
-export function getSavedSourceNoteDraft({ text, fromMediaMs, toMediaMs }: SourceNoteView): SourceNoteDraft {
-  return {
-    text,
-    fromMediaMs,
-    toMediaMs,
   };
 }
 
@@ -111,9 +108,4 @@ function useFindLatestSourceNoteFunction(sessionId: string, sourceNoteId: string
     (sessionView ?? queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey))?.sourceNotes.find(
       (candidate) => candidate.id === sourceNoteId,
     );
-}
-
-/** The draft of an open note; the stored values once the project holds others than those it was made on (undo). */
-function getCurrentDraft({ draft, savedDraft }: SourceNoteEdit, projectDraft: SourceNoteDraft) {
-  return isSameSourceNoteDraft(savedDraft, projectDraft) ? draft : projectDraft;
 }

@@ -10,8 +10,8 @@
 import { existsSync } from "node:fs";
 import { toPlainTimeString, createPlainDateTimeMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
-import { analyzeSession, getSessionEpisodes } from "../src/analyze.ts";
-import { applyImport, scanPaths } from "../src/import.ts";
+import { analyzeSession, getSessionEpisodes } from "../src/analysis/analyze.ts";
+import { applyImport, scanPaths } from "../src/import/import.ts";
 
 const folder = process.env.FELDSPUR_TEST_PACKAGE;
 

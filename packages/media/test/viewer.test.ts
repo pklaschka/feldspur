@@ -2,7 +2,7 @@
  * Viewer (.html) next to the montage video (`packages/media/src/viewer/html.ts`): the embedded script and the
  * finished file from a real export.
  */
-import { getDeviceTracks } from "../src/montage-shots.ts";
+import { getDeviceTracks } from "../src/montage/montage-shots.ts";
 import { getPlainDateTimeMsAtMontage, getViewerData } from "../src/viewer/viewer-data.ts";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -10,14 +10,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { analyzeSession } from "../src/analyze.ts";
-import { exportSession } from "../src/export.ts";
-import { applyImport, scanPaths } from "../src/import.ts";
-import { createSessionTranscript, formatTimeMark } from "../src/session-transcript.ts";
+import { analyzeSession } from "../src/analysis/analyze.ts";
+import { exportSession } from "../src/export/export.ts";
+import { applyImport, scanPaths } from "../src/import/import.ts";
+import { createSessionTranscript } from "../src/session-transcript/session-transcript.ts";
 import { formatSessionTranscriptHtml, VIEWER_CSP, getViewerParts, getViewerScript } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
 import { VIEWER_CSS, STANDALONE_VIEWER_TOKENS_CSS } from "../src/viewer/style.ts";
 import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
+import { formatTimeMark } from "../src/session-transcript/session-transcript-model.shared.ts";
 
 describe("Viewer: script", () => {
   it("is valid JavaScript without references to the outside", () => {

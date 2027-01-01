@@ -7,67 +7,397 @@
  * Node (file system, ffmpeg). The UI (renderer) only takes types from here; what it needs at runtime it imports via the
  * subpaths from `packages/media/package.json` (`/layout`, `/field-calendar`, `/methods-table`).
  */
-export * from "./classify.ts";
-export * from "./evidence.ts";
-export * from "./hash.ts";
-export * from "./import.ts";
+export {
+  applyImport,
+  type ApplyImportOptions,
+  type ApplyImportResult,
+  applyReread,
+  checkSources,
+  classify,
+  computeFileSha256,
+  decodeRecordingTranscriptFile,
+  detectCreationTimeMeaning,
+  END_STAMP_UNCERTAINTY_MS,
+  type EvidenceDraft,
+  type FileCheck,
+  type FileStamp,
+  type FileState,
+  findCameraXmlStart,
+  findFiles,
+  type FindOptions,
+  findOriginals,
+  type FindResult,
+  findTimecodeOffset,
+  formatOffset,
+  formatShortOriginalPath,
+  getEvidenceFromExif,
+  getEvidenceFromFilename,
+  getEvidenceFromMediaTags,
+  getExportVerdict,
+  getExtension,
+  getFilenameFamily,
+  getQuickFileCheck,
+  getVideoPictureSize,
+  groupByTimecode,
+  guessDevice,
+  HashCache,
+  type HashOptions,
+  type ImageExif,
+  IMPORT_WARNINGS,
+  type ImportCandidate,
+  type ImportedTranscriptLine,
+  type ImportErrors,
+  type ImportWarningKind,
+  inspectFile,
+  isCameraZoneDifferent,
+  isEvidenceUsefulFor,
+  isIgnored,
+  isLocalStampLikely,
+  isRecordingWithSound,
+  isShownInApp,
+  isStampAtEndForDevice,
+  isVideoCodecShownInApp,
+  type MediaProbe,
+  type Mismatch,
+  NEEDS_RELINK,
+  type ParsedStamp,
+  parseFrameRate,
+  parseRecordingTranscript,
+  parseStamp,
+  parseTimecodeFrames,
+  probeMedia,
+  readImageExif,
+  reapplyStored,
+  RECORDING_TRANSCRIPT_EXTENSIONS,
+  type RecordingTranscriptImportErrors,
+  type RecordingTranscriptImportFormat,
+  refineClipTimes,
+  rereadChanges,
+  rereadSource,
+  ScanCache,
+  type ScanOptions,
+  scanPaths,
+  type ScanProgress,
+  type ScanTally,
+  type SourceFileMetadata,
+  tallyCandidates,
+  verifyOriginal,
+  type VerifyResult,
+} from "./import/index.ts";
 export * from "./pdf-pages.ts";
-export * from "./probe.ts";
 export * from "./tools.ts";
 export * from "./process.ts";
-export * from "./audio.ts";
-export * from "./sync.ts";
-export * from "./analyze.ts";
-export * from "./session-transcript.ts";
-export * from "./stills.ts";
-export * from "./docx.ts";
-export * from "./montage-shots.ts";
-export { getMontageRenderWorkMs } from "./montage-render-work.ts";
-export * from "./montage-size.ts";
-export * from "./montage-encoder.ts";
-export * from "./montage-video.ts";
-export * from "./export.ts";
-export type { ExportOptions, ExportResult } from "./export-options.ts";
-export * from "./export-names.ts";
-export * from "./export-settings.ts";
-export * from "./companion-log.ts";
-export * from "./document-variables.ts";
-export * from "./export-files.ts";
-export * from "./export-plan.ts";
-export { getFileStampText, getSizeBytesFromStamp, type ExportFolderState } from "./export-keep.ts";
-export { getExportSessionIds } from "./export-identity.ts";
-export { ensureSpace, getMontageVideoSpaceNeeds } from "./export-space.ts";
-export { requireExportFolder } from "./export-check.ts";
-export { isSameFile } from "./export-protection.ts";
-export { writeViaPartFile } from "./export-write.ts";
-export * from "./export-steps.ts";
-export { removeOutdatedWorkFolders } from "./export-work-folder.ts";
-export * from "./write-check.ts";
-export * from "./recording-transcript-import.ts";
-export * from "./fcpxml.ts";
-export * from "./montage-preview.ts";
-export * from "./layout.ts";
-export * from "./waveform.ts";
-export * from "./align.ts";
-export * from "./csv.ts";
-export { formatShortOriginalPath } from "./original-path.ts";
-export { isSamePath, toPathKey } from "./same-path.ts";
-export { escapeHtml } from "./xml.ts";
-export * from "./integrity.ts";
-export * from "./export-state.ts";
-export * from "./note-text.ts";
-export * from "./context.ts";
-export { getViewerData } from "./viewer/viewer-data.ts";
-export { formatSessionTranscriptHtml, getViewerParts, VIEWER_CSP, type ViewerParts } from "./viewer/html.ts";
-export * from "./clip-times.ts";
+export {
+  ALIGN_FRAME_MS,
+  ANALYSIS_VERSION,
+  type AnalyzeErrors,
+  type AnalyzeOptions,
+  type AnalyzeResult,
+  analyzeSession,
+  type AnchorProposal,
+  type AnchorSearch,
+  type AnchorSearchIssue,
+  computeEnvelope,
+  DB_FLOOR,
+  detectIdle,
+  detectTransients,
+  type Envelope,
+  ENVELOPE_RATE,
+  estimateOffset,
+  findBestLag,
+  formatAppliedVolumeText,
+  getAppliedVolumeFFmpegFilter,
+  getDrawnPeakSampleRate,
+  getKnownAppliedVolumes,
+  getMontageEpisodes,
+  getOnsetStrength,
+  getPeakSampleRate,
+  getSessionAppliedVolumes,
+  getSessionEpisodes,
+  getStoredPercentile,
+  getVolumeLevels,
+  type IdleAnalysis,
+  type IdleOptions,
+  type LagEstimate,
+  type LoudEvent,
+  measureMissingVolumeLevels,
+  measureSource,
+  type MediaRange,
+  type MontageEpisodes,
+  type OffsetEstimate,
+  type OffsetOptions,
+  packEnvelope,
+  type Peaks,
+  type ProposeInput,
+  type ProposeOptions,
+  readPeaks,
+  refineAlignment,
+  type RefineInput,
+  searchAnchors,
+  type Transient,
+  unpackEnvelope,
+} from "./analysis/index.ts";
+export {
+  type LabelledContextItem,
+  getLabelledContextItems,
+  formatContextHeadDetails,
+  formatContextBody,
+  createSessionTranscript,
+  getNoteText,
+  getSessionTranscriptOptions,
+  isPlainText,
+  type SessionTranscriptOptions,
+} from "./session-transcript/index.ts";
+export {
+  formatEntryText,
+  formatTimeMark,
+  type ImageRef,
+  type SessionTranscript,
+  type SessionTranscriptContext,
+  type SessionTranscriptEntry,
+  type SessionTranscriptEntryOrigin,
+  type SessionTranscriptHeader,
+  type SessionTranscriptKind,
+} from "./session-transcript/index.shared.ts";
+export {
+  type AudioMixSetting,
+  type Box,
+  DEFAULT_FORMAT,
+  formatText,
+  FRAME_RATES,
+  getMontageLayout,
+  getVideoTiles,
+  getWidthFor,
+  MAX_TILES,
+  MONTAGE_QUALITIES,
+  type MontageFormat,
+  type MontageLayout,
+  type MontageQuality,
+  RESOLUTIONS,
+  toValidMontageFormat,
+} from "./montage/index.shared.ts";
+export {
+  canRenderStill,
+  createMontageFcpxml,
+  DEVICE_TRACK_KBPS,
+  type DeviceTrack,
+  estimateMontageBytes,
+  estimateMontageBytesPerHour,
+  type FcpxmlOptions,
+  findVideoEncoder,
+  formatChapterFile,
+  formatMixTrackTitle,
+  getDeviceTracks,
+  getFrameDurationMs,
+  getJpegSize,
+  getMontagePreview,
+  getMontageRenderWorkMs,
+  getOverlayHeader,
+  getPictureScale,
+  LOOK_VERSION,
+  type MediaRef,
+  MIX_KBPS,
+  type MontagePosition,
+  type MontagePreview,
+  type MontagePreviewMedia,
+  type MontagePreviewShot,
+  type MontageResult,
+  type MontageShot,
+  type MontageShotKind,
+  type MontageVideoOptions,
+  type OverlayFrame,
+  type OverlayHeader,
+  type OverlayMedia,
+  type OverlayRenderer,
+  pickEncoder,
+  planMontageAudioTracks,
+  planShots,
+  pruneMontageCache,
+  renderMontage,
+  renderStill,
+  type Still,
+  type StillsErrors,
+} from "./montage/index.ts";
+export {
+  CHANGED_FILE_DETAIL_COLUMNS,
+  CHANGED_SESSION_PART_TABLE,
+  type ChangedFileDetail,
+  type ChangedSessionPart,
+  COMPANION_LOG_START,
+  type CompanionLogDetails,
+  compareExport,
+  copyOriginals,
+  type CopyOriginalsOptions,
+  type CopyResult,
+  countOriginalsBytes,
+  createDiskFullError,
+  createProjectRoCrateJson,
+  createRoCrateJson,
+  createSessionTranscriptDocx,
+  createSessionTranscriptForExport,
+  type DocxOptions,
+  ensureFolderWritable,
+  ensureSpace,
+  ensureWritable,
+  EXPORT_FILE_KINDS_IN_WRITING_ORDER,
+  EXPORT_STEPS,
+  type ExportFolderState,
+  type ExportNames,
+  type ExportOptions,
+  type ExportPlanOptions,
+  type ExportResult,
+  exportSession,
+  type ExportSettingChange,
+  type ExportStatus,
+  type ExportStep,
+  F4_IMPORT_TEXT,
+  FILE_NAME_BY_EXPORT_FILE_KIND,
+  type FileChoiceSettings,
+  FINGERPRINT_VERSION,
+  type FolderCheck,
+  formatCompanionLogCsv,
+  formatProjectDates,
+  formatProjectReadmeHtml,
+  formatReadmeHtml,
+  formatTableHtml,
+  formatTitleForFileName,
+  getAudioMixSetting,
+  getBaseName,
+  getChosenExportFileKinds,
+  getChosenMontageMode,
+  getDocumentVariables,
+  getExportFingerprint,
+  getExportNames,
+  getExportSessionIds,
+  getFileStampText,
+  getLeftoverFileNames,
+  getMethodsNumbers,
+  getMethodsSummary,
+  getMontageFormat,
+  getMontageVideoSpaceNeeds,
+  getProjectFileName,
+  getSettingChanges,
+  getSizeBytesFromStamp,
+  isCopyInFolder,
+  type MethodsBasis,
+  type MethodsMaterialRow,
+  type MethodsSessionSummary,
+  type OriginalCopy,
+  type OriginalsCopyErrors,
+  parseManifest,
+  planExportFiles,
+  planOriginals,
+  PROJECT_README_MARK,
+  type ProjectFolder,
+  type ProjectFolderSession,
+  pruneOriginalsFolder,
+  readChecksumsInFolder,
+  README_CSS,
+  type ReadmeOptions,
+  removeOutdatedWorkFolders,
+  requireExportFolder,
+  type RoCrateOptions,
+  SESSION_TRANSCRIPT_CONTEXT_COLOR,
+  SESSION_TRANSCRIPT_KIND_COLOR,
+  SESSION_TRANSCRIPT_PLAIN_TIME_COLOR,
+  type StaleExportReason,
+  toFriendlyWriteError,
+  toFriendlyWriteErrorIn,
+  toSafeName,
+  verifyFolder,
+  type WriteCheckErrors,
+  writeViaPartFile,
+} from "./export/index.ts";
+export {
+  combineMaterial,
+  EXPORT_FILE_KINDS,
+  EXPORT_FILE_NEXT_ACTIONS,
+  EXPORT_FILE_STATES,
+  EXPORT_SPACE_NEEDS,
+  type ExportFileKind,
+  type ExportFileNextAction,
+  type ExportFileProgress,
+  type ExportFileState,
+  type ExportSpaceNeed,
+  filterSessionsWithExport,
+  formatBasisText,
+  formatExcelCsv,
+  formatHms,
+  formatMethodsHtml,
+  formatMethodsMarkdown,
+  formatMethodsPlainText,
+  getExportFileKind,
+  getMaterialTable,
+  getOutputTable,
+  hasSomethingToExport,
+  isExportCurrent,
+  isExportFileInFolder,
+  METHODS_HANDBOOK_URL,
+  type MethodsNumbers,
+  type MethodsTable,
+  ORIGINALS_FOLDER,
+  type PlannedExportFile,
+} from "./export/index.shared.ts";
+export { isSameFile, isSamePath, toPathKey } from "./same-path.ts";
+export { escapeHtml } from "./xml.shared.ts";
+export {
+  formatSessionTranscriptHtml,
+  getViewerData,
+  getViewerParts,
+  VIEWER_CSP,
+  type ViewerParts,
+} from "./viewer/index.ts";
 export * from "./log.ts";
-export * from "./methods-summary.ts";
-export * from "./methods-table.ts";
-export * from "./readme.ts";
-export * from "./project-folder.ts";
-export * from "./dataset.ts";
-export * from "./present-persons.ts";
-export * from "./ro-crate.ts";
-export * from "./ro-crate-project.ts";
-export * from "./originals-copy.ts";
-export * from "./field-calendar.ts";
+export {
+  ACCESS_SUGGESTIONS,
+  CALENDAR_MARK_KIND_LABEL,
+  CALENDAR_MARK_KINDS,
+  type CalendarDay,
+  type CalendarMark,
+  type CalendarMarkKind,
+  cleanDataset,
+  countFarFromDate,
+  createFieldCalendarSvg,
+  DATASET_FIELDS,
+  type DatasetContributor,
+  type DatasetLicense,
+  type DatasetPerson,
+  type DescribedDevice,
+  type DescribedSource,
+  type DescribeOptions,
+  type ExportDescription,
+  findLicenseDescription,
+  findLicenseUrl,
+  formatContributors,
+  formatHourLabel,
+  formatPeople,
+  getCalendarAxis,
+  getCalendarMarks,
+  getDatasetLines,
+  getDayStart,
+  getEnteredDatasetFields,
+  getExportDescription,
+  getFileRole,
+  getFromDayStartMs,
+  getProjectDataset,
+  getSessionDataset,
+  isNearDate,
+  isOrcidChecksumValid,
+  LICENSE_SUGGESTIONS,
+  MANIFEST_NAME,
+  mergeDataset,
+  normalizeOrcid,
+  parseContributors,
+  parsePeople,
+  README_NAME,
+  RO_CRATE_NAME,
+  setProjectDataset,
+  toKeywordList,
+} from "./dataset/index.shared.ts";
+export {
+  formatPresentPersonNames,
+  formatPresentPersonShorts,
+  getPresentPersons,
+  type PresentPerson,
+  toPresentPerson,
+} from "./present-persons.shared.ts";

@@ -6,13 +6,12 @@ import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trans } from "@lingui/react/macro";
 import { useEffect, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
 import { useCommandInfo, useKeyLabelParts, type Command } from "../../commands/index.ts";
 import { getEnvelopesQuery, invalidateSessionView, usePlatform } from "../../platform/index.ts";
 import { Button, Kbd, LightboxKeyHints, LightboxTrouble, setTroubleDisplayNameOnHalloween } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
-import { getPlainDateTimeMsAtMediaMs } from "../placement.ts";
 import {
   useIsVideoLightboxPlaying,
   useVideoLightboxPositionMediaSeconds,
@@ -20,8 +19,8 @@ import {
 } from "./videoLightboxPlayback.ts";
 import { useVideoLightboxTrouble, type VideoLightboxLoadState } from "./videoLightboxTrouble.ts";
 import { RecordingSeekBar } from "./RecordingSeekBar.tsx";
-import { getTranscriptLinesOfRecording } from "./recordingSeekBarTranscriptLines.ts";
 import { RestingAudioSourceChoice, RestingPlaybackRate } from "./RestingVideoControls.tsx";
+import { getPlainDateTimeMsAtMediaMs, getTranscriptLinesOfRecording } from "../../model/index.ts";
 import styles from "./VideoLightbox.module.css";
 
 /** Properties of `VideoLightbox`. */

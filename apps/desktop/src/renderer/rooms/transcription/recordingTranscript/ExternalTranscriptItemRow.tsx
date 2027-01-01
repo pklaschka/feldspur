@@ -3,11 +3,10 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { memo, type ReactNode } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
-import { RecordingPointTime } from "../RecordingPointTime.tsx";
+import type { SourceView } from "../../../../shared/api/index.ts";
+import { RecordingPointTime } from "../subject/index.ts";
 import { transcription } from "../store.ts";
-import { formatTranscriptLineTime } from "./transcriptLines.ts";
-import type { ExternalTranscriptItem } from "./externalTranscriptItems.ts";
+import { type ExternalTranscriptItem, formatTranscriptLineTime } from "../model/index.ts";
 import styles from "./ExternalTranscriptItemRow.module.css";
 
 /** Properties of `ExternalTranscriptItemRow`. */

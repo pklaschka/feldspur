@@ -4,8 +4,8 @@
  * to the clock offset, not to times of day (those fill from the left, see maskPlainTimeString).
  *
  * Shared so that input field and validation understand the same thing: the UI uses it in its input fields
- * (`apps/desktop/src/renderer/rooms/timeline/deviceClockOffset.ts` for the clock's offset), the main process
- * reads the point with it (`parseMediaPosition`, `apps/desktop/src/main/typed-times.ts`). For the same reason the text of
+ * (`apps/desktop/src/renderer/rooms/timeline/model/deviceClocks/deviceClockOffset.ts` for the clock's offset), the main process
+ * reads the point with it (`parseMediaPosition`, `apps/desktop/src/main/time-evidence/typed-times.ts`). For the same reason the text of
  * a point that the UI hands over itself is written here (`toMediaPosition`).
  */
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";

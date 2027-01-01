@@ -1,7 +1,7 @@
 /**
- * IPC calls for backups (“Sicherungen” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/Backups.tsx`):
+ * IPC calls for backups (“Sicherungen” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/backups/Backups.tsx`):
  * list them, write one by hand, open one as a copy, show their folder. The list itself and the automatic backups come
- * from `../backup.ts`.
+ * from `../project/backup.ts`.
  */
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
@@ -22,22 +22,15 @@ import {
   defineOutsideError,
 } from "@feldspur/core/errors";
 import { getNowIso } from "@feldspur/core/time";
-import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api.ts";
+import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api/index.ts";
 import { log } from "@feldspur/media";
-import { getBackupCopyPath } from "../backup.ts";
-import { isExportRunning } from "../export-run.ts";
-import {
-  autoBackup,
-  getBindingOptions,
-  getCurrentStore,
-  getLastFailedPath,
-  getParentWindow,
-  openStore,
-  requireStore,
-} from "../state.ts";
-import { getNativeText } from "../native-texts.ts";
-import { switchProject } from "../project-switch.ts";
+import { getBackupCopyPath } from "../project/index.ts";
+import { isExportRunning } from "../export/index.ts";
+import { getNativeText, getParentWindow } from "../window/index.ts";
 import { handle } from "./handle.ts";
+import { autoBackup, getLastFailedPath, openStore, switchProject } from "../project-lifecycle/index.ts";
+import { getBindingOptions } from "../native-binding.ts";
+import { getCurrentStore, requireStore } from "../open-project.ts";
 
 const E = defineErrors("main/ipc/backups", {
   backupUnreadable: defineOutsideError<ProjectFileProblemValues>(),

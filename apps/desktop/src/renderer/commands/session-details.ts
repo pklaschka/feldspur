@@ -1,6 +1,6 @@
 /**
  * The command “Einsatzdaten…”, which a room may run too: registered here because rooms may import `commands` but not
- * `project`, which attaches what it does (`project/SessionActions.tsx`).
+ * `project`, which attaches what it does (`project/sessionDetails/SessionActions.tsx`).
  */
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "./define.ts";

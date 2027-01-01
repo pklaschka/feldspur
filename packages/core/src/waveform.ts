@@ -1,9 +1,9 @@
 /**
  * Waveform representation without Node dependencies, so UI and main process use the same
- * scale. The peaks themselves are read by `readPeaks` in @feldspur/media (`packages/media/src/waveform.ts`),
+ * scale. The peaks themselves are read by `readPeaks` in @feldspur/media (`packages/media/src/analysis/waveform.ts`),
  * the main process passes them on via IPC (`apps/desktop/src/main/ipc/review.ts`).
  *
- * Drawn in the UI on the time axis and in fine alignment (`apps/desktop/src/renderer/rooms/timeline/WaveformPicture.tsx`,
+ * Drawn in the UI on the time axis and in fine alignment (`apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/waveforms/WaveformPicture.tsx`,
  * `AnchorRefinementWaveforms.tsx`).
  */
 

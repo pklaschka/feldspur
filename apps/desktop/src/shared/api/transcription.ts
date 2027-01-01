@@ -5,7 +5,7 @@
  * date and time at the session's place (`PlainDateTimeMs`,
  * `packages/core/src/time.ts`); points in a recording (`…MediaMs`) count from the start of the file.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";

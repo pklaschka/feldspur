@@ -3,7 +3,7 @@
  * suggestions from the audio analysis and its run. The `…View` types are parts of the session's view, the `…Input`
  * types what the UI sends back.
  *
- * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api/index.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { DeviceClock, SourceKind } from "@feldspur/core";
@@ -81,7 +81,7 @@ export interface AnchorInput {
 }
 
 /**
- * A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session.
+ * A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `model` reads it off the session.
  */
 export interface DeviceClockState {
   kind: DeviceClockStateKind;

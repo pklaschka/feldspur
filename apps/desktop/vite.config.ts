@@ -41,7 +41,7 @@ if (!released) throw new Error("CITATION.cff: date-released missing");
 const shared: PackConfig = {
   plugins: [rawImports],
   outDir: "out/main",
-  // Reads `apps/desktop/src/main/citation.ts` and passes it on to the “Feldspur zitieren” (cite Feldspur) dialog.
+  // Reads `apps/desktop/src/main/project/citation.ts` and passes it on to the “Feldspur zitieren” (cite Feldspur) dialog.
   define: { __FELDSPUR_RELEASED__: JSON.stringify(released) },
   format: "cjs",
   platform: "node",

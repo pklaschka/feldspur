@@ -1,17 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import { useDeferredValue, useId, type KeyboardEvent } from "react";
-import type { SessionView } from "../../../../shared/api.ts";
-import { useUnopenedContextTextRemoval } from "../context/unopenedContextTexts.ts";
+import { type KeyboardEvent, useDeferredValue, useId } from "react";
+import type { SessionView } from "../../../../shared/api/index.ts";
 import { transcription } from "../store.ts";
-import type { TranscriptionSubject } from "../subject.ts";
-import { ContextSection } from "./ContextSection.tsx";
-import { DiarySection } from "./DiarySection.tsx";
+import { ContextSection, DiarySection, PhotoSection, RecordingSection } from "./sections/index.ts";
 import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";
 import { TranscriptSearchField } from "./TranscriptSearchField.tsx";
-import { PhotoSection } from "./PhotoSection.tsx";
-import { RecordingSection } from "./RecordingSection.tsx";
-import { isSearching } from "./transcriptionSearch.ts";
+import { isSearching, type TranscriptionSubject } from "../model/index.ts";
 import { SearchHitList } from "./SearchHitList.tsx";
+import { useUnopenedContextTextRemoval } from "../diary/index.ts";
 import styles from "./TranscriptionList.module.css";
 
 /** The keys that step through the rows of the list, each with the step in rows. */

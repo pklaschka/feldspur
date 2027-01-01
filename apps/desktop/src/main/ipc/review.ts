@@ -3,9 +3,9 @@
  * `recording-transcript.ts` next to it.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): episodes and waveforms in the room “Zeitachse”
- * (`rooms/timeline/EpisodeTrack.tsx`, `WaveformPicture.tsx`); work notes, diary and context in the room
- * “Transkription” (`rooms/transcription/`). The rules live in `../episodes.ts`,
- * `../notes.ts`, `../diary.ts` and `../context.ts`.
+ * (`rooms/timeline/axis/episodes/EpisodeTrack.tsx`, `WaveformPicture.tsx`); work notes, diary and context in the room
+ * “Transkription” (`rooms/transcription/`). The rules live in `../session/episodes.ts`,
+ * `../session/notes.ts`, `../diary/diary.ts` and `../context/context.ts`.
  */
 import { contextKey, getDiaryEntryKind, type ProjectStore } from "@feldspur/core";
 import { computeEnvelope, getDrawnPeakSampleRate, packEnvelope, readPeaks } from "@feldspur/media";
@@ -18,46 +18,51 @@ import {
   type DiaryEntryFrame,
   type ScanPageLabelInput,
   type SourceNoteInput,
-} from "../../shared/api.ts";
+} from "../../shared/api/index.ts";
 import {
-  getContextLocation,
-  getContextName,
-  getContextPosition,
-  createContextText,
-  moveContext,
-  setContext,
-  setContextDetails,
-  setDiaryEntryRefs,
-  sortContextByPage,
-} from "../context.ts";
+  addEpisodeAround,
+  addNote,
+  deleteNote,
+  getTimelineEnvelope,
+  getTimelineEnvelopes,
+  moveEpisodeEdge,
+  updateNote,
+} from "../session/index.ts";
 import { handle } from "./handle.ts";
 import {
   addDiaryEntryFrame,
   confirmDiaryEntryEnd,
+  continueScanPageNumbering,
   createDiaryEntry,
   createDiaryEntryWithoutScan,
   deleteDiaryEntry,
   moveDiaryEntryFrame,
   patchDiaryEntry,
   removeDiaryEntryFrame,
-  setDiaryEntryKind,
   setDiaryEntryFrameDiaryPageNumber,
-} from "../diary.ts";
-import {
-  continueScanPageNumbering,
+  setDiaryEntryKind,
+  setDiaryEntryTranscribed,
   setScanPageHasNoDiaryEntry,
   setScanPageNumbering,
   setScanPageRotation,
-} from "../scan-pages.ts";
-import { addNote, deleteNote, updateNote } from "../notes.ts";
-import { addEpisodeAround, getTimelineEnvelope, getTimelineEnvelopes, moveEpisodeEdge } from "../episodes.ts";
-import { setDiaryEntryTranscribed } from "../diary-transcribed.ts";
-import { getSessionView } from "../view.ts";
-import { requireStore } from "../state.ts";
+} from "../diary/index.ts";
+import { getSessionView } from "../view/index.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { registerRecordingTranscriptIpc } from "./recording-transcript.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
+import {
+  createContextText,
+  getContextLocation,
+  getContextName,
+  getContextPosition,
+  moveContext,
+  setContext,
+  setContextDetails,
+  setDiaryEntryRefs,
+  sortContextByPage,
+} from "../context/index.ts";
+import { requireStore } from "../open-project.ts";
 
 const E = defineErrors("main/ipc/review", {
   noSoundTrack: defineStateError<{ label: string }>(),

@@ -1,10 +1,9 @@
 import { Trans } from "@lingui/react/macro";
 import { CommandButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
-import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
+import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/index.ts";
 import { PlaybackRateMenu } from "./PlaybackRateMenu.tsx";
-import type { RecordingPlayer } from "./recordingPlayer.ts";
-import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
+import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 import styles from "./PlaybackControls.module.css";
 
 /**

@@ -65,7 +65,7 @@ release. Add a tool name to select part of the graph. For example, run
   Gespeichert und über IPC gereicht werden weiter Zahlen (`PlainDateTimeMs`, ms seit 1970 am Ort) und ISO-Texte, weil
   Temporal-Objekte nicht durch IPC gehen. `Date.now()` für Laufzeiten und Drosseln ist in Ordnung. Zwei Ausnahmen
   bleiben bei `Date`: das Skript des Viewers (`packages/media/src/viewer/runtime.ts`, läuft in fremden Browsern) und
-  `utimes` in `packages/media/src/montage-video.ts` (Node verlangt dort ein `Date`).
+  `utimes` in `packages/media/src/montage/montage-video.ts` (Node verlangt dort ein `Date`).
 - Keine echten Forschungsdaten in Tests oder Fixtures.
 - Arbeitsprotokoll (Issue #168): Schritte mit Dateien (Einsammeln, Prüfen, Originale suchen, Ausgeben, Montage,
   Sicherungen, jeder ffmpeg/ffprobe-Aufruf mit Befehlszeile) mit `log(bereich, text)` aus `packages/media/src/log.ts`
@@ -134,9 +134,33 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
 Die Oberfläche (`apps/desktop/src/renderer`) wird für v0.6.0 neu aufgebaut (Issue #251). Aufbau, Muster und Regeln
 stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigene `README.md`. Das Wichtigste:
 
-- Module `shell`, `project`, `rooms/*`, `session`, `montage`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
+- Module `shell`, `project`, `rooms/*`, `session`, `montage`, `sound`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`, `model`. Ein Modul zeigt nach außen nur seine
   `index.ts`. Räume kennen einander nicht.
-- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createFakePlatform()`.
+- **Ordner bleiben überschaubar und haben eine Tür** (gilt für allen Code, nicht nur die Oberfläche). Direkt in einem
+  Ordner liegen höchstens 30 Dateien (`feldspur/max-folder-files`, Fehler); ab 21 schlägt
+  `feldspur/recommended-folder-files` vor, ihn zu teilen. Ist er am Stück wirklich besser, steht der Grund in seiner
+  `README.md`: `<!-- many-files: <warum> -->`. Das ist eine bewusste Entscheidung und hebt nur den Hinweis auf, nie die
+  Grenze von 30; „gehört zusammen“ reicht als Begründung nicht. Gezählt wird jede Datei, auch Stylesheets, Tests und die
+  `index.ts`, Unterordner nicht. Geteilt wird nach Aufgabe, nicht nach Art der Datei (`tasks/diary`, nicht `hooks`), und
+  der Ordner heißt nach dem, was darin liegt. Zwischenüberschriften in einer Dateiliste sind das deutlichste Zeichen für
+  einen eigenen Ordner. Jeder Ordner mit Code unter `src` zeigt nach außen nur seine `index.ts`, die nur nennt, was außerhalb
+  gebraucht wird (`feldspur/module-boundaries`, Ausnahme `// door: <warum>`); Einzelheiten in
+  `apps/desktop/src/renderer/README.md`. Tests dürfen jede Datei direkt einbinden.
+- **Ordner hängen nicht im Kreis voneinander ab** (gilt für allen Code; #450). Braucht `a/` etwas aus `b/`, braucht `b/`
+  nichts aus `a/`, auch nicht über Ecken und auch keinen Typ (`feldspur/no-folder-circles`). Ein Kreis und jede Ausnahme
+  von einer Regel für Ordner ist zuerst ein Zeichen, dass etwas am falschen Ort liegt. Bevor du eine Ausnahme schreibst
+  oder eine Datei nach oben schiebst, frage der Reihe nach:
+  - Liegt das **Modell** bei dem, was damit arbeitet? Typen und reine Funktionen („Controller“ ist, was zeigt, ändert,
+    liest oder sendet) gehören in einen Ordner `model` und hängen von nichts darüber ab (`feldspur/model-files`): was
+    eine Einheit allein braucht in ihren, was mehrere brauchen in den gemeinsamen (`apps/desktop/src/renderer/model`). Was
+    dort liegen kann, liegt dort, auch wenn es erst eine Stelle braucht: so wird es gefunden statt neu geschrieben.
+  - Läuft es **überall**, im Hauptprozess wie in der Oberfläche? Dann endet die Datei auf `.shared.ts` und bleibt bei
+    ihrem Thema; der Ordner reicht sie über seine zweite Tür `index.shared.ts` weiter. Sie lädt nur ihresgleichen, nichts
+    aus Node, Electron oder dem Browser (`feldspur/shared-files`). In `apps/desktop/src/shared` gilt das für jede Datei.
+  - Hat eine Datei **zwei Aufgaben**, etwa das offene Projekt halten und Projekte wechseln? Dann teile sie.
+    Ein Werkzeug für die Entwicklung (Galerie, Skript) ist nie der Grund für eine Ausnahme im Code der App; es bringt mit,
+    was ihm fehlt (`scripts/electron-stand-in.mjs`).
+- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createMockPlatform()`.
 - Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in
   einem Store je Raum. Weitere Bibliotheken erst nach Rückfrage.
 - Jeder Text der Oberfläche steht in einem Lingui-Makro (`<Trans>`, `t`, `msg`); Deutsch ist die Quelle. Nach einer
@@ -207,10 +231,10 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
    Verlauf nicht und fehlt im Änderungsprotokoll.
 3. Sonst einen deutschen Namen für die CSV in `TABLE_LABEL` (`apps/desktop/src/shared/changelog.ts`, ein Test prüft
    das) und den Namen der Oberfläche in `TABLE_TEXT` (`apps/desktop/src/renderer/i18n/changeLogTexts.ts`, der Typ
-   verlangt ihn) und prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/changelog.ts`) die Zeilen dem richtigen
+   verlangt ihn) und prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/project/changelog.ts`) die Zeilen dem richtigen
    Einsatz zuordnet (`session_id` oder `source_id`).
 4. Gehört die Tabelle zu einem Einsatz: in die Löschliste von `deleteSession` (`packages/core/src/db/store.ts`).
-5. Bestimmt sie, was ausgegeben wird: in `getContentHash` (`packages/media/src/export-state.ts`), sonst bleibt eine
+5. Bestimmt sie, was ausgegeben wird: in `getContentHash` (`packages/media/src/export/last-export/export-state.ts`), sonst bleibt eine
    veraltete Ausgabe „aktuell“.
 6. Nach dem Release, das die Stufe enthält: ihren Fingerabdruck in `FROZEN` (`packages/core/test/migrations.test.ts`)
    nachtragen.
@@ -237,16 +261,16 @@ seines Bereichs (`apps/desktop/src/shared/api/bridge-*.ts`), Brücke in `apps/de
 `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er Daten: `handleUndoableChange` oder `handleSessionChange`
 aus `ipc/undoable.ts`). Alle drei sind über den Kanal gegen die Methode in `FeldspurApi` typisiert; Argumente und
 Antwort prüft also `tsc`. Offenes Projekt, Fenster und laufende Arbeiten nur über
-`apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `requireStillOpen(store)` prüfen, ob noch dasselbe Projekt
+`apps/desktop/src/main/open-project.ts`, `window/main-window.ts` und `running-jobs.ts`. Nach jedem `await` im Handler mit `requireStillOpen(store)` prüfen, ob noch dasselbe Projekt
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await runWhileOpen(store, …)` auf sie
 warten.
 
 **Neue Ausgabe-Option:** in `ExportSettings` (`packages/core/src/model.ts`) mit Vorgabewert ergänzen;
 `ProjectExportDefaults` (die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach
-`getExportSettings` (`apps/desktop/src/main/export-settings.ts`), die Attrappe `PROJECT_EXPORT_DEFAULTS`
-(`renderer/platform/fakeExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
-(`packages/media/src/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
-gehört sie außerdem in deren Schlüssel (`packages/media/src/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
+`getExportSettings` (`apps/desktop/src/main/export/export-settings.ts`), die Attrappe `PROJECT_EXPORT_DEFAULTS`
+(`renderer/platform/mocks/mockExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
+(`packages/media/src/export/last-export/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
+gehört sie außerdem in deren Schlüssel (`packages/media/src/export/last-export/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
 sonst bleibt eine veraltete Datei im Ordner liegen.
 
 ## Aus Reviews gelernt
@@ -628,7 +652,7 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   `// When:` (Handlung), `// Then:` (Erwartung), ergänzend `// And:`, jeweils mit einem kurzen englischen Satz.
   Mehrere Runden im selben Test dürfen sich wiederholen (`// When: … // Then: … // When: …`), kurze Runden auch in
   einer Zeile (`// When: undone, then everything is as before`). Ein Test aus einer einzigen Prüfung braucht keine Kommentare.
-- **Oberflächentests** (`apps/desktop/test/*.e2e.ts`): in kleine Abläufe mit Namen teilen,
+- **Oberflächentests** (`apps/desktop/test/e2e/*.e2e.ts`): in kleine Abläufe mit Namen teilen,
   `await step("Create a session", async () => { … })` aus `test/step.ts`, darin dieselben Kommentare.
   `step` druckt den Namen und nennt ihn im Fehler; was spätere Abläufe brauchen, gibt er zurück
   (`const id = await step(…, async () => { …; return id; })`).
@@ -636,8 +660,8 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Kommentare mit.
 - **`vp run test` bleibt still**: keine Warnungen von React (`act(...)`, unbekannte Tags) und keine Fehler in der
   Ausgabe. `scripts/quiet-console.ts` lässt jeden Test scheitern, der unerwartet auf `console.error`/`console.warn`
-  schreibt; so fällt auch ein Raum auf, den eine Fehlergrenze still auffängt. Was React neu zeichnet, läuft in `act`: in UI-Tests über die Hilfen aus `test/shell-app.tsx` (`click`,
-  `press`, `type`, für alles andere `fire`/`settleAfter`) bzw. `interact` aus `test/ui-render.tsx`; jede gemountete
+  schreibt; so fällt auch ein Raum auf, den eine Fehlergrenze still auffängt. Was React neu zeichnet, läuft in `act`: in UI-Tests über die Hilfen aus `test/renderer/shell/shell-app.tsx` (`click`,
+  `press`, `type`, für alles andere `fire`/`settleAfter`) bzw. `interact` aus `test/renderer/ui/ui-render.tsx`; jede gemountete
   Wurzel wird nach dem Test wieder abgebaut. Stand-ins des Hauptprozesses liefern vollständige Antworten
   (`createSessionView()`). Erwartete Logzeilen fängt der Test mit `vi.spyOn(console, …)` und prüft sie. Lokal sieht
   man die Ausgabe nur ohne Agent-Erkennung von Vitest: `AI_AGENT= CLAUDECODE= vp test run`. (#378)
@@ -662,9 +686,9 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
     `♿ barrierefreiheit`.
   - Ein Label umbenennen heißt: `.github/release.yml`, `.github/dependabot.yml` und die Workflows nachziehen.
 - Versionen nie von Hand ändern: das macht der Release-Workflow (`.github/workflows/release.yml`, `scripts/release.ts`).
-- README.md wird aus `README.qmd` und Bausteinen in `handbuch/` erzeugt (`vp run readme`); nie direkt bearbeiten. Neue Funktionen auch im Handbuch (`handbuch/_handbuch-*.qmd`) nachtragen.
+- README.md wird aus `README.qmd` und Bausteinen in `handbook/` erzeugt (`vp run readme`); nie direkt bearbeiten. Neue Funktionen auch im Handbuch (`handbook/includes/_handbuch-*.qmd`) nachtragen.
   Während des Neubaus der Oberfläche (#251) aber erst gesammelt, wenn alle Stufen gebaut sind, nicht je Stufen-PR
-  (Zuri, 21.12.2026, #413); bis dahin ändert ein PR in `handbuch/` höchstens das Glossar (`_begriffe.qmd`).
+  (Zuri, 21.12.2026, #413); bis dahin ändert ein PR in `handbook/` höchstens das Glossar (`_begriffe.qmd`).
 
 ## Modern Web Guidance
 

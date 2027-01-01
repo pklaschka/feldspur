@@ -3,10 +3,9 @@
  * anew when the preview, the volumes or the originals changed.
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { SessionPreview } from "../../../../shared/api.ts";
+import type { SessionPreview } from "../../../../shared/api/index.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
-import { getEmbeddedViewerSources, getLoadKey } from "../embeddedViewerLoad.ts";
-import { toViewerViewState } from "../rememberedPreviewView.ts";
+import { getEmbeddedViewerSources, getLoadKey, toViewerViewState } from "../model/index.ts";
 import { preview } from "../store.ts";
 import type { EmbeddedViewerConnectionInput } from "./useEmbeddedViewerConnection.ts";
 import type { SendToEmbeddedViewer } from "./useFrameMessages.ts";

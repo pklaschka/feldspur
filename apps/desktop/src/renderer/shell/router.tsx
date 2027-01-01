@@ -47,16 +47,23 @@ import {
   TIMELINE_TASK_PATHS,
 } from "../rooms/timeline/index.ts";
 import { getProjectQuery, getRecentProjectsQuery, getSessionViewQuery, type Platform } from "../platform/index.ts";
-import { FramePage } from "./pages/FramePage.tsx";
-import { OverviewPage } from "./pages/OverviewPage.tsx";
-import { ProjectPage, ProjectPartNotFound } from "./pages/ProjectPage.tsx";
-import { Failed, NotFoundPage, PendingPage, Root } from "./pages/Root.tsx";
-import { RoomFailed, RoomPage } from "./pages/RoomPage.tsx";
-import { SessionPage } from "./pages/SessionPage.tsx";
-import { StartPage } from "./pages/StartPage.tsx";
+import {
+  Failed,
+  FramePage,
+  NotFoundPage,
+  OverviewPage,
+  PendingPage,
+  ProjectPage,
+  ProjectPartNotFound,
+  RoomFailed,
+  RoomPage,
+  Root,
+  SessionPage,
+  StartPage,
+} from "./pages/index.ts";
 import { Pending } from "./Pending.tsx";
-import { FIRST_ROOM, findRoom } from "./rooms.ts";
-import { parseJumpTargetSearch } from "./jumpTarget.ts";
+import { findRoom, FIRST_ROOM } from "./rooms.ts";
+import { parseJumpTargetSearch } from "./search/index.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
 interface RouterContext {
@@ -199,7 +206,7 @@ const timelineIndexRoute = createRoute({
   },
 });
 
-// The tasks of the room, in the order of `TIMELINE_TASK_PATHS` in `rooms/timeline/taskPaths.ts`.
+// The tasks of the room, in the order of `TIMELINE_TASK_PATHS` in `rooms/timeline/model/taskPaths.ts`.
 const clocksRoute = createRoute({ getParentRoute: () => timelineRoute, path: "clocks", component: DeviceClockTask });
 const diaryRoute = createRoute({
   getParentRoute: () => timelineRoute,

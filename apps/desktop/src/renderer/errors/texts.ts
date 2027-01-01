@@ -4,16 +4,14 @@
  * `packages/core/src/errors.ts`); the list of all of them is in `apps/desktop/src/shared/error-codes.ts`.
  *
  * If a code is missing here or a text names a value the error does not have, the UI does not compile. That no
- * registration is missing from the list is checked by `apps/desktop/test/error-texts.test.ts`.
+ * registration is missing from the list is checked by `apps/desktop/test/error-texts.test.tsx`.
  *
  * The texts are split by origin in `texts/`. Rules for wording: `README.md` next to it.
  */
 import { msg } from "@lingui/core/macro";
 import { UNEXPECTED } from "@feldspur/core/errors";
 import type { AllErrors } from "../../shared/error-codes.ts";
-import { CORE_TEXTS } from "./texts/core.ts";
-import { MAIN_TEXTS } from "./texts/main.ts";
-import { MEDIA_TEXTS } from "./texts/media.ts";
+import { CORE_TEXTS, MAIN_TEXTS, MEDIA_TEXTS } from "./texts/index.ts";
 import type { ErrorText, ErrorTexts } from "./types.ts";
 
 /** For everything unexpected and for codes this version of the UI does not know. */

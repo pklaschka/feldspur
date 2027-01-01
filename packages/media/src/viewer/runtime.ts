@@ -266,7 +266,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
   /**
    * The word behind a time of day, behind a space that does not break; once at the end of a span. Not at the ruler,
-   * which is a scale, and never in the time of day field. The same as `CLOCK_WORD_ON_SCREEN` (`clock-word.ts`): the
+   * which is a scale, and never in the time of day field. The same as `CLOCK_WORD_ON_SCREEN` (`clock-word.shared.ts`): the
    * script embedded in the HTML file can refer to nothing outside of it.
    */
   const CLOCK_WORD = "\u00a0Uhr";

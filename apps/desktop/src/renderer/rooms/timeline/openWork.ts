@@ -4,18 +4,17 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import type { SessionView } from "../../../shared/api.ts";
-import {
-  findDeviceProposal,
-  getDeviceClockState,
-  type OpenWorkItem,
-  type OpenWorkContext,
-  type OpenWorkGroup,
-} from "../../platform/index.ts";
+import type { SessionView } from "../../../shared/api/index.ts";
+import type { OpenWorkContext, OpenWorkGroup, OpenWorkItem } from "../../platform/index.ts";
 import { formatDurationDigitsWithDays, formatFileCount, formatLabelList } from "../../i18n/index.ts";
-import { getDecisionPoints, isOpenDecisionPoint, type DecisionPoint } from "./decisions/decisionPoints.ts";
-import { isOpenScanPage } from "./diary/diaryProgress.ts";
-import { TIMELINE_TASK_PATHS } from "./taskPaths.ts";
+import {
+  type DecisionPoint,
+  getDecisionPoints,
+  isOpenDecisionPoint,
+  isOpenScanPage,
+  TIMELINE_TASK_PATHS,
+} from "./model/index.ts";
+import { findDeviceProposal, getDeviceClockState } from "../../model/index.ts";
 
 /** The kinds of open decisions the list names, each with the words of its open work item: sentence and link. */
 const DECISION_POINT_TEXTS = {
