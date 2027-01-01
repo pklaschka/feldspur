@@ -249,8 +249,9 @@ Projektdatei):
 1. Neue Stufe am Ende von `packages/core/src/db/migrations.ts` (`ALTER TABLE … RENAME COLUMN`, JSON-Schlüssel per
    `json_set`/`json_remove`), dazu `schema.ts`. Einträge im Änderungsprotokoll (`change_log.before`/`after`) bekommen
    dieselben neuen Namen, die Werte bleiben (Stufe 19 zeigt das Muster). Ein umbenannter Wert wird mit
-   `UPDATE … WHERE` umgestellt, im Änderungsprotokoll mit `json_set` nur in den Einträgen seiner Tabelle, sonst
-   schreibt Rückgängig den alten Wert zurück (Stufe 22: Uhr `true` → `reference`).
+   `UPDATE … WHERE` umgestellt, im Änderungsprotokoll mit `json_set` nur in den Einträgen seiner Tabelle (Stufe 22:
+   Uhr `true` → `reference`). So heißt dasselbe im Protokoll und in seiner CSV vor und nach der Stufe gleich.
+   Rückgängig liest das Protokoll nicht, es hat einen eigenen Speicher für die laufende Sitzung (`temp.undolog`).
 2. Ein Test in `packages/core/test/migrations.test.ts` öffnet eine Datei der vorigen Stufe und prüft jeden Wert unter
    dem neuen Namen (oder den neuen Wert), auch im Änderungsprotokoll.
 3. Namen, die die Oberfläche aus dem Protokoll liest (`FIELD_LABEL`, `getChangeLogValue` in

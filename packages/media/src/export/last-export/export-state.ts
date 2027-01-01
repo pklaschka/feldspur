@@ -195,8 +195,8 @@ export type ChangedFileDetail = keyof typeof CHANGED_FILE_DETAIL_COLUMNS;
  * 13: an anchor found from sharp sounds is no line of its own in the session transcript any more (“Sync-Signal”): the
  * line said how a clock was synced, not what happened in the field. Where such an anchor places a recording, “Zeit:” and
  * the companion log name it like every other one found in the audio tracks (“Tonspur-Vergleich mit V-02”). The third
- * part of the montage ID is new for sessions with such an anchor, all others keep theirs. Besides, in
- * the HTML file a double click on the video no longer interrupts the playback, and its keys are shown in groups.
+ * part of the montage ID is new for sessions with such an anchor, all others keep theirs. Besides, in the HTML file a
+ * double click on the video no longer interrupts the playback, and its keys are shown in groups.
  */
 export const FINGERPRINT_VERSION = 13;
 

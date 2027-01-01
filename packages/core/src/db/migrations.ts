@@ -750,8 +750,8 @@ export const MIGRATIONS: readonly string[] = [
   `,
   // 39: an anchor found from sharp sounds says so, as in the code (`SyncAnchor.kind` and its
   // `matchingSharpSoundCount`): the analysis recognizes any short, loud sound, a door as well as a clap. The change log
-  // gets the new name and the new value too, so undoing a step writes them back; only in rows of anchors, as other
-  // tables have a `kind` of their own.
+  // gets the new name and the new value too, so that it and its CSV call the field the same before and after this stage;
+  // only in rows of anchors, as other tables have a `kind` of their own. Undoing a step does not read the change log.
   // Notes stay as they are, also the sentences about claps the analysis wrote before stage 23 (owner's decision).
   // Neither the montage ID nor the export fingerprint contains an anchor's kind or count.
   `
