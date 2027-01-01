@@ -92,7 +92,7 @@ const FILE_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [
         { click: getFileMenuSelector("v2") },
-        { click: getFileEntrySelector("v2", 4) },
+        { click: getFileEntrySelector("v2", 5) },
         { click: "dialog[open] fieldset label:last-of-type input" },
         { click: SEND },
       ],
@@ -104,7 +104,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the page an image belongs to",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 6) }],
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 7) }],
       showApp(ROOM),
     ),
   },
@@ -113,7 +113,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the photo another one is stacked onto",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 5) }],
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 6) }],
       showApp(ROOM),
     ),
   },
@@ -151,7 +151,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the recording another continues, sent without a choice",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 5) }, { click: SEND }],
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 6) }, { click: SEND }],
       showApp(ROOM),
     ),
   },
