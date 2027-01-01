@@ -20,6 +20,7 @@ import type { DiaryEntry, ProjectStore, Source } from "@feldspur/core";
 import type { LastPlace, PlaceInProject, RecentProject } from "../../shared/api/index.ts";
 import { formatFolder } from "../../shared/folder.ts";
 import { getNowIso } from "@feldspur/core/time";
+import { allowShowingInFolder } from "../file-manager/index.ts";
 
 /** An entry as the file keeps it; folder and whether the file is there are found on reading. */
 type StoredRecentProject = Omit<RecentProject, "missing" | "folder">;
@@ -27,9 +28,14 @@ type StoredRecentProject = Omit<RecentProject, "missing" | "folder">;
 /** Keep at most this many projects in the list. */
 const MAX_RECENT_PROJECTS = 12;
 
-/** The list for the start page; `missing` is checked fresh on every read. */
+/**
+ * The list for the start page; `missing` is checked fresh on every read. Each project in it may be shown in the file
+ * manager.
+ */
 export function getRecentProjects(): RecentProject[] {
-  return getStoredRecentProjects().map((recentProject) => ({
+  const storedProjects = getStoredRecentProjects();
+  for (const recentProject of storedProjects) allowShowingInFolder(recentProject.path);
+  return storedProjects.map((recentProject) => ({
     ...recentProject,
     folder: formatFolder(recentProject.path, getHomeFolder()),
     missing: !existsSync(recentProject.path),

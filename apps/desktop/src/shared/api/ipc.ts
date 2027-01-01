@@ -211,6 +211,8 @@ export const IPC = {
   imageRefJPEGRequest: "image-ref-jpeg:request",
   imageRefJPEGReply: "image-ref-jpeg:reply",
   showInFolder: "shell:show-in-folder",
+  showProjectInFolder: "shell:show-project-in-folder",
+  showSourceInFolder: "shell:show-source-in-folder",
   checkOriginals: "originals:check",
   searchOriginals: "originals:search",
   relinkOriginal: "originals:relink",
