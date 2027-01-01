@@ -1,8 +1,8 @@
 /**
- * Stylelint for the stylesheets of the UI (`apps/desktop/src/renderer`), run by `vp run check`. It holds what the
- * CSS Modules of the UI rest on: values the design fixes are written out
- * in `styles/tokens.css` only, classes are named in camelCase after what they are, a module stands in its layer.
- * The rules and their reasons: `apps/desktop/src/renderer/README.md`; the own rules: `scripts/lint/stylelint-feldspur.mjs`.
+ * Stylelint for the stylesheets of the UI (`apps/desktop/src/renderer`), run by `vp run check`. It enforces what the
+ * CSS Modules of the UI are based on: values the design fixes are written out in `styles/tokens.css` only, classes are
+ * named in camelCase after what they are, a module is in its layer. The rules and their reasons:
+ * `apps/desktop/src/renderer/README.md`; the own rules: `scripts/lint/stylelint-feldspur.mjs`.
  */
 import recessOrder from "stylelint-config-recess-order/groups";
 import feldspur from "./scripts/lint/stylelint-feldspur.mjs";
@@ -39,6 +39,8 @@ export default {
     ],
     // One empty line between variables and properties, none among the properties: sorting would carry it elsewhere.
     "feldspur/empty-lines": true,
+    // Comments are written in English, not translated from German (AGENTS.md, “Auf Englisch denken”).
+    "feldspur/comment-words": true,
   },
   overrides: [
     {

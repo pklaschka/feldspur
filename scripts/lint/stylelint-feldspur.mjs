@@ -5,17 +5,19 @@
  *
  * - `feldspur/known-tokens`: a `var(--name)` names a variable from `styles/tokens.css`, one the file sets itself,
  *   or a parameter of a `@function` in it.
- * - `feldspur/module-shape`: a CSS Module stands in its layer, has a class named after its building block, no class
- *   repeats that name as a prefix, and a second class on an element is only a variant, nested as `&.variant`.
+ * - `feldspur/module-shape`: a CSS Module is in its layer, has a class named after its building block, no class repeats
+ *   that name as a prefix, and a second class on an element is only a variant, nested as `&.variant`.
  * - `feldspur/named-lengths`: a length in a CSS Module is a variable with a name, either a token or one the module
  *   sets at the top of its rule; only zero and the whole window stay written out, and a calculation combines names
  *   only.
- * - `feldspur/empty-lines`: in a block, one empty line stands between the variables and the properties, also where a
+ * - `feldspur/empty-lines`: in a block, there is one empty line between the variables and the properties, also where a
  *   comment comes between, and none among the properties. `--fix` sets them, because sorting moves them along.
+ * - `feldspur/comment-words`: a comment uses no word that is German taken word for word (`comment-words.mjs`).
  */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import stylelint from "stylelint";
+import { findCommentWordProblem } from "./comment-words.mjs";
 
 const TOKENS = new URL("../../apps/desktop/src/renderer/styles/tokens.css", import.meta.url);
 const DECLARED = /(--[\w-]+)\s*:/g;
@@ -74,6 +76,8 @@ const COMPUTES = /\b(calc|clamp|min|max)\(/;
 const emptyLinesRule = "feldspur/empty-lines";
 
 const EMPTY_LINE = /\n[^\S\n]*\n/;
+
+const commentWordsRule = "feldspur/comment-words";
 
 knownTokensPlugin.rule.ruleName = knownTokensRule;
 knownTokensPlugin.rule.messages = knownTokensMessages;
@@ -186,7 +190,16 @@ emptyLinesPlugin.rule.ruleName = emptyLinesRule;
 emptyLinesPlugin.rule.messages = emptyLinesMessages;
 emptyLinesPlugin.rule.meta = { fixable: true };
 
-export default [knownTokensPlugin, moduleShapePlugin, namedLengthsPlugin, emptyLinesPlugin];
+/** Reports the words of `comment-words.mjs` in the comments of a stylesheet, as `feldspur.mjs` does in code. */
+const commentWordsPlugin = stylelint.createPlugin(commentWordsRule, (on) => (root, result) => {
+  if (!on) return;
+  root.walkComments((comment) => {
+    const message = findCommentWordProblem(comment.text);
+    if (message) stylelint.utils.report({ result, ruleName: commentWordsRule, node: comment, message });
+  });
+});
+
+export default [knownTokensPlugin, moduleShapePlugin, namedLengthsPlugin, emptyLinesPlugin, commentWordsPlugin];
 
 /** The class every module must have: the file's name with a small first letter (`HitList.module.css` → `hitList`). */
 export function mainClassOf(file) {

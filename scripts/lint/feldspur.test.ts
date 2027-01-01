@@ -326,8 +326,8 @@ export function getEndMs(startMs: number, givenDurationMs?: number, marginDurati
   return endMs;
 }
 `,
-      // Reported: the first effect, the one whose comment stands apart, and the effect event with a body. Allowed: a
-      // comment right above, and an effect event that hands on a function by its name.
+      // Reported: the first effect, the one whose comment is separated from it, and the effect event with a body.
+      // Allowed: a comment right above, and an effect event that passes on a function by its name.
       "ui/effects.ts": `import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 /** Doc. */
 export function useTitle(title: string, onShown: () => void) {
@@ -383,19 +383,32 @@ export const wingspanAndShared = 2;
 // retired: the attribute of the table cell is called this
 export const rowSpan = 3;
 `,
-      // Reported: the present tense and the phrase with “of”, also over a line break. Allowed: “is heard”, “to hear
-      // it”.
-      "hearing.ts": `/** Hears every change of the zoom. */
+      // Reported: “hears”, “hear of” over a line break, “lies”, “stands”, “anew”, “foot” and “the medium”. Allowed:
+      // English idioms, a sound that is heard, and quoted words.
+      "comments.ts": `/** Hears every change of the zoom. */
 export const first = 1;
-// The components hear of it later.
+// They hear
+// of it at once.
 export const second = 2;
-/**
- * They hear
- * of it at once.
- */
+/* The file lies in the folder. */
 export const third = 3;
-/** The sound is heard, and it takes a moment to hear it. */
+/**
+ * The button
+ * stands at the left.
+ */
 export const fourth = 4;
+// Draws the picture anew.
+export const fifth = 5;
+// At the foot of the dialog.
+export const sixth = 6;
+// Plays the medium.
+export const seventh = 7;
+// UTC stands for the time zone. A stand-in for the player.
+export const eighth = 8;
+// The sound is heard, a click lays out the page, of medium size.
+export const ninth = 9;
+// The German “steht” is not “stands” or \`lies\`.
+export const tenth = 10;
 `,
       // Reported: the text, the macro, the value and the text beside an element. Allowed: arrangement, children,
       // elements out of an expression, a fitting element, text for screen readers only and a reason above.
@@ -416,7 +429,7 @@ export const A = (p: { name: string; children: string; list: string[] }) => (
 );
 `,
       // Reported: the helper above the exports, the export above the main one and the helper above the one that uses it.
-      // Allowed: what stands in its place, and two functions that use each other.
+      // Allowed: what is in its place, and two functions that use each other.
       "ui/RowOrder.tsx": `const LABELS = ["a"].map(toLabel);
 function toLabel(word: string) {
   return word.trim();
@@ -566,7 +579,7 @@ ${big}`,
       "effect-comment",
       "generic-names",
       "retired-words",
-      "no-hearing-code",
+      "comment-words",
       "semantic-elements",
       "module-functions",
       "module-order",
@@ -654,7 +667,7 @@ ${big}`,
     ${"effects.ts"}              | ${"effect-comment"}           | ${3}
     ${"generic.ts"}              | ${"generic-names"}            | ${5}
     ${"open-points.ts"}          | ${"retired-words"}            | ${5}
-    ${"hearing.ts"}              | ${"no-hearing-code"}          | ${3}
+    ${"comments.ts"}             | ${"comment-words"}            | ${7}
     ${"RowOrder.tsx"}            | ${"module-order"}             | ${3}
     ${"constant-functions.ts"}   | ${"module-functions"}         | ${2}
     ${"constant-functions.ts"}   | ${"module-order"}             | ${0}

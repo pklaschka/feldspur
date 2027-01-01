@@ -13,6 +13,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { findCommentWordProblem } from "./comment-words.mjs";
 import { findFolderCircle, isShared } from "./folder-circles.mjs";
 import {
   ENVIRONMENT_NAMES,
@@ -66,9 +67,6 @@ const MAY_IMPORT = {
   model: ["i18n"],
   i18n: [],
 };
-
-/** Comments that let code hear something (`no-hearing-code`); a sound that “is heard” is meant literally. */
-const HEARING_MARKER = /\bhears\b|\bhear\s+(?:\*\s*)?of\b/i;
 
 /**
  * Words that Zuri turned down in a review or in the naming proposals, with what stands for them now. A new decision
@@ -235,8 +233,8 @@ const rules = {
         const { sourceCode } = context;
         const lineCount = countLines(sourceCode, node.loc.start.line, node.loc.end.line);
         if (lineCount <= max) return;
-        // The justification stands directly above the function: before the function itself or before the statement it
-        // is in.
+        // The justification is directly above the function: before the function itself or before the statement it is
+        // in.
         let anchor = node;
         while (
           anchor.parent &&
@@ -1059,18 +1057,15 @@ const rules = {
     },
   },
 
-  "no-hearing-code": {
+  "comment-words": {
     meta: { type: "suggestion", schema: [] },
     create(context) {
       return {
         Program() {
-          for (const comment of context.sourceCode.getAllComments())
-            if (HEARING_MARKER.test(comment.value))
-              context.report({
-                loc: comment.loc,
-                message:
-                  "Code does not hear: a function or component that gets events or changes *listens to* them, *is told* or *notices* (AGENTS.md, “Code hört nichts”). If a person hears something here, word it without “hears” and “hear of” (“is heard”, “read out”).",
-              });
+          for (const comment of getJoinedComments(context.sourceCode)) {
+            const message = findCommentWordProblem(comment.text);
+            if (message) context.report({ loc: comment.loc, message });
+          }
         },
       };
     },
@@ -1132,7 +1127,7 @@ const rules = {
       };
       const holdsElements = (expression) =>
         expression.type === "JSXEmptyExpression" ||
-        // `{" "}` only parts what stands beside it.
+        // `{" "}` only separates what is next to it.
         (expression.type === "Literal" && String(expression.value).trim() === "") ||
         elementNames.has(expression.name) ||
         // Slots a caller fills with elements; `actions` and `controls` are buttons and other controls.
@@ -1164,7 +1159,7 @@ const rules = {
       const isWordsOfControl = (node) => {
         const { parent } = node;
         if (!isInlineText(node) || !hasAttribute(node, ["className"])) return false;
-        // `{label && <span>…</span>}` stands in the control as well.
+        // `{label && <span>…</span>}` is in the control as well.
         const holder =
           parent.type === "LogicalExpression" && parent.parent.type === "JSXExpressionContainer"
             ? parent.parent.parent
@@ -1265,7 +1260,7 @@ export default { meta: { name: "feldspur" }, rules };
 export function classesOf(css) {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"|'[^']*'/g, '""');
   const names = new Set();
-  // A selector is what stands between the end of the previous declaration or block and the next `{`.
+  // A selector is what is between the end of the previous declaration or block and the next `{`.
   for (const [, prelude] of bare.matchAll(/(?:^|[;{}])([^;{}]*)(?=\{)/g)) {
     if (prelude.trimStart().startsWith("@")) continue;
     for (const [, name] of prelude.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) names.add(name);
@@ -1399,6 +1394,21 @@ function isTypeOnly(node) {
   );
 }
 
+/** All comments of a file. Line comments directly below each other are one, so a phrase can go over the line break. */
+function getJoinedComments(sourceCode) {
+  const joinedComments = [];
+  for (const { type, value, loc } of sourceCode.getAllComments()) {
+    const previousComment = joinedComments.at(-1);
+    if (type === "Line" && previousComment?.type === "Line" && previousComment.loc.end.line === loc.start.line - 1) {
+      previousComment.text += `\n${value}`;
+      previousComment.loc = { start: previousComment.loc.start, end: loc.end };
+    } else {
+      joinedComments.push({ type, text: value, loc });
+    }
+  }
+  return joinedComments;
+}
+
 /** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
 function countLines(sourceCode, from, to) {
   const commentLines = new Set();
@@ -1407,7 +1417,7 @@ function countLines(sourceCode, from, to) {
       const text = sourceCode.lines[line - 1] ?? "";
       const before = line === comment.loc.start.line ? text.slice(0, comment.loc.start.column) : "";
       const after = line === comment.loc.end.line ? text.slice(comment.loc.end.column) : "";
-      // A comment among JSX children stands in braces (`{/* … */}`); the line is still only a comment.
+      // A comment among JSX children is in braces (`{/* … */}`); the line is still only a comment.
       if (["", "{"].includes(before.trim()) && ["", "}"].includes(after.trim())) commentLines.add(line);
     }
   }
@@ -1417,7 +1427,7 @@ function countLines(sourceCode, from, to) {
   return lineCount;
 }
 
-/** Whether `// <word>: <why>` stands above the node or above something that holds it, up to the statement. */
+/** Whether `// <word>: <why>` is above the node or above something that holds it, up to the statement. */
 function isExplainedAbove(sourceCode, node, word) {
   for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
     if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, word))) return true;
@@ -1435,7 +1445,7 @@ function getMainClass(file) {
   return name.charAt(0).toLowerCase() + name.slice(1);
 }
 
-/** Whether a node stands in the content of a `<Dialog>`, not in the dialog's own attributes. */
+/** Whether a node is in the content of a `<Dialog>`, not in the dialog's own attributes. */
 function isInsideDialog(node) {
   for (let child = node; child.parent; child = child.parent) {
     const { parent } = child;
