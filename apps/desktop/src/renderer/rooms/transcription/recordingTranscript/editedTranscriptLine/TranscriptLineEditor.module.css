@@ -10,13 +10,13 @@
     display: grid;
     grid-template-columns: subgrid;
     grid-column: 2 / -1;
-    align-items: start;
     gap: var(--space-2) var(--space-3);
+    align-items: start;
 
     & .speaker {
-      padding-inline: var(--space-1);
-      min-inline-size: 0;
       inline-size: 100%;
+      min-inline-size: 0;
+      padding-inline: var(--space-1);
       font-weight: var(--weight-strong);
     }
 
@@ -26,17 +26,17 @@
       /* As high as its text, one line at least: the field in `ui` starts at two. */
       min-block-size: 0;
       max-block-size: var(--max-text-lines);
-      resize: none;
       field-sizing: content;
+      resize: none;
     }
 
     & .actions {
       display: flex;
-      grid-column: 2;
       flex-wrap: wrap;
-      justify-content: flex-end;
-      align-items: center;
+      grid-column: 2;
       gap: var(--space-2);
+      align-items: center;
+      justify-content: flex-end;
       max-inline-size: var(--text-measure);
     }
 

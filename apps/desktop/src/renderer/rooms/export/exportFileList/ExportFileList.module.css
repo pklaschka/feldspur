@@ -11,8 +11,8 @@
   /* The header of a group: a band on the second paper tone, with a line above except at the top of the sheet. */
   .groupHeader {
     display: flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     padding: var(--space-2) var(--space-4) var(--space-1);
     background-color: var(--panel-2);
   }
@@ -23,10 +23,10 @@
 
   .lockNote {
     display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
-    color: var(--muted);
+    align-items: center;
     font-size: var(--text-label);
+    color: var(--muted);
 
     & > svg {
       inline-size: var(--lock-size);
@@ -61,7 +61,7 @@
   }
 
   .failedToWrite {
-    color: var(--bad);
     font-weight: var(--weight-strong);
+    color: var(--bad);
   }
 }

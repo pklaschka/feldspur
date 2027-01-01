@@ -9,10 +9,10 @@ body,
 }
 
 html {
-  scrollbar-color: var(--line-2) transparent;
-  caret-color: var(--accent);
   /* The browser's own checkboxes, sliders and progress bars in the app's terracotta. */
   accent-color: var(--accent);
+  caret-color: var(--accent);
+  scrollbar-color: var(--line-2) transparent;
 
   /* While a picture or video is in the lightbox (`ui/Lightbox`), the page's ground is as dark as its stage: where a window
      being resized is ahead of the page, the browser fills the edge with the ground of `html`, or else of `body`. */
@@ -22,16 +22,16 @@ html {
 }
 
 body {
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--ink);
   /* An app, not a page: names of buttons, tabs and headings cannot be selected, so a click that slips or Cmd+A selects
      no stretch of the window (Zuri's test, 20.12.2026). Content worth copying opens itself below or in its module
      with `user-select: text` (Stylelint allows only `text` and `none`); Cmd+A acts only in text fields
      (`shell/selectAll.ts`). */
   user-select: none;
   background-color: var(--background);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -63,8 +63,8 @@ output {
 /* Selected text in full terracotta: `--accent-soft` is also the ground of the line being typed in the transcript,
    selected text was invisible there (#147). Contrast to the ground at least 4.8:1, type on it at least 5.9:1. */
 ::selection {
-  background-color: var(--accent);
   color: var(--accent-ink);
+  background-color: var(--accent);
 }
 
 ::placeholder {
@@ -86,10 +86,10 @@ output {
  * stronger.
  */
 :where(a:not([class])) {
-  border-radius: var(--radius-row);
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: var(--underline-offset);
+  border-radius: var(--radius-row);
 
   &:hover {
     text-decoration: none;
@@ -98,10 +98,10 @@ output {
 
 /* The words a search found. The line around them keeps them apart from a row that is itself tinted after a jump. */
 :where(mark) {
+  color: var(--ink);
+  background-color: var(--warn-soft);
   border-radius: var(--radius-row);
   box-shadow: 0 0 0 var(--hairline) var(--warn);
-  background-color: var(--warn-soft);
-  color: var(--ink);
 }
 
 /* Keys, times and short names are set in the UI face, not in a technical monospace (DESIGN.md, “Typography”). */
@@ -123,9 +123,9 @@ pre {
   position: absolute;
   inline-size: var(--speck);
   block-size: var(--speck);
-  margin: calc(-1 * var(--speck));
   padding: 0;
+  margin: calc(-1 * var(--speck));
   overflow: hidden;
-  clip-path: inset(50%);
   white-space: nowrap;
+  clip-path: inset(50%);
 }

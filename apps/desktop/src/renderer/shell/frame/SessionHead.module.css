@@ -5,17 +5,17 @@
 @layer app {
   .sessionHead {
     flex: none;
-    border-block-end: var(--hairline) solid var(--line);
     padding: var(--space-3) var(--space-6) 0;
-    background-color: var(--panel);
     /* The tools measure themselves by the header's width (`PageHead.module.css`). */
     container-type: inline-size;
+    background-color: var(--panel);
+    border-block-end: var(--hairline) solid var(--line);
   }
 
   .headerLine {
     display: flex;
-    align-items: center;
     gap: var(--space-3);
+    align-items: center;
     min-block-size: var(--head-line);
   }
 
@@ -24,17 +24,17 @@
   .sessionIdentity {
     display: flex;
     flex: 1;
-    align-items: baseline;
     gap: var(--space-3);
+    align-items: baseline;
     min-inline-size: 0;
   }
 
   .sessionDate {
     flex: none;
-    color: var(--muted);
     font-family: var(--font-reading);
     font-size: var(--text-body);
     font-style: italic;
+    color: var(--muted);
   }
 
   .sessionPlace {
@@ -42,8 +42,8 @@
     flex: 0 10 auto;
     min-inline-size: 0;
     overflow: hidden;
-    color: var(--muted);
     text-overflow: ellipsis;
+    color: var(--muted);
     white-space: nowrap;
   }
 
@@ -69,8 +69,8 @@
 
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
     column-gap: var(--space-3);
+    align-items: flex-end;
     min-block-size: var(--height);
     margin-block-start: var(--space-2);
   }
@@ -85,12 +85,12 @@
 
     /* The underline: a border, not a background, so forced colors keep it. */
     &::after {
-      content: "";
       position: absolute;
-      position-anchor: --open-tab;
       inset-block-end: 0;
       inset-inline-start: anchor(self-start);
       inset-inline-end: anchor(self-end);
+      position-anchor: --open-tab;
+      content: "";
       border-block-end: var(--underline-width) solid var(--accent);
       transition: inset var(--motion) var(--ease-out);
     }
@@ -109,12 +109,12 @@
 
     position: relative;
     display: grid;
+    padding: var(--space-2) clamp(var(--padding-min), var(--padding-preferred), var(--padding-max));
+    font-size: var(--text-body);
+    color: var(--ink-2);
+    white-space: nowrap;
     border-start-start-radius: var(--radius-control);
     border-start-end-radius: var(--radius-control);
-    padding: var(--space-2) clamp(var(--padding-min), var(--padding-preferred), var(--padding-max));
-    color: var(--ink-2);
-    font-size: var(--text-body);
-    white-space: nowrap;
     transition: background-color var(--motion-fast) var(--ease-out);
 
     /*
@@ -122,10 +122,10 @@
      * not shift when the room changes.
      */
     &::before {
-      content: attr(data-label);
-      grid-area: 1 / 1;
       visibility: hidden;
+      grid-area: 1 / 1;
       font-weight: var(--weight-strong);
+      content: attr(data-label);
     }
 
     & > .roomTabName {
@@ -138,8 +138,8 @@
 
     &[aria-current="page"] {
       anchor-name: --open-tab;
-      color: var(--ink);
       font-weight: var(--weight-strong);
+      color: var(--ink);
     }
   }
 

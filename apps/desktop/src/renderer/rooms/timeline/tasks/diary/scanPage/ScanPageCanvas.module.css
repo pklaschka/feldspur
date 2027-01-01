@@ -5,8 +5,8 @@
  */
 @layer app {
   .scanPageCanvas {
-    display: flex;
     position: relative;
+    display: flex;
     flex: 1;
     min-block-size: 0;
   }
@@ -22,8 +22,8 @@
        instead of being cut off there. */
     place-items: start safe center;
     min-inline-size: 0;
-    overflow: auto;
     container-type: size;
+    overflow: auto;
     border-radius: var(--radius-row);
 
     /* One half of a double page always scrolls vertically: its scrollbar has its place from the start, so the page is
@@ -60,18 +60,18 @@
     position: absolute;
     inset-block-end: var(--space-2);
     inset-inline-start: var(--space-2);
-    border-radius: var(--radius-row);
     padding-inline: var(--space-2);
-    background-color: var(--picture-ground);
-    color: var(--picture-ground-ink);
     font-size: var(--text-label);
+    color: var(--picture-ground-ink);
     pointer-events: none;
+    background-color: var(--picture-ground);
+    border-radius: var(--radius-row);
   }
 
   /* In the place of a scan whose format cannot be shown. */
   .unshownNote {
     padding: var(--space-4);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

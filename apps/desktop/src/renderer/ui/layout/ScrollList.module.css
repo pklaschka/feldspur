@@ -18,9 +18,9 @@
     --max-height: none;
 
     max-block-size: var(--max-height);
-    outline: none;
     overflow-y: auto;
     overscroll-behavior: contain;
+    outline: none;
     /* Driven by the list's own scroll position; a list that does not scroll has no timeline and so no fading. */
     mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--scroll-fade-height)), transparent);
     animation: fade linear both;

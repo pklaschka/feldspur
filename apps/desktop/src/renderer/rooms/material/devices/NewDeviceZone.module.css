@@ -7,19 +7,19 @@
     align-items: center;
     min-inline-size: 0;
     block-size: var(--control-height-small);
+    padding-inline: var(--space-3);
+    font-size: var(--text-small);
+    color: var(--ink-2);
+    text-align: start;
+    background-color: var(--panel);
     border: var(--hairline) dashed var(--accent);
     border-radius: var(--radius-control);
-    padding-inline: var(--space-3);
-    background-color: var(--panel);
-    color: var(--ink-2);
-    font-size: var(--text-small);
-    text-align: start;
     transition: background-color var(--motion-fast) var(--ease-out);
 
     &[data-over] {
-      border-style: solid;
-      background-color: var(--accent-soft);
       color: var(--ink);
+      background-color: var(--accent-soft);
+      border-style: solid;
     }
 
     & > svg {

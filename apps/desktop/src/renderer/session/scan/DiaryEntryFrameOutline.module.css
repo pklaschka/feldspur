@@ -20,10 +20,10 @@
     inset-inline-start: var(--frame-left);
     inline-size: var(--frame-width);
     block-size: var(--frame-height);
-    border: var(--frame-border-width) solid var(--frame-color);
-    border-radius: var(--radius-row);
     /* The area inside lets the pointer through: further frames can be drawn in it. */
     pointer-events: none;
+    border: var(--frame-border-width) solid var(--frame-color);
+    border-radius: var(--radius-row);
 
     &[data-entry-kind="context"] {
       border-style: dashed;
@@ -49,19 +49,19 @@
     position: absolute;
     inset-block-start: calc(-1 * var(--frame-border-width));
     inset-inline-start: calc(-1 * var(--frame-border-width));
-    border-start-start-radius: var(--radius-row);
-    border-end-end-radius: var(--radius-row);
     padding-inline: var(--space-2);
-    background-color: var(--frame-color);
-    color: var(--accent-ink);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
     line-height: var(--flag-line-height);
+    color: var(--accent-ink);
     white-space: nowrap;
-    cursor: move;
     pointer-events: auto;
     touch-action: none;
+    cursor: move;
     user-select: none;
+    background-color: var(--frame-color);
+    border-start-start-radius: var(--radius-row);
+    border-end-end-radius: var(--radius-row);
 
     /* Where frames are only shown, the flag is a button like any other. */
     &:not([data-frame-edit]) {
@@ -74,14 +74,14 @@
     position: absolute;
     inset-block-end: 0;
     inset-inline-end: calc(-1 * var(--frame-border-width));
-    border-start-start-radius: var(--radius-row);
     padding-inline: var(--space-2);
-    background-color: var(--accent);
-    color: var(--accent-ink);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
     line-height: var(--flag-line-height);
+    color: var(--accent-ink);
     white-space: nowrap;
+    background-color: var(--accent);
+    border-start-start-radius: var(--radius-row);
   }
 
   /* A handle sits with its middle on the frame's line; which corner or edge, says `data-handle`. */
@@ -93,16 +93,16 @@
     position: absolute;
     inset-block-start: var(--handle-top);
     inset-inline-start: var(--handle-left);
-    translate: -50% -50%;
     box-sizing: border-box;
     inline-size: var(--handle-size);
     block-size: var(--handle-size);
-    border: var(--frame-border-width) solid var(--accent);
-    border-radius: var(--radius-row);
-    background-color: var(--panel);
-    cursor: var(--handle-cursor);
     pointer-events: auto;
     touch-action: none;
+    cursor: var(--handle-cursor);
+    background-color: var(--panel);
+    border: var(--frame-border-width) solid var(--accent);
+    border-radius: var(--radius-row);
+    translate: -50% -50%;
 
     &:is([data-handle="nw"], [data-handle="w"], [data-handle="sw"]) {
       --handle-left: 0%;

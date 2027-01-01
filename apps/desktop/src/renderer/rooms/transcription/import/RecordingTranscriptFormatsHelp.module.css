@@ -1,8 +1,8 @@
 /* The formats in the sheet behind “Welche Formate gehen?” (`RecordingTranscriptFormatsHelp.tsx`). */
 @layer app {
   .recordingTranscriptFormatsHelp {
-    margin-block-end: var(--space-2);
     padding-inline-start: var(--space-4);
+    margin-block-end: var(--space-2);
     list-style: disc;
   }
 }

@@ -29,12 +29,12 @@
     /* “Reihenfolge”: a quiet line under the heading, label and choice side by side. */
     & .recordingListOrderChoice {
       display: flex;
-      align-items: center;
       gap: var(--space-2);
-      margin-block-end: var(--space-1);
+      align-items: center;
       padding-inline: var(--space-2);
-      color: var(--muted);
+      margin-block-end: var(--space-1);
       font-size: var(--text-label);
+      color: var(--muted);
       white-space: nowrap;
     }
 
@@ -48,12 +48,12 @@
     & .state {
       display: flex;
       flex: none;
-      align-items: center;
       gap: var(--space-1);
+      align-items: center;
       margin-inline-start: auto;
-      color: var(--muted);
       font-size: var(--text-label);
       font-weight: var(--weight-normal);
+      color: var(--muted);
       white-space: nowrap;
     }
 
@@ -70,10 +70,10 @@
       place-items: center;
 
       &.unreadImport {
-        border-radius: var(--radius-round);
-        background-color: var(--accent);
         inline-size: var(--state-dot-size);
         block-size: var(--state-dot-size);
+        background-color: var(--accent);
+        border-radius: var(--radius-round);
       }
 
       &.openNote svg {

@@ -26,8 +26,8 @@
   }
 
   .context-note {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
     white-space: nowrap;
   }
 
@@ -40,24 +40,24 @@
   .context-item {
     display: flex;
     flex-direction: column;
-    border-block-end: var(--hairline) solid var(--line);
     padding: var(--space-3) var(--space-4);
+    border-block-end: var(--hairline) solid var(--line);
 
     &[aria-current="true"] {
       background-color: var(--accent-soft);
     }
 
     & h3 {
-      color: var(--ink);
-      font-weight: var(--weight-strong);
-      font-size: inherit;
       font-family: var(--font-ui);
+      font-size: inherit;
+      font-weight: var(--weight-strong);
+      color: var(--ink);
     }
 
     & .body {
       margin-block-start: var(--hairline);
-      color: var(--ink-2);
       font-size: var(--text-small);
+      color: var(--ink-2);
     }
 
     /* The design names an item's source below its picture. */
@@ -69,8 +69,8 @@
     & .context-details {
       order: 2;
       margin: 0;
-      color: var(--muted);
       font-size: var(--text-small);
+      color: var(--muted);
 
       & button {
         color: var(--accent);
@@ -102,23 +102,23 @@
 
   .context-number {
     margin-inline-end: var(--space-1);
-    color: var(--kind-other);
     font-size: var(--text-label);
+    color: var(--kind-other);
     letter-spacing: 0.01em;
   }
 
   .context-hint {
     padding: var(--space-3) var(--space-4);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   /* ───── The enlarged picture ───── */
   dialog {
+    color: var(--ink);
+    background-color: var(--panel);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
-    background-color: var(--panel);
-    color: var(--ink);
     box-shadow: var(--shadow-dialog);
 
     &::backdrop {
@@ -132,8 +132,8 @@
 
   #lightbox {
     & .big {
-      border-radius: var(--radius-row);
       background-color: var(--panel-2);
+      border-radius: var(--radius-row);
     }
 
     /* A picture the app is still drawing: the sentence after it stands in its place. */
@@ -145,17 +145,17 @@
     & img:not([src]) + .picture-pending,
     & .no-image {
       display: block;
-      margin: 0;
       padding: var(--space-4);
-      color: var(--muted);
+      margin: 0;
       font-size: var(--text-small);
       line-height: var(--leading-body);
+      color: var(--muted);
       text-align: center;
     }
 
     & figcaption {
-      color: var(--ink-2);
       font-size: var(--text-small);
+      color: var(--ink-2);
     }
   }
 

@@ -7,38 +7,38 @@
     /* A tooltip wraps rather than running across the window. */
     --max-width: 22rem;
 
+    inset: auto;
+    max-inline-size: var(--max-width);
+    padding: var(--space-1) var(--space-2);
+    margin: var(--space-2) 0;
     position-area: block-end;
     position-try-fallbacks:
       flip-block,
       block-end span-inline-end,
       block-end span-inline-start;
-    inset: auto;
-    margin: var(--space-2) 0;
-    max-inline-size: var(--max-width);
-    border: 0;
-    border-radius: var(--radius-control);
-    padding: var(--space-1) var(--space-2);
-    background-color: var(--ink);
-    color: var(--panel);
     font-size: var(--text-small);
     line-height: 1.4;
+    color: var(--panel);
+    /* Lines of about the same length, no single word on the last one. */
+    text-wrap: balance;
     /* A long file name breaks rather than running out of the tooltip. */
     overflow-wrap: anywhere;
     /* Words given as one text may stand on several lines (`SharedTooltip.tsx`). */
     white-space: pre-line;
-    /* Lines of about the same length, no single word on the last one. */
-    text-wrap: balance;
     /* The pointer may move onto it, to copy a name or a path from it. */
     user-select: text;
+    background-color: var(--ink);
+    border: 0;
+    border-radius: var(--radius-control);
     box-shadow: var(--shadow-floating);
-    /* Half a second before it appears, so a pointer passing by shows nothing. */
-    interest-delay: var(--delay-interest) var(--delay-leave);
     opacity: 0;
     transition:
       opacity var(--motion) var(--ease-out),
       display var(--motion),
       overlay var(--motion);
     transition-behavior: allow-discrete;
+    /* Half a second before it appears, so a pointer passing by shows nothing. */
+    interest-delay: var(--delay-interest) var(--delay-leave);
 
     &[data-side="above"] {
       position-area: block-start;
@@ -54,9 +54,9 @@
 
     /* A key inside the dark tooltip is drawn light. */
     & kbd {
-      border-color: color-mix(in oklab, var(--panel) 40%, transparent);
-      background-color: transparent;
       color: inherit;
+      background-color: transparent;
+      border-color: color-mix(in oklab, var(--panel) 40%, transparent);
     }
   }
 }

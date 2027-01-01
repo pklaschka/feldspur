@@ -11,9 +11,9 @@
   }
 
   .readmeNote {
-    border-block-start: var(--hairline) solid var(--line);
     padding-block-start: var(--space-3);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
+    border-block-start: var(--hairline) solid var(--line);
   }
 }

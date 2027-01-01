@@ -5,8 +5,8 @@
 @layer app {
   /* The rows bring their own inset, so the sheet gives up some of its padding. */
   .recent {
-    padding-inline: var(--space-3);
     padding-block-end: var(--space-2);
+    padding-inline: var(--space-3);
   }
 
   .explanation {
@@ -22,8 +22,8 @@
 
   .projectEntry {
     display: flex;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
 
     & + & {
       border-block-start: var(--hairline) solid var(--line);
@@ -33,12 +33,12 @@
   .projectRow {
     display: flex;
     flex: 1;
-    align-items: center;
     gap: var(--space-3);
+    align-items: center;
     min-inline-size: 0;
-    border-radius: var(--radius-control);
     padding: var(--space-2);
     text-align: start;
+    border-radius: var(--radius-control);
 
     /* The icon of a file. */
     & > svg {
@@ -59,14 +59,14 @@
   .projectName {
     display: block;
     overflow: hidden;
-    font-weight: var(--weight-strong);
     text-overflow: ellipsis;
+    font-weight: var(--weight-strong);
     white-space: nowrap;
 
     /* A project whose file is gone. */
     &[data-missing] {
-      color: var(--muted);
       font-weight: var(--weight-normal);
+      color: var(--muted);
     }
   }
 
@@ -75,28 +75,28 @@
   .lastPlace {
     display: block;
     overflow: hidden;
-    color: var(--ink-2);
-    font-size: var(--text-small);
     text-overflow: ellipsis;
+    font-size: var(--text-small);
+    color: var(--ink-2);
     white-space: nowrap;
   }
 
   .projectFolder {
     display: block;
     overflow: hidden;
-    color: var(--muted);
-    font-size: var(--text-small);
-    text-align: left;
     text-overflow: ellipsis;
+    font-size: var(--text-small);
+    color: var(--muted);
+    text-align: left;
+    white-space: nowrap;
     /* Part of the button that opens the project. */
     user-select: none;
-    white-space: nowrap;
   }
 
   .openedWhen {
     flex: none;
-    color: var(--muted);
     font-size: var(--text-small);
     font-variant-numeric: tabular-nums;
+    color: var(--muted);
   }
 }

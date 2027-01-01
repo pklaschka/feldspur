@@ -17,9 +17,9 @@
   }
 
   .button {
+    max-inline-size: 100%;
     block-size: auto;
     min-block-size: var(--control-height-small);
-    max-inline-size: 100%;
     white-space: normal;
   }
 
@@ -28,8 +28,8 @@
 
     flex: 1 1 var(--min-width);
     min-inline-size: 0;
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
     overflow-wrap: anywhere;
   }
 }

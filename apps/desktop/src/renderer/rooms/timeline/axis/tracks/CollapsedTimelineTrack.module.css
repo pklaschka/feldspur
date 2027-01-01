@@ -22,19 +22,19 @@
   }
 
   .header {
-    display: flex;
     position: sticky;
     inset-inline-start: 0;
     z-index: 2;
+    display: flex;
     align-items: center;
     min-inline-size: 0;
-    border-inline-end: var(--hairline) solid var(--line);
     padding-inline: var(--space-3);
-    background-color: var(--panel);
-    color: var(--muted);
     font-size: var(--text-label);
     font-weight: var(--weight-normal);
+    color: var(--muted);
     white-space: nowrap;
+    background-color: var(--panel);
+    border-inline-end: var(--hairline) solid var(--line);
   }
 
   .trackLane {
@@ -53,8 +53,8 @@
     inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     min-inline-size: var(--hairline);
     block-size: var(--recording-line-height);
-    border-radius: var(--radius-round);
     background-color: var(--kind-audio);
+    border-radius: var(--radius-round);
 
     &[data-kind="video"] {
       inset-block-start: var(--video-line-top);

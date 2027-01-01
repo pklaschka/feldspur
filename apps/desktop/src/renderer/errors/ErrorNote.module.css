@@ -27,19 +27,19 @@
     flex-direction: column;
     gap: var(--part-gap);
     max-block-size: var(--max-height);
+    padding-inline-start: var(--space-5);
     margin-block-start: var(--space-1);
     overflow: auto;
-    padding-inline-start: var(--space-5);
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
     list-style: disc;
   }
 
   /* Ways on below the whole note, such as a link into the handbook. */
   .details {
     margin-block-start: var(--space-2);
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
 
     & > summary {
       cursor: default;
@@ -51,22 +51,22 @@
       --max-height: 12rem;
 
       max-block-size: var(--max-height);
+      padding: var(--space-2);
       margin-block-start: var(--space-2);
       overflow: auto;
-      border-radius: var(--radius-control);
-      padding: var(--space-2);
-      background-color: color-mix(in oklab, var(--panel) 60%, transparent);
       font-size: var(--text-label);
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.01em;
       white-space: pre-wrap;
+      background-color: color-mix(in oklab, var(--panel) 60%, transparent);
+      border-radius: var(--radius-control);
     }
   }
 
   .copy {
     display: flex;
-    align-items: center;
     gap: var(--space-3);
+    align-items: center;
     margin-block-start: var(--space-2);
   }
 }

@@ -22,7 +22,7 @@
 
   /* What the fix covers, below its button. */
   .reach {
-    color: var(--ink-2);
     font-size: var(--text-label);
+    color: var(--ink-2);
   }
 }

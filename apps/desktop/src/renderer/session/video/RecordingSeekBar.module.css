@@ -36,9 +36,9 @@
     --position-fraction: 0%;
 
     position: relative;
-    border-radius: var(--radius-row);
-    cursor: pointer;
     touch-action: none;
+    cursor: pointer;
+    border-radius: var(--radius-row);
 
     &[aria-disabled="true"] {
       cursor: default;
@@ -49,10 +49,10 @@
     position: relative;
     block-size: var(--ticks-height);
     overflow: hidden;
-    color: var(--muted);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+    color: var(--muted);
     white-space: nowrap;
   }
 
@@ -63,17 +63,17 @@
     position: absolute;
     inset-block: 0;
     inset-inline-start: var(--tick-fraction);
-    border-inline-start: var(--hairline) solid var(--control-border);
     padding-inline-start: var(--space-1);
+    border-inline-start: var(--hairline) solid var(--control-border);
   }
 
   .bar {
     position: relative;
     block-size: var(--bar-height);
     overflow: hidden;
+    background-color: var(--kind-ground-color);
     border: var(--hairline) solid color-mix(in oklab, var(--kind-color) 38%, transparent);
     border-radius: var(--radius-row);
-    background-color: var(--kind-ground-color);
   }
 
   .waveform {
@@ -82,8 +82,8 @@
     inline-size: 100%;
     block-size: 100%;
     color: var(--kind-color);
-    opacity: 0.62;
     pointer-events: none;
+    opacity: 0.62;
   }
 
   .transcriptLineMarks {
@@ -93,8 +93,8 @@
     inline-size: 100%;
     block-size: var(--marks-height);
     color: var(--ink);
-    opacity: 0.85;
     pointer-events: none;
+    opacity: 0.85;
   }
 
   /*
@@ -106,9 +106,9 @@
     inset-block: calc(-1 * var(--playhead-rise)) 0;
     inset-inline-start: var(--position-fraction);
     inline-size: var(--playhead-line-width);
-    border-radius: var(--radius-row);
-    background-color: var(--accent);
     pointer-events: none;
+    background-color: var(--accent);
+    border-radius: var(--radius-row);
     translate: -50% 0;
   }
 
@@ -118,14 +118,14 @@
     inset-inline-start: 50%;
     inline-size: var(--grip-size);
     block-size: var(--grip-size);
-    border-radius: var(--radius-round);
     background-color: var(--accent);
+    border-radius: var(--radius-round);
     translate: -50% 0;
   }
 
   .legend {
     justify-self: end;
-    color: var(--muted);
     font-size: var(--text-label);
+    color: var(--muted);
   }
 }

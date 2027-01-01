@@ -32,26 +32,25 @@
       (100cqi - var(--room-width-in-design)) * var(--growing-share),
       max(0px, var(--recording-pane-width-most) - var(--recording-pane-width-in-design))
     );
-
-    display: flex;
     /*
      * What is only read out stays inside the scrolling column; placed against the page, it would make that one scroll.
      */
     position: relative;
+    display: flex;
     flex: none;
     flex-direction: column;
     gap: var(--space-3);
-    border-inline-end: var(--hairline) solid var(--line);
+    inline-size: calc(var(--recording-pane-width) + var(--recording-pane-growth));
     padding: var(--space-4);
     /*
      * The scrollbar's room is always kept, and taken out of the room at that edge: the parts are as wide whether the
      * column scrolls or not, and “Ausschnitt” and “Leises anheben” stay on one line as in the design.
      */
     padding-inline-end: var(--space-2);
-    inline-size: calc(var(--recording-pane-width) + var(--recording-pane-growth));
     overflow-y: auto;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
+    border-inline-end: var(--hairline) solid var(--line);
 
     /*
      * A sound recording has no picture that gains from the width, but its waveform does; not as wide as a video, while
@@ -78,8 +77,8 @@
 
     & .header {
       display: flex;
-      align-items: baseline;
       gap: var(--space-2);
+      align-items: baseline;
       min-inline-size: 0;
       white-space: nowrap;
     }
@@ -88,8 +87,8 @@
       --kind-color: var(--kind-audio);
 
       flex: none;
-      color: var(--kind-color);
       font-size: var(--text-small);
+      color: var(--kind-color);
 
       &[data-kind="video"] {
         --kind-color: var(--kind-video);
@@ -98,36 +97,36 @@
 
     & .fileName {
       flex: 0 1 auto;
-      margin: 0;
       min-inline-size: calc(26 * var(--grid));
+      margin: 0;
       overflow: hidden;
+      font-family: var(--font-reading);
+      font-size: var(--text-title);
       font-weight: var(--weight-strong);
       white-space: nowrap;
-      font-size: var(--text-title);
-      font-family: var(--font-reading);
     }
 
     & .device {
       flex: 0 1 auto;
       min-inline-size: 0;
       overflow: hidden;
-      color: var(--muted);
       font-size: var(--text-small);
+      color: var(--muted);
     }
 
     & .waveformSettings {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
       gap: var(--space-1);
+      align-items: center;
+      justify-content: space-between;
       font-size: var(--text-small);
     }
 
     & .waveformWindowDurationChoice {
       display: flex;
-      align-items: center;
       gap: var(--space-2);
+      align-items: center;
       color: var(--muted);
     }
 
@@ -136,8 +135,8 @@
     & .notesAndImport {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       gap: var(--space-3);
+      justify-content: space-between;
     }
 
     & .notesAndImport {
@@ -153,12 +152,12 @@
 
     & .sectionHeading {
       margin: 0 0 var(--space-2);
-      color: var(--muted);
-      font-weight: var(--weight-strong);
-      font-size: var(--text-label);
       font-family: var(--font-ui);
-      letter-spacing: 0.05em;
+      font-size: var(--text-label);
+      font-weight: var(--weight-strong);
+      color: var(--muted);
       text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
   }
 }

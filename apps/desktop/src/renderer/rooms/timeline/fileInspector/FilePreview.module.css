@@ -14,9 +14,9 @@
     place-items: center;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: var(--radius-row);
-    background-color: var(--panel-2);
     color: var(--muted);
+    background-color: var(--panel-2);
+    border-radius: var(--radius-row);
 
     & img,
     & canvas,
@@ -44,8 +44,8 @@
     position: absolute;
     inset-block-end: var(--space-2);
     inset-inline-start: var(--space-2);
-    background-color: var(--panel);
     color: var(--ink-2);
+    background-color: var(--panel);
   }
 
   /* Always there (`EnlargeButton` otherwise waits for the pointer), and in the lower corner. */

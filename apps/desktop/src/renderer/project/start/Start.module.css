@@ -15,8 +15,8 @@
     place-items: center;
     min-block-size: 100vb;
     padding: var(--space-8) var(--space-6);
-    background-color: var(--background);
     color: var(--ink);
+    background-color: var(--background);
   }
 
   .column {
@@ -29,8 +29,8 @@
 
   .appName {
     display: flex;
-    align-items: center;
     gap: var(--space-3);
+    align-items: center;
 
     & > img {
       inline-size: var(--app-mark-size);
@@ -48,8 +48,8 @@
   .purpose {
     max-inline-size: var(--purpose-width);
     margin-block-start: var(--space-2);
-    color: var(--ink-2);
     font-size: var(--text-title);
+    color: var(--ink-2);
   }
 
   .projectWays {
@@ -65,8 +65,8 @@
   }
 
   .openingHelp {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   /* The dot between the two links; it is no part of what someone copies. */

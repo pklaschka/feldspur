@@ -15,12 +15,12 @@
     position: relative;
     block-size: var(--waveform-area-height);
     overflow: hidden;
+    touch-action: none;
+    cursor: ew-resize;
+    background-color: var(--panel-2);
     border: var(--hairline) solid var(--accent);
     border-radius: var(--radius-row);
-    background-color: var(--panel-2);
     box-shadow: 0 0 0 var(--space-1) var(--accent-soft);
-    cursor: ew-resize;
-    touch-action: none;
   }
 
   /*
@@ -35,12 +35,12 @@
     inset-block: 0 50%;
     inset-inline-start: 0;
     inline-size: var(--outside-area-fraction);
+    pointer-events: none;
     background-image: repeating-linear-gradient(
       135deg,
       var(--line-2) 0 var(--hairline),
       transparent var(--hairline) var(--hatch-distance)
     );
-    pointer-events: none;
 
     &[data-draggable] {
       inset-block: 50% 0;
@@ -57,8 +57,8 @@
     inset-block-start: calc(50% - var(--hairline) / 2);
     inset-inline: 0;
     block-size: var(--hairline);
-    background-color: var(--line-2);
     pointer-events: none;
+    background-color: var(--line-2);
   }
 
   /* The moment both waveforms are tied at: a line down the middle of the area. */
@@ -69,8 +69,8 @@
     inset-block: 0;
     inset-inline-start: calc(50% - var(--moment-line-width) / 2);
     inline-size: var(--moment-line-width);
-    background-color: var(--ink);
     pointer-events: none;
+    background-color: var(--ink);
   }
 
   /* Where the dragged waveform lay before: a dashed line down the lower half, in the color of the waveform. */
@@ -81,24 +81,24 @@
     position: absolute;
     inset-block: 50% var(--space-1);
     inset-inline-start: var(--mark-area-fraction);
-    border-inline-start: var(--mark-width) dashed var(--accent);
     pointer-events: none;
+    border-inline-start: var(--mark-width) dashed var(--accent);
   }
 
   /* Names the waveform that stands still, in the upper corner; the dragged one's caption stands in the lower corner. */
   .caption {
-    display: flex;
     position: absolute;
     inset-block-start: var(--space-2);
     inset-inline-start: var(--space-2);
-    align-items: center;
+    display: flex;
     gap: var(--space-2);
-    border-radius: var(--radius-row);
+    align-items: center;
     padding-inline: var(--space-1);
-    background-color: color-mix(in oklch, var(--panel-2) 85%, transparent);
-    color: var(--ink-2);
     font-size: var(--text-label);
+    color: var(--ink-2);
     pointer-events: none;
+    background-color: color-mix(in oklch, var(--panel-2) 85%, transparent);
+    border-radius: var(--radius-row);
 
     &[data-draggable] {
       inset-block: auto var(--space-2);
@@ -115,14 +115,14 @@
     flex: none;
     inline-size: var(--patch-width);
     block-size: var(--patch-height);
-    border-radius: var(--hairline);
     background-color: color-mix(in oklch, var(--ink-2) var(--fill-opacity), transparent);
+    border-radius: var(--hairline);
 
     [data-draggable] > & {
       --patch-outline-width: 1.5px;
 
-      border: var(--patch-outline-width) solid var(--accent);
       background-color: transparent;
+      border: var(--patch-outline-width) solid var(--accent);
     }
   }
 

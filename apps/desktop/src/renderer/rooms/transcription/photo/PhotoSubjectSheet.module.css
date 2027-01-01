@@ -15,8 +15,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    block-size: 100%;
     max-inline-size: calc(390 * var(--grid));
+    block-size: 100%;
   }
 
   /* The tiles of a stack, and beside them what can be done with the photo shown; as high with the buttons as without. */

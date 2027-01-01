@@ -4,7 +4,7 @@
  */
 @layer app {
   .conflictDecisionKeysNote {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

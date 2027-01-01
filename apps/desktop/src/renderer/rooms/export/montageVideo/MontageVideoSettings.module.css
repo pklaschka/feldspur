@@ -14,8 +14,8 @@
   .openSettings {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
     gap: var(--space-3) var(--space-5);
+    align-items: flex-end;
   }
 
   .settingGroup {
@@ -26,8 +26,8 @@
   .caption {
     /* A legend that floats takes a cell of the grid; otherwise the browser draws it into the fieldset's border. */
     float: inline-start;
-    color: var(--muted);
     font-size: var(--text-label);
+    color: var(--muted);
   }
 
   /* A caption that explains its choice in a tooltip: dotted below, like an abbreviation. */
@@ -45,8 +45,8 @@
   }
 
   .estimatedSize {
-    color: var(--ink);
     font-weight: var(--weight-strong);
+    color: var(--ink);
   }
 
   /* The sound takes a line of its own below the choices. */
@@ -54,15 +54,15 @@
     display: flex;
     flex-basis: 100%;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-1) var(--space-3);
+    align-items: center;
   }
 
   .summary {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
     gap: var(--space-1) var(--space-4);
+    align-items: baseline;
     font-size: var(--text-small);
   }
 

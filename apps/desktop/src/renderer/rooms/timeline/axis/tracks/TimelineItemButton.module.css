@@ -35,18 +35,18 @@
     inset-inline-start: --axis-place(var(--start-axis-fraction));
     inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     min-inline-size: calc(2 * var(--hairline));
+    padding: 0;
     /* The label asks how wide the bar is (`.label`). */
     container-type: inline-size;
-    border: var(--hairline) solid color-mix(in oklch, var(--kind-color) 45%, transparent);
-    border-radius: var(--radius-row);
-    padding: 0;
-    background-color: var(--kind-soft-color);
-    color: var(--kind-color);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
+    color: var(--kind-color);
     text-align: start;
     cursor: pointer;
+    background-color: var(--kind-soft-color);
+    border: var(--hairline) solid color-mix(in oklch, var(--kind-color) 45%, transparent);
+    border-radius: var(--radius-row);
 
     &[data-kind="video"] {
       --kind-color: var(--kind-video);
@@ -69,8 +69,8 @@
     }
 
     &[data-uncertain] {
-      border-width: var(--uncertain-line-width);
       border-style: dashed;
+      border-width: var(--uncertain-line-width);
     }
 
     &[aria-current] {
@@ -99,13 +99,13 @@
        a click there still finds the neighbour. `container-type: inline-size` adds no layout containment, so it does
        not make the item a stacking context of its own. */
     &::before {
-      z-index: -1;
       position: absolute;
       inset-block: 0;
       inset-inline-start: 50%;
+      z-index: -1;
       inline-size: max(100%, var(--smallest-hit-width));
-      translate: -50% 0;
       content: "";
+      translate: -50% 0;
     }
   }
 
@@ -117,9 +117,9 @@
     @container (inline-size < 1px) {
       position: absolute;
       inset: calc(-1 * var(--uncertain-line-width));
-      background-color: var(--kind-color);
-      content: "";
       pointer-events: none;
+      content: "";
+      background-color: var(--kind-color);
     }
   }
 
@@ -129,27 +129,27 @@
     inline-size: var(--diamond-size);
     min-inline-size: 0;
     block-size: var(--diamond-size);
-    margin-block: auto;
-    border: 0;
     padding: 0;
+    margin-block: auto;
     background-color: var(--kind-color);
+    border: 0;
     rotate: 45deg;
     translate: -50% 0;
 
     &[data-uncertain] {
-      border: var(--uncertain-line-width) dashed var(--kind-color);
       background-color: var(--panel);
+      border: var(--uncertain-line-width) dashed var(--kind-color);
     }
   }
 
   /* A diary entry: fades in from the start of the time it looks back on, a line marks when it was noted. */
   .timelineItemButton[data-shape="diaryEntry"] {
+    font-weight: var(--weight-normal);
+    text-align: end;
+    background: none;
     border: 0;
     border-inline-end: var(--noted-line-width) solid var(--kind-color);
     border-radius: 0;
-    background: none;
-    font-weight: var(--weight-normal);
-    text-align: end;
 
     /*
      * The fade lies beneath every entry of the lane (`z-index: -1` in the lane's stacking context, like the hit area):
@@ -157,12 +157,12 @@
      * entry itself would cover the labels and noted-at lines of the earlier ones (Zuri, 21.12.2026).
      */
     &::after {
-      z-index: -1;
       position: absolute;
       inset: 0;
-      background: linear-gradient(to right, transparent, var(--kind-soft-color) 70%);
-      content: "";
+      z-index: -1;
       pointer-events: none;
+      content: "";
+      background: linear-gradient(to right, transparent, var(--kind-soft-color) 70%);
     }
 
     /* The label ends at the noted-at line and reaches back no further than the line of the entry before. */
@@ -201,9 +201,9 @@
 
   .label {
     display: block;
-    overflow: hidden;
     padding-block-start: var(--hairline);
     padding-inline: var(--space-1);
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 

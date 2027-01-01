@@ -40,8 +40,8 @@
 
     & .app {
       flex: 1 1 0;
-      min-block-size: 0;
       block-size: auto;
+      min-block-size: 0;
 
       /* On a phone the page scrolls (`columns.css`): as high as its parts. */
       @media screen and (width < 600px) {
@@ -52,11 +52,11 @@
     /* The head: what the head of the app's window says about the session, and whose file this is. */
     & .title {
       flex: none;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      row-gap: 0;
       /* Title, day and place stand on one line of writing; the symbol in the middle of it. */
       align-items: baseline;
-      gap: var(--space-3);
-      flex-wrap: wrap;
-      row-gap: 0;
       min-block-size: var(--head-line);
       padding: var(--space-2) var(--space-6);
 
@@ -77,16 +77,16 @@
 
       & .subtitle {
         padding: 0;
-        color: var(--muted);
         font-size: var(--text-small);
+        color: var(--muted);
         white-space: normal;
       }
 
       & .wordmark {
         padding: 0;
-        color: var(--muted);
-        font-size: var(--text-body);
         font-family: var(--font-reading);
+        font-size: var(--text-body);
+        color: var(--muted);
       }
     }
 
@@ -109,16 +109,16 @@
     & .popover {
       gap: var(--space-3);
       inline-size: var(--menu-width);
+      padding: var(--space-3);
+      font-size: var(--text-small);
+      background-color: var(--panel);
       border: var(--hairline) solid var(--line);
       border-radius: var(--radius-control);
-      padding: var(--space-3);
-      background-color: var(--panel);
       box-shadow: var(--shadow-floating);
-      font-size: var(--text-small);
 
       & legend {
-        color: var(--muted);
         font-size: var(--text-label);
+        color: var(--muted);
       }
     }
 
@@ -139,16 +139,16 @@
         }
 
         &[aria-pressed="true"] {
-          background-color: var(--accent-soft);
-          color: var(--accent);
           font-weight: var(--weight-strong);
+          color: var(--accent);
+          background-color: var(--accent-soft);
         }
       }
     }
 
     & .badge {
-      border-radius: var(--radius-round);
       font-size: var(--text-label);
+      border-radius: var(--radius-round);
     }
   }
 
@@ -156,15 +156,15 @@
   /* The main action of a dialog (`ui/Button`, primary). */
   .button.fill {
     min-block-size: var(--control-height);
-    border-color: var(--accent);
     padding: 0 var(--space-4);
-    background-color: var(--accent);
-    color: var(--accent-ink);
     font-weight: var(--weight-strong);
+    color: var(--accent-ink);
+    background-color: var(--accent);
+    border-color: var(--accent);
 
     &:hover {
-      background-color: color-mix(in oklab, var(--accent) 88%, var(--ink));
       color: var(--accent-ink);
+      background-color: color-mix(in oklab, var(--accent) 88%, var(--ink));
     }
   }
 
@@ -188,10 +188,10 @@
     --ink: inherit;
     --ink-2: inherit;
 
-    border-block-end: var(--hairline) solid var(--line);
     padding: var(--space-3) var(--space-3) 0 var(--space-5);
-    background: none;
     color: var(--ink);
+    background: none;
+    border-block-end: var(--hairline) solid var(--line);
 
     & h2 {
       font-size: var(--text-dialog-title);
@@ -199,10 +199,10 @@
   }
 
   .steps {
-    margin-block-start: var(--space-4);
     padding-block-end: var(--space-3);
-    color: var(--muted);
+    margin-block-start: var(--space-4);
     font-size: var(--text-small);
+    color: var(--muted);
 
     &::before {
       inset-block-start: calc((var(--step-dot-size) - var(--step-line-width)) / 2);
@@ -215,22 +215,22 @@
       &::before {
         inline-size: var(--step-dot-size);
         block-size: var(--step-dot-size);
-        border: var(--step-line-width) solid var(--control-border);
         background-color: var(--panel);
+        border: var(--step-line-width) solid var(--control-border);
       }
 
       &.done::before {
-        border-color: var(--accent);
         background-color: var(--accent-soft);
+        border-color: var(--accent);
       }
 
       &[aria-current="step"] {
-        color: var(--ink);
         font-weight: var(--weight-strong);
+        color: var(--ink);
 
         &::before {
-          border-color: var(--accent);
           background-color: var(--accent);
+          border-color: var(--accent);
         }
 
         /* The flag of the old look: the dot alone says where one stands. */
@@ -263,18 +263,18 @@
   }
 
   .drop {
-    border-width: var(--step-line-width);
-    border-color: var(--control-border);
-    border-radius: var(--radius-surface);
     background-image: none;
+    border-color: var(--control-border);
+    border-width: var(--step-line-width);
+    border-radius: var(--radius-surface);
 
     &.over {
       border-color: var(--accent);
     }
 
     & code {
-      font-size: var(--text-title);
       font-family: var(--font-ui);
+      font-size: var(--text-title);
     }
 
     & .or-divider {
@@ -332,8 +332,8 @@
     .app[data-context="open"] {
       display: block;
       block-size: auto;
-      overflow: visible;
       padding: 0;
+      overflow: visible;
     }
 
     /* Nothing that plays or is pressed. */
@@ -355,13 +355,13 @@
     .sheet,
     .context,
     .app[data-context="open"] .context {
-      display: block;
       position: static;
+      display: block;
       inline-size: auto;
       overflow: visible;
+      background: none;
       border: 0;
       border-radius: 0;
-      background: none;
       box-shadow: none;
     }
 
@@ -385,8 +385,8 @@
     }
 
     .transcript-line {
-      break-inside: avoid;
       padding-inline: 0;
+      break-inside: avoid;
 
       &[aria-current="true"],
       &:hover {
@@ -397,8 +397,8 @@
     /* A heading stays with what follows it. */
     .kind-episode {
       position: static;
-      break-after: avoid;
       box-shadow: none;
+      break-after: avoid;
     }
 
     .context {
@@ -407,13 +407,13 @@
     }
 
     .context-header {
-      break-after: avoid;
       padding-inline: 0;
+      break-after: avoid;
     }
 
     .context-item {
-      break-inside: avoid;
       padding-inline: 0;
+      break-inside: avoid;
 
       &[aria-current="true"] {
         background: none;

@@ -22,8 +22,8 @@
 
     /* Apart from the group above by a line. */
     & + & {
-      border-block-start: var(--hairline) solid var(--line);
       padding-block-start: var(--space-4);
+      border-block-start: var(--hairline) solid var(--line);
     }
   }
 
@@ -36,17 +36,17 @@
   .fact {
     display: grid;
     grid-template-columns: var(--fact-name-width) minmax(0, 1fr);
-    align-items: baseline;
     gap: var(--space-3);
+    align-items: baseline;
 
     & > dt {
-      color: var(--muted);
       font-size: var(--text-small);
+      color: var(--muted);
     }
 
     & > dd {
-      overflow-wrap: anywhere;
       font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
   }
 

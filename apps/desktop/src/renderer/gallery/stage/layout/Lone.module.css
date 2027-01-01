@@ -5,7 +5,7 @@
     --padding-block: 64px;
 
     max-inline-size: var(--width);
-    margin-inline: auto;
     padding: var(--padding-block) var(--space-6);
+    margin-inline: auto;
   }
 }

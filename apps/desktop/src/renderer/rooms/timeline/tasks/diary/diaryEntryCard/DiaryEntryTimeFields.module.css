@@ -13,8 +13,8 @@
   .field {
     --label-width: 6.25rem;
 
-    align-items: center;
     gap: 0 var(--space-2);
+    align-items: center;
   }
 
   .notedAtInput {

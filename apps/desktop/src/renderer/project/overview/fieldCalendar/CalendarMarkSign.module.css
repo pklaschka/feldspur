@@ -29,8 +29,8 @@
     inset-inline-start: var(--start-axis-percent);
     inline-size: max(var(--bar-min-length), var(--end-axis-percent) - var(--start-axis-percent));
     block-size: var(--bar-thickness);
-    border-radius: var(--radius-round);
     background-color: var(--kind-audio);
+    border-radius: var(--radius-round);
 
     &[data-kind="video"] {
       --lane-index: 1;
@@ -45,8 +45,8 @@
       inset-inline-start: calc(var(--start-axis-percent) - var(--diamond-size) / 2);
       inline-size: var(--diamond-size);
       block-size: var(--diamond-size);
-      border-radius: 0;
       background-color: var(--kind-photo);
+      border-radius: 0;
       rotate: 45deg;
     }
 
@@ -59,13 +59,13 @@
       inset-inline-start: calc(var(--start-axis-percent) - var(--stroke-width) / 2);
       inline-size: var(--stroke-width);
       block-size: var(--stroke-height);
-      border-radius: 0;
       background-color: var(--kind-diary);
+      border-radius: 0;
     }
 
     &[data-in-legend] {
-      display: inline-block;
       position: static;
+      display: inline-block;
 
       &:is([data-kind="audio"], [data-kind="video"]) {
         inline-size: var(--legend-bar-length);

@@ -12,8 +12,8 @@
   .states {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-3);
+    align-items: center;
 
     &[data-column] {
       flex-flow: column nowrap;

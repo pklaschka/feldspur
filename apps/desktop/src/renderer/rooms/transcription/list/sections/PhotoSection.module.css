@@ -6,16 +6,16 @@
   .photoSection {
     & .photoTally {
       display: flex;
-      align-items: center;
       gap: var(--space-2);
-      border-radius: var(--radius-control);
-      padding: var(--space-1) var(--space-2);
+      align-items: center;
       inline-size: 100%;
       min-block-size: var(--control-height);
-      color: var(--ink);
+      padding: var(--space-1) var(--space-2);
       font-size: var(--text-small);
+      color: var(--ink);
       text-align: start;
       cursor: pointer;
+      border-radius: var(--radius-control);
 
       &:hover {
         background-color: var(--sunken);
@@ -36,9 +36,9 @@
     & .photoRow {
       --mark-width: calc(6 * var(--grid));
 
+      contain-intrinsic-block-size: auto calc(var(--control-height) + var(--space-1));
       padding-inline-start: calc(var(--space-2) + var(--mark-width) + var(--space-2));
       content-visibility: auto;
-      contain-intrinsic-block-size: auto calc(var(--control-height) + var(--space-1));
     }
 
     & .label {
@@ -54,17 +54,17 @@
     & .photoCount {
       flex: none;
       font-size: inherit;
-      color: var(--muted);
       font-weight: var(--weight-normal);
+      color: var(--muted);
     }
 
     & .description {
       flex: 1;
       min-inline-size: 0;
       overflow: hidden;
-      color: var(--muted);
-      font-weight: var(--weight-normal);
       text-overflow: ellipsis;
+      font-weight: var(--weight-normal);
+      color: var(--muted);
       white-space: nowrap;
     }
   }

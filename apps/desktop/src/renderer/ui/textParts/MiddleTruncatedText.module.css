@@ -5,14 +5,14 @@
  */
 @layer ui {
   .middleTruncatedText {
-    display: block;
     position: relative;
+    display: block;
     min-inline-size: 0;
     overflow: hidden;
     font-family: inherit;
+    white-space: pre;
     /* Selected would be the whole text, which is not seen. */
     user-select: none;
-    white-space: pre;
 
     &::before,
     &::after {

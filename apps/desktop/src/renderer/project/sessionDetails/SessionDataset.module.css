@@ -7,9 +7,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
+    padding-block-start: var(--space-3);
     margin-block-start: var(--space-1);
     border-block-start: var(--hairline) solid var(--line);
-    padding-block-start: var(--space-3);
 
     & > :is(h2, h3) {
       font-weight: var(--weight-strong);
@@ -23,8 +23,8 @@
   /* What the project says, and beside it the button that opens the fields. */
   .asInProject {
     display: flex;
-    align-items: flex-start;
     gap: var(--space-3);
+    align-items: flex-start;
 
     & > p {
       flex: 1;
@@ -38,7 +38,7 @@
   }
 
   .ownDetailsHint {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

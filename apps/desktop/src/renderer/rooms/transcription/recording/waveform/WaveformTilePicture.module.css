@@ -9,9 +9,9 @@
     position: absolute;
     inset-block: 0;
     inset-inline-start: calc(var(--tile-index) * 100%);
-    opacity: 0.55;
     inline-size: 100%;
     block-size: 100%;
     pointer-events: none;
+    opacity: 0.55;
   }
 }

@@ -20,11 +20,11 @@
     display: inline-block;
     min-inline-size: var(--short-min-width);
     padding: var(--space-1) var(--space-2);
+    font-weight: 600;
     line-height: var(--leading-tight);
     text-align: center;
     border: var(--hairline) solid var(--line-2);
     border-radius: var(--radius-row);
-    font-weight: 600;
   }
 
   /* Name and remark, one below the other; the row header is not bold as a whole. */
@@ -44,8 +44,8 @@
 
   .remark {
     display: block;
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .orcid {
@@ -55,16 +55,16 @@
 
   .carriedDevices {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
     gap: var(--space-1);
+    align-items: center;
   }
 
   /* Below the table: how a device gets its researcher. */
   .deviceAssignmentHint {
     margin-block-start: var(--space-3);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .whereNamesShow {

@@ -12,20 +12,20 @@
     grid-row: 1;
     grid-column: 1 / -1;
     min-block-size: var(--ruler-height);
-    color: var(--muted);
     font-size: var(--text-label);
+    color: var(--muted);
   }
 
   .header {
-    display: flex;
     position: sticky;
     inset-inline-start: 0;
     z-index: 2;
+    display: flex;
     align-items: center;
     justify-content: space-between;
-    border-inline-end: var(--hairline) solid var(--line);
     padding-inline: var(--space-3);
     background-color: var(--panel);
+    border-inline-end: var(--hairline) solid var(--line);
   }
 
   .heading {
@@ -62,9 +62,9 @@
   /* The lines of the times, drawn once over all tracks and below what lies on them: the whole second column. */
   .gridLines {
     position: relative;
-    overflow-x: clip;
     grid-row: 1 / -1;
     grid-column: 2;
+    overflow-x: clip;
     pointer-events: none;
   }
 

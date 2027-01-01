@@ -8,14 +8,14 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-3);
-      margin-block-start: var(--space-3);
       max-block-size: var(--max-height);
+      margin-block-start: var(--space-3);
       overflow-y: auto;
     }
   }
 
   .missingChoice {
-    color: var(--bad);
     font-size: var(--text-small);
+    color: var(--bad);
   }
 }

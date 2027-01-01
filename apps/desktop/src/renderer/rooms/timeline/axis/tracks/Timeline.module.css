@@ -6,9 +6,9 @@
 @layer app {
   .timeline {
     overflow: hidden;
+    background-color: var(--panel);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
-    background-color: var(--panel);
   }
 
   /*
@@ -33,10 +33,10 @@
      * test, 20.12.2026).
      */
     overflow: auto hidden;
-    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
     /* Scrolling to an item must not hide it under the headers. */
     scroll-padding-inline-start: var(--header-width);
-    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
 
     /* Dragged with the middle mouse button (`middleButtonPan.ts`). */
     &[data-panning] {
@@ -47,11 +47,11 @@
   /* What lies over the tracks without being part of them (the playhead): the second column again, above the items. */
   .playheadLayer {
     position: relative;
-    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
-    overflow-x: clip;
     z-index: 1;
     grid-row: 1 / -1;
     grid-column: 2;
+    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    overflow-x: clip;
     pointer-events: none;
   }
 

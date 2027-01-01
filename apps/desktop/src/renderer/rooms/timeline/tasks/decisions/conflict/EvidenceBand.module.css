@@ -11,9 +11,9 @@
     block-size: var(--band-height);
     margin-block: var(--space-2) var(--space-1);
     overflow: hidden;
+    background-color: var(--panel-2);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-row);
-    background-color: var(--panel-2);
 
     /* More than two marks: one below the other, each on its own line. */
     &[data-stacked] {
@@ -35,22 +35,22 @@
     /* Set by the script: where the mark stands along the band. */
     --mark-position: 0%;
 
-    display: flex;
     position: absolute;
     inset-block: var(--mark-inset);
     inset-inline-start: var(--mark-position);
-    align-items: center;
+    display: flex;
     gap: var(--space-1);
-    color: var(--muted);
+    align-items: center;
     font-size: var(--text-label);
+    color: var(--muted);
     white-space: nowrap;
 
     &::before {
-      content: "";
       align-self: stretch;
       inline-size: var(--mark-width);
-      border-radius: var(--radius-round);
+      content: "";
       background-color: var(--mark-color);
+      border-radius: var(--radius-round);
     }
 
     &[data-kind="video"] {

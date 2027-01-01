@@ -12,8 +12,8 @@
 
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
     cursor: text;
 
     /* The frame carries the ring of the input inside it. */
@@ -25,10 +25,10 @@
     & input {
       flex: 1;
       min-inline-size: var(--input-min-width);
-      border: 0;
       padding: 0 var(--space-1);
-      background-color: transparent;
       outline: none;
+      background-color: transparent;
+      border: 0;
     }
   }
 
@@ -36,12 +36,12 @@
     display: inline-flex;
     align-items: center;
     max-inline-size: 100%;
-    border: var(--hairline) solid var(--line-2);
-    border-radius: var(--radius-round);
     padding-inline-start: var(--space-2);
-    background-color: var(--panel-2);
     font-size: var(--text-small);
     line-height: var(--tag-height);
+    background-color: var(--panel-2);
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-round);
 
     /* The cross that removes the tag. */
     & > button {
@@ -51,12 +51,12 @@
       inline-size: var(--tag-height);
       block-size: var(--tag-height);
       margin-inline-start: var(--cross-gap);
-      border-radius: var(--radius-round);
       color: var(--muted);
+      border-radius: var(--radius-round);
 
       &:hover {
-        background-color: var(--sunken);
         color: var(--ink);
+        background-color: var(--sunken);
       }
     }
   }

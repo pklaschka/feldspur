@@ -22,8 +22,8 @@
   }
 
   .footnote {
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
     overflow-wrap: anywhere;
   }
 
@@ -33,23 +33,23 @@
     --width: 75ch;
 
     max-inline-size: var(--width);
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
     overflow-wrap: anywhere;
   }
 
   .copyButtons {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
     gap: var(--space-2);
+    justify-content: flex-end;
   }
 
   .copyStatus {
     display: block;
     margin-block-end: var(--space-2);
-    color: var(--good);
     font-size: var(--text-small);
+    color: var(--good);
 
     &[data-failed] {
       color: var(--bad);
@@ -74,10 +74,10 @@
     --width: 78ch;
 
     max-inline-size: var(--width);
-    margin-block-start: var(--space-4);
-    border-block-start: var(--hairline) solid var(--line);
     padding-block-start: var(--space-3);
-    color: var(--muted);
+    margin-block-start: var(--space-4);
     font-size: var(--text-small);
+    color: var(--muted);
+    border-block-start: var(--hairline) solid var(--line);
   }
 }

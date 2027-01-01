@@ -9,36 +9,36 @@
     --card-width: 25rem;
     --window-gap: 1rem;
 
-    position-anchor: --open-anchor-mark;
+    inset: auto;
+    inline-size: min(var(--card-width), calc(100vw - var(--window-gap)));
+    padding: var(--space-3) var(--space-4);
+    margin: var(--space-2) 0;
     position-area: block-end;
+    position-anchor: --open-anchor-mark;
     position-try-fallbacks: flip-block;
     /* Gone while its mark is scrolled out of sight, instead of floating over the headers of the tracks. */
     position-visibility: anchors-visible;
-    inset: auto;
-    inline-size: min(var(--card-width), calc(100vw - var(--window-gap)));
-    margin: var(--space-2) 0;
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-surface);
-    padding: var(--space-3) var(--space-4);
-    background-color: var(--panel);
-    color: var(--ink);
-    box-shadow: var(--shadow-floating);
     font-size: var(--text-small);
     line-height: var(--leading-body);
+    color: var(--ink);
+    background-color: var(--panel);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    box-shadow: var(--shadow-floating);
   }
 
   .head {
     display: flex;
+    gap: var(--space-2);
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
     margin-block-end: var(--space-1);
   }
 
   .heading {
     display: flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     font-size: var(--text-body);
     font-weight: var(--weight-strong);
   }
@@ -46,8 +46,8 @@
   .note,
   .consequence,
   .hint {
-    color: var(--muted);
     font-size: var(--text-label);
+    color: var(--muted);
   }
 
   .note,

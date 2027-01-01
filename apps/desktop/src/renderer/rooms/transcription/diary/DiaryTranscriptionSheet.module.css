@@ -6,9 +6,9 @@
   /* The part right of the list; what lies in it measures itself against its size (`cqi`, `cqb`). */
   .diaryTranscriptionSheet {
     flex: 1;
-    container: diary-transcription / size;
     min-block-size: 0;
     padding: var(--space-3) var(--space-5) var(--space-4);
+    container: diary-transcription / size;
     overflow-y: auto;
   }
 
@@ -20,8 +20,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    block-size: 100%;
     max-inline-size: calc(390 * var(--grid));
+    block-size: 100%;
   }
 
   /*

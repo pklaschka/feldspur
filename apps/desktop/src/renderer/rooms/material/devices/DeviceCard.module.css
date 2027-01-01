@@ -28,8 +28,8 @@
   .deviceHeader {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-1) var(--space-3);
+    align-items: center;
     padding: var(--space-2) var(--space-4);
   }
 
@@ -47,18 +47,18 @@
     --kind-soft-color: var(--sunken);
 
     display: inline-flex;
-    align-items: center;
     gap: var(--space-2);
-    font-weight: var(--weight-strong);
+    align-items: center;
     font-size: var(--text-title);
+    font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
 
     & > svg {
       box-sizing: content-box;
-      border-radius: var(--radius-round);
       padding: var(--space-1);
-      background-color: var(--kind-soft-color);
       color: var(--kind-color);
+      background-color: var(--kind-soft-color);
+      border-radius: var(--radius-round);
     }
 
     &[data-kind="video"] {
@@ -87,16 +87,16 @@
     display: flex;
     flex: 1;
     flex-wrap: wrap;
-    align-items: center;
     column-gap: var(--space-2);
+    align-items: center;
     min-inline-size: 0;
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
 
     &:not([data-drop-note]) > * + *::before {
-      content: "·";
       margin-inline-end: var(--space-2);
       color: var(--muted);
+      content: "·";
     }
   }
 
@@ -110,8 +110,8 @@
     --folded-height: auto; /* until the script has measured */
 
     overflow: clip;
-    interpolate-size: allow-keywords;
     transition: block-size var(--motion-slow) var(--ease-in-out);
+    interpolate-size: allow-keywords;
 
     &[data-folded-while-dragging] {
       block-size: var(--folded-height);
@@ -126,13 +126,13 @@
 
   /* The line that counts the folded files, in the file names' column like the line that unfolds photos. */
   .filesBelowFoldLine {
-    overflow: clip;
     padding: var(--space-2) var(--space-4);
     padding-inline-start: calc(var(--label-width) + var(--space-3));
-    color: var(--muted);
+    overflow: clip;
     font-size: var(--text-small);
-    interpolate-size: allow-keywords;
+    color: var(--muted);
     transition: block-size var(--motion-slow) var(--ease-in-out);
+    interpolate-size: allow-keywords;
 
     @starting-style {
       block-size: 0;
@@ -186,8 +186,8 @@
 
   /* The sentence that takes the place of what the device holds while files hover over it; the clock stays. */
   .dropNote {
-    color: var(--accent);
     font-weight: var(--weight-strong);
+    color: var(--accent);
   }
 
   .chooseColumn {
@@ -233,9 +233,9 @@
 
   /* The line that unfolds the device's photos, in the file names' column. */
   .foldLine {
-    border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-2) var(--space-4);
     padding-inline-start: calc(var(--label-width) + var(--space-3));
     font-size: var(--text-small);
+    border-block-start: var(--hairline) solid var(--line);
   }
 }

@@ -5,26 +5,26 @@
   .anchorRefinementControls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
   }
 
   /* A choice with its name in front, in the row instead of above it as in a form. */
   .choice {
     flex-direction: row;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
 
     & > legend {
-      color: var(--muted);
       font-size: var(--text-small);
+      color: var(--muted);
     }
   }
 
   .hint {
     margin-inline-start: auto;
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   /*

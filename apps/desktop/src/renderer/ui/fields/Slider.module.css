@@ -8,34 +8,34 @@
     --track-width: 90px;
 
     display: inline-flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     min-block-size: var(--target);
     color: var(--muted);
   }
 
   .track {
-    appearance: none;
     inline-size: var(--track-width);
     block-size: var(--thumb-size);
     margin: 0;
+    appearance: none;
     background: none;
 
     &::-webkit-slider-runnable-track {
       block-size: var(--track-height);
-      border-radius: var(--radius-round);
       background-color: var(--control-border);
+      border-radius: var(--radius-round);
     }
 
     &::-webkit-slider-thumb {
-      appearance: none;
       inline-size: var(--thumb-size);
       block-size: var(--thumb-size);
       /* The thumb sits in the middle of the thinner track. */
       margin-block-start: calc((var(--track-height) - var(--thumb-size)) / 2);
+      appearance: none;
+      background-color: var(--panel);
       border: var(--thumb-border-width) solid var(--ink-2);
       border-radius: var(--radius-round);
-      background-color: var(--panel);
       transition: scale var(--motion-fast) var(--ease-out);
     }
 

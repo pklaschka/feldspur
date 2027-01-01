@@ -12,8 +12,8 @@
   .buttons {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
   }
 
   /* Said beside the buttons after copying; red when copying failed. */
@@ -27,13 +27,13 @@
 
   .file {
     max-block-size: var(--file-max-height);
-    overflow: auto;
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-control);
     padding: var(--space-3);
-    background-color: var(--panel-2);
+    overflow: auto;
     font-size: var(--text-small);
     white-space: pre-wrap;
     user-select: text;
+    background-color: var(--panel-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
   }
 }

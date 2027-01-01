@@ -16,8 +16,8 @@
     }
 
     & .input {
-      padding-inline-start: calc(var(--search-icon-inset) + var(--icon-size) + var(--space-2));
       inline-size: 100%;
+      padding-inline-start: calc(var(--search-icon-inset) + var(--icon-size) + var(--space-2));
       font-size: var(--text-small);
     }
   }

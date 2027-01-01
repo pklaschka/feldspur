@@ -14,8 +14,8 @@
 
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-1) var(--space-2);
+    align-items: center;
     min-inline-size: 0;
   }
 
@@ -50,11 +50,11 @@
     --icon-drop: 3px;
 
     display: flex;
-    align-items: flex-start;
     gap: var(--space-1);
+    align-items: flex-start;
     margin-block-start: var(--space-1);
-    color: var(--bad);
     font-size: var(--text-small);
+    color: var(--bad);
 
     /* A check digit that does not fit is a hint, not an error: the ORCID iD is still taken over. */
     &[data-problem="checksum"] {

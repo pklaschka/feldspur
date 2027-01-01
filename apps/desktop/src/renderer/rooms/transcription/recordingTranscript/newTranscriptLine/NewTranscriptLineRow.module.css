@@ -13,11 +13,11 @@
     display: flex;
     flex: none;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-3);
-    border-block-start: var(--hairline) solid var(--line);
+    align-items: center;
     padding: var(--space-3) var(--space-5);
     background-color: var(--panel-2);
+    border-block-start: var(--hairline) solid var(--line);
 
     & .error {
       flex: none;
@@ -27,9 +27,9 @@
     & .time {
       flex: none;
       inline-size: var(--time-width);
-      color: var(--muted);
       font-size: var(--text-small);
       font-variant-numeric: tabular-nums;
+      color: var(--muted);
     }
 
     & .speaker {
@@ -44,9 +44,9 @@
       min-block-size: var(--field-height);
       /* Grows with what is typed, up to four lines; then it scrolls. */
       max-block-size: calc(var(--max-text-lines) + 2 * var(--field-padding));
-      resize: none;
       font-size: var(--text-title);
       field-sizing: content;
+      resize: none;
     }
 
     & .create {

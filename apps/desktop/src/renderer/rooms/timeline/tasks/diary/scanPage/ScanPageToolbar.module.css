@@ -5,8 +5,8 @@
   .scanPageToolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     font-size: var(--text-small);
     white-space: nowrap;
   }
@@ -42,8 +42,8 @@
   .end {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     margin-inline-start: auto;
   }
 }

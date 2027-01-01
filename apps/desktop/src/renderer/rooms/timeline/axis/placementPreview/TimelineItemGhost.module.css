@@ -17,9 +17,9 @@
     inset-inline-start: --axis-place(var(--start-axis-fraction));
     inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     min-inline-size: var(--grid);
+    pointer-events: none;
     border: var(--ghost-line-width) dashed var(--ghost-color);
     border-radius: var(--radius-row);
-    pointer-events: none;
 
     &[data-ghost-placement="after"] {
       --ghost-color: var(--accent);

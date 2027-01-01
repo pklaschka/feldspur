@@ -10,12 +10,12 @@
 
     display: grid;
     place-items: center;
-    container: photo-picture / size;
     min-block-size: 0;
+    padding: var(--space-2);
+    container: photo-picture / size;
+    background-color: var(--panel-2);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-row);
-    padding: var(--space-2);
-    background-color: var(--panel-2);
   }
 
   /* As wide as the tray, or as its height allows for the picture's proportions. */
@@ -26,8 +26,8 @@
 
   .noPicture {
     margin: 0;
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
     text-align: center;
   }
 }

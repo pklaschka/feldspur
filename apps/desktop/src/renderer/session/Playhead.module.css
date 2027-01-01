@@ -12,8 +12,8 @@
     inset-inline-start: --axis-place(var(--axis-fraction));
     z-index: 1;
     inline-size: var(--playhead-width);
-    background-color: var(--accent);
     pointer-events: none;
+    background-color: var(--accent);
     translate: -50% 0;
 
     &[hidden] {

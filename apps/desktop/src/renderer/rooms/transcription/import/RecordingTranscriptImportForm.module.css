@@ -12,8 +12,8 @@
 
   .chosenFile {
     display: flex;
-    align-items: center;
     gap: var(--space-3);
+    align-items: center;
   }
 
   .fileText {
@@ -24,8 +24,8 @@
   }
 
   .fileSummary {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .targetRecording {
@@ -46,8 +46,8 @@
     --kind-color: var(--kind-video);
 
     margin-inline-end: var(--space-1);
-    color: var(--kind-color);
     font-size: var(--text-small);
+    color: var(--kind-color);
 
     &[data-kind="audio"] {
       --kind-color: var(--kind-audio);
@@ -59,14 +59,14 @@
   }
 
   .recordingLength {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   /* As wide as its two choices, not as the column. */
   .modeChoice {
-    justify-self: start;
     align-self: start;
+    justify-self: start;
   }
 
   .speaker {

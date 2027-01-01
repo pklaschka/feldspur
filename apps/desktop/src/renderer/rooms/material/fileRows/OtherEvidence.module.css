@@ -1,13 +1,13 @@
 /* “+1” after the evidence a file's position rests on (`OtherEvidence.tsx`), and the lines of its tooltip. */
 @layer app {
   .otherEvidence {
-    margin-inline-start: var(--space-1);
-    border-radius: var(--radius-row);
     padding-inline: var(--space-1);
-    background-color: var(--sunken);
-    color: var(--ink-2);
+    margin-inline-start: var(--space-1);
     font-size: var(--text-small);
     font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    background-color: var(--sunken);
+    border-radius: var(--radius-row);
     transition: background-color var(--motion-fast) var(--ease-out);
 
     &:hover {

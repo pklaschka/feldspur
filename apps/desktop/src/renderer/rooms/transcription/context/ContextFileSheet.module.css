@@ -29,16 +29,16 @@
   }
 
   .framedPicture {
+    overflow: clip;
     border: var(--hairline) solid var(--line-2);
     border-radius: var(--radius-row);
-    overflow: clip;
   }
 
   .noPicture {
-    margin: 0;
     padding-block: var(--space-6);
-    color: var(--muted);
+    margin: 0;
     font-size: var(--text-small);
+    color: var(--muted);
     text-align: center;
   }
 

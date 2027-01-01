@@ -8,24 +8,24 @@
     --sheet-width: 30rem;
     --window-gap: 1rem;
 
+    inset: auto;
+    inline-size: min(var(--sheet-width), calc(100vw - var(--window-gap)));
+    max-block-size: calc(100vh - var(--window-gap));
+    padding: var(--space-3) var(--space-4);
+    margin: var(--space-1) 0;
     position-area: block-end;
     position-try-fallbacks:
       flip-block,
       block-end span-inline-end,
       block-end span-inline-start;
-    inset: auto;
-    inline-size: min(var(--sheet-width), calc(100vw - var(--window-gap)));
-    max-block-size: calc(100vh - var(--window-gap));
-    margin: var(--space-1) 0;
     overflow-y: auto;
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-surface);
-    padding: var(--space-3) var(--space-4);
-    background-color: var(--panel);
-    color: var(--ink);
-    box-shadow: var(--shadow-floating);
     font-size: var(--text-small);
     line-height: var(--leading-body);
+    color: var(--ink);
+    background-color: var(--panel);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    box-shadow: var(--shadow-floating);
   }
 
   .heading {

@@ -5,18 +5,18 @@
  */
 @layer app {
   .filePictureLightbox {
-    flex: 1;
-    min-inline-size: 0;
     /* The small picture of a PDF page with its ring and its number below, and three lines of a description. */
     --footer-height: calc(26 * var(--grid));
     /* As wide as a short description reads well. */
     --description-measure: 44ch;
 
     display: grid;
+    flex: 1;
     /* The keys are never cut; the description gives way first, then the thumbnail pager is cut at its edges. */
     grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
-    align-items: center;
     gap: var(--space-4);
+    align-items: center;
+    min-inline-size: 0;
     block-size: var(--footer-height);
 
     /*
@@ -32,31 +32,31 @@
     grid-row: 1;
     grid-column: 1;
     max-inline-size: var(--description-measure);
-    color: var(--ink-2);
     font-family: var(--font-reading);
     font-size: var(--text-title);
     line-height: 1.4;
+    color: var(--ink-2);
     /* The words can be marked and copied, unlike the operating surface around them. */
     user-select: text;
   }
 
   .descriptionLabel {
-    /* The label is none of the description's words. */
-    user-select: none;
     display: block;
-    color: var(--muted);
     font-family: var(--font-ui);
     font-size: var(--text-label);
+    color: var(--muted);
+    /* The label is none of the description's words. */
+    user-select: none;
   }
 
   /* Where one is stands next to the thumbnail pager, the keys at the window's edge. */
   .footerEnd {
+    display: flex;
     grid-row: 1;
     grid-column: 3;
-    display: flex;
+    gap: var(--space-5);
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-5);
 
     /* A single picture has no position: the keys stay at the edge. */
     & > :only-child {

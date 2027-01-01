@@ -71,11 +71,11 @@
       & tbody tr {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
         gap: var(--space-1) var(--space-3);
+        align-items: center;
         block-size: auto;
-        border-block-end: var(--hairline) solid var(--line);
         padding: var(--space-2) var(--space-3);
+        border-block-end: var(--hairline) solid var(--line);
 
         &:last-child {
           border-block-end: 0;
@@ -94,8 +94,8 @@
       }
 
       & tbody :is(th, td) {
-        border: 0;
         padding: 0;
+        border: 0;
       }
 
       /* Name and offset share the first line; the offset stands at its end. */

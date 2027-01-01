@@ -6,8 +6,8 @@
     --link-target-height: calc(6 * var(--grid));
 
     display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
     min-block-size: var(--link-target-height);
     margin-block-start: var(--space-2);
     font-size: var(--text-small);
@@ -21,8 +21,8 @@
   }
 
   .evidencePoint {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .actions {

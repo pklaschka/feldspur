@@ -10,9 +10,9 @@
 
     display: grid;
     flex: 1;
-    grid-template-columns: var(--scan-page-list-width) minmax(0, 1fr) var(--entry-list-width);
     /* One row as high as the body: the columns scroll, they do not stretch it. */
     grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: var(--scan-page-list-width) minmax(0, 1fr) var(--entry-list-width);
     min-block-size: 0;
     border-block-start: var(--hairline) solid var(--line);
 
@@ -22,17 +22,17 @@
      * entries keep theirs.
      */
     @container (inline-size < 56rem) {
-      grid-template-columns: minmax(0, 1fr) var(--entry-list-width);
       grid-template-rows: auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) var(--entry-list-width);
     }
   }
 
   /* Without anything to list, the sentence takes the whole body. */
   .emptyNote {
     grid-column: 1 / -1;
-    border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-4);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
+    border-block-start: var(--hairline) solid var(--line);
   }
 }

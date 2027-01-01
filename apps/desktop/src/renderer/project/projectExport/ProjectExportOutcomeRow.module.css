@@ -5,11 +5,11 @@
     --icon-drop: 3px;
 
     display: flex;
-    align-items: flex-start;
     gap: var(--space-3);
-    border-block-start: var(--hairline) solid var(--line);
+    align-items: flex-start;
     padding-block: var(--space-2);
     color: var(--muted);
+    border-block-start: var(--hairline) solid var(--line);
 
     & > svg {
       flex: none;

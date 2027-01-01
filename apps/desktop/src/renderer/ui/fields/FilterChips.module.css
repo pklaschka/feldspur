@@ -31,20 +31,20 @@
     --chip-border-strength: 75%;
 
     display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
-    border: var(--hairline) solid color-mix(in oklab, var(--chip-tone-color) var(--chip-border-strength), transparent);
-    border-radius: var(--radius-round);
+    align-items: center;
     padding-inline: calc(var(--space-3) - var(--hairline));
-    background-color: var(--chip-ground-color);
-    color: var(--chip-text-color);
     font-size: var(--text-small);
     line-height: calc(var(--chip-height) - 2 * var(--hairline));
+    color: var(--chip-text-color);
     overflow-wrap: anywhere;
     cursor: pointer;
-    transition-property: background-color, border-color, color;
-    transition-duration: var(--motion-fast);
+    background-color: var(--chip-ground-color);
+    border: var(--hairline) solid color-mix(in oklab, var(--chip-tone-color) var(--chip-border-strength), transparent);
+    border-radius: var(--radius-round);
     transition-timing-function: var(--ease-out);
+    transition-duration: var(--motion-fast);
+    transition-property: background-color, border-color, color;
 
     /* The tones of `Badge`: soft ground, text in the full color. */
     &.warn {
@@ -92,17 +92,17 @@
     }
 
     &:hover:not(:has(:checked)) {
-      background-color: color-mix(in oklab, var(--chip-ground-color), var(--chip-tone-color) 18%);
       color: var(--ink);
+      background-color: color-mix(in oklab, var(--chip-ground-color), var(--chip-tone-color) 18%);
     }
 
     &:has(:checked) {
       --chip-tone-color: currentcolor;
 
-      border-color: var(--ink);
-      background-color: var(--ink);
-      color: var(--panel);
       font-weight: var(--weight-strong);
+      color: var(--panel);
+      background-color: var(--ink);
+      border-color: var(--ink);
     }
 
     &:has(:focus-visible) {
@@ -122,10 +122,10 @@
       }
 
       &:has(:checked) {
-        border-color: Highlight;
-        background-color: Highlight;
         color: HighlightText;
         forced-color-adjust: none;
+        background-color: Highlight;
+        border-color: Highlight;
       }
     }
   }
@@ -137,11 +137,11 @@
     align-items: center;
 
     &::after {
-      content: attr(data-text);
+      visibility: hidden;
       block-size: 0;
       overflow: hidden;
-      visibility: hidden;
       font-weight: var(--weight-strong);
+      content: attr(data-text);
     }
   }
 }

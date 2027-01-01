@@ -22,8 +22,8 @@
 
   .header {
     display: flex;
-    align-items: baseline;
     gap: var(--space-2);
+    align-items: baseline;
   }
 
   .heading {
@@ -44,8 +44,8 @@
   }
 
   .note {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
     overflow-wrap: anywhere;
   }
 
@@ -56,8 +56,8 @@
   }
 
   .sectionHeader {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   /* Runs on into the detail behind it. */

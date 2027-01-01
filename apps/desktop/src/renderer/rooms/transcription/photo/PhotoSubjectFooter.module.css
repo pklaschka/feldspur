@@ -22,12 +22,12 @@
 
   /* “Danach:” in front of the next photo subject. */
   .lead {
-    color: var(--muted);
     font-size: inherit;
+    color: var(--muted);
   }
 
   .label {
-    color: var(--kind-photo);
     font-weight: var(--weight-strong);
+    color: var(--kind-photo);
   }
 }

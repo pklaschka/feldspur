@@ -7,8 +7,8 @@
     position: absolute;
     inset-block: 0 50%;
     inset-inline: 0;
-    border-block-end: var(--hairline) solid var(--line-2);
     pointer-events: none;
+    border-block-end: var(--hairline) solid var(--line-2);
 
     &[data-draggable] {
       inset-block: 50% 0;
@@ -17,20 +17,20 @@
   }
 
   .picture {
-    display: block;
     position: absolute;
     inset: 0;
+    display: block;
     inline-size: 100%;
     block-size: 100%;
+    color: var(--ink-2);
     /*
      * As the surface in the large area; the opacity lies on the whole, so the columns do not show through each other.
      */
     opacity: 0.55;
-    color: var(--ink-2);
 
     [data-draggable] > & {
-      opacity: 1;
       color: var(--accent);
+      opacity: 1;
     }
   }
 

@@ -17,10 +17,10 @@
     inset-block: calc(-1 * var(--hairline));
     inset-inline-start: var(--viewport-start-axis-fraction);
     inline-size: var(--viewport-length-axis-fraction);
+    cursor: grab;
+    background-color: color-mix(in oklch, var(--ink) 5%, transparent);
     border: var(--frame-line-width) solid var(--ink-2);
     border-radius: var(--radius-row);
-    background-color: color-mix(in oklch, var(--ink) 5%, transparent);
-    cursor: grab;
 
     &:active {
       cursor: grabbing;

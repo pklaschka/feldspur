@@ -7,10 +7,10 @@
     display: flex;
     /* In a narrow task panel the text goes below the picture. */
     flex-wrap: wrap;
-    align-items: flex-start;
     gap: var(--space-4);
-    border-block-start: var(--hairline) solid var(--line);
+    align-items: flex-start;
     padding: var(--space-3) var(--space-4);
+    border-block-start: var(--hairline) solid var(--line);
   }
 
   /* The picture of the video with its name in the lower left corner and “Lage unsicher” in the lower right. */
@@ -19,13 +19,13 @@
     flex: none;
     max-inline-size: 100%;
     overflow: hidden;
-    border-radius: var(--radius-control);
     background-color: var(--picture-ground);
+    border-radius: var(--radius-control);
 
     & .video {
       display: block;
-      block-size: calc(48 * var(--grid));
       max-inline-size: 100%;
+      block-size: calc(48 * var(--grid));
       aspect-ratio: 16 / 9;
       object-fit: contain;
     }
@@ -34,12 +34,12 @@
     & .uncertainPlacement {
       position: absolute;
       inset-block-end: var(--space-2);
-      border-radius: var(--radius-control);
       padding: var(--hairline) var(--space-2);
-      background-color: var(--panel);
-      color: var(--ink);
       font-size: var(--text-label);
       font-weight: var(--weight-normal);
+      color: var(--ink);
+      background-color: var(--panel);
+      border-radius: var(--radius-control);
     }
 
     & .caption {
@@ -65,37 +65,37 @@
   }
 
   .hint {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .ears {
     display: grid;
-    margin: 0;
     padding: 0;
+    margin: 0;
     list-style: none;
   }
 
   /* A recording and its ear, at the two ends of a line. */
   .ear {
     display: flex;
-    justify-content: space-between;
     gap: var(--space-3);
-    border-block-start: var(--hairline) solid var(--line);
+    justify-content: space-between;
     padding-block: var(--space-1);
+    border-block-start: var(--hairline) solid var(--line);
   }
 
   .side {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   /* Which file cannot be played; empty while both can, but always there, so screen readers announce it. */
   .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     margin-block-start: var(--space-2);
   }
 }

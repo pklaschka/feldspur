@@ -12,9 +12,9 @@
   .calendarTools {
     display: flex;
     flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
     align-items: center;
     justify-content: flex-end;
-    gap: var(--space-2) var(--space-4);
   }
 
   /*
@@ -66,9 +66,9 @@
 
     position: absolute;
     inset-inline-start: var(--hour-axis-percent);
-    color: var(--muted);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
+    color: var(--muted);
     translate: -50%;
 
     &[data-edge="start"] {
@@ -86,18 +86,18 @@
     --label-line-height: 20px;
     --label-lift: 2px;
 
-    display: none;
     position: absolute;
     inset-block-start: calc(-1 * var(--label-lift));
     inset-inline-start: var(--pointer-axis-percent);
-    border-radius: var(--radius-row);
+    display: none;
     padding-inline: var(--space-1);
-    background-color: var(--ink);
-    color: var(--panel);
     font-size: var(--text-label);
-    font-variant-numeric: tabular-nums;
     font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
     line-height: var(--label-line-height);
+    color: var(--panel);
+    background-color: var(--ink);
+    border-radius: var(--radius-row);
     translate: -50%;
 
     .sessionRows[data-hover] & {
@@ -116,44 +116,44 @@
 
   /* Caption of the sessions at one place, when the calendar is grouped. */
   .placeHeading {
-    border-block-start: var(--hairline) solid var(--line-2);
     padding-block: var(--space-3) var(--space-1);
     font-size: var(--text-small);
     font-weight: var(--weight-strong);
+    border-block-start: var(--hairline) solid var(--line-2);
   }
 
   .placeSessionCount {
-    font-size: inherit;
     margin-inline-start: var(--space-2);
-    color: var(--muted);
+    font-size: inherit;
     font-weight: var(--weight-normal);
+    color: var(--muted);
   }
 
   /* The link “Neuer Einsatz” below the last session, in the column of the days. */
   .newSessionLinkItem {
     display: grid;
     grid-template-columns: subgrid;
-    border-block-start: var(--hairline) solid var(--line);
     padding-block: var(--space-2) var(--space-1);
     font-size: var(--text-small);
+    border-block-start: var(--hairline) solid var(--line);
   }
 
   .newSessionLink {
     display: inline-flex;
     grid-column: day / -1;
+    gap: var(--space-1);
     align-items: center;
     justify-self: start;
-    gap: var(--space-1);
   }
 
   /* Says where the graphic was saved, with the button that shows the file. */
   .savedStatus {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     column-gap: var(--space-3);
+    align-items: center;
     margin-block-end: var(--space-2);
-    color: var(--good);
     font-size: var(--text-small);
+    color: var(--good);
   }
 }

@@ -34,16 +34,16 @@
   .keyRow {
     display: grid;
     grid-template-columns: var(--keys-width) minmax(0, 1fr);
-    align-items: baseline;
     gap: var(--space-3);
+    align-items: baseline;
     padding-block: var(--row-padding);
     font-size: var(--text-small);
 
     & > dt {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
       gap: var(--space-1) var(--space-2);
+      align-items: baseline;
     }
   }
 
@@ -51,8 +51,8 @@
   .commandKeys {
     display: inline-flex;
     flex-wrap: wrap;
-    align-items: baseline;
     gap: var(--space-1);
+    align-items: baseline;
   }
 
   /* One key or combination with the “oder” before it and the comma after it, which never stand alone on a line. */
@@ -72,7 +72,7 @@
 
   .footer {
     margin-inline-start: auto;
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

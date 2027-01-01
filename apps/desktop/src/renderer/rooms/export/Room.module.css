@@ -20,18 +20,17 @@
   .room {
     /* The list of files grows with the window up to here. */
     --file-list-max-width: 1200px;
-
-    display: grid;
-    grid-template-columns: minmax(0, var(--file-list-max-width)) var(--status-column-width);
-    align-content: start;
-    gap: var(--space-4) var(--space-5);
-    block-size: 100%;
-    min-block-size: 0;
     /* Texts out of sight (`[data-visually-hidden]`) scroll with the room; without this they make the window scroll. */
     position: relative;
-    overflow-y: auto;
+    display: grid;
+    grid-template-columns: minmax(0, var(--file-list-max-width)) var(--status-column-width);
+    gap: var(--space-4) var(--space-5);
+    align-content: start;
+    block-size: 100%;
+    min-block-size: 0;
     /* Less below: the finished export just fits into a window of 1280 × 800 without scrolling. */
     padding: var(--space-4) var(--space-6) var(--space-3);
+    overflow-y: auto;
 
     /* The bar spans both columns. */
     & > header {
@@ -46,16 +45,16 @@
 
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--status-column-width);
-    align-items: start;
     gap: var(--space-5);
+    align-items: start;
     padding: var(--space-8) var(--space-6) var(--space-6);
 
     /* The two surfaces, the list of files and the status card. */
     &::before,
     &::after {
       content: "";
-      border-radius: var(--radius-surface);
       background-color: var(--sunken);
+      border-radius: var(--radius-surface);
     }
 
     &::before {

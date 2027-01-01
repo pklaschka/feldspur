@@ -17,8 +17,8 @@
 
   /* The left column scrolls and cuts off at its edges: room for the focus ring of a control that stands there. */
   .stage {
-    margin-inline: calc(-1 * var(--space-1));
     padding-inline: var(--space-1);
+    margin-inline: calc(-1 * var(--space-1));
   }
 
   /* A small window (narrower than 1250 px, where the design's columns get tight): picture and session transcript stay
@@ -30,8 +30,8 @@
     .app[data-context="open"] {
       --side-by-side-min-height: 180px;
 
-      grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
       grid-template-rows: minmax(var(--side-by-side-min-height), 1fr) auto auto;
+      grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
       gap: var(--space-3) var(--space-4);
       overflow: hidden auto;
     }
@@ -131,8 +131,8 @@
     }
 
     .popover {
-      inset-inline: auto var(--space-3);
       inset-block-start: 100%;
+      inset-inline: auto var(--space-3);
     }
   }
 
@@ -180,9 +180,9 @@
     /* The left column: picture, playback bar and the sheet of the time line below one another. The picture takes
        the height the others leave, as far as its width allows; what is left over stays empty at the bottom. */
     .stage {
-      overflow: hidden auto;
       /* By name: the video stage in between is a container of the viewer's own, but has no box here to measure. */
       container: stage-column / inline-size;
+      overflow: hidden auto;
     }
 
     .video-stage:not(:fullscreen) {
@@ -222,9 +222,9 @@
 
     gap: var(--space-3);
     padding: 0;
-    background: none;
     color: var(--ink);
     accent-color: var(--accent);
+    background: none;
 
     &:fullscreen {
       justify-content: center;
@@ -242,9 +242,9 @@
   }
 
   .video {
-    border-radius: var(--radius-control);
-    background-color: var(--picture-ground);
     color: var(--picture-ground-ink);
+    background-color: var(--picture-ground);
+    border-radius: var(--radius-control);
     box-shadow: none;
   }
 
@@ -257,8 +257,8 @@
 
     & video {
       position: absolute;
-      background-color: var(--picture-ground);
       object-fit: contain;
+      background-color: var(--picture-ground);
     }
   }
 }

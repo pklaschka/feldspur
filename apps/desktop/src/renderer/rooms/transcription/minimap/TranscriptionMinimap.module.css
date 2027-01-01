@@ -13,15 +13,15 @@
       inset-inline-end: var(--space-6);
       display: flex;
       align-items: center;
-      margin-block: auto;
       block-size: fit-content;
+      padding: var(--space-1) var(--space-3);
+      margin-block: auto;
+      font-size: var(--text-small);
+      color: var(--ink);
+      pointer-events: none;
+      background-color: var(--panel);
       border-radius: var(--radius-control);
       box-shadow: var(--shadow-hint);
-      background-color: var(--panel);
-      padding: var(--space-1) var(--space-3);
-      color: var(--ink);
-      font-size: var(--text-small);
-      pointer-events: none;
     }
   }
 }

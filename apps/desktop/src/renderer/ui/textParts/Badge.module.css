@@ -9,44 +9,44 @@
 
     display: inline-flex;
     flex: none;
-    align-items: center;
     gap: var(--space-1);
-    border-radius: var(--radius-round);
+    align-items: center;
     padding-inline: var(--space-2);
     font-size: var(--text-label);
     line-height: var(--badge-line-height);
     white-space: nowrap;
+    border-radius: var(--radius-round);
 
     &.plain {
-      background-color: var(--sunken);
       color: var(--ink-2);
+      background-color: var(--sunken);
     }
 
     &.accent {
-      background-color: var(--accent-soft);
       color: var(--accent);
+      background-color: var(--accent-soft);
     }
 
     &.warn {
-      background-color: var(--warn-soft);
       color: var(--warn);
+      background-color: var(--warn-soft);
     }
 
     &.good {
-      background-color: var(--good-soft);
       color: var(--good);
+      background-color: var(--good-soft);
     }
 
     &.bad {
-      background-color: var(--bad-soft);
       color: var(--bad);
+      background-color: var(--bad-soft);
     }
 
     /* The dark mark of an anchor. */
     &.strong {
-      background-color: var(--ink);
-      color: var(--panel);
       font-weight: var(--weight-strong);
+      color: var(--panel);
+      background-color: var(--ink);
     }
   }
 }

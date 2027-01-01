@@ -1,9 +1,9 @@
 /* A quiet link to another subject of the room (`SubjectLink.tsx`). */
 @layer app {
   .subjectLink {
-    border-radius: var(--radius-row);
     color: inherit;
     text-decoration: none;
+    border-radius: var(--radius-row);
 
     &:hover {
       text-decoration: underline;

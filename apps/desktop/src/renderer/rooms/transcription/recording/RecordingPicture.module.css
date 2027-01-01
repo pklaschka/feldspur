@@ -13,48 +13,48 @@
     margin: 0;
 
     & .screen {
-      display: grid;
       position: relative;
+      display: grid;
       /* The size of the area itself: without it an upright video makes the row as high as it is and is cut off. */
       grid-template: 100% / 100%;
       place-items: center;
-      border-radius: var(--radius-control);
-      background-color: var(--picture-ground);
       aspect-ratio: 16 / 9;
       overflow: hidden;
       color: var(--picture-ground-ink);
+      background-color: var(--picture-ground);
+      border-radius: var(--radius-control);
     }
 
     & .video {
       display: block;
       inline-size: 100%;
       block-size: 100%;
-      object-fit: contain;
       cursor: pointer;
+      object-fit: contain;
     }
 
     & .loading {
       position: absolute;
-      inset-inline: var(--space-4);
       inset-block-start: 50%;
+      inset-inline: var(--space-4);
       inline-size: auto;
     }
 
     & .position {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
       gap: 0 var(--space-3);
-      color: var(--ink-2);
+      align-items: baseline;
       font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
     }
 
     /* The time of day, or the point where there is none: to be found at a glance. */
     & .leading {
-      color: var(--ink);
       font-size: var(--text-headline);
       font-weight: var(--weight-strong);
       line-height: var(--leading-tight);
+      color: var(--ink);
     }
 
     /* A sound recording has no picture that could be covered: icon and time share one flat area. */
@@ -63,22 +63,22 @@
 
       position: relative;
       grid-auto-flow: column;
-      justify-content: center;
-      align-items: center;
       gap: var(--space-4);
-      border-radius: var(--radius-control);
-      background-color: var(--picture-ground);
+      align-items: center;
+      justify-content: center;
       min-block-size: var(--flat-area-height);
       color: var(--picture-ground-ink);
+      background-color: var(--picture-ground);
+      border-radius: var(--radius-control);
 
       & .screen {
         position: static;
         aspect-ratio: auto;
 
         & > svg {
-          opacity: 0.5;
           inline-size: var(--kind-icon-size);
           block-size: var(--kind-icon-size);
+          opacity: 0.5;
         }
       }
 
@@ -91,8 +91,8 @@
       }
 
       & .leading {
-        color: inherit;
         font-size: var(--text-display);
+        color: inherit;
       }
     }
   }

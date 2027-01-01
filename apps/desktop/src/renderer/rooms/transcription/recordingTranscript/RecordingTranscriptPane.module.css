@@ -7,11 +7,11 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    border-inline-start: var(--hairline) solid var(--line);
-    background-color: var(--panel);
     min-inline-size: 0;
     min-block-size: 0;
     /* The row for new lines and the key bar tighten where the lines are narrow. */
     container: recording-transcript / inline-size;
+    background-color: var(--panel);
+    border-inline-start: var(--hairline) solid var(--line);
   }
 }
