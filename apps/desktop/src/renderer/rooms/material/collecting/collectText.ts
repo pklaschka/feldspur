@@ -24,10 +24,10 @@ export const WARNING_TEXT = {
 
 /**
  * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
- * clocks, and what was already there. It states and does not praise.
+ * clocks, what was already there, and which GoPro chapters were linked. It states and does not praise.
  */
 export function formatCollectedText(result: TakenOverResult, i18n: I18n): string {
-  const { added, duplicates: duplicateCount, relinked: relinkedCount, found } = result;
+  const { added, duplicates: duplicateCount, relinked: relinkedCount, found, linkedGoProChapterCount } = result;
   const sentences: string[] = [];
   if (added === 0) {
     sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
@@ -77,6 +77,7 @@ export function formatCollectedText(result: TakenOverResult, i18n: I18n): string
       ),
     );
   }
+  if (linkedGoProChapterCount > 0) sentences.push(formatGoProChaptersLinkedText(linkedGoProChapterCount, i18n));
   return sentences.join(" ");
 }
 
@@ -86,4 +87,18 @@ export function formatTallyList(found: ScanTally, i18n: I18n): string {
     (sourceKind) => i18n._(SOURCE_KIND_COUNT[sourceKind](found.fileCountBySourceKind[sourceKind] ?? 0)),
   );
   return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(sourceKindCounts);
+}
+
+/** That GoPro chapters were linked automatically, and where to undo it. */
+function formatGoProChaptersLinkedText(linkedGoProChapterCount: number, i18n: I18n): string {
+  return i18n._(
+    msg({
+      comment:
+        "Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone",
+      message: plural(linkedGoProChapterCount, {
+        one: "Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Lösen kannst du es im Menü der Datei.",
+        other: "# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Lösen kannst du sie im Menü der Datei.",
+      }),
+    }),
+  );
 }

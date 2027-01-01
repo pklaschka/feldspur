@@ -1,13 +1,14 @@
 /**
  * Follow-up recordings: a recording that seamlessly continues another (a recorder that splits long recordings, GoPro
- * chapters). Set by hand via the menu on a file in the room “Material”, detected after collecting.
+ * chapters). Set by hand in the room “Material”, for one file through its menu, for several through the bar of chosen
+ * files; only GoPro chapters are linked automatically after collecting.
  *
  * Called from `ipc/sessions.ts`. On the timeline a follow-up recording begins where the one it continues ends
  * (`PlacementBasis` "follows" in `packages/core/src/resolve.ts`).
  */
-import { getEffectivePlainDateTimeMs, type ProjectStore } from "@feldspur/core";
+import type { ProjectStore, Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
-import { toMilliseconds } from "@feldspur/core/time";
+import { getSessionOfSources } from "../material/index.ts";
 
 const E = defineErrors("main/follow-ups", {
   recordingsOtherSessions: defineStateError(),
@@ -22,65 +23,90 @@ export type FollowUpsErrors = ErrorsOf<typeof E>;
 /** Kinds of source that can continue one another. */
 const AV_KINDS = new Set(["audio", "video"]);
 
-/** Up to this gap between end and next start, a file counts as a continuation. */
-const FOLLOW_GAP_DURATION_MS = toMilliseconds({ seconds: 3 });
+/**
+ * Link GoPro chapters after collecting: the camera itself splits a long recording into numbered files (GX01xxxx →
+ * GX02xxxx). Nothing else is linked automatically: a recording started by hand right after another is no follow-up.
+ *
+ * @param addedSourceIds The files that were just collected. Chapters that were there before stay as they are, so a
+ *   link someone removed does not come back.
+ * @returns How many files now continue another one.
+ */
+export function linkGoProChapters(store: ProjectStore, sessionId: string, addedSourceIds: ReadonlySet<string>): number {
+  const recordings = store
+    .listSources(sessionId)
+    .filter((source) => AV_KINDS.has(source.sourceKind) && source.deviceId);
+  const continuedSourceIds = new Set(recordings.map((recording) => recording.continuesSourceId).filter(Boolean));
+  let linkedCount = 0;
+  for (const chapter of recordings) {
+    if (chapter.continuesSourceId) continue;
+    const previousChapter = recordings.find(
+      (recording) =>
+        recording.deviceId === chapter.deviceId &&
+        recording.sourceKind === chapter.sourceKind &&
+        guessNextGoProChapter(recording.fileName) === chapter.fileName.toUpperCase(),
+    );
+    if (!previousChapter || continuedSourceIds.has(previousChapter.id)) continue;
+    if (!addedSourceIds.has(chapter.id) && !addedSourceIds.has(previousChapter.id)) continue;
+    store.updateSource(chapter.id, { continuesSourceId: previousChapter.id });
+    continuedSourceIds.add(previousChapter.id);
+    linkedCount++;
+  }
+  return linkedCount;
+}
 
 /**
- * Detect follow-up recordings after collecting: same device, same kind, and
- * (a) the metadata time of the next file falls at the end of the previous one, or (b) GoPro chapters (GX01xxxx →
- * GX02xxxx). Sets only where nothing is set yet. Returns the number of newly chained files.
+ * Chain recordings: each continues the one before it in `sourceIdsInOrder`. What the chain was linked to outside stays
+ * with it: the recording that came before the first one still does, and one that continued a recording of the chain
+ * continues its last one.
+ *
+ * @returns The session id.
+ * @throws `alreadyFollowed` if two other recordings would have to continue the last one; nothing is changed then.
  */
-export function linkFollowUps(store: ProjectStore, sessionId: string): number {
-  const sources = store
-    .listSources(sessionId)
-    .filter(
-      (sessionSource) => AV_KINDS.has(sessionSource.sourceKind) && sessionSource.deviceId && !sessionSource.mainImageId,
-    );
-  const evidence = store.listEvidence(sessionId);
-  const devices = new Map(store.listDevices(sessionId).map((device) => [device.id, device]));
-  const timeZone = store.getSession(sessionId).timeZone;
-  const deviceOf = new Map(
-    sources.map((recording) => [recording.id, recording.deviceId ? devices.get(recording.deviceId) : undefined]),
+export function chainRecordings(store: ProjectStore, sourceIdsInOrder: readonly string[]): string {
+  const sessionId = getSessionOfSources(store, sourceIdsInOrder);
+  const sourceById = new Map(store.listSources(sessionId).map((source) => [source.id, source]));
+  const chain = [...new Set(sourceIdsInOrder)].map((sourceId) => sourceById.get(sourceId)!);
+  if (chain.some((recording) => !AV_KINDS.has(recording.sourceKind))) throw E.onlyAvFollow();
+  const chainedIds = new Set(chain.map((recording) => recording.id));
+  const [firstRecording, lastRecording] = [chain[0]!, chain.at(-1)!];
+  const [follower, secondFollower] = [...sourceById.values()].filter(
+    ({ id, continuesSourceId }) => continuesSourceId && chainedIds.has(continuesSourceId) && !chainedIds.has(id),
   );
-  const findMetadataStart = (id: string) =>
-    evidence
-      .filter(
-        (evidence) =>
-          evidence.sourceId === id &&
-          evidence.enabled &&
-          (evidence.evidenceKind === "metadata" || evidence.evidenceKind === "filename"),
-      )
-      .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)
-      .map((evidence) => getEffectivePlainDateTimeMs(evidence, deviceOf.get(id), timeZone) - evidence.atMediaMs)[0];
-  const followed = new Set(sources.map((recording) => recording.continuesSourceId).filter(Boolean));
-  let linked = 0;
-  for (const candidate of sources) {
-    if (candidate.continuesSourceId) continue;
-    const peers = sources.filter(
-      (peer) =>
-        peer.id !== candidate.id && peer.deviceId === candidate.deviceId && peer.sourceKind === candidate.sourceKind,
-    );
-    const previous =
-      peers.find((peer) => guessNextGoproChapter(peer.fileName) === candidate.fileName.toUpperCase()) ??
-      peers.find((peer) => {
-        const peerStartPlainDateTimeMs = findMetadataStart(peer.id);
-        const candidateStartPlainDateTimeMs = findMetadataStart(candidate.id);
-        if (
-          peerStartPlainDateTimeMs === undefined ||
-          candidateStartPlainDateTimeMs === undefined ||
-          peer.durationMs === null
-        )
-          return false;
-        return (
-          Math.abs(peerStartPlainDateTimeMs + peer.durationMs - candidateStartPlainDateTimeMs) <= FOLLOW_GAP_DURATION_MS
-        );
-      });
-    if (!previous || followed.has(previous.id) || previous.continuesSourceId === candidate.id) continue;
-    store.updateSource(candidate.id, { continuesSourceId: previous.id });
-    followed.add(previous.id);
-    linked++;
+  if (secondFollower) {
+    const followedLabel = sourceById.get(secondFollower.continuesSourceId!)!.label;
+    throw E.alreadyFollowed({ taken: secondFollower.label, prev: followedLabel });
   }
-  return linked;
+  const continuedRecordings = follower ? chain : chain.slice(0, -1);
+  const recordingWithoutLength = continuedRecordings.find((recording) => recording.durationMs === null);
+  if (recordingWithoutLength) throw E.lengthUnknown({ label: recordingWithoutLength.label });
+  const sourceIdBeforeChain = findSourceIdBeforeChain(sourceById, firstRecording.id, chainedIds);
+  store.transaction(() => {
+    for (const [position, recording] of chain.entries()) {
+      const previousSourceId = position === 0 ? sourceIdBeforeChain : chain[position - 1]!.id;
+      store.updateSource(recording.id, { continuesSourceId: previousSourceId });
+    }
+    if (follower) store.updateSource(follower.id, { continuesSourceId: lastRecording.id });
+  });
+  return sessionId;
+}
+
+/**
+ * Separate recordings of a chain from each other: each that comes after another of them no longer continues anything.
+ * Links to recordings that are not in `sourceIds` stay, except where such a recording is between two of them.
+ *
+ * @returns The session id.
+ */
+export function separateRecordings(store: ProjectStore, sourceIds: readonly string[]): string {
+  const sessionId = getSessionOfSources(store, sourceIds);
+  const sourceById = new Map(store.listSources(sessionId).map((source) => [source.id, source]));
+  const separatedIds = new Set(sourceIds);
+  const laterIds = [...separatedIds].filter((sourceId) =>
+    getContinuedSourceIds(sourceById, sourceId).some((continuedSourceId) => separatedIds.has(continuedSourceId)),
+  );
+  store.transaction(() => {
+    for (const sourceId of laterIds) store.updateSource(sourceId, { continuesSourceId: null });
+  });
+  return sessionId;
 }
 
 /** Set a follow-up recording: sourceId seamlessly continues prevId (null = detach). */
@@ -113,8 +139,41 @@ export function setFollows(store: ProjectStore, sourceId: string, prevId: string
   return source.sessionId;
 }
 
-/** GoPro chapters: GX010123.MP4 → GX020123.MP4 (also GH/GL). */
-function guessNextGoproChapter(fileName: string): string | null {
+/**
+ * The recording the first one of a new chain continues: the one it continues already. Where that one continues a
+ * recording of the chain itself, it is the next one before all of them, so no circle can arise.
+ */
+function findSourceIdBeforeChain(
+  sourceById: ReadonlyMap<string, Source>,
+  firstSourceId: string,
+  chainedIds: ReadonlySet<string>,
+): string | null {
+  const continuedSourceIds = getContinuedSourceIds(sourceById, firstSourceId);
+  const earliestChainedIndex = continuedSourceIds.findLastIndex((sourceId) => chainedIds.has(sourceId));
+  return continuedSourceIds[earliestChainedIndex + 1] ?? null;
+}
+
+/** The recordings a recording continues, directly or through others, the nearest first. */
+function getContinuedSourceIds(sourceById: ReadonlyMap<string, Source>, sourceId: string): string[] {
+  const continuedSourceIds: string[] = [];
+  let continuedSourceId = sourceById.get(sourceId)?.continuesSourceId;
+  // A project file with a circle in it must not hang the app.
+  while (continuedSourceId && !continuedSourceIds.includes(continuedSourceId)) {
+    continuedSourceIds.push(continuedSourceId);
+    continuedSourceId = sourceById.get(continuedSourceId)?.continuesSourceId;
+  }
+  return continuedSourceIds;
+}
+
+/**
+ * The name of the next chapter of a GoPro recording (also GH and GL), `null` for any other file.
+ *
+ * @example guessNextGoProChapter("GX010123.MP4") // "GX020123.MP4"
+ * @example guessNextGoProChapter("gh090123.mp4") // "GH100123.MP4"
+ * @example guessNextGoProChapter("GX990123.MP4") // null
+ * @example guessNextGoProChapter("C0001.MP4") // null
+ */
+function guessNextGoProChapter(fileName: string): string | null {
   const match = /^(G[HXL])(\d{2})(\d{4})(\.\w+)$/i.exec(fileName);
   if (!match) return null;
   const next = Number(match[2]) + 1;

@@ -3,13 +3,14 @@
  * new one.
  */
 import { useState, type DragEvent } from "react";
-import { endChosenDrag, isChosenFilesDrag } from "../drag.ts";
+import { endChosenDrag, hasPointerMovedAway, isChosenFilesDrag } from "../drag.ts";
 import { material } from "../store.ts";
 
 /**
  * A place the chosen files can be dragged onto. Spread `targetProps` on the element that is the place: it then takes the
  * drop and carries `data-over` while the files hover over it, so its styles can frame it. `isOver` says the same to
- * the component, so it can tell what letting go would do. Files dragged in from the system pass through to the room.
+ * the component, so it can tell what letting go would do. Nothing can be dropped before the pointer has moved a little
+ * (`hasPointerMovedAway`). Files dragged in from the system pass through to the room.
  *
  * @param options.disabled The place takes nothing, such as a device that already holds every chosen file.
  * @param options.onDrop Called when the chosen files are dropped here.
@@ -19,7 +20,7 @@ export function useDropTarget(options: { disabled?: boolean; onDrop: () => void 
   const isDraggingChosen = material.useValue((state) => state.isDraggingChosen);
   // A drag given up with Esc ends without leaving the place.
   if (isOver && !isDraggingChosen) setIsOver(false);
-  const acceptsDrag = (event: DragEvent) => !options.disabled && isChosenFilesDrag(event);
+  const acceptsDrag = (event: DragEvent) => !options.disabled && isChosenFilesDrag(event) && hasPointerMovedAway(event);
   const allowDrop = (event: DragEvent) => {
     if (!acceptsDrag(event)) return;
     event.preventDefault();

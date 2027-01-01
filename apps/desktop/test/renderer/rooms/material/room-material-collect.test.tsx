@@ -29,6 +29,7 @@ const TAKEN: ImportResult = {
   added: 5,
   duplicates: 0,
   relinked: 0,
+  linkedGoProChapterCount: 0,
   found: TALLY,
   warnings: [],
   skipped: null,
@@ -59,6 +60,12 @@ describe("the message after collecting", () => {
   it("says what was already there and which missing originals came back", () => {
     expect(formatCollectedText({ ...TAKEN, added: 0, duplicates: 3, relinked: 1 }, i18n)).toBe(
       "Nichts Neues eingesammelt. 3 Dateien waren schon da. Ein fehlendes Original ist wieder da.",
+    );
+  });
+
+  it("says that GoPro chapters were linked and where to undo it", () => {
+    expect(formatCollectedText({ ...TAKEN, linkedGoProChapterCount: 2 }, i18n)).toContain(
+      " 2 GoPro-Kapitel setzen jetzt das Kapitel davor fort. Lösen kannst du sie im Menü der Datei.",
     );
   });
 });

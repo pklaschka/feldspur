@@ -1,19 +1,20 @@
 /**
  * The bar of the room “Material” while files are chosen: how many, and what can be done with all of them at once.
  */
-import { formatFileCount } from "../../i18n/index.ts";
+import { formatFileCount } from "../../../i18n/index.ts";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceView } from "../../../shared/api/index.ts";
-import { getCurrentPlatform, useCommandInfo, useEscapeCommand } from "../../commands/index.ts";
-import { MATERIAL_COMMANDS } from "./commands.ts";
-import { useErrorToast } from "../../errors/index.ts";
-import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
-import { DRAG_PICTURE_ID } from "./drag.ts";
-import { NewDeviceZone } from "./devices/index.ts";
+import type { ImageKind, SessionView, SourceView } from "../../../../shared/api/index.ts";
+import { getCurrentPlatform, useCommandInfo, useEscapeCommand } from "../../../commands/index.ts";
+import { MATERIAL_COMMANDS } from "../commands.ts";
+import { useErrorToast } from "../../../errors/index.ts";
+import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
+import { DRAG_PICTURE_ID } from "../drag.ts";
+import { NewDeviceZone } from "../devices/index.ts";
+import { RecordingChainButton } from "./RecordingChainButton.tsx";
 import styles from "./SelectionBar.module.css";
-import { material } from "./store.ts";
-import { useSessionChangeMutation } from "../../files/index.ts";
-import { getChosenPhotoStack, getKindToSwitchAllTo } from "./model/index.ts";
+import { material } from "../store.ts";
+import { useSessionChangeMutation } from "../../../files/index.ts";
+import { getChosenPhotoStack, getKindToSwitchAllTo } from "../model/index.ts";
 
 /** How many short labels the picture under the pointer names; more would make it wider than a device. */
 const DRAG_PICTURE_LABEL_LIMIT = 3;
@@ -74,15 +75,20 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView
   const { sources, sessionView } = props;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const chosenSourceIds = sources.map((source) => source.id);
-  const changeAndChooseNone = (sessionChange: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
+  const changeAndChooseNone = (
+    sessionChange: Parameters<typeof sessionChangeMutation.mutate>[0],
+    onChanged?: (sessionViewAfter: SessionView) => void,
+  ) =>
     sessionChangeMutation.mutate(sessionChange, {
-      onSuccess: () => material.send({ type: "chooseNone" }),
+      onSuccess: (sessionViewAfter) => {
+        onChanged?.(sessionViewAfter);
+        material.send({ type: "chooseNone" });
+      },
       onError: showErrorToast,
     });
   const sharedDeviceId = sources.every((source) => source.deviceId === sources[0]?.deviceId)
     ? sources[0]?.deviceId
     : undefined;
-  const kindToSwitchTo = getKindToSwitchAllTo(sources);
   const chosenPhotoStack = getChosenPhotoStack(sources);
   return (
     <>
@@ -105,28 +111,41 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView
           </Trans>
         </Button>
       )}
-      {kindToSwitchTo && (
-        <Button
-          size="sm"
-          onClick={() => changeAndChooseNone((platform) => platform.setSourcesKind(chosenSourceIds, kindToSwitchTo))}
-        >
-          {kindToSwitchTo === "diary" ? (
-            <Trans comment="Button in the bar of chosen files: the chosen photos become diary pages">
-              Als Tagebuchseiten führen
-            </Trans>
-          ) : (
-            <Trans comment="Button in the bar of chosen files: the chosen diary pages become photos">
-              Als Fotos führen
-            </Trans>
-          )}
-        </Button>
-      )}
+      <RecordingChainButton sources={sources} sessionView={sessionView} onChange={changeAndChooseNone} />
+      <ImageKindButton
+        sources={sources}
+        onSwitchTo={(imageKind) =>
+          changeAndChooseNone((platform) => platform.setSourcesKind(chosenSourceIds, imageKind))
+        }
+      />
       <Button size="sm" onClick={() => changeAndChooseNone((platform) => platform.removeSources(chosenSourceIds))}>
         <Trans comment="Button in the bar of chosen files: removes them from the session; the originals stay">
           Aus dem Einsatz nehmen
         </Trans>
       </Button>
     </>
+  );
+}
+
+/**
+ * The button that makes diary pages of the chosen photos, or photos of the chosen diary pages; nothing for other files
+ * or a mix.
+ */
+function ImageKindButton(props: { sources: readonly SourceView[]; onSwitchTo: (imageKind: ImageKind) => void }) {
+  const kindToSwitchTo = getKindToSwitchAllTo(props.sources);
+  if (!kindToSwitchTo) return null;
+  return (
+    <Button size="sm" onClick={() => props.onSwitchTo(kindToSwitchTo)}>
+      {kindToSwitchTo === "diary" ? (
+        <Trans comment="Button in the bar of chosen files: the chosen photos become diary pages">
+          Als Tagebuchseiten führen
+        </Trans>
+      ) : (
+        <Trans comment="Button in the bar of chosen files: the chosen diary pages become photos">
+          Als Fotos führen
+        </Trans>
+      )}
+    </Button>
   );
 }
 

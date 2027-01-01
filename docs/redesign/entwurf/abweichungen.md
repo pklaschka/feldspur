@@ -118,6 +118,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **76 · Dritter Knopf „Ordner einsammeln…“.** Entwurf: Werkzeugleiste mit „Originale prüfen“ und „+ Dateien wählen…“. App: Drei Knöpfe: „Originale prüfen“, „Ordner einsammeln…“, „Dateien einsammeln…“.
 
 - **Filter nach Art mit Zeichen in der Farbe der Art** (Testrunde vom 27.12.2026). Entwurf: Nur „ohne Uhrzeit“ und „Original fehlt“ sind farbig, „Video“, „Ton“, „Fotos“ und „Tagebuch“ grau ohne Zeichen. App: Vor dem Wort steht das Zeichen der Art in ihrer Farbe, und der Grund ist sanft in dieser Farbe getönt (`--kind-…-soft`), wie auf den Karten der Geräte und auf der Achse. Um jeden Filter liegt ein feiner Rand im selben Ton, denn der sanfte Grund ist fast so hell wie der Raumgrund und verschwämme mit ihm, am stärksten das Grün von „Ton“ (Testrunde 3 vom 27.12.2026). Der Rand gilt für alle Filterreihen, auch in „Entscheiden“ und im Änderungsprotokoll, dort in Grau. „Weiteres“ bleibt grau. Damit „ohne Uhrzeit“ und „Original fehlt“ weiter auffallen, ist nur bei ihnen auch die Schrift farbig; der gewählte Filter ist wie bisher dunkel.
+- **Aufnahmen aneinanderhängen** (#410). Ergänzung ohne Entwurf. App: Sind in der Auswahlleiste mindestens zwei Aufnahmen einer Art von einem Gerät gewählt, steht dort „Aneinanderhängen“: Jede setzt danach die davor fort. Sind sie schon eine Kette, steht dort „Voneinander lösen“. Feldspur verknüpft von selbst nur noch GoPro-Kapitel.
 - **Details einer Datei** (Testrunde vom 27.12.2026). Ergänzung ohne Entwurf. App: Das Kurzzeichen in der Zeile und „Details…“ im Menü „⋯“ öffnen einen Dialog mit Name, Art, Gerät, Länge, Auflösung, Datum und Uhrzeit samt Zeitbelegen, Verknüpfungen und Original. „Lage“ und „Zeitbelege“ sind dieselben Bausteine wie in der Seitenleiste der Datei auf der Zeitachse (`zeitachse-datei`).
 
 ### Material, leer (`leer`)
@@ -530,7 +531,7 @@ Diese Punkte folgen dem Entwurf bis auf das Genannte.
 
 - **73 · Bild am Dateinamen.** Statt einer Lupe zeigt der Dateiname eines Fotos oder Bildscans das Bild größer, solange der Zeiger darauf ruht oder die Auswahlbox der Zeile den Fokus hat.
 - **81 · Hinweis der Auswahlleiste.** Er steht rechts in derselben Zeile, nicht in einer zweiten. Eine zweite Zeile verschöbe die Liste.
-- **83 · Geräte beim Ziehen.** Jedes Gerät ohne gezogene Datei zeigt nur seine ersten drei Dateien und darunter „noch 4 Videos“. So sieht man, was darin steckt, und beim Überfahren springt nichts. Geräte mit höchstens drei Dateien bleiben ganz.
+- **83 · Geräte beim Ziehen.** Jedes Gerät zeigt nur seine ersten drei Dateien und darunter „noch 4 Videos“, auch das, aus dem gezogen wird (#446; im Entwurf nur Geräte ohne gezogene Datei). So sieht man, was darin steckt, und beim Überfahren springt nichts. Geräte mit höchstens drei Dateien bleiben ganz.
 - **36, 75 · Hinweise.** Sie tragen ein Warnzeichen, damit der Ton nicht nur an der Farbe hängt.
 - **195 · Reihenfolge der Aufnahmen.** Der Entwurf sortiert nach Kürzel und bietet keine Wahl. Die App hat über der Liste die Wahl „Reihenfolge“ mit „nach Zeit“ (Vorgabe) und „nach Kürzel“.
 - **332 · Größen.** Dateigrößen stehen als „kB“ mit kleinem k, das ist die richtige Einheit.

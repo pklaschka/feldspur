@@ -243,7 +243,7 @@ msgid "{chosenCount, plural, =0 {Einsätze ausgeben} one {Einen Einsatz ausgeben
 msgstr "{chosenCount, plural, =0 {Export field sessions} one {Export one field session} other {Export # field sessions}}"
 
 #. In the bar shown while files are chosen; #: how many
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 msgstr "{chosenCount, plural, one {# file chosen} other {# files chosen}}"
 
@@ -848,6 +848,11 @@ msgstr "{firstFileLabel} = {secondFileLabel} at <0>{plainTimeString}</0>"
 msgid "{firstFileLabel} bei {firstAtMediaDigits} = {secondFileLabel} bei {secondAtMediaDigits}"
 msgstr "{firstFileLabel} at {firstAtMediaDigits} = {secondFileLabel} at {secondAtMediaDigits}"
 
+#. {firstLabel}, {lastLabel}: short labels of the first and the last of several files, “A-01 bis A-08”
+#: apps/desktop/src/renderer/rooms/material/selection/recordingChainText.ts
+msgid "{firstLabel} bis {lastLabel}"
+msgstr "{firstLabel} to {lastLabel}"
+
 #. Link below a device's table: shows the device's photos, which the list leaves out by default
 #: apps/desktop/src/renderer/rooms/material/devices/FoldLabel.tsx
 msgid "{foldedCount, plural, one {# Foto zeigen} other {# Fotos zeigen}}"
@@ -932,6 +937,11 @@ msgstr "Transcribe {label} {fileName}"
 #: apps/desktop/src/renderer/project/overview/fieldCalendar/CalendarSessionFacts.tsx
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lineCount, plural, one {# line} other {# lines}}"
+
+#. Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone
+#: apps/desktop/src/renderer/rooms/material/collecting/collectText.ts
+msgid "{linkedGoProChapterCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Lösen kannst du es im Menü der Datei.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Lösen kannst du sie im Menü der Datei.}}"
+msgstr "{linkedGoProChapterCount, plural, one {One GoPro chapter now continues the chapter before it. You can undo this in the file's menu.} other {# GoPro chapters now continue the chapter before them. You can undo this in the file's menu.}}"
 
 #. Dialog “Ordner geprüft”: every file of the checksum list is unchanged; #: their number
 #: apps/desktop/src/renderer/rooms/export/exportFolder/FolderCheckDialog.tsx
@@ -1227,6 +1237,16 @@ msgstr "{recordingCount, plural, =0 {No recording on the axis.} one {One recordi
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorSearchIssueMessage.ts
 msgid "{recordingCount, plural, one {{recordingLabels} hat noch keine Uhrzeit. Trag eine ungefähre ein, dann kann Feldspur vergleichen.} other {{recordingLabels} haben noch keine Uhrzeit. Trag ungefähre ein, dann kann Feldspur vergleichen.}}"
 msgstr "{recordingCount, plural, one {{recordingLabels} has no time of day yet. Enter an approximate one, then Feldspur can compare.} other {{recordingLabels} have no time of day yet. Enter approximate ones, then Feldspur can compare.}}"
+
+#. First sentence of the message after several recordings were chained, each now continuing the one before; {recordingLabels}: their short labels in order, “A-01, A-02” or “A-01 bis A-08”
+#: apps/desktop/src/renderer/rooms/material/selection/recordingChainText.ts
+msgid "{recordingCount, plural, one {Eine Aufnahme aneinandergehängt: {recordingLabels}.} other {# Aufnahmen aneinandergehängt: {recordingLabels}.}}"
+msgstr "{recordingCount, plural, one {One recording chained together: {recordingLabels}.} other {# recordings chained together: {recordingLabels}.}}"
+
+#. First sentence of the message after chained recordings were separated again; {recordingLabels}: their short labels in order, “A-01, A-02” or “A-01 bis A-08”
+#: apps/desktop/src/renderer/rooms/material/selection/recordingChainText.ts
+msgid "{recordingCount, plural, one {Eine Aufnahme voneinander gelöst: {recordingLabels}.} other {# Aufnahmen voneinander gelöst: {recordingLabels}.}}"
+msgstr "{recordingCount, plural, one {One recording unchained: {recordingLabels}.} other {# recordings unchained: {recordingLabels}.}}"
 
 #. Message after searching the audio tracks: nothing was compared, because what is left lies at a time the researcher typed; {recordingLabels}: short labels of those recordings, like V-02
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorSearchIssueMessage.ts
@@ -1549,6 +1569,11 @@ msgstr "{unsyncedCount, plural, one {one clock not synced} other {# clocks not s
 msgid "{untimedCount, plural, one { Ein Eintrag ohne Uhrzeit fehlt dort.} other { # Einträge ohne Uhrzeit fehlen dort.}}"
 msgstr "{untimedCount, plural, one { One entry without a time is missing there.} other { # entries without a time are missing there.}}"
 
+#. Second sentence of the message after chained recordings were separated: some of them got their time of day only from the chain
+#: apps/desktop/src/renderer/rooms/material/selection/recordingChainText.ts
+msgid "{untimedCount, plural, one {Eine davon hat jetzt keine Uhrzeit.} other {# davon haben jetzt keine Uhrzeit.}}"
+msgstr "{untimedCount, plural, one {One of them has no time of day now.} other {# of them have no time of day now.}}"
+
 #. Import dialog, warning; {untimedTranscriptLineCount}: lines of the transcript file whose time is missing or damaged
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "{untimedTranscriptLineCount, plural, one {Eine Zeile der Datei hat keine lesbare Zeit und wird ausgelassen.} other {# Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.}}"
@@ -1719,7 +1744,7 @@ msgid "<0>{plainTimeString}</0> Uhr"
 msgstr "<0>{plainTimeString}</0>"
 
 #. Hint in the bar of chosen files; {shiftKey}: name of the Shift key
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "<0>{shiftKey}</0> + Klick wählt einen Bereich. Zieh Dateien auf ein anderes Gerät."
 msgstr "<0>{shiftKey}</0> + click chooses a range. Drag files onto another device."
 
@@ -2336,7 +2361,7 @@ msgid "Als Foto führen"
 msgstr "Treat as photo"
 
 #. Button in the bar of chosen files: the chosen diary pages become photos
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "Als Fotos führen"
 msgstr "Treat as photos"
 
@@ -2396,7 +2421,7 @@ msgid "Als Tagebuchseite führen"
 msgstr "Treat as diary page"
 
 #. Button in the bar of chosen files: the chosen photos become diary pages
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "Als Tagebuchseiten führen"
 msgstr "Treat as diary pages"
 
@@ -2495,14 +2520,14 @@ msgid "Andere Stelle wählen. Die Aufnahmen bleiben zueinander, wie sie liegen."
 msgstr "Choose another place. The recordings stay aligned with each other as they are."
 
 #. Button in the bar of chosen files: opens the dialog that moves them into another session
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "Anderer Einsatz…"
 msgstr "Other field session…"
 
 #. Button in the bar of chosen files: opens the list of devices
 #. Heading of the dialog that puts a file under another device
 #: apps/desktop/src/renderer/rooms/material/fileDialogs/FileMove.tsx
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "Anderes Gerät"
 msgstr "Other device"
 
@@ -2556,6 +2581,11 @@ msgstr "Save change log"
 #: apps/desktop/src/renderer/project/changeLog/ChangeLog.tsx
 msgid "Änderungsprotokoll, neueste zuerst"
 msgstr "Change log, newest first"
+
+#. Button in the bar of chosen files: the chosen recordings become one chain, each continuing the one before without a gap, as a recorder splits a long recording
+#: apps/desktop/src/renderer/rooms/material/selection/RecordingChainButton.tsx
+msgid "Aneinanderhängen"
+msgstr "Chain together"
 
 #. Name of the grip at the start of an episode on the time axis; {episodeNumber}: the episode's number
 #: apps/desktop/src/renderer/rooms/timeline/axis/episodes/EpisodeTrackItem.tsx
@@ -3008,7 +3038,7 @@ msgstr "No still image could be read from {fileName}."
 #. Entry in a file's menu in the room “Material”
 #. Entry in the menu “⋯” in the sidebar of a file on the time axis
 #: apps/desktop/src/renderer/rooms/material/fileRows/FileMenu.tsx
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 #: apps/desktop/src/renderer/rooms/timeline/fileInspector/FileActions.tsx
 msgid "Aus dem Einsatz nehmen"
 msgstr "Take out of the field session"
@@ -3201,7 +3231,7 @@ msgid "Außerdem"
 msgstr "Also"
 
 #. Name of the bar shown while files are chosen
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "Auswahl"
 msgstr "Selection"
 
@@ -6874,6 +6904,16 @@ msgstr "every change to this field session"
 msgid "Jede Entscheidung steht mit deiner Begründung im Begleitprotokoll und lässt sich unter „Entschieden“ zurücknehmen. Was auf eine Uhr wartet, klärst du bei den Uhren."
 msgstr "Every decision goes into the provenance log with your reason and can be taken back under “Decided”. What waits for a clock you settle at the clocks."
 
+#. Second sentence of the message after several recordings were chained: what put them in order
+#: apps/desktop/src/renderer/rooms/material/selection/recordingChainText.ts
+msgid "Jede setzt jetzt die davor fort, geordnet nach dem Dateinamen."
+msgstr "Each now continues the one before it, in the order of the file names."
+
+#. Second sentence of the message after several recordings were chained: what put them in order
+#: apps/desktop/src/renderer/rooms/material/selection/recordingChainText.ts
+msgid "Jede setzt jetzt die davor fort, geordnet nach der Uhrzeit."
+msgstr "Each now continues the one before it, in the order of the times of day."
+
 #: apps/desktop/src/renderer/project/projectExport/defaults/ProjectExportDefaultsPage.tsx
 msgid "Jeder Einsatz bekommt darin einen Unterordner mit Datum und Namen."
 msgstr "Each field session gets a subfolder in it, with its date and name."
@@ -7939,7 +7979,7 @@ msgid "Neues Gerät"
 msgstr "New device"
 
 #. Entry in the list of devices for the chosen files: asks for the name of a new device
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "Neues Gerät…"
 msgstr "New device…"
 
@@ -9743,7 +9783,7 @@ msgstr "Stills"
 #. Button in the bar of chosen files: the chosen photos show the same and become one stack that counts as one photo; the earliest lies on top
 #. Button that stacks the photo onto the chosen one
 #: apps/desktop/src/renderer/rooms/material/fileDialogs/FileDialogs.tsx
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "Stapeln"
 msgstr "Stack"
 
@@ -10428,7 +10468,7 @@ msgstr "Moved or new drive?"
 #. Name of a key as printed on the keyboard
 #. Name of the Shift key
 #: apps/desktop/src/renderer/commands/label.ts
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx
 msgid "Umschalt"
 msgstr "Shift"
 
@@ -10707,6 +10747,11 @@ msgstr "Detach from page {linkedFileLabel}"
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Von: hier"
 msgstr "From: here"
+
+#. Button in the bar of chosen files: the chosen recordings are one chain, each continuing the one before; afterwards they no longer do
+#: apps/desktop/src/renderer/rooms/material/selection/RecordingChainButton.tsx
+msgid "Voneinander lösen"
+msgstr "Unchain"
 
 #. Backups: reason of a backup written before the project file was updated for a new version
 #: apps/desktop/src/renderer/project/backups/Backups.tsx

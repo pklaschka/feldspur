@@ -115,6 +115,8 @@ export const IPC = {
   setSourceKind: "source:kind",
   setImageDescription: "source:image-description",
   setFollows: "source:follows",
+  chainRecordings: "sources:chain",
+  separateRecordings: "sources:separate",
   addTranscriptLine: "recording-transcript:add",
   previewRecordingTranscriptImport: "recording-transcript:preview-import",
   importRecordingTranscript: "recording-transcript:import",
