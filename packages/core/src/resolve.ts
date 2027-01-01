@@ -1340,7 +1340,7 @@ function compareContextLocations(a: ContextLocation, b: ContextLocation): number
 /** Kind of an anchor as a word for the `detail` of derived evidence. */
 function getAnchorLabel(kind: SyncAnchor["kind"]): string {
   switch (kind) {
-    case "clap":
+    case "sharp-sound":
       return "Sync-Signal";
     case "audio-correlation":
       return "Tonspur-Vergleich";

@@ -191,7 +191,7 @@ export type ChangedFileDetail = keyof typeof CHANGED_FILE_DETAIL_COLUMNS;
  * ID, so the third part of the ID is new for every session with a sound recording (accepted before the first release,
  * Zuri, 26.12.2026). 12: a recording that begins before the montage or after its end (idle time there does not make the
  * montage longer) is listed in the session transcript and says that the montage leaves it out; so do its transcript
- * lines and claps. The third part of the montage ID is new for these sessions, all others keep theirs.
+ * lines and sharp sounds. The third part of the montage ID is new for these sessions, all others keep theirs.
  */
 export const FINGERPRINT_VERSION = 12;
 

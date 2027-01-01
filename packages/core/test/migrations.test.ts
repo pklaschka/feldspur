@@ -417,10 +417,10 @@ describe("migrations of the project file", () => {
     // When: Feldspur opens it
     const store = ProjectStore.open(file);
     try {
-      // Then: the anchor keeps its sentence and has no clap count
+      // Then: the anchor keeps its sentence and has no count
       expect(
-        store.listAnchors("s1").map(({ id, note, matchingClapCount }) => ({ id, note, matchingClapCount })),
-      ).toEqual([{ id: "k1", note: "3 Klatscher passen zusammen", matchingClapCount: null }]);
+        store.listAnchors("s1").map(({ id, note, matchingSharpSoundCount }) => ({ id, note, matchingSharpSoundCount })),
+      ).toEqual([{ id: "k1", note: "3 Klatscher passen zusammen", matchingSharpSoundCount: null }]);
     } finally {
       store.close();
     }
@@ -1000,7 +1000,7 @@ describe("migrations of the project file", () => {
       { key: "project_name", value: "Markt" },
     ]);
     expect(getLoggedRows("sync_anchors")).toEqual([
-      { id: "a1", kind: "clap" },
+      { id: "a1", kind: "sharp-sound" },
       { id: "a1", kind: "manual" },
     ]);
     expect(getLoggedRows("episode_edits")).toEqual([

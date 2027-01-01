@@ -52,7 +52,7 @@ for (const anchorArg of anchors) {
   if (!anchorMatch) throw new Error(`Anchor format: a.ext@sec=b.ext@sec, not ${anchorArg}`);
   store.addAnchor({
     sessionId: session.id,
-    kind: "clap",
+    kind: "sharp-sound",
     a: { sourceId: requireSource(anchorMatch[1]!).id, atMediaMs: Math.round(Number(anchorMatch[2]) * 1000) },
     b: { sourceId: requireSource(anchorMatch[3]!).id, atMediaMs: Math.round(Number(anchorMatch[4]) * 1000) },
   });

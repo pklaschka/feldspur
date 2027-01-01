@@ -101,12 +101,13 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
       "V-02",
     ]);
 
-    // When: the recorder is the reference and the clap is set as anchor, then both camera clips are placed correctly
+    // When: the recorder is the reference and the sharp sound is set as anchor, then both camera clips are placed
+    // correctly
     const findSource = (fileName: string) => result.sources.find((source) => source.fileName === fileName)!;
     store.setReferenceDevice(findSource("ZOOM0004.m4a").deviceId!);
     store.addAnchor({
       sessionId: session.id,
-      kind: "clap",
+      kind: "sharp-sound",
       a: { sourceId: findSource("ZOOM0004.m4a").id, atMediaMs: 80_000 },
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });

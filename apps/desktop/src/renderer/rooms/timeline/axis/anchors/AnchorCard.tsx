@@ -211,7 +211,7 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
           </b>
           , über die Tonspur gefunden, auf {anchorPrecision} genau.
         </Trans>
-      ) : anchor.kind === "clap" ? (
+      ) : anchor.kind === "sharp-sound" ? (
         <Trans>
           Derselbe Moment um{" "}
           <b>
@@ -245,7 +245,7 @@ function AnchorKindSentence({ anchor, anchorPrecision }: { anchor: AnchorView; a
       {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s" */}
       {anchor.kind === "audio-correlation" ? (
         <Trans>Derselbe Moment in beiden Dateien, über die Tonspur gefunden, auf {anchorPrecision} genau.</Trans>
-      ) : anchor.kind === "clap" ? (
+      ) : anchor.kind === "sharp-sound" ? (
         <Trans>Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf {anchorPrecision} genau.</Trans>
       ) : (
         <Trans>Derselbe Moment in beiden Dateien, von Hand gezeigt, auf {anchorPrecision} genau.</Trans>

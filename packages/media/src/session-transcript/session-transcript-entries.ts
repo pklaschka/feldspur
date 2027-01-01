@@ -1,7 +1,7 @@
 /**
  * The entries of the session transcript, one function per kind: cards and episodes, recordings and photos, diary
- * entries, claps, transcript lines. `createSessionTranscript` (`session-transcript.ts`) collects, sorts and completes
- * them.
+ * entries, sharp sounds, transcript lines. `createSessionTranscript` (`session-transcript.ts`) collects, sorts and
+ * completes them.
  */
 import {
   compareShortLabels,
@@ -206,32 +206,32 @@ export function createDiaryEntryDrafts(
   return drafts;
 }
 
-/** Confirmed claps as sync signal. */
+/** Confirmed sharp sounds as sync signal. */
 export function createSyncSignalDrafts(basis: SessionTranscriptEntryBasis): SessionTranscriptEntryDraft[] {
   const { timelineInput, resolvedTimeline, plan, getSourceLabel } = basis;
   const { drafts, push } = createDraftList();
   for (const anchor of timelineInput.anchors) {
-    if (anchor.proposed || anchor.kind !== "clap") continue;
-    const clapPlacement = resolvedTimeline.placements.get(anchor.a.sourceId);
-    if (!clapPlacement) continue;
-    const clapPlainDateTimeMs = clapPlacement.startPlainDateTimeMs + anchor.a.atMediaMs;
-    const montageMs = getClampedMontageMs(plan, clapPlainDateTimeMs);
+    if (anchor.proposed || anchor.kind !== "sharp-sound") continue;
+    const sharpSoundPlacement = resolvedTimeline.placements.get(anchor.a.sourceId);
+    if (!sharpSoundPlacement) continue;
+    const sharpSoundPlainDateTimeMs = sharpSoundPlacement.startPlainDateTimeMs + anchor.a.atMediaMs;
+    const montageMs = getClampedMontageMs(plan, sharpSoundPlainDateTimeMs);
     if (montageMs === null) continue;
     push(
       {
         montageMs,
         kind: "sync",
-        plainTimeString: toPlainTimeString(clapPlainDateTimeMs),
+        plainTimeString: toPlainTimeString(sharpSoundPlainDateTimeMs),
         head: "Sync-Signal",
         body: `Klatschen in ${getSourceLabel(anchor.a.sourceId)} und ${getSourceLabel(anchor.b.sourceId)}, Anker für den Abgleich`,
         origin: {
           kind: "sync",
           id: anchor.a.sourceId,
           atMediaMs: anchor.a.atMediaMs,
-          plainDateTimeMs: clapPlainDateTimeMs,
+          plainDateTimeMs: sharpSoundPlainDateTimeMs,
         },
       },
-      clapPlainDateTimeMs,
+      sharpSoundPlainDateTimeMs,
     );
   }
   return drafts;

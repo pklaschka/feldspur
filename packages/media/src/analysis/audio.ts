@@ -9,9 +9,9 @@
  *
  * Context: computing core for the “Abgleichen” (sync) step and for the volume in the montage video. Except for
  * `computeEnvelope` (starts ffmpeg) everything is pure. Called by `packages/media/src/analysis/analyze.ts` (envelope and idle
- * gaps per source, stored in the project file), `packages/media/src/analysis/sync.ts` (offset and claps for anchor suggestions)
- * and `packages/media/src/montage/montage-video.ts` (filter chain of the volume). The core computes the episodes
- * from the idle gaps (`packages/core/src/episodes.ts`).
+ * gaps per source, stored in the project file), `packages/media/src/analysis/sync.ts` (offset and sharp sounds for
+ * anchor suggestions) and `packages/media/src/montage/montage-video.ts` (filter chain of the volume). The core computes
+ * the episodes from the idle gaps (`packages/core/src/episodes.ts`).
  */
 import { roundToDecimals } from "@feldspur/core/round";
 import { COMPRESSOR, toGain, LIMIT_DB, type AppliedVolume } from "@feldspur/core";

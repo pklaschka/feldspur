@@ -521,8 +521,9 @@ und sein Tooltip sagt, warum). Knopf und laufende Suche lösen einander ab: Die 
 Gesucht wird für jede Uhr ohne Anker, auch für eine geschätzte („von Hand“, „Uhr stimmt“, angesagte Uhrzeit), sonst käme
 nach dem Löschen eines Ankers nie wieder ein Vorschlag. Eine geschätzte Uhr vergleicht die Suche nur mit Aufnahmen, deren
 Lage feststeht, und nur zehn Minuten um die Schätzung; weiter weg gibt es Zufallstreffer. Ein schwacher
-Treffer (ein einzelner Klatscher, eine vage Ähnlichkeit) zählt dort nur so weit neben der Schätzung, wie sie selbst
-ungenau ist, mindestens eine Minute (`MIN_WEAK_PROPOSAL_DISTANCE_MS`); ab zwei passenden Klatschern gilt er auch weiter weg. Ihr Vorschlag steht neben der
+Treffer (ein einzelnes kurzes, lautes Geräusch, eine vage Ähnlichkeit) zählt dort nur so weit neben der Schätzung, wie
+sie selbst ungenau ist, mindestens eine Minute (`MIN_WEAK_PROPOSAL_DISTANCE_MS`); ab zwei passenden Geräuschen gilt er
+auch weiter weg. Ihr Vorschlag steht neben der
 Schätzung (`DeviceClockBasis`), und „Uhr stimmt“ oder eine getippte Abweichung erledigt ihn. War nichts zu vergleichen,
 nennt die Suche den Grund als Wert (`AnchorSearchIssue`, `packages/media/src/analysis/sync.ts`) und `getAnchorSearchIssueMessage`
 macht daraus den Satz: warum nicht, und was hilft.

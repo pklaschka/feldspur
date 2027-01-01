@@ -748,4 +748,26 @@ export const MIGRATIONS: readonly string[] = [
     WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.is_day_open') IS NOT NULL;
   ALTER TABLE sessions ADD COLUMN is_date_unknown INTEGER NOT NULL DEFAULT 0;
   `,
+  // 39: an anchor found from sharp sounds says so, as in the code (`SyncAnchor.kind` and its
+  // `matchingSharpSoundCount`): the analysis recognizes any short, loud sound, a door as well as a clap. The change log
+  // gets the new name and the new value too, so undoing a step writes them back; only in rows of anchors, as other
+  // tables have a `kind` of their own.
+  // Notes stay as they are, also the sentences about claps the analysis wrote before stage 23 (owner's decision).
+  // Neither the montage ID nor the export fingerprint contains an anchor's kind or count.
+  `
+  ALTER TABLE sync_anchors RENAME COLUMN matching_clap_count TO matching_sharp_sound_count;
+  UPDATE sync_anchors SET kind = 'sharp-sound' WHERE kind = 'clap';
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.matching_clap_count'), '$.matching_sharp_sound_count',
+      json_extract(before, '$.matching_clap_count'))
+    WHERE table_name = 'sync_anchors' AND json_valid(before) AND json_type(before, '$.matching_clap_count') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.matching_clap_count'), '$.matching_sharp_sound_count',
+      json_extract(after, '$.matching_clap_count'))
+    WHERE table_name = 'sync_anchors' AND json_valid(after) AND json_type(after, '$.matching_clap_count') IS NOT NULL;
+  UPDATE change_log SET before = json_set(before, '$.kind', 'sharp-sound')
+    WHERE table_name = 'sync_anchors' AND json_valid(before) AND json_extract(before, '$.kind') = 'clap';
+  UPDATE change_log SET after = json_set(after, '$.kind', 'sharp-sound')
+    WHERE table_name = 'sync_anchors' AND json_valid(after) AND json_extract(after, '$.kind') = 'clap';
+  `,
 ];

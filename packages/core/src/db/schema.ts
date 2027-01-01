@@ -190,7 +190,7 @@ export const anchors = sqliteTable(
     sessionId: text("session_id")
       .notNull()
       .references(() => sessions.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["clap", "audio-correlation", "manual"] }).notNull(),
+    kind: text("kind", { enum: ["sharp-sound", "audio-correlation", "manual"] }).notNull(),
     aSourceId: text("a_source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
@@ -204,7 +204,7 @@ export const anchors = sqliteTable(
     enabled: bool("enabled").notNull().default(true),
     proposed: bool("proposed").notNull().default(false),
     confidence: real("confidence"),
-    matchingClapCount: integer("matching_clap_count"),
+    matchingSharpSoundCount: integer("matching_sharp_sound_count"),
   },
   (table) => [index("anchors_session").on(table.sessionId)],
 );

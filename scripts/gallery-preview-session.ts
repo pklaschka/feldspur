@@ -152,7 +152,7 @@ export function addDevices(store: ProjectStore): void {
   store.addPerson({ id: "tb", name: "Testperson B", short: "TB" });
   const base = { sessionId: SESSION_ID };
   store.addDevice({ ...base, ...RECORDER, personId: "tb" });
-  // Synced by the clap in `addRecordings`.
+  // Synced by the sharp sound in `addRecordings`.
   store.addDevice({ ...base, id: "tripod", label: "Kamera Stativ", personId: "tb" });
   store.addDevice({
     ...base,
@@ -218,7 +218,7 @@ function at(plainTimeString: string) {
   );
 }
 
-/** The recordings of the designs, and the clap that syncs the camera on the tripod with the recorder. */
+/** The recordings of the designs, and the sharp sound that syncs the camera on the tripod with the recorder. */
 function addRecordings(store: ProjectStore): void {
   addRecording(
     store,
@@ -244,9 +244,9 @@ function addRecordings(store: ProjectStore): void {
   for (const [id, label, fileName, deviceId, start, end] of videos)
     addRecording(store, { id, label, sourceKind: "video", fileName, deviceId }, start, end);
   store.addAnchor({
-    id: "anchor-clap",
+    id: "anchor-sharp-sound",
     sessionId: SESSION_ID,
-    kind: "clap",
+    kind: "sharp-sound",
     a: { sourceId: "a1", atMediaMs: at("10:36:10") - at("10:02") },
     b: { sourceId: "v2", atMediaMs: at("10:36:10") - at("10:33") },
   });

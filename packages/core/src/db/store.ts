@@ -610,7 +610,7 @@ export class ProjectStore {
           enabled: row.enabled,
           proposed: row.proposed,
           confidence: row.confidence,
-          matchingClapCount: row.matchingClapCount,
+          matchingSharpSoundCount: row.matchingSharpSoundCount,
         }),
       );
   }

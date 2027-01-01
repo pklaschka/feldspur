@@ -83,20 +83,22 @@ describe("search for anchors", () => {
   });
 
   it.each`
-    clapCount | foundOffsetMs | estimatedOffsetMs | isSuggested | reason
-    ${1}      | ${47_000}     | ${350_000}        | ${false}    | ${"a single clap minutes from the estimate is chance"}
-    ${1}      | ${47_000}     | ${20_000}         | ${true}     | ${"a single clap close to the estimate may be the moment"}
-    ${2}      | ${47_000}     | ${350_000}        | ${true}     | ${"two claps with the same distance are none by chance"}
-    ${1}      | ${47_000}     | ${null}           | ${true}     | ${"without an estimate a single clap is the only clue"}
+    sharpSoundCount | foundOffsetMs | estimatedOffsetMs | isSuggested | reason
+    ${1}            | ${47_000}     | ${350_000}        | ${false}    | ${"a single sharp sound minutes from the estimate is chance"}
+    ${1}            | ${47_000}     | ${20_000}         | ${true}     | ${"a single sharp sound close to the estimate may be the moment"}
+    ${2}            | ${47_000}     | ${350_000}        | ${true}     | ${"two sharp sounds with the same distance are none by chance"}
+    ${1}            | ${47_000}     | ${null}           | ${true}     | ${"without an estimate a single sharp sound is the only clue"}
   `(
-    "beside an estimate of $estimatedOffsetMs ms, $clapCount clap(s) that say $foundOffsetMs ms are suggested: $isSuggested ($reason)",
-    ({ clapCount, foundOffsetMs, estimatedOffsetMs, isSuggested }) => {
-      // Given: tracks that share nothing but their claps
+    "beside an estimate of $estimatedOffsetMs ms, $sharpSoundCount sharp sound(s) that say $foundOffsetMs ms are suggested: $isSuggested ($reason)",
+    ({ sharpSoundCount, foundOffsetMs, estimatedOffsetMs, isSuggested }) => {
+      // Given: tracks that share nothing but their sharp sounds
       const { camera, recording, clip } = addRecorderAndCamera();
-      const clapsInClipMs = [20_000, 33_000].slice(0, clapCount);
-      const clapsInRecorderMs = clapsInClipMs.map((clapMs) => CLIP_START_IN_RECORDER_MS + clapMs);
-      envelopes.set(recording.id, createMurmurWithClaps(RECORDER_DURATION_MS, clapsInRecorderMs, 11));
-      envelopes.set(clip.id, createMurmurWithClaps(CLIP_DURATION_MS, clapsInClipMs, 23));
+      const sharpSoundsInClipMs = [20_000, 33_000].slice(0, sharpSoundCount);
+      const sharpSoundsInRecorderMs = sharpSoundsInClipMs.map(
+        (sharpSoundMs) => CLIP_START_IN_RECORDER_MS + sharpSoundMs,
+      );
+      envelopes.set(recording.id, createMurmurWithSharpSounds(RECORDER_DURATION_MS, sharpSoundsInRecorderMs, 11));
+      envelopes.set(clip.id, createMurmurWithSharpSounds(CLIP_DURATION_MS, sharpSoundsInClipMs, 23));
       if (estimatedOffsetMs !== null)
         store.updateDevice(camera.id, { offsetBasis: "manual", clockOffsetMs: estimatedOffsetMs });
 
@@ -106,7 +108,7 @@ describe("search for anchors", () => {
       // Then: the tracks were compared either way
       expect(anchorSearchIssue).toBeNull();
       expect(proposals.map(({ method, votes }) => ({ method, votes }))).toEqual(
-        isSuggested ? [{ method: "clap", votes: clapCount }] : [],
+        isSuggested ? [{ method: "sharp-sound", votes: sharpSoundCount }] : [],
       );
       if (isSuggested) expect(proposals[0]!.impliedDeviceOffsetMs).toBe(foundOffsetMs);
     },
@@ -121,15 +123,15 @@ describe("search for anchors", () => {
     ${640_000}        | ${{ hours: 1 }}     | ${true}     | ${"just within the ten minutes that are searched"}
     ${660_000}        | ${{ hours: 1 }}     | ${false}    | ${"further than ten minutes away nothing is searched"}
   `(
-    "a single clap that says 47 s beside an estimate of $estimatedOffsetMs ms is suggested: $isSuggested ($reason)",
+    "a single sharp sound that says 47 s beside an estimate of $estimatedOffsetMs ms is suggested: $isSuggested ($reason)",
     ({ estimatedOffsetMs, estimateUncertainty, isSuggested }) => {
-      // Given: tracks that share nothing but one clap, and an estimate that says how exact it is
+      // Given: tracks that share nothing but one sharp sound, and an estimate that says how exact it is
       const { camera, recording, clip } = addRecorderAndCamera();
       envelopes.set(
         recording.id,
-        createMurmurWithClaps(RECORDER_DURATION_MS, [CLIP_START_IN_RECORDER_MS + 20_000], 11),
+        createMurmurWithSharpSounds(RECORDER_DURATION_MS, [CLIP_START_IN_RECORDER_MS + 20_000], 11),
       );
-      envelopes.set(clip.id, createMurmurWithClaps(CLIP_DURATION_MS, [20_000], 23));
+      envelopes.set(clip.id, createMurmurWithSharpSounds(CLIP_DURATION_MS, [20_000], 23));
       store.updateDevice(camera.id, {
         offsetBasis: "manual",
         clockOffsetMs: estimatedOffsetMs,
@@ -263,9 +265,9 @@ function createMarketNoise(durationMs: number, firstSeed = 7): Envelope {
   return { rate: ENVELOPE_RATE, db };
 }
 
-/** A quiet murmur of its own per seed, with sharp claps at these points of the file. */
-function createMurmurWithClaps(durationMs: number, clapsAtMs: number[], seed: number): Envelope {
+/** A quiet murmur of its own per seed, with sharp sounds at these points of the file. */
+function createMurmurWithSharpSounds(durationMs: number, sharpSoundsAtMs: number[], seed: number): Envelope {
   const db = createMarketNoise(durationMs, seed).db.map((levelDb) => -70 + (levelDb + 60) * (2 / 3));
-  for (const clapAtMs of clapsAtMs) db[(clapAtMs / 1000) * ENVELOPE_RATE] = -28;
+  for (const sharpSoundAtMs of sharpSoundsAtMs) db[(sharpSoundAtMs / 1000) * ENVELOPE_RATE] = -28;
   return { rate: ENVELOPE_RATE, db };
 }

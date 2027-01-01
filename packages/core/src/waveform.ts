@@ -34,7 +34,7 @@ export const WAVEFORM_FLOOR_DB = -60;
 
 /**
  * Map the magnitude of a sample (0 … 1) to the display height 0 … 1. Logarithmic shows quiet
- * speech clearly instead of letting it vanish next to a loud clap.
+ * speech clearly instead of letting it vanish next to a sharp, loud sound.
  */
 export function getPeakLevel(sample: number, scale: WaveformScale, floorDb = WAVEFORM_FLOOR_DB): number {
   const amplitude = Math.min(1, Math.abs(sample));

@@ -289,17 +289,17 @@ describe("the card of a set anchor", () => {
   });
 
   it.each`
-    kind                   | note                             | matchingClapCount | noteLine
-    ${"clap"}              | ${""}                            | ${3}              | ${"3 Klatscher passen zusammen"}
-    ${"clap"}              | ${""}                            | ${1}              | ${"Ein Klatscher passt zusammen"}
-    ${"audio-correlation"} | ${""}                            | ${null}           | ${"Tonspuren stimmen überein"}
-    ${"clap"}              | ${"2 Klatscher passen zusammen"} | ${null}           | ${"2 Klatscher passen zusammen"}
-    ${"clap"}              | ${"Tür fällt zu"}                | ${3}              | ${"Tür fällt zu"}
+    kind                   | note                             | matchingSharpSoundCount | noteLine
+    ${"sharp-sound"}       | ${""}                            | ${3}                    | ${"3 Klatscher passen zusammen"}
+    ${"sharp-sound"}       | ${""}                            | ${1}                    | ${"Ein Klatscher passt zusammen"}
+    ${"audio-correlation"} | ${""}                            | ${null}                 | ${"Tonspuren stimmen überein"}
+    ${"sharp-sound"}       | ${"2 Klatscher passen zusammen"} | ${null}                 | ${"2 Klatscher passen zusammen"}
+    ${"sharp-sound"}       | ${"Tür fällt zu"}                | ${3}                    | ${"Tür fällt zu"}
   `(
-    "shows the note “$noteLine” for a $kind anchor with the note “$note” and $matchingClapCount matching claps",
-    async ({ kind, note, matchingClapCount, noteLine }) => {
+    "shows the note “$noteLine” for a $kind anchor with the note “$note” and $matchingSharpSoundCount matching sharp sounds",
+    async ({ kind, note, matchingSharpSoundCount, noteLine }) => {
       // Given
-      const sessionView = { ...SESSION_VIEW, anchors: [createAnchor({ kind, note, matchingClapCount })] };
+      const sessionView = { ...SESSION_VIEW, anchors: [createAnchor({ kind, note, matchingSharpSoundCount })] };
       await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
       // When
@@ -315,7 +315,7 @@ describe("the card of a set anchor", () => {
     // Given
     const sessionView = {
       ...SESSION_VIEW,
-      anchors: [createAnchor({ kind: "manual", note: "", matchingClapCount: null })],
+      anchors: [createAnchor({ kind: "manual", note: "", matchingSharpSoundCount: null })],
     };
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 

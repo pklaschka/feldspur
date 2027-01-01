@@ -342,13 +342,13 @@ export type TimeEvidence = z.infer<typeof TimeEvidence>;
 
 /**
  * Anchor (`SyncAnchor`): “this moment in source A = this moment in source B”. An anchor yields a device's clock offset
- * or directly the position of a source without its own time (`packages/core/src/resolve.ts`). Suggestions (“clap”,
- * “audio-correlation” = audio track comparison) are found by `packages/media/src/analysis/sync.ts`.
+ * or directly the position of a source without its own time (`packages/core/src/resolve.ts`). Suggestions
+ * (“sharp-sound”, “audio-correlation” = audio track comparison) are found by `packages/media/src/analysis/sync.ts`.
  */
 export const SyncAnchor = z.object({
   id: Id,
   sessionId: Id,
-  kind: z.enum(["clap", "audio-correlation", "manual"]),
+  kind: z.enum(["sharp-sound", "audio-correlation", "manual"]),
   a: z.object({ sourceId: Id, atMediaMs: MediaMs }),
   b: z.object({ sourceId: Id, atMediaMs: MediaMs }),
   /** ± uncertainty with which the two points coincide. */
@@ -360,11 +360,11 @@ export const SyncAnchor = z.object({
   /** For suggestions: distinctness 0 … 1. */
   confidence: z.number().min(0).max(1).nullable().default(null),
   /**
-   * Only for kind “clap”: how many claps of the device's recordings agree on the same clock offset (`votes` of the
-   * proposal in `packages/media/src/analysis/sync.ts`). null for other kinds and for anchors from before project file stage 23,
-   * whose note still holds the German sentence the analysis wrote then.
+   * Only for kind “sharp-sound”: how many sharp sounds of the device's recordings agree on the same clock offset
+   * (`votes` of the proposal in `packages/media/src/analysis/sync.ts`). null for other kinds and for anchors from
+   * before project file stage 23, whose note still holds the German sentence the analysis wrote then.
    */
-  matchingClapCount: z.number().int().positive().nullable().default(null),
+  matchingSharpSoundCount: z.number().int().positive().nullable().default(null),
 });
 export type SyncAnchor = z.infer<typeof SyncAnchor>;
 
