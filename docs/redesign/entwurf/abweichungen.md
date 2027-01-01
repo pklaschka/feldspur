@@ -51,6 +51,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 ### Alle Tasten (`tasten`)
 
 - **33 · „Einfach lostippen“ im Tastenblatt.** Entwurf: nicht gezeichnet. App: Zeile ohne Taste am Ende der Tasten des Raums.
+- **Gruppen im Tastenblatt (#422, ohne Nummer).** Entwurf: 760 px breit, Gruppennamen in Großbuchstaben, Zeilen ohne Linie, flache Tasten. App: breiter, damit weniger Zeilen umbrechen; Gruppennamen in der Serifenschrift, feine Linien zwischen den Zeilen, Tasten in Tinte mit Unterkante; in schmalen Fenstern steht „Überall“ unter den Tasten des Raums. Der Dialog „Tastenkürzel“ der HTML-Datei sieht ebenso aus.
 - **„oder“ und Komma zwischen Tasten (Zuri, 27.12.2026, ohne Nummer).** Entwurf: Tasten stehen ohne Wort nebeneinander. App: „F8 oder F3“ bei Tasten, die dasselbe tun, „Strg Z, Strg Umschalt Z“ bei verschiedenen Befehlen einer Zeile. Grund: Nebeneinander sahen sie aus wie eine Kombination.
 
 ### Zeichenerklärung (`zeichenerklaerung`)

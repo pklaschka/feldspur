@@ -192,8 +192,8 @@ export type ChangedFileDetail = keyof typeof CHANGED_FILE_DETAIL_COLUMNS;
  * Zuri, 26.12.2026). 12: a recording that begins before the montage or after its end (idle time there does not make the
  * montage longer) is listed in the session transcript and says that the montage leaves it out; so do its transcript
  * lines and claps. The third part of the montage ID is new for these sessions, all others keep theirs. 13: in the HTML
- * file a double click on the video no longer interrupts the playback. Only the file's script is new, so the hash and the
- * montage ID stay.
+ * file a double click on the video no longer interrupts the playback, and its keys are
+ * shown in groups. Only the file's script and look are new, so the hash and the montage ID stay.
  */
 export const FINGERPRINT_VERSION = 13;
 
