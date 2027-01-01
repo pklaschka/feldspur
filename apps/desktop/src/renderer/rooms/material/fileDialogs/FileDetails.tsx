@@ -6,7 +6,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainDateString } from "@feldspur/core/time";
 import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
-import { EvidenceList, FilePlacement } from "../../../files/index.ts";
+import { getShowInFolderLabel } from "../../../commands/index.ts";
+import { ErrorNote } from "../../../errors/index.ts";
+import { EvidenceList, FilePlacement, useShowSourceInFolderMutation } from "../../../files/index.ts";
 import { formatBytes, formatDate, formatDurationWithUnit, SOURCE_KIND_NAME } from "../../../i18n/index.ts";
 import { Caption, Dialog, LinkButton, PathText, SessionDate } from "../../../ui/index.ts";
 import { ConflictBadge, OriginalState } from "../fileRows/index.ts";
@@ -118,7 +120,7 @@ function PlacementFacts({ source, sessionView }: FileDetailsPartProps) {
       <Fact factName={<Trans comment="Details of a file in the room “Material”: name of a line">Uhrzeit</Trans>}>
         <FilePlacement source={source} sources={sessionView.sources} />
         {acceptsTimeEvidence(source) && (
-          <LinkButton className={styles.timeEntryLink} onClick={openTimeEntry}>
+          <LinkButton className={styles.textLink} onClick={openTimeEntry}>
             <Trans comment="Link in the details of a file: opens the dialog to enter a time of day by hand">
               Uhrzeit eintragen…
             </Trans>
@@ -208,9 +210,10 @@ function LinkedFilesFacts({ source, sessionView }: FileDetailsPartProps) {
   );
 }
 
-/** The original file: its state, where it is stored and how large it is. */
+/** The original file: its state, where it is stored, with the way there, and how large it is. */
 function OriginalFacts({ source, sessionView }: FileDetailsPartProps) {
   const { i18n } = useLingui();
+  const showSourceInFolderMutation = useShowSourceInFolderMutation(sessionView.session.id);
   return (
     <FactGroup
       heading={<Trans comment="Details of a file: heading above the state and place of the original">Original</Trans>}
@@ -220,7 +223,13 @@ function OriginalFacts({ source, sessionView }: FileDetailsPartProps) {
         <OriginalState source={source} sessionId={sessionView.session.id} />
       </Fact>
       <Fact factName={<Trans>Ort</Trans>}>
-        <PathText path={source.originalPath} />
+        <p>
+          <PathText path={source.originalPath} />
+        </p>
+        <LinkButton className={styles.textLink} onClick={() => showSourceInFolderMutation.mutate(source.id)}>
+          {i18n._(getShowInFolderLabel())}
+        </LinkButton>
+        {showSourceInFolderMutation.error && <ErrorNote error={showSourceInFolderMutation.error} />}
       </Fact>
       <Fact factName={<Trans>Größe</Trans>}>{formatBytes(source.sizeBytes, i18n.locale)}</Fact>
       {/* lingui-reset */}

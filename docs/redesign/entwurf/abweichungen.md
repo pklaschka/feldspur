@@ -484,7 +484,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **358 · Fehlerkarte bei vollem Systemlaufwerk.** Entwurf: nicht gezeichnet. App: Nennt den Ort und bietet „In anderen Ordner ausgeben…“ nicht an; scheitert das Video in 540p, wird 360p angeboten. Grund: Ein anderer Ordner hilft dort nicht.
 - **359 · Ordner verschwindet während der Ausgabe.** Entwurf: nicht gezeichnet. App: Der Fehler sagt das und bietet neuen Versuch und anderen Ordner an.
 - **360 · „liegen schon im Ordner“ ohne „und bleiben dort“.** Entwurf: „… und bleiben dort“. App: „6 von 8 Dateien liegen schon im Ordner.“ Grund: Darunter kann stehen, was die nächste Ausgabe löscht.
-- **361 · „Im Ordner zeigen“.** Entwurf: nicht gezeichnet. App: Knopf, wenn eine Datei im Weg liegt oder noch offen ist; auch in „Alle Einsätze ausgeben“.
+- **361 · „Im Finder zeigen“ (Windows „Im Explorer zeigen“, Linux „Im Dateimanager zeigen“).** Entwurf: nicht gezeichnet. App: Knopf, wenn eine Datei im Weg liegt oder noch offen ist; auch in „Alle Einsätze ausgeben“.
 
 ### Ohne Bildschirm im Entwurf
 

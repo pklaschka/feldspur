@@ -10,6 +10,7 @@ import type { RecentProject } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { formatDate, toIntlLocale } from "../../i18n/index.ts";
 import { getRecentProjectsQuery, usePlatform } from "../../platform/index.ts";
+import { getShowInFolderLabel } from "../../commands/index.ts";
 import { announce, Icon, IconButton, Sheet } from "../../ui/index.ts";
 import { type FindRoomPlaceLabel, LastPlaceSentence } from "./LastPlaceSentence.tsx";
 import styles from "./Recent.module.css";
@@ -19,7 +20,8 @@ const PROJECT_ROW_SELECTOR = "[data-project-row]";
 
 /**
  * “Zuletzt geöffnet” on the start page: the recently opened projects, newest first, each with its name, folder and
- * when it was last opened. A click opens a project; an entry can be taken off the list (the file stays). A project
+ * when it was last opened. A click opens a project; an entry can be shown in the file manager or taken off the list (the
+ * file stays). A project
  * whose file is gone stays listed and says so. While no project has been opened yet, the sheet explains instead what
  * a project and a session are.
  *
@@ -110,8 +112,8 @@ export function formatTimeOrDate(instantString: string, locale: string, timeZone
 }
 
 /**
- * One project: name, folder, where work stopped and when it was last opened; at the end the button that takes it off
- * the list.
+ * One project: name, folder, where work stopped and when it was last opened; at the end the buttons that show its file
+ * in the file manager (not for a project whose file is gone) and take it off the list.
  */
 function RecentProjectRow(props: {
   recentProject: RecentProject;
@@ -154,6 +156,7 @@ function RecentProjectRow(props: {
           {rowContent}
         </button>
       )}
+      {!missing && <ShowProjectInFolderButton recentProject={props.recentProject} />}
       <IconButton
         icon="close"
         size="sm"
@@ -165,6 +168,33 @@ function RecentProjectRow(props: {
         onClick={props.onForget}
       />
     </li>
+  );
+}
+
+/**
+ * The button of a row that shows the project's file in the file manager. If the file is gone, a message says so, and the
+ * list is read again, so the row says it too.
+ */
+function ShowProjectInFolderButton({ recentProject }: { recentProject: RecentProject }) {
+  const { i18n } = useLingui();
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  const showErrorToast = useErrorToast();
+  const showInFolderMutation = useMutation({
+    mutationFn: () => platform.showInFolder(recentProject.path),
+    onError: (error) => {
+      showErrorToast(error);
+      void queryClient.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
+    },
+  });
+  return (
+    <IconButton
+      icon="folder"
+      size="sm"
+      label={i18n._(getShowInFolderLabel())}
+      detail={recentProject.name}
+      onClick={() => showInFolderMutation.mutate()}
+    />
   );
 }
 

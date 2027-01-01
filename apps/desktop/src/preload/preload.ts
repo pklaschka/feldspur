@@ -253,6 +253,8 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.imageRefJPEGRequest, listener);
   },
   showInFolder: (path) => call(IPC.showInFolder, path),
+  showProjectInFolder: () => call(IPC.showProjectInFolder),
+  showSourceInFolder: (sourceId) => call(IPC.showSourceInFolder, sourceId),
   checkOriginals: (id, video) => call(IPC.checkOriginals, id, video),
   searchOriginals: (id) => call(IPC.searchOriginals, id),
   relinkOriginal: (id) => call(IPC.relinkOriginal, id),

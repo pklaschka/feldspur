@@ -4,12 +4,13 @@
  */
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView, ScanPageView, SessionView } from "../../../../../shared/api/index.ts";
+import { ShowSourceInFolderButton } from "../../../../files/index.ts";
 import { Badge, LinkButton } from "../../../../ui/index.ts";
 import styles from "./DiaryEntryScanCaption.module.css";
 
 /** Properties of `DiaryEntryScanCaption`. */
 export interface DiaryEntryScanCaptionProps {
-  sessionView: Pick<SessionView, "scanPages">;
+  sessionView: Pick<SessionView, "session" | "scanPages">;
   diaryEntry: DiaryEntryView;
   /** The scan page the shown frame is on. */
   scanPage: ScanPageView;
@@ -24,7 +25,7 @@ export interface DiaryEntryScanCaptionProps {
  * The line below the scan: for the framed part “S. 3 · so hast du die Stelle umrahmt”, for the whole scan page
  * “Scanseite 1 von 5 · der Eintrag ist umrahmt”. An entry with more than one frame also says where it goes on (“↪ geht
  * auf S. 4 weiter”) and offers “Fortsetzung zeigen”, from the second frame on “Anfang zeigen”; with more than two
- * frames it names the part shown (“Teil 2 von 3”).
+ * frames it names the part shown (“Teil 2 von 3”). At its end is the button that shows the scan in the file manager.
  */
 export function DiaryEntryScanCaption(props: DiaryEntryScanCaptionProps) {
   const { diaryEntry, scanPage, shownFrameIndex } = props;
@@ -67,6 +68,11 @@ export function DiaryEntryScanCaption(props: DiaryEntryScanCaptionProps) {
           </Trans>
         </LinkButton>
       )}
+      <ShowSourceInFolderButton
+        className={styles.showInFolderButton}
+        sessionId={props.sessionView.session.id}
+        sourceId={scanPage.sourceId}
+      />
     </div>
   );
 }

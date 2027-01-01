@@ -6,12 +6,20 @@ import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../shared/api/index.ts";
 import { formatDate } from "../i18n/index.ts";
+import { getShowInFolderLabel } from "../commands/index.ts";
+import { ErrorNote } from "../errors/index.ts";
+import { useShowSourceInFolderMutation } from "../files/index.ts";
 import { SOURCE_KIND_ICON } from "../platform/index.ts";
-import { Icon, Lightbox, type LightboxProps } from "../ui/index.ts";
+import { Icon, IconButton, Lightbox, type LightboxProps } from "../ui/index.ts";
 import styles from "./FileLightbox.module.css";
 
 /** Properties of `FileLightbox`: those of `Lightbox`, with the file in place of icon, heading and facts. */
-export interface FileLightboxProps extends Omit<LightboxProps, "sourceKindIcon" | "title" | "facts" | "className"> {
+export interface FileLightboxProps extends Omit<
+  LightboxProps,
+  "sourceKindIcon" | "title" | "facts" | "headerAction" | "message" | "className"
+> {
+  /** The session the file is in. */
+  sessionId: string;
   /** The file that is shown; `undefined` while none is (the lightbox is closed then). */
   source: LightboxFile | undefined;
 }
@@ -19,15 +27,22 @@ export interface FileLightboxProps extends Omit<LightboxProps, "sourceKindIcon" 
 /** What the top line of the lightbox says about a file. */
 type LightboxFile = Pick<
   SourceView,
-  "label" | "fileName" | "sourceKind" | "deviceLabel" | "startPlainDateTimeMs" | "endPlainDateTimeMs"
+  "id" | "label" | "fileName" | "sourceKind" | "deviceLabel" | "startPlainDateTimeMs" | "endPlainDateTimeMs"
 >;
 
 /**
  * The lightbox of a file: in its top line the round icon of the file's kind, its short label in the kind's color, its
  * name in the reading face, then the device it is from and when (“Kamera Stativ · 14.09.2026, 10:33:12 bis 10:47:22
- * Uhr”; a file without a place on the time axis names the device alone). Everything else is the `Lightbox` of `ui`.
+ * Uhr”; a file without a place on the time axis names the device alone). Beside the cross is the button that shows the
+ * file in the system's file manager; if the file is gone, a note above the stage says so. Everything else is the
+ * `Lightbox` of `ui`.
  */
-export function FileLightbox({ source, ...lightboxProps }: FileLightboxProps) {
+export function FileLightbox({ source, sessionId, ...lightboxProps }: FileLightboxProps) {
+  const { i18n } = useLingui();
+  const showSourceInFolderMutation = useShowSourceInFolderMutation(sessionId);
+  // What went wrong with one file says nothing about the next one, or about the same one opened later.
+  const isErrorOfShownFile = showSourceInFolderMutation.variables === source?.id;
+  const showInFolderError = isErrorOfShownFile ? showSourceInFolderMutation.error : null;
   return (
     <Lightbox
       {...lightboxProps}
@@ -51,6 +66,20 @@ export function FileLightbox({ source, ...lightboxProps }: FileLightboxProps) {
         )
       }
       facts={source && <FileFacts source={source} />}
+      headerAction={
+        source && (
+          <IconButton
+            icon="folder"
+            label={i18n._(getShowInFolderLabel())}
+            onClick={() => showSourceInFolderMutation.mutate(source.id)}
+          />
+        )
+      }
+      message={showInFolderError && <ErrorNote error={showInFolderError} isInsideAlert />}
+      onClose={() => {
+        showSourceInFolderMutation.reset();
+        lightboxProps.onClose();
+      }}
     />
   );
 }

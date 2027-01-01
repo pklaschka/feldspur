@@ -58,23 +58,19 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
   return (
     <div className={styles.photoSubjectSheet}>
       <div className={styles.column}>
-        <PhotoSubjectBar openPlace={openPlace} onShowNextWithoutDescription={steps.showNextWithoutDescription} />
+        <PhotoSubjectBar
+          sessionId={sessionId}
+          openPlace={openPlace}
+          onShowNextWithoutDescription={steps.showNextWithoutDescription}
+        />
         <JumpOriginBar sessionView={sessionView} />
         {openPlace.photoCount > 1 && (
-          <div className={styles.stack}>
-            <PhotoTileStrip
-              photos={getPhotosOfSubject(sessionView, photoSubject)}
-              openPhotoId={photo.id}
-              onOpenPhoto={steps.openPhoto}
-            />
-            {openPlace.photoNumber > 1 && (
-              <PhotoStackActions
-                isBlocked={stackChanges.isBlocked}
-                onPutOnTop={stackChanges.putPhotoOnTop}
-                onTakeOut={stackChanges.takePhotoOut}
-              />
-            )}
-          </div>
+          <OpenPhotoStack
+            photos={getPhotosOfSubject(sessionView, photoSubject)}
+            openPlace={openPlace}
+            stackChanges={stackChanges}
+            onOpenPhoto={steps.openPhoto}
+          />
         )}
         <Sheet className={styles.sheet}>
           <PhotoPicture key={photo.id} sessionId={sessionId} photo={photo} />
@@ -105,6 +101,28 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
           nextPhotoSubject={steps.neighbours.nextPhotoSubject}
         />
       </div>
+    </div>
+  );
+}
+
+/** The photos of the open stack as tiles, and for one that is not on top what can be done with it in the stack. */
+function OpenPhotoStack(props: {
+  photos: SourceView[];
+  openPlace: PhotoPlace;
+  stackChanges: ReturnType<typeof usePhotoStackChanges>;
+  onOpenPhoto: (photoId: string) => void;
+}) {
+  const { openPlace, stackChanges } = props;
+  return (
+    <div className={styles.stack}>
+      <PhotoTileStrip photos={props.photos} openPhotoId={openPlace.photo.id} onOpenPhoto={props.onOpenPhoto} />
+      {openPlace.photoNumber > 1 && (
+        <PhotoStackActions
+          isBlocked={stackChanges.isBlocked}
+          onPutOnTop={stackChanges.putPhotoOnTop}
+          onTakeOut={stackChanges.takePhotoOut}
+        />
+      )}
     </div>
   );
 }

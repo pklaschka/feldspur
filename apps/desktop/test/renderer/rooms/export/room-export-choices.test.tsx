@@ -29,7 +29,7 @@ import type {
   LastSessionExport,
   SessionExportOutcomeWithoutStartDefaults,
 } from "../../../../src/shared/api/index.ts";
-import { click, closeApps, openApp, settle } from "../../shell/shell-app.tsx";
+import { click, closeApps, getShowInFolderName, openApp, settle } from "../../shell/shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -492,7 +492,7 @@ describe("a file in the folder that stops the export", () => {
     await openRoom({ sessionExportOutcome: createFailure(`${SESSION_EXPORT_FOLDER}/LIESMICH.html`) }, () => ({
       showPathToFix,
     }));
-    await click(getButton("Im Ordner zeigen"));
+    await click(getButton(getShowInFolderName()));
     // Only the session is named: which path that is, the main process knows itself.
     expect(showPathToFix).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
     expect(getButton("Erneut versuchen")?.disabled).toBe(false);
@@ -500,7 +500,7 @@ describe("a file in the folder that stops the export", () => {
 
   it("offers nothing to show where the main process knows no path", async () => {
     await openRoom({ sessionExportOutcome: createFailure(null) });
-    expect(getButton("Im Ordner zeigen")).toBeUndefined();
+    expect(getButton(getShowInFolderName())).toBeUndefined();
   });
 });
 

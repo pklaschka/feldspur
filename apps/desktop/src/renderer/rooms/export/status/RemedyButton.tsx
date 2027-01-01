@@ -1,6 +1,7 @@
 /** The ways out of a failed export (`FailedCard.tsx`), each as a button. Which ones, `exportFailureDiagnosis.ts` says. */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ExportSpaceNeed, ProjectExportDefaults, SessionExportRequest } from "../../../../shared/api/index.ts";
+import { getShowInFolderLabel } from "../../../commands/index.ts";
 import { Button, CommandButton } from "../../../ui/index.ts";
 import { formatVideoHeight } from "../../../i18n/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
@@ -52,13 +53,12 @@ export function RemedyButton({
   return <RetryButton {...buttonProps} />;
 }
 
-/** “Im Ordner zeigen”: shows what is in the way, marked in the file manager, for the person to clear. */
+/** “Im Finder zeigen” (named by the system): shows what is in the way, marked in the file manager, for the person to clear. */
 function ShowPathToFixButton({ isMain, onShowPathToFix }: { isMain: boolean; onShowPathToFix: () => void }) {
+  const { i18n } = useLingui();
   return (
     <Button variant={isMain ? "primary" : undefined} icon="folder" onClick={onShowPathToFix}>
-      <Trans comment="Room “Ausgabe”, card of a failed export: shows the file that is in the way in the system's file manager">
-        Im Ordner zeigen
-      </Trans>
+      {i18n._(getShowInFolderLabel())}
     </Button>
   );
 }

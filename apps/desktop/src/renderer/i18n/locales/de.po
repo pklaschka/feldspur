@@ -1463,6 +1463,11 @@ msgstr "{sourceLabel} ist kein Tagebuch-Scan."
 msgid "{sourceLabel} ist keine Ton- oder Videoaufnahme."
 msgstr "{sourceLabel} ist keine Ton- oder Videoaufnahme."
 
+#. {sourceLabel}: short name of a recording or image as assigned by Feldspur, whose original could not be shown in the file manager
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{sourceLabel}: Die Originaldatei liegt nicht mehr an ihrem Ort."
+msgstr "{sourceLabel}: Die Originaldatei liegt nicht mehr an ihrem Ort."
+
 #. {sourceLabel}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{sourceLabel}: Diese Datei ist nicht das Original."
@@ -6293,6 +6298,16 @@ msgstr "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses
 msgid "Gesucht unter {searchedFolderPath}."
 msgstr "Gesucht unter {searchedFolderPath}."
 
+#. {searchedPath}: where the original was; “Originaldatei wählen…” is an entry in the menu of the file in the room “Material”
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Gesucht unter {searchedPath}. Schließ das Laufwerk an, oder nimm im Raum „Material“ im Menü der Datei „Originaldatei wählen…“."
+msgstr "Gesucht unter {searchedPath}. Schließ das Laufwerk an, oder nimm im Raum „Material“ im Menü der Datei „Originaldatei wählen…“."
+
+#. After a file or folder could not be shown in the file manager because it is gone; {searchedPath}: where it was
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Gesucht unter {searchedPath}. Vielleicht wurde es verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen."
+msgstr "Gesucht unter {searchedPath}. Vielleicht wurde es verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen."
+
 #. Command in the room “Material”, menu entry and entry of the sheet “Alle Tasten”: shows the one file chosen in the list large, a photo, scan or video
 #: apps/desktop/src/renderer/rooms/material/commands.ts
 msgid "Gewählte Datei groß ansehen"
@@ -6523,6 +6538,10 @@ msgstr "Hier gibt es noch nichts auszugeben."
 msgid "Hier gibt es noch nichts zum Mitschreiben oder Abtippen."
 msgstr "Hier gibt es noch nichts zum Mitschreiben oder Abtippen."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Hier ist nichts mehr zu finden."
+msgstr "Hier ist nichts mehr zu finden."
+
 #. Heading of the room “Vorschau” (preview): montage, session transcript and context are shown together here
 #: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
 msgid "Hier kommt alles zusammen."
@@ -6609,6 +6628,11 @@ msgstr "Im Ausgabeordner fehlen {missingSize} Platz für das Montagevideo."
 msgid "Im Ausgabeordner fehlen {missingSize} Platz für die Kopien der Originale."
 msgstr "Im Ausgabeordner fehlen {missingSize} Platz für die Kopien der Originale."
 
+#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Use the words the system itself uses (“Reveal in Finder”, “Show in Explorer”)
+#: apps/desktop/src/renderer/commands/showInFolderLabel.ts
+msgid "Im Dateimanager zeigen"
+msgstr "Im Dateimanager zeigen"
+
 #. Room “Ausgabe”, “Seitdem geändert”: reason without a step of the change log that explains it
 #: apps/desktop/src/renderer/rooms/export/status/staleReasons/staleReasonText.ts
 msgid "Im Einsatz hat sich etwas geändert."
@@ -6632,6 +6656,16 @@ msgstr "Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer 
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Im Einzelnen"
 msgstr "Im Einzelnen"
+
+#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Use the words the system itself uses (“Reveal in Finder”, “Show in Explorer”)
+#: apps/desktop/src/renderer/commands/showInFolderLabel.ts
+msgid "Im Explorer zeigen"
+msgstr "Im Explorer zeigen"
+
+#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Use the words the system itself uses (“Reveal in Finder”, “Show in Explorer”)
+#: apps/desktop/src/renderer/commands/showInFolderLabel.ts
+msgid "Im Finder zeigen"
+msgstr "Im Finder zeigen"
 
 #. Link below the short explanation of a task of the time axis: opens the handbook's section in the browser
 #: apps/desktop/src/renderer/rooms/timeline/tasks/taskParts/TaskHelp.tsx
@@ -6660,15 +6694,6 @@ msgstr "Im Material zeigen"
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im Ordner „{folderName}“ liegt schon eine Datei „{fileName}“, die nicht von Feldspur stammt."
 msgstr "Im Ordner „{folderName}“ liegt schon eine Datei „{fileName}“, die nicht von Feldspur stammt."
-
-#. Button in the result of exporting all sessions: shows the file that is in the way in the system's file manager
-#. Button: shows the saved file in the system's file manager
-#. Room “Ausgabe”, card of a failed export: shows the file that is in the way in the system's file manager
-#: apps/desktop/src/renderer/project/overview/fieldCalendar/FieldCalendar.tsx
-#: apps/desktop/src/renderer/project/projectExport/ProjectExportOutcomeDialog.tsx
-#: apps/desktop/src/renderer/rooms/export/status/RemedyButton.tsx
-msgid "Im Ordner zeigen"
-msgstr "Im Ordner zeigen"
 
 #. Note about originals that are not found, after the sentence that counts them
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx

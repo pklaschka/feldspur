@@ -726,13 +726,13 @@ describe("the picture in a file's sidebar", () => {
       );
       await click(getEnlargeButton());
       await type(getAudioSourceSelect(), otherRecording.id);
-      const status = getOpenLightbox().querySelector('[role="status"]')!;
+      const status = getOpenLightbox().querySelector('footer [role="status"]')!;
       expect(status.textContent).toBe("");
 
       // When: the playhead leaves the chosen recording
       await settleAfter(() => playback.seek(otherRecording.endPlainDateTimeMs! + 1000));
       // Then: the same live region says so
-      expect(getOpenLightbox().querySelector('[role="status"]')).toBe(status);
+      expect(getOpenLightbox().querySelector('footer [role="status"]')).toBe(status);
       expect(status.textContent).toBe(`${otherRecording.label} läuft hier nicht. Du hörst nichts.`);
 
       // When: all recordings again

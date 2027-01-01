@@ -90,6 +90,16 @@
     white-space: nowrap;
   }
 
+  /* Above the stage, so the picture gives way to it. */
+  .message {
+    --message-width-most: 44rem;
+
+    flex: none;
+    align-self: center;
+    max-inline-size: min(var(--message-width-most), 100% - 2 * var(--stage-inline-padding));
+    user-select: text;
+  }
+
   .tools {
     display: flex;
     flex: none;

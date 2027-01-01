@@ -6,7 +6,19 @@
 import { Fragment } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { OriginalsFolder } from "../../../shared/api/index.ts";
-import { Badge, Icon, LinkButton, PathText, SessionDate, SessionDateAndTitle, Table } from "../../ui/index.ts";
+import { getShowInFolderLabel } from "../../commands/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { usePlatform } from "../../platform/index.ts";
+import {
+  Badge,
+  Icon,
+  IconButton,
+  LinkButton,
+  PathText,
+  SessionDate,
+  SessionDateAndTitle,
+  Table,
+} from "../../ui/index.ts";
 import { useProject } from "../useProject.ts";
 import styles from "./OriginalFolders.module.css";
 
@@ -66,17 +78,21 @@ export function OriginalFolders(props: {
   );
 }
 
-/** One folder as a row; the path is the row's header. */
+/**
+ * One folder as a row; the path is the row's header. The folder icon in front of it shows the folder in the file manager,
+ * unless none of its files is there.
+ */
 function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => void; isBusy: boolean }) {
   const { t } = useLingui();
   const { folder } = props;
   const foundCount = folder.fileCount - folder.missingCount;
   const { fileCount } = folder;
+  const hasFoundFiles = foundCount > 0;
   return (
     <tr>
       <th scope="row" data-stacked="line" className={styles.folderCell}>
         <span className={styles.folderLabel}>
-          <Icon name="folder" />
+          {hasFoundFiles ? <ShowOriginalsFolderButton folderPath={folder.path} /> : <Icon name="folder" />}
           <PathText path={folder.path} />
         </span>
       </th>
@@ -104,6 +120,22 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
         <FolderState {...props} />
       </td>
     </tr>
+  );
+}
+
+/** The folder in front of its path, as the button that shows it in the file manager. */
+function ShowOriginalsFolderButton({ folderPath }: { folderPath: string }) {
+  const { i18n } = useLingui();
+  const platform = usePlatform();
+  const showErrorToast = useErrorToast();
+  return (
+    <IconButton
+      icon="folder"
+      size="sm"
+      label={i18n._(getShowInFolderLabel())}
+      detail={folderPath}
+      onClick={() => void platform.showInFolder(folderPath).catch(showErrorToast)}
+    />
   );
 }
 

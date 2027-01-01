@@ -43,7 +43,13 @@ import {
   lookupCitationDoi,
   rememberLastPlace,
 } from "../project/index.ts";
-import { allowShowingInFolder, getOverviewSessions, showAllowedPathInFolder } from "../export/index.ts";
+import { getOverviewSessions } from "../export/index.ts";
+import {
+  allowShowingInFolder,
+  showAllowedPathInFolder,
+  showProjectInFolder,
+  showSourceInFolder,
+} from "../file-manager/index.ts";
 import { getSessionView } from "../view/index.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { isCitationLink } from "../../shared/citation.ts";
@@ -178,7 +184,7 @@ function registerOverviewIpc(): void {
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
     await writeFile(dialogResult.filePath, createFieldCalendarSvg(days), "utf8");
-    // “Im Ordner zeigen” next to “Gespeichert als …” asks for exactly this path.
+    // The button that shows the file in its folder, next to “Gespeichert als …” asks for exactly this path.
     allowShowingInFolder(dialogResult.filePath);
     return dialogResult.filePath;
   });
@@ -200,6 +206,8 @@ function registerAppIpc(): void {
     if (isCitationLink(String(url))) await shell.openExternal(String(url));
   });
   handle(IPC.showInFolder, (_event, path: string) => showAllowedPathInFolder(String(path)));
+  handle(IPC.showProjectInFolder, () => showProjectInFolder());
+  handle(IPC.showSourceInFolder, (_event, sourceId: string) => showSourceInFolder(String(sourceId)));
   // Application menu: built by the UI from its commands (`renderer/shell/nativeMenu/menu.ts`).
   handle(IPC.setMenu, (_event, menus: AppMenu[]) => setAppMenu(menus));
   // Texts of the operating system's own windows, in the UI's language (`shared/native-texts.ts`).

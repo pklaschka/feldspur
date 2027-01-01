@@ -71,7 +71,7 @@ describe("room “Transkription”: playback column", () => {
       expect(getPositionMediaMs()).toBe(502_000);
       expect(players.play).not.toHaveBeenCalled();
       // And the head and the time below the picture say what is open and at which point it is
-      expect(getPane().querySelector("header")!.textContent).toBe("V-02C0002.MP4Kamera Stativ");
+      expect(getPane().querySelector("header")!.textContent).toContain("V-02C0002.MP4Kamera Stativ");
       expect(getPane().querySelector("figcaption")!.textContent).toBe("10:41:34 Stelle 8:22");
       // And the playhead of the minimap is at that time
       expect(playback.get().positionPlainDateTimeMs).toBe(V2_START_PLAIN_DATE_TIME_MS + 502_000);

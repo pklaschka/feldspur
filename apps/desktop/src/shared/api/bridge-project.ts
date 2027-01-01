@@ -148,9 +148,14 @@ export interface ProjectApi {
   saveFieldCalendar(days: CalendarDay[]): Promise<string | null>;
   /**
    * Show a file or folder in the file manager: only a path the main process named itself (the field calendar just
-   * saved, `formerSessionExportFolder`), passed back as it came; any other path is rejected.
+   * saved, a recent project, a backup, a folder of originals, `formerSessionExportFolder`), passed back as it came; any
+   * other path is rejected. Fails if nothing is at the path any more.
    */
   showInFolder(path: string): Promise<void>;
+  /** Show the file of the open project in the file manager. Fails if it is not there any more. */
+  showProjectInFolder(): Promise<void>;
+  /** Show the original of a file of the session in the file manager. Fails if it is not at its place. */
+  showSourceInFolder(sourceId: string): Promise<void>;
   /** Path of a file dropped via drag & drop. No IPC: the bridge answers this itself (`webUtils`). */
   getPathForFile(file: File): string;
 }

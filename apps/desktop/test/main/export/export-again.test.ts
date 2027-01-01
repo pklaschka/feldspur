@@ -24,7 +24,7 @@ vi.mock("electron", () => ({
   shell: { showItemInFolder: () => {} },
 }));
 const { runSessionExport } = await import("../../../src/main/export/scopes/session-export.ts");
-const { showAllowedPathInFolder } = await import("../../../src/main/export/paths-to-show.ts");
+const { showAllowedPathInFolder } = await import("../../../src/main/file-manager/index.ts");
 const { abortExport } = await import("../../../src/main/export/export-run.ts");
 const { setWindow } = await import("../../../src/main/window/main-window.ts");
 const { getExportSettings } = await import("../../../src/main/export/export-settings.ts");

@@ -1,7 +1,7 @@
 /**
  * What the person has to look at in the folder after an export stopped: a file of their own in the way, one of the
  * export that they changed, one that is open in another program, a file or folder that must not be changed. The card of the failed export and the result of “Alle
- * Einsätze ausgeben” offer to show it (“Im Ordner zeigen”). The path comes from the error and the folders of the export
+ * Einsätze ausgeben” offer to show it (“Im Finder zeigen”). The path comes from the error and the folders of the export
  * alone, never from the UI.
  */
 import { existsSync } from "node:fs";

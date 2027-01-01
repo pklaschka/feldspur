@@ -7,7 +7,9 @@
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { dialog } from "electron";
-import { IPC } from "../../shared/api/index.ts";
+import type { ProjectStore } from "@feldspur/core";
+import { IPC, type ProjectOriginals } from "../../shared/api/index.ts";
+import { allowShowingInFolder } from "../file-manager/index.ts";
 import { cancelFileCheckRun, getCurrentFileCheckRun, trackFileCheckRun } from "../material/index.ts";
 import { getSessionView } from "../view/index.ts";
 import { getNativeText, getParentWindow } from "../window/index.ts";
@@ -79,7 +81,7 @@ function registerSessionOriginalsIpc(): void {
 
 /** The originals of the whole project, and a changed file taken as the new original. */
 function registerProjectOriginalsIpc(): void {
-  handle(IPC.getProjectOriginals, () => getProjectOriginals(requireStore()));
+  handle(IPC.getProjectOriginals, () => getShowableProjectOriginals(requireStore()));
 
   handle(IPC.checkProjectOriginals, async () => {
     const store = requireStore();
@@ -120,7 +122,7 @@ function registerProjectOriginalsIpc(): void {
         ),
       ),
     );
-    return { originals: getProjectOriginals(store), originalsSearchResult };
+    return { originals: getShowableProjectOriginals(store), originalsSearchResult };
   });
 
   handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {
@@ -128,4 +130,11 @@ function registerProjectOriginalsIpc(): void {
     const sessionId = await runWhileOpen(store, acceptNewVersion(store, sourceId));
     return getSessionView(requireStillOpen(store), sessionId);
   });
+}
+
+/** The project's originals for the page “Originaldateien”, which may show each of their folders in the file manager. */
+function getShowableProjectOriginals(store: ProjectStore): ProjectOriginals {
+  const projectOriginals = getProjectOriginals(store);
+  for (const folder of projectOriginals.folders) allowShowingInFolder(folder.path);
+  return projectOriginals;
 }

@@ -33,7 +33,6 @@ export {
   setOneTimeExportFolder,
   takeUpOneTimeExportFolder,
 } from "./one-time-export-folder.ts";
-export { allowShowingInFolder, showAllowedPathInFolder } from "./paths-to-show.ts";
 export {
   findProjectReadmePath,
   getProjectExportOverview,

@@ -273,6 +273,27 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: getMismatchText({ kind: reason, code }),
   }),
 
+  "main/file-manager.pathNotFound": ({ path: searchedPath }) => ({
+    title: msg`Hier ist nichts mehr zu finden.`,
+    hint: msg({
+      comment:
+        "After a file or folder could not be shown in the file manager because it is gone; {searchedPath}: where it was",
+      message: `Gesucht unter ${searchedPath}. Vielleicht wurde es verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen.`,
+    }),
+  }),
+  "main/file-manager.originalNotFound": ({ label: sourceLabel, path: searchedPath }) => ({
+    title: msg({
+      comment:
+        "{sourceLabel}: short name of a recording or image as assigned by Feldspur, whose original could not be shown in the file manager",
+      message: `${sourceLabel}: Die Originaldatei liegt nicht mehr an ihrem Ort.`,
+    }),
+    hint: msg({
+      comment:
+        "{searchedPath}: where the original was; “Originaldatei wählen…” is an entry in the menu of the file in the room “Material”",
+      message: `Gesucht unter ${searchedPath}. Schließ das Laufwerk an, oder nimm im Raum „Material“ im Menü der Datei „Originaldatei wählen…“.`,
+    }),
+  }),
+
   "main/export-folder-check-run.exportFolderCheckRunning": {
     title: msg`Es wird schon ein Ausgabeordner geprüft.`,
     hint: msg`Warte, bis die Prüfung fertig ist, oder brich sie ab.`,

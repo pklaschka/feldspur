@@ -17,6 +17,10 @@ Fehler da. `files` steht deshalb zwischen den Räumen und diesen Modulen: Es dar
   als Satz, „Lieber als Kontext führen“; schon eingetragene Uhrzeiten mit „Löschen“. Offen, solange `source` gesetzt ist.
 - `FilePlacement`: der Abschnitt „Lage“ einer Datei: von wann bis wann, wie sicher, und in einem Satz, warum.
 - `EvidenceList`: die Zeitbelege einer Datei mit Marken; eine eingetragene Uhrzeit lässt sich dort löschen. `getEvidenceKindName`: der Name einer Art von Zeitbeleg.
+- `ShowSourceInFolderMenuItem`, `ShowSourceInFolderButton`: „Im Finder zeigen“ (Windows „Im Explorer zeigen“, Linux „Im
+  Dateimanager zeigen“) für die Originaldatei, als Eintrag in einem Menü oder als Knopf mit Ordner. Der Hauptprozess
+  bekommt nur die Kennung der Datei und sucht den Pfad selbst. Fehlt das Original, sagt das eine Meldung. In einem Dialog
+  warten Meldungen; dort zeigt der Aufrufer den Fehler selbst und nimmt `useShowSourceInFolderMutation`.
 - `useSessionChangeMutation`: eine Mutation für Aufrufe, deren Antwort die neue Ansicht des Einsatzes ist.
 - `useDiaryEntryCreateMutation`: dasselbe für das Anlegen eines Tagebucheintrags; die Antwort nennt auch den neuen
   Eintrag. In der Zeitachse beim Ziehen eines Rahmens, im leeren Material für „Eintrag ohne Scan anlegen“.
@@ -31,6 +35,7 @@ Fehler da. `files` steht deshalb zwischen den Räumen und diesen Modulen: Es dar
 | `evidenceList/`: `EvidenceList.tsx`, `EvidenceListItem.tsx`; `useDeleteTimeEvidenceFunction.ts` | die Zeitbelege als Liste, an denselben Stellen                           |
 | `evidenceList/evidenceKindText.ts`                                                              | Wörter der Belegarten                                                    |
 | `useDiaryEntryCreateMutation.ts`                                                                | legt einen Tagebucheintrag an (mit Rahmen oder ohne Scan)                |
+| `ShowSourceInFolder.tsx`, `useShowSourceInFolderMutation.ts`                                    | das Original im Dateimanager zeigen                                      |
 | `useSessionChangeMutation.ts`                                                                   | die Mutation; die Antwort geht direkt in den Zwischenspeicher            |
 
 **Eingetragene Uhrzeiten** (`isEnteredTimeEvidence`: von Hand oder angesagt) lassen sich löschen, Gelesenes nur abschalten.

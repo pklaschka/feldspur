@@ -10,7 +10,7 @@ dem Fehler des letzten Versuchs.
 
 **Start** (`start/Start.tsx`, `start/Recent.tsx`): wofür Feldspur da ist, die zwei Wege hinein und „Zuletzt geöffnet“. Ein Eintrag
 lässt sich aus der Liste nehmen (die Datei bleibt, der Fokus geht zum Nachbarn, die Ansage sagt es); ein Projekt,
-dessen Datei fehlt, bleibt stehen und sagt das. Unter dem Namen steht, wo die Arbeit stehen blieb („zuletzt: 14.09.
+dessen Datei fehlt, bleibt stehen und sagt das; jedes andere lässt sich im Dateimanager zeigen. Unter dem Namen steht, wo die Arbeit stehen blieb („zuletzt: 14.09.
 Wochenmarkt · Transkription von V-02“, `start/LastPlaceSentence.tsx`), aus Werten des Hauptprozesses: Raum, Name und Tag
 des Einsatzes und, wo ein Raum an einer Datei arbeitet, ihr Kürzel. Scheitert das Öffnen, steht der Grund auf der Seite, darunter der
 Ausweg „Sicherung als Kopie öffnen…“. Die Befehle hängt an, wer Ergebnis und Fehler zeigt: ohne Projekt die
@@ -91,7 +91,7 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
 - **Originaldateien** (`originals/Originals.tsx`, `originals/OriginalsAtRisk.tsx`, `originals/OriginalFolders.tsx`, `originals/useProjectOriginals.ts`): wo
   die Originale aller Einsätze liegen, nach Ordnern, und wie sie stehen. „Alle Prüfsummen prüfen“ liest jede Datei
   ganz, „Originale suchen…“ (oben für alle, in der Tabelle „Ordner suchen…“ für einen Ordner) erkennt Dateien an der
-  Prüfsumme. Eine veränderte Datei lässt sich als neue Fassung übernehmen oder durch die ursprüngliche ersetzen; beides
+  Prüfsumme. Das Ordnerzeichen vor einem Ordner, in dem noch Dateien liegen, ist ein Knopf und zeigt ihn im Dateimanager. Eine veränderte Datei lässt sich als neue Fassung übernehmen oder durch die ursprüngliche ersetzen; beides
   ist ein Schritt für Rückgängig. Die Werte rechnet `main/originals/project-originals.ts`; der laufende Vorgang liegt im
   Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
@@ -99,7 +99,7 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
   Sicherungen zeigen“. Im Kopf „Ordner zeigen“ und „Jetzt sichern“; das schreibt ohne Rückfrage eine Sicherung von
   Hand in den Sicherungsordner und meldet den Pfad. Jede Sicherung öffnet sich als eigenständige Kopie: „Als Kopie öffnen“ zeigt
   unter der Zeile ein Blatt (`backups/BackupCopy.tsx`, Entwurf `projekt-sicherung-kopie`) mit dem vorgeschlagenen Ort der
-  Kopie (`copyPath` aus dem Hauptprozess), „Speicherort ändern…“ fragt den Dialog des Systems. Die Liste wird bei jedem
+  Kopie (`copyPath` aus dem Hauptprozess), „Speicherort ändern…“ fragt den Dialog des Systems. Daneben zeigt ein Knopf ihre Datei im Dateimanager. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert. Die Spalte „Letzte Änderungen in diesem Stand“
   (`backups/BackupChangeSummarySentence.tsx`) liest der Hauptprozess nach der Zeit aus dem Änderungsprotokoll des offenen Projekts,
   ohne die Sicherungen zu öffnen (`getBackupChangeSummaries` in `main/project/changelog.ts`, Kosten dort).

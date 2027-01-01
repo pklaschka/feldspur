@@ -143,7 +143,7 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Video in groß („Groß ansehen“, Zeichen `enlarge`). `className` setzt wie beim `Dialog` die Klasse des Aufrufers an den
   `<dialog>` selbst (`fileLightbox` in `session`). Der Grund ist in beiden Farbschemata dunkel: `data-picture-stage`
   setzt die Farbtoken für alles darin um (`styles/tokens.css`), sodass Knöpfe, Tasten und Menüs ohne eigenes CSS
-  passen. `useIsPictureStageShown()` sagt der übrigen App, ob gerade eine offen ist (`shell` gibt dem Fenster dann den Grund der Bühne). Oben steht die Kopfzeile (`sourceKindIcon`, `title`, `facts`, rechts „Lupe“ und das Kreuz), unten der `footer` des
+  passen. `useIsPictureStageShown()` sagt der übrigen App, ob gerade eine offen ist (`shell` gibt dem Fenster dann den Grund der Bühne). Oben steht die Kopfzeile (`sourceKindIcon`, `title`, `facts`, rechts „Lupe“, `headerAction` des Aufrufers und das Kreuz), darunter nur bei Bedarf `message` (Meldungen der App warten, solange ein Dialog offen ist), unten der `footer` des
   Aufrufers; `LightboxKeyHints` ist die Zeile der Tasten darin, `LightboxTrouble` der Satz an der Stelle eines Bilds,
   das sich nicht zeigen lässt. Mit `isRetrying` bleibt er beim erneuten Laden stehen, bis es gelungen ist; das Bild
   lädt so lange unsichtbar dahinter (als nächstes Element auf der Bühne). Solange die Lupe an ist, beendet Esc zuerst die Lupe und schließt erst beim zweiten Mal. Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
