@@ -417,7 +417,7 @@ describe("migrations of the project file", () => {
     // When: Feldspur opens it
     const store = ProjectStore.open(file);
     try {
-      // Then: the anchor keeps its sentence and has no count
+      // Then: the anchor keeps the sentence in its note and has no count
       expect(
         store.listAnchors("s1").map(({ id, note, matchingSharpSoundCount }) => ({ id, note, matchingSharpSoundCount })),
       ).toEqual([{ id: "k1", note: "3 Klatscher passen zusammen", matchingSharpSoundCount: null }]);
@@ -1102,7 +1102,8 @@ describe("migrations of the project file", () => {
   });
 
   it("call anchors found from claps after sharp sounds, in the change log too, and keep their notes (stage 39)", () => {
-    // Given: a project file from stage 38 with an anchor of every kind, one with the sentence from before stage 23
+    // Given: a project file from stage 38 with an anchor of every kind, one of them with a German sentence from before
+    // stage 23 in its note
     const db = new Database(file);
     for (const migration of MIGRATIONS.slice(0, 38)) db.exec(migration);
     db.pragma("user_version = 38");
@@ -1119,7 +1120,7 @@ describe("migrations of the project file", () => {
           ('k3', 's1', 'audio-correlation', 'q1', 1000, 'q2', 2000, 50, '', NULL),
           ('k4', 's1', 'manual', 'q1', 1000, 'q2', 2000, 1000, 'clap', NULL);
     `);
-    // And: logged changes of such anchors, and one of a table whose row happens to hold the same names
+    // And: logged changes of these anchors, and one of another table that uses the same field names
     const insertLog = db.prepare(
       `INSERT INTO change_log (step_number, at, label, table_name, op, row_key, before, after)
         VALUES (?, '2026-09-16T16:00:00.000Z', 'Schritt', ?, ?, 'x', ?, ?)`,
@@ -1129,7 +1130,7 @@ describe("migrations of the project file", () => {
     const storedAnchor = { id: "k1", kind: "clap", note: "3 Klatscher passen zusammen", matching_clap_count: 3 };
     insertLoggedChange("sync_anchors", "insert", null, storedAnchor);
     insertLoggedChange("sync_anchors", "delete", storedAnchor, null);
-    // Logged before stage 23, without a count
+    // Logged before stage 23, when there was no count
     insertLoggedChange("sync_anchors", "update", { id: "k2", kind: "clap" }, { id: "k2", kind: "manual" });
     insertLoggedChange("devices", "update", { kind: "clap" }, { kind: "clap", matching_clap_count: 1 });
     db.close();
@@ -1137,7 +1138,7 @@ describe("migrations of the project file", () => {
     // When: Feldspur opens it
     const store = ProjectStore.open(file);
 
-    // Then: the anchors have the new kind and name, and what was written into a note stays
+    // Then: the anchors have the new kind and field name, and their notes are unchanged
     expect(
       store.listAnchors("s1").map(({ id, kind, note, matchingSharpSoundCount }) => ({
         id,
@@ -1151,7 +1152,7 @@ describe("migrations of the project file", () => {
       { id: "k3", kind: "audio-correlation", note: "", matchingSharpSoundCount: null },
       { id: "k4", kind: "manual", note: "clap", matchingSharpSoundCount: null },
     ]);
-    // And: so does the change log, before and after a change, only in rows of anchors
+    // And: the change log has the new names in `before` and `after`, but only for anchors
     const sharpSoundAnchor = {
       id: "k1",
       kind: "sharp-sound",

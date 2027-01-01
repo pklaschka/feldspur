@@ -341,9 +341,10 @@ export const TimeEvidence = z.object({
 export type TimeEvidence = z.infer<typeof TimeEvidence>;
 
 /**
- * Anchor (`SyncAnchor`): “this moment in source A = this moment in source B”. An anchor yields a device's clock offset
- * or directly the position of a source without its own time (`packages/core/src/resolve.ts`). Suggestions
- * (“sharp-sound”, “audio-correlation” = audio track comparison) are found by `packages/media/src/analysis/sync.ts`.
+ * Anchor (`SyncAnchor`): “this moment in source A = this moment in source B”. An anchor gives the clock offset of a
+ * device, or directly the position of a source that has no time of its own (`packages/core/src/resolve.ts`).
+ * `packages/media/src/analysis/sync.ts` suggests anchors of the kinds “sharp-sound” and “audio-correlation” (audio
+ * tracks compared).
  */
 export const SyncAnchor = z.object({
   id: Id,
@@ -360,9 +361,9 @@ export const SyncAnchor = z.object({
   /** For suggestions: distinctness 0 … 1. */
   confidence: z.number().min(0).max(1).nullable().default(null),
   /**
-   * Only for kind “sharp-sound”: how many sharp sounds of the device's recordings agree on the same clock offset
-   * (`votes` of the proposal in `packages/media/src/analysis/sync.ts`). null for other kinds and for anchors from
-   * before project file stage 23, whose note still holds the German sentence the analysis wrote then.
+   * For kind “sharp-sound”: how many sharp sounds in the recordings of the device agree on the same clock offset
+   * (`votes` of the proposal in `packages/media/src/analysis/sync.ts`). `null` for other kinds and for anchors
+   * suggested before migration 23, whose note has a German sentence from the analysis instead.
    */
   matchingSharpSoundCount: z.number().int().positive().nullable().default(null),
 });

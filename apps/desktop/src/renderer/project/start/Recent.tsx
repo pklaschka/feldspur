@@ -19,13 +19,13 @@ import styles from "./Recent.module.css";
 const PROJECT_ROW_SELECTOR = "[data-project-row]";
 
 /**
- * “Zuletzt geöffnet” on the start page: the recently opened projects, newest first, each with its name, folder and
- * when it was last opened. A click opens a project; an entry can be shown in the file manager or taken off the list
- * (the file stays). A project whose file is gone stays listed and says so. While no project has been opened yet, the
- * sheet explains instead what a project and a session are.
+ * “Zuletzt geöffnet” on the start page: the recently opened projects, newest first. A click opens a project. Buttons
+ * show its file in the file manager or remove the entry from the list, which does not delete the file. A project whose
+ * file is gone stays in the list and is marked. If no project has been opened yet, the sheet explains what a project
+ * and a session are.
  *
  * @param props.onOpen Opens the project at this path.
- * @param props.findRoomPlaceLabel The name of a session's room as a place, for where work stopped (“zuletzt: …”).
+ * @param props.findRoomPlaceLabel Names the place in a session where work stopped (“zuletzt: …”).
  */
 export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLabel: FindRoomPlaceLabel }) {
   const { t } = useLingui();
@@ -114,14 +114,14 @@ export function formatTimeOrDate(instantString: string, locale: string, timeZone
 }
 
 /**
- * One project: name, folder, where work stopped and when it was last opened; at the end the buttons that show its file
- * in the file manager (not for a project whose file is gone) and take it off the list.
+ * One project: name, folder, where work stopped and when it was last opened, then the buttons to show its file in the
+ * file manager (unless the file is gone) and to remove it from the list.
  */
 function RecentProjectRow(props: {
   recentProject: RecentProject;
   onOpen: () => void;
   onForget: () => void;
-  /** Its file could not be shown, so it is probably gone: the list is read again. */
+  /** The file could not be shown, so it is probably gone: reload the list. */
   onShowInFolderFailed: () => void;
   findRoomPlaceLabel: FindRoomPlaceLabel;
 }) {

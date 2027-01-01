@@ -1,7 +1,10 @@
-/* The photo subject before, in small (`PreviousPhotoSubjectPreview.tsx`): the picture, and its words beside it. */
+/*
+ * The previous photo subject in small (`PreviousPhotoSubjectPreview.tsx`): its picture and, beside it, its label, time
+ * and description.
+ */
 @layer app {
   .previousPhotoSubjectPreview {
-    /* Large enough to tell whether both photos show the same, and still leaves the words beside it their room. */
+    /* Large enough to tell whether both photos show the same, while leaving room for the text beside it. */
     --picture-width: calc(28 * var(--grid));
     --picture-height: calc(21 * var(--grid));
 

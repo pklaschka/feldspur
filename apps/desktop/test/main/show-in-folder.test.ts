@@ -1,7 +1,7 @@
 /**
- * Showing files and folders in the system's file manager (`apps/desktop/src/main/file-manager`), over IPC as the UI
- * asks for it: only what belongs to the open project or what the main process named itself, and an error when nothing
- * is there.
+ * Showing files and folders in the system's file manager (`apps/desktop/src/main/file-manager`) over IPC, as the UI
+ * does: only what belongs to the open project or a path the main process has sent, and an error if nothing exists
+ * there.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,7 +49,7 @@ registerIpc();
 
 beforeEach(() => {
   electron.showItemInFolder.mockClear();
-  // The development log (`handle.ts`), where refused calls are expected instead of in the test output.
+  // Silences the development log (`handle.ts`), which prints every rejected call.
   vi.spyOn(console, "error").mockImplementation(() => {});
   openStore(join(folder, `Zoo-${++projectCount}.feldspur`), { create: true });
 });
@@ -107,11 +107,11 @@ describe("a path", () => {
     const originalPath = createOriginal("C0004.MP4");
     addVideo(requireStore(), originalPath);
     const backupPath = (await call(IPC.createBackup)) as string;
-    // When, Then: none of them is shown before its list was asked for
+    // When, Then: no path is shown before the UI has received the list that contains it
     await expect(call(IPC.showInFolder, backupPath)).rejects.toThrow("unexpected");
     await expect(call(IPC.showInFolder, dirname(originalPath))).rejects.toThrow("unexpected");
     expect(electron.showItemInFolder).not.toHaveBeenCalled();
-    // When: the UI has the lists
+    // When: the UI requests the lists
     const recentProjects = (await call(IPC.getRecentProjects)) as RecentProject[];
     const backupOverview = (await call(IPC.getBackups)) as BackupOverview;
     const projectOriginals = (await call(IPC.getProjectOriginals)) as ProjectOriginals;
@@ -132,7 +132,7 @@ describe("a path", () => {
   });
 
   it("where nothing is any more is an error that names it", async () => {
-    // Given: a backup in the list, deleted since
+    // Given: a backup that was deleted after the UI received the list
     const backupPath = (await call(IPC.createBackup)) as string;
     await call(IPC.getBackups);
     rmSync(backupPath);
@@ -145,14 +145,14 @@ describe("a path", () => {
   });
 });
 
-/** Calls the main process as the window does, and throws the error it answers with. */
+/** Calls the main process like the UI does. A rejected call throws the error the UI would get. */
 async function call(channel: string, ...args: unknown[]): Promise<unknown> {
   const reply = (await electron.handlers.get(channel)!({}, ...args)) as IpcReply<unknown>;
   if (!reply.ok) throw restoreFromWire(reply.error);
   return reply.value;
 }
 
-/** Writes a file as an original would be stored, by default in a folder of the open project's own. */
+/** Creates the file of an original, by default in a folder that only this project uses. */
 function createOriginal(fileName: string, originalsFolder = join(folder, `Originale-${projectCount}`)): string {
   mkdirSync(originalsFolder, { recursive: true });
   const originalPath = join(originalsFolder, fileName);

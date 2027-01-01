@@ -1,8 +1,8 @@
 /**
- * What the person has to look at in the folder after an export stopped: a file of their own in the way, one of the
- * export that they changed, one that is open in another program, a file or folder that must not be changed. The card of
- * the failed export and the result of “Alle Einsätze ausgeben” offer to show it (“Im Finder zeigen”). The path comes
- * from the error and the folders of the export alone, never from the UI.
+ * Finds the file or folder the user has to deal with when an export has stopped: one of their own files that is in the
+ * way, an exported file they have changed, a file that is open in another program, or a write-protected file or folder.
+ * The card of the failed export and the result of “Alle Einsätze ausgeben” offer to show it (“Im Finder zeigen”).
+ * The path comes only from the error and the export's folders, never from the UI.
  */
 import { dirname, join } from "node:path";
 import type { FeldspurError } from "@feldspur/core/errors";

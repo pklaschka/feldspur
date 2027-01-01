@@ -22,10 +22,10 @@ export interface PreviousPhotoSubjectOffersProps {
 }
 
 /**
- * One group: the photo subject before in small, and below it up to two buttons, each with a sentence on what comes of
- * it. “Mit F-002 stapeln” is for the same picture once more: both count as one photo subject with one description.
- * “Beschreibung von F-002 übernehmen” is for a subject of its own with a similar text: it copies the text, and changing
- * one of the two later leaves the other as it is.
+ * The previous photo subject in small, and up to two buttons below it, each with an explanation. “Mit F-002 stapeln” is
+ * for another photo of the same subject: both then count as one photo subject with one description. “Beschreibung von
+ * F-002 übernehmen” is for a different subject with a similar description: it copies the text, and later changes to one
+ * do not affect the other.
  */
 export function PreviousPhotoSubjectOffers(props: PreviousPhotoSubjectOffersProps) {
   const { t } = useLingui();

@@ -106,7 +106,7 @@ export function getChosenSources(sessionView: SessionView, chosenSourceIds: read
   return sessionView.sources.filter((source) => chosenIdSet.has(source.id));
 }
 
-/** The files with the given ids, in the order of the ids; an id without a file is left out. */
+/** The files with the given ids, in the order of the ids. Ids without a file are skipped. */
 export function getSourcesByIds(sources: readonly SourceView[], sourceIds: readonly string[]): SourceView[] {
   const sourceById = new Map(sources.map((source) => [source.id, source]));
   return sourceIds.flatMap((sourceId) => sourceById.get(sourceId) ?? []);

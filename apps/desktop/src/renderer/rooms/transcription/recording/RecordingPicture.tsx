@@ -19,14 +19,14 @@ export interface RecordingPictureProps {
 }
 
 /**
- * The picture of the open recording in the playback column: the video without controls of its own (a click plays or
- * pauses, a double click or “Groß ansehen” in its corner asks to open it in the lightbox, `onOpenLightbox`, and leaves
- * the playback alone), for a sound recording a flat area with the icon of its kind. With it, large, the time of day at
- * the point and the point (“10:41:34 Stelle 8:22”; without a place on the time axis only the point): below a video, so
- * nothing of it is covered, and in the flat area of a sound recording. A progress bar shows while the media element
- * loads. It holds the one media element the player plays; the element must be in the page for anything to sound, so
- * this component is rendered wherever a recording that has its original is open. Give it the recording's ID as `key`:
- * every recording then has a media element of its own, and a click still waiting on the last one is dropped.
+ * The picture of the open recording in the playback column: the video, or an area with an icon for a sound recording.
+ * It also shows the time of day and the playback position (“10:41:34 Stelle 8:22”), or the position alone if the
+ * recording has no place on the time axis. A click on the video plays or pauses it; a double click or “Groß ansehen”
+ * calls `onOpenLightbox` and does not affect the playback.
+ *
+ * This component contains the media element that the player plays, so render it whenever a recording with an existing
+ * original is open. Use the recording's id as `key`: each recording then gets its own media element, and a click that
+ * is still waiting for a possible double click is dropped.
  */
 export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPictureProps) {
   const { t } = useLingui();
@@ -37,7 +37,7 @@ export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPi
   const videoClickHandlers = useVideoClickHandlers(player, () => {
     if (canOpenLightbox) onOpenLightbox();
   });
-  // `crossOrigin` before the address: only a player loaded this way can be given its volume (`applyVolume`).
+  // Without `crossOrigin`, Web Audio outputs silence, and the volume is set there (`applyVolume`).
   const mediaProps = {
     ref: player.attach,
     src: getMediaAddress(source.id),

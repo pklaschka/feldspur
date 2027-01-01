@@ -15,8 +15,8 @@ export interface EnlargeablePictureProps {
   /** The picture has no width of its own and takes the one it is given (a whole scan page), not that of its content. */
   isFillingWidth?: boolean;
   /**
-   * Whether the key F opens it too (the default). Only one picture of a sheet can have the key: leave it to the sheet's
-   * own and set `false` for a small one beside it.
+   * Whether the key F opens the lightbox too (the default). Only one picture per sheet can have the key, so set `false`
+   * for a small one beside the main picture.
    */
   hasKeyboardShortcut?: boolean;
 }
@@ -25,10 +25,10 @@ export interface EnlargeablePictureProps {
 const OWN_CLICK_SELECTOR = "button";
 
 /**
- * A picture in a sheet of the room with the way to see it in the lightbox: a click on it, the button “Groß ansehen” in its
- * corner, or the key F while the focus is in no text field (not with `hasKeyboardShortcut={false}`). It opens in the room's lightbox
- * (`TranscriptionPictureLightbox` in `Room.tsx`), the same as in “Zeitachse” and “Material”: under its magnifier (“Lupe”, key
- * L), with the further photos of its stack or the pages of its PDF scan to page through.
+ * A picture in a sheet of the room that opens in the lightbox: by a click, the button “Groß ansehen” in its corner, or
+ * the key F while the focus is not in a text field (unless `hasKeyboardShortcut` is `false`). The room has one lightbox
+ * for all its pictures (`TranscriptionPictureLightbox` in `Room.tsx`). It offers the magnifier and the other photos of
+ * the stack or pages of the PDF.
  */
 export function EnlargeablePicture(props: EnlargeablePictureProps) {
   const hasKeyboardShortcut = props.hasKeyboardShortcut ?? true;

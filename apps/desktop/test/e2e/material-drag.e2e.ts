@@ -1,10 +1,10 @@
 /**
- * Walk through dragging files onto another device in the room “Material” of the built desktop app (#446): a device with
- * a long list, from far down in it. Only a real browser shows this: whether the drag goes on once the dragged row is
- * folded away, what ends up under the pointer, and where the list is scrolled to afterwards. Needs ffmpeg on the path.
- * Run like `smoke.e2e.ts`: `vp run e2e` runs all walks.
+ * Drags files onto another device in the room “Material” of the built desktop app (#446), starting far down in a long
+ * list. Only a real browser shows whether the drag continues once the dragged row is folded away, what ends up under
+ * the pointer, and where the list is scrolled to afterwards. Needs ffmpeg on the path. Run like `smoke.e2e.ts`, or with
+ * `vp run e2e` together with all other e2e tests.
  *
- *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
+ *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot if it fails
  */
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -20,18 +20,18 @@ const logs: string[] = [];
 
 /** How many files each device gets; the second has a list far longer than the window. */
 const FILE_COUNT_BY_DEVICE = { "Rekorder A": 6, "Rekorder B": 40, "Rekorder C": 6 };
-/** So many files of a folded device stay in view (`FILES_ABOVE_FOLD_COUNT` in `rooms/material/model/devices.ts`). */
+/** How many files of a folded device stay visible (`FILES_ABOVE_FOLD_COUNT` in `rooms/material/model/devices.ts`). */
 const FILES_ABOVE_FOLD_COUNT = 3;
 /** A file of the first device, and one far down in the second. */
 const FILE_INDEX_OF_A = 2;
 const DRAGGED_FILE_INDEX = 36;
 
-/** So much of a device has to be in sight to drop files on it: about its head and a file. */
+/** How much of a device has to be visible to drop files on it: about its header and one file. */
 const MIN_DEVICE_IN_SIGHT_PX = 80;
 
 const WINDOW_SIZE = { width: 1280, height: 800 };
 
-/** How far the list may be from where it was scrolled to: rounding to whole pixels. */
+/** Tolerance for the scroll position, which is rounded to whole pixels. */
 const MAX_SCROLL_OFFSET_PX = 1;
 
 const SAMPLE_RATE = 8000;
@@ -84,15 +84,15 @@ try {
   await step("Every device folds as a drag begins far down in a long one, which stays under the pointer", async () => {
     const scrollTopPx = await scrollToFile(DRAGGED_FILE_INDEX);
     const pointer = await startDrag(DRAGGED_FILE_INDEX);
-    // Then: all three devices are in sight, and the drag goes on although its row is folded away
+    // Then: all three devices are visible, and the drag continues although its row is folded away
     await waitUntilFolded();
     for (const deviceLabel of Object.keys(FILE_COUNT_BY_DEVICE)) await assertInSight(deviceLabel);
     assert.equal(await countDragEnds(), 0);
     assert.equal(await findDeviceLabelAt(pointer), "Rekorder B");
 
-    // When: let go at once, without a move to another device
+    // When: dropped at once, without moving to another device
     await page.mouse.up();
-    // Then: nothing has moved to another device, and the list is as before
+    // Then: no file has moved to another device, and the list is as before
     await assertListIsBack(scrollTopPx);
     assert.deepEqual(await countFilesInView(), Object.values(FILE_COUNT_BY_DEVICE));
   });
@@ -120,7 +120,7 @@ try {
     await moveOverDevice("Rekorder A");
     await getDevice("Rekorder A").getByText("Loslassen legt die 2 Tonaufnahmen zu diesem Gerät.").waitFor();
     await page.mouse.up();
-    // Then: the one file has moved, and the list is where it was
+    // Then: the file from the second device has moved, and the list is scrolled to where it was
     await getDevice("Rekorder A").getByText(getFileName(DRAGGED_FILE_INDEX)).waitFor();
     await assertListIsBack(scrollTopPx);
     assert.deepEqual(await countFilesInView(), [7, 39, 6]);
@@ -139,13 +139,13 @@ try {
 }
 process.exit(failed ? 1 : 0);
 
-/** Scrolls a file into the middle of the window; answers how far the list is scrolled then. */
+/** Scrolls a file to the middle of the window. Returns the scroll position of the list. */
 async function scrollToFile(fileIndex: number): Promise<number> {
   await getFileRow(fileIndex).evaluate((row) => row.scrollIntoView({ block: "center" }));
   return readScrollTopPx();
 }
 
-/** Takes a file by its name with the mouse, as a hand does: pressed, then moved by a few pixels; answers where it is then. */
+/** Starts dragging a file by its name, in small steps like a person. Returns the position of the pointer. */
 async function startDrag(fileIndex: number): Promise<{ x: number; y: number }> {
   await page.evaluate(() => {
     const counter = window as unknown as { dragEndCount: number };
@@ -161,7 +161,7 @@ async function startDrag(fileIndex: number): Promise<{ x: number; y: number }> {
   return movedTo;
 }
 
-/** The device at a place in the window; `null` between the devices. */
+/** The label of the device at a position in the window; `null` if there is none. */
 function findDeviceLabelAt(place: { x: number; y: number }): Promise<string | null> {
   return page.evaluate(
     ({ x, y }) => document.elementFromPoint(x, y)?.closest("section")?.getAttribute("aria-label") ?? null,
@@ -169,7 +169,7 @@ function findDeviceLabelAt(place: { x: number; y: number }): Promise<string | nu
   );
 }
 
-/** Waits until every device shows its first files only and no longer moves. */
+/** Waits until every device shows only its first files and the animation is over. */
 async function waitUntilFolded(): Promise<void> {
   await page.waitForFunction(
     (foldedDeviceCount) =>
@@ -180,7 +180,7 @@ async function waitUntilFolded(): Promise<void> {
   assert.deepEqual(await countFilesInView(), [FILES_ABOVE_FOLD_COUNT, FILES_ABOVE_FOLD_COUNT, FILES_ABOVE_FOLD_COUNT]);
 }
 
-/** Fails unless the list is unfolded and scrolled to where it was as the drag began. */
+/** Fails unless the list is unfolded and scrolled to where it was before the drag. */
 async function assertListIsBack(scrollTopPx: number): Promise<void> {
   await page.waitForFunction(
     () => document.querySelector("main [data-folded-while-dragging]") === null && document.getAnimations().length === 0,
@@ -189,20 +189,23 @@ async function assertListIsBack(scrollTopPx: number): Promise<void> {
   assert.ok(offsetPx <= MAX_SCROLL_OFFSET_PX, `the list is ${offsetPx} px from where it was`);
 }
 
-/** Moves the pointer into the middle of what is in sight of a device, in steps as a hand does. */
+/** Moves the pointer to the center of the visible part of a device, in small steps like a person. */
 async function moveOverDevice(deviceLabel: string): Promise<void> {
   const { x, topPx, bottomPx } = await findPartInSight(deviceLabel);
   await page.mouse.move(x, (topPx + bottomPx) / 2, { steps: 8 });
 }
 
-/** Fails unless enough of a device is in sight to drop files on it. */
+/** Fails unless enough of a device is visible to drop files on it. */
 async function assertInSight(deviceLabel: string): Promise<void> {
   const { topPx, bottomPx } = await findPartInSight(deviceLabel);
   const heightPx = bottomPx - topPx;
   assert.ok(heightPx >= MIN_DEVICE_IN_SIGHT_PX, `${deviceLabel} is in sight for ${heightPx} px only`);
 }
 
-/** The part of a device between the bar of the chosen files and the lower edge of the window, and its middle across. */
+/**
+ * The visible part of a device, between the bar of chosen files and the bottom of the window; `x` is its horizontal
+ * center.
+ */
 async function findPartInSight(deviceLabel: string): Promise<{ x: number; topPx: number; bottomPx: number }> {
   const barBox = (await page.getByRole("region", { name: "Auswahl" }).boundingBox())!;
   const deviceBox = (await getDevice(deviceLabel).boundingBox())!;
@@ -213,7 +216,7 @@ async function findPartInSight(deviceLabel: string): Promise<{ x: number; topPx:
   };
 }
 
-/** How many files of each device are in view, in the order of the devices. */
+/** How many files of each device are visible, in the order of the devices. */
 function countFilesInView(): Promise<number[]> {
   return page.evaluate(() =>
     [...document.querySelectorAll("main table")].map(
@@ -226,7 +229,7 @@ function countDragEnds(): Promise<number> {
   return page.evaluate(() => (window as unknown as { dragEndCount: number }).dragEndCount);
 }
 
-/** How far the area around the list is scrolled. */
+/** The scroll position of the list. */
 function readScrollTopPx(): Promise<number> {
   return page.evaluate(() => {
     let area = document.querySelector("main table")!.parentElement!;
@@ -248,7 +251,7 @@ function getFileName(fileIndex: number): string {
   return `REC${String(fileIndex).padStart(4, "0")}.wav`;
 }
 
-/** A sound file of a tenth of a second; the samples differ, so no two files count as the same. */
+/** Creates a sound file of a tenth of a second. The samples differ per file, or they would count as duplicates. */
 function createSoundFile(fileIndex: number): string {
   const samples = Buffer.alloc(SAMPLE_RATE / 10, 100 + fileIndex);
   const header = Buffer.alloc(WAV_HEADER_BYTES);

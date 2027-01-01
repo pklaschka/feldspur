@@ -6639,7 +6639,7 @@ msgstr "The export folder is short of {missingSize} of space for the montage vid
 msgid "Im Ausgabeordner fehlen {missingSize} Platz für die Kopien der Originale."
 msgstr "The export folder is short of {missingSize} of space for the copies of the originals."
 
-#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
+#. Button and menu entry for a file or folder: opens the system's file manager with the file selected; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Im Dateimanager zeigen"
 msgstr "Show in file manager"
@@ -6668,12 +6668,12 @@ msgstr "The session transcript and the provenance log say for each device who ca
 msgid "Im Einzelnen"
 msgstr "In detail"
 
-#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
+#. Button and menu entry for a file or folder: opens the system's file manager with the file selected; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Im Explorer zeigen"
 msgstr "Show in File Explorer"
 
-#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
+#. Button and menu entry for a file or folder: opens the system's file manager with the file selected; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Im Finder zeigen"
 msgstr "Show in Finder"
@@ -9092,17 +9092,17 @@ msgstr "Project and dataset"
 msgid "Projekt, Studie oder Sammlung, gern mit DOI."
 msgstr "Project, study or collection, ideally with a DOI."
 
-#. Command and menu entry: opens the system's file manager with the file of the open project marked; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
+#. Command and menu entry: opens the system's file manager with the file of the open project selected; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Projektdatei im Dateimanager zeigen"
 msgstr "Show project file in file manager"
 
-#. Command and menu entry: opens the system's file manager with the file of the open project marked; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
+#. Command and menu entry: opens the system's file manager with the file of the open project selected; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Projektdatei im Explorer zeigen"
 msgstr "Show project file in File Explorer"
 
-#. Command and menu entry: opens the system's file manager with the file of the open project marked; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
+#. Command and menu entry: opens the system's file manager with the file of the open project selected; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Projektdatei im Finder zeigen"
 msgstr "Show project file in Finder"

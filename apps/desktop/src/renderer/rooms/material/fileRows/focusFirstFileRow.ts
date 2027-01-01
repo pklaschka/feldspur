@@ -1,9 +1,8 @@
 import { getFileRowId } from "./FileRow.tsx";
 
 /**
- * Moves the focus to the box of the first of the given files that the list shows, or to the main area around the list
- * when it shows none of them. Call it once the list is drawn, where a step takes away the button that was pressed. The
- * list does not scroll.
+ * Moves the focus to the checkbox of the first of these files that is in the list, or to the main area if none is. Call
+ * it after rendering when an action has removed the button that triggered it. Does not scroll the list.
  */
 export function focusFirstFileRow(sourceIds: readonly string[]): void {
   const checkboxSelector = sourceIds

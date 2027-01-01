@@ -1,8 +1,6 @@
 /**
- * The originals of the project that are changed or not found, as two notes above the folders (page
- * “Originaldateien”): each changed file with its two ways out and the button that shows it in
- * the file manager, and how many Feldspur does not find, with the way to
- * them in the room “Material”. Both notes are parts of that page and exist nowhere else.
+ * The notes on the page “Originaldateien” about originals that have changed or cannot be found, above the table of
+ * folders.
  */
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -15,15 +13,15 @@ import { useProject } from "../useProject.ts";
 import styles from "./OriginalsAtRisk.module.css";
 
 /**
- * The notes on originals at risk: a warning with every changed file (“Neue Fassung übernehmen”, “Ursprüngliche Datei
- * suchen…”) and a red note with how many of all originals Feldspur does not find, in which sessions, and a link to
- * the first of them in the room “Material”. Shows nothing while every original is in order.
+ * Two notes: a warning that lists every changed file with its buttons, and a red note that says how many originals
+ * cannot be found and in which sessions, with a link to the first of them in the room “Material”. Renders nothing while
+ * every original is in order.
  *
  * @param props.originals The project's originals; only `atRisk` and `total` are read.
- * @param props.onAcceptNewVersion Takes the changed file as it is now as the original.
- * @param props.onRelink Opens the file dialog to choose the original for one file.
- * @param props.onShowInFolder Shows the changed file in the file manager, to look at what it is now.
- * @param props.isBusy A check or search runs; the buttons that change something wait for it.
+ * @param props.onAcceptNewVersion Accepts the changed file as the new original (“Neue Fassung übernehmen”).
+ * @param props.onRelink Opens the file dialog to choose the unchanged original (“Ursprüngliche Datei suchen…”).
+ * @param props.onShowInFolder Shows the changed file in the file manager.
+ * @param props.isBusy A check or search is running; the buttons that change something are disabled.
  */
 export function OriginalsAtRisk(props: {
   originals: ProjectOriginals;
@@ -62,7 +60,10 @@ export function OriginalsAtRisk(props: {
   );
 }
 
-/** One changed file: label and name, a sentence on what differs, then the way to the file and the two ways out. */
+/**
+ * One changed file: its label and name, what differs, and the buttons to show it, accept it or look for the unchanged
+ * file.
+ */
 function ChangedFile(props: {
   file: OriginalAtRisk;
   onAcceptNewVersion: (file: OriginalAtRisk) => void;
@@ -119,7 +120,7 @@ function ChangedFile(props: {
   );
 }
 
-/** “Im Finder zeigen” (named by the system) at a changed file, to look at what it is now before deciding. */
+/** “Im Finder zeigen” for a changed file, so that the user can look at it before deciding. */
 function ShowChangedFileInFolderButton(props: {
   file: OriginalAtRisk;
   onShowInFolder: (file: OriginalAtRisk) => void;

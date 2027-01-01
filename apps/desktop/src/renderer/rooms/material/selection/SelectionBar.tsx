@@ -69,8 +69,8 @@ export function SelectionBar(props: { sources: readonly SourceView[]; sessionVie
 }
 
 /**
- * The buttons of the bar, each acting on all chosen files as one undo step; after a step that worked nothing is
- * chosen any more, and the focus is on the first of these files.
+ * The buttons of the bar. Each acts on all chosen files in one undo step. After a successful change, the choice is
+ * cleared and the focus moves to the first of these files.
  */
 function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView: SessionView }) {
   const showErrorToast = useErrorToast();
@@ -84,7 +84,8 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView
     sessionChangeMutation.mutate(sessionChange, {
       onSuccess: (sessionViewAfter) => {
         onChanged?.(sessionViewAfter);
-        // The bar goes with the pressed button in it, and rows can move to another device: the focus waits for that.
+        // The bar disappears together with the pressed button, and rows may have moved to another device, so render
+        // first and then set the focus.
         flushSync(() => material.send({ type: "chooseNone" }));
         focusFirstFileRow(chosenSourceIds);
       },
@@ -132,8 +133,8 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView
 }
 
 /**
- * The button that makes diary pages of the chosen photos, or photos of the chosen diary pages; nothing for other files
- * or a mix.
+ * The button that turns the chosen photos into diary pages, or the chosen diary pages into photos. Renders nothing for
+ * other files or a mix.
  */
 function ImageKindButton(props: { sources: readonly SourceView[]; onSwitchTo: (imageKind: ImageKind) => void }) {
   const kindToSwitchTo = getKindToSwitchAllTo(props.sources);

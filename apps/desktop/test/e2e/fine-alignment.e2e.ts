@@ -1,11 +1,11 @@
 /**
- * Fine alignment of an anchor in the built desktop app: a sound recorder and a camera hear the same sharp sounds, and
- * the camera's anchor is 150 ms off. Another place is chosen on the strip, the recordings are aligned there, and what
- * is stored has to be the offset the files were made with; then only the place changes, and undo takes it back. Only a
- * real browser and ffmpeg show this: decoded sound, measured widths, and scrolling. Run like `smoke.e2e.ts`:
+ * Fine alignment of an anchor in the built desktop app. A sound recorder and a camera record the same sharp sounds, and
+ * the camera's anchor is 150 ms off. The test chooses another place on the strip and aligns the recordings there; the
+ * stored offset then has to be the one the files were created with. After that it changes only the place, and undoes
+ * it. This needs a real browser and ffmpeg for decoded sound, measured widths and scrolling. Run like `smoke.e2e.ts`:
  *
  *   vp run build && xvfb-run -a vpx test/e2e/fine-alignment.e2e.ts
- *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
+ *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot if it fails
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -26,7 +26,7 @@ import {
 import { step } from "../step.ts";
 
 const SOUND_DURATION_SECONDS = 80;
-/** The sharp sounds, in the sound recording: loud noise that fades within a tenth of a second. */
+/** Where the sharp sounds are in the sound recording: loud noise that fades within a tenth of a second. */
 const SHARP_SOUND_SECONDS = [14.3, 31.85, 52.4, 66.1];
 /** The sharp sound the anchor is moved to. */
 const CHOSEN_SHARP_SOUND_MS = 52_400;
@@ -38,17 +38,14 @@ const FIRST_ANCHOR_UNCERTAINTY_MS = 1000;
 const REFINED_UNCERTAINTY_MS = 20;
 /** How far the automatic alignment may be off: the encoder of the video moves the sound by less than this. */
 const MAX_ALIGNMENT_ERROR_MS = 5;
-/**
- * How far beside the start of a sharp sound the place may land: a sharp sound is noise, its loudest moment comes a
- * little later.
- */
+/** How far the chosen place may be from the start of a sharp sound, whose loudest moment comes a little later. */
 const MAX_PLACE_ERROR_MS = 15;
-/** The peak of a sharp sound is read from the file within this. */
+/** How long the strip may take to read the peak of a sharp sound from the file. */
 const PLACE_TIMEOUT_MS = 10_000;
 const PLACE_POLLING_INTERVAL_MS = 50;
 /** The strip shows this fraction of the overlap more on each side (`getAnchorPlaceStripRange`). */
 const STRIP_MARGIN_FRACTION = 1 / 40;
-/** The click goes a little beside the sharp sound, as by hand. */
+/** Clicks slightly beside the sharp sound, as a person would. */
 const CLICK_BESIDE_PX = 2;
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-fine-alignment-"));
@@ -82,15 +79,14 @@ try {
   await step("At a sharp sound chosen on the strip, the automatic alignment finds the true offset", async () => {
     // When: a click beside a sharp sound on the strip, then “Automatisch ausrichten” and “Übernehmen”
     await openFineAlignment();
-    // Nobody searched the audio tracks: the strip reads both files itself, and only then a click finds the sharp sound.
+    // The audio analysis has not run, so the strip has to read both files before a click can find the sharp sound.
     await placeSlider.locator("canvas").nth(1).waitFor();
     await clickOnStrip(CHOSEN_SHARP_SOUND_MS);
-    // The recordings are not aligned yet, and still the place is the tip of the sharp sound, once that is read from the
-    // file.
+    // Although the recordings are not aligned yet, the place snaps to the peak of the sharp sound once that is read.
     await waitForPlace(CHOSEN_SHARP_SOUND_MS);
     await panel.getByRole("button", { name: "Automatisch ausrichten" }).click();
     await acceptAlignment();
-    // Then: the anchor sits at the sharp sound, and holds the offset the files were made with
+    // Then: the anchor is at the sharp sound and holds the offset the files were created with
     const firstAnchor = alignedAnchor;
     alignedAnchor = await readAnchor();
     const { differenceMs, soundPlaceMs, uncertaintyMs } = alignedAnchor;
@@ -142,8 +138,9 @@ try {
 process.exit(failed ? 1 : 0);
 
 /**
- * Cuts a sound recording and a video that starts later out of one sound track with sharp sounds in it. @returns Their
- * paths.
+ * Cuts a sound recording and a video that starts later from one sound track with sharp sounds.
+ *
+ * @returns Their paths.
  */
 function createRecordings(): string[] {
   const compactDate = TODAY.replaceAll("-", "");
@@ -220,7 +217,7 @@ async function clickOnStrip(soundPlaceMs: number) {
   await placeSlider.click({ position: { x: sharpSoundPx + CLICK_BESIDE_PX, y: height / 2 } });
 }
 
-/** Waits until the strip is at a sharp sound of the sound recording. */
+/** Waits until the chosen place on the strip is at a sharp sound of the sound recording. */
 async function waitForPlace(sharpSoundMs: number) {
   const readPlaceMs = async () => FIRST_ANCHOR_DIFFERENCE_MS + Number(await placeSlider.getAttribute("aria-valuenow"));
   const deadlineMs = performance.now() + PLACE_TIMEOUT_MS;

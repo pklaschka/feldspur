@@ -106,12 +106,13 @@ export interface MaterialApi {
   /** Mark a recording as the continuation of prevId; null detaches it. */
   setFollows(sourceId: string, prevId: string | null): Promise<SessionView>;
   /**
-   * Chain several recordings (one undo step with a message): each continues the one before it. What the first one
-   * continued stays; a recording outside that continued one of them continues the last one.
+   * Chain several recordings in one undo step: each continues the one before it. The first one keeps what it continued,
+   * and a recording outside the chain that continued one of them now continues the last one.
    */
   chainRecordings(sourceIdsInOrder: string[]): Promise<SessionView>;
   /**
-   * Separate recordings of one chain from each other (one undo step with a message); links to other recordings stay.
+   * Separate recordings of one chain in one undo step. Links to other recordings stay, unless they connect two of
+   * these.
    */
   separateRecordings(sourceIds: string[]): Promise<SessionView>;
   /**

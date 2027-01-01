@@ -356,7 +356,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     };
   });
   const hiddenKinds = new Set<string>();
-  // Start of a recording and card share one toggle (“Aufnahmebeginn, Zwischenzeiten”).
+  // The starts of recordings and the cards share one toggle (“Aufnahmebeginn, Zwischenzeiten”).
   const GROUP_OF: Record<string, string> = { start: "tech", card: "tech" };
   const isVisible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
   entries.forEach((entry, entryIndex) =>
@@ -1351,16 +1351,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("back").addEventListener("click", () => setFollow(true));
   getElement("follow").addEventListener("click", () => setFollow(!state.isFollowing));
   getElement("play").addEventListener("click", () => setPlaying(!state.isPlaying));
-  // On the video a click plays or pauses, a double click switches full screen and leaves the playback alone. The browser
-  // reports two clicks before the double click; acting on the first at once would make the playback stutter. So the first
-  // click waits for a moment, and the second press cancels it. Whether it is to play or to pause is settled by the
-  // click, so a key that does the same while the click waits is not taken back by it. In a double click slower than the
-  // wait, the first click has already played or paused, and the second one takes that back. The app's room
-  // “Transkription” does the same (`useVideoClickHandlers.ts`).
+  // On the video, a click plays or pauses, and a double click toggles full screen without affecting the playback. The
+  // app does the same in its room “Transkription”; `useVideoClickHandlers.ts` explains why a click waits for a second
+  // press.
   const SECOND_PRESS_WAIT_DURATION_MS = 200;
   let waitingVideoClickTimer = 0;
   let hasFirstVideoClickToggled = false;
-  // Quick clicks go on being counted in `detail`: the fourth is the second one of the next double click.
+  // `detail` keeps counting rapid clicks, so every even count is the second one of a double click.
   const isSecondClick = ({ detail: clickCount }: MouseEvent) => clickCount > 0 && clickCount % 2 === 0;
   const isOnMissingVideo = (event: MouseEvent) => !!(event.target as HTMLElement).closest(".video-missing");
   getElement("video").addEventListener("mousedown", (event) => {

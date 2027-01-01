@@ -218,7 +218,7 @@ function at(plainTimeString: string) {
   );
 }
 
-/** The recordings of the designs, and the anchor that syncs the camera on the tripod with the recorder. */
+/** The recordings that the design mockups show, and the anchor that syncs the tripod camera with the recorder. */
 function addRecordings(store: ProjectStore): void {
   addRecording(
     store,

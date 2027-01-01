@@ -23,8 +23,9 @@ export const WARNING_TEXT = {
 } as const satisfies Record<ImportWarningKind, MessageDescriptor>;
 
 /**
- * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
- * clocks, what was already there, and which GoPro chapters were linked. It states and does not praise.
+ * The message after collecting: how many files of which kinds were added, the time span they cover by the devices' own
+ * clocks, how many were already there, and how many GoPro chapters were linked. Neutral in tone: it does not
+ * congratulate the user.
  */
 export function formatCollectedText(result: TakenOverResult, i18n: I18n): string {
   const { added, duplicates: duplicateCount, relinked: relinkedCount, found, goProChapterLinkCount } = result;
@@ -89,7 +90,7 @@ export function formatTallyList(found: ScanTally, i18n: I18n): string {
   return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(sourceKindCounts);
 }
 
-/** That GoPro chapters were linked automatically, and where to undo it. */
+/** Says that GoPro chapters were linked automatically, and how to undo it. */
 function formatGoProChaptersLinkedText(goProChapterLinkCount: number, i18n: I18n): string {
   return i18n._(
     msg({

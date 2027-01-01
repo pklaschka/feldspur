@@ -12,14 +12,14 @@ import { useProject } from "../useProject.ts";
 import styles from "./OriginalFolders.module.css";
 
 /**
- * The folders of the project's originals as a table (Ordner, Einsatz, Dateien, Zustand). A folder with files Feldspur
- * does not find carries “Ordner suchen…”, which opens the folder dialog for just these files. At the end of a row is
- * the button that shows its folder in the file manager.
+ * The folders of the project's originals as a table (Ordner, Einsatz, Dateien, Zustand). For a folder with missing
+ * files, “Ordner suchen…” opens a folder dialog to find just these files. The last column has the button that shows the
+ * folder in the file manager.
  *
  * @param props.folders The folders, sorted by path.
  * @param props.onSearch Searches for the originals that belong to the given folder.
- * @param props.onShowInFolderFailed A folder could not be shown, so it is probably gone: reads the originals again.
- * @param props.isBusy A check or search runs; no second search starts.
+ * @param props.onShowInFolderFailed A folder could not be shown, so it is probably gone: reload the originals.
+ * @param props.isBusy A check or search is running; no second search can be started.
  */
 export function OriginalFolders(props: {
   folders: OriginalsFolder[];
@@ -78,10 +78,7 @@ export function OriginalFolders(props: {
   );
 }
 
-/**
- * One folder as a row; the path is the row's header. The button at the end shows the folder in the file manager; a
- * folder none of whose files is there has none.
- */
+/** One folder as a row; the path is the row's header. A folder whose files are all missing has no button to show it. */
 function OriginalFolderRow(props: {
   folder: OriginalsFolder;
   onSearch: () => void;

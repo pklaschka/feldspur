@@ -19,15 +19,19 @@ import {
 import { showToast } from "../../ui/index.ts";
 
 /**
- * The originals of the project with the page's calls.
+ * The originals of the project, and the actions of the page “Originaldateien”.
  *
- * @returns `originals` (undefined until the first reply) with the query's `error`; `activeRun`: a check or search
- *   over the whole project that runs, as the main process says it (`null`: none); `isBusy`: some run on originals is
- *   going on or was just asked for, here or in a room; `startCheck` and `startSearch` (a search takes the folder a
- *   table row stands for, or nothing for all originals), with `checkError` and `searchError` of their last call;
- *   `originalsSearchResult` holds what the last search came to until `dismissSearchResult`; `cancelRun` asks a running check to
- *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the upper edge;
- *   `showInFolder` shows one in the file manager, and only a failure has a message; `reloadOriginals` reads all again.
+ * @returns
+ * - `originals`: `undefined` until the first reply; `error` is the error of this query.
+ * - `activeRun`: the check or search of the whole project that is running; `null` if there is none.
+ * - `isBusy`: whether any check or search is running or was just requested, also one started in a room.
+ * - `startCheck`, `startSearch`: do nothing while `isBusy`. `startSearch` takes the folder whose files to search for,
+ *   or nothing for all originals. `checkError` and `searchError` are the errors of the last call.
+ * - `originalsSearchResult`: the result of the last search, until `dismissSearchResult` is called.
+ * - `cancelRun`: asks the running check or search to stop.
+ * - `relink`, `acceptNewVersion`: change one original and show a message with the result.
+ * - `showInFolder`: shows one original in the file manager, and a message only if that fails.
+ * - `reloadOriginals`: reloads `originals`.
  */
 export function useProjectOriginals() {
   const platform = usePlatform();
@@ -67,7 +71,7 @@ function useOriginalsRuns() {
   };
 }
 
-/** Choosing the file for one original, showing it in the file manager, or taking a changed one as the new version. */
+/** The actions on a single original. */
 function useOriginalChanges() {
   const platform = usePlatform();
   const queryClient = useQueryClient();

@@ -18,11 +18,10 @@ export interface FileActionsProps {
 }
 
 /**
- * What can be done with the file in the sidebar, under its picture: “Mitschreiben” opens a recording in
- * “Transkription” at the point under the playhead (as a double click on the axis does), “Notiz” does the same and opens
- * a new work note there, and “⋯” leads to the file in “Material”, shows it in the system's file manager or takes it out
- * of the session. Taking out does not ask first; it can be undone. Should it fail, the sidebar stays and a message says
- * why.
+ * The actions for the file in the sidebar, below its picture: “Mitschreiben” opens a recording in “Transkription” at
+ * the playhead, as a double click on the axis does. “Notiz” does the same and starts a new work note there. “⋯” leads
+ * to the file in “Material”, shows it in the file manager or removes it from the session. Removing does not ask first,
+ * as it can be undone; if it fails, the sidebar stays open and a message says why.
  */
 export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) {
   const { t } = useLingui();

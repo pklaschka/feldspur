@@ -29,7 +29,7 @@ interface ShownViewer {
 }
 
 const HOUR_MS = 3_600_000;
-/** Longer than a click on the video waits for a second press. */
+/** Long enough that a click on the video no longer waits for a second press. */
 const LONGER_THAN_SECOND_PRESS_WAIT_MS = 250;
 
 /** 09:57:30 – 10:57:30 episode 1, half an hour between, 11:27:30 – 12:27:30 episode 2; the gap plays in real time. */

@@ -1,8 +1,4 @@
-/**
- * The project menu at the top of the bar: says which project is open and switches to another one, a recent one, a file
- * from the disk or a new one, or shows the project file in the file manager. If a project cannot be opened, a dialog
- * says why; the open project stays.
- */
+/** The project menu at the top of the bar. */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import type { ProjectInfo } from "../../../shared/api/index.ts";
@@ -17,9 +13,9 @@ import styles from "./ProjectMenu.module.css";
 const RECENT_PROJECTS_SHOWN = 5;
 
 /**
- * The button at the top of the bar with the name of the open project, and its menu: switch to a recently opened
- * project, open another file, create a new project, or show the open one in the file manager. If a project cannot be
- * opened, a dialog says why and the open project stays.
+ * The button with the name of the open project, and its menu: open a recent project or another file, create a new
+ * project, or show the project file in the file manager. If a project cannot be opened, a dialog says why and the
+ * current one stays open.
  */
 export function ProjectMenu(props: { project: ProjectInfo }) {
   const { t } = useLingui();

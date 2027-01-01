@@ -131,7 +131,7 @@ function registerProjectOriginalsIpc(): void {
   });
 }
 
-/** The project's originals as the UI is told them: each of their folders can be shown in the file manager. */
+/** Allows the UI to show the folders of these originals in the file manager. Returns the originals unchanged. */
 function allowShowingOriginalsFolders(projectOriginals: ProjectOriginals): ProjectOriginals {
   for (const folder of projectOriginals.folders) allowShowingInFolder(folder.path);
   return projectOriginals;

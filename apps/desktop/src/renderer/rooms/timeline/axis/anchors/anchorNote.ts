@@ -1,8 +1,7 @@
 /**
- * The note line on the card of a set anchor: what the researcher noted, or else what the audio analysis found, worded
- * here from the values it stored (kind and number of matching sharp sounds). The main process sends no sentence;
- * anchors suggested before project file stage 23 still carry the German sentence the analysis wrote into their note
- * then, and it is shown as it is.
+ * The note line on the card of a set anchor: the researcher's own note, or else what the audio analysis found. The main
+ * process sends only the kind and the number of matching sharp sounds; the sentence is written here. Anchors suggested
+ * before migration 23 have a German sentence from the analysis in their note, which is shown unchanged.
  */
 import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";

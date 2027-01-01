@@ -22,10 +22,12 @@ export interface DiaryEntryScanCaptionProps {
 }
 
 /**
- * The line below the scan: for the framed part “S. 3 · so hast du die Stelle umrahmt”, for the whole scan page
- * “Scanseite 1 von 5 · der Eintrag ist umrahmt”. An entry with more than one frame also says where it goes on (“↪ geht
- * auf S. 4 weiter”) and offers “Fortsetzung zeigen”, from the second frame on “Anfang zeigen”; with more than two
- * frames it names the part shown (“Teil 2 von 3”). At its end is the button that shows the scan in the file manager.
+ * The line below the scan, which says what is shown.
+ * - The framed part: “S. 3 · so hast du die Stelle umrahmt”.
+ * - The whole scan page: “Scanseite 1 von 5 · der Eintrag ist umrahmt”.
+ * - An entry with several frames: where it continues (“↪ geht auf S. 4 weiter”) with “Fortsetzung zeigen”, from the
+ *   second frame on “Anfang zeigen”, and with more than two frames also “Teil 2 von 3”.
+ * The button at the end shows the scan in the file manager.
  */
 export function DiaryEntryScanCaption(props: DiaryEntryScanCaptionProps) {
   const { diaryEntry, scanPage, shownFrameIndex } = props;

@@ -54,7 +54,7 @@ const SHORT_MONTAGE_SECONDS = 12;
 const LONG_MONTAGE_SECONDS = 280;
 
 const exportFolder = mkdtempSync(join(tmpdir(), "feldspur-e2e-export-"));
-/** Button that opens the file manager of the system the test runs on. */
+/** Label of the button that shows a file in the file manager, on the system the test runs on. */
 const SHOW_IN_FOLDER_LABEL =
   { darwin: "Im Finder zeigen", win32: "Im Explorer zeigen" }[process.platform as string] ?? "Im Dateimanager zeigen";
 /** Another folder, for a single export. */
@@ -167,7 +167,7 @@ try {
     expectThat(statSync(transcriptPath).mtimeMs > transcriptBefore.mtimeMs, "The transcript was not written");
   });
 
-  /** Lets the file manager’s button note the paths instead of opening the file manager. */
+  /** Replaces the call that opens the file manager with one that records the paths. */
   const noteShownPaths = () =>
     app.evaluate(({ shell }) => {
       const shownPaths: string[] = [];

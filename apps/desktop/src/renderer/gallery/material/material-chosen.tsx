@@ -148,7 +148,7 @@ function getFileCheckboxSelector(id: string) {
   return `main #file-${id} input[type="checkbox"]`;
 }
 
-/** The main process chains V-01 and V-02, and says so as the newest step of the history. */
+/** Stands in for the main process: chains V-01 and V-02 and reports it as the latest step of the history. */
 function getChainingCalls(): Partial<Platform> {
   let serial = 0;
   const sources = SESSION_VIEW.sources.map((source) =>

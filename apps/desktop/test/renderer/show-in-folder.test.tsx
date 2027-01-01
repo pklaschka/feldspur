@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * “Im Finder zeigen”, “Im Explorer zeigen”, “Im Dateimanager zeigen” wherever the UI names a file: every place asks the
- * main process for the right file, and says why when the file is gone (`commands/showInFolderLabel.ts`,
+ * “Im Finder zeigen”, “Im Explorer zeigen” or “Im Dateimanager zeigen” throughout the UI: every button and menu entry
+ * asks the main process for the right file, and a message appears if the file is gone (`commands/showInFolderLabel.ts`,
  * `files/ShowSourceInFolder.tsx`).
  */
 import { FeldspurError } from "@feldspur/core/errors";
@@ -49,7 +49,7 @@ const RECENT_PROJECT: RecentProject = {
 const SCAN_ID = DIARY_TRANSCRIPTION_VIEW.diaryEntries.find((entry) => entry.id === OPEN_DIARY_ENTRY_ID)!.frames[0]!
   .sourceId;
 
-// happy-dom cannot run pdf.js: every PDF page fails to draw, which matters to no test here.
+// happy-dom cannot run pdf.js, so no PDF page is rendered. No test here needs one.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
@@ -137,7 +137,7 @@ describe("the lightbox", () => {
     await click(findShowInFolderControls(getOpenDialog())[0]);
     // Then
     expect(getOpenDialog().querySelector('[role="status"]')!.textContent).toContain(SHOWN_PATH);
-    // When: closed and opened again
+    // When: the lightbox is closed and opened again
     await settleAfter(() => getOpenDialog().close());
     expect(document.querySelector("dialog[open]")).toBeNull();
     await press({ key: "f", code: "KeyF" });
@@ -183,7 +183,7 @@ describe("the project", () => {
       openRecent,
       getRecentProjects: async () => [RECENT_PROJECT, missingProject],
     });
-    // Then: the button is beside the row's large one, not in it, and the missing project has none
+    // Then: the button is next to the row's main button, not nested in it, and the missing project has none
     const controls = findShowInFolderControls();
     expect(controls.map((control) => control.getAttribute("aria-label"))).toEqual([`${getShowInFolderName()}: Otter`]);
     expect(controls[0]!.parentElement!.closest("button")).toBeNull();
@@ -238,7 +238,7 @@ describe("the pages of “Projekt und Datensatz”", () => {
     const changedFile = AT_RISK.atRisk.find((file) => file.state === "changed")!;
     await openApp("/project/originals", PROJECT, { showSourceInFolder, getProjectOriginals });
     getProjectOriginals.mockClear();
-    // When: of the files at risk only the changed one is still there to be shown
+    // When: only the changed file has the button, as the missing one cannot be shown
     const controls = findShowInFolderControls().filter((control) => !control.closest("table"));
     expect(controls.map((control) => control.getAttribute("aria-label"))).toEqual([
       `${changedFile.label}: ${getShowInFolderName()}`,
@@ -277,7 +277,7 @@ describe("the pages of “Projekt und Datensatz”", () => {
   });
 });
 
-/** Opens a room of the session at an address below it. */
+/** Opens the session at an address relative to it, such as `/timeline?source=v2`. */
 function openSession(address: string, calls: Partial<Platform>, sessionView: SessionView = SESSION_VIEW) {
   return openApp(`${SESSION_PATH}${address}`, PROJECT, {
     getSession: async () => sessionView,
@@ -287,7 +287,10 @@ function openSession(address: string, calls: Partial<Platform>, sessionView: Ses
   });
 }
 
-/** Every button and menu entry that shows a file in its folder, in the page itself unless `within` says otherwise; not in closed dialogs. */
+/**
+ * Every button and menu entry that shows a file in the file manager, by default in the main area; not those in closed
+ * dialogs.
+ */
 function findShowInFolderControls(within: Element = document.querySelector("main")!): HTMLButtonElement[] {
   return [...within.querySelectorAll("button")].filter(
     (button) =>
@@ -308,7 +311,7 @@ function createOriginalNotFoundError() {
   return createMissingError("main/file-manager.originalNotFound", { label: "V-02", path: SHOWN_PATH });
 }
 
-/** An error as the bridge throws it after the main process found nothing at a path. */
+/** The error the bridge throws if the main process finds nothing at a path. */
 function createMissingError(code: string, params: Record<string, string>) {
   return new FeldspurError({ code, origin: "main/file-manager", kind: "missing", params });
 }

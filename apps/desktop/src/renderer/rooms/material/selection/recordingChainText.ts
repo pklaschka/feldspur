@@ -1,7 +1,4 @@
-/**
- * The messages with “Rückgängig” after several recordings were chained or separated again. Pure functions; the catalog
- * is passed in.
- */
+/** The messages after several recordings were chained or separated. */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { SourceView } from "../../../../shared/api/index.ts";
@@ -9,10 +6,10 @@ import { NOTIFYING_STEP } from "../../../../shared/steps.ts";
 import type { UndoMessageText } from "../../../platform/index.ts";
 import type { RecordingsToChain } from "../model/index.ts";
 
-/** Up to so many recordings are named one by one; of more only the first and the last. */
+/** Up to this many recordings are all listed; for more, only the first and the last. */
 const NAMED_RECORDINGS_LIMIT = 4;
 
-/** What to say after recordings were chained: how many, which in their order, and what put them in order. */
+/** The message after recordings were chained: how many, which ones in their order, and what they were ordered by. */
 export function getRecordingsChainedText(recordingsToChain: RecordingsToChain, i18n: I18n): UndoMessageText {
   const { recordingsInOrder, isOrderedByStartTime } = recordingsToChain;
   const recordingCount = recordingsInOrder.length;
@@ -34,10 +31,10 @@ export function getRecordingsChainedText(recordingsToChain: RecordingsToChain, i
 }
 
 /**
- * What to say after recordings of a chain were separated: how many, which, and how many of them have no time of day
- * now.
+ * The message after recordings of a chain were separated: how many, which ones, and how many of them no longer have a
+ * time of day.
  *
- * @param separatedRecordings The recordings in the order of their former chain, as they are after the step.
+ * @param separatedRecordings The recordings as they are after the change, in the order of their former chain.
  */
 export function getRecordingsSeparatedText(separatedRecordings: readonly SourceView[], i18n: I18n): UndoMessageText {
   const recordingCount = separatedRecordings.length;
@@ -71,7 +68,9 @@ export function getRecordingsSeparatedText(separatedRecordings: readonly SourceV
   };
 }
 
-/** The second sentence after chaining: what each recording does now, and what put them in order. */
+/**
+ * The second sentence after chaining: that each recording continues the one before it, and what they were ordered by.
+ */
 function getRecordingOrderText(isOrderedByStartTime: boolean): MessageDescriptor {
   // lingui-set comment="Second sentence of the message after several recordings were chained: what put them in order"
   if (isOrderedByStartTime) return msg`Jede setzt jetzt die davor fort, geordnet nach der Uhrzeit.`;
@@ -79,7 +78,7 @@ function getRecordingOrderText(isOrderedByStartTime: boolean): MessageDescriptor
   // lingui-reset
 }
 
-/** The short labels of recordings: all of a few (“A-01, A-02, A-03”), of more the ends (“A-01 bis A-08”). */
+/** Lists the short labels of recordings: a few as “A-01, A-02, A-03”, more as “A-01 bis A-08”. */
 function formatRecordingLabels(recordings: readonly SourceView[], i18n: I18n): string {
   const labels = recordings.map((recording) => recording.label);
   if (labels.length <= NAMED_RECORDINGS_LIMIT) return labels.join(", ");

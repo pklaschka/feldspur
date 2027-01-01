@@ -31,11 +31,13 @@ export interface LightboxProps {
   title: ReactNode;
   /** Where and when the file is from, in one quiet line after the heading; cut off at its end where room is short. */
   facts?: ReactNode;
-  /** A button of the caller in the top line, between “Lupe” and the cross, such as the one for the file manager. */
+  /**
+   * An additional button between “Lupe” and the close button, such as the one that shows the file in the file manager.
+   */
   headerAction?: ReactNode;
   /**
-   * A message between the top line and the stage, such as why `headerAction` failed: the app's short messages wait
-   * while the lightbox is open. The place is a live region (`role="status"`) and takes no room while it is empty.
+   * A message above the picture, such as why `headerAction` failed. Needed because toasts are held back while the
+   * lightbox is open. It is shown in a live region (`role="status"`).
    */
   message?: ReactNode;
   /**
@@ -173,7 +175,9 @@ export function Lightbox(props: LightboxProps) {
   );
 }
 
-/** The place of the caller's message above the stage: a live region that stays, empty while there is none. */
+/**
+ * The live region for `message`. It stays in the document while empty, so that screen readers announce a new message.
+ */
 function LightboxMessage({ children }: { children: ReactNode }) {
   return (
     // plain: holds the caller's message, which brings its own elements
@@ -183,7 +187,7 @@ function LightboxMessage({ children }: { children: ReactNode }) {
   );
 }
 
-/** The footer with what the caller shows there, which knows from the context whether the magnifier is on. */
+/** The footer. Its content can read from the context whether the magnifier is on. */
 function LightboxFooter(props: { isMagnifierOn: boolean; children: ReactNode }) {
   return (
     <IsLightboxMagnifierOnContext value={props.isMagnifierOn}>
@@ -210,7 +214,7 @@ function LightboxPicture(
   );
 }
 
-/** The end of the top line: “Lupe” for a picture (resting while it cannot be shown), the caller's button, the cross. */
+/** The buttons at the end of the header: “Lupe” for a picture, `headerAction` and the close button. */
 function LightboxTools(props: {
   isMagnifiable: boolean;
   isMagnifierResting: boolean;

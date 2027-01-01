@@ -7,12 +7,12 @@ import type { PlainDateTimeMs, PlainDateTimeRange } from "@feldspur/core/time";
 
 /**
  * Kind of a line of the chronology:
- * - card: interval between episodes (card) or idle gap
- * - episode: head of an episode
+ * - card: the time between two episodes, or an idle gap
+ * - episode: header of an episode
  * - start: an audio or video recording begins
- * - photo: photo
- * - diary: diary entry
- * - line: line of a transcription (transcript)
+ * - photo: a photo
+ * - diary: a diary entry
+ * - line: a transcript line of a recording
  * - end: end of the montage
  */
 export type SessionTranscriptKind = "card" | "episode" | "start" | "photo" | "diary" | "line" | "end";

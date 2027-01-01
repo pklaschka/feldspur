@@ -1,7 +1,6 @@
 /**
- * Computational core of the audio analysis (`packages/media/src/analysis/audio.ts`): idle gaps, sharp sounds and offset
- * of two recordings, on
- * hand-built envelopes, without files and without ffmpeg.
+ * Computing core of the audio analysis (`packages/media/src/analysis/audio.ts`): idle gaps, sharp sounds and the offset
+ * between two recordings, on hand-built envelopes, without files and without ffmpeg.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {

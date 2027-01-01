@@ -1,4 +1,4 @@
-/* A text cut after a few lines and the button that unfolds it (`UnfoldableText.tsx`). */
+/* A text that is cut off after a few lines, and the button that shows all of it (`UnfoldableText.tsx`). */
 @layer ui {
   .unfoldableText {
     display: grid;

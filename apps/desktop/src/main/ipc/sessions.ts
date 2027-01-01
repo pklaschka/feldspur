@@ -344,7 +344,7 @@ function registerDeviceArrangementIpc(): void {
   );
 }
 
-/** The short labels of several files for the name of a step: both of two (“A-01, A-02”), of more the ends (“A-01 bis A-08”). */
+/** Lists the short labels of files for the name of a step: two as “A-01, A-02”, more as “A-01 bis A-08”. */
 function formatFileLabels(store: ProjectStore, sourceIds: readonly string[]): string {
   const fileLabels = sourceIds.map((sourceId) => store.getSource(sourceId).label);
   if (fileLabels.length <= 2) return fileLabels.join(", ");

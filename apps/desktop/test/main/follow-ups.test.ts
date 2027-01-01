@@ -72,7 +72,7 @@ describe("linking after collecting", () => {
   });
 
   it("does not link a recording that begins where another one ends", () => {
-    // Given: a recorder that writes the start of every file, the second one without a gap after the first
+    // Given: a recorder that stores the start time of every file; the second file starts right where the first one ends
     const recordings = [addSource("REC1.WAV"), addSource("REC2.WAV")];
     for (const [position, recording] of recordings.entries()) {
       store.addEvidence({
@@ -90,7 +90,7 @@ describe("linking after collecting", () => {
   });
 
   it("does not bring a link back that was removed, when other files are collected later", () => {
-    // Given: linked chapters, separated by hand
+    // Given: linked chapters whose link was then removed by hand
     const chapters = [
       addSource("GX010042.MP4", { sourceKind: "video" }),
       addSource("GX020042.MP4", { sourceKind: "video" }),
@@ -102,7 +102,7 @@ describe("linking after collecting", () => {
     const nextChapter = addSource("GX030042.MP4", { sourceKind: "video" });
     linkGoProChapters(store, session.id, toIdSet([nextChapter]));
 
-    // Then: only the new one is linked
+    // Then: only the new chapter is linked
     expect(getLinks()).toEqual(["GX030042.MP4 → GX020042.MP4"]);
   });
 });
@@ -114,12 +114,12 @@ describe("one link by hand", () => {
     // Given: A2 continues A1, A3 continues A2
     setFollows(store, a2!.id, a1!.id);
     setFollows(store, a3!.id, a2!.id);
-    // When / Then: a circle, a second continuation and a photo are refused
+    // When / Then: a cycle, a second continuation and a photo are rejected
     expect(() => setFollows(store, a1!.id, a3!.id)).toThrow("main/follow-ups.followCycle");
     expect(() => setFollows(store, a1!.id, a1!.id)).toThrow("main/follow-ups.followCycle");
     expect(() => setFollows(store, a3!.id, a1!.id)).toThrow("main/follow-ups.alreadyFollowed");
     expect(() => setFollows(store, photo.id, a1!.id)).toThrow("main/follow-ups.onlyAvFollow");
-    // When: the continuation is undone, A3 stands alone
+    // When: the link is removed, A3 stands alone
     setFollows(store, a3!.id, null);
     expect(getLinks()).toEqual(["A2 → A1"]);
   });
@@ -163,7 +163,7 @@ describe("chaining several recordings", () => {
   });
 
   it("refuses what cannot be chained, and then changes nothing", () => {
-    // Given: A to C, of which X continues A and Y continues B; a recording of unknown length, a photo
+    // Given: A, B and C, with X continuing A and Y continuing B; also a recording of unknown length and a photo
     const idByName = addNamedRecordings("A", "B", "C", "X", "Y");
     setLinks(idByName, ["X → A", "Y → B"]);
     const recordingWithoutLength = addSource("Kaputt.WAV", { durationMs: null });
@@ -180,7 +180,7 @@ describe("chaining several recordings", () => {
     expect(() => chainRecordings(store, [])).toThrow("main/sources.nothingChosen");
     expect(getLinks()).toEqual(["X → A", "Y → B"]);
 
-    // When: the one of unknown length is the last, nothing has to begin at its end
+    // When: the recording of unknown length is the last one, so that no other has to start at its unknown end
     chainRecordings(store, [idOfC, recordingWithoutLength.id]);
     expect(getLinks()).toContain("Kaputt.WAV → C");
   });
@@ -203,7 +203,7 @@ describe("separating recordings of a chain", () => {
   });
 });
 
-/** Recordings whose file names are the given ones, as their ids by name. */
+/** Adds recordings with these file names. Returns their ids by name. */
 function addNamedRecordings(...names: string[]): Record<string, string> {
   return Object.fromEntries(addRecordings(...names).map((recording) => [recording.fileName, recording.id]));
 }
@@ -235,7 +235,7 @@ function setLinks(idByName: Record<string, string>, links: readonly string[]): v
   }
 }
 
-/** Every link of the session, written as `setLinks` takes them, sorted. */
+/** Every link of the session in the notation of `setLinks`, sorted. */
 function getLinks(): string[] {
   const sources = store.listSources(session.id);
   return sources

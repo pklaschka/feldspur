@@ -208,7 +208,7 @@ function LinkedFilesFacts({ source, sessionView }: FileDetailsPartProps) {
   );
 }
 
-/** The original file: its state, where it is stored, with the way there, and how large it is. */
+/** The original file: its state, where it is stored with the button to show it, and its size. */
 function OriginalFacts({ source, sessionView }: FileDetailsPartProps) {
   const { i18n } = useLingui();
   const showSourceInFolderMutation = useShowSourceInFolderMutation(sessionView.session.id);

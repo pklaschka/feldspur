@@ -1,6 +1,6 @@
 /**
- * “Im Finder zeigen” (named by the operating system, `getShowInFolderLabel`) for a file of the session: as a menu entry
- * where the file has a menu, otherwise as a button with only an icon. Both are here because they differ only in looks.
+ * “Im Finder zeigen” (the label depends on the operating system, `getShowInFolderLabel`) for a file of the session: a
+ * menu entry where the file has a menu, otherwise an icon button.
  */
 import { useLingui } from "@lingui/react";
 import { getShowInFolderLabel } from "../commands/index.ts";
@@ -16,9 +16,9 @@ export interface ShowSourceInFolderProps {
 }
 
 /**
- * The entry in a file's menu that shows its original, marked, in the system's file manager. It is there for a missing
- * original too: a message then says where the file was and how to choose it again. Not for a menu within a dialog,
- * where messages wait.
+ * The entry in a file's menu that shows its original in the system's file manager. It is also offered for a missing
+ * original: a message then says where the file was and how to choose it again. Do not use it inside a dialog, because
+ * messages are held back until the dialog closes.
  */
 export function ShowSourceInFolderMenuItem(props: ShowSourceInFolderProps) {
   const { i18n } = useLingui();
@@ -27,11 +27,10 @@ export function ShowSourceInFolderMenuItem(props: ShowSourceInFolderProps) {
 }
 
 /**
- * The quiet button with a folder that shows a file's original, marked, in the system's file manager; for a view that
- * names the file and has no menu for it. It is there for a missing original too: a message then says where the file was
- * and how to choose it again. Not for a dialog, where messages wait.
+ * The icon button that shows a file's original in the system's file manager, for views that name the file but have no
+ * menu for it. It behaves like `ShowSourceInFolderMenuItem`, so do not use it inside a dialog either.
  *
- * @param props.className Class for the button, such as its place at the end of a line.
+ * @param props.className Class for the button, such as for its position at the end of a line.
  */
 export function ShowSourceInFolderButton(props: ShowSourceInFolderProps & { className?: string }) {
   const { i18n } = useLingui();
@@ -47,7 +46,7 @@ export function ShowSourceInFolderButton(props: ShowSourceInFolderProps & { clas
   );
 }
 
-/** Gives the function that shows the file in the file manager, and in a message why that failed. */
+/** Returns a function that shows the file in the file manager, and a message if that fails. */
 function useShowSourceInFolderFunction({ sessionId, sourceId }: ShowSourceInFolderProps): () => void {
   const showErrorToast = useErrorToast();
   const showSourceInFolderMutation = useShowSourceInFolderMutation(sessionId);

@@ -165,38 +165,44 @@ export const CHANGED_FILE_DETAIL_COLUMNS = {
 export type ChangedFileDetail = keyof typeof CHANGED_FILE_DETAIL_COLUMNS;
 
 /**
- * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
- * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
- * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version”
- * instead of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs`
- * joined 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost
- * `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export
- * only through the page labels in the entries' text, so the hashed sources differ from 3 even where nothing exported
- * changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before
- * `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources' `mainImageId` (before
- * `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack in the
- * entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was unreleased.
- * 5: the session transcript is written as an f4 transcript (`f4-transcript.ts`). Same content, so the hash and the
- * montage ID stay; the number alone says that a .docx from before has the old form. 6: in the .docx “Uhr” is written
- * after the times of day, and the images of a line come before its time mark. Again only the form is new; the montage
- * video, whose key does not contain this number, stays in the folder. 7: in the .docx no line reads as a false speaker
- * in f4: the first time mark has a line of its own (“Beginn”), and the head of a line is repeated after a line break.
- * Again only the form is new. 8: the metadata (RO-Crate) follows the recommendations of RO-Crate 1.2: address of
- * Feldspur, montage ID as a node, size of every source, links from the dataset to recordings and export. Again only the
- * form is new. 9: the companion log goes into the hash as it is written, with its open work, no longer in the form it
- * had before 4. 10: fields renamed along with migration 36: `sourceKind`, `evidenceKind`, `diaryEntryMode`, in the
- * context items `contextMode` and `contextPosition`, in the pages `diaryPageNumber`. Same content, new field names. 11:
- * a sound recording is called “Ton”, no longer “Audio”, in the session transcript (“Ton A-01 beginnt”), the companion
- * log and the viewer, as in the UI and the table for the methods section. The transcript's text is part of the montage
- * ID, so the third part of the ID is new for every session with a sound recording (accepted before the first release,
- * Zuri, 26.12.2026). 12: a recording that begins before the montage or after its end (idle time there does not make the
- * montage longer) is listed in the session transcript and says that the montage leaves it out; so do its transcript
- * lines and sync signals. The third part of the montage ID is new for these sessions, all others keep theirs.
- * 13: an anchor found from sharp sounds is no line of its own in the session transcript any more (“Sync-Signal”): the
- * line said how a clock was synced, not what happened in the field. Where such an anchor places a recording, “Zeit:” and
- * the companion log name it like every other one found in the audio tracks (“Tonspur-Vergleich mit V-02”). The third
- * part of the montage ID is new for sessions with such an anchor, all others keep theirs. Besides, in the HTML file a
- * double click on the video no longer interrupts the playback, and its keys are shown in groups.
+ * Version of the fingerprint's method. Increase it when the content of an export changes, or when field names that go
+ * into the hash change. An export with another version is reported as “older version” instead of “content changed”.
+ *
+ * The history. “Only the form” means that the content, the hash and the montage ID stay the same, so that only this
+ * number tells an older export apart. Fields that were added to a version before its release are listed with it, as no
+ * published version wrote it without them.
+ * - 3: fields renamed for v0.6.0: `…PlainDateTimeMs` (also the montage segments'
+ *   `startPlainDateTimeMs`/`endPlainDateTimeMs`), `continuesSourceId`, frames with `width`/`height`, the volume setting
+ *   `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`.
+ * - 4: `firstPage`/`pageSpread` removed from the sources (migration 26). The numbering of a diary scan is stored in its
+ *   scan pages and only reaches an export through the page labels in the entries' text, so the hash differs from 3
+ *   even if nothing exported changed. Renamed: the devices' `timestampsAreUtc` to `timestampsAreUTC` (#413), the
+ *   frames' `page` to `scanPageIndex` (migration 26), the images' `region` to `diaryEntryFrame` (#413), the sources'
+ *   `partOf` to `mainImageId` (migration 29), the header's `modeLabel` to `montageModeLabel`. Added: the other photos
+ *   of a stack in the entries' images. The document name in the document variables has no “Feldtag_”.
+ * - 5: the session transcript is written as an f4 transcript (`f4-transcript.ts`). Only the form.
+ * - 6: in the .docx, “Uhr” follows the times of day, and the images of a line come before its time mark. Only the form;
+ *   the montage video stays in the folder, because its key does not contain this number.
+ * - 7: in the .docx, f4 mistakes no line for a speaker: the first time mark has its own line (“Beginn”), and the head
+ *   of a line is repeated after a line break. Only the form.
+ * - 8: the metadata follows the recommendations of RO-Crate 1.2: address of Feldspur, montage ID as a node, size of
+ *   every source, links from the dataset to recordings and export. Only the form.
+ * - 9: the companion log goes into the hash as it is written, including its open work, instead of in its form from
+ *   before 4.
+ * - 10: fields renamed with migration 36: `sourceKind`, `evidenceKind`, `diaryEntryMode`, in the context items
+ *   `contextMode` and `contextPosition`, in the pages `diaryPageNumber`. Same content.
+ * - 11: a sound recording is called “Ton” instead of “Audio” in the session transcript (“Ton A-01 beginnt”), the
+ *   companion log and the viewer, as in the UI and the table for the methods section. The transcript's text is part of
+ *   the montage ID, so its third part changes for every session with a sound recording (accepted before the first
+ *   release, Zuri, 26.12.2026).
+ * - 12: a recording that begins before the montage or after its end is listed in the session transcript with a note
+ *   that the montage leaves it out (idle time there does not make the montage longer). The same applies to its
+ *   transcript lines and sync signals. The third part of the montage ID changes for these sessions only.
+ * - 13: an anchor found from sharp sounds has no line (“Sync-Signal”) in the session transcript, because it said how a
+ *   clock was synced, not what happened in the field. Where such an anchor places a recording, “Zeit:” and the
+ *   companion log name it like any other anchor found in the audio tracks (“Tonspur-Vergleich mit V-02”). The third
+ *   part of the montage ID changes for sessions with such an anchor only. In the HTML file, a double click on the video
+ *   does not interrupt the playback, and the keys are shown in groups.
  */
 export const FINGERPRINT_VERSION = 13;
 

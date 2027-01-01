@@ -209,14 +209,14 @@ export function getToasts() {
   return [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
 }
 
-/** What showing a file in the file manager is called in German on the system the tests run on. */
+/** The German label for showing a file in the file manager, on the system the tests run on. */
 export function getShowInFolderName(): string {
   return { mac: "Im Finder zeigen", windows: "Im Explorer zeigen", linux: "Im Dateimanager zeigen" }[
     getCurrentPlatform()
   ];
 }
 
-/** What the command that shows the project file is called in German on the system the tests run on. */
+/** The German label of the command that shows the project file, on the system the tests run on. */
 export function getShowProjectInFolderName(): string {
   return getShowInFolderName().replace("Im", "Projektdatei im");
 }

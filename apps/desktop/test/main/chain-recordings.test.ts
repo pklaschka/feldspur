@@ -1,7 +1,7 @@
 /**
  * Chaining and separating several recordings (`apps/desktop/src/main/project/follow-ups.ts`) over IPC, as the room
- * “Material” asks for it: one step with a name that says which recordings, taken back by one undo, and nothing changed
- * for files that are not there. What becomes of the links in each case: `follow-ups.test.ts`.
+ * “Material” does: each is one step that names the recordings and can be undone at once, and unknown ids change
+ * nothing. `follow-ups.test.ts` tests which links result.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -39,7 +39,7 @@ const { requireStore } = await import("../../src/main/open-project.ts");
 registerIpc();
 
 beforeEach(() => {
-  // The development log (`handle.ts`), where refused calls are expected instead of in the test output.
+  // Silences the development log (`handle.ts`), which prints every rejected call.
   vi.spyOn(console, "error").mockImplementation(() => {});
   openNewProject();
 });
@@ -54,7 +54,7 @@ describe("chaining recordings", () => {
     const recordingIds = addRecordings(3);
     // When
     const sessionView = await call<SessionView>(IPC.chainRecordings, recordingIds);
-    // Then: the reply has the links already
+    // Then: the reply already contains the links
     expect(getLinks(sessionView)).toEqual(["A-02 → A-01", "A-03 → A-02"]);
     expect(await getUndoLabel()).toBe("Aufnahmen aneinandergehängt: A-01 bis A-03");
 
@@ -104,12 +104,12 @@ describe.each([IPC.chainRecordings, IPC.separateRecordings])("%s", (channel) => 
   });
 });
 
-/** The name of the step that undo would take back. */
+/** The name of the step that would be undone next. */
 async function getUndoLabel(): Promise<string | null> {
   return (await call<{ undo: string | null }>(IPC.getHistoryState)).undo;
 }
 
-/** Calls the main process as the UI does; a refused call throws the error the UI would get. */
+/** Calls the main process like the UI does. A rejected call throws the error the UI would get. */
 async function call<Reply>(channel: string, ...args: unknown[]): Promise<Reply> {
   const reply = (await electron.handlers.get(channel)!({}, ...args)) as IpcReply<Reply>;
   if (!reply.ok) throw restoreFromWire(reply.error);
@@ -120,7 +120,7 @@ function openNewProject(): void {
   openStore(join(folder, `Zoo-${++projectCount}.feldspur`), { create: true });
 }
 
-/** Adds sound recordings of one recorder to a new session of the open project: A-01, A-02 …; returns their ids. */
+/** Adds sound recordings of one recorder (A-01, A-02 …) to a new session of the open project. Returns their ids. */
 function addRecordings(recordingCount: number): string[] {
   const store = requireStore();
   const sessionId = store.addSession({ title: "Wochenmarkt", date: "2026-09-14", place: "", extra: {} }).id;
@@ -141,7 +141,7 @@ function addRecordings(recordingCount: number): string[] {
   });
 }
 
-/** Every link the room is told of, as “A-02 → A-01” where A-02 continues A-01. */
+/** Every link in the reply, as “A-02 → A-01” where A-02 continues A-01. */
 function getLinks({ sources }: SessionView): string[] {
   const labelById = new Map(sources.map((source) => [source.id, source.label]));
   return sources
@@ -150,7 +150,7 @@ function getLinks({ sources }: SessionView): string[] {
     .toSorted();
 }
 
-/** How many recordings of the open project continue another one, as its file says. */
+/** How many recordings continue another one in the project file. */
 function getStoredLinkCount(): number {
   const store = requireStore();
   return store

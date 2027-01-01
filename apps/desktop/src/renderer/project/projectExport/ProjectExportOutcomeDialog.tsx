@@ -115,11 +115,11 @@ function FolderLinksNotes(props: { folderLinks: ReturnType<typeof useFolderLinks
 }
 
 /**
- * Why the export folder could not be used, with “Im Finder zeigen” where something in it is in the way, and
- * “Ausgabeordner ändern…”; once another one is chosen, its path instead. What fails there is said here, since messages
- * wait while a dialog is open.
+ * Says why the export folder could not be used and offers “Ausgabeordner ändern…”, and “Im Finder zeigen” if something
+ * in the folder is in the way. Once another folder is chosen, its path replaces the error. Errors are shown here in the
+ * dialog, because messages are held back until it closes.
  *
- * @param props.onShowPathToFix Shows what is in the way; `null`: there is nothing to show.
+ * @param props.onShowPathToFix Shows what is in the way; `null` if there is nothing to show.
  */
 function ExportFolderErrorSection(props: { exportFolderError: WireError; onShowPathToFix: (() => void) | null }) {
   const { i18n } = useLingui();
@@ -217,7 +217,7 @@ function useFolderLinks() {
     showPathToFix: () => showPathToFixMutation.mutate(),
     /** “LIESMICH öffnen” found no file: it was moved or deleted since the export. */
     isReadmeMissing: openReadmeMutation.data === false,
-    /** “Ordner zeigen” or “Im Finder zeigen” opened no folder: it was moved or deleted since the export. */
+    /** “Ordner zeigen” or “Im Finder zeigen” found no folder: it has been moved or deleted since the export. */
     isFolderMissing: showFolderMutation.data === false || showPathToFixMutation.data === false,
     error: showFolderMutation.error ?? openReadmeMutation.error ?? showPathToFixMutation.error,
   };

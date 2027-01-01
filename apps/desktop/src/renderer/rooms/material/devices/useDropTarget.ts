@@ -7,12 +7,12 @@ import { canDropYet, endChosenDrag, isChosenFilesDrag, updateHasPointerMovedAway
 import { material } from "../store.ts";
 
 /**
- * A place the chosen files can be dragged onto. Spread `targetProps` on the element that is the place: it then takes the
- * drop and carries `data-over` while the files hover over it, so its styles can frame it. `isOver` says the same to
- * the component, so it can tell what letting go would do. Nothing can be dropped before the pointer has moved a little
- * (`canDropYet`). Files dragged in from the system pass through to the room.
+ * Makes an element a drop target for the chosen files. Spread `targetProps` on it. While the files are over it, it has
+ * the attribute `data-over` for styling, and `isOver` is true so that the component can say what dropping them does. A
+ * drop only counts once the pointer has moved a little (`canDropYet`). Files dragged in from outside the app are
+ * ignored here; the room handles them.
  *
- * @param options.disabled The place takes nothing, such as a device that already holds every chosen file.
+ * @param options.disabled Accepts no drop, for example because the device already holds every chosen file.
  * @param options.onDrop Called when the chosen files are dropped here.
  */
 export function useDropTarget(options: { disabled?: boolean; onDrop: () => void }) {

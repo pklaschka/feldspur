@@ -48,7 +48,6 @@ export type BackupIpcErrors = ErrorsOf<typeof E>;
 export function registerBackupsIpc(): void {
   handle(IPC.getBackups, () => {
     const backupOverview = autoBackup.getOverview();
-    // Each row of the list can show its backup in the file manager.
     for (const backup of backupOverview?.backups ?? []) allowShowingInFolder(backup.path);
     return backupOverview;
   });

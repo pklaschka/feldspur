@@ -161,7 +161,7 @@ function registerProjectFileIpc(): void {
   );
 }
 
-/** The list of recent projects as the UI is told it: each of them can be shown in the file manager. */
+/** Allows the UI to show these projects in the file manager. Returns the list unchanged. */
 function allowShowingRecentProjects(recentProjects: RecentProject[]): RecentProject[] {
   for (const recentProject of recentProjects) allowShowingInFolder(recentProject.path);
   return recentProjects;
@@ -191,7 +191,7 @@ function registerOverviewIpc(): void {
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
     await writeFile(dialogResult.filePath, createFieldCalendarSvg(days), "utf8");
-    // The button that shows the file in its folder, next to “Gespeichert als …”, asks for exactly this path.
+    // For the button next to “Gespeichert als …” that shows the file in the file manager.
     allowShowingInFolder(dialogResult.filePath);
     return dialogResult.filePath;
   });

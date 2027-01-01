@@ -1,11 +1,10 @@
 /**
- * Showing a file or folder of the project marked in the system's file manager (“Im Finder zeigen”, “Im Explorer
- * zeigen”, “Im Dateimanager zeigen”). The UI never decides on a path: it names a file of the session by its id, means
- * the open project itself, or passes back a path the main process has named to it, such as a backup in the list or the
- * field calendar just saved.
+ * Shows a file or folder in the system's file manager, selected in its folder (“Im Finder zeigen”, “Im Explorer
+ * zeigen”, “Im Dateimanager zeigen”). The UI cannot ask for an arbitrary path. It sends the id of a file, asks for the
+ * open project, or returns a path that it received from the main process, such as that of a backup.
  *
- * What stopped an export is found in the export's outcome (`../export/export-path-to-fix.ts`), and the folders of
- * exports are looked up in the project (`../ipc/export.ts`).
+ * Two other modules find their paths themselves: `../export/export-path-to-fix.ts` for what stopped an export, and
+ * `../ipc/export.ts` for export folders.
  */
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
@@ -21,23 +20,23 @@ const E = defineErrors("main/file-manager", {
 export type FileManagerErrors = ErrorsOf<typeof E>;
 
 /**
- * The paths named to the UI so far, as they were named. They stay until the app quits: a path the UI was told once may
- * still be on the screen. A list read again names the same paths, so the set grows only with what is new.
+ * The paths the UI has received so far and may ask to show. They are kept until the app quits, because the UI may still
+ * display an old one.
  */
 const allowedPaths = new Set<string>();
 
 /**
- * Notes a path the UI is about to be told, so that it may ask to see it in the file manager. Called where the main
- * process answers the UI, so a function that only reads a list has no side effect.
+ * Allows the UI to show a path in the file manager. Call it where the main process sends the path to the UI, not in the
+ * function that reads it, so that reading has no side effect.
  */
 export function allowShowingInFolder(path: string): void {
   allowedPaths.add(path);
 }
 
 /**
- * Shows a file or folder the main process has named to the UI.
+ * Shows a file or folder whose path the UI received from the main process.
  *
- * @throws A bug error for any other path; `pathNotFound` if there is nothing at the path any more.
+ * @throws A bug error for any other path; `pathNotFound` if nothing exists at the path.
  */
 export function showAllowedPathInFolder(path: string): void {
   if (!allowedPaths.has(path))
@@ -48,7 +47,7 @@ export function showAllowedPathInFolder(path: string): void {
 /**
  * Shows the file of the open project.
  *
- * @throws `pathNotFound` if it is no longer there, for example because its drive was unplugged.
+ * @throws `pathNotFound` if it does not exist, for example because its drive was unplugged.
  */
 export function showProjectInFolder(): void {
   showExistingPathInFolder(requireStore().path);
@@ -57,7 +56,7 @@ export function showProjectInFolder(): void {
 /**
  * Shows the original of a file of the session.
  *
- * @param sourceId As the UI sends it; the path comes from the open project alone.
+ * @param sourceId As sent by the UI. The path is looked up in the open project.
  * @throws The store's `notFound` for an id that is not in the open project; `originalNotFound` if the original is not
  *   where the project expects it.
  */
@@ -82,7 +81,7 @@ export async function showPathInFileManager(path: string): Promise<boolean> {
   return existsSync(folder) && (await shell.openPath(folder)) === "";
 }
 
-/** Shows a path if something is there: the system says nothing and does nothing for a path without a file. */
+/** Shows a path after checking that it exists: the system ignores a missing path without an error. */
 function showExistingPathInFolder(path: string): void {
   if (!existsSync(path)) throw E.pathNotFound({ path });
   shell.showItemInFolder(path);

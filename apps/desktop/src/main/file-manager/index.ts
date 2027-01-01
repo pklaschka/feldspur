@@ -1,4 +1,4 @@
-/** Door of `file-manager`: showing files and folders in the system's file manager. */
+/** Public interface of `file-manager`: shows files and folders in the system's file manager. */
 export {
   allowShowingInFolder,
   type FileManagerErrors,

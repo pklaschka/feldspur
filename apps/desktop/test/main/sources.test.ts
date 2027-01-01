@@ -1,6 +1,7 @@
 /**
- * Maintaining sources and devices (`apps/desktop/src/main/material/sources.ts`, `devices.ts`, `page-images.ts`):
- * remove, assign to another device, merge devices, join images into a page. Checked against the main process, without UI.
+ * Managing sources and devices (`apps/desktop/src/main/material/sources.ts`, `devices.ts`, `page-images.ts`): removing
+ * them, assigning files to another device, merging devices, and joining images into a page. Checked against the main
+ * process, without UI.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

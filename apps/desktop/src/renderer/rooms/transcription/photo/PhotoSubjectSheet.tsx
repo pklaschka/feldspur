@@ -105,7 +105,10 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
   );
 }
 
-/** The photos of the open stack as tiles, and for one that is not on top what can be done with it in the stack. */
+/**
+ * The photos of the open stack as tiles. If the open photo is not the top one, there are also the buttons to put it on
+ * top or take it out.
+ */
 function PhotoStackSection(props: {
   photos: SourceView[];
   openPlace: PhotoPlace;

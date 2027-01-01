@@ -73,7 +73,7 @@ const POINTED_PICTURE_FRACTION = 0.62;
 /** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
 const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
 
-/** The button in the top line of the lightbox that shows the file in the file manager, before the cross. */
+/** The lightbox's button that shows the file in the file manager, just before the close button. */
 const SHOW_IN_FOLDER_BUTTON_SELECTOR = "dialog[open] header button:nth-last-of-type(2)";
 
 /** The choice “Ton hören von” below a video in the lightbox. */

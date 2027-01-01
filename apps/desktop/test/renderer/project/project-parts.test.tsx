@@ -67,7 +67,7 @@ describe("backups", () => {
   const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/backups", PROJECT, { getBackups: async () => BACKUPS, ...calls });
   /** A row's text as it shows, without its copy sheet, which shows only when opened. */
-  /** What each row says, without its copy sheet and the tooltip of its folder button. */
+  /** The text of each row, without its copy sheet and the tooltip of its folder button. */
   const getRows = () =>
     [...getMain().querySelectorAll("tbody tr")].map((row) =>
       [...row.querySelectorAll("[popover]")].reduce(

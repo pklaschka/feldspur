@@ -33,7 +33,7 @@ export interface LineClampedTextProps {
    * own (see the head of the file).
    */
   className?: string;
-  /** The element that holds the text, to learn whether it is cut (`UnfoldableText`). */
+  /** The element that holds the text, for example to find out whether it is cut off (`UnfoldableText`). */
   ref?: Ref<HTMLElement & HTMLParagraphElement>;
   /** The text, also with elements in it (a label in front, marked search words). */
   children: ReactNode;

@@ -1,7 +1,7 @@
 /**
- * The quiet button with a folder at the end of a row that shows the row's file or folder in the system's file manager:
- * the same for recent projects, backups and the folders of originals. For the original of a file of the session, whose
- * path only the main process knows, see `ShowSourceInFolderButton` in `files`.
+ * The icon button at the end of a row that shows the row's file or folder in the system's file manager, for recent
+ * projects, backups and the folders of originals. For the original of a file of the session, use
+ * `ShowSourceInFolderButton` in `files`: the UI does not know its path.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
@@ -11,12 +11,12 @@ import { usePlatform } from "../platform/index.ts";
 import { IconButton } from "../ui/index.ts";
 
 /**
- * The button that shows a path in the system's file manager. If nothing is there any more, a message says so.
+ * The button that shows a path in the system's file manager. If nothing exists there, a message says so.
  *
- * @param props.path A path as the main process named it in a list; it refuses any other.
- * @param props.shownName What the row is about, as part of the button's name (“Im Finder zeigen: Otter”): the buttons of
- *   all rows would be called the same otherwise.
- * @param props.onFailed Reads the list again, so the row no longer claims what is gone.
+ * @param props.path A path as received from the main process, which rejects any other.
+ * @param props.shownName What the row is about. It is added to the button's accessible name (“Im Finder zeigen:
+ *   Otter”), or the buttons of all rows would have the same one.
+ * @param props.onFailed Called when the path could not be shown: reload the list, which is probably out of date.
  */
 export function ShowPathInFolderButton(props: { path: string; shownName: string; onFailed?: () => void }) {
   const { i18n, t } = useLingui();

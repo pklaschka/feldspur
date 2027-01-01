@@ -29,7 +29,7 @@ describe("the folders and the originals at risk", () => {
 
   it("lists each folder with its sessions, files and state", async () => {
     await openPage();
-    // The last column holds the folder button alone.
+    // The last column only contains the folder button.
     expect(getRows().map(getCells)).toEqual([
       [
         "/Volumes/Feld-SSD/Zoo/2026-09-14_Gehege",
@@ -166,7 +166,7 @@ function getMain() {
   return document.querySelector("main")!;
 }
 
-/** What each cell of a row says, without the tooltip of its folder button. */
+/** The text of each cell in a row, without the tooltip of its folder button. */
 function getCells(row: Element) {
   return [...row.querySelectorAll("th, td")].map((cell) =>
     cell.textContent.replace(cell.querySelector("[popover]")?.textContent ?? "", ""),

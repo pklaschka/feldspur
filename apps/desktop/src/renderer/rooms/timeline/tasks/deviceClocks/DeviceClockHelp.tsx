@@ -5,9 +5,10 @@ import { TaskHelp } from "../taskParts/index.ts";
 const SYNC_SECTION = "sec-abgleichen";
 
 /**
- * “Wie funktioniert das?” for the task “Uhren”: a small sheet (`TaskHelp`) that floats at its link in the head of the
- * task panel and says in three paragraphs how the clocks are synced and how the next session makes it easy, with a link
- * to the handbook's section on it. The link names it by `id`.
+ * “Wie funktioniert das?” for the task “Uhren”: a popover (`TaskHelp`) that explains in three paragraphs how clocks are
+ * synced and how to make it easier in the next session, with a link to this section of the handbook.
+ *
+ * @param props.id The id by which the button refers to the popover.
  */
 export function DeviceClockHelp({ id }: { id: string }) {
   return (

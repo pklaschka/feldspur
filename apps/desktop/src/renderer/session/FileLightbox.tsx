@@ -31,16 +31,15 @@ type LightboxFile = Pick<
 >;
 
 /**
- * The lightbox of a file: in its top line the round icon of the file's kind, its short label in the kind's color, its
- * name in the reading face, then the device it is from and when (“Kamera Stativ · 14.09.2026, 10:33:12 bis 10:47:22
- * Uhr”; a file without a place on the time axis names the device alone). Beside the cross is the button that shows the
- * file in the system's file manager; if the file is gone, a note above the stage says so. Everything else is the
- * `Lightbox` of `ui`.
+ * The lightbox of a file. The header shows its kind, short label, name, device and time (“Kamera Stativ · 14.09.2026,
+ * 10:33:12 bis 10:47:22 Uhr”, or only the device for a file without a place on the time axis). It also has the button
+ * that shows the file in the file manager; if the file is gone, a note below the header says so. Everything else comes
+ * from `Lightbox` in `ui`.
  */
 export function FileLightbox({ source, sessionId, ...lightboxProps }: FileLightboxProps) {
   const { i18n } = useLingui();
   const showSourceInFolderMutation = useShowSourceInFolderMutation(sessionId);
-  // What went wrong with one file says nothing about the next one, or about the same one opened later.
+  // Show an error only for the file it belongs to, not for the next one.
   const isErrorOfShownFile = showSourceInFolderMutation.variables === source?.id;
   const showInFolderError = isErrorOfShownFile ? showSourceInFolderMutation.error : null;
   return (

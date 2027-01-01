@@ -201,7 +201,7 @@ function getStepSelector(step: GalleryStep) {
   return "showPopover" in step ? step.showPopover : step.into;
 }
 
-/** An event of a drag with the pointer in the middle of `target`. */
+/** A drag event with the pointer at the center of `target`. */
 function createDragEvent(eventType: string, target: HTMLElement, dataTransfer: DataTransfer) {
   const { left, top, width, height } = target.getBoundingClientRect();
   const pointer = { clientX: left + width / 2, clientY: top + height / 2 };

@@ -36,9 +36,9 @@ const MEASURED_WINDOW_SIZES = [
   { width: 1280, height: 720 },
   { width: 2000, height: 620 },
 ] as const;
-/** How long a hand takes from letting go of the mouse button to pressing it again in a double click. */
+/** The time between releasing the mouse button and pressing it again in a typical double click. */
 const SECOND_PRESS_DELAY_MS = 100;
-/** How long the playback is watched after a double click: longer than a click waits for a second press. */
+/** How long to watch the playback after a double click: longer than a click waits for a second press. */
 const PLAYBACK_WATCH_DURATION_MS = 500;
 const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
 
@@ -245,7 +245,8 @@ try {
     async () => {
       const video = playback.locator("video");
       const lightbox = page.locator("dialog[open]");
-      // The events of the skips above arrive later than their position: they are not the double click's.
+      // The skips above may still fire events after the position has changed; wait for them, so that they are not
+      // counted below.
       await page.waitForFunction(() => !document.querySelector("video")!.seeking);
       await video.evaluate((element) => {
         const noted = window as unknown as { playbackEventNames: string[] };
@@ -262,7 +263,7 @@ try {
           await playback.getByRole("button", { name: "Anhalten" }).waitFor();
         }
         await takePlaybackEventNames();
-        // When: the second press comes as long after the first click as a hand takes
+        // When: a double click with a realistic pause between the clicks
         await video.click();
         await page.waitForTimeout(SECOND_PRESS_DELAY_MS);
         await page.mouse.down({ clickCount: 2 });
@@ -276,7 +277,7 @@ try {
         await page.keyboard.press("Escape");
         await lightbox.waitFor({ state: "hidden" });
       }
-      // When: one more click, then it pauses
+      // When: clicked once more, then it pauses
       await video.click();
       await playback.getByRole("button", { name: "Abspielen" }).waitFor();
     },

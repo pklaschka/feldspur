@@ -5,8 +5,8 @@
 import { CLOSE_ICON, ICON, escapeHtml, formatSvg } from "./html-parts.ts";
 
 /**
- * One row of the key overview, in HTML: the keys, and what they do. Each part of the keys stays on one line, with the
- * “oder” before and the comma after it.
+ * One row of the key overview, as HTML: the keys and what they do. Each part of the keys is kept on one line, together
+ * with the “oder” before it and the comma after it.
  */
 type KeyboardShortcut = readonly [keyPartsHtml: readonly string[], actionHtml: string];
 
@@ -106,7 +106,7 @@ function formatTrackControlDoneHtml(): string {
   <div class="wizard-footer" data-step="3"><button class="button" type="button" id="track-control-grant" hidden>Video freigeben…</button><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>`;
 }
 
-/** The keys of the viewer in groups, two columns side by side; the app shows its own sheet “Alle Tasten” instead. */
+/** The keys of the viewer in groups, in two columns. The app shows its own sheet “Alle Tasten” instead. */
 function formatKeyboardShortcutsHtml(input: { hasContext: boolean; hasEpisodes: boolean }): string {
   return `<dialog id="keyboard-shortcuts" aria-labelledby="keyboard-shortcuts-heading">
   <div class="dialog-header"><h2 id="keyboard-shortcuts-heading">Tastenkürzel</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>

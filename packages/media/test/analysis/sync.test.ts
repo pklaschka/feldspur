@@ -1,6 +1,6 @@
 /**
- * Align step on a field day generated with FFmpeg: anchor proposals from sharp sounds, even with a
- * badly wrong clock, and the day's episodes (`packages/media/src/analysis/analyze.ts`, `packages/media/src/analysis/sync.ts`).
+ * Sync step on a field day generated with FFmpeg: anchor proposals from sharp sounds, even with a badly wrong clock,
+ * and the day's episodes (`packages/media/src/analysis/analyze.ts`, `packages/media/src/analysis/sync.ts`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -96,7 +96,7 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     const analysis = store
       .listAudioAnalyses(sessionId)
       .find((audioAnalysis) => audioAnalysis.sourceId === findSource("ZOOM0001.m4a").id)!;
-    // Watchdog: the sharp sound at 5:00 in the middle of the silence is reported.
+    // The sharp sound at 5:00 in the middle of the silence is reported.
     expect(analysis.loudInIdle.some((loudEvent) => Math.abs(loudEvent.atMediaMs - 300_000) < 200)).toBe(true);
   });
 });

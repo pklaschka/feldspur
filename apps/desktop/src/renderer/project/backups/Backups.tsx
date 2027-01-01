@@ -180,7 +180,10 @@ function BackupListHeader() {
   );
 }
 
-/** One backup: when, why, its newest changes, how large, and the buttons that open it as a copy and show its file. */
+/**
+ * One backup: when and why it was made, its latest changes, its size, and the buttons that open it as a copy and show
+ * its file.
+ */
 function BackupRow(props: { backup: ListedBackup }) {
   const { i18n } = useLingui();
   const platform = usePlatform();

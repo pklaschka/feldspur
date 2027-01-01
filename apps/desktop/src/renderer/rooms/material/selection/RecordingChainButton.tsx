@@ -10,15 +10,15 @@ import {
 } from "../model/index.ts";
 import { getRecordingsChainedText, getRecordingsSeparatedText } from "./recordingChainText.ts";
 
-/** Makes a change as one undo step; `onChanged` is called with the session as it is afterwards. */
+/** Changes the session in one undo step, then calls `onChanged` with the changed session. */
 type ChangeSession = (
   call: (platform: Platform) => Promise<SessionView>,
   onChanged: (sessionViewAfter: SessionView) => void,
 ) => void;
 
 /**
- * The button in the bar of chosen files that chains recordings, or separates them when they are in one chain already.
- * Draws nothing when the chosen files can do neither (`getRecordingsToChain`, `getRecordingsToSeparate`).
+ * The button in the bar of chosen files that chains recordings, or separates them if they are already in one chain.
+ * Renders nothing if neither is possible (`getRecordingsToChain`, `getRecordingsToSeparate`).
  *
  * @param props.sources The chosen files.
  */
@@ -36,8 +36,8 @@ export function RecordingChainButton(props: {
 }
 
 /**
- * The button “Aneinanderhängen”: each recording then continues the one before it, as a recorder that splits long
- * recordings made them. The message with “Rückgängig” names them in their order.
+ * The button “Aneinanderhängen”: each recording then continues the one before it, like the files of a recorder that
+ * splits long recordings. The message afterwards names them in their order.
  */
 function ChainRecordingsButton(props: { recordingsToChain: RecordingsToChain; onChange: ChangeSession }) {
   const { i18n } = useLingui();
@@ -54,8 +54,8 @@ function ChainRecordingsButton(props: { recordingsToChain: RecordingsToChain; on
 }
 
 /**
- * The button “Voneinander lösen” for recordings in one chain. The message with “Rückgängig” names them and says how many
- * have no time of day without the chain.
+ * The button “Voneinander lösen” for recordings in one chain. The message afterwards names them and says how many have
+ * no time of day without the chain.
  *
  * @param props.recordings The chosen recordings in the order of their chain.
  */

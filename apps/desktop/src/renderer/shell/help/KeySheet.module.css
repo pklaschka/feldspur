@@ -10,11 +10,11 @@
     /* A key with one letter is as wide as it is high. */
     --single-key-width: 1.25rem;
     --column-gap: var(--space-8);
-    /* Narrower than this, a column would break most rows: then “Überall” goes below the room's keys. */
+    /* In narrower columns, most rows would wrap: “Überall” then goes below the keys of the room. */
     --min-column-width: 20rem;
     --two-columns-width: 56rem;
 
-    /* `--width` is the dialog's own: two columns need more than its largest size. */
+    /* `--width` is defined by `Dialog`: two columns need more than its largest size. */
     &:has([data-two-columns]) {
       --width: var(--two-columns-width);
     }
@@ -50,12 +50,12 @@
     padding-block: var(--row-padding);
     font-size: var(--text-small);
 
-    /* The line leads the eye from a short key across the gap to its words. */
+    /* The line guides the eye from a short key to its description. */
     & + & {
       border-block-start: var(--hairline) solid var(--line);
     }
 
-    /* Here the keys are what one looks for: in ink and raised, not as quiet as beside a command. */
+    /* Here the keys are the main content, so they stand out more than beside a command in a menu. */
     & kbd:not(:has(kbd)) {
       min-inline-size: var(--single-key-width);
       color: var(--ink);

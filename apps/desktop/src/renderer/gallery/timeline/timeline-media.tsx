@@ -74,12 +74,11 @@ export function withUnreadableMedia(render: () => ReactNode): () => ReactNode {
 }
 
 /**
- * Waveform peaks in place of a real sound track: a sharp sound in quiet hiss with words after it, the same sound for
- * every file, so two waveforms have something to lay over each other.
+ * Made-up waveform peaks: a sharp sound in quiet hiss, followed by speech. Every file gets the same sound, so that two
+ * waveforms can be laid over each other.
  *
  * @param soundInFile.loudMomentMediaMs Where the sharp sound is, in ms from the start of the file.
- * @param soundInFile.loudness How loud the file recorded it all, 0 … 1: a recorder that is turned down stays far below
- *   a camera.
+ * @param soundInFile.loudness Recording level, 0 … 1: a recorder that is turned down is much quieter than a camera.
  */
 export function createPeaksWithLoudMoment(
   fromMediaMs: number,

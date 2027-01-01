@@ -15,9 +15,9 @@ export interface PhotoSubjectBarProps {
 }
 
 /**
- * The bar above the photo subject sheet: the time the photo was taken, large, its short label (“F-003”), “Motiv 3 von
- * 14” (in a stack also “Foto 2 von 3”), its file name, and the link “Zum nächsten ohne Beschreibung” while the open one
- * has a description and others have none. At its end the button that shows the photo in the file manager.
+ * The bar above the photo subject sheet: the time the photo was taken, its short label (“F-003”), its number (“Motiv 3
+ * von 14”, in a stack also “Foto 2 von 3”), its file name, and the button that shows it in the file manager. The link
+ * “Zum nächsten ohne Beschreibung” appears once the open photo subject has a description, as long as others have none.
  */
 export function PhotoSubjectBar(props: PhotoSubjectBarProps) {
   const { t } = useLingui();

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Choosing several files in the room “Material” (`apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx`): the
- * boxes in the rows and above a device's files, the bar that appears, and what it does to all chosen files at once.
+ * Choosing several files in the room “Material”
+ * (`apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx`): the checkboxes in the rows and above a
+ * device's files, the bar that appears, and its actions for all chosen files.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -292,7 +293,7 @@ describe("the bar of chosen files", () => {
   });
 
   it("leaves the focus on the first file that is still there after a step, otherwise on the list", async () => {
-    // Given: a session that V-01 leaves, while V-02 and V-04 go to the recorder
+    // Given: a main process that replies with V-01 removed and with V-02 and V-04 moved to the recorder
     const sources = sessionView.sources
       .filter((source) => source.id !== "v1")
       .map((source) => (["v2", "v4"].includes(source.id) ? { ...source, deviceId: "recorder" } : source));
@@ -303,7 +304,7 @@ describe("the bar of chosen files", () => {
     });
     for (const sourceId of ["v1", "v4", "v2"]) await click(getCheckbox(sourceId));
 
-    // When: a step moves the rows to another device
+    // When: an action moves the rows to another device
     await click(getBarButton("Anderes Gerät"));
     await click(getBar()!.querySelector('[role="menuitem"]'));
     await act(settle);
@@ -311,7 +312,7 @@ describe("the bar of chosen files", () => {
     expect(getFileRow("v2").closest("section")!.getAttribute("aria-label")).toBe("Rekorder");
     expect(document.activeElement).toBe(getCheckbox("v2"));
 
-    // When: a step takes every chosen file away
+    // When: an action removes every chosen file
     await click(getCheckbox("v2"));
     await click(getBarButton("Aus dem Einsatz nehmen"));
     await act(settle);
@@ -397,7 +398,7 @@ describe("chaining the chosen recordings", () => {
       return sessionView;
     });
     await openRoom({ ...calls, chainRecordings });
-    // When: chosen in the other order
+    // When: they are chosen in reverse order
     await click(getCheckbox("a2"));
     expect(getBarButton("Aneinanderhängen")).toBeUndefined();
     await click(getCheckbox("a1"));
@@ -481,8 +482,8 @@ describe("dragging the chosen files", () => {
   });
 
   it("keeps the first three files of every device in view while files are dragged, and all when the drag ends", async () => {
-    // Given: a video of the tripod's camera (the second device, with four videos) and a photo of the camera (the third,
-    // with many) are chosen
+    // Given: a video of the tripod camera (second device, four videos) and a photo of the photo camera (third device,
+    // many photos) are chosen
     await openRoom();
     await click(getCheckbox("v1"));
     await click(getCheckbox("f14"));
@@ -494,8 +495,8 @@ describe("dragging the chosen files", () => {
 
     // When: the drag starts
     await drag(getFileRow("v1"), "dragstart", []);
-    // Then: all devices fold, also those the files come from; one with few files stays whole, one with many names how
-    // many follow
+    // Then: all devices fold, including those the files come from. A device with few files still shows them all; the
+    // others say how many are hidden
     expect(getFoldedDevicePositions()).toEqual([1, 2, 3]);
     expect(getFilesInViewCount(1)).toBe(2);
     expect(getDevice(1).textContent).not.toContain("noch ");
@@ -526,7 +527,7 @@ describe("dragging the chosen files", () => {
   });
 
   it("folds the files without a device too, which are no place to drop files", async () => {
-    // Given: the videos of the tripod's camera belong to no device; their group comes last
+    // Given: the videos of the tripod camera belong to no device; their group comes last
     const sources = sessionView.sources.map((source) =>
       source.deviceId === "tripod" ? { ...source, deviceId: null, deviceLabel: "" } : source,
     );
@@ -543,7 +544,7 @@ describe("dragging the chosen files", () => {
   });
 
   it("takes no drop before the pointer has moved away from where it took the file", async () => {
-    // Given: as the devices fold, another one comes to be under the pointer
+    // Given: another device ends up under the pointer when the devices fold
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
     await drag(getFileRow("v1"), "dragstart", [], 400);
@@ -554,7 +555,7 @@ describe("dragging the chosen files", () => {
     expect(getDevice(1).textContent).not.toContain("Loslassen");
     expect(moveSources).not.toHaveBeenCalled();
 
-    // When: it has moved away inside the file's own device, which takes no drop, and comes back
+    // When: the pointer moves away within the file's own device, which accepts no drop, and comes back
     await drag(getDevice(2), "dragover", CHOSEN, 600);
     expect(getDevice(2).textContent).not.toContain("Loslassen");
     await drag(getDevice(1), "dragover", CHOSEN, 410);
@@ -615,7 +616,7 @@ describe("dragging the chosen files", () => {
   });
 
   it("leaves the list to the next drag when that begins before the devices have unfolded", async () => {
-    // Given: a list scrolled down, whose drag ends
+    // Given: a drag in a scrolled list ends, and the devices start to unfold
     await openRoom();
     const scrollArea = document.querySelector("main")!;
     scrollArea.style.overflowY = "auto";
@@ -627,7 +628,7 @@ describe("dragging the chosen files", () => {
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => animationFrames.push(callback));
     await drag(getFileRow("v1"), "dragend", []);
 
-    // When: the next one begins before a frame was drawn, and the list is scrolled
+    // When: the next drag starts before a frame was rendered, and the list is scrolled
     await drag(getFileRow("v1"), "dragstart", []);
     scrollArea.scrollTop = 120;
     for (const callback of animationFrames) callback(0);
@@ -710,7 +711,7 @@ function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
   return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 }
 
-/** The history as the main process says it: once `addStep` is called, its newest step is `stepLabel`. */
+/** Stands in for the history in the main process: once `addStep` is called, its latest step is `stepLabel`. */
 function createHistoryCalls(stepLabel: string) {
   let serial = 0;
   return {
@@ -725,9 +726,10 @@ function shiftClick(element: Element) {
 }
 
 /**
- * A drag event of the given kind carrying the given types, as the list sends it.
+ * Fires a drag event of this kind with these data types, as the list does.
  *
- * @param pointerYPx Where the pointer is in the window; if left out, a drag begins at the top and then is far from it.
+ * @param pointerYPx Position of the pointer in the window. By default, a drag starts at the top and its later events
+ *   are far away from there.
  */
 async function drag(element: Element, kind: string, types: string[], pointerYPx = kind === "dragstart" ? 0 : 300) {
   const event = new MouseEvent(kind, { bubbles: true, cancelable: true, clientX: 0, clientY: pointerYPx });

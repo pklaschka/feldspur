@@ -21,7 +21,7 @@ const ROOM = `/session/${SESSION_ID}/transcription`;
 /** V-02 starts at 10:33:12 and is 19:04 long; 8:22 into it is 10:41:34. */
 const V2_START_PLAIN_DATE_TIME_MS = getSessionPlainDateTimeMs(10, 33) + 12_000;
 const V2_DURATION_MS = 1_144_000;
-/** Longer than a click on the video waits for a second press (`useVideoClickHandlers.ts`). */
+/** Long enough that a click on the video no longer waits for a second press (`useVideoClickHandlers.ts`). */
 const LONGER_THAN_SECOND_PRESS_WAIT_MS = 250;
 
 const VOLUME: VolumeView = {

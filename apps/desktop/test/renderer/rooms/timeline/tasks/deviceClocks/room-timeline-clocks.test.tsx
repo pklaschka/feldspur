@@ -463,7 +463,7 @@ describe("table of clocks", () => {
       (button) => button.textContent === "Wie funktioniert das?",
     )!;
 
-    // Then: an anchor is explained with sounds that come up in the field by themselves
+    // Then: the examples for an anchor are sounds that occur in the field anyway, so nobody has to clap
     const help = document.getElementById(helpLink.getAttribute("commandfor")!)!;
     const paragraphs = [...help.querySelectorAll("p")].map((paragraph) => paragraph.textContent);
     expect(paragraphs[0]).toContain("etwa ein Satz oder eine Tür, die zufällt.");

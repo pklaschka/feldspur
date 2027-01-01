@@ -1,4 +1,4 @@
-/** The photo subject before the open one in small: what the offers below the field “Bildbeschreibung” are about. */
+/** The previous photo subject in small, which the buttons below the field “Bildbeschreibung” refer to. */
 import { Trans } from "@lingui/react/macro";
 import type { SourceView } from "../../../../../shared/api/index.ts";
 import { toHourMinutePlainTimeString } from "../../../../model/index.ts";
@@ -8,13 +8,13 @@ import { EnlargeablePicture } from "../../EnlargeablePicture.tsx";
 import { hasImageDescription } from "../../model/index.ts";
 import styles from "./PreviousPhotoSubjectPreview.module.css";
 
-/** As high as the small picture beside it, together with the line above. */
+/** With the line for label and time above it, the description is then about as high as the picture. */
 const MAX_DESCRIPTION_LINE_COUNT = 3;
 
 /**
- * The small picture, which opens in the lightbox (key F stays with the open photo), the short label with the time, and
- * the description, which is cut after three lines and unfolds.
- * Without a picture to show (the original is missing, or the app cannot show the file) the words take its place.
+ * The picture, which opens in the lightbox (the key F is reserved for the open photo), the short label with the time,
+ * and the description, cut off after a few lines with a button to show all of it. If the picture cannot be shown, only
+ * the text remains.
  */
 export function PreviousPhotoSubjectPreview({ previousPhotoSubject }: { previousPhotoSubject: SourceView }) {
   const { label, startPlainDateTimeMs, imageDescription } = previousPhotoSubject;

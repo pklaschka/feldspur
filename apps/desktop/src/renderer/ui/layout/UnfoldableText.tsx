@@ -1,4 +1,4 @@
-/** UnfoldableText: a text a person wrote, cut after a few lines, with a button that shows all of it. */
+/** A text that is cut off after a few lines, with a button that shows all of it. */
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import { LinkButton } from "../buttons/index.ts";
@@ -8,15 +8,15 @@ import styles from "./UnfoldableText.module.css";
 
 /** Properties of `UnfoldableText`. */
 export interface UnfoldableTextProps {
-  /** How many lines are shown at most while the text is folded, from 1. */
+  /** Maximum number of lines while the text is folded; at least 1. */
   maxLineCount: number;
-  /** The text; its own line breaks are kept. */
+  /** The text; its line breaks are kept. */
   text: string;
 }
 
 /**
- * A text of unknown length in a place that has room for a few lines. While the place cuts it, “Ganz zeigen” is below
- * it and unfolds it to its full length; “Weniger zeigen” folds it again. A text that fits has no button.
+ * For a text of unknown length where there is only room for a few lines. If it does not fit, “Ganz zeigen” shows all of
+ * it and “Weniger zeigen” folds it again. A text that fits has no button.
  */
 export function UnfoldableText({ maxLineCount, text }: UnfoldableTextProps) {
   const [isUnfolded, setIsUnfolded] = useState(false);

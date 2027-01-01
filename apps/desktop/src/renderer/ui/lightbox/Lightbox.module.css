@@ -90,7 +90,7 @@
     white-space: nowrap;
   }
 
-  /* Above the stage, so the picture gives way to it. */
+  /* Part of the layout above the stage, so the picture shrinks to make room for it. */
   .message {
     --message-width-most: 44rem;
 

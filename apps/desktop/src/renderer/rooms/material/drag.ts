@@ -5,14 +5,14 @@
 import { useEffect, type DragEvent } from "react";
 import { material } from "./store.ts";
 
-/** A running drag of the chosen files, with where things were as it began. */
+/** The current drag of the chosen files, with the state at its start. */
 interface ChosenDrag {
-  /** The pointer in the window. */
+  /** Position of the pointer in the window. */
   startXPx: number;
   startYPx: number;
-  /** Whether the pointer has moved far enough to drop the files (`MIN_DROP_DISTANCE_PX`); stays so once it has. */
+  /** Whether the pointer has moved far enough for a drop (`MIN_DROP_DISTANCE_PX`). Stays true even if it moves back. */
   hasPointerMovedAway: boolean;
-  /** The area the list scrolls in, and how far it was scrolled; `null` if the list is too short to scroll. */
+  /** The scroll container of the list and its scroll position; `null` if the list is too short to scroll. */
   scrollAtStart: { scrollArea: Element; scrollTopPx: number } | null;
 }
 
@@ -25,23 +25,24 @@ const POINTER_EVENTS_OUTSIDE_DRAG = ["pointermove", "pointerdown"] as const;
 /** Id of the element shown under the pointer while the chosen files are dragged (`SelectionBar`). */
 export const DRAG_PICTURE_ID = "material-drag-picture";
 
-/** Marks the sheet of a device (`DeviceCard`), so that a drag finds the one it began in. */
+/** Marks the element of a device (`DeviceCard`), so that a drag can find the device it started in. */
 export const DEVICE_CARD_MARK = { "data-device-card": "" } as const;
 const DEVICE_CARD_SELECTOR = "[data-device-card]";
 
 /**
- * How far the pointer has to move before the dragged files can be dropped. The devices fold as the drag begins, and
- * another one can come to be under a pointer that is still where it took the file.
+ * How far the pointer has to move before the files can be dropped. The devices fold when a drag starts, so a different
+ * device may end up under the pointer although it has not moved.
  */
 const MIN_DROP_DISTANCE_PX = 24;
 
 /**
- * How far from the upper and lower edge of its device the pointer is kept while the devices fold: about the middle of
- * a folded one, so that some of the devices above and below it are in sight (`holdDeviceUnderPointer`).
+ * How far the pointer is kept from the top and bottom edge of its device while the devices fold
+ * (`holdDeviceUnderPointer`). This is about half the height of a folded device, so that the devices above and below it
+ * are visible too.
  */
 const MAX_POINTER_DISTANCE_FROM_DEVICE_EDGE_PX = 120;
 
-/** The drag of the chosen files that runs; `null` while nothing is dragged. */
+/** The current drag of the chosen files; `null` while nothing is dragged. */
 let chosenDrag: ChosenDrag | null = null;
 
 /**
@@ -100,8 +101,8 @@ export function isChosenFilesDrag(event: DragEvent) {
 }
 
 /**
- * Remembers once the pointer has been far enough from where it took the dragged files (`MIN_DROP_DISTANCE_PX`). Call it
- * with every event of the drag, also over a place that takes no files, before asking `canDropYet`.
+ * Records whether the pointer has moved far enough from where the drag started (`MIN_DROP_DISTANCE_PX`). Call it with
+ * every drag event, also over elements that accept no drop, before calling `canDropYet`.
  */
 export function updateHasPointerMovedAway(event: DragEvent): void {
   if (!chosenDrag) return;
@@ -109,7 +110,7 @@ export function updateHasPointerMovedAway(event: DragEvent): void {
   if (distancePx >= MIN_DROP_DISTANCE_PX) chosenDrag.hasPointerMovedAway = true;
 }
 
-/** Whether the dragged files can be dropped yet: not before the pointer has moved away (`updateHasPointerMovedAway`). */
+/** Whether the pointer has moved far enough for a drop (`updateHasPointerMovedAway`). */
 export function canDropYet(): boolean {
   return chosenDrag?.hasPointerMovedAway ?? true;
 }
@@ -123,8 +124,9 @@ function findScrollArea(element: Element): Element | null {
 }
 
 /**
- * While the devices fold, scrolls the list so that the device the drag began in stays under the pointer, and with it
- * the ones next to it in sight. Near the ends of the list that is not always possible; then another device gets there.
+ * While the devices fold, scrolls the list so that the device the drag started in stays under the pointer, with its
+ * neighbours visible. Near the ends of the list this is not always possible; a different device may then end up under
+ * the pointer.
  */
 async function holdDeviceUnderPointer(device: Element, drag: ChosenDrag): Promise<void> {
   const scrollArea = drag.scrollAtStart?.scrollArea;
@@ -141,8 +143,8 @@ async function holdDeviceUnderPointer(device: Element, drag: ChosenDrag): Promis
 }
 
 /**
- * Holds the list at a scroll position until the devices have unfolded; before that it is too short to reach it. A new
- * drag ends this: from then on the list follows that one (`holdDeviceUnderPointer`).
+ * Keeps setting the scroll position until the devices have unfolded, because the list is too short to reach it before.
+ * Stops when a new drag starts, as `holdDeviceUnderPointer` then controls the scrolling.
  */
 async function holdScrollUntilUnfolded(scrollArea: Element, scrollTopPx: number): Promise<void> {
   do {
@@ -152,7 +154,7 @@ async function holdScrollUntilUnfolded(scrollArea: Element, scrollTopPx: number)
   } while (scrollArea.getAnimations({ subtree: true }).some(isHeightTransition));
 }
 
-/** Whether an animation is one that changes a height, such as a device folding or unfolding its files. */
+/** Whether an animation is a height transition, such as that of a folding device. */
 function isHeightTransition(animation: Animation) {
   // The styles say `block-size`; the browser reports the side it stands for.
   return animation instanceof CSSTransition && animation.transitionProperty === "height";

@@ -128,8 +128,8 @@ export async function analyzeSession(
       kind: proposal.method,
       a: { sourceId: proposal.refSourceId, atMediaMs: proposal.refAtMediaMs },
       b: { sourceId: proposal.sourceId, atMediaMs: proposal.atMediaMs },
-      // The moment of a sharp sound is more exact than the comparison of whole audio tracks.
-      // Confidence: “high” lands in 0.5 … 1, everything else in 0 … 0.5.
+      // A sharp sound marks a moment more exactly than a comparison of whole audio tracks.
+      // Confidence: “high” is mapped to 0.5 … 1, everything else to 0 … 0.5.
       uncertaintyMs: proposal.method === "sharp-sound" ? 20 : 50,
       confidence: roundToDecimals(
         Math.min(1, proposal.confidence === "high" ? 0.5 + proposal.score / 2 : proposal.score / 2),

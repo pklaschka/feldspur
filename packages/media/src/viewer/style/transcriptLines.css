@@ -129,7 +129,7 @@
     }
   }
 
-  /* What only frames the talk (a recording begins, the end) and the gaps between episodes: dimmed. */
+  /* Lines that are not part of the content are dimmed: starts of recordings, the end, and the gaps between episodes. */
   .kind-start,
   .kind-end,
   .kind-card {

@@ -1,7 +1,7 @@
 /**
- * What several chosen recordings can become together
- * (`apps/desktop/src/renderer/rooms/material/model/recordingChain.ts`): the order they are chained in, and when they are
- * one chain already; with the message that names them (`recordingChainText.ts`).
+ * Chaining and separating the chosen recordings (`apps/desktop/src/renderer/rooms/material/model/recordingChain.ts`):
+ * the order they are chained in, when they already form a chain, and the messages that name them
+ * (`recordingChainText.ts`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { i18n } from "@lingui/core";
@@ -43,7 +43,7 @@ describe("the order recordings are chained in", () => {
   });
 
   it("is not that of a time that only comes from the recording before", () => {
-    // Given: REC1 has been placed at the end of REC2, and its device's clock showed nothing
+    // Given: REC1 is only placed by continuing REC2, and the clock of its device gave no time
     const sources = [
       createRecording("REC1", {
         placementBasisKind: "follows",
@@ -58,8 +58,8 @@ describe("the order recordings are chained in", () => {
   });
 
   it("is that of the device's clock where it showed a time for every one, whatever places them", () => {
-    // Given: a recorder that runs an hour fast. REC3 has the typed time 09:00, REC2 continues it and really began at
-    // 09:10, REC1 is placed at 09:20 by an anchor
+    // Given: a recorder whose clock is an hour fast. REC3 has the typed time 09:00; REC2 continues it but really began
+    // at 09:10; REC1 is placed at 09:20 by an anchor
     const sources = [
       createRecording("REC1", {
         startPlainDateTimeMs: getSessionPlainDateTimeMs(9, 20),
@@ -158,7 +158,7 @@ describe("the message after the step", () => {
   });
 });
 
-/** What the order comes from, then the names of the recordings in it; `null` when chaining is not offered. */
+/** What the recordings are ordered by, followed by their names in that order; `null` if chaining is not offered. */
 function getChainOrder(sources: SourceView[]): string[] | null {
   const recordingsToChain = getRecordingsToChain(sources, sources);
   if (!recordingsToChain) return null;
@@ -168,7 +168,7 @@ function getChainOrder(sources: SourceView[]): string[] | null {
   ];
 }
 
-/** A sound recording of the recorder whose id, short label and file name are all `name`. */
+/** A sound recording of the recorder that uses `name` as its id, short label and file name. */
 function createRecording(name: string, given: Partial<SourceView> = {}): SourceView {
   return createSourceView({
     id: name,

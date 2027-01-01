@@ -280,7 +280,7 @@ function createMarketNoise(durationMs: number, firstSeed = 7): Envelope {
   return { rate: ENVELOPE_RATE, db };
 }
 
-/** A quiet murmur of its own per seed, with sharp sounds at these points of the file. */
+/** Quiet background noise, different for each seed, with sharp sounds at these positions in the file. */
 function createMurmurWithSharpSounds(durationMs: number, sharpSoundsAtMs: number[], seed: number): Envelope {
   const db = createMarketNoise(durationMs, seed).db.map((levelDb) => -70 + (levelDb + 60) * (2 / 3));
   for (const sharpSoundAtMs of sharpSoundsAtMs) db[(sharpSoundAtMs / 1000) * ENVELOPE_RATE] = -28;

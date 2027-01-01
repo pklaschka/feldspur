@@ -11,9 +11,9 @@ const HTML_ENTITY_BY_CHARACTER: Record<string, string> = {
 };
 
 /**
- * Icons of the line kinds as SVG paths on a 16 grid. The keys are partly `SessionTranscriptEntry.kind`
- * (photo, diary, card, end). `audio` and `video` appear once more in `runtime.ts` (`AUDIO_ICON_PATH`,
- * `VIDEO_ICON_PATH`), because the embedded script must not take anything from here.
+ * Icons of the line kinds as SVG paths on a 16 × 16 grid. Some keys are a `SessionTranscriptEntry.kind` (photo, diary,
+ * card, end). `audio` and `video` are duplicated in `runtime.ts` (`AUDIO_ICON_PATH`, `VIDEO_ICON_PATH`), because the
+ * embedded script cannot import anything from here.
  */
 export const ICON: Record<string, string> = {
   audio: "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5",

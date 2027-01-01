@@ -748,12 +748,12 @@ export const MIGRATIONS: readonly string[] = [
     WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.is_day_open') IS NOT NULL;
   ALTER TABLE sessions ADD COLUMN is_date_unknown INTEGER NOT NULL DEFAULT 0;
   `,
-  // 39: an anchor found from sharp sounds says so, as in the code (`SyncAnchor.kind` and its
-  // `matchingSharpSoundCount`): the analysis recognizes any short, loud sound, a door as well as a clap. The change log
-  // gets the new name and the new value too, so that it and its CSV call the field the same before and after this stage;
-  // only in rows of anchors, as other tables have a `kind` of their own. Undoing a step does not read the change log.
-  // Notes stay as they are, also the sentences about claps the analysis wrote before stage 23 (owner's decision).
-  // Neither the montage ID nor the export fingerprint contains an anchor's kind or count.
+  // 39: anchors of the kind “clap” are now called “sharp-sound”, as the analysis finds any short, loud sound, such as a
+  // door that slams. `matching_clap_count` is renamed to match (`SyncAnchor.matchingSharpSoundCount`).
+  // The change log is updated too, so that the field has one name in the log and its CSV. This only applies to rows of
+  // anchors, because other tables have their own `kind`. Undoing a step does not read the change log.
+  // Notes stay unchanged, including the German sentences about claps from before migration 23 (owner's decision).
+  // The montage ID and the export fingerprint contain neither the kind nor the count, so both stay the same.
   `
   ALTER TABLE sync_anchors RENAME COLUMN matching_clap_count TO matching_sharp_sound_count;
   UPDATE sync_anchors SET kind = 'sharp-sound' WHERE kind = 'clap';

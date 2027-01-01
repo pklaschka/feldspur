@@ -334,13 +334,16 @@
       padding-block: var(--shortcut-row-padding);
       font-size: var(--text-small);
 
-      /* The line leads the eye from a short key across the gap to its words. */
+      /* The line guides the eye from a short key to its description. */
       & + div {
         border-block-start: var(--hairline) solid var(--line);
       }
     }
 
-    /* As in the app: a wider gap between two commands than after the comma's key, so the comma belongs to that key. */
+    /*
+     * As in the app: the gap between two commands is wider than the one after a comma, so the comma belongs to the key
+     * before it.
+     */
     & dt {
       display: flex;
       flex-wrap: wrap;
@@ -364,7 +367,7 @@
     }
   }
 
-  /* A phone: the keys keep just enough room for “Umschalt Mausrad”, the words get the rest. */
+  /* On a phone, the keys get just enough room for “Umschalt Mausrad”, and the descriptions get the rest. */
   @media (width < 600px) {
     .keyboard-shortcut-columns {
       --shortcut-keys-width: 7.5rem;

@@ -1,9 +1,9 @@
 /**
- * Follow-up recordings: a recording that seamlessly continues another (a recorder that splits long recordings, GoPro
- * chapters). Set by hand in the room “Material”, for one file through its menu, for several through the bar of chosen
- * files; only GoPro chapters are linked automatically after collecting.
+ * Follow-up recordings: a recording that continues another one without a gap, because the recorder split a long
+ * recording into several files. Users link them in the room “Material”, one file through its menu or several through
+ * the bar of chosen files. Only GoPro chapters are linked automatically, after collecting.
  *
- * Called from `ipc/sessions.ts`. On the timeline a follow-up recording begins where the one it continues ends
+ * Called from `ipc/sessions.ts`. On the timeline, a follow-up recording begins where the one it continues ends
  * (`PlacementBasis` "follows" in `packages/core/src/resolve.ts`).
  */
 import type { ProjectStore, Source } from "@feldspur/core";
@@ -25,14 +25,14 @@ export type FollowUpsErrors = ErrorsOf<typeof E>;
 const AV_KINDS = new Set(["audio", "video"]);
 
 /**
- * Link GoPro chapters after collecting: the camera itself splits a long recording into numbered files (GX01xxxx →
- * GX02xxxx). Nothing else is linked automatically: a recording started by hand right after another is no follow-up.
- * The camera uses its file names again, for example on another card; where several files could be the two chapters, none
- * is linked.
+ * Link GoPro chapters after collecting: the camera splits a long recording into numbered files (GX01xxxx → GX02xxxx).
+ * Other recordings are not linked, even if one starts right when another ends.
+ * File names can repeat, for example on another memory card. If several files could be one of the two chapters, none is
+ * linked.
  *
- * @param addedSourceIds The files that were just collected. Chapters that were there before stay as they are, so a
- *   link someone removed does not come back.
- * @returns How many files now continue another one.
+ * @param addedSourceIds The files that were just collected. Two chapters that were both there before are not linked, so
+ *   a link the user removed does not come back.
+ * @returns How many links were added.
  */
 export function linkGoProChapters(store: ProjectStore, sessionId: string, addedSourceIds: ReadonlySet<string>): number {
   const recordings = store
@@ -58,12 +58,13 @@ export function linkGoProChapters(store: ProjectStore, sessionId: string, addedS
 }
 
 /**
- * Chain recordings: each continues the one before it in `sourceIdsInOrder`. What the chain was linked to outside stays
- * with it: the recording that came before the first one still does, and one that continued a recording of the chain
- * continues its last one.
+ * Chain recordings: each continues the one before it in `sourceIdsInOrder`. Links to recordings outside the chain are
+ * kept: the chain continues the recording that came before it, and a recording that continued any member of the chain
+ * now continues its last one.
  *
  * @returns The session id.
- * @throws `alreadyFollowed` if two other recordings would have to continue the last one; nothing is changed then.
+ * @throws `alreadyFollowed` if two recordings outside the chain continue members of it, as only one can continue the
+ *   last. Nothing is changed then.
  */
 export function chainRecordings(store: ProjectStore, sourceIdsInOrder: readonly string[]): string {
   const sessionId = getSessionOfSources(store, sourceIdsInOrder);
@@ -94,8 +95,8 @@ export function chainRecordings(store: ProjectStore, sourceIdsInOrder: readonly 
 }
 
 /**
- * Separate recordings of a chain from each other: each that comes after another of them no longer continues anything.
- * Links to recordings that are not in `sourceIds` stay, except where such a recording is between two of them.
+ * Separate recordings of a chain: each one that continues another of `sourceIds`, directly or through recordings in
+ * between, loses its link. All other links stay.
  *
  * @returns The session id.
  */
@@ -137,8 +138,8 @@ export function setFollows(store: ProjectStore, sourceId: string, prevId: string
 }
 
 /**
- * The recording the first one of a new chain continues: the one it continues already. Where that one continues a
- * recording of the chain itself, it is the next one before all of them, so no circle can arise.
+ * Finds the recording that the first one of a new chain is to continue: usually the one it already continues. If
+ * members of the chain come before it, it is the recording before the earliest of them, so that no cycle can arise.
  */
 function findSourceIdBeforeChain(
   sourceById: ReadonlyMap<string, Source>,
@@ -150,7 +151,7 @@ function findSourceIdBeforeChain(
   return continuedSourceIds[earliestChainedIndex + 1] ?? null;
 }
 
-/** Whether a file is the next chapter after `previousChapter` by its name, from the same device. */
+/** Whether a file is the next chapter after `previousChapter`, judging by its name, and comes from the same device. */
 function isNextGoProChapter(chapter: Source, previousChapter: Source): boolean {
   return (
     chapter.deviceId === previousChapter.deviceId &&
@@ -160,7 +161,7 @@ function isNextGoProChapter(chapter: Source, previousChapter: Source): boolean {
 }
 
 /**
- * The name of the next chapter of a GoPro recording (also GH and GL), `null` for any other file.
+ * The file name of the next chapter of a GoPro recording (GX, GH or GL); `null` for any other file.
  *
  * @example getNextGoProChapterFileName("GX010123.MP4") // "GX020123.MP4"
  * @example getNextGoProChapterFileName("gh090123.mp4") // "GH100123.MP4"
