@@ -40,14 +40,13 @@ export const DEVICES: DeviceView[] = [
   createDeviceView({ id: "diary", label: "Tagebuch", sourceKind: "diary", personShort: "TA" }),
 ];
 
-/** The one anchor set so far: a sharp sound heard by the recorder and seen by the camera on the tripod. */
+/** The one anchor set so far, found by comparing the audio tracks of the recorder and the camera on the tripod. */
 export const ANCHORS: AnchorView[] = [
   {
     id: "anchor-1",
-    kind: "sharp-sound",
+    kind: "audio-correlation",
     note: "",
-    // The card of the anchor says it: “3 kurze, laute Geräusche passen zusammen”.
-    matchingSharpSoundCount: 3,
+    matchingSharpSoundCount: null,
     conflictDifferenceMs: null,
     // The anchor is the tripod camera's only one, so it is off by what the device says.
     anchorOffsetMs: 167_000,
