@@ -14,11 +14,11 @@ import { IconButton } from "../ui/index.ts";
  * The button that shows a path in the system's file manager. If nothing is there any more, a message says so.
  *
  * @param props.path A path as the main process named it in a list; it refuses any other.
- * @param props.detail What the row is about, as part of the button's name (“Im Finder zeigen: Otter”): the buttons of
+ * @param props.shownName What the row is about, as part of the button's name (“Im Finder zeigen: Otter”): the buttons of
  *   all rows would be called the same otherwise.
  * @param props.onFailed Reads the list again, so the row no longer claims what is gone.
  */
-export function ShowPathInFolderButton(props: { path: string; detail: string; onFailed?: () => void }) {
+export function ShowPathInFolderButton(props: { path: string; shownName: string; onFailed?: () => void }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
@@ -30,7 +30,7 @@ export function ShowPathInFolderButton(props: { path: string; detail: string; on
     },
   });
   const showInFolderLabel = i18n._(getShowInFolderLabel());
-  const { detail: shownName } = props;
+  const { shownName } = props;
   return (
     <IconButton
       icon="folder"

@@ -27,7 +27,7 @@ export const WARNING_TEXT = {
  * clocks, what was already there, and which GoPro chapters were linked. It states and does not praise.
  */
 export function formatCollectedText(result: TakenOverResult, i18n: I18n): string {
-  const { added, duplicates: duplicateCount, relinked: relinkedCount, found, linkedGoProChapterCount } = result;
+  const { added, duplicates: duplicateCount, relinked: relinkedCount, found, goProChapterLinkCount } = result;
   const sentences: string[] = [];
   if (added === 0) {
     sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
@@ -77,7 +77,7 @@ export function formatCollectedText(result: TakenOverResult, i18n: I18n): string
       ),
     );
   }
-  if (linkedGoProChapterCount > 0) sentences.push(formatGoProChaptersLinkedText(linkedGoProChapterCount, i18n));
+  if (goProChapterLinkCount > 0) sentences.push(formatGoProChaptersLinkedText(goProChapterLinkCount, i18n));
   return sentences.join(" ");
 }
 
@@ -90,12 +90,12 @@ export function formatTallyList(found: ScanTally, i18n: I18n): string {
 }
 
 /** That GoPro chapters were linked automatically, and where to undo it. */
-function formatGoProChaptersLinkedText(linkedGoProChapterCount: number, i18n: I18n): string {
+function formatGoProChaptersLinkedText(goProChapterLinkCount: number, i18n: I18n): string {
   return i18n._(
     msg({
       comment:
         "Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone",
-      message: plural(linkedGoProChapterCount, {
+      message: plural(goProChapterLinkCount, {
         one: "Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und nimm „Voneinander lösen“.",
         other:
           "# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und nimm „Voneinander lösen“.",

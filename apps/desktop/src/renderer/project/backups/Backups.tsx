@@ -207,7 +207,7 @@ function BackupRow(props: { backup: ListedBackup }) {
         {/* plain: the row's two buttons side by side */}
         <div className={styles.backupActions}>
           <BackupCopy backup={backup} />
-          <ShowPathInFolderButton path={backup.path} detail={createdAtText} onFailed={reloadBackups} />
+          <ShowPathInFolderButton path={backup.path} shownName={createdAtText} onFailed={reloadBackups} />
         </div>
       </td>
     </tr>

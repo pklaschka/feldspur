@@ -85,7 +85,7 @@ function ChangedFile(props: {
         <DifferenceSentence file={file} /> <Trans>Zeiten und Mitschrift bleiben, wie sie sind.</Trans>
       </p>
       <div className={styles.changedFileActions}>
-        <ShowChangedFileButton file={file} onShowInFolder={props.onShowInFolder} />
+        <ShowChangedFileInFolderButton file={file} onShowInFolder={props.onShowInFolder} />
         <Button
           size="sm"
           disabled={props.isBusy}
@@ -120,7 +120,10 @@ function ChangedFile(props: {
 }
 
 /** “Im Finder zeigen” (named by the system) at a changed file, to look at what it is now before deciding. */
-function ShowChangedFileButton(props: { file: OriginalAtRisk; onShowInFolder: (file: OriginalAtRisk) => void }) {
+function ShowChangedFileInFolderButton(props: {
+  file: OriginalAtRisk;
+  onShowInFolder: (file: OriginalAtRisk) => void;
+}) {
   const { i18n, t } = useLingui();
   const { label: fileLabel } = props.file;
   const showInFolderLabel = i18n._(getShowInFolderLabel());

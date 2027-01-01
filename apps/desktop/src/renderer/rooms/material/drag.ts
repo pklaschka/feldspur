@@ -39,7 +39,7 @@ const MIN_DROP_DISTANCE_PX = 24;
  * How far from the upper and lower edge of its device the pointer is kept while the devices fold: about the middle of
  * a folded one, so that some of the devices above and below it are in sight (`holdDeviceUnderPointer`).
  */
-const POINTER_INSET_PX = 120;
+const MAX_POINTER_DISTANCE_FROM_DEVICE_EDGE_PX = 120;
 
 /** The drag of the chosen files that runs; `null` while nothing is dragged. */
 let chosenDrag: ChosenDrag | null = null;
@@ -103,13 +103,13 @@ export function isChosenFilesDrag(event: DragEvent) {
  * Remembers once the pointer has been far enough from where it took the dragged files (`MIN_DROP_DISTANCE_PX`). Call it
  * with every event of the drag, also over a place that takes no files, before asking `canDropYet`.
  */
-export function updatePointerDistance(event: DragEvent): void {
+export function updateHasPointerMovedAway(event: DragEvent): void {
   if (!chosenDrag) return;
   const distancePx = Math.hypot(event.clientX - chosenDrag.startXPx, event.clientY - chosenDrag.startYPx);
   if (distancePx >= MIN_DROP_DISTANCE_PX) chosenDrag.hasPointerMovedAway = true;
 }
 
-/** Whether the dragged files can be dropped yet: not before the pointer has moved away (`updatePointerDistance`). */
+/** Whether the dragged files can be dropped yet: not before the pointer has moved away (`updateHasPointerMovedAway`). */
 export function canDropYet(): boolean {
   return chosenDrag?.hasPointerMovedAway ?? true;
 }
@@ -133,9 +133,9 @@ async function holdDeviceUnderPointer(device: Element, drag: ChosenDrag): Promis
     await new Promise(requestAnimationFrame);
     if (chosenDrag !== drag) return;
     const { top, bottom, height } = device.getBoundingClientRect();
-    const insetPx = Math.min(POINTER_INSET_PX, height / 2);
-    const missingAbovePointerPx = Math.max(0, top + insetPx - drag.startYPx);
-    const missingBelowPointerPx = Math.max(0, drag.startYPx - (bottom - insetPx));
+    const distanceFromEdgePx = Math.min(MAX_POINTER_DISTANCE_FROM_DEVICE_EDGE_PX, height / 2);
+    const missingAbovePointerPx = Math.max(0, top + distanceFromEdgePx - drag.startYPx);
+    const missingBelowPointerPx = Math.max(0, drag.startYPx - (bottom - distanceFromEdgePx));
     scrollArea.scrollTop += missingAbovePointerPx - missingBelowPointerPx;
   } while (scrollArea.getAnimations({ subtree: true }).some(isHeightTransition));
 }

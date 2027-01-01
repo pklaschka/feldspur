@@ -37,10 +37,10 @@ describe("a picture that can be shown in the lightbox", () => {
   });
 
   it("names the key F at “Groß ansehen” only where the picture has it", async () => {
-    for (const hasKey of [true, false]) {
-      const host = await showPicture(() => {}, hasKey);
+    for (const hasKeyboardShortcut of [true, false]) {
+      const host = await showPicture(() => {}, hasKeyboardShortcut);
       const button = host.querySelector("button[aria-label='Groß ansehen']")!;
-      expect(button.getAttribute("aria-keyshortcuts")).toBe(hasKey ? "F" : null);
+      expect(button.getAttribute("aria-keyshortcuts")).toBe(hasKeyboardShortcut ? "F" : null);
       mounted?.unmount();
     }
   });
@@ -55,9 +55,9 @@ describe("a picture that can be shown in the lightbox", () => {
 });
 
 /** Shows a picture with a button on it, as a scan page with “Erneut laden”. */
-async function showPicture(onReload: () => void, hasKey = true) {
+async function showPicture(onReload: () => void, hasKeyboardShortcut = true) {
   mounted = await mount(
-    <EnlargeablePicture lightboxPicture={LIGHTBOX_PICTURE} hasKey={hasKey}>
+    <EnlargeablePicture lightboxPicture={LIGHTBOX_PICTURE} hasKeyboardShortcut={hasKeyboardShortcut}>
       <img alt="klein" />
       <button type="button" onClick={onReload}>
         Erneut laden

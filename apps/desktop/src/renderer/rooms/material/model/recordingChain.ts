@@ -35,11 +35,13 @@ export function getRecordingsToChain(
   );
   if (!areOfOneKindAndDevice || getRecordingsToSeparate(sources, sessionSources)) return null;
   const recordingsByFileName = sources.toSorted((a, b) => compareFileNames(a.fileName, b.fileName));
-  const startById = getComparableStarts(sources);
-  if (!startById) return { recordingsInOrder: recordingsByFileName, isOrderedByStartTime: false };
+  const startPlainDateTimeMsById = getComparableStartPlainDateTimesMs(sources);
+  if (!startPlainDateTimeMsById) return { recordingsInOrder: recordingsByFileName, isOrderedByStartTime: false };
   return {
     // Recordings that start at the same time stay in the order of their file names: sorting is stable.
-    recordingsInOrder: recordingsByFileName.toSorted((a, b) => startById.get(a.id)! - startById.get(b.id)!),
+    recordingsInOrder: recordingsByFileName.toSorted(
+      (a, b) => startPlainDateTimeMsById.get(a.id)! - startPlainDateTimeMsById.get(b.id)!,
+    ),
     isOrderedByStartTime: true,
   };
 }
@@ -75,23 +77,26 @@ export function getRecordingsToSeparate(
  * @returns The starts by the id of the recording; `null` if one has no start, or only the end of the recording it
  *   continues now.
  */
-function getComparableStarts(recordings: readonly SourceView[]): ReadonlyMap<string, number> | null {
-  const deviceClockStarts = getStarts(recordings, (recording) => recording.deviceClockStartPlainDateTimeMs);
-  if (deviceClockStarts) return deviceClockStarts;
+function getComparableStartPlainDateTimesMs(recordings: readonly SourceView[]): ReadonlyMap<string, number> | null {
+  const deviceClockStartPlainDateTimeMsById = getStartPlainDateTimesMs(
+    recordings,
+    (recording) => recording.deviceClockStartPlainDateTimeMs,
+  );
+  if (deviceClockStartPlainDateTimeMsById) return deviceClockStartPlainDateTimeMsById;
   if (recordings.some((recording) => recording.placementBasisKind === "follows")) return null;
-  return getStarts(recordings, (recording) => recording.startPlainDateTimeMs);
+  return getStartPlainDateTimesMs(recordings, (recording) => recording.startPlainDateTimeMs);
 }
 
-/** The start `getStart` names for each recording, by its id; `null` if it names none for one of them. */
-function getStarts(
+/** The start `getStartPlainDateTimeMs` names for each recording, by its id; `null` if it names none for one of them. */
+function getStartPlainDateTimesMs(
   recordings: readonly SourceView[],
-  getStart: (recording: SourceView) => number | null,
+  getStartPlainDateTimeMs: (recording: SourceView) => number | null,
 ): ReadonlyMap<string, number> | null {
-  const startById = new Map<string, number>();
+  const startPlainDateTimeMsById = new Map<string, number>();
   for (const recording of recordings) {
-    const start = getStart(recording);
-    if (start === null) return null;
-    startById.set(recording.id, start);
+    const startPlainDateTimeMs = getStartPlainDateTimeMs(recording);
+    if (startPlainDateTimeMs === null) return null;
+    startPlainDateTimeMsById.set(recording.id, startPlainDateTimeMs);
   }
-  return startById;
+  return startPlainDateTimeMsById;
 }

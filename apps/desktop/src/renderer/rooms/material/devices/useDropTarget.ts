@@ -3,7 +3,7 @@
  * new one.
  */
 import { useState, type DragEvent } from "react";
-import { canDropYet, endChosenDrag, isChosenFilesDrag, updatePointerDistance } from "../drag.ts";
+import { canDropYet, endChosenDrag, isChosenFilesDrag, updateHasPointerMovedAway } from "../drag.ts";
 import { material } from "../store.ts";
 
 /**
@@ -22,7 +22,7 @@ export function useDropTarget(options: { disabled?: boolean; onDrop: () => void 
   if (isOver && !isDraggingChosen) setIsOver(false);
   const acceptsDrag = (event: DragEvent) => !options.disabled && isChosenFilesDrag(event) && canDropYet();
   const allowDrop = (event: DragEvent) => {
-    updatePointerDistance(event);
+    updateHasPointerMovedAway(event);
     if (!acceptsDrag(event)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
@@ -37,7 +37,7 @@ export function useDropTarget(options: { disabled?: boolean; onDrop: () => void 
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsOver(false);
     },
     onDrop: (event: DragEvent) => {
-      updatePointerDistance(event);
+      updateHasPointerMovedAway(event);
       if (!acceptsDrag(event)) return;
       event.preventDefault();
       setIsOver(false);

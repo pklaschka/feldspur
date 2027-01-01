@@ -26,7 +26,7 @@ export function formatAnchorNote(
     return i18n._(
       msg({
         comment:
-          "On the card of an anchor found by matching sounds: how many short, loud sounds in the two recordings agree on the same moment",
+          "On the card of an anchor found by matching sounds: how many short, loud sounds in all recordings of the device fit the same offset of its clock",
         message: plural(matchingSharpSoundCount, {
           one: "Ein kurzes, lautes Geräusch passt zusammen",
           other: "# kurze, laute Geräusche passen zusammen",

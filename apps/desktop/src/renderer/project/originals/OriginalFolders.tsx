@@ -126,7 +126,7 @@ function OriginalFolderRow(props: {
       </td>
       <td data-align="end">
         {hasFoundFiles && (
-          <ShowPathInFolderButton path={folder.path} detail={folder.path} onFailed={props.onShowInFolderFailed} />
+          <ShowPathInFolderButton path={folder.path} shownName={folder.path} onFailed={props.onShowInFolderFailed} />
         )}
       </td>
     </tr>

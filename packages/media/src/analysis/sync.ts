@@ -137,7 +137,7 @@ interface SharpSoundPair {
 }
 
 /** The pairs of sharp sounds that vote together. */
-interface SharpSoundGroup {
+interface SharpSoundPairGroup {
   /** They vote on the offset of a device clock; otherwise on the start of a single clip (`SharpSoundPair.votedMs`). */
   votesOnClockOffset: boolean;
   sharpSoundPairs: SharpSoundPair[];
@@ -196,11 +196,11 @@ function proposeAnchors(input: ProposeInput, plan: ComparisonPlan, options: Prop
     (clip) => findCorrelationProposal(input, plan, clip, searchLimits) ?? [],
   );
   const matchedSourceIds = new Set(correlationProposals.map((proposal) => proposal.sourceId));
-  const sharpSoundGroups = getSharpSoundGroups(input, plan, matchedSourceIds, searchLimits);
+  const sharpSoundPairGroups = getSharpSoundPairGroups(input, plan, matchedSourceIds, searchLimits);
   return [
     ...correlationProposals,
-    ...sharpSoundGroups.flatMap((sharpSoundGroup) =>
-      getSharpSoundProposals(input, plan, sharpSoundGroup, searchLimits),
+    ...sharpSoundPairGroups.flatMap((sharpSoundPairGroup) =>
+      getSharpSoundProposals(input, plan, sharpSoundPairGroup, searchLimits),
     ),
   ];
 }
@@ -291,26 +291,29 @@ function findDeviceClockStartPlainDateTimeMs(input: ProposeInput, source: Source
  *
  * @param matchedSourceIds Clips that already have a proposal; they do not vote.
  */
-function getSharpSoundGroups(
+function getSharpSoundPairGroups(
   input: ProposeInput,
   plan: ComparisonPlan,
   matchedSourceIds: ReadonlySet<Id>,
   searchLimits: Required<ProposeOptions>,
-): SharpSoundGroup[] {
+): SharpSoundPairGroup[] {
   const referenceSharpSounds = getReferenceSharpSounds(input, plan);
-  const sharpSoundGroupByKey = new Map<string, SharpSoundGroup>();
+  const sharpSoundPairGroupByKey = new Map<string, SharpSoundPairGroup>();
   for (const clip of plan.recordingsToMeasure) {
     if (matchedSourceIds.has(clip.id)) continue;
-    const deviceClockStartPlainDateTimeMs = findDeviceClockStartPlainDateTimeMs(input, clip);
-    const votesOnClockOffset = deviceClockStartPlainDateTimeMs !== null && !!clip.deviceId;
+    // Without a device there is no clock to measure, even if the recording has a clock time: it votes on its own start.
+    const deviceClockStartPlainDateTimeMs = clip.deviceId ? findDeviceClockStartPlainDateTimeMs(input, clip) : null;
+    const votesOnClockOffset = deviceClockStartPlainDateTimeMs !== null;
     const groupKey = votesOnClockOffset ? `device ${clip.deviceId}` : `source ${clip.id}`;
-    const sharpSoundGroup = sharpSoundGroupByKey.get(groupKey) ?? { votesOnClockOffset, sharpSoundPairs: [] };
-    sharpSoundGroup.sharpSoundPairs.push(
+    const sharpSoundPairGroup = sharpSoundPairGroupByKey.get(groupKey) ?? { votesOnClockOffset, sharpSoundPairs: [] };
+    sharpSoundPairGroup.sharpSoundPairs.push(
       ...getSharpSoundPairs(input, plan, clip, deviceClockStartPlainDateTimeMs, referenceSharpSounds, searchLimits),
     );
-    sharpSoundGroupByKey.set(groupKey, sharpSoundGroup);
+    sharpSoundPairGroupByKey.set(groupKey, sharpSoundPairGroup);
   }
-  return [...sharpSoundGroupByKey.values()].filter((sharpSoundGroup) => sharpSoundGroup.sharpSoundPairs.length > 0);
+  return [...sharpSoundPairGroupByKey.values()].filter(
+    (sharpSoundPairGroup) => sharpSoundPairGroup.sharpSoundPairs.length > 0,
+  );
 }
 
 /** The sharp sounds of all reference recordings, with the time at which each sounded. */
@@ -359,12 +362,12 @@ function getSharpSoundPairs(
 function getSharpSoundProposals(
   input: ProposeInput,
   plan: ComparisonPlan,
-  sharpSoundGroup: SharpSoundGroup,
+  sharpSoundPairGroup: SharpSoundPairGroup,
   searchLimits: Required<ProposeOptions>,
 ): AnchorProposal[] {
-  const cluster = findBestSharpSoundCluster(input, plan, sharpSoundGroup, searchLimits);
+  const cluster = findBestSharpSoundCluster(input, plan, sharpSoundPairGroup, searchLimits);
   const votes = countClipSharpSounds(cluster);
-  const impliedDeviceOffsetMs = sharpSoundGroup.votesOnClockOffset ? Math.round(getMedianVotedMs(cluster)) : null;
+  const impliedDeviceOffsetMs = sharpSoundPairGroup.votesOnClockOffset ? Math.round(getMedianVotedMs(cluster)) : null;
   return getSteepestSharpSoundPairPerClip(cluster).flatMap((sharpSoundPair) => {
     const proposal: AnchorProposal = {
       refSourceId: sharpSoundPair.referenceSharpSound.sourceId,
@@ -390,7 +393,7 @@ function getSharpSoundProposals(
 function findBestSharpSoundCluster(
   input: ProposeInput,
   plan: ComparisonPlan,
-  { votesOnClockOffset, sharpSoundPairs }: SharpSoundGroup,
+  { votesOnClockOffset, sharpSoundPairs }: SharpSoundPairGroup,
   { toleranceMs }: Required<ProposeOptions>,
 ): SharpSoundPair[] {
   /** How far a pair's vote is from the estimated offset (or none), or from where the clip is now. */

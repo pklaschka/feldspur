@@ -893,6 +893,11 @@ msgstr "{formatName}, {transcriptLineCount, plural, one {# line} other {# lines}
 msgid "{foundCount} von {fileCount}"
 msgstr "{foundCount} of {fileCount}"
 
+#. Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone
+#: apps/desktop/src/renderer/rooms/material/collecting/collectText.ts
+msgid "{goProChapterLinkCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und nimm „Voneinander lösen“.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und nimm „Voneinander lösen“.}}"
+msgstr "{goProChapterLinkCount, plural, one {One GoPro chapter now continues the chapter before it. Wrong? Choose both and press “Unchain”.} other {# GoPro chapters now continue the chapter before them. Wrong? Choose the chapters and press “Unchain”.}}"
+
 #. Search: beside a session's name above its hits; #: how many hits it has
 #: apps/desktop/src/renderer/shell/search/SearchResults.tsx
 msgid "{groupHitCount, plural, one {# Treffer} other {# Treffer}}"
@@ -943,11 +948,6 @@ msgstr "Transcribe {label} {fileName}"
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lineCount, plural, one {# line} other {# lines}}"
 
-#. Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone
-#: apps/desktop/src/renderer/rooms/material/collecting/collectText.ts
-msgid "{linkedGoProChapterCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und nimm „Voneinander lösen“.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und nimm „Voneinander lösen“.}}"
-msgstr "{linkedGoProChapterCount, plural, one {One GoPro chapter now continues the chapter before it. Wrong? Choose both and press “Unchain”.} other {# GoPro chapters now continue the chapter before them. Wrong? Choose the chapters and press “Unchain”.}}"
-
 #. Dialog “Ordner geprüft”: every file of the checksum list is unchanged; #: their number
 #: apps/desktop/src/renderer/rooms/export/exportFolder/FolderCheckDialog.tsx
 msgid "{listedCount, plural, one {Die eine Datei ist unverändert.} other {Alle # Dateien sind unverändert.}}"
@@ -958,7 +958,7 @@ msgstr "{listedCount, plural, one {The one file is unchanged.} other {All # file
 msgid "{listedCount, plural, one {Ordner geprüft: die eine Datei ist unverändert.} other {Ordner geprüft: alle # Dateien unverändert.}}"
 msgstr "{listedCount, plural, one {Folder checked: the one file is unchanged.} other {Folder checked: all # files unchanged.}}"
 
-#. On the card of an anchor found by matching sounds: how many short, loud sounds in the two recordings agree on the same moment
+#. On the card of an anchor found by matching sounds: how many short, loud sounds in all recordings of the device fit the same offset of its clock
 #: apps/desktop/src/renderer/rooms/timeline/axis/anchors/anchorNote.ts
 msgid "{matchingSharpSoundCount, plural, one {Ein kurzes, lautes Geräusch passt zusammen} other {# kurze, laute Geräusche passen zusammen}}"
 msgstr "{matchingSharpSoundCount, plural, one {One short, loud sound matches} other {# short, loud sounds match}}"

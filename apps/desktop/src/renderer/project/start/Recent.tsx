@@ -160,7 +160,7 @@ function RecentProjectRow(props: {
           {rowContent}
         </button>
       )}
-      {!missing && <ShowPathInFolderButton path={path} detail={projectName} onFailed={props.onShowInFolderFailed} />}
+      {!missing && <ShowPathInFolderButton path={path} shownName={projectName} onFailed={props.onShowInFolderFailed} />}
       <IconButton
         icon="close"
         size="sm"

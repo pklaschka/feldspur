@@ -155,12 +155,12 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
   requireStillOpen(store);
   if ("cancelled" in scanOutcome) return scanOutcome;
   const { plan, skipped, skippedPaths } = scanOutcome;
-  const { importResult, linkedGoProChapterCount } = changeWithDateFromMaterial(store, sessionId, () => {
+  const { importResult, goProChapterLinkCount } = changeWithDateFromMaterial(store, sessionId, () => {
     const appliedImport = applyImport(store, sessionId, plan);
     const appliedSourceIds = new Set(appliedImport.sources.map((addedSource) => addedSource.id));
     return {
       importResult: appliedImport,
-      linkedGoProChapterCount: linkGoProChapters(store, sessionId, appliedSourceIds),
+      goProChapterLinkCount: linkGoProChapters(store, sessionId, appliedSourceIds),
     };
   });
   // Collecting moved originals again relinks them (same checksum = same file).
@@ -178,7 +178,7 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
     otherDates: findOtherDates(sessionView.sources, addedIds, sessionView.session.date),
     duplicates: importResult.duplicates.length - relinked,
     relinked,
-    linkedGoProChapterCount,
+    goProChapterLinkCount,
     warnings: getImportedFileWarnings(sessionView.sources, plan),
     // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
     skipped: skipped.length

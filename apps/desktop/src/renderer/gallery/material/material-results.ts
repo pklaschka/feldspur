@@ -38,7 +38,7 @@ export const WITH_REMARKS: ImportResult = {
       },
     ],
   },
-  linkedGoProChapterCount: 0,
+  goProChapterLinkCount: 0,
   skippedPaths: ["/Volumes/Feld/DSC_0090.MOV"],
   otherDates: [],
   sessionView: SESSION_VIEW,

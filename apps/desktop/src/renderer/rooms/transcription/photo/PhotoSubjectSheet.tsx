@@ -65,7 +65,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
         />
         <JumpOriginBar sessionView={sessionView} />
         {openPlace.photoCount > 1 && (
-          <OpenPhotoStack
+          <PhotoStackSection
             photos={getPhotosOfSubject(sessionView, photoSubject)}
             openPlace={openPlace}
             stackChanges={stackChanges}
@@ -106,7 +106,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
 }
 
 /** The photos of the open stack as tiles, and for one that is not on top what can be done with it in the stack. */
-function OpenPhotoStack(props: {
+function PhotoStackSection(props: {
   photos: SourceView[];
   openPlace: PhotoPlace;
   stackChanges: ReturnType<typeof usePhotoStackChanges>;

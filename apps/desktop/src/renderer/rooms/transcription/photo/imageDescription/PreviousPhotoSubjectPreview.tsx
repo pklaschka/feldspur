@@ -25,7 +25,7 @@ export function PreviousPhotoSubjectPreview({ previousPhotoSubject }: { previous
         <EnlargeablePicture
           className={styles.picture}
           lightboxPicture={{ sourceId: previousPhotoSubject.id, scanPageIndex: 0 }}
-          hasKey={false}
+          hasKeyboardShortcut={false}
         >
           <ScanPagePicture scan={previousPhotoSubject} scanPageIndex={0} onFailureShow="nothing" />
         </EnlargeablePicture>
