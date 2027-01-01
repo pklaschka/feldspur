@@ -7237,7 +7237,7 @@ msgstr "Copied"
 #. Beside the button “Beschreibung von F-002 übernehmen”: what it leads to, in contrast to stacking, which joins the two photos; a subject (= “Motiv”) is what counts once
 #: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectOffers.tsx
 msgid "Kopiert nur den Text. Es bleiben zwei Motive."
-msgstr "Copies the text only. They stay two subjects."
+msgstr "Copies the text only. Two subjects remain."
 
 #: apps/desktop/src/renderer/project/overview/Metrics.tsx
 msgid "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
@@ -7800,7 +7800,7 @@ msgstr "Subject {photoSubjectNumber} of {photoSubjectCount} · Photo {photoNumbe
 #. Above the offers below the field “Bildbeschreibung” of a photo, beside a small picture: which photo they are about, the subject (= “Motiv”) before the open one; {label}: its short label, like F-002
 #: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectPreview.tsx
 msgid "Motiv davor: <0>{label}</0>"
-msgstr "Subject before: <0>{label}</0>"
+msgstr "Previous subject: <0>{label}</0>"
 
 #. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/overview/Metrics.tsx
@@ -10736,7 +10736,7 @@ msgstr "Select full text"
 #. Name of the group below the field “Bildbeschreibung” of a photo, read out only: a small picture of the photo subject before and what can be taken from it; {previousLabel}: its short label, like F-002
 #: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectOffers.tsx
 msgid "Vom Motiv davor, {previousLabel}"
-msgstr "From the subject before, {previousLabel}"
+msgstr "From the previous subject, {previousLabel}"
 
 #. Row of a group of similar contradictions in the list of decision points, after the count of files; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”
 #: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/rows/ConflictRow.tsx

@@ -1,16 +1,19 @@
 /* The photo subject before, in small (`PreviousPhotoSubjectPreview.tsx`): the picture, and its words beside it. */
 @layer app {
   .previousPhotoSubjectPreview {
+    /* Large enough to tell whether both photos show the same, and still leaves the words beside it their room. */
+    --picture-width: calc(28 * var(--grid));
+    --picture-height: calc(21 * var(--grid));
+
     display: flex;
     gap: var(--space-3);
     align-items: flex-start;
   }
 
-  /* As large as in the thumbnail pager of the lightbox. */
   .picture {
     flex: none;
-    inline-size: calc(16 * var(--grid));
-    block-size: calc(12 * var(--grid));
+    inline-size: var(--picture-width);
+    block-size: var(--picture-height);
     overflow: hidden;
     outline: var(--hairline) solid var(--control-border);
     background-color: var(--panel);
@@ -30,7 +33,7 @@
     font-size: var(--text-small);
   }
 
-  .place {
+  .subjectLine {
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--space-2);
@@ -45,5 +48,12 @@
 
   .noDescription {
     color: var(--muted);
+  }
+
+  @container previous-photo-subject-offers (inline-size >= 480px) {
+    .previousPhotoSubjectPreview {
+      --picture-width: calc(44 * var(--grid));
+      --picture-height: calc(33 * var(--grid));
+    }
   }
 }

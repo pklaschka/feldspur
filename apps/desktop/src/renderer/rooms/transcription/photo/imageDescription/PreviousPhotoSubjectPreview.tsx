@@ -4,16 +4,16 @@ import type { SourceView } from "../../../../../shared/api/index.ts";
 import { toHourMinutePlainTimeString } from "../../../../model/index.ts";
 import { ScanPagePicture } from "../../../../session/index.ts";
 import { UnfoldableText } from "../../../../ui/index.ts";
+import { EnlargeablePicture } from "../../EnlargeablePicture.tsx";
 import { hasImageDescription } from "../../model/index.ts";
 import styles from "./PreviousPhotoSubjectPreview.module.css";
 
-/** Only PDF pages are drawn at a resolution; an image file is shown as it is. */
-const UNUSED_RESOLUTION_WIDTH_PX = 0;
 /** As high as the small picture beside it, together with the line above. */
-const MAX_DESCRIPTION_LINE_COUNT = 2;
+const MAX_DESCRIPTION_LINE_COUNT = 3;
 
 /**
- * The small picture, the short label with the time, and the description, which is cut after two lines and unfolds.
+ * The small picture, which opens in the lightbox (key F stays with the open photo), the short label with the time, and
+ * the description, which is cut after three lines and unfolds.
  * Without a picture to show (the original is missing, or the app cannot show the file) the words take its place.
  */
 export function PreviousPhotoSubjectPreview({ previousPhotoSubject }: { previousPhotoSubject: SourceView }) {
@@ -22,17 +22,16 @@ export function PreviousPhotoSubjectPreview({ previousPhotoSubject }: { previous
   return (
     <div className={styles.previousPhotoSubjectPreview}>
       {hasPicture && (
-        <div className={styles.picture}>
-          <ScanPagePicture
-            scan={previousPhotoSubject}
-            scanPageIndex={0}
-            resolutionWidthPx={UNUSED_RESOLUTION_WIDTH_PX}
-            onFailureShow="nothing"
-          />
-        </div>
+        <EnlargeablePicture
+          className={styles.picture}
+          lightboxPicture={{ sourceId: previousPhotoSubject.id, scanPageIndex: 0 }}
+          hasKey={false}
+        >
+          <ScanPagePicture scan={previousPhotoSubject} scanPageIndex={0} onFailureShow="nothing" />
+        </EnlargeablePicture>
       )}
       <div className={styles.words}>
-        <p className={styles.place}>
+        <p className={styles.subjectLine}>
           <Trans comment="Above the offers below the field “Bildbeschreibung” of a photo, beside a small picture: which photo they are about, the subject (= “Motiv”) before the open one; {label}: its short label, like F-002">
             Motiv davor: <strong className={styles.label}>{label}</strong>
           </Trans>

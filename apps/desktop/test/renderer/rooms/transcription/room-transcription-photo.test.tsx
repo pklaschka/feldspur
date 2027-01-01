@@ -189,6 +189,17 @@ describe("room “Transkription”: photo subject sheet", () => {
     expect(findButton("Weniger zeigen", offers)!.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it.each`
+    way                                      | open                                            | label
+    ${"“Groß ansehen” on the small picture"} | ${() => click(getPreviousPhotoEnlargeButton())} | ${"F-002"}
+    ${"the key F"}                           | ${() => press({ key: "f", code: "KeyF" })}      | ${"F-003"}
+  `("shows $label in the lightbox with $way, beside the small picture of the photo before", async ({ open, label }) => {
+    await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await settleAfter(() => getField().blur());
+    await open();
+    expect(document.querySelector("dialog[open] h1")!.textContent).toContain(label);
+  });
+
   it("offers only stacking, and no picture, after a photo with neither original nor description", async () => {
     const bareView = getViewWithChangedSources(PHOTO_VIEW, {
       [DESCRIBED_PHOTO_ID]: { file: "missing", imageDescription: "" },
@@ -540,6 +551,9 @@ function findButton(text: string, within: Element = document.body) {
   return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
     button.textContent.startsWith(text),
   );
+}
+function getPreviousPhotoEnlargeButton() {
+  return getSheet().querySelector('section[aria-label="Vom Motiv davor, F-002"] button[aria-haspopup="dialog"]');
 }
 function getPhotoTally() {
   return getList().querySelector<HTMLButtonElement>("button[aria-expanded]")!;

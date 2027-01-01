@@ -50,7 +50,7 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
     id: "transcription-photo-offers-long",
     group: "rooms/transcription",
     title:
-      "Photo subject sheet: the photo before has a long description, cut after two lines in the offers below the field and unfolded by “Ganz zeigen”",
+      "Photo subject sheet: the photo before has a long description, cut after three lines in the offers below the field and unfolded by “Ganz zeigen”",
     render: showPhoto(
       UNDESCRIBED_PHOTO_ID,
       getViewWithChangedSources(PHOTO_VIEW, { [DESCRIBED_PHOTO_ID]: { imageDescription: LONG_PHOTO_DESCRIPTION } }),

@@ -15,8 +15,11 @@ export interface ScanPagePictureProps {
   scan: Pick<SourceView, "id" | "sourceKind" | "isPDF" | "fileName">;
   /** Which page of a PDF, from 0; 0 for an image. */
   scanPageIndex: number;
-  /** How many device pixels wide a PDF page is drawn; changes when the page is zoomed far in. */
-  resolutionWidthPx: number;
+  /**
+   * How many device pixels wide a PDF page is drawn; changes when the page is zoomed far in. By default enough for a
+   * page as wide as the room. An image file is shown as it is.
+   */
+  resolutionWidthPx?: number;
   /**
    * Reports the picture's width divided by its height, as the file holds it (not turned), once it is known. Left out
    * where nobody needs the proportions: a small picture fills the fixed box its parent gives it with `object-fit`.
@@ -35,6 +38,9 @@ export interface ScanPagePictureProps {
 
 /** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
 type PictureProps = ScanPagePictureProps & { onFailed: () => void };
+
+/** How many device pixels wide a PDF page is drawn unless a place asks for more or less. */
+const PDF_RESOLUTION_WIDTH_PX = 1800;
 
 /** What can be shown in place of a picture that cannot be shown, each with the parts it has. */
 const PICTURE_FAILURE_DISPLAYS = {
@@ -107,7 +113,9 @@ function ImagePicture({ scan, onMeasured, onFailed }: PictureProps) {
 }
 
 /** A page of a PDF, drawn by pdf.js. */
-function PDFPagePicture({ scan, scanPageIndex, resolutionWidthPx, onMeasured, onFailed }: PictureProps) {
+function PDFPagePicture(props: PictureProps) {
+  const { scan, scanPageIndex, onMeasured, onFailed } = props;
+  const resolutionWidthPx = props.resolutionWidthPx ?? PDF_RESOLUTION_WIDTH_PX;
   const paintPDFPage = usePDFPagePainter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Hands the proportions of the drawn page to the caller, if it asked for them.
