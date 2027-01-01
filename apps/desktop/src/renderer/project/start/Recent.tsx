@@ -10,8 +10,8 @@ import type { RecentProject } from "../../../shared/api/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { formatDate, toIntlLocale } from "../../i18n/index.ts";
 import { getRecentProjectsQuery, usePlatform } from "../../platform/index.ts";
-import { getShowInFolderLabel } from "../../commands/index.ts";
 import { announce, Icon, IconButton, Sheet } from "../../ui/index.ts";
+import { ShowPathInFolderButton } from "../ShowPathInFolderButton.tsx";
 import { type FindRoomPlaceLabel, LastPlaceSentence } from "./LastPlaceSentence.tsx";
 import styles from "./Recent.module.css";
 
@@ -20,10 +20,9 @@ const PROJECT_ROW_SELECTOR = "[data-project-row]";
 
 /**
  * “Zuletzt geöffnet” on the start page: the recently opened projects, newest first, each with its name, folder and
- * when it was last opened. A click opens a project; an entry can be shown in the file manager or taken off the list (the
- * file stays). A project
- * whose file is gone stays listed and says so. While no project has been opened yet, the sheet explains instead what
- * a project and a session are.
+ * when it was last opened. A click opens a project; an entry can be shown in the file manager or taken off the list
+ * (the file stays). A project whose file is gone stays listed and says so. While no project has been opened yet, the
+ * sheet explains instead what a project and a session are.
  *
  * @param props.onOpen Opens the project at this path.
  * @param props.findRoomPlaceLabel The name of a session's room as a place, for where work stopped (“zuletzt: …”).
@@ -79,6 +78,9 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
             onOpen={() => props.onOpen(recentProject.path)}
             findRoomPlaceLabel={props.findRoomPlaceLabel}
             onForget={() => forgetProject(recentProject, projectIndex)}
+            onShowInFolderFailed={() =>
+              void queryClient.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey })
+            }
           />
         ))}
       </ul>
@@ -119,10 +121,12 @@ function RecentProjectRow(props: {
   recentProject: RecentProject;
   onOpen: () => void;
   onForget: () => void;
+  /** Its file could not be shown, so it is probably gone: the list is read again. */
+  onShowInFolderFailed: () => void;
   findRoomPlaceLabel: FindRoomPlaceLabel;
 }) {
   const { t } = useLingui();
-  const { name: projectName, folder, missing, openedAt, lastPlace } = props.recentProject;
+  const { path, name: projectName, folder, missing, openedAt, lastPlace } = props.recentProject;
   const rowContent = (
     <>
       <Icon name="file" />
@@ -156,7 +160,7 @@ function RecentProjectRow(props: {
           {rowContent}
         </button>
       )}
-      {!missing && <ShowProjectInFolderButton recentProject={props.recentProject} />}
+      {!missing && <ShowPathInFolderButton path={path} detail={projectName} onFailed={props.onShowInFolderFailed} />}
       <IconButton
         icon="close"
         size="sm"
@@ -168,33 +172,6 @@ function RecentProjectRow(props: {
         onClick={props.onForget}
       />
     </li>
-  );
-}
-
-/**
- * The button of a row that shows the project's file in the file manager. If the file is gone, a message says so, and the
- * list is read again, so the row says it too.
- */
-function ShowProjectInFolderButton({ recentProject }: { recentProject: RecentProject }) {
-  const { i18n } = useLingui();
-  const platform = usePlatform();
-  const queryClient = useQueryClient();
-  const showErrorToast = useErrorToast();
-  const showInFolderMutation = useMutation({
-    mutationFn: () => platform.showInFolder(recentProject.path),
-    onError: (error) => {
-      showErrorToast(error);
-      void queryClient.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
-    },
-  });
-  return (
-    <IconButton
-      icon="folder"
-      size="sm"
-      label={i18n._(getShowInFolderLabel())}
-      detail={recentProject.name}
-      onClick={() => showInFolderMutation.mutate()}
-    />
   );
 }
 

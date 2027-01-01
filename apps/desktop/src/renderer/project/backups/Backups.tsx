@@ -13,13 +13,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { BackupOverview, ListedBackup } from "../../../shared/api/index.ts";
-import { getShowInFolderLabel } from "../../commands/index.ts";
-import { ErrorNote, useErrorToast } from "../../errors/index.ts";
+import { ErrorNote } from "../../errors/index.ts";
 import { formatBytes, formatDateTime } from "../../i18n/index.ts";
 import { getBackupsQuery, usePlatform } from "../../platform/index.ts";
-import { Badge, Button, Icon, IconButton, LinkButton, PathText, Sheet, showToast, Table } from "../../ui/index.ts";
+import { Badge, Button, Icon, LinkButton, PathText, Sheet, showToast, Table } from "../../ui/index.ts";
 import { BackupCopy } from "./BackupCopy.tsx";
 import { BackupChangeSummarySentence } from "./BackupChangeSummarySentence.tsx";
+import { ShowPathInFolderButton } from "../ShowPathInFolderButton.tsx";
 import { WithAside } from "../WithAside.tsx";
 import styles from "./Backups.module.css";
 
@@ -183,11 +183,16 @@ function BackupListHeader() {
 /** One backup: when, why, its newest changes, how large, and the buttons that open it as a copy and show its file. */
 function BackupRow(props: { backup: ListedBackup }) {
   const { i18n } = useLingui();
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
   const { backup } = props;
+  const createdAtText = formatDateTime(backup.createdAt, i18n.locale);
+  const reloadBackups = () =>
+    void queryClient.invalidateQueries({ queryKey: getBackupsQuery(platform).queryKey, exact: true });
   return (
     <tr className={styles.backupRow}>
       <th scope="row" className={styles.createdAt}>
-        <time dateTime={backup.createdAt}>{formatDateTime(backup.createdAt, i18n.locale)}</time>
+        <time dateTime={backup.createdAt}>{createdAtText}</time>
       </th>
       <td>
         <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{i18n._(BACKUP_REASON[backup.kind])}</Badge>
@@ -202,26 +207,10 @@ function BackupRow(props: { backup: ListedBackup }) {
         {/* plain: the row's two buttons side by side */}
         <div className={styles.backupActions}>
           <BackupCopy backup={backup} />
-          <ShowBackupInFolderButton backup={backup} />
+          <ShowPathInFolderButton path={backup.path} detail={createdAtText} onFailed={reloadBackups} />
         </div>
       </td>
     </tr>
-  );
-}
-
-/** The button of a row that shows the backup's file in the file manager; a message says so if the file is gone. */
-function ShowBackupInFolderButton({ backup }: { backup: ListedBackup }) {
-  const { i18n } = useLingui();
-  const platform = usePlatform();
-  const showErrorToast = useErrorToast();
-  return (
-    <IconButton
-      icon="folder"
-      size="sm"
-      label={i18n._(getShowInFolderLabel())}
-      detail={formatDateTime(backup.createdAt, i18n.locale)}
-      onClick={() => void platform.showInFolder(backup.path).catch(showErrorToast)}
-    />
   );
 }
 

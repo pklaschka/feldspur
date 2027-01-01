@@ -17,7 +17,10 @@
     color: var(--muted);
   }
 
-  /* The row whose copy sheet is open stands out, as the sheet hangs below it. */
+  /*
+   * The row whose copy sheet is open stands out, as the sheet hangs below it. The sheet is a `<dialog>`; without that
+   * in the selector the tooltips in the row, popovers too, would color it.
+   */
   .backupRow:has(dialog:popover-open) {
     background-color: var(--accent-soft);
   }

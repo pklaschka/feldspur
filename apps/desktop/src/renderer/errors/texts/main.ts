@@ -274,11 +274,11 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   }),
 
   "main/file-manager.pathNotFound": ({ path: searchedPath }) => ({
-    title: msg`Hier ist nichts mehr zu finden.`,
+    title: msg`Die Datei oder der Ordner ist nicht mehr da.`,
     hint: msg({
       comment:
         "After a file or folder could not be shown in the file manager because it is gone; {searchedPath}: where it was",
-      message: `Gesucht unter ${searchedPath}. Vielleicht wurde es verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen.`,
+      message: `Gesucht unter ${searchedPath}. Vielleicht verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen.`,
     }),
   }),
   "main/file-manager.originalNotFound": ({ label: sourceLabel, path: searchedPath }) => ({

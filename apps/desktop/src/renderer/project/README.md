@@ -91,7 +91,7 @@ einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
 - **Originaldateien** (`originals/Originals.tsx`, `originals/OriginalsAtRisk.tsx`, `originals/OriginalFolders.tsx`, `originals/useProjectOriginals.ts`): wo
   die Originale aller Einsätze liegen, nach Ordnern, und wie sie stehen. „Alle Prüfsummen prüfen“ liest jede Datei
   ganz, „Originale suchen…“ (oben für alle, in der Tabelle „Ordner suchen…“ für einen Ordner) erkennt Dateien an der
-  Prüfsumme. Das Ordnerzeichen vor einem Ordner, in dem noch Dateien liegen, ist ein Knopf und zeigt ihn im Dateimanager. Eine veränderte Datei lässt sich als neue Fassung übernehmen oder durch die ursprüngliche ersetzen; beides
+  Prüfsumme. Einen Ordner, in dem noch Dateien liegen, zeigt der Knopf am Ende seiner Zeile im Dateimanager, eine veränderte Datei der Knopf „Im Finder zeigen“ bei ihr. Alle Ordnerknöpfe der Listen sind `ShowPathInFolderButton.tsx`. Eine veränderte Datei lässt sich als neue Fassung übernehmen oder durch die ursprüngliche ersetzen; beides
   ist ein Schritt für Rückgängig. Die Werte rechnet `main/originals/project-originals.ts`; der laufende Vorgang liegt im
   Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 

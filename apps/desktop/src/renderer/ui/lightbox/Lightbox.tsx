@@ -31,11 +31,11 @@ export interface LightboxProps {
   title: ReactNode;
   /** Where and when the file is from, in one quiet line after the heading; cut off at its end where room is short. */
   facts?: ReactNode;
-  /** A button of the caller in the top line, between “Lupe” and the cross, such as the one that shows the file's folder. */
+  /** A button of the caller in the top line, between “Lupe” and the cross, such as the one for the file manager. */
   headerAction?: ReactNode;
   /**
-   * A message between the top line and the stage, such as why `headerAction` failed: the app's short messages wait while
-   * the lightbox is open. The place is a live region (`role="status"`) and takes no room while it is empty.
+   * A message between the top line and the stage, such as why `headerAction` failed: the app's short messages wait
+   * while the lightbox is open. The place is a live region (`role="status"`) and takes no room while it is empty.
    */
   message?: ReactNode;
   /**
@@ -210,7 +210,7 @@ function LightboxPicture(
   );
 }
 
-/** The end of the top line: “Lupe” for a picture (resting while it cannot be shown), the caller's button, and the cross. */
+/** The end of the top line: “Lupe” for a picture (resting while it cannot be shown), the caller's button, the cross. */
 function LightboxTools(props: {
   isMagnifiable: boolean;
   isMagnifierResting: boolean;

@@ -6,33 +6,25 @@
 import { Fragment } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { OriginalsFolder } from "../../../shared/api/index.ts";
-import { getShowInFolderLabel } from "../../commands/index.ts";
-import { useErrorToast } from "../../errors/index.ts";
-import { usePlatform } from "../../platform/index.ts";
-import {
-  Badge,
-  Icon,
-  IconButton,
-  LinkButton,
-  PathText,
-  SessionDate,
-  SessionDateAndTitle,
-  Table,
-} from "../../ui/index.ts";
+import { Badge, Icon, LinkButton, PathText, SessionDate, SessionDateAndTitle, Table } from "../../ui/index.ts";
+import { ShowPathInFolderButton } from "../ShowPathInFolderButton.tsx";
 import { useProject } from "../useProject.ts";
 import styles from "./OriginalFolders.module.css";
 
 /**
  * The folders of the project's originals as a table (Ordner, Einsatz, Dateien, Zustand). A folder with files Feldspur
- * does not find carries “Ordner suchen…”, which opens the folder dialog for just these files.
+ * does not find carries “Ordner suchen…”, which opens the folder dialog for just these files. At the end of a row is
+ * the button that shows its folder in the file manager.
  *
  * @param props.folders The folders, sorted by path.
  * @param props.onSearch Searches for the originals that belong to the given folder.
+ * @param props.onShowInFolderFailed A folder could not be shown, so it is probably gone: reads the originals again.
  * @param props.isBusy A check or search runs; no second search starts.
  */
 export function OriginalFolders(props: {
   folders: OriginalsFolder[];
   onSearch: (folderPath: string) => void;
+  onShowInFolderFailed: () => void;
   isBusy: boolean;
 }) {
   const { t } = useLingui();
@@ -62,6 +54,13 @@ export function OriginalFolders(props: {
           <th>
             <Trans comment="Table of folders with originals: column with how the files stand">Zustand</Trans>
           </th>
+          <th>
+            <span data-visually-hidden>
+              <Trans comment="Table of folders with originals: column with the button that shows the folder in the file manager, for screen readers">
+                Zeigen
+              </Trans>
+            </span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -70,6 +69,7 @@ export function OriginalFolders(props: {
             key={folder.path}
             folder={folder}
             onSearch={() => props.onSearch(folder.path)}
+            onShowInFolderFailed={props.onShowInFolderFailed}
             isBusy={props.isBusy}
           />
         ))}
@@ -79,10 +79,15 @@ export function OriginalFolders(props: {
 }
 
 /**
- * One folder as a row; the path is the row's header. The folder icon in front of it shows the folder in the file manager,
- * unless none of its files is there.
+ * One folder as a row; the path is the row's header. The button at the end shows the folder in the file manager; a
+ * folder none of whose files is there has none.
  */
-function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => void; isBusy: boolean }) {
+function OriginalFolderRow(props: {
+  folder: OriginalsFolder;
+  onSearch: () => void;
+  onShowInFolderFailed: () => void;
+  isBusy: boolean;
+}) {
   const { t } = useLingui();
   const { folder } = props;
   const foundCount = folder.fileCount - folder.missingCount;
@@ -92,7 +97,7 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
     <tr>
       <th scope="row" data-stacked="line" className={styles.folderCell}>
         <span className={styles.folderLabel}>
-          {hasFoundFiles ? <ShowOriginalsFolderButton folderPath={folder.path} /> : <Icon name="folder" />}
+          <Icon name="folder" />
           <PathText path={folder.path} />
         </span>
       </th>
@@ -119,23 +124,12 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
       <td>
         <FolderState {...props} />
       </td>
+      <td data-align="end">
+        {hasFoundFiles && (
+          <ShowPathInFolderButton path={folder.path} detail={folder.path} onFailed={props.onShowInFolderFailed} />
+        )}
+      </td>
     </tr>
-  );
-}
-
-/** The folder in front of its path, as the button that shows it in the file manager. */
-function ShowOriginalsFolderButton({ folderPath }: { folderPath: string }) {
-  const { i18n } = useLingui();
-  const platform = usePlatform();
-  const showErrorToast = useErrorToast();
-  return (
-    <IconButton
-      icon="folder"
-      size="sm"
-      label={i18n._(getShowInFolderLabel())}
-      detail={folderPath}
-      onClick={() => void platform.showInFolder(folderPath).catch(showErrorToast)}
-    />
   );
 }
 

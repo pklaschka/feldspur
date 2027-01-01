@@ -40,8 +40,6 @@ export function FileDetails(props: { source: SourceView | undefined; sessionView
     <Dialog
       className={styles.fileDetails}
       size="lg"
-      // Some files have no control in their details, and then only the focus lets the keyboard scroll them.
-      isTextOnly
       open={source !== undefined}
       onClose={props.onClose}
       title={t({
@@ -120,7 +118,7 @@ function PlacementFacts({ source, sessionView }: FileDetailsPartProps) {
       <Fact factName={<Trans comment="Details of a file in the room “Material”: name of a line">Uhrzeit</Trans>}>
         <FilePlacement source={source} sources={sessionView.sources} />
         {acceptsTimeEvidence(source) && (
-          <LinkButton className={styles.textLink} onClick={openTimeEntry}>
+          <LinkButton className={styles.factLink} onClick={openTimeEntry}>
             <Trans comment="Link in the details of a file: opens the dialog to enter a time of day by hand">
               Uhrzeit eintragen…
             </Trans>
@@ -226,7 +224,7 @@ function OriginalFacts({ source, sessionView }: FileDetailsPartProps) {
         <p>
           <PathText path={source.originalPath} />
         </p>
-        <LinkButton className={styles.textLink} onClick={() => showSourceInFolderMutation.mutate(source.id)}>
+        <LinkButton className={styles.factLink} onClick={() => showSourceInFolderMutation.mutate(source.id)}>
           {i18n._(getShowInFolderLabel())}
         </LinkButton>
         {showSourceInFolderMutation.error && <ErrorNote error={showSourceInFolderMutation.error} />}

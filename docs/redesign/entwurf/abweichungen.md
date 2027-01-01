@@ -13,6 +13,16 @@ Seite, eines Stapels oder eines PDF. Im Raum „Material“ steht sie im Menü j
 wenn das Original fehlt oder nicht lesbar ist: Dann sagt sie das selbst. Solange sie offen ist, hat das Fenster hinter
 der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand nichts hell aufblitzt.
 
+**„Im Finder zeigen“ an jeder Datei (#423):** Der Entwurf zeichnet es nirgends. Die App zeigt jede Datei, die sie nennt, auf
+Wunsch im Dateimanager des Systems (Windows „Im Explorer zeigen“, Linux „Im Dateimanager zeigen“). Als Eintrag im
+Projektmenü und im Menü „Datei“ („Projektdatei im Finder zeigen“), im Menü einer Datei in „Material“ und unter „⋯“ in der
+Seitenleiste der Zeitachse. Als Link unter „Ort“ in den Details einer Datei. Als Knopf mit Ordnerzeichen am Ende der
+Zeile in „Zuletzt geöffnet“ (nicht, wenn die Datei fehlt), „Sicherungen“ und der Ordnertabelle von „Originaldateien“, im
+Kopf von Aufnahme, Foto und Kontext und unter dem Scan in „Transkription“ und neben dem Kreuz der großen Ansicht. Als
+Knopf mit Text bei einer veränderten Datei in „Originaldateien“, nach dem Speichern des Feldkalenders und wenn eine Datei
+die Ausgabe aufhält (361). Gibt es die Datei nicht mehr, sagt eine Meldung, wo sie lag. Ein Knopf mit Text, der einen
+ganzen Ordner zeigt (Sicherungen, Ausgabe), heißt weiter „Ordner zeigen“.
+
 ## Start und Übersicht
 
 ### Start (`start`)

@@ -216,6 +216,11 @@ export function getShowInFolderName(): string {
   ];
 }
 
+/** What the command that shows the project file is called in German on the system the tests run on. */
+export function getShowProjectInFolderName(): string {
+  return getShowInFolderName().replace("Im", "Projektdatei im");
+}
+
 /** Types into a field the way React sees it. */
 export async function type(input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, text: string) {
   const proto =

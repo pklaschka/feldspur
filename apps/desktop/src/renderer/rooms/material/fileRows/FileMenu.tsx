@@ -35,12 +35,12 @@ interface FileMenuItemsProps {
 }
 
 /**
- * The button “⋯” at the end of a file's row with its menu: open its picture or video in the lightbox, enter a time of day by
- * hand, see its details, show it in the file manager, put the file under another device, join an image to a page or detach it, treat an image as
- * diary page or photo, mark a recording as the continuation of another, keep the file as context or bring it back,
- * choose the file of an original that is not at its place, and take it out of the session. Which entries appear depends
- * on the kind of file. Entries that act at once do not ask first; taking out is followed by a message with
- * “Rückgängig”.
+ * The button “⋯” at the end of a file's row with its menu: open its picture or video in the lightbox, enter a time of
+ * day by hand, see its details, show it in the file manager, put the file under another device, join an image to a page
+ * or detach it, treat an image as diary page or photo, mark a recording as the continuation of another, keep the file
+ * as context or bring it back, choose the file of an original that is not at its place, and take it out of the session.
+ * Which entries appear depends on the kind of file. Entries that act at once do not ask first; taking out is followed
+ * by a message with “Rückgängig”.
  *
  * @param props.linkedFileLabel Short label of the file this one continues or belongs to; empty when it hangs on none.
  */

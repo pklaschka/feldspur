@@ -1,12 +1,14 @@
 /**
  * The originals of the project that are changed or not found, as two notes above the folders (page
- * “Originaldateien”): each changed file with its two ways out, and how many Feldspur does not find, with the way to
+ * “Originaldateien”): each changed file with its two ways out and the button that shows it in
+ * the file manager, and how many Feldspur does not find, with the way to
  * them in the room “Material”. Both notes are parts of that page and exist nowhere else.
  */
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { OriginalAtRisk, ProjectOriginals } from "../../../shared/api/index.ts";
+import { getShowInFolderLabel } from "../../commands/index.ts";
 import { toIntlLocale } from "../../i18n/index.ts";
 import { Button, Note } from "../../ui/index.ts";
 import { useProject } from "../useProject.ts";
@@ -20,12 +22,14 @@ import styles from "./OriginalsAtRisk.module.css";
  * @param props.originals The project's originals; only `atRisk` and `total` are read.
  * @param props.onAcceptNewVersion Takes the changed file as it is now as the original.
  * @param props.onRelink Opens the file dialog to choose the original for one file.
- * @param props.isBusy A check or search runs; the buttons wait for it.
+ * @param props.onShowInFolder Shows the changed file in the file manager, to look at what it is now.
+ * @param props.isBusy A check or search runs; the buttons that change something wait for it.
  */
 export function OriginalsAtRisk(props: {
   originals: ProjectOriginals;
   onAcceptNewVersion: (file: OriginalAtRisk) => void;
   onRelink: (file: OriginalAtRisk) => void;
+  onShowInFolder: (file: OriginalAtRisk) => void;
   isBusy: boolean;
 }) {
   const changedFiles = props.originals.atRisk.filter((file) => file.state === "changed");
@@ -58,11 +62,12 @@ export function OriginalsAtRisk(props: {
   );
 }
 
-/** One changed file: label and name, a sentence on what differs, then the two ways out. */
+/** One changed file: label and name, a sentence on what differs, then the way to the file and the two ways out. */
 function ChangedFile(props: {
   file: OriginalAtRisk;
   onAcceptNewVersion: (file: OriginalAtRisk) => void;
   onRelink: (file: OriginalAtRisk) => void;
+  onShowInFolder: (file: OriginalAtRisk) => void;
   isBusy: boolean;
 }) {
   const { t } = useLingui();
@@ -80,6 +85,7 @@ function ChangedFile(props: {
         <DifferenceSentence file={file} /> <Trans>Zeiten und Mitschrift bleiben, wie sie sind.</Trans>
       </p>
       <div className={styles.changedFileActions}>
+        <ShowChangedFileButton file={file} onShowInFolder={props.onShowInFolder} />
         <Button
           size="sm"
           disabled={props.isBusy}
@@ -110,6 +116,26 @@ function ChangedFile(props: {
         </Button>
       </div>
     </li>
+  );
+}
+
+/** “Im Finder zeigen” (named by the system) at a changed file, to look at what it is now before deciding. */
+function ShowChangedFileButton(props: { file: OriginalAtRisk; onShowInFolder: (file: OriginalAtRisk) => void }) {
+  const { i18n, t } = useLingui();
+  const { label: fileLabel } = props.file;
+  const showInFolderLabel = i18n._(getShowInFolderLabel());
+  return (
+    <Button
+      size="sm"
+      onClick={() => props.onShowInFolder(props.file)}
+      aria-label={t({
+        comment:
+          "Name of the button “Im Finder zeigen” for screen readers; {fileLabel}: the file's short label, {showInFolderLabel}: the button's text, which differs by system",
+        message: `${fileLabel}: ${showInFolderLabel}`,
+      })}
+    >
+      {showInFolderLabel}
+    </Button>
   );
 }
 

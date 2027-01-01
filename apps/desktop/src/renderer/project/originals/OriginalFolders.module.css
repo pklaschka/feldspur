@@ -18,11 +18,11 @@
   .folderLabel {
     display: flex;
     gap: var(--space-2);
-    align-items: center;
+    align-items: baseline;
 
-    & > svg,
-    & > button {
+    & > svg {
       flex: none;
+      align-self: center;
       color: var(--muted);
     }
   }

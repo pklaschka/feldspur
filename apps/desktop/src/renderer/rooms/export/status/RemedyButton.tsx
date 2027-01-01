@@ -53,7 +53,10 @@ export function RemedyButton({
   return <RetryButton {...buttonProps} />;
 }
 
-/** “Im Finder zeigen” (named by the system): shows what is in the way, marked in the file manager, for the person to clear. */
+/**
+ * “Im Finder zeigen” (named by the system): shows what is in the way, marked in the file manager, for the person to
+ * clear.
+ */
 function ShowPathToFixButton({ isMain, onShowPathToFix }: { isMain: boolean; onShowPathToFix: () => void }) {
   const { i18n } = useLingui();
   return (

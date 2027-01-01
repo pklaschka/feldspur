@@ -17,8 +17,8 @@ export interface ShowSourceInFolderProps {
 
 /**
  * The entry in a file's menu that shows its original, marked, in the system's file manager. It is there for a missing
- * original too: a message then says where the file was and how to choose it again. Not for a menu within a dialog, where
- * messages wait.
+ * original too: a message then says where the file was and how to choose it again. Not for a menu within a dialog,
+ * where messages wait.
  */
 export function ShowSourceInFolderMenuItem(props: ShowSourceInFolderProps) {
   const { i18n } = useLingui();

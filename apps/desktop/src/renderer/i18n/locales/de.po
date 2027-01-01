@@ -737,6 +737,11 @@ msgstr "{fileLabel}, {fileName}, {startPlainTimeString}"
 msgid "{fileLabel}, {fileName}, {startPlainTimeString} bis {endPlainTimeString}"
 msgstr "{fileLabel}, {fileName}, {startPlainTimeString} bis {endPlainTimeString}"
 
+#. Name of the button “Im Finder zeigen” for screen readers; {fileLabel}: the file's short label, {showInFolderLabel}: the button's text, which differs by system
+#: apps/desktop/src/renderer/project/originals/OriginalsAtRisk.tsx
+msgid "{fileLabel}: {showInFolderLabel}"
+msgstr "{fileLabel}: {showInFolderLabel}"
+
 #. After a search: a file of the same name that was not taken; {fileLabel}: short label, <0/>: the file's path
 #: apps/desktop/src/renderer/project/originals/Originals.tsx
 msgid "{fileLabel}: <0/> nicht übernommen."
@@ -1392,6 +1397,11 @@ msgstr "{sessionPartName} ({itemCountText})"
 #: apps/desktop/src/renderer/rooms/export/exportFileList/ExportFilePurpose.tsx
 msgid "{sessionTranscriptLineCount, plural, one {für f4 und MAXQDA, # Zeile mit Zeitmarke} other {für f4 und MAXQDA, # Zeilen mit Zeitmarken}}"
 msgstr "{sessionTranscriptLineCount, plural, one {für f4 und MAXQDA, # Zeile mit Zeitmarke} other {für f4 und MAXQDA, # Zeilen mit Zeitmarken}}"
+
+#. Name of a button with only an icon; {showInFolderLabel}: “Im Finder zeigen”, or what it is called on Windows and Linux, {shownName}: name of a project, date of a backup or path of a folder
+#: apps/desktop/src/renderer/project/ShowPathInFolderButton.tsx
+msgid "{showInFolderLabel}: {shownName}"
+msgstr "{showInFolderLabel}: {shownName}"
 
 #. Extra fields: button that removes one field; {shownName}: the field's name
 #: apps/desktop/src/renderer/project/sessionDetails/ExtraFields.tsx
@@ -4325,6 +4335,10 @@ msgstr "Die Datei nennt keine Sprecher. Du trägst sie beim Durchlesen nach."
 msgid "Die Datei nennt Sprecher. Das Kürzel hier gilt nur für Zeilen ohne."
 msgstr "Die Datei nennt Sprecher. Das Kürzel hier gilt nur für Zeilen ohne."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Datei oder der Ordner ist nicht mehr da."
+msgstr "Die Datei oder der Ordner ist nicht mehr da."
+
 #. Why a project file or backup cannot be opened; follows “… lässt sich nicht öffnen.”
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Datei oder ihr Ordner ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut."
@@ -6305,8 +6319,8 @@ msgstr "Gesucht unter {searchedPath}. Schließ das Laufwerk an, oder nimm im Rau
 
 #. After a file or folder could not be shown in the file manager because it is gone; {searchedPath}: where it was
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Gesucht unter {searchedPath}. Vielleicht wurde es verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen."
-msgstr "Gesucht unter {searchedPath}. Vielleicht wurde es verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen."
+msgid "Gesucht unter {searchedPath}. Vielleicht verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen."
+msgstr "Gesucht unter {searchedPath}. Vielleicht verschoben oder gelöscht, oder das Laufwerk ist nicht angeschlossen."
 
 #. Command in the room “Material”, menu entry and entry of the sheet “Alle Tasten”: shows the one file chosen in the list large, a photo, scan or video
 #: apps/desktop/src/renderer/rooms/material/commands.ts
@@ -6538,10 +6552,6 @@ msgstr "Hier gibt es noch nichts auszugeben."
 msgid "Hier gibt es noch nichts zum Mitschreiben oder Abtippen."
 msgstr "Hier gibt es noch nichts zum Mitschreiben oder Abtippen."
 
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Hier ist nichts mehr zu finden."
-msgstr "Hier ist nichts mehr zu finden."
-
 #. Heading of the room “Vorschau” (preview): montage, session transcript and context are shown together here
 #: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
 msgid "Hier kommt alles zusammen."
@@ -6628,7 +6638,7 @@ msgstr "Im Ausgabeordner fehlen {missingSize} Platz für das Montagevideo."
 msgid "Im Ausgabeordner fehlen {missingSize} Platz für die Kopien der Originale."
 msgstr "Im Ausgabeordner fehlen {missingSize} Platz für die Kopien der Originale."
 
-#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Use the words the system itself uses (“Reveal in Finder”, “Show in Explorer”)
+#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Im Dateimanager zeigen"
 msgstr "Im Dateimanager zeigen"
@@ -6657,12 +6667,12 @@ msgstr "Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer 
 msgid "Im Einzelnen"
 msgstr "Im Einzelnen"
 
-#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Use the words the system itself uses (“Reveal in Finder”, “Show in Explorer”)
+#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Im Explorer zeigen"
 msgstr "Im Explorer zeigen"
 
-#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Use the words the system itself uses (“Reveal in Finder”, “Show in Explorer”)
+#. Button and menu entry at a file or folder: opens the system's file manager with the file marked; this is the name on one operating system. Name the file manager as the system itself does (“Show in Finder”, “Show in File Explorer”)
 #: apps/desktop/src/renderer/commands/showInFolderLabel.ts
 msgid "Im Finder zeigen"
 msgstr "Im Finder zeigen"
@@ -9081,6 +9091,21 @@ msgstr "Projekt und Datensatz"
 msgid "Projekt, Studie oder Sammlung, gern mit DOI."
 msgstr "Projekt, Studie oder Sammlung, gern mit DOI."
 
+#. Command and menu entry: opens the system's file manager with the file of the open project marked; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
+#: apps/desktop/src/renderer/commands/showInFolderLabel.ts
+msgid "Projektdatei im Dateimanager zeigen"
+msgstr "Projektdatei im Dateimanager zeigen"
+
+#. Command and menu entry: opens the system's file manager with the file of the open project marked; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
+#: apps/desktop/src/renderer/commands/showInFolderLabel.ts
+msgid "Projektdatei im Explorer zeigen"
+msgstr "Projektdatei im Explorer zeigen"
+
+#. Command and menu entry: opens the system's file manager with the file of the open project marked; this is the name on one operating system. Name the file manager as in “Im Finder zeigen”
+#: apps/desktop/src/renderer/commands/showInFolderLabel.ts
+msgid "Projektdatei im Finder zeigen"
+msgstr "Projektdatei im Finder zeigen"
+
 #: apps/desktop/src/renderer/shell/help/CitationLookupNote.tsx
 msgid "Prüfe die Internetverbindung oder versuche es später noch einmal."
 msgstr "Prüfe die Internetverbindung oder versuche es später noch einmal."
@@ -11395,6 +11420,8 @@ msgid "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uh
 msgstr "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht."
 
 #. Button in a message: leads to the jump target that changed
+#. Table of folders with originals: column with the button that shows the folder in the file manager, for screen readers
+#: apps/desktop/src/renderer/project/originals/OriginalFolders.tsx
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Zeigen"
 msgstr "Zeigen"

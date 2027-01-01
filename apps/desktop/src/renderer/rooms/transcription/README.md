@@ -35,6 +35,10 @@ Kontexts) verlässt das Feld und behält, was getippt ist; gespeichert wird wie 
 `TextFieldGroup`). Danach gelten die Buchstabentasten, und Tab führt zurück in die Felder. Wo Esc verwirft, bleibt es
 dabei: Notiz zur Datei, Zeitfelder, Dialoge. „Zeile fertig“ hat seinen eigenen Befehl.
 
+**Im Finder zeigen** (Name je nach System): Aufnahme (`RecordingPane`), Foto (`PhotoSubjectBar`) und Kontext
+(`ContextFileSheet`) haben dafür am Ende ihres Kopfs einen Knopf mit Ordnerzeichen, ein Tagebucheintrag unter dem Bild, weil
+es dort der gezeigte Scan ist (`DiaryEntryScanCaption`). Alle sind `ShowSourceInFolderButton` aus `files`.
+
 ## Aufbau
 
 | Datei                                                                                     | Was sie tut                                                                                                                                                                                                                                                                                                 |

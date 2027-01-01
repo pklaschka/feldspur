@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { getShowInFolderLabel } from "../../src/renderer/commands/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { BACKUPS } from "../../src/renderer/gallery/project/project-fixture.ts";
+import { AT_RISK } from "../../src/renderer/gallery/project/project-originals.tsx";
 import {
   CONTEXT_PHOTO_ID,
   createDiaryStandIns,
@@ -24,7 +25,16 @@ import {
 import { setLocale } from "../../src/renderer/i18n/index.ts";
 import { type Platform, resetRoomStores } from "../../src/renderer/platform/index.ts";
 import type { ProjectOriginals, RecentProject, SessionView } from "../../src/shared/api/index.ts";
-import { click, closeApps, getShowInFolderName, getToasts, openApp, press, settleAfter } from "./shell/shell-app.tsx";
+import {
+  click,
+  closeApps,
+  getShowInFolderName,
+  getShowProjectInFolderName,
+  getToasts,
+  openApp,
+  press,
+  settleAfter,
+} from "./shell/shell-app.tsx";
 
 const SESSION_PATH = `/session/${SESSION_ID}`;
 const SHOWN_PATH = "/Volumes/Feld/2026-09-14/C0002.MP4";
@@ -156,7 +166,10 @@ describe("the project", () => {
   it("that is open can be shown in its folder from the project menu", async () => {
     const showProjectInFolder = vi.fn(async () => {});
     await openApp("/project/dataset", PROJECT, { showProjectInFolder });
-    await click(findShowInFolderControls(document.body)[0]);
+    const menuEntry = [...document.querySelectorAll('[role="menuitem"]')].find(
+      (menuItem) => menuItem.textContent === getShowProjectInFolderName(),
+    );
+    await click(menuEntry);
     expect(showProjectInFolder).toHaveBeenCalledOnce();
   });
 
@@ -172,7 +185,7 @@ describe("the project", () => {
     });
     // Then: the button is beside the row's large one, not in it, and the missing project has none
     const controls = findShowInFolderControls();
-    expect(controls.map((control) => control.getAttribute("aria-description"))).toEqual(["Otter"]);
+    expect(controls.map((control) => control.getAttribute("aria-label"))).toEqual([`${getShowInFolderName()}: Otter`]);
     expect(controls[0]!.parentElement!.closest("button")).toBeNull();
     // When, Then
     await click(controls[0]);
@@ -206,6 +219,35 @@ describe("the pages of “Projekt und Datensatz”", () => {
     await openApp("/project/backups", PROJECT, { showInFolder, getBackups: async () => BACKUPS });
     await click(findShowInFolderControls(document.querySelector("main tbody")!)[1]);
     expect(showInFolder).toHaveBeenCalledExactlyOnceWith(BACKUPS.backups[1]!.path);
+  });
+
+  it("read the backups again when one is gone", async () => {
+    const getBackups = vi.fn(async () => BACKUPS);
+    const showInFolder = () => Promise.reject(createPathNotFoundError(BACKUPS.backups[0]!.path));
+    await openApp("/project/backups", PROJECT, { showInFolder, getBackups });
+    getBackups.mockClear();
+    await click(findShowInFolderControls(document.querySelector("main tbody")!)[0]);
+    expect(getToasts()).toEqual([expect.stringContaining("Die Datei oder der Ordner ist nicht mehr da.")]);
+    expect(getBackups).toHaveBeenCalledOnce();
+  });
+
+  it("show a changed original by its id, and read the originals again when it is gone", async () => {
+    // Given
+    const showSourceInFolder = vi.fn(() => Promise.reject(createOriginalNotFoundError()));
+    const getProjectOriginals = vi.fn(async () => AT_RISK);
+    const changedFile = AT_RISK.atRisk.find((file) => file.state === "changed")!;
+    await openApp("/project/originals", PROJECT, { showSourceInFolder, getProjectOriginals });
+    getProjectOriginals.mockClear();
+    // When: of the files at risk only the changed one is still there to be shown
+    const controls = findShowInFolderControls().filter((control) => !control.closest("table"));
+    expect(controls.map((control) => control.getAttribute("aria-label"))).toEqual([
+      `${changedFile.label}: ${getShowInFolderName()}`,
+    ]);
+    await click(controls[0]);
+    // Then
+    expect(showSourceInFolder).toHaveBeenCalledExactlyOnceWith(changedFile.sourceId);
+    expect(getToasts()).toEqual([expect.stringContaining(SHOWN_PATH)]);
+    expect(getProjectOriginals).toHaveBeenCalledOnce();
   });
 
   it("show each folder of originals, except one Feldspur finds nothing of", async () => {
@@ -249,7 +291,7 @@ function openSession(address: string, calls: Partial<Platform>, sessionView: Ses
 function findShowInFolderControls(within: Element = document.querySelector("main")!): HTMLButtonElement[] {
   return [...within.querySelectorAll("button")].filter(
     (button) =>
-      (button.getAttribute("aria-label") ?? button.textContent) === getShowInFolderName() &&
+      (button.getAttribute("aria-label") ?? button.textContent).includes(getShowInFolderName()) &&
       !button.closest("dialog:not([open])"),
   );
 }

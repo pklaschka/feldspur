@@ -683,7 +683,7 @@ eigene Player hat (ein Vorschlag wird angehört, ein Anker gesetzt): Die gemeins
 
 `FileActions`: „Mitschreiben“ (nur Aufnahmen) öffnet die Datei in „Transkription“ an der Stelle unter dem Abspielkopf,
 wie ein Doppelklick auf der Achse (`getTranscriptionOpenTarget` in `model/open.ts`); liegt der Abspielkopf nicht auf ihr, am
-Anfang. „⋯“ führt zur Datei in „Material“ oder nimmt sie aus dem Einsatz (`platform.removeSource`, ohne Rückfrage,
+Anfang. „⋯“ führt zur Datei in „Material“, zeigt sie im Dateimanager („Im Finder zeigen“, `ShowSourceInFolderMenuItem` aus `files`) oder nimmt sie aus dem Einsatz (`platform.removeSource`, ohne Rückfrage,
 rückgängig zu machen). Danach verschwindet die Seitenleiste; `source` geht aus der Adresse, und der Fokus geht auf ein
 anderes Element der Achse (`closeInspectorOfRemovedFile`), nicht an den Anfang der Seite. „Notiz“ aus dem Entwurf
 gibt es nicht.

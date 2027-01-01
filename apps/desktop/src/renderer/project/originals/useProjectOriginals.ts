@@ -26,7 +26,8 @@ import { showToast } from "../../ui/index.ts";
  *   going on or was just asked for, here or in a room; `startCheck` and `startSearch` (a search takes the folder a
  *   table row stands for, or nothing for all originals), with `checkError` and `searchError` of their last call;
  *   `originalsSearchResult` holds what the last search came to until `dismissSearchResult`; `cancelRun` asks a running check to
- *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the upper edge.
+ *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the upper edge;
+ *   `showInFolder` shows one in the file manager, and only a failure has a message; `reloadOriginals` reads all again.
  */
 export function useProjectOriginals() {
   const platform = usePlatform();
@@ -66,7 +67,7 @@ function useOriginalsRuns() {
   };
 }
 
-/** Choosing the file for one original, or taking a changed one as the new version. */
+/** Choosing the file for one original, showing it in the file manager, or taking a changed one as the new version. */
 function useOriginalChanges() {
   const platform = usePlatform();
   const queryClient = useQueryClient();
@@ -91,6 +92,14 @@ function useOriginalChanges() {
       ),
     onError: showErrorToast,
   });
+  const reloadOriginals = () => void invalidateProjectOriginals(queryClient);
+  const showInFolderMutation = useMutation({
+    mutationFn: (file: OriginalAtRisk) => platform.showSourceInFolder(file.sourceId),
+    onError: (error) => {
+      showErrorToast(error);
+      reloadOriginals();
+    },
+  });
   const acceptOriginalVersionMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.acceptOriginalVersion(file.sourceId),
     onSuccess: (sessionView, { label: fileLabel }) =>
@@ -106,6 +115,8 @@ function useOriginalChanges() {
   });
   return {
     relink: (file: OriginalAtRisk) => relinkOriginalMutation.mutate(file),
+    showInFolder: (file: OriginalAtRisk) => showInFolderMutation.mutate(file),
+    reloadOriginals,
     acceptNewVersion: (file: OriginalAtRisk) => acceptOriginalVersionMutation.mutate(file),
   };
 }

@@ -141,9 +141,9 @@ function RecordingTranscriptImportOffer() {
 
 /**
  * Head of the column: label, file name and device on one line, at its end the button that shows the file in the file
- * manager. A name that does not fit is cut in its middle, so its
- * start and its end (running number, extension) stay readable; the whole name is there for screen readers, in the
- * tooltip, in the row of the list and in the heading of “Groß ansehen”.
+ * manager. A name that does not fit is cut in its middle, so its start and its end (running number, extension) stay
+ * readable; the whole name is there for screen readers, in the tooltip, in the row of the list and in the heading of
+ * “Groß ansehen”.
  */
 function RecordingPaneHeader({ source, sessionId }: { source: SourceView; sessionId: string }) {
   return (

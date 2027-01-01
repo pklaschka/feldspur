@@ -12,7 +12,7 @@ import { createMockPlatform, playback, type Platform } from "../../../src/render
 import { showToast } from "../../../src/renderer/ui/index.ts";
 import { createFieldSession } from "../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { createSourceView } from "../../../src/renderer/gallery/fixtures/material-fixture.ts";
-import { closeApps, createSessionView, getShowInFolderName, openApp, press, settle } from "./shell-app.tsx";
+import { closeApps, createSessionView, getShowProjectInFolderName, openApp, press, settle } from "./shell-app.tsx";
 
 const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
@@ -307,7 +307,7 @@ describe("UI shell", () => {
       "Otter-Test",
       "Projekt öffnen…StrgO",
       "Neues Projekt…",
-      getShowInFolderName(),
+      getShowProjectInFolderName(),
     ]);
     // When: someone picks the other project
     await act(async () => {

@@ -29,20 +29,23 @@ describe("the folders and the originals at risk", () => {
 
   it("lists each folder with its sessions, files and state", async () => {
     await openPage();
+    // The last column holds the folder button alone.
     expect(getRows().map(getCells)).toEqual([
       [
         "/Volumes/Feld-SSD/Zoo/2026-09-14_Gehege",
         "14.09. Zoo, erster Tag",
         "10 von 12",
         "2 fehlen1 verändertOrdner suchen…",
+        "",
       ],
       [
         "/Volumes/Feld-SSD/Zoo/Forschungsprojekt Zoobesuche/Rohmaterial/Kamera auf dem Stativ/2026-09-15_Gehege",
         "15.09. Zoo, zweiter Tag",
         "9",
         "unverändert",
+        "",
       ],
-      ["~/Forschung/Zoo/Tagebuch", "alle Einsätze", "6", "unverändert"],
+      ["~/Forschung/Zoo/Tagebuch", "alle Einsätze", "6", "unverändert", ""],
     ]);
     expect(getMain().textContent).toContain("Zuletzt vollständig geprüft:");
   });
