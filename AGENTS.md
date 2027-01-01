@@ -454,7 +454,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   er ist (`cancelledRun`, `cancelledScan`, nicht `running`/`scanning`); das Ergebnis heißt nicht wie eines seiner Felder
   (`idleAnalysis.idle`, nicht `idle.idle`). Ein Name aus Verb und Nomen lässt keine zweite Lesart: `recordExport` kann
   „exportiere den Eintrag“ oder „halte die Ausgabe fest“ heißen, darum `saveLastExport()`. Auch eine Hilfe im Test, die
-  eine geänderte Kopie liefert, heißt `get…With…` (`getEnvelopeWithClap()`), nicht `add…`; Wörter, die der Code abgelöst hat
+  eine geänderte Kopie liefert, heißt `get…With…` (`getEnvelopeWithSharpSound()`), nicht `add…`; Wörter, die der Code abgelöst hat
   („Stück“ für den Montageabschnitt), kommen auch in Tests nicht zurück (`createMontageShot()`). (#375)
 - **Anteile und Zeiträume sagen, wovon.** Ein Wert von 0 bis 1 heißt nach dem Ganzen, auf das er sich bezieht
   (`axisFraction` für die Zeitachse, `sliderFraction` für den Zoom-Regler), nicht `share`, `ratio` oder `fraction`

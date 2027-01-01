@@ -94,7 +94,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
       this.#listenToMediaElement(mediaElement);
       this.#options.applyVolume(mediaElement, this.#session.appliedVolume);
       if (mediaElement.error) this.#mediaStatus = "unplayable";
-      else if (mediaElement.readyState >= READY_STATE_WITH_METADATA) this.#takeUpMediaElement(mediaElement);
+      else if (mediaElement.readyState >= READY_STATE_WITH_METADATA) this.#prepareLoadedMediaElement(mediaElement);
     }
     this.#refresh();
   };
@@ -356,7 +356,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   #listenToMediaElement(mediaElement: HTMLMediaElement): void {
     this.#mediaListening = new AbortController();
     const { signal } = this.#mediaListening;
-    mediaElement.addEventListener("loadedmetadata", () => this.#takeUpMediaElement(mediaElement), { signal });
+    mediaElement.addEventListener("loadedmetadata", () => this.#prepareLoadedMediaElement(mediaElement), { signal });
     mediaElement.addEventListener("error", this.#giveUpMediaElement, { signal });
     mediaElement.addEventListener("pause", () => this.#followOutsidePause(mediaElement), { signal });
     mediaElement.addEventListener("ended", this.#standAtEnd, { signal });
@@ -372,7 +372,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   }
 
   /** The media element is ready: it goes to the point kept for it, with the tempo chosen. */
-  #takeUpMediaElement(mediaElement: HTMLMediaElement): void {
+  #prepareLoadedMediaElement(mediaElement: HTMLMediaElement): void {
     this.#mediaStatus = "ready";
     if (Number.isFinite(mediaElement.duration))
       this.#mediaDurationMs = Math.round(mediaElement.duration * SECOND_DURATION_MS);
