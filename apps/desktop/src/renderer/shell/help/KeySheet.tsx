@@ -14,7 +14,7 @@ import {
   type KeySheetRow,
 } from "../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "../../rooms/timeline/index.ts";
-import { Caption, Dialog, Kbd, Note } from "../../ui/index.ts";
+import { Dialog, Kbd, Note } from "../../ui/index.ts";
 import { ALL_COMMANDS, SHARED_APP_KEY_SHEET_ROWS } from "../commands.ts";
 import { getKeySheetSections, type KeySheetSection } from "./help.ts";
 import { findRoom, type RoomId } from "../rooms.ts";
@@ -132,9 +132,7 @@ function KeySheetSectionRows(props: { keySheetSection: KeySheetSection; children
   const sectionHeading = t(heading);
   return (
     <section aria-label={sectionHeading}>
-      <Caption as="h2" className={styles.heading}>
-        {sectionHeading}
-      </Caption>
+      <h2 className={styles.heading}>{sectionHeading}</h2>
       <dl>
         {rows.map((row) => (
           <CommandKeyRow key={row.commands[0]?.id} keySheetRow={row} />

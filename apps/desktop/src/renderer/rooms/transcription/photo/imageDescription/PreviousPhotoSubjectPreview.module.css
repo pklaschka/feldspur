@@ -1,0 +1,49 @@
+/* The photo subject before, in small (`PreviousPhotoSubjectPreview.tsx`): the picture, and its words beside it. */
+@layer app {
+  .previousPhotoSubjectPreview {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+
+  /* As large as in the thumbnail pager of the lightbox. */
+  .picture {
+    flex: none;
+    inline-size: calc(16 * var(--grid));
+    block-size: calc(12 * var(--grid));
+    overflow: hidden;
+    outline: var(--hairline) solid var(--control-border);
+    background-color: var(--panel);
+    border-radius: var(--radius-row);
+
+    & img,
+    & canvas {
+      object-fit: cover;
+    }
+  }
+
+  .words {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    font-size: var(--text-small);
+  }
+
+  .place {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .label {
+    font-weight: var(--weight-strong);
+    color: var(--kind-photo);
+  }
+
+  .noDescription {
+    color: var(--muted);
+  }
+}

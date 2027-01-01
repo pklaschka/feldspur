@@ -6067,6 +6067,11 @@ msgstr "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysi
 msgid "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner."
 msgstr "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner."
 
+#. Button below a long text that is cut after a few lines: shows all of it
+#: apps/desktop/src/renderer/ui/layout/UnfoldableText.tsx
+msgid "Ganz zeigen"
+msgstr "Ganz zeigen"
+
 #. Command in the task “Tagebuch”: shows the whole scan page again after zooming in
 #. Switch above the diary transcription sheet: shows the whole scanned page with all frames instead of only the part framed for this entry
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
@@ -7203,6 +7208,11 @@ msgstr "Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von H
 msgid "Kopiert"
 msgstr "Kopiert"
 
+#. Beside the button “Beschreibung von F-002 übernehmen”: what it leads to, in contrast to stacking, which joins the two photos; a subject (= “Motiv”) is what counts once
+#: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectOffers.tsx
+msgid "Kopiert nur den Text. Es bleiben zwei Motive."
+msgstr "Kopiert nur den Text. Es bleiben zwei Motive."
+
 #: apps/desktop/src/renderer/project/overview/Metrics.tsx
 msgid "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
 msgstr "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
@@ -7502,6 +7512,11 @@ msgstr "Lupe ausschalten"
 msgid "Lupe beenden"
 msgstr "Lupe beenden"
 
+#. Beside the button “Mit F-002 stapeln”: what it leads to. The two photos show the same and count once from then on; a subject (= “Motiv”) is what counts once
+#: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectOffers.tsx
+msgid "Macht aus beiden ein Motiv mit einer gemeinsamen Beschreibung."
+msgstr "Macht aus beiden ein Motiv mit einer gemeinsamen Beschreibung."
+
 #. Below the choice “Immer das Ende der Aufnahme”
 #: apps/desktop/src/renderer/rooms/material/devices/DeviceClock.tsx
 msgid "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
@@ -7755,6 +7770,11 @@ msgstr "Motiv {photoSubjectNumber} von {photoSubjectCount}"
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectBar.tsx
 msgid "Motiv {photoSubjectNumber} von {photoSubjectCount} · Foto {photoNumber} von {photoCount}"
 msgstr "Motiv {photoSubjectNumber} von {photoSubjectCount} · Foto {photoNumber} von {photoCount}"
+
+#. Above the offers below the field “Bildbeschreibung” of a photo, beside a small picture: which photo they are about, the subject (= “Motiv”) before the open one; {label}: its short label, like F-002
+#: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectPreview.tsx
+msgid "Motiv davor: <0>{label}</0>"
+msgstr "Motiv davor: <0>{label}</0>"
 
 #. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/overview/Metrics.tsx
@@ -8326,6 +8346,11 @@ msgstr "noch offen"
 #: apps/desktop/src/renderer/rooms/material/fileDialogs/FileDetails.tsx
 msgid "Noch offen, bis eine Datei ein Datum hat oder du es in den Einsatzdaten einträgst."
 msgstr "Noch offen, bis eine Datei ein Datum hat oder du es in den Einsatzdaten einträgst."
+
+#. In the place of the description of the photo subject before the open one, which has none
+#: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectPreview.tsx
+msgid "Noch ohne Beschreibung"
+msgstr "Noch ohne Beschreibung"
 
 #. Details of a file (sidebar on the time axis, dialog in “Material”), under “Lage”: the file has no time yet
 #: apps/desktop/src/renderer/files/FilePlacement.tsx
@@ -10682,6 +10707,11 @@ msgstr "Volltext"
 msgid "Volltext wählen"
 msgstr "Volltext wählen"
 
+#. Name of the group below the field “Bildbeschreibung” of a photo, read out only: a small picture of the photo subject before and what can be taken from it; {previousLabel}: its short label, like F-002
+#: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectOffers.tsx
+msgid "Vom Motiv davor, {previousLabel}"
+msgstr "Vom Motiv davor, {previousLabel}"
+
 #. Row of a group of similar contradictions in the list of decision points, after the count of files; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”
 #: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/rows/ConflictRow.tsx
 msgid "von {deviceLabel}: {otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten"
@@ -11119,8 +11149,10 @@ msgstr "Welche Uhrzeit gilt?"
 msgid "Welle von {deviceClockLabel} verschieben"
 msgstr "Welle von {deviceClockLabel} verschieben"
 
+#. Button below a long text that is shown in full: cuts it after a few lines again
 #. Link below a device's table: folds the long row of photos again
 #: apps/desktop/src/renderer/rooms/material/devices/FoldLabel.tsx
+#: apps/desktop/src/renderer/ui/layout/UnfoldableText.tsx
 msgid "Weniger zeigen"
 msgstr "Weniger zeigen"
 
@@ -11341,11 +11373,6 @@ msgstr "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die U
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Zeigen"
 msgstr "Zeigen"
-
-#. Beside the button “Mit F-002 stapeln”: when to use it, and what it leads to; a subject (= “Motiv”) is what counts once
-#: apps/desktop/src/renderer/rooms/transcription/photo/imageDescription/PreviousPhotoSubjectOffers.tsx
-msgid "zeigt dasselbe: ein Motiv, eine Beschreibung"
-msgstr "zeigt dasselbe: ein Motiv, eine Beschreibung"
 
 #. Tooltip of the button “Lupe” above a diary scan
 #: apps/desktop/src/renderer/rooms/timeline/tasks/diary/scanPage/ScanPageMagnifierButton.tsx

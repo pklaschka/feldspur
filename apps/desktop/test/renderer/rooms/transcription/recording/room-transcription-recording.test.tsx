@@ -21,6 +21,8 @@ const ROOM = `/session/${SESSION_ID}/transcription`;
 /** V-02 starts at 10:33:12 and is 19:04 long; 8:22 into it is 10:41:34. */
 const V2_START_PLAIN_DATE_TIME_MS = getSessionPlainDateTimeMs(10, 33) + 12_000;
 const V2_DURATION_MS = 1_144_000;
+/** Longer than a click on the video waits for a second press (`useVideoClickHandlers.ts`). */
+const LONGER_THAN_SECOND_PRESS_WAIT_MS = 250;
 
 const VOLUME: VolumeView = {
   volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },
@@ -190,6 +192,62 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2");
       await click(getButton("Transkript importieren…"));
       expect(transcription.get().recordingTranscriptImportSourceId).toBe("v2");
+    });
+  });
+
+  describe("clicks on the video", () => {
+    const clickVideo = async (clickCount: number) => {
+      await fire(getMedium(), new MouseEvent("mousedown", { bubbles: true, cancelable: true, detail: clickCount }));
+      await fire(getMedium(), new MouseEvent("click", { bubbles: true, detail: clickCount }));
+    };
+    const finishDoubleClick = async () => {
+      await clickVideo(2);
+      await fire(getMedium(), new MouseEvent("dblclick", { bubbles: true, detail: 2 }));
+    };
+    const waitLongerThanForSecondPress = () =>
+      act(() => new Promise((resolve) => void setTimeout(resolve, LONGER_THAN_SECOND_PRESS_WAIT_MS)));
+
+    it("plays with one click and pauses with the next", async () => {
+      await openRoom("source=v2&at=502000");
+      for (const isPlayingAfterwards of [true, false]) {
+        await clickVideo(1);
+        await waitLongerThanForSecondPress();
+        expect(players.isPlaying(getMedium())).toBe(isPlayingAfterwards);
+      }
+    });
+
+    it.each`
+      state        | isPlaying
+      ${"paused"}  | ${false}
+      ${"playing"} | ${true}
+    `("leaves a $state video alone in a double click, which opens the lightbox", async ({ isPlaying }) => {
+      // Given
+      await openRoom("source=v2&at=502000");
+      if (isPlaying) await click(getButton("Abspielen"));
+      const playbackEventNames: string[] = [];
+      for (const eventName of ["play", "pause"])
+        getMedium().addEventListener(eventName, () => playbackEventNames.push(eventName));
+      // When
+      await clickVideo(1);
+      await finishDoubleClick();
+      await waitLongerThanForSecondPress();
+      // Then
+      expect(getLightboxVideo()).not.toBeNull();
+      expect(playbackEventNames).toEqual([]);
+      expect(players.isPlaying(getMedium())).toBe(isPlaying);
+    });
+
+    it("plays on after a slow double click, whose first click had already paused", async () => {
+      // Given
+      await openRoom("source=v2&at=502000");
+      await click(getButton("Abspielen"));
+      // When
+      await clickVideo(1);
+      await waitLongerThanForSecondPress();
+      await finishDoubleClick();
+      // Then
+      expect(getLightboxVideo()).not.toBeNull();
+      expect(players.isPlaying(getMedium())).toBe(true);
     });
   });
 

@@ -1,7 +1,8 @@
 /**
  * Tells whether a box of fixed height really scrolls at the moment. Used by `ScrollList` and `Table`: only a box that
  * scrolls is a stop for the keyboard (in order to scroll it); one whose content fits would be a stop with nothing to
- * do, which costs keyboard and screen reader users a key press each time.
+ * do, which costs keyboard and screen reader users a key press each time. `UnfoldableText` learns from it whether its text is
+ * cut.
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
 

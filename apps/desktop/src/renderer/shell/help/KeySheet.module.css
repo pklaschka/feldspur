@@ -6,29 +6,42 @@
   .keySheet {
     /* Rows are close together, and the keys take a column wide enough for two short combinations side by side. */
     --row-padding: 3px;
-    --keys-width: 8rem;
-    --column-gap: var(--space-6);
-    --content-gap: var(--space-4);
+    --keys-width: 9rem;
+    /* A key with one letter is as wide as it is high. */
+    --single-key-width: 1.25rem;
+    /* The lower edge of a key, which makes it look raised. */
+    --key-edge: 1px;
+    --column-gap: var(--space-8);
+    /* Narrower than this, a column would break most rows: then “Überall” goes below the room's keys. */
+    --min-column-width: 20rem;
+    --two-columns-width: 56rem;
+
+    /* `--width` is the dialog's own: two columns need more than its largest size. */
+    &:has([data-two-columns]) {
+      --width: var(--two-columns-width);
+    }
   }
 
   .columns {
     display: grid;
-    gap: var(--space-2) var(--column-gap);
+    gap: var(--space-5) var(--column-gap);
 
     &[data-two-columns] {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min-column-width)), 1fr));
     }
   }
 
   .column {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-5);
     min-inline-size: 0;
   }
 
   .heading {
     margin-block-end: var(--space-1);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
   }
 
   .keyRow {
@@ -38,6 +51,19 @@
     align-items: baseline;
     padding-block: var(--row-padding);
     font-size: var(--text-small);
+
+    /* The line leads the eye from a short key across the gap to its words. */
+    & + & {
+      border-block-start: var(--hairline) solid var(--line);
+    }
+
+    /* Here the keys are what one looks for: in ink and raised, not as quiet as beside a command. */
+    & kbd:not(:has(kbd)) {
+      min-inline-size: var(--single-key-width);
+      color: var(--ink);
+      text-align: center;
+      box-shadow: 0 var(--key-edge) 0 var(--line-2);
+    }
 
     & > dt {
       display: flex;

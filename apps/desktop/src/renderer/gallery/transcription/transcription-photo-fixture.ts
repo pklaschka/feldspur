@@ -9,6 +9,10 @@ export const UNDESCRIBED_PHOTO_ID = "f3";
 /** What the described photo shows. */
 export const PHOTO_DESCRIPTION =
   "Der Eingang von der Kasse aus. Links die Schlange bis zur Straße, rechts zwei Mitarbeitende am Drehkreuz.";
+/** A description that takes more than a few lines. */
+export const LONG_PHOTO_DESCRIPTION = `${PHOTO_DESCRIPTION} Über dem Drehkreuz hängt ein handgeschriebenes Schild: „Heute nur Kartenzahlung“. Eine Familie mit Kinderwagen wartet am Rand, weil der breite Durchgang abgeschlossen ist.
+
+Im Hintergrund stehen die Bollerwagen zum Ausleihen, fünf von zwölf sind noch da.`;
 /** The photos below in the stack of the photo `UNDESCRIBED_PHOTO_ID`. */
 export const STACKED_PHOTO_IDS = ["f3-2", "f3-3"] as const;
 

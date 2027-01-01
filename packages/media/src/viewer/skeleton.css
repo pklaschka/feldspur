@@ -1721,20 +1721,6 @@ dialog::backdrop {
   color: var(--ink-2);
   max-width: 80ch;
 }
-.keyboard-shortcut-list {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 18px;
-  align-items: baseline;
-  margin: 0;
-}
-.keyboard-shortcut-list dt {
-  white-space: nowrap;
-}
-.keyboard-shortcut-list dd {
-  margin: 0;
-  color: var(--ink-2);
-}
 kbd {
   font:
     600 0.82rem/1 "Source Sans 3",

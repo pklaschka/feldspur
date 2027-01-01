@@ -51,6 +51,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 ### Alle Tasten (`tasten`)
 
 - **33 · „Einfach lostippen“ im Tastenblatt.** Entwurf: nicht gezeichnet. App: Zeile ohne Taste am Ende der Tasten des Raums.
+- **Gruppen im Tastenblatt (#422, ohne Nummer).** Entwurf: 760 px breit, Gruppennamen in Großbuchstaben, Zeilen ohne Linie, flache Tasten. App: breiter, damit weniger Zeilen umbrechen; Gruppennamen in der Serifenschrift, feine Linien zwischen den Zeilen, Tasten in Tinte mit Unterkante; in schmalen Fenstern steht „Überall“ unter den Tasten des Raums. Der Dialog „Tastenkürzel“ der HTML-Datei sieht ebenso aus.
 - **„oder“ und Komma zwischen Tasten (Zuri, 27.12.2026, ohne Nummer).** Entwurf: Tasten stehen ohne Wort nebeneinander. App: „F8 oder F3“ bei Tasten, die dasselbe tun, „Strg Z, Strg Umschalt Z“ bei verschiedenen Befehlen einer Zeile. Grund: Nebeneinander sahen sie aus wie eine Kombination.
 
 ### Zeichenerklärung (`zeichenerklaerung`)
@@ -389,7 +390,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **281 · Kontextblätter.** Entwurf: nicht gezeichnet. App: Folgen text-tagebuch: Text ohne Scan mit „Text ohne Scan.“ links; Datei als Kontext mit Bild links, „Titel“/„Entstanden“ rechts.
 - **282 · „Text löschen…“ am Kontext ohne Scan.** Entwurf: nicht gezeichnet. App: Zusätzlicher Befehl „Text löschen…“.
 - **283 · Foto-Blatt „Bildbeschreibung“.** Entwurf: nicht gezeichnet. App: Eigenes Blatt je Foto, folgt text-tagebuch: links das Bild, rechts das Feld; Strg Enter geht zum nächsten Motiv.
-- **285 · „Beschreibung von F-002 übernehmen“.** Entwurf: nicht gezeichnet. App: Unter dem leeren Feld „Bildbeschreibung“ steht der Knopf mit dem Anfang des Texts.
+- **285 · „Beschreibung von F-002 übernehmen“.** Entwurf: nicht gezeichnet. App: Unter dem Feld „Bildbeschreibung“ steht das Motiv davor als kleines Bild mit dem Anfang seiner Beschreibung („Ganz zeigen“ klappt sie auf), darunter in derselben Fläche die Angebote: stapeln und, solange das Feld leer ist, die Beschreibung übernehmen. Neben jedem Knopf steht, was daraus wird (ein Motiv, oder nur der Text kopiert).
 - **286 · Bildstapel („Mit F-002 stapeln“).** Entwurf: nicht gezeichnet. App: Echte Bildstapel im Foto-Blatt und im Material („Auf ein anderes Foto stapeln…“, „Stapeln“); folgt dem „weiteren Bild“ einer Tagebuchseite.
 - **287 · „Motiv“ und „Foto“ als Zählwörter.** Entwurf: nicht gezeichnet. App: „Motiv 3 von 14 · Foto 2 von 3“, „Nächstes Motiv“, „Voriges Motiv“.
 

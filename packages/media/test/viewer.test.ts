@@ -297,6 +297,15 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(file).not.toContain("source-audio");
     });
 
+    it("shows the keys of the HTML file in groups, with the one the script puts ⌘ into on a Mac", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const { body } = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
+      const keyOverviewHtml = body.slice(body.indexOf('<dialog id="keyboard-shortcuts"'));
+      const groupHeadings = [...keyOverviewHtml.matchAll(/<h3>(.*?)<\/h3>/g)].map(([, heading]) => heading);
+      expect(groupHeadings).toEqual(["Abspielen und springen", "Ton", "Ansicht", "Text und Suche"]);
+      expect(keyOverviewHtml).toContain('id="search-modifier-key"');
+    });
+
     it("leaves the HTML file untouched: there is neither “Bearbeiten” (edit) nor origin there", () => {
       const sessionTranscript = createSessionTranscript(store, sessionId);
       const file = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
@@ -417,15 +426,17 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       // Then: nothing refers to the app, or to a place where the text is only shown in a wide window
       expect(body).not.toContain("wie in Feldspur");
       expect(body).toContain("Das Einsatztranskript lässt sich auch ohne Video lesen.");
-      expect(body).toContain("<kbd>↓</kbd> oder die Knöpfe « »</dt>");
+      expect(body).toContain(
+        "<dt><kbd>↑</kbd>, <kbd>↓</kbd></dt><dd>Zur Zeile davor, danach. Auch mit den Knöpfen « »</dd>",
+      );
     });
 
     it("names the keys for episodes only in a session that has some", () => {
       const sessionTranscript = createSessionTranscript(store, sessionId);
       const options = { mediaFileName: "x.mp4", stills: new Map() };
       const getBody = (episodes: boolean) => getViewerParts({ ...sessionTranscript, episodes }, options).body;
-      expect(getBody(false)).not.toContain("nächste / vorige Episode");
-      expect(getBody(true)).toContain("nächste / vorige Episode");
+      expect(getBody(false)).not.toContain("Nächste, vorige Episode");
+      expect(getBody(true)).toContain("Nächste, vorige Episode");
       expect(getBody(true)).toContain("Zwischenzeit (Zeit zwischen den Episoden)</span>");
     });
 

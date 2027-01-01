@@ -36,6 +36,10 @@ const MEASURED_WINDOW_SIZES = [
   { width: 1280, height: 720 },
   { width: 2000, height: 620 },
 ] as const;
+/** How long a hand takes from letting go of the mouse button to pressing it again in a double click. */
+const SECOND_PRESS_DELAY_MS = 100;
+/** How long the playback is watched after a double click: longer than a click waits for a second press. */
+const PLAYBACK_WATCH_DURATION_MS = 500;
 const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
 
 let failed = false;
@@ -235,6 +239,48 @@ try {
       );
     }
   });
+
+  await step(
+    "A double click on the video opens the lightbox without touching the playback, a click plays and pauses",
+    async () => {
+      const video = playback.locator("video");
+      const lightbox = page.locator("dialog[open]");
+      // The events of the skips above arrive later than their position: they are not the double click's.
+      await page.waitForFunction(() => !document.querySelector("video")!.seeking);
+      await video.evaluate((element) => {
+        const noted = window as unknown as { playbackEventNames: string[] };
+        noted.playbackEventNames = [];
+        for (const eventName of ["play", "pause", "seeking"])
+          element.addEventListener(eventName, () => noted.playbackEventNames.push(eventName));
+      });
+      const takePlaybackEventNames = () =>
+        page.evaluate(() => (window as unknown as { playbackEventNames: string[] }).playbackEventNames.splice(0));
+      for (const isPlaying of [false, true]) {
+        // Given
+        if (isPlaying) {
+          await video.click();
+          await playback.getByRole("button", { name: "Anhalten" }).waitFor();
+        }
+        await takePlaybackEventNames();
+        // When: the second press comes as long after the first click as a hand takes
+        await video.click();
+        await page.waitForTimeout(SECOND_PRESS_DELAY_MS);
+        await page.mouse.down({ clickCount: 2 });
+        await page.mouse.up({ clickCount: 2 });
+        await lightbox.waitFor();
+        await page.waitForTimeout(PLAYBACK_WATCH_DURATION_MS);
+        // Then
+        const playbackEventNames = await takePlaybackEventNames();
+        if (playbackEventNames.length > 0)
+          throw new Error(`The double click caused ${playbackEventNames.join(", ")} (playing: ${isPlaying})`);
+        await page.keyboard.press("Escape");
+        await lightbox.waitFor({ state: "hidden" });
+      }
+      // When: one more click, then it pauses
+      await video.click();
+      await playback.getByRole("button", { name: "Abspielen" }).waitFor();
+    },
+  );
 
   await step(
     "The video in the lightbox plays with F4 and Space and skips with F9, and Esc only closes it",

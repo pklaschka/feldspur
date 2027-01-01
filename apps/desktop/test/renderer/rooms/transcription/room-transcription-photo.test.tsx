@@ -178,6 +178,28 @@ describe("room “Transkription”: photo subject sheet", () => {
     expect(findButton("Beschreibung von", getSheet())).toBeUndefined();
   });
 
+  it("shows the photo before in small beside what it offers, its description unfolding where it is cut", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(200);
+    await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    const offers = getSheet().querySelector('section[aria-label="Vom Motiv davor, F-002"]')!;
+    expect(offers.querySelector("img")).not.toBeNull();
+    expect(offers.textContent).toContain(PHOTO_DESCRIPTION);
+    expect(findButton("Ganz zeigen", offers)!.getAttribute("aria-expanded")).toBe("false");
+    await click(findButton("Ganz zeigen", offers));
+    expect(findButton("Weniger zeigen", offers)!.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("offers only stacking, and no picture, after a photo with neither original nor description", async () => {
+    const bareView = getViewWithChangedSources(PHOTO_VIEW, {
+      [DESCRIBED_PHOTO_ID]: { file: "missing", imageDescription: "" },
+    });
+    await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`, bareView);
+    const offers = getSheet().querySelector('section[aria-label="Vom Motiv davor, F-002"]')!;
+    expect(offers.querySelector("img")).toBeNull();
+    expect(offers.textContent).toContain("Noch ohne Beschreibung");
+    expect([...offers.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Mit F-002 stapeln"]);
+  });
+
   it("stays while saving fails and goes on once it worked", async () => {
     const { setImageDescription, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     setImageDescription.mockRejectedValueOnce(createFailure("core/db.notFound", "input"));
