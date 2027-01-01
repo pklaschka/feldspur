@@ -21,6 +21,7 @@ export {
 } from "./anchorPoints.ts";
 export { type AnchorRefinement, findAnchorRefinement } from "./anchorRefinement.ts";
 export { findAnchorPlainDateTimeMs, findDeviceAnchor, hasOtherAnchorForSameDevice } from "./anchors.ts";
+export { createTimeEvidenceInput } from "./createTimeEvidenceInput.ts";
 export { OBSERVED_TIME_PRECISION_UNCERTAINTY_MS, type ObservedTimePrecision } from "./observedTimePrecision.ts";
 export type { RememberedViewport } from "./rememberedViewport.ts";
 export type { PendingAnchor, TaskPanelFlow } from "./taskPanelFlow.ts";

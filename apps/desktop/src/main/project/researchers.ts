@@ -9,7 +9,7 @@ import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/er
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherView } from "../../shared/api/index.ts";
 import { clipShort, getInitials, getPersonShort } from "@feldspur/core/person-short";
-import { findDominantSourceKind } from "../../shared/source-kind.ts";
+import { findDominantSourceKind } from "../source-kind.ts";
 
 /** A device as a session holds it, with what the list needs to group it. */
 interface CarriedDevice {

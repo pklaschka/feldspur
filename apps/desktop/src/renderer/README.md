@@ -39,7 +39,7 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   Ordner zählen mit. Ein Kreis zeigt, dass etwas am falschen Ort liegt; die Meldung nennt ihn.
 - **Modell** (`feldspur/model-files`): Was in einem Ordner `model` liegt, sind Typen und reine Funktionen. Es bindet nur
   andere Modelle, `i18n`, `apps/desktop/src/shared` und den Kern ein (`model/README.md`).
-- **Dateien, die überall laufen** (`feldspur/shared-files`): Eine `*.shared.ts` lädt nur ihresgleichen und nennt nichts,
+- **Dateien, die überall laufen** (`feldspur/shared-files`): Eine `*.shared.ts` und jede Datei in `apps/desktop/src/shared` lädt nur ihresgleichen und nennt nichts,
   das es nur in Node oder nur im Browser gibt. Typen darf sie von überall nehmen.
 - **Größe eines Ordners** (`feldspur/max-folder-files`, `feldspur/recommended-folder-files`, gilt im ganzen Code):
   höchstens 30 Dateien direkt in einem Ordner, ab 21 ein Hinweis, den nur eine Begründung in der `README.md` des

@@ -14,7 +14,7 @@ import type {
 import type { ConflictGroupView, DeviceView } from "../../shared/api/index.ts";
 import { getPersonShort } from "@feldspur/core/person-short";
 import { getPersonNameOfDevice, type SessionViewBasis } from "./view-basis.ts";
-import { findDominantSourceKind } from "../../shared/source-kind.ts";
+import { findDominantSourceKind } from "../source-kind.ts";
 
 /** An open conflict of one file: the evidence its place rests on against the one that contradicts it most. */
 interface ConflictCase {

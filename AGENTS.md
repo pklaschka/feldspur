@@ -155,7 +155,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
     eine Einheit allein braucht in ihren, was mehrere brauchen in den gemeinsamen (`apps/desktop/src/renderer/model`).
   - Läuft es **überall**, im Hauptprozess wie in der Oberfläche? Dann endet die Datei auf `.shared.ts` und bleibt bei
     ihrem Thema; der Ordner reicht sie über seine zweite Tür `index.shared.ts` weiter. Sie lädt nur ihresgleichen, nichts
-    aus Node, Electron oder dem Browser (`feldspur/shared-files`).
+    aus Node, Electron oder dem Browser (`feldspur/shared-files`). In `apps/desktop/src/shared` gilt das für jede Datei.
   - Hat eine Datei **zwei Aufgaben**, etwa das offene Projekt halten und Projekte wechseln? Dann teile sie.
     Ein Werkzeug für die Entwicklung (Galerie, Skript) ist nie der Grund für eine Ausnahme im Code der App; es bringt mit,
     was ihm fehlt (`scripts/electron-stand-in.mjs`).

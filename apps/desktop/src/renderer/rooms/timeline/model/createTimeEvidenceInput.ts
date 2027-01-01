@@ -1,12 +1,7 @@
-/**
- * What the sidebar of a file (`FileInspector`) sends as values: a time entered for the file.
- * Pure functions; the components write the words. What the room “Material” says of a file's place and evidence as
- * well comes from `model` and `files`.
- */
 import type { SourceView, TimeEvidenceInput } from "../../../../shared/api/index.ts";
 import { toMediaPosition } from "../../../../shared/duration-digits.ts";
 import { isRecording } from "../../../model/index.ts";
-import type { ObservedTimePrecision } from "../model/index.ts";
+import type { ObservedTimePrecision } from "./observedTimePrecision.ts";
 
 /**
  * A time entered for a file in its sidebar, as the main process takes it. In a recording it is a time said or shown

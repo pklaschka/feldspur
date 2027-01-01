@@ -14,7 +14,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { findFolderCircle, isShared } from "./folder-circles.mjs";
-import { ENVIRONMENT_NAMES, modelImportProblem, sharedImportProblem } from "./import-levels.mjs";
+import { ENVIRONMENT_NAMES, modelImportProblem, runsEverywhere, sharedImportProblem } from "./import-levels.mjs";
 import { findModuleFunctionConstants } from "./module-functions.mjs";
 import { checkModuleOrder } from "./module-order.mjs";
 
@@ -117,10 +117,11 @@ const rules = {
   "shared-files": {
     meta: { type: "problem", schema: [] },
     create(context) {
-      if (!isShared(context.filename)) return {};
+      const file = context.filename.replaceAll("\\", "/");
+      if (!runsEverywhere(file)) return {};
       return {
         ...onImports((node, source) => {
-          const message = sharedImportProblem(source, { isTypeOnly: isTypeOnly(node) });
+          const message = sharedImportProblem(source, resolve(file, source), { isTypeOnly: isTypeOnly(node) });
           if (message) context.report({ node: node.source, message });
         }),
         "Program:exit"() {
@@ -128,7 +129,7 @@ const rules = {
             if (!ENVIRONMENT_NAMES.has(identifier.name) || identifier.parent.type.startsWith("TS")) continue;
             context.report({
               node: identifier,
-              message: `\`${identifier.name}\` does not exist everywhere, but a shared file (\`*.shared.ts\`) runs everywhere. Instead take the value as a parameter, or drop \`.shared\` from the name if the file belongs to one place.`,
+              message: `\`${identifier.name}\` does not exist everywhere, but a shared file (\`*.shared.ts\` or in \`apps/desktop/src/shared\`) runs everywhere. Instead take the value as a parameter, or move the file if it belongs to one place.`,
             });
           }
         },

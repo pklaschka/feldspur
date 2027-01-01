@@ -7,11 +7,14 @@ import { useErrorToast } from "../../../errors/index.ts";
 import { formatDurationWithUnit, getPrecisionChoices, PRECISION_QUESTION } from "../../../i18n/index.ts";
 import { playback, usePlayback } from "../../../platform/index.ts";
 import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented } from "../../../ui/index.ts";
-import { createTimeEvidenceInput } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { findMediaMsAtPlayhead, isRecording } from "../../../model/index.ts";
 import { isCompletePlainTimeString } from "../../../../shared/plain-time-string.ts";
-import { OBSERVED_TIME_PRECISION_UNCERTAINTY_MS, type ObservedTimePrecision } from "../model/index.ts";
+import {
+  createTimeEvidenceInput,
+  OBSERVED_TIME_PRECISION_UNCERTAINTY_MS,
+  type ObservedTimePrecision,
+} from "../model/index.ts";
 import styles from "./SpokenTimeEntry.module.css";
 
 /** Properties of `SpokenTimeEntryForm`. */

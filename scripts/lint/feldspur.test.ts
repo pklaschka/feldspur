@@ -10,7 +10,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { boundaryProblem, classesOf, moduleOf } from "./feldspur.mjs";
-import { modelImportProblem, sharedImportProblem } from "./import-levels.mjs";
+import { modelImportProblem, runsEverywhere, sharedImportProblem } from "./import-levels.mjs";
 
 const RENDERER = "/repo/apps/desktop/src/renderer";
 const TIMELINE = `${RENDERER}/rooms/timeline`;
@@ -101,7 +101,15 @@ describe("Lower levels", () => {
     ${"a file of one place"}              | ${"./export.ts"}          | ${false}   | ${false}
     ${"Node"}                             | ${"node:path"}            | ${false}   | ${false}
   `("a shared file may load $scenario: $isAllowed", ({ source, isTypeOnly, isAllowed }) => {
-    expect(sharedImportProblem(source, { isTypeOnly }) === null).toBe(isAllowed);
+    expect(sharedImportProblem(source, join(MEDIA, "montage", source), { isTypeOnly }) === null).toBe(isAllowed);
+  });
+
+  it("the app's shared folder holds only shared files, whatever their names", () => {
+    const shared = "/repo/apps/desktop/src/shared";
+    expect(runsEverywhere(`${shared}/citation.ts`)).toBe(true);
+    expect(runsEverywhere(`${MAIN}/citation.ts`)).toBe(false);
+    expect(sharedImportProblem("./citation.ts", `${shared}/citation.ts`, { isTypeOnly: false })).toBeNull();
+    expect(sharedImportProblem("../main/state.ts", `${MAIN}/state.ts`, { isTypeOnly: false })).toMatch(/only shared/);
   });
 
   it.each`
@@ -496,6 +504,13 @@ import type { Stats } from "node:fs";
 /** Doc. */
 export const getPlace = (stats: Stats, options: { window: string }) => [join("a"), stats, options.window, process.cwd()];
 `,
+      // Reported: the import from the main process. Allowed: its type, a neighbour in the folder.
+      "../shared/place.ts": `import { getOpenProject } from "../main/open-project.ts";
+import type { OpenProject } from "../main/open-project.ts";
+import { word } from "./word.ts";
+/** Doc. */
+export const place = (project: OpenProject) => [getOpenProject(), project, word];
+`,
       // Reported: the hook and the type from the store beside the model.
       "files/model/idea.ts": `import { useState } from "react";
 import type { Store } from "../store.ts";
@@ -595,6 +610,7 @@ ${big}`,
     ${"loop-back.ts"}            | ${"no-folder-circles"}        | ${1}
     ${"loop-end.ts"}             | ${"no-folder-circles"}        | ${0}
     ${"everywhere.shared.ts"}    | ${"shared-files"}             | ${2}
+    ${"place.ts"}                | ${"shared-files"}             | ${1}
     ${"idea.ts"}                 | ${"model-files"}              | ${2}
     ${"file-01.ts"}              | ${"max-folder-files"}         | ${1}
     ${"file-02.ts"}              | ${"max-folder-files"}         | ${0}
