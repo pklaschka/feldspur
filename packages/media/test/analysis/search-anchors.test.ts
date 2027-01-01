@@ -143,6 +143,21 @@ describe("search for anchors", () => {
     },
   );
 
+  it("chooses the sharp sound nearest to the present place for a recording without a device", () => {
+    // Given: a clip without a device that has a clock time of its own, 10:02:47. Its one sharp sound, at 0:20, could be
+    // any of three in the recorder
+    const { recording, clip } = addRecorderAndCamera();
+    store.updateSource(clip.id, { deviceId: null });
+    const sharpSoundsInRecorderMs = [60_000, 180_000, 270_000];
+    envelopes.set(recording.id, createMurmurWithSharpSounds(RECORDER_DURATION_MS, sharpSoundsInRecorderMs, 11));
+    envelopes.set(clip.id, createMurmurWithSharpSounds(CLIP_DURATION_MS, [20_000], 23));
+
+    // Then
+    expect(search().proposals).toMatchObject([
+      { method: "sharp-sound", refAtMediaMs: 180_000, atMediaMs: 20_000, impliedDeviceOffsetMs: null },
+    ]);
+  });
+
   it("does not suggest a vague likeness of the tracks far from the estimate, but close to it", () => {
     // Given: something much like the clip's sound comes a second time, a minute and a half later
     const { camera, recording, clip } = addRecorderAndCamera();
