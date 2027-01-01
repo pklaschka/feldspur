@@ -245,6 +245,8 @@ try {
     async () => {
       const video = playback.locator("video");
       const lightbox = page.locator("dialog[open]");
+      // The events of the skips above arrive later than their position: they are not the double click's.
+      await page.waitForFunction(() => !document.querySelector("video")!.seeking);
       await video.evaluate((element) => {
         const noted = window as unknown as { playbackEventNames: string[] };
         noted.playbackEventNames = [];
