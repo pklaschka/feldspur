@@ -6,11 +6,9 @@
   .keySheet {
     /* Rows are close together, and the keys take a column wide enough for two short combinations side by side. */
     --row-padding: 3px;
-    --keys-width: 9rem;
+    --keys-width: 9rem; /* as in the HTML file (`standalone.css`) */
     /* A key with one letter is as wide as it is high. */
     --single-key-width: 1.25rem;
-    /* The lower edge of a key, which makes it look raised. */
-    --key-edge: 1px;
     --column-gap: var(--space-8);
     /* Narrower than this, a column would break most rows: then “Überall” goes below the room's keys. */
     --min-column-width: 20rem;
@@ -62,7 +60,7 @@
       min-inline-size: var(--single-key-width);
       color: var(--ink);
       text-align: center;
-      box-shadow: 0 var(--key-edge) 0 var(--line-2);
+      box-shadow: 0 var(--hairline) 0 var(--line-2);
     }
 
     & > dt {

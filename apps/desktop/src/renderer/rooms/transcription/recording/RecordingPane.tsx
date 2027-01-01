@@ -103,7 +103,7 @@ function RecordingPictureAndWaveform(props: RecordingPaneProps & { onOpenLightbo
     </MissingOriginalNote>
   ) : (
     <>
-      <RecordingPicture source={source} player={player} onOpenLightbox={props.onOpenLightbox} />
+      <RecordingPicture key={source.id} source={source} player={player} onOpenLightbox={props.onOpenLightbox} />
       <UnplayableRecordingStatus
         unplayableRecording={status === "unplayable" ? source : null}
         consequenceSentence={

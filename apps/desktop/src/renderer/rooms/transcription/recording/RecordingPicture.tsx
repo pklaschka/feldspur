@@ -21,12 +21,12 @@ export interface RecordingPictureProps {
 /**
  * The picture of the open recording in the playback column: the video without controls of its own (a click plays or
  * pauses, a double click or “Groß ansehen” in its corner asks to open it in the lightbox, `onOpenLightbox`, and leaves
- * the playback alone), for a sound recording
- * a flat area with the icon of its kind. With it, large, the time of day at the point
- * and the point (“10:41:34 Stelle 8:22”; without a place on the time axis only the point): below a video, so nothing
- * of it is covered, and in the flat area of a sound recording. A progress bar shows while the media element loads. It
- * holds the one media element the player plays; the element must be in the page for anything to sound, so this
- * component is rendered wherever a recording that has its original is open.
+ * the playback alone), for a sound recording a flat area with the icon of its kind. With it, large, the time of day at
+ * the point and the point (“10:41:34 Stelle 8:22”; without a place on the time axis only the point): below a video, so
+ * nothing of it is covered, and in the flat area of a sound recording. A progress bar shows while the media element
+ * loads. It holds the one media element the player plays; the element must be in the page for anything to sound, so
+ * this component is rendered wherever a recording that has its original is open. Give it the recording's ID as `key`:
+ * every recording then has a media element of its own, and a click still waiting on the last one is dropped.
  */
 export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPictureProps) {
   const { t } = useLingui();
@@ -34,11 +34,10 @@ export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPi
   const isLoading = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "loading");
   const isUnplayable = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "unplayable");
   const canOpenLightbox = source.sourceKind === "video" && !isUnplayable;
-  const videoClickHandlers = useVideoClickHandlers(player.togglePlayback, () => {
+  const videoClickHandlers = useVideoClickHandlers(player, () => {
     if (canOpenLightbox) onOpenLightbox();
   });
-  // `crossOrigin` before the address: only a player loaded this way can be given its volume (`applyVolume`). The key
-  // gives every recording an element of its own, so nothing of the last one is left in it.
+  // `crossOrigin` before the address: only a player loaded this way can be given its volume (`applyVolume`).
   const mediaProps = {
     ref: player.attach,
     src: getMediaAddress(source.id),
@@ -51,7 +50,6 @@ export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPi
         {source.sourceKind === "video" ? (
           // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions (the lines beside it are being written); click and double click are shortcuts for the pointer, the keyboard has “Abspielen” below, F4 and “Groß ansehen” in the corner
           <video
-            key={source.id}
             {...mediaProps}
             className={styles.video}
             playsInline
@@ -65,7 +63,7 @@ export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPi
         ) : (
           <>
             {/* eslint-disable-next-line jsx-a11y/media-has-caption -- field recordings have no captions; the lines beside it are being written */}
-            <audio key={source.id} {...mediaProps} />
+            <audio {...mediaProps} />
             <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
           </>
         )}

@@ -14,6 +14,11 @@ export interface EnlargeablePictureProps {
   className?: string;
   /** The picture has no width of its own and takes the one it is given (a whole scan page), not that of its content. */
   isFillingWidth?: boolean;
+  /**
+   * Whether the key F opens it too (the default). Only one picture of a sheet can have the key: leave it to the sheet's
+   * own and set `false` for a small one beside it.
+   */
+  hasKey?: boolean;
 }
 
 /** A control inside the picture that keeps its own click: the flag of a frame, “Erneut laden”, “Groß ansehen”. */
@@ -21,14 +26,15 @@ const OWN_CLICK_SELECTOR = "button";
 
 /**
  * A picture in a sheet of the room with the way to see it in the lightbox: a click on it, the button “Groß ansehen” in its
- * corner, or the key F while the focus is in no text field. It opens in the room's lightbox
+ * corner, or the key F while the focus is in no text field (not with `hasKey={false}`). It opens in the room's lightbox
  * (`TranscriptionPictureLightbox` in `Room.tsx`), the same as in “Zeitachse” and “Material”: under its magnifier (“Lupe”, key
  * L), with the further photos of its stack or the pages of its PDF scan to page through.
  */
 export function EnlargeablePicture(props: EnlargeablePictureProps) {
+  const hasKey = props.hasKey ?? true;
   const openLightbox = () =>
     transcription.send({ type: "openPictureLightbox", lightboxPicture: props.lightboxPicture });
-  useCommand(TRANSCRIPTION_COMMANDS.openPictureLightbox, openLightbox);
+  useCommand(TRANSCRIPTION_COMMANDS.openPictureLightbox, openLightbox, hasKey);
   const openLightboxOnPictureClick = (event: MouseEvent<HTMLDivElement>) => {
     if (!(event.target as HTMLElement).closest(OWN_CLICK_SELECTOR)) openLightbox();
   };
@@ -40,7 +46,11 @@ export function EnlargeablePicture(props: EnlargeablePictureProps) {
       onClick={openLightboxOnPictureClick}
     >
       {props.children}
-      <EnlargeButton command={TRANSCRIPTION_COMMANDS.openPictureLightbox} />
+      {hasKey ? (
+        <EnlargeButton command={TRANSCRIPTION_COMMANDS.openPictureLightbox} />
+      ) : (
+        <EnlargeButton onClick={openLightbox} />
+      )}
     </div>
   );
 }

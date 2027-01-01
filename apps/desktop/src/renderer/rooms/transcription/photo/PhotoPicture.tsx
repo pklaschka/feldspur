@@ -8,9 +8,6 @@ import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { MissingOriginalNote } from "../MissingOriginalNote.tsx";
 import styles from "./PhotoPicture.module.css";
 
-/** Only PDF pages are drawn at a resolution; an image file is shown as it is. */
-const UNUSED_RESOLUTION_WIDTH_PX = 0;
-
 /**
  * The picture of the open photo, never cut, as large as its half of the sheet allows; a click or “Groß ansehen” opens
  * it in the lightbox under the magnifier. With the original missing it says so and leads to “Material”; a file the app cannot
@@ -45,12 +42,7 @@ export function PhotoPicture({ sessionId, photo }: { sessionId: string; photo: S
       style={toCSSVars({ "picture-aspect-ratio": aspectRatio === null ? undefined : String(aspectRatio) })}
     >
       <EnlargeablePicture className={styles.picture} lightboxPicture={{ sourceId: photo.id, scanPageIndex: 0 }}>
-        <ScanPagePicture
-          scan={photo}
-          scanPageIndex={0}
-          resolutionWidthPx={UNUSED_RESOLUTION_WIDTH_PX}
-          onMeasured={setAspectRatio}
-        />
+        <ScanPagePicture scan={photo} scanPageIndex={0} onMeasured={setAspectRatio} />
       </EnlargeablePicture>
     </div>
   );

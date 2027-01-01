@@ -249,6 +249,33 @@ describe("room “Transkription”: playback column", () => {
       expect(getLightboxVideo()).not.toBeNull();
       expect(players.isPlaying(getMedium())).toBe(true);
     });
+
+    it("takes a quick third and fourth click for a second double click", async () => {
+      await openRoom("source=v2&at=502000");
+      for (const clickCount of [1, 2, 3, 4]) await clickVideo(clickCount);
+      await waitLongerThanForSecondPress();
+      expect(players.play).not.toHaveBeenCalled();
+    });
+
+    it("keeps playing when a key starts the playback while the click that is to start it still waits", async () => {
+      await openRoom("source=v2&at=502000");
+      await clickVideo(1);
+      await pressKey("F4");
+      await waitLongerThanForSecondPress();
+      expect(players.isPlaying(getMedium())).toBe(true);
+    });
+
+    it.each`
+      way                        | address
+      ${"opening another video"} | ${`${ROOM}?source=v1`}
+      ${"leaving the room"}      | ${`/session/${SESSION_ID}/material`}
+    `("drops a click that still waits on $way", async ({ address }) => {
+      const { history } = await openRoom("source=v2&at=502000");
+      await clickVideo(1);
+      await settleAfter(() => history.push(address));
+      await waitLongerThanForSecondPress();
+      expect(players.play).not.toHaveBeenCalled();
+    });
   });
 
   describe("“Groß ansehen”", () => {

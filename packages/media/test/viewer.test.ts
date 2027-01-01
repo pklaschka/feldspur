@@ -427,7 +427,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(body).not.toContain("wie in Feldspur");
       expect(body).toContain("Das Einsatztranskript lässt sich auch ohne Video lesen.");
       expect(body).toContain(
-        "<dt><kbd>↑</kbd>, <kbd>↓</kbd></dt><dd>Zur Zeile davor, danach. Auch mit den Knöpfen « »</dd>",
+        "<dt><span><kbd>↑</kbd>,</span> <span><kbd>↓</kbd></span></dt><dd>Zur Zeile davor, danach. Auch mit den Knöpfen « »</dd>",
       );
     });
 
