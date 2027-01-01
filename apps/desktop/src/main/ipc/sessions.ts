@@ -311,12 +311,12 @@ function registerSourceArrangementIpc(): void {
   handleSessionChange(
     IPC.chainRecordings,
     (store, sourceIdsInOrder: string[]) =>
-      `${NOTIFYING_STEP.recordingsChained}: ${getFirstAndLastLabel(store, sourceIdsInOrder)}`,
+      `${NOTIFYING_STEP.recordingsChained}: ${formatFileLabels(store, sourceIdsInOrder)}`,
     (store, sourceIdsInOrder: string[]) => chainRecordings(store, sourceIdsInOrder),
   );
   handleSessionChange(
     IPC.separateRecordings,
-    (store, sourceIds: string[]) => `${NOTIFYING_STEP.recordingsSeparated}: ${getFirstAndLastLabel(store, sourceIds)}`,
+    (store, sourceIds: string[]) => `${NOTIFYING_STEP.recordingsSeparated}: ${formatFileLabels(store, sourceIds)}`,
     (store, sourceIds: string[]) => separateRecordings(store, sourceIds),
   );
 }
@@ -344,10 +344,9 @@ function registerDeviceArrangementIpc(): void {
   );
 }
 
-/** The short labels of the first and the last of several files, for the name of a step: “A-01 bis A-08”. */
-function getFirstAndLastLabel(store: ProjectStore, sourceIds: readonly string[]): string {
-  const [firstLabel, lastLabel] = [...sourceIds.slice(0, 1), ...sourceIds.slice(-1)].map(
-    (sourceId) => store.getSource(sourceId).label,
-  );
-  return `${firstLabel} bis ${lastLabel}`;
+/** The short labels of several files for the name of a step: both of two (“A-01, A-02”), of more the ends (“A-01 bis A-08”). */
+function formatFileLabels(store: ProjectStore, sourceIds: readonly string[]): string {
+  const fileLabels = sourceIds.map((sourceId) => store.getSource(sourceId).label);
+  if (fileLabels.length <= 2) return fileLabels.join(", ");
+  return `${fileLabels[0]} bis ${fileLabels.at(-1)}`;
 }

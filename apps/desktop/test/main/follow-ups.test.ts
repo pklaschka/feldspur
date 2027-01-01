@@ -42,6 +42,35 @@ describe("linking after collecting", () => {
     expect(getLinks()).toEqual(["GX020042.MP4 → GX010042.MP4", "GX030042.MP4 → GX020042.MP4"]);
   });
 
+  it("links none of two pairs of chapters with the same names, as either could belong to either", () => {
+    const chapters = ["GX010042.MP4", "GX020042.MP4", "GX010042.MP4", "GX020042.MP4"].map((fileName) =>
+      addSource(fileName, { sourceKind: "video" }),
+    );
+    expect(linkGoProChapters(store, session.id, toIdSet(chapters))).toBe(0);
+    expect(getLinks()).toEqual([]);
+  });
+
+  it("links a second pair with the same names when it is collected after the first one was linked", () => {
+    // Given
+    const addPair = () => ["GX010042.MP4", "GX020042.MP4"].map((name) => addSource(name, { sourceKind: "video" }));
+    const firstPair = addPair();
+    linkGoProChapters(store, session.id, toIdSet(firstPair));
+    // When
+    const secondPair = addPair();
+    expect(linkGoProChapters(store, session.id, toIdSet(secondPair))).toBe(1);
+    // Then: each second chapter continues the first one of its own pair
+    for (const [firstChapter, secondChapter] of [firstPair, secondPair]) {
+      expect(store.getSource(secondChapter!.id).continuesSourceId).toBe(firstChapter!.id);
+    }
+  });
+
+  it("links no chapter that two others could continue", () => {
+    const chapters = ["GX010042.MP4", "GX020042.MP4", "GX020042.MP4"].map((fileName) =>
+      addSource(fileName, { sourceKind: "video" }),
+    );
+    expect(linkGoProChapters(store, session.id, toIdSet(chapters))).toBe(0);
+  });
+
   it("does not link a recording that begins where another one ends", () => {
     // Given: a recorder that writes the start of every file, the second one without a gap after the first
     const recordings = [addSource("REC1.WAV"), addSource("REC2.WAV")];
@@ -87,6 +116,7 @@ describe("one link by hand", () => {
     setFollows(store, a3!.id, a2!.id);
     // When / Then: a circle, a second continuation and a photo are refused
     expect(() => setFollows(store, a1!.id, a3!.id)).toThrow("main/follow-ups.followCycle");
+    expect(() => setFollows(store, a1!.id, a1!.id)).toThrow("main/follow-ups.followCycle");
     expect(() => setFollows(store, a3!.id, a1!.id)).toThrow("main/follow-ups.alreadyFollowed");
     expect(() => setFollows(store, photo.id, a1!.id)).toThrow("main/follow-ups.onlyAvFollow");
     // When: the continuation is undone, A3 stands alone

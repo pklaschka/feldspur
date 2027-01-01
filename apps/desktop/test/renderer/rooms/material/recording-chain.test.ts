@@ -3,9 +3,13 @@
  * (`apps/desktop/src/renderer/rooms/material/model/recordingChain.ts`): the order they are chained in, and when they are
  * one chain already; with the message that names them (`recordingChainText.ts`).
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { i18n } from "@lingui/core";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import { createSourceView } from "../../../../src/renderer/gallery/fixtures/material-fixture.ts";
+import {
+  createSourceView,
+  getSessionPlainDateTimeMs,
+} from "../../../../src/renderer/gallery/fixtures/material-fixture.ts";
 import { setLocale } from "../../../../src/renderer/i18n/index.ts";
 import {
   getRecordingsToChain,
@@ -38,22 +42,53 @@ describe("the order recordings are chained in", () => {
     expect(getChainOrder(sources)).toEqual(["fileName", "REC1", "REC2", "REC10"]);
   });
 
-  it("does not count a time that only comes from the recording before", () => {
-    // Given: REC1 has been placed at the end of REC2
-    const follower = { placementBasisKind: "follows", continuesSourceId: "REC2", startPlainDateTimeMs: 5000 } as const;
-    const others = [
+  it("is not that of a time that only comes from the recording before", () => {
+    // Given: REC1 has been placed at the end of REC2, and its device's clock showed nothing
+    const sources = [
+      createRecording("REC1", {
+        placementBasisKind: "follows",
+        continuesSourceId: "REC2",
+        startPlainDateTimeMs: 5000,
+        deviceClockStartPlainDateTimeMs: null,
+      }),
       createRecording("REC2", { startPlainDateTimeMs: 4000 }),
       createRecording("REC3", { startPlainDateTimeMs: 9000 }),
     ];
-    // When: it has no time of its own
-    const untimed = createRecording("REC1", { ...follower, deviceClockStartPlainDateTimeMs: null });
-    // Then
-    expect(getChainOrder([untimed, ...others])).toEqual(["fileName", "REC1", "REC2", "REC3"]);
+    expect(getChainOrder(sources)).toEqual(["fileName", "REC1", "REC2", "REC3"]);
+  });
 
-    // When: its device's clock showed one
-    const timed = createRecording("REC1", { ...follower, deviceClockStartPlainDateTimeMs: 12_000, correctionMs: -500 });
-    // Then
-    expect(getChainOrder([timed, ...others])).toEqual(["startTime", "REC2", "REC3", "REC1"]);
+  it("is that of the device's clock where it showed a time for every one, whatever places them", () => {
+    // Given: a recorder that runs an hour fast. REC3 has the typed time 09:00, REC2 continues it and really began at
+    // 09:10, REC1 is placed at 09:20 by an anchor
+    const sources = [
+      createRecording("REC1", {
+        startPlainDateTimeMs: getSessionPlainDateTimeMs(9, 20),
+        correctionMs: -toMilliseconds({ hours: 1 }),
+        deviceClockStartPlainDateTimeMs: getSessionPlainDateTimeMs(10, 20),
+      }),
+      createRecording("REC2", {
+        placementBasisKind: "follows",
+        continuesSourceId: "REC3",
+        startPlainDateTimeMs: getSessionPlainDateTimeMs(9, 30),
+        correctionMs: 0,
+        deviceClockStartPlainDateTimeMs: getSessionPlainDateTimeMs(10, 10),
+      }),
+      createRecording("REC3", {
+        placementBasisKind: "manual",
+        startPlainDateTimeMs: getSessionPlainDateTimeMs(9, 0),
+        correctionMs: 0,
+        deviceClockStartPlainDateTimeMs: getSessionPlainDateTimeMs(10, 0),
+      }),
+    ];
+    expect(getChainOrder(sources)).toEqual(["startTime", "REC3", "REC2", "REC1"]);
+  });
+
+  it("is that of the places on the timeline where the device's clock showed no time for one", () => {
+    const sources = [
+      createRecording("REC1", { startPlainDateTimeMs: 2000, deviceClockStartPlainDateTimeMs: null }),
+      createRecording("REC2", { startPlainDateTimeMs: 1000, deviceClockStartPlainDateTimeMs: 9000 }),
+    ];
+    expect(getChainOrder(sources)).toEqual(["startTime", "REC2", "REC1"]);
   });
 
   it.each`

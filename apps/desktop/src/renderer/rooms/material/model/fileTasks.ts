@@ -106,6 +106,12 @@ export function getChosenSources(sessionView: SessionView, chosenSourceIds: read
   return sessionView.sources.filter((source) => chosenIdSet.has(source.id));
 }
 
+/** The files with the given ids, in the order of the ids; an id without a file is left out. */
+export function getSourcesByIds(sources: readonly SourceView[], sourceIds: readonly string[]): SourceView[] {
+  const sourceById = new Map(sources.map((source) => [source.id, source]));
+  return sourceIds.flatMap((sourceId) => sourceById.get(sourceId) ?? []);
+}
+
 /**
  * The kind several chosen files can be switched to together: “diary” when all are photos, “photo” when all are diary
  * pages, null when they are mixed or not images. Further images of a page follow their page and do not count.

@@ -10,6 +10,7 @@ export {
   getPages,
   getPhotosToStackOnto,
   getPredecessors,
+  getSourcesByIds,
   isImage,
 } from "./fileTasks.ts";
 export {

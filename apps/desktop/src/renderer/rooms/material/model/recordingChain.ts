@@ -4,7 +4,9 @@
  * main process links the files (`main/project/follow-ups.ts`).
  */
 import type { SourceView } from "../../../../shared/api/index.ts";
+import { getContinuedSourceIds } from "../../../../shared/continued-recordings.ts";
 import { compareFileNames, isRecording } from "../../../model/index.ts";
+import { getSourcesByIds } from "./fileTasks.ts";
 
 /** Recordings in the order in which each is to continue the one before it. */
 export interface RecordingsToChain {
@@ -32,13 +34,12 @@ export function getRecordingsToChain(
     (source) => source.sourceKind === firstSource.sourceKind && source.deviceId === firstSource.deviceId,
   );
   if (!areOfOneKindAndDevice || getRecordingsToSeparate(sources, sessionSources)) return null;
-  const ownStarts = new Map(sources.map((source) => [source.id, findOwnStartPlainDateTimeMs(source)]));
-  const hasEveryOwnStart = [...ownStarts.values()].every((ownStart) => ownStart !== null);
   const recordingsByFileName = sources.toSorted((a, b) => compareFileNames(a.fileName, b.fileName));
-  if (!hasEveryOwnStart) return { recordingsInOrder: recordingsByFileName, isOrderedByStartTime: false };
+  const startById = getComparableStarts(sources);
+  if (!startById) return { recordingsInOrder: recordingsByFileName, isOrderedByStartTime: false };
   return {
     // Recordings that start at the same time stay in the order of their file names: sorting is stable.
-    recordingsInOrder: recordingsByFileName.toSorted((a, b) => ownStarts.get(a.id)! - ownStarts.get(b.id)!),
+    recordingsInOrder: recordingsByFileName.toSorted((a, b) => startById.get(a.id)! - startById.get(b.id)!),
     isOrderedByStartTime: true,
   };
 }
@@ -58,32 +59,39 @@ export function getRecordingsToSeparate(
   const sourceById = new Map(sessionSources.map((source) => [source.id, source]));
   const chosenIds = new Set(sources.map((source) => source.id));
   // The last recording of a chain is the one from which all the others are reached.
-  for (const source of sources) {
-    const chosenInChain = getChainUpTo(source, sourceById).filter((recording) => chosenIds.has(recording.id));
-    if (chosenInChain.length === sources.length) return chosenInChain;
+  for (const { id } of sources) {
+    const idsFromLastToFirst = new Set([id, ...getContinuedSourceIds(sourceById, id)]);
+    const chosenInChain = [...idsFromLastToFirst].filter((sourceId) => chosenIds.has(sourceId)).toReversed();
+    if (chosenInChain.length === sources.length) return getSourcesByIds(sources, chosenInChain);
   }
   return null;
 }
 
-/** The recordings of a chain from its first one up to `source`. */
-function getChainUpTo(source: SourceView, sourceById: ReadonlyMap<string, SourceView>): SourceView[] {
-  const chain: SourceView[] = [];
-  let recording: SourceView | undefined = source;
-  while (recording && !chain.includes(recording)) {
-    chain.unshift(recording);
-    recording = recording.continuesSourceId === null ? undefined : sourceById.get(recording.continuesSourceId);
-  }
-  return chain;
+/**
+ * When each recording of one device starts, all by the same clock, so that they can be compared: by what the device's
+ * clock showed if it did for every one, otherwise by where they are on the timeline. A mix would be wrong by the offset
+ * of the device's clock.
+ *
+ * @returns The starts by the id of the recording; `null` if one has no start, or only the end of the recording it
+ *   continues now.
+ */
+function getComparableStarts(recordings: readonly SourceView[]): ReadonlyMap<string, number> | null {
+  const deviceClockStarts = getStarts(recordings, (recording) => recording.deviceClockStartPlainDateTimeMs);
+  if (deviceClockStarts) return deviceClockStarts;
+  if (recordings.some((recording) => recording.placementBasisKind === "follows")) return null;
+  return getStarts(recordings, (recording) => recording.startPlainDateTimeMs);
 }
 
-/**
- * When a recording starts by its own time evidence. A recording that is placed at the end of the one it continues
- * counts with what its device's clock showed instead.
- *
- * @returns `null` if it has no time evidence of its own.
- */
-function findOwnStartPlainDateTimeMs(source: SourceView): number | null {
-  if (source.placementBasisKind !== "follows") return source.startPlainDateTimeMs;
-  if (source.deviceClockStartPlainDateTimeMs === null) return null;
-  return source.deviceClockStartPlainDateTimeMs + source.correctionMs;
+/** The start `getStart` names for each recording, by its id; `null` if it names none for one of them. */
+function getStarts(
+  recordings: readonly SourceView[],
+  getStart: (recording: SourceView) => number | null,
+): ReadonlyMap<string, number> | null {
+  const startById = new Map<string, number>();
+  for (const recording of recordings) {
+    const start = getStart(recording);
+    if (start === null) return null;
+    startById.set(recording.id, start);
+  }
+  return startById;
 }

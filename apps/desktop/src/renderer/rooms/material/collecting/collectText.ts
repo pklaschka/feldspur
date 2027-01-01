@@ -96,8 +96,9 @@ function formatGoProChaptersLinkedText(linkedGoProChapterCount: number, i18n: I1
       comment:
         "Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone",
       message: plural(linkedGoProChapterCount, {
-        one: "Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Lösen kannst du es im Menü der Datei.",
-        other: "# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Lösen kannst du sie im Menü der Datei.",
+        one: "Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und nimm „Voneinander lösen“.",
+        other:
+          "# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und nimm „Voneinander lösen“.",
       }),
     }),
   );

@@ -16,6 +16,7 @@ import { FileRow } from "../fileRows/index.ts";
 import { FoldLabel } from "./FoldLabel.tsx";
 import { SOURCE_KIND_ICON } from "../../../platform/index.ts";
 import { material } from "../store.ts";
+import { DEVICE_CARD_MARK } from "../drag.ts";
 import { useDropTarget } from "./useDropTarget.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { getDeviceClockState } from "../../../model/index.ts";
@@ -96,7 +97,7 @@ export function DeviceCard(props: DeviceCardProps) {
     <Sheet
       flush
       // The sheet is named by its device; the head below is the room's own, in one line as in the design.
-      sectionProps={{ ...dropTarget.targetProps, "aria-label": deviceLabel }}
+      sectionProps={{ ...DEVICE_CARD_MARK, ...dropTarget.targetProps, "aria-label": deviceLabel }}
       className={styles.deviceCard}
     >
       <header className={styles.deviceHeader}>

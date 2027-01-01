@@ -7,8 +7,10 @@ import type { ImageKind, SessionView, SourceView } from "../../../../shared/api/
 import { getCurrentPlatform, useCommandInfo, useEscapeCommand } from "../../../commands/index.ts";
 import { MATERIAL_COMMANDS } from "../commands.ts";
 import { useErrorToast } from "../../../errors/index.ts";
+import { flushSync } from "react-dom";
 import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "../drag.ts";
+import { focusFirstFileRow } from "../fileRows/index.ts";
 import { NewDeviceZone } from "../devices/index.ts";
 import { RecordingChainButton } from "./RecordingChainButton.tsx";
 import styles from "./SelectionBar.module.css";
@@ -68,7 +70,7 @@ export function SelectionBar(props: { sources: readonly SourceView[]; sessionVie
 
 /**
  * The buttons of the bar, each acting on all chosen files as one undo step; after a step that worked nothing is
- * chosen any more.
+ * chosen any more, and the focus is on the first of these files.
  */
 function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView: SessionView }) {
   const showErrorToast = useErrorToast();
@@ -82,7 +84,9 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView
     sessionChangeMutation.mutate(sessionChange, {
       onSuccess: (sessionViewAfter) => {
         onChanged?.(sessionViewAfter);
-        material.send({ type: "chooseNone" });
+        // The bar goes with the pressed button in it, and rows can move to another device: the focus waits for that.
+        flushSync(() => material.send({ type: "chooseNone" }));
+        focusFirstFileRow(chosenSourceIds);
       },
       onError: showErrorToast,
     });
