@@ -1,8 +1,8 @@
 /*
  * A bar for audio and video, a diamond for photos, a stroke for the diary: the shape tells the kinds apart, the
  * color only supports it. In a track the script only says where on the axis a sign belongs (`--start-axis-percent`,
- * `--end-axis-percent`); lane, least width and centring are decided here. In the legend the sign stands in the text
- * line.
+ * `--end-axis-percent`); lane, least width and centring are decided here. In the legend the sign is in the line of
+ * text.
  */
 @layer app {
   .calendarMarkSign {

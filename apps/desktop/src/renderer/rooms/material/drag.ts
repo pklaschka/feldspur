@@ -51,7 +51,7 @@ export function startChosenDrag(event: DragEvent): void {
 /**
  * Tells the room that the drag of the chosen files is over, and scrolls the list back to where it was as the drag began
  * once the devices have unfolded their files. Call it in `onDragEnd` of the row and on a drop: a row
- * that moves to another device with the drop is drawn anew and never gets its own `dragend`.
+ * that moves to another device with the drop is recreated and never gets its own `dragend`.
  */
 export function endChosenDrag(): void {
   material.send({ type: "setDraggingChosen", isDragging: false });

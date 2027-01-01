@@ -17,7 +17,7 @@ const E = defineErrors("media/write-check", {
   someFileOpenElsewhere: defineOutsideError(),
   diskFull: defineOutsideError(),
   noWriteAccess: defineOutsideError<{ folder: string }>(),
-  /** One file that lies there must not be changed, while its folder may be. */
+  /** One existing file must not be changed, while its folder may be. */
   fileWriteProtected: defineOutsideError<{ file: string }>(),
   isFolder: defineOutsideError<{ file: string }>(),
 });
@@ -120,7 +120,7 @@ export async function ensureFolderWritable(folder: string): Promise<void> {
 }
 
 /**
- * Whether an error says that one existing file is write-protected: it lies there and could not even be opened. A file
+ * Whether an error says that one existing file is write-protected: it is there and could not even be opened. A file
  * that could not be created or replaced is about the folder. Windows reports a read-only file like one that another
  * program holds (`EPERM`); there the file's attribute tells them apart.
  */

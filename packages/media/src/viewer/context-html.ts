@@ -100,8 +100,8 @@ function formatContextItemHtml(input: ContextItemInput): string {
 }
 
 /**
- * Details of the context item; the times after “erwähnt um” (mentioned at) jump to the mentioning line. “Uhr” stands
- * once, in the last of them; the name of each button has it.
+ * Details of the context item; the times after “erwähnt um” (mentioned at) jump to the mentioning line. “Uhr” is
+ * written once, in the last of them; the name of each button has it.
  */
 function formatContextDetailsHtml(details: string, mentionsMontageMs: readonly number[]): string {
   const text = toContextDetailsWithClockWord(details, "screen").replace(/^[\s·,]+/, "");

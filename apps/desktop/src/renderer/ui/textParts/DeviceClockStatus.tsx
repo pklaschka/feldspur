@@ -7,14 +7,14 @@ import styles from "./DeviceClockStatus.module.css";
 
 /** Properties of `DeviceClockStatus`. */
 export interface DeviceClockStatusProps {
-  /** How the clock stands; `getDeviceClockState()` in `model` reads it off the session. */
+  /** The state of the clock; `getDeviceClockState()` in `model` derives it from the session. */
   deviceClockState: DeviceClockState;
   /** Puts the anchor sign in front of the number of anchors (“⚓ 1 Anker”) instead of a dot (“· 1 Anker”). */
   showAnchorIcon?: boolean;
 }
 
 /**
- * How a device's clock stands, in the head of a device (room “Material”) and of its track (room “Zeitachse”):
+ * The state of a device's clock, in the head of a device (room “Material”) and of its track (room “Zeitachse”):
  * “Referenzuhr”, the known offset with the number of anchors (“geht 2:47 vor · 1 Anker”), a suggested offset, or that
  * the clock is not synced yet. Shows nothing for a device that needs no sync (a diary, notes). One component for both
  * rooms, so the words and their translations exist once.
@@ -58,7 +58,7 @@ export function DeviceClockStatus({ deviceClockState, showAnchorIcon }: DeviceCl
       {anchorCount > 0 && (
         // plain: holds the anchor and the number close together within the wider gaps of the line
         <span className={styles.anchors}>
-          {/* The dot and the number are one run of text, so the space between them stands here. */}
+          {/* The dot and the number are one run of text, so the space between them is written here. */}
           {showAnchorIcon ? <Icon name="anchor" /> : "· "}
           <Plural
             comment="How many anchors tie a device's recordings to other recordings"

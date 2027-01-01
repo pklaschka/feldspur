@@ -14,7 +14,7 @@ export interface KeySheetSection {
   scope: CommandScope;
   heading: MessageDescriptor;
   /**
-   * The rows in the order the commands are registered in; a row of several commands stands where its first one does.
+   * The rows in the order the commands are registered in; a row of several commands is where its first one is.
    */
   rows: readonly KeySheetRow[];
   /** What closes the section without being a row of commands; only the open room's own section has it. */
@@ -69,7 +69,7 @@ export function getHandbookUrl(roomId: string | undefined): string {
 
 /**
  * Sorts the registered commands for the “Alle Tasten” sheet: those of the open room and of its parts under their
- * headings, and those that apply everywhere. Commands that share a row (`KeySheetRow`) stand in it once. Commands
+ * headings, and those that apply everywhere. Commands that share a row (`KeySheetRow`) are listed in it once. Commands
  * without a key, those of other rooms, those of a scope the room names no heading for, and those their room tells of in
  * its hint (`isOneOfKeySeries`) are left out, and so is a section of the room that would be empty.
  *

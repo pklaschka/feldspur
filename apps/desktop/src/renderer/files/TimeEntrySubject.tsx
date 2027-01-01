@@ -48,7 +48,7 @@ export function TimeEntrySubject(props: { source: SourceView; sessionView: Sessi
   );
 }
 
-/** Where a file that already has a time lies so far. */
+/** Where a file that already has a time is currently placed. */
 function CurrentPlacementSentence(props: { deviceName: string; currentTime: string }) {
   const { deviceName, currentTime } = props;
   return (

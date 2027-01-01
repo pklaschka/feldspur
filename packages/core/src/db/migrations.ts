@@ -206,8 +206,8 @@ export const MIGRATIONS: readonly string[] = [
     fingerprint TEXT NOT NULL DEFAULT '{}'
   );
   `,
-  // 15: context: sources and diary entries that deliberately stand before the chronology without a time of day (issue
-  // #108)
+  // 15: context: sources and diary entries that are deliberately placed before the chronology without a time of day
+  // (issue #108)
   `
   ALTER TABLE sources ADD COLUMN role TEXT NOT NULL DEFAULT 'timeline';
   ALTER TABLE sources ADD COLUMN context_order INTEGER;
@@ -227,7 +227,7 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE persons ADD COLUMN short TEXT NOT NULL DEFAULT '';
   ALTER TABLE persons ADD COLUMN orcid TEXT NOT NULL DEFAULT '';
   `,
-  // 18: per device, a clock that stood on a wrong day and what the creation time of its recordings means (#251)
+  // 18: per device, a clock that showed a wrong day and what the creation time of its recordings means (#251)
   `
   ALTER TABLE devices ADD COLUMN date_shift_days INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE devices ADD COLUMN stamp_meaning TEXT NOT NULL DEFAULT 'auto';
@@ -433,7 +433,7 @@ export const MIGRATIONS: readonly string[] = [
   `,
   // 26: scan pages (= „Scanseiten“): what is entered per image or PDF page of a diary scan gets a row of its own, only
   // where something is entered: the page's label in the notebook (“4”, “6–7”, “A1”; null = counted on from the page
-  // before), whether it shows a double page (null = like the page before), that no entry stands on it, and how far it
+  // before), whether it shows a double page (null = like the page before), that there is no entry on it, and how far it
   // is turned (in degrees clockwise: 0, 90, 180 or 270). The page numbering of a scan moves there: `first_page` becomes
   // the label of its first page (a double page as the range “n–n+1”), `page_spread` its `is_scan_spread`, and both
   // columns go, in the change log too (keys removed from rows of sources, as in stages 19 and 20). The labels counted
@@ -441,10 +441,10 @@ export const MIGRATIONS: readonly string[] = [
   // Plus the PDF page counts as a cache, and per diary entry the entry a margin note (= „Randnotiz“, an entry without
   // its own time) belongs to and whether the researcher said that an entry ends on its page. In the frames of diary
   // entries the scan page is called `scanPageIndex` instead of `page`, in the change log too (as in stage 19); the
-  // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/session-transcript/session-transcript.ts`).
-  // The page number entered by hand on a frame is called `diaryPageNumber` instead of `pageNo` (the montage ID hashes
-  // it as `pageNo`), and the column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in
-  // the change log too.
+  // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in
+  // `packages/media/src/session-transcript/session-transcript.ts`). The page number entered by hand on a frame is
+  // called `diaryPageNumber` instead of `pageNo` (the montage ID hashes it as `pageNo`), and the column of these frames
+  // is called `frames` instead of `regions` (`DiaryEntry.frames`), in the change log too.
   `
   CREATE TABLE scan_pages (
     source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
@@ -570,7 +570,7 @@ export const MIGRATIONS: readonly string[] = [
   DELETE FROM project_meta WHERE key = 'montage_format';
   `,
   // 32: Role of a contributor (= „Rolle“): in the text of the contributors a tab now separates the person from the
-  // role. A tab that stood in there before was part of a name and becomes a space, so nobody gets a role they were not
+  // role. A tab that was already there was part of a name and becomes a space, so nobody gets a role they were not
   // given. Everything else stays as it is. The stage also keeps an older Feldspur from opening the file: it would take
   // the role for a part of the name.
   `
@@ -581,7 +581,7 @@ export const MIGRATIONS: readonly string[] = [
     WHERE json_valid(dataset) AND instr(json_extract(dataset, '$.contributors'), char(9)) > 0;
   `,
   // 33: Exports of a session are remembered per folder, not only the last one: whoever goes back to an earlier export
-  // folder finds what lies there still recognised.
+  // folder finds that its files are still recognised.
   `
   CREATE TABLE export_records_by_dir (
     session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -633,11 +633,11 @@ export const MIGRATIONS: readonly string[] = [
       AND json_valid(json_extract(after, '$.value'))
       AND json_type(json_extract(after, '$.value'), '$.exportDir') IS NOT NULL;
   `,
-  // 36: The project file names what the code names, word for word: the kind of a source and of a time evidence (also in
-  // what a decision weighed) and the evidence a decision rests on, how much of a diary entry stands as text, the
-  // settings of an export, the number of a step and the name of the project. A bare “kind”, “mode” or “name” does not
-  // say of what. The change log gets the same new names. Only names change, never a value; the montage ID contains none
-  // of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 at the time, in
+  // 36: The project file uses the same names as the code, word for word: the kind of a source and of a time evidence
+  // (also in what a decision weighed) and the evidence a decision is based on, how much of a diary entry is given as
+  // text, the settings of an export, the number of a step and the name of the project. A bare “kind”, “mode” or “name”
+  // does not say of what. The change log gets the same new names. Only names change, never a value; the montage ID
+  // contains none of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 at the time, in
   // `packages/media/src/export/last-export/export-state.ts`).
   `
   ALTER TABLE sources RENAME COLUMN kind TO source_kind;

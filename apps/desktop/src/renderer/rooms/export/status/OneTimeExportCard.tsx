@@ -10,7 +10,7 @@ import styles from "./OneTimeExportCard.module.css";
 
 /**
  * The card after “Einmalig in anderen Ordner ausgeben…”, before anything starts: which folder the next export goes
- * into, that this holds for one export only and changed choices stay, an export of the session that lies there already
+ * into, that this applies to one export only and changed choices stay, an export of the session that is there already
  * and what the next one deletes there; then “Ausgeben” and the way back, “Doch in den Ausgabeordner”.
  *
  * @param props.oneTimeExportFolder The chosen folder; the session gets its subfolder in it, which the bar above names.

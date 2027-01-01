@@ -18,9 +18,9 @@ export interface DiaryEntryRowProps {
 }
 
 /**
- * A diary entry in one line, a button that selects it: its label (“T-02 · 1”) and where it stands, “notiert 10:23 ·
- * bezieht sich auf 10:15 – 10:23”, “Kontext, ohne Uhrzeit · Lageplan”, “Randnotiz zu T-02 · 1”, or “Uhrzeit fehlt”
- * for an entry “Mit Uhrzeit” that has none yet.
+ * A diary entry in one line, a button that selects it: its label (“T-02 · 1”) and its status, “notiert 10:23 · bezieht
+ * sich auf 10:15 – 10:23”, “Kontext, ohne Uhrzeit · Lageplan”, “Randnotiz zu T-02 · 1”, or “Uhrzeit fehlt” for an entry
+ * “Mit Uhrzeit” that has none yet.
  */
 export function DiaryEntryRow(props: DiaryEntryRowProps) {
   const { diaryEntry } = props;

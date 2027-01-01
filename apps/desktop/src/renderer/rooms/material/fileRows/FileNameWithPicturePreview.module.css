@@ -6,7 +6,7 @@
 @layer app {
   /* The name reads as text of the row; a dotted line says that resting on it shows something. */
   .fileNameWithPicturePreview {
-    /* How far the dotted line stands below the letters. */
+    /* How far the dotted line is below the letters. */
     --underline-gap: 3px;
 
     display: block;

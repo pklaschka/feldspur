@@ -1,5 +1,5 @@
 /*
- * Where a file lies (`FilePlacement.tsx`): the times with the badge, below them the reason.
+ * Where a file is on the time axis (`FilePlacement.tsx`): the times with the badge, below them the reason.
  */
 @layer app {
   .filePlacement {

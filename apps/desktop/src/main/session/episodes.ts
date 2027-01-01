@@ -28,8 +28,8 @@ const SHORTEST_EDIT_DURATION_MS = toMilliseconds({ milliseconds: 500 });
 
 /**
  * Move the boundary `edge` of an episode from `edgePlainDateTimeMs` to `movedEdgePlainDateTimeMs`. If the episode grows
- * (start earlier, end later), the stretch between the two is added, otherwise it is removed. If no recording lies
- * there, an episode cannot be enlarged: episodes only exist where something is running. A move shorter than
+ * (start earlier, end later), the stretch between the two is added, otherwise it is removed. If no recording is there,
+ * an episode cannot be enlarged: episodes only exist where something is running. A move shorter than
  * `SHORTEST_EDIT_DURATION_MS` stores nothing.
  */
 export function moveEpisodeEdge(
@@ -116,7 +116,7 @@ function addEdit(store: ProjectStore, sessionId: Id, editRange: PlainDateTimeRan
   return running.length;
 }
 
-/** Recordings with audio that run within `searchedRange`, with where they lie on the timeline. */
+/** Recordings with audio that run within `searchedRange`, with where they are on the timeline. */
 function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, searchedRange: PlainDateTimeRange) {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);

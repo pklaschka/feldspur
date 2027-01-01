@@ -157,7 +157,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     });
     // When
     const outcome = await exportInto(out, { video: true, window });
-    // Then: the reason and the files are kept for the page that was loaded anew
+    // Then: the reason and the files are kept for the reloaded page
     expect(outcome).toMatchObject({
       outcomeKind: "failed",
       targetExportFolder: out,

@@ -83,7 +83,7 @@ describe("relinking originals", () => {
 
   it("links an individually chosen file with a matching checksum", async () => {
     const { audio } = seed();
-    // Given: the audio lies renamed on a USB stick
+    // Given: the audio is on a USB stick under another name
     mkdirSync(join(folder, "usb"));
     renameSync(join(folder, "alt", "ZOOM0001.WAV"), join(folder, "usb", "renamed.wav"));
     // When: exactly this file is chosen, it counts as the original

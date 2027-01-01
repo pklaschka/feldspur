@@ -52,7 +52,7 @@ export function getWaveformMarksInTiles(
 }
 
 /**
- * The marks that lie in a stretch of the recording (a band counts when any part of it does).
+ * The marks within a stretch of the recording (a band is included when any part of it is within the stretch).
  *
  * @param fromMediaMs, toMediaMs The stretch, in ms from the start of the file.
  */

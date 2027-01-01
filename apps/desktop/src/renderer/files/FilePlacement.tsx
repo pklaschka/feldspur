@@ -9,8 +9,8 @@ import { findBasisFile } from "../model/index.ts";
 import styles from "./FilePlacement.module.css";
 
 /**
- * Why a file lies where it lies, one sentence per kind of what its place rests on. `linkedFileLabel` is the short label
- * of the file it hangs on (`follows`, `mainImage`); the other kinds do not use it.
+ * Why a file is where it is on the time axis, one sentence per kind of basis for its place. `linkedFileLabel` is the
+ * short label of the file it hangs on (`follows`, `mainImage`); the other kinds do not use it.
  */
 const PLACEMENT_REASON_TEXT = {
   // lingui-set comment="Details of a file (sidebar on the time axis, dialog in “Material”), below its time: why the file lies there"
@@ -40,10 +40,10 @@ const PLACEMENT_REASON_TEXT = {
 >;
 
 /**
- * Where a file lies, in the sidebar of the time axis and in the room “Material” (“Details zu …”): from when to when it
- * lies on the time axis (a photo: when), how sure that is with its ± uncertainty (as the main process rates the place,
- * `SourceView.placementStatus`), and in one sentence why it lies there. A file without a time says so; a context file
- * says that it belongs to the whole day instead.
+ * Where a file is placed, as shown in the sidebar of the time axis and in the room “Material” (“Details zu …”): from
+ * when to when it is on the time axis (a photo: when), how sure that is with its ± uncertainty (as the main process
+ * rates the place, `SourceView.placementStatus`), and in one sentence why it is there. A file without a time says so; a
+ * context file says that it belongs to the whole day instead.
  *
  * @param props.sources The session's files, to name the one this file hangs on.
  */

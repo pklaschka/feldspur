@@ -1,6 +1,6 @@
 /*
  * The text of the diary transcription sheet (`DiaryEntryTextFields.tsx`): it takes the height the sheet leaves, so the
- * references and buttons below it always stand at the bottom of the sheet.
+ * references and buttons below it are always at the bottom of the sheet.
  */
 @layer app {
   .diaryEntryTextFields {

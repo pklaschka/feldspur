@@ -18,7 +18,7 @@
   }
 
   /*
-   * Columns: tick, day, track, facts. Where the sheet is narrow, track and facts stand below the day. A part of a row
+   * Columns: tick, day, track, facts. Where the sheet is narrow, track and facts are below the day. A part of a row
    * names its column (`grid-column: track`) and so finds its place in both layouts.
    */
   .sessionRows {
@@ -61,7 +61,7 @@
 
   /* Centred on its place; at the edges flush with the track, so the hour does not stick out of the sheet. */
   .hourLabel {
-    /* Where the hour stands, as a percentage of the axis; set by the script. */
+    /* Where the hour is, as a percentage of the axis; set by the script. */
     --hour-axis-percent: 0%;
 
     position: absolute;
@@ -82,7 +82,7 @@
 
   /* The clock time under the pointer; its text is set by the script. */
   .pointerLabel {
-    /* The label is one line this high and stands a little above the hours, over their labels. */
+    /* The label is one line this high and is placed a little above the hours, over their labels. */
     --label-line-height: 20px;
     --label-lift: 2px;
 

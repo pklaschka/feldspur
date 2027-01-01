@@ -1,8 +1,8 @@
 /**
  * The description of an image file (= „Bildbeschreibung“, `Source.imageDescription`) in the session transcript: as text
  * below the image's line and as the image's alternative text. Used by `session-transcript.ts` (photos in the
- * chronology) and `context.ts` (images kept as context). A stack of photos that show the same stands in one entry with all
- * its photos, the one on top first; a line names the others. The description is the one of the photo on top.
+ * chronology) and `context.ts` (images kept as context). A stack of photos that show the same is a single entry with
+ * all its photos, the one on top first; a line names the others. The description is the one of the photo on top.
  */
 import type { Source } from "@feldspur/core";
 import type { ImageRef } from "./session-transcript-model.shared.ts";
@@ -21,8 +21,7 @@ export function toImageRef(source: Pick<Source, "id" | "imageDescription">): Ima
 }
 
 /**
- * Says that a photo lies on top of a stack of photos that show the same, and names the others; empty for a single
- * photo.
+ * Says that a photo is on top of a stack of photos that show the same, and names the others; empty for a single photo.
  *
  * @param furtherPhotos The photos below the one on top.
  */

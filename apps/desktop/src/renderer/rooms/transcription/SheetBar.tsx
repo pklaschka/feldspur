@@ -18,7 +18,7 @@ export interface SheetBarProps {
   title: ReactNode;
   /** What the time is and what it refers to, or “ohne Uhrzeit”. */
   detail: ReactNode;
-  /** What stands at the right end: the switch, a link. */
+  /** What is shown at the right end: the switch, a link. */
   children?: ReactNode;
 }
 

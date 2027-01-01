@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The room “Ausgabe” (`apps/desktop/src/renderer/rooms/export`) at the end of an export: the main process says that the
- * run is over and answers how it ended, but what lies in the folder now it says only a moment later.
+ * run is over and answers how it ended, but only a moment later does it say what is in the folder now.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -51,7 +51,7 @@ describe("the end of an export", () => {
     });
     expect(document.activeElement?.textContent).toBe("Ausgabe läuft");
 
-    // When: the run is over and the export answered, but not yet what lies in the folder now
+    // When: the run is over and the export answered, but not yet what is in the folder now
     isExportOver = true;
     await act(async () => {
       announceExportRun(null);
@@ -69,7 +69,7 @@ describe("the end of an export", () => {
       answerOverview(currentOverview);
       await settle();
     });
-    // Then: the card of the finished export stands and has the focus
+    // Then: the card of the finished export is shown and has the focus
     expect(getMainText()).not.toContain("Ausgabe läuft");
     expect(document.activeElement?.textContent).toBe("Der Ordner steht.");
   });

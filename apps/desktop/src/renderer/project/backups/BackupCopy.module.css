@@ -19,7 +19,7 @@
     position-area: block-end span-inline-start;
     position-try-fallbacks: flip-block;
     color: var(--ink);
-    /* `text-align`: the table's last cell, where the sheet stands, aligns to the end; the sheet reads from the
+    /* `text-align`: the table's last cell, which contains the sheet, aligns to the end; the sheet reads from the
        start. */
     text-align: start;
     background-color: var(--panel);
@@ -50,7 +50,7 @@
     gap: var(--space-2);
   }
 
-  /* “Abbrechen” and “Kopie öffnen” stand at the right, apart from “Speicherort ändern…”. */
+  /* “Abbrechen” and “Kopie öffnen” are at the right, apart from “Speicherort ändern…”. */
   .cancel {
     margin-inline-start: auto;
   }

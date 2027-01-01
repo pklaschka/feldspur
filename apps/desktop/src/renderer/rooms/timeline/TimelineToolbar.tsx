@@ -81,7 +81,7 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
 function ZoomSlider({ viewport }: { viewport: TimelineViewport }) {
   const { t } = useLingui();
   const zoomSlider = useRef<HTMLInputElement>(null);
-  // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
+  // The wheel changes the zoom many times per second: the slider's value is set directly, without a re-render.
   useEffect(() => {
     const writeZoomSliderValue = () => {
       if (!zoomSlider.current) return;

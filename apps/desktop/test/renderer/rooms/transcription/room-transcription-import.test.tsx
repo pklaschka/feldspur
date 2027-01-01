@@ -94,7 +94,7 @@ describe("dialog “Transkript importieren”", () => {
     const { importRecordingTranscript } = await openImport("v2");
     await click(getImportDialog().querySelectorAll("input[type=radio]")[1]);
     expect(getSubmitButton().textContent).toBe("38 Zeilen ersetzen…");
-    // When the form is sent, then a question lies above the dialog and nothing is imported yet
+    // When the form is sent, then a question is open on top of the dialog and nothing is imported yet
     await submitForm();
     const question = getOpenDialogs().at(-1)!;
     expect(question.textContent).toContain("38 Zeilen von V-02 ersetzen?");

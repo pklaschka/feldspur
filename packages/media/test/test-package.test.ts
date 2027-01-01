@@ -1,7 +1,6 @@
 /**
- * Alignment with the invented test package (market day 14.09.2026), which lies outside
- * the repository. Runs only if FELDSPUR_TEST_PACKAGE points to the folder
- * `1_Rohquellen`:
+ * Alignment with the invented test package (market day 14.09.2026), which is outside the repository. Runs only if
+ * FELDSPUR_TEST_PACKAGE points to the folder `1_Rohquellen`:
  *
  *   FELDSPUR_TEST_PACKAGE=/path/1_Rohquellen pnpm test
  *
@@ -55,7 +54,7 @@ describe.skipIf(!folder || !existsSync(folder))("Testpaket Markttag", () => {
       lookbackMs: 8 * 60_000,
     });
 
-    // Then: all sources lie as in the companion log
+    // Then: all sources are placed as in the companion log
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     const formatStartOf = (fileName: string) =>
       toPlainTimeString(timeline.placements.get(findSource(fileName).id)!.startPlainDateTimeMs);
@@ -97,7 +96,7 @@ describe.skipIf(!folder || !existsSync(folder))("Testpaket Markttag", () => {
       ["clap", "high", 167_000],
       ["clap", "high", 167_000],
     ]);
-    // When: both are confirmed, then the second clip lies correctly and the day splits into two episodes
+    // When: both are confirmed, then the second clip is placed correctly and the day splits into two episodes
     for (const anchor of store.listAnchors(session.id)) store.confirmAnchor(anchor.id);
 
     const timeline = resolveTimeline(store.loadResolveInput(session.id));

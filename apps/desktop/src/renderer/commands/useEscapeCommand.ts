@@ -1,5 +1,5 @@
 /**
- * Commands on Esc: Esc belongs to whatever lies on top (an open dialog, menu or popover) before a command of the page
+ * Commands on Esc: Esc belongs to whatever is on top (an open dialog, menu or popover) before a command of the page
  * gets it. One press closes one thing.
  */
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -13,7 +13,7 @@ interface EscapeCommandOptions {
   enabled?: boolean;
   /**
    * Takes Esc before every other command on it and before the fields, whose own “Abbrechen” then waits for the next
-   * press: for a mode laid over the page that one wants to leave from anywhere (the magnifier). What lies on top still
+   * press: for a mode laid over the page that one wants to leave from anywhere (the magnifier). What is on top still
    * comes before it.
    */
   hasPriority?: boolean;
@@ -21,9 +21,9 @@ interface EscapeCommandOptions {
 
 /**
  * Defines what a command on Esc does while this component is open, like `useCommand`, but the key runs it only when
- * nothing lay on top as the key went down. What was open counts as the key goes down, because the browser may close a
- * menu or popover on that same key before the command gets it. A tooltip does not block the command; it goes on
- * the same press (`hideTooltipOnEscape`). A button that runs the command (`info.run`) is never blocked.
+ * nothing was on top when the key went down. What was open counts as the key goes down, because the browser may close a
+ * menu or popover on that same key before the command gets it. A tooltip does not block the command; it goes on the
+ * same press (`hideTooltipOnEscape`). A button that runs the command (`info.run`) is never blocked.
  *
  * @param command The registered command whose key is `Escape`.
  * @param handler What happens when the command is triggered.

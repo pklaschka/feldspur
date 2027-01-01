@@ -99,7 +99,7 @@ function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
 }
 
 /**
- * How the creation time of a device's recordings is read right now, from where its evidence lies in the files: at
+ * How the creation time of a device's recordings is read right now, from where its evidence is placed in the files: at
  * the end once collecting (or the device's setting) took it for the end of recording.
  *
  * @returns `null` if none of the evidence is a creation time.

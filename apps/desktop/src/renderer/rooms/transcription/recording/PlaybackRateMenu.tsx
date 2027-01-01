@@ -6,7 +6,7 @@ import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlaye
 
 /**
  * “Tempo 1,0×”: the menu button that shows the tempo of the open recording's playback and offers the others, from
- * 0,5× to 2,0×. Greyed out while the media element cannot play. Stands among the buttons below the waveform and below
+ * 0,5× to 2,0×. Greyed out while the media element cannot play. Shown among the buttons below the waveform and below
  * the video in the lightbox.
  */
 export function PlaybackRateMenu({ player, className }: { player: RecordingPlayer; className?: string }) {

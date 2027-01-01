@@ -6,7 +6,7 @@ import { formatDuration, MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString }
 
 /** A time above the seek bar. */
 export interface RecordingSeekBarTick {
-  /** Where it stands, as a fraction of the recording's length: 0 at its start, 1 at its end. */
+  /** Where it is, as a fraction of the recording's length: 0 at its start, 1 at its end. */
   recordingFraction: number;
   /** The time of day there (“10:36”), or the point in the file (“2:00”) for a recording without a place. */
   text: string;
@@ -47,7 +47,7 @@ export function getRecordingSeekBarTicks(
     TICK_STEP_DURATIONS_MS.find((stepDurationMs) => recordingDurationMs / stepDurationMs <= MAX_TICK_COUNT) ??
     TICK_STEP_DURATIONS_MS.at(-1)!;
   // Counted on the scale the texts are written in (`PlainDateTimeMs`, or ms from the start of the file for a recording
-  // without a place), so the ticks stand at round times of day or round points.
+  // without a place), so the ticks are at round times of day or round points.
   const textScaleStartMs = startPlainDateTimeMs ?? 0;
   const firstTickTextScaleMs = (Math.floor(textScaleStartMs / tickStepDurationMs) + 1) * tickStepDurationMs;
   const ticks: RecordingSeekBarTick[] = [];

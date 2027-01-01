@@ -29,7 +29,7 @@ describe("moveFile", () => {
     vi.mocked(fsPromises.copyFile).mockRejectedValueOnce(createFileError("EBUSY"));
     // When: it is moved
     await moveFile(fromPath, toPath);
-    // Then: it stands at its new place
+    // Then: it is at its new place
     expect(readFileSync(toPath, "utf8")).toBe("film");
     expect(existsSync(fromPath)).toBe(false);
   });
@@ -49,7 +49,7 @@ describe("moveFile", () => {
       writeFileSync(copyPath as string, "fi");
       throw createFileError("ENOSPC");
     });
-    // When: it is moved, then the error is reported and nothing lies there
+    // When: it is moved, then the error is reported and nothing is there
     await expect(moveFile(fromPath, toPath)).rejects.toMatchObject({ code: "ENOSPC" });
     expect(readdirSync(folder)).toEqual(["from.mp4"]);
   });

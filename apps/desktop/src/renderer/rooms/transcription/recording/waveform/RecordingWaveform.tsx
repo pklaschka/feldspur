@@ -32,13 +32,13 @@ export interface RecordingWaveformProps {
 
 /**
  * The waveform of the open recording: the sound around the point of the playback over the chosen window (“Ausschnitt”),
- * the mark of the playback standing at a quarter of the width while the sound runs through below it (near the ends of
- * the file the mark wanders instead; a file shorter than the window ends with a stroke and an empty area), a stroke per
+ * the mark of the playback, which stays at a quarter of the width while the sound moves past below it (near the ends of
+ * the file the mark moves instead; a file shorter than the window ends with a stroke and an empty area), a stroke per
  * transcript line, a band per note with a time range, and a broken line where the next line will begin
  * (`NewTranscriptLineMark`). Below it a slim strip stands for the whole file. All of it is one slider (“Stelle in der
- * Aufnahme”): a press or drag seeks, ← and → go a second, with Shift five, Home and End to the ends. While the
- * peaks load it shows a flat line; if they cannot be had it says so below, and the playback goes on. It follows the
- * player without React drawing anew.
+ * Aufnahme”): a press or drag seeks, ← and → go a second, with Shift five, Home and End to the ends. While the peaks
+ * load it shows a flat line; if they cannot be loaded it says so below, and the playback continues. It follows the
+ * player without React re-rendering.
  */
 export function RecordingWaveform({ sourceId, player, waveformMarks }: RecordingWaveformProps) {
   const waveformWindowDurationMs = transcriptionSettings.useValue((settings) => settings.waveformWindowDurationMs);
@@ -141,7 +141,7 @@ function WaveformMarkLayer(props: {
       ))}
       {waveformMarks.transcriptLineAtMediaMsList.map((atMediaMs, transcriptLineIndex) => (
         <i
-          // Two lines may stand at the same point.
+          // Two lines may be at the same point.
           key={`${atMediaMs} ${transcriptLineIndex}`}
           className={styles.transcriptLineMark}
           {...getSharedTooltipProps(transcriptLineTooltip)}
@@ -159,7 +159,7 @@ function WaveformMarkLayer(props: {
  */
 function useWaveformTiles(sourceId: string, player: RecordingPlayer, waveformWindowDurationMs: number) {
   const platform = usePlatform();
-  // As a text: the same tiles give the same value, so the waveform is drawn anew only when the tiles change.
+  // As a text: the same tiles give the same value, so the waveform re-renders only when the tiles change.
   const tileIndicesText = useRecordingPlayerValue(player, (snapshot) =>
     getWaveformTileIndices(
       getWaveformWindow(snapshot.positionMediaMs, waveformWindowDurationMs, snapshot.recordingDurationMs),
@@ -181,8 +181,8 @@ function useWaveformTiles(sourceId: string, player: RecordingPlayer, waveformWin
 }
 
 /**
- * What the waveform's slider says to assistive technology: its name and where the playback stands, in whole seconds
- * (“8:22 von 19:04”), so it is said anew once a second at most.
+ * What the waveform's slider says to assistive technology: its name and the current point of the playback, in whole
+ * seconds (“8:22 von 19:04”), so it is announced once a second at most.
  */
 function useSliderValue(player: RecordingPlayer) {
   const { t } = useLingui();
@@ -210,9 +210,9 @@ function useSliderValue(player: RecordingPlayer) {
 }
 
 /**
- * Keeps the waveform in step with the player without drawing through React: writes where the shown stretch starts,
- * where the mark stands in it and how much of the file is played onto the slider and its strip as CSS variables, now
- * and at every report of the player.
+ * Keeps the waveform in step with the player without re-rendering in React: writes where the shown stretch starts,
+ * where the mark is in it and how much of the file is played onto the slider and its strip as CSS variables, now and at
+ * every report of the player.
  *
  * @returns The ref for the slider element.
  */

@@ -13,10 +13,10 @@ import { NewSessionFields } from "./NewSessionFields.tsx";
 import styles from "./SessionName.module.css";
 
 /**
- * The header's `h1` with the session's name. While the session is being renamed, a text field stands in its place:
- * Enter or leaving the field saves, Esc keeps the old name, and so does a name left empty. Right after the session was
- * created, its name, date and place stand there as fields (`NewSessionFields`); the header leaves out its own date and
- * place meanwhile (`useSessionActions().newSessionId`).
+ * The header's `h1` with the session's name. While the session is being renamed, a text field takes its place: Enter or
+ * leaving the field saves, Esc keeps the old name, and so does a name left empty. Right after the session was created,
+ * its name, date and place are shown there as fields (`NewSessionFields`); the header leaves out its own date and place
+ * meanwhile (`useSessionActions().newSessionId`).
  */
 export function SessionName(props: { session: FieldSession }) {
   const { t } = useLingui();

@@ -97,7 +97,7 @@ function useCancelOnEscape(isDragging: boolean, cancelDrag: () => void): void {
 }
 
 /**
- * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
+ * The gap under the pointer, from the rows' own layout: before the first row whose middle is below the pointer, after
  * the last row otherwise.
  *
  * @param clientY Where the pointer is, in px from the top of the window.

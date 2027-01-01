@@ -740,7 +740,8 @@ describe("the room against the main process", () => {
   `("says what the next export writes: $situation", async ({ lastExport, keptExportFileKinds, hasVideo, says }) => {
     await openStaleRoom(lastExport, keptExportFileKinds, hasVideo);
     expect(getMainText()).toContain(says);
-    // Then: nothing is said about recordings while no ID tells, and a video that is written anew cannot be forced
+    // Then: nothing is said about recordings when there is no ID to tell from, and there is no option to force a video
+    // that is rewritten anyway
     expect(getMainText().includes("Aufnahmen liegen jetzt anders")).toBe(
       says.includes("Aufnahmen liegen jetzt anders"),
     );

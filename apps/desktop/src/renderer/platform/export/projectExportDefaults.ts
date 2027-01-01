@@ -10,7 +10,10 @@ import { invalidateExportComparisons, OVERVIEW_KEY } from "../queries.ts";
 const DEFAULTS_KEY = [...OVERVIEW_KEY, "projectExportDefaults"] as const;
 const BYTES_PER_HOUR_KEY = [...OVERVIEW_KEY, "montageVideoBytesPerHour"] as const;
 
-/** The project's defaults for the export. The key lies below that of the overview, so undo and redo ask for it again. */
+/**
+ * The project's defaults for the export. The key is nested under that of the overview, so undo and redo ask for it
+ * again.
+ */
 export function getProjectExportDefaultsQuery(platform: Platform) {
   return queryOptions({ queryKey: DEFAULTS_KEY, queryFn: () => platform.getProjectExportDefaults() });
 }
@@ -33,7 +36,7 @@ export function setProjectExportDefaultsInCache(
 
 /**
  * How large the montage video becomes per hour with the defaults, in bytes. Asked again after every change of the
- * defaults; whoever shows it asks anew each time, because every export teaches the estimate (`staleTime: 0`).
+ * defaults; whoever shows it asks again each time, because every export improves the estimate (`staleTime: 0`).
  */
 export function getMontageVideoBytesPerHourQuery(platform: Platform) {
   return queryOptions({

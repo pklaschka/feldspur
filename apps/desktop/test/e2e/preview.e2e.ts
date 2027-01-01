@@ -320,12 +320,12 @@ try {
       const pictureElement = (await picture.elementHandle())!;
       await frame.waitForFunction((image) => (image as HTMLImageElement).naturalWidth > 0, pictureElement);
     }
-    // And: the photo stands with the other photo of its stack and says in words what it shows; the margin note stands
-    // with its entry
+    // And: the photo is shown with the other photo of its stack and says in words what it shows; the margin note is
+    // shown with its entry
     await photoLine.getByText(PHOTO_DESCRIPTION).waitFor();
     await photoLine.getByText("Stapel aus 2 Fotos").waitFor();
     await diaryEntryLine.getByText(`Randnotiz: ${MARGIN_NOTE_TEXT}`).waitFor();
-    // And: neither lies over the video as well
+    // And: neither is also shown over the video
     expectThat((await frame.locator("#video img").count()) === 0, "A picture lies in the video");
   });
 
@@ -411,7 +411,7 @@ try {
       await searchField.fill("Kilo");
       await page.getByRole("dialog").getByRole("option", { name: /Kilo/ }).first().waitFor();
       await page.keyboard.press("Alt+Enter");
-      // Then: it stands at the line again
+      // Then: it is at the line again
       await waitUntil(
         async () => (await readViewer(frame)).plainTimeString === "10:00:18",
         `the preview at the hit of the app's search, chosen the ${attempt} time`,
@@ -548,7 +548,7 @@ try {
       expectThat(raised.preview - quiet.preview > 3, "The raised recording is not louder");
       for (const { preview, montage } of [quiet, raised])
         expectThat(Math.abs(preview - montage) < MAX_LEVEL_DIFFERENCE_DB, `Preview ${preview}, montage ${montage} dB`);
-      // When: the slider of the preview stands in its middle
+      // When: the slider of the preview is set to its middle
       const listeningSlider = frame.getByRole("slider", { name: "Lautstärke" });
       const measureAtSlider = async (sliderPercent: number) => {
         await listeningSlider.fill(String(sliderPercent));

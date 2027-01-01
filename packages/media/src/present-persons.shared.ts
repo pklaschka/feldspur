@@ -4,7 +4,7 @@
  * are only read and written out, never guessed from the devices.
  */
 import type { Id, Person, ProjectStore } from "@feldspur/core";
-// Subpath instead of package root: the UI loads this file too (via `dataset` and `methods-table.shared.ts`). It lies
+// Subpath instead of package root: the UI loads this file too (via `dataset` and `methods-table.shared.ts`). It is
 // outside of `dataset` because the page of the embedded viewer needs it without the schemas that `dataset` loads.
 import { getPersonShort } from "@feldspur/core/person-short";
 

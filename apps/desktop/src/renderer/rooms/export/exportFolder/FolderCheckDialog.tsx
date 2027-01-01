@@ -9,8 +9,8 @@ import styles from "./FolderCheckDialog.module.css";
 /**
  * The dialog “Ordner geprüft”: the result of a check of an export folder against its checksum list. It names the
  * folder, says whether all files are unchanged (read out as a status) or how many changed and are missing (read out as
- * an alert) with their names, and lists apart what lies in the folder without being in the list. A check that failed
- * as a whole (no checksum list) shows its error instead. Open while there is an outcome; “Schließen” drops it.
+ * an alert) with their names, and separately lists what is in the folder but not in the checksum list. A check that
+ * failed as a whole (no checksum list) shows its error instead. Open while there is an outcome; “Schließen” drops it.
  */
 export function FolderCheckDialog(props: {
   exportFolderCheckOutcome: ExportFolderCheckOutcome | null;

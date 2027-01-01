@@ -9,7 +9,7 @@ import type { NewTranscriptLineDraft } from "./model/index.ts";
 /** Drafts by the recording's id. */
 type NewTranscriptLineDrafts = Readonly<Record<string, NewTranscriptLineDraft>>;
 
-/** Under which name the drafts lie in `localStorage`. */
+/** The key the drafts are stored under in `localStorage`. */
 const DRAFTS_STORAGE_KEY = "feldspur.transcription.newTranscriptLineDrafts";
 
 /** The drafts in a stored text; anything damaged in it is left out. */

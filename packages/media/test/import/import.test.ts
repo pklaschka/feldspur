@@ -101,7 +101,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
       "V-02",
     ]);
 
-    // When: the recorder is the reference and the clap is set as anchor, then both camera clips lie correctly
+    // When: the recorder is the reference and the clap is set as anchor, then both camera clips are placed correctly
     const findSource = (fileName: string) => result.sources.find((source) => source.fileName === fileName)!;
     store.setReferenceDevice(findSource("ZOOM0004.m4a").deviceId!);
     store.addAnchor({
@@ -186,7 +186,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
     const result = applyImport(store, session.id, cands);
-    // Then: the device counts as UTC, and the video lies at 13:29:15 Berlin time
+    // Then: the device is treated as UTC, and the video is at 13:29:15 Berlin time
     expect(result.devicesCreated[0]!.timestampsAreUTC).toBe(true);
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     expect(toPlainTimeString(timeline.placements.get(result.sources[0]!.id)!.startPlainDateTimeMs)).toBe("13:29:15");

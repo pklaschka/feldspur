@@ -7,7 +7,7 @@ import { toPlainTimeStringWithSeconds } from "../decisionPointText.ts";
 import styles from "./StaleDecisionNote.module.css";
 
 /**
- * What changed since the decision, in the sidebar of a contradiction that is to be looked at anew: a note that names
+ * What changed since the decision, in the sidebar of a contradiction that is to be looked at again: a note that names
  * when the decision was made and, per piece of evidence, that it is new or deviates differently than back then.
  */
 export function StaleDecisionNote({ source }: { source: SourceView }) {
@@ -45,7 +45,7 @@ export function StaleDecisionNote({ source }: { source: SourceView }) {
 function StaleChangeSentence(props: { change: SourceView["conflict"]["staleBecause"][number]; source: SourceView }) {
   const { change, source } = props;
   const { i18n } = useLingui();
-  // The view sends the evidence of every change along; without it the general name “Zeitbeleg” stands.
+  // The view includes the evidence of every change; without it the general name “Zeitbeleg” is shown.
   const evidence = source.evidence.find((candidate) => candidate.id === change.evidenceId);
   const evidenceKindName = getEvidenceKindName(evidence?.evidenceKind ?? "", i18n);
   if (change.decidedDifferenceMs === null) {

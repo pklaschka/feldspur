@@ -9,7 +9,7 @@
     --row-height: calc(7.5 * var(--grid));
     /* A recording drawn as a line. */
     --recording-line-height: var(--grid);
-    /* Where the line of a sound recording and of a video lies from the top of the row. */
+    /* How far the line of a sound recording and of a video is from the top of the row. */
     --audio-line-top: calc(2 * var(--grid));
     --video-line-top: calc(4 * var(--grid));
 
@@ -39,7 +39,7 @@
 
   .trackLane {
     position: relative;
-    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    /* Only a part of a long axis is laid out; anything outside that part must not widen it. */
     overflow-x: clip;
   }
 

@@ -58,7 +58,7 @@ describe("order of typing up", () => {
   });
 
   it("puts a margin note directly after its entry", () => {
-    // Given a margin note of T-02 · 1 that lies on a later scan page than T-02 · 2
+    // Given a margin note of T-02 · 1 that is on a later scan page than T-02 · 2
     const marginNote: DiaryEntryView = {
       ...findDiaryEntry("T-02 · 3"),
       id: "e-margin",

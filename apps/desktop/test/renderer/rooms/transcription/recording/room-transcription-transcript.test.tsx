@@ -208,7 +208,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     // When a line is created
     await type(getNewTranscriptLineField(), "Die kennt hier jeden.");
     await pressKey({ key: "Enter" });
-    // Then the text is back, the line is gone from the list, and a message stands above the row
+    // Then the text is back, the line is gone from the list, and a message is shown above the row
     expect(getNewTranscriptLineField().value).toBe("Die kennt hier jeden. ");
     expect(getRows()).toHaveLength(4);
     expect(
@@ -361,7 +361,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     await act(async () => getButton("Zeit hierher, Zeile 10:39:48").focus());
     // When the button in focus is pressed three times
     for (let pressCount = 0; pressCount < 3; pressCount++) await click(document.activeElement);
-    // Then each line got the point heard once, although the first one stands behind the second by then
+    // Then each line was set once to the playback's position, although the first one comes after the second by then
     expect(backend.updateTranscriptLine.mock.calls.map(([transcriptLineId]) => transcriptLineId)).toEqual([
       "first",
       "second",

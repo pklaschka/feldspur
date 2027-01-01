@@ -109,9 +109,9 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
 }
 
 /**
- * The files the change the view answers moved on the timeline, each with where it lay before.
+ * The files moved on the timeline by the change that the view answers, each with where it was before.
  *
- * @param previousStartPlainDateTimeMsBySourceId Where the files lay before the change, by source id; empty for a view
+ * @param previousStartPlainDateTimeMsBySourceId Where the files were before the change, by source id; empty for a view
  *   that answers no change of the session's files.
  */
 export function getPlacementsBeforeChange(

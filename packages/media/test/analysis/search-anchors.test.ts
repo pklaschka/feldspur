@@ -155,7 +155,7 @@ describe("search for anchors", () => {
     const [closeProposal] = search().proposals;
     expect(closeProposal).toMatchObject({ method: "audio-correlation", confidence: "low" });
 
-    // When: the estimate lies five minutes away
+    // When: the estimate is five minutes away
     store.updateDevice(camera.id, { clockOffsetMs: 350_000 });
 
     // Then

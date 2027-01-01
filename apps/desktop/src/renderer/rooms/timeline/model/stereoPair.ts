@@ -13,7 +13,7 @@ export interface StereoPairSide {
   deviceLabel: string;
   /** Whether the file has a picture to show while it sounds. */
   isVideo: boolean;
-  /** Whether Feldspur only assumes where the file lies on the time axis (`isPlacementUncertain`). */
+  /** Whether Feldspur only assumes where the file is on the time axis (`isPlacementUncertain`). */
   isPlacementUncertain: boolean;
   /** Where in the file listening starts, in ms from its start. */
   startMediaMs: number;

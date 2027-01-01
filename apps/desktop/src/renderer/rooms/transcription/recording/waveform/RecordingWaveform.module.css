@@ -1,7 +1,7 @@
 /*
  * The waveform of the open recording (`RecordingWaveform.tsx`): a window one tile wide onto a film that holds the
- * tiles and marks at their points of the file. The slider carries two variables the player's point writes:
- * `--window-start-tiles` shifts the film, `--playback-mark-fraction` places the mark. Each mark says where it lies
+ * tiles and marks at their points of the file. The slider has two variables that are set from the player's point:
+ * `--window-start-tiles` shifts the film, `--playback-mark-fraction` places the mark. Each mark has its own position
  * (`--mark-start-tiles`, `--mark-length-tiles`), counted in tiles from the start of the file.
  */
 @layer app {

@@ -27,7 +27,7 @@ const ROW_ID_PATTERNS = {
 /** So many rows come back with one INSERT at most, so that no statement grows without bound. */
 const MAX_ROWS_PER_INSERT = 500;
 
-/** Where the values of an INSERT begin; what stands before (table and columns) never contains it. */
+/** Where the values of an INSERT begin; what comes before (table and columns) never contains it. */
 const INSERT_VALUES_MARKER = " VALUES(";
 
 /** Puts INSERTs into the same table that follow one another into one group, every other statement on its own. */

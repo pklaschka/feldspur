@@ -11,7 +11,7 @@ import styles from "./RunningCard.module.css";
 
 /**
  * The card while the export of this session runs (design `ordner-laeuft`): “Ausgabe läuft”, the bar, below it how many
- * files lie in the folder and the remaining time, “Abbrechen” with the note that finished files stay, and that work can
+ * files are in the folder and the remaining time, “Abbrechen” with the note that finished files stay, and that work can
  * go on while the computer stays awake. After “Abbrechen” the button is off and the card says “Bricht ab …”. While all
  * sessions are being exported the heading also says which one this is, and “Abbrechen” cancels them all.
  */
@@ -73,7 +73,7 @@ export function RunningCard(props: { exportRun: ExportRun; headingRef: Ref<HTMLH
   );
 }
 
-/** Below the bar: how many files lie in the folder; before writing, the running step with its count. */
+/** Below the bar: how many files are in the folder; before writing, the running step with its count. */
 function RunningCount(props: { exportProgress: ExportProgress | null }) {
   const { i18n, t } = useLingui();
   const { exportProgress } = props;

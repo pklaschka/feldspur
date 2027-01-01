@@ -297,7 +297,7 @@ describe("the stretch of time an axis spans", () => {
   });
 });
 
-/** Where a stretch of time lies on an axis. */
+/** Where a stretch of time is on an axis. */
 function getPartOf(axisRange: AxisRange, range: AxisRange) {
   return {
     startAxisFraction: getAxisFraction(axisRange, range.startPlainDateTimeMs),

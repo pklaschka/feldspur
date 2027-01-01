@@ -2,7 +2,7 @@
  * Segmented choice (`Segmented.tsx`): radio buttons as a connected row. `.segmented` is the frame, each choice a
  * `.segment` (the label around its radio button, which itself is not drawn). The same look leads to places
  * (`SegmentedNav`): then the frame is a `<nav>` and each `.segment` a link, chosen while it is `aria-current`; a
- * tooltip may stand between two links, which is why the outer segments are found by their type.
+ * tooltip may be between two links, which is why the outer segments are found by their type.
  */
 @layer ui {
   .segmented {
@@ -52,7 +52,7 @@
     justify-content: center;
     padding-inline: var(--space-3);
     text-align: center;
-    /* The line to the neighbour is a shadow, not a border: the ring of the chosen segment can then lie over it. */
+    /* The line to the neighbour is a shadow, not a border: the ring of the chosen segment can then cover it. */
     box-shadow: calc(-1 * var(--hairline)) 0 0 var(--line-2);
     transition-timing-function: var(--ease-out);
     transition-duration: var(--motion-fast);
@@ -81,8 +81,8 @@
     }
 
     /*
-     * Not by color alone: the chosen segment is semibold and carries a ring. The ring lies on the frame and on the
-     * lines to both neighbours, so there is one line around the segment, round where the frame is round.
+     * Not by color alone: the chosen segment is semibold and carries a ring. The ring covers the frame and the lines to
+     * both neighbours, so there is one line around the segment, round where the frame is round.
      */
     &:has(:checked),
     &[aria-current] {

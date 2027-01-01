@@ -22,8 +22,8 @@
     /* Of every pixel the room is wider than in the design, the column gets this share. */
     --growing-share: 0.75;
     /*
-     * What stands above and below the picture in a wide column: head, time, waveform, buttons, two short notes and the
-     * import beside them. So nothing has to be scrolled until there are more notes.
+     * The height of what is above and below the picture in a wide column: head, time, waveform, buttons, two short
+     * notes and the import beside them. So nothing has to be scrolled until there are more notes.
      */
     --height-beside-picture: calc(125 * var(--grid));
     --recording-pane-width-most: calc((100cqb - var(--height-beside-picture)) * 16 / 9);

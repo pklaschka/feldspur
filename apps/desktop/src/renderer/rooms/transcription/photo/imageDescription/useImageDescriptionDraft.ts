@@ -57,7 +57,7 @@ export function useImageDescriptionDraft(sessionId: string, image: SourceView): 
   });
   // Takes over the description from the project unless it is the one this sheet stored.
   const adoptProjectChange = useEffectEvent(() => {
-    // From the cache, not from the last rendering: that one may lie one own save behind.
+    // From the cache, not from the last rendering: that one may be one of our own saves behind.
     const sessionView = queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey);
     const latestImage = sessionView?.sources.find((source) => source.id === image.id);
     const memory = memoryRef.current;

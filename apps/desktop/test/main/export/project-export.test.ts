@@ -136,7 +136,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const { store, ids, out } = await createProject();
     // When: both are exported with originals and project file
     const result = await exportAll(store, ids, out, { ...OPTS, originals: true, roCrate: true });
-    // Then: the copy of the project file lies exactly once at the top, and the LIESMICH names it
+    // Then: the copy of the project file is at the top level exactly once, and the LIESMICH names it
     expect(result.isComplete).toBe(true);
     expect(result.files).toContain("Marktstudie.feldspur");
     expect(readdirSync(out)).toContain("Marktstudie.feldspur");
@@ -222,7 +222,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   });
 
   it("exports no session of which nobody knows the day", async () => {
-    // Given: a recording that lies by a typed time only, in a session that follows its material
+    // Given: a recording placed only by a typed time, in a session that follows its material
     const { store, ids, out } = await createProject();
     const [sessionId] = ids;
     store.updateSession(sessionId!, { isDateFollowingMaterial: true, isDateUnknown: true });

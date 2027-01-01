@@ -1,7 +1,8 @@
 /**
- * What stands at the same time elsewhere while a recording runs (“Andere Spuren”): other recordings that begin, their
- * lines, photos and diary entries, each at its point in the open recording, and the list that sets them between the
- * recording's own lines. Pure, tested in `apps/desktop/test/renderer/rooms/transcription/recording/room-transcription-external-transcript-items.test.ts`.
+ * What happens elsewhere at the same time while a recording runs (“Andere Spuren”): other recordings that begin, their
+ * lines, photos and diary entries, each at its point in the open recording, and the list that puts them between the
+ * recording's own lines. Pure, tested in
+ * `apps/desktop/test/renderer/rooms/transcription/recording/room-transcription-external-transcript-items.test.ts`.
  */
 import type { DiaryEntryView, SessionView, SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { isRecording } from "../../../../model/index.ts";
@@ -51,8 +52,8 @@ interface RecordingStart {
 }
 
 /**
- * Which of two rows at the very same point stands first: a recording that begins, diary and photos, then lines of
- * other tracks, own lines last.
+ * Which of two rows at the very same point comes first: a recording that begins, diary and photos, then lines of other
+ * tracks, own lines last.
  */
 const SAME_TIME_RANKS = {
   recordingStart: 0,
@@ -63,7 +64,7 @@ const SAME_TIME_RANKS = {
 } as const satisfies Record<string, number>;
 
 /**
- * What stands in other tracks during a recording: the starts of other recordings, their lines, photos and diary entries
+ * What is in other tracks during a recording: the starts of other recordings, their lines, photos and diary entries
  * with a time of day inside the recording's time on the time axis, by time.
  *
  * @param source The open recording.
@@ -89,7 +90,7 @@ export function getExternalTranscriptItems(
     externalTranscriptItems.push({ kind: "photo", key: `photo:${photo.id}`, atMediaMs, source: photo });
   }
   for (const diaryEntry of sessionView.diaryEntries) {
-    // An entry lies where it was noted: at the end of the time it looks back on.
+    // An entry is placed where it was noted: at the end of the time it looks back on.
     const notedAtPlainDateTimeMs = diaryEntry.lookbackRange?.endPlainDateTimeMs ?? null;
     if (!isDuringRecording(notedAtPlainDateTimeMs)) continue;
     const atMediaMs = notedAtPlainDateTimeMs - startPlainDateTimeMs;
@@ -99,8 +100,8 @@ export function getExternalTranscriptItems(
 }
 
 /**
- * The rows of the list of lines: the recording's own lines with what stands in other tracks between them, by their
- * point in the recording; at the very same point the own line comes last.
+ * The rows of the list of lines: the recording's own lines with the items of other tracks between them, by their point
+ * in the recording; at the very same point the own line comes last.
  *
  * @param transcriptLines The lines of the open recording as the project holds them, sorted by their time mark.
  * @param transcriptLinesBeingCreated Lines typed a moment ago that are on their way into the project; they show at
@@ -207,7 +208,7 @@ function getRecordingStarts(
   });
 }
 
-/** The lines written to other recordings whose moment lies inside the open recording. */
+/** The lines written to other recordings whose moment falls within the open recording. */
 function getExternalTranscriptLines(
   sessionView: Pick<SessionView, "sources" | "transcriptLines">,
   source: SourceView,

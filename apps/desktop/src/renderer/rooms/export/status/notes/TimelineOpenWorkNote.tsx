@@ -5,8 +5,8 @@ import { StatusCardNote } from "../StatusCard.tsx";
 
 /**
  * The sentence on a card of the room “Ausgabe” while points of the time axis are still open: how many, that the
- * session transcript shows them as they lie, and the link “Offene Punkte zeigen”, which opens the list “Offen” in the
- * header. Reads both from `SessionOpenWorkProvider` and draws nothing while none are open.
+ * session transcript shows them as they are placed now, and the link “Offene Punkte zeigen”, which opens the list
+ * “Offen” in the header. Reads both from `SessionOpenWorkProvider` and draws nothing while none are open.
  */
 export function TimelineOpenWorkNote() {
   const { openCountByRoomId, showOpenWork } = useSessionOpenWork();

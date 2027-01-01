@@ -6,7 +6,7 @@
  */
 import type { Id, ProjectStore } from "@feldspur/core";
 
-/** A frame as far as its place on a scan page counts: the page it lies on and its box (relative, 0 … 1). */
+/** A frame reduced to its place on a scan page: the page it is on and its box (relative, 0 … 1). */
 type PlacedFrame = { scanId: Id; scanPageIndex: number; x: number; y: number; width: number; height: number };
 
 /**

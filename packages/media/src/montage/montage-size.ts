@@ -20,7 +20,7 @@ interface MontageBytesEstimate {
 
 /**
  * Image with running video, kbit/s, for the size estimate: a medium value. The encoders aim for quality, not a bit rate
- * (see `getEncoderCandidates` in `montage-encoder.ts`); calm images lie below, busy ones above. The learned factor in
+ * (see `getEncoderCandidates` in `montage-encoder.ts`); calm images need less, busy ones more. The learned factor in
  * the app evens out the rest.
  */
 const VIDEO_KBPS = 3000;
@@ -43,13 +43,13 @@ export const DEVICE_TRACK_KBPS = 128;
 
 /**
  * Image without running video (card, time of day on an empty background), kbit/s: one frame per second. Measured are 13
- * to 22 with libx264 and up to 50 with OpenH264; hardware encoders save less, so the value lies above.
+ * to 22 with libx264 and up to 50 with OpenH264; hardware encoders save less, so the value is higher.
  */
 const STILL_KBPS = 100;
 
 /**
  * Size of the image with running video at each frame height, compared with 720 pixels at equal quality: small images
- * need more per pixel. Measured with libx264 (360: 0.30 to 0.37, 1080: 1.7 to 3.3); 540 lies in between.
+ * need more per pixel. Measured with libx264 (360: 0.30 to 0.37, 1080: 1.7 to 3.3); 540 is in between.
  */
 const SIZE_BY_HEIGHT = { 360: 0.34, 540: 0.62, 720: 1, 1080: 2.4 } as const satisfies Record<
   (typeof RESOLUTIONS)[number],

@@ -67,7 +67,7 @@ export function getOtherPlacementBasisKinds(source: SourceView): PlacementBasisK
   );
 }
 
-/** In place of `PLACEMENT_BASIS_TEXT.mainImage` for a photo: it lies in a stack of photos that show the same. */
+/** In place of `PLACEMENT_BASIS_TEXT.mainImage` for a photo: it is in a stack of photos that show the same. */
 function getStackedPhotoPlacementBasisText(linkedFileLabel: string) {
   return msg({
     comment:

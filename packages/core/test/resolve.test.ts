@@ -86,7 +86,7 @@ describe("time resolution: special cases", () => {
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
     const pl = timeline.placements.get("LEIH.MP4")!;
-    // Then: it lies 5 s before the clap via the anchor
+    // Then: it is placed 5 s before the clap via the anchor
     expect(toPlainTimeString(pl.startPlainDateTimeMs)).toBe("10:40:25");
     expect(pl.basis.kind).toBe("anchor");
     expect(pl.basis.detail).toBe("Sync-Signal mit V-02");
@@ -152,7 +152,7 @@ describe("time resolution: special cases", () => {
     const cam = timeline.deviceClocks.get("camA")!;
     expect(cam.basis).toBe("spoken");
     expect(cam.offsetMs).toBe(167_000);
-    // The first clip has no announcement, but lies correctly via the synced clock.
+    // The first clip has no announcement, but is placed correctly via the synced clock.
     expect(toPlainTimeString(timeline.placements.get("C0012.MP4")!.startPlainDateTimeMs)).toBe("10:16:00");
     expect(timeline.placements.get("C0012.MP4")!.status).toBe("check"); // ± 2,2 s
   });
@@ -331,7 +331,7 @@ describe("time resolution: special cases", () => {
     const input = createPhotoOnCamera({ clap: false });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
-    // Then: the camera stays at the manual entry, the photo follows it, the second clip lies as without the anchor
+    // Then: the camera stays at the manual entry, the photo follows it, the second clip is placed as without the anchor
     const without = resolveTimeline({ ...input, anchors: [] });
     expect(timeline.deviceClocks.get("camA")!.basis).toBe("manual");
     expect(timeline.deviceClocks.get("phoneB")!.basis).toBe("anchor");
@@ -370,7 +370,7 @@ describe("time resolution: special cases", () => {
     input.devices.find((device) => device.id === "phoneB")!.timestampsAreUTC = true;
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
-    // Then: the photo lies in Berlin local time
+    // Then: the photo is placed in Berlin local time
     expect(toPlainTimeString(pl.startPlainDateTimeMs)).toBe("10:40:50");
   });
 
@@ -382,7 +382,7 @@ describe("time resolution: special cases", () => {
     input.devices.find((device) => device.id === "phoneB")!.timeZone = "UTC";
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
-    // Then: the photo lies in session time
+    // Then: the photo is placed in session time
     expect(toPlainTimeString(pl.startPlainDateTimeMs)).toBe("10:40:50");
   });
 
@@ -414,7 +414,7 @@ describe("time resolution: special cases", () => {
   });
 
   it("a contradicting second anchor is reported", () => {
-    // Given: a second anchor that lies 10 s off from the clap
+    // Given: a second anchor that is 10 s off the clap
     const input = createTestMarket();
     input.anchors.push({
       id: "bad",
@@ -575,7 +575,7 @@ describe("follow-up recordings and pages from several images", () => {
     });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
-    // Then: the frame counts for the page, and the image lies like the page
+    // Then: the frame counts for the page, and the image is placed like the page
     const main = timeline.placements.get("Tagebuch_S02.jpg")!;
     const part = timeline.placements.get("S02b")!;
     expect(toOptionalPlainTimeString(main.endPlainDateTimeMs)).toBe("10:35:00");
@@ -604,7 +604,7 @@ describe("follow-up recordings and pages from several images", () => {
     });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
-    // Then: the page lies as before, and the note has neither a place on the axis nor in the context
+    // Then: the page is placed as before, and the note has neither a place on the axis nor in the context
     expect(timeline.placements.get("Tagebuch_S01.jpg")).toEqual(before);
     expect(timeline.diaryEntryPlacements.has("note")).toBe(false);
     expect(timeline.context.some((contextItem) => contextItem.diaryEntryId === "note")).toBe(false);
@@ -816,7 +816,7 @@ describe("what a device's clock showed for a file", () => {
   });
 
   it("the clock's reading at the start of the file takes the point of the evidence and the date correction into account", () => {
-    // Given: the camera's clock stood a day early, its time read at 0:30 into the clip
+    // Given: the camera's clock was a day behind, its time read at 0:30 into the clip
     const input = createTestMarket();
     const camera = { ...input.devices.find((device) => device.id === "camA")!, dateShiftDays: 1 };
     const evidence = createClipEvidence({

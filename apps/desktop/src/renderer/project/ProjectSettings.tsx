@@ -27,7 +27,7 @@ const PROJECT_PART_LABEL = {
   backups: msg({ comment: "Part of “Projekt und Datensatz”", message: "Sicherungen" }),
   /** The log of everything that was changed in the project. */
   log: msg({ comment: "Part of “Projekt und Datensatz”", message: "Änderungsprotokoll" }),
-  /** Where the originals of every session lie and how they stand. */
+  /** Where the originals of every session are stored and what state they are in. */
   originals: msg({ comment: "Part of “Projekt und Datensatz”", message: "Originaldateien" }),
 } as const satisfies Record<string, MessageDescriptor>;
 

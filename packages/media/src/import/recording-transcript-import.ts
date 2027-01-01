@@ -27,7 +27,7 @@ interface ParsedRecordingTranscript {
   untimedTranscriptLineCount: number;
 }
 
-/** A line as it stands in the file, its time `null` if it cannot be read. */
+/** A line as it is written in the file, its time `null` if it cannot be read. */
 interface RecordingTranscriptFileLine {
   atMediaMs: number | null;
   speaker: string;
@@ -243,9 +243,9 @@ function isCueNumber(textLine: string | undefined) {
 }
 
 /**
- * Whether a line stands where the times of a cue belong but holds none that can be read (“00:0O:12 --> 00:00:14”, or
- * times without the arrow between them): with a digit in it, at the start of a block or behind the number or name
- * there. An arrow anywhere else is spoken text.
+ * Whether a line is where the times of a cue belong but holds none that can be read (“00:0O:12 --> 00:00:14”, or times
+ * without the arrow between them): with a digit in it, at the start of a block or behind the number or name there. An
+ * arrow anywhere else is spoken text.
  */
 function isUnreadableCueTime(textLines: readonly string[], textLineIndex: number): boolean {
   const textLine = textLines[textLineIndex]!;

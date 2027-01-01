@@ -19,7 +19,7 @@ interface PointInStage {
   y: number;
 }
 
-/** Where a spot that must stay in place while zooming lies: in the scrolled content and in the stage. */
+/** The position of a spot that must stay in place while zooming: in the scrolled content and in the stage. */
 interface AnchoredSpot {
   /** As a fraction of the width of the scrolled content. */
   contentFractionX: number;
@@ -41,13 +41,13 @@ const ZOOM_ROUNDING = 100_000;
 /**
  * The zoom of a scan page, as in v0.5: Ctrl or ⌘ with the wheel zooms at the pointer (also pinching on a touchpad),
  * the wheel alone scrolls; steps for the commands. The spot under the pointer (or the middle) stays where it is: the
- * scroll position follows after the page was laid out anew. A component that should start at the whole page again for
- * another scan page gets a new `key`.
+ * scroll position is adjusted after the page has its new layout. A component that should start at the whole page again
+ * for another scan page gets a new `key`.
  */
 export function useScanPageZoom(): ScanPageZoom {
   const stageRef = useRef<HTMLDivElement>(null);
   const [zoomFactor, setZoomFactor] = useState(1);
-  // Where the spot that must stay in place lay before the zoom.
+  // Where the spot that must stay in place was before the zoom.
   const anchoredSpotRef = useRef<AnchoredSpot | null>(null);
   // The zoom factor last asked for, which several wheel events between two renders (a touchpad pinches fast) build on;
   // the state alone would give each of them the same old factor and swallow all but the last.

@@ -15,7 +15,7 @@
     }
   }
 
-  /* Legend and zoom stand at the right end and stay together when the bar wraps. */
+  /* Legend and zoom are at the right end and stay together when the bar wraps. */
   .view {
     display: flex;
     gap: var(--space-3);

@@ -1,9 +1,9 @@
 /**
  * Text over several lines that is cut after a given number of them and ends in “…”: the description below a picture
- * in the lightbox, the place a search hit stands at.
+ * in the lightbox, the place where a search hit was found.
  *
  * Why it is a component: CSS has no property for this that the app's Chromium supports under its standard name, so the
- * three declarations that do work, and the reason for them, stand in one place (`LineClampedText.module.css`).
+ * three declarations that do work, and the reason for them, are kept in one place (`LineClampedText.module.css`).
  *
  * How it works: `display: -webkit-box` with `-webkit-box-orient: vertical` makes the element an old flexbox whose
  * lines are counted, `-webkit-line-clamp` gives the count, and `overflow: hidden` hides the rest. The browser then
@@ -24,7 +24,7 @@ import styles from "./LineClampedText.module.css";
 
 /** Properties of `LineClampedText`. */
 export interface LineClampedTextProps {
-  /** How many lines are shown at most, from 1; what stands beyond them is cut, with “…” at the end of the last. */
+  /** How many lines are shown at most, from 1; anything beyond them is cut, with “…” at the end of the last. */
   maxLineCount: number;
   /** Whether the text is a paragraph of its own (`<p>`); otherwise it is a `<span>` within the text around it. */
   isParagraph?: boolean;

@@ -30,7 +30,7 @@ interface DecisionPointActionsOptions {
  * to 0; “Zu den Uhren” opens the task “Uhren”.
  *
  * @returns `decisionPointActions` for the rows (`DecisionPointRow`), `confirmPlace`, the function “Lage passt” and
- *   `Mod+Enter` call, and `sessionChangeMutation`, whose error stands above the list.
+ * `Mod+Enter` call, and `sessionChangeMutation`, whose error is shown above the list.
  */
 export function useDecisionPointActionsMutation(options: DecisionPointActionsOptions) {
   const { t } = useLingui();

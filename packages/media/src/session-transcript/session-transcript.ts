@@ -51,7 +51,7 @@ export interface SessionTranscriptOptions {
   episodes?: boolean;
 }
 
-/** Order of the kinds when two lines stand at the same position and the same time of day. */
+/** Order of the kinds when two lines are at the same position and the same time of day. */
 const ORDER: Record<SessionTranscriptKind, number> = {
   card: 0,
   episode: 1,
@@ -87,7 +87,7 @@ export function createSessionTranscript(
       .map((source) => source.id),
   );
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
-  // the video runs one more minute, so its position surely lies in the video.
+  // the video runs one more minute, so its position is certain to be within the video.
   const events = [
     ...timelineInput.sources
       .filter((source) => source.sourceKind !== "audio" && source.sourceKind !== "video")
@@ -164,8 +164,8 @@ export function createSessionTranscript(
       },
     },
   ];
-  // At the same position: what lies before the montage, card and episode head, then by time of day, at the same time of
-  // day by kind.
+  // At the same position: first what is before the montage, card and episode head, then by time of day, at the same
+  // time of day by kind.
   const montageStartPlainDateTimeMs = plan.segments[0]?.startPlainDateTimeMs ?? -Infinity;
   const getSortRank = ({ entry, plainDateTimeMs = Infinity }: SessionTranscriptEntryDraft) => {
     if (plainDateTimeMs < montageStartPlainDateTimeMs) return 0;

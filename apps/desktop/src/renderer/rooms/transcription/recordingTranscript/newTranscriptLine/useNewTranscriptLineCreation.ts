@@ -138,7 +138,7 @@ function useFailedTranscriptLineTexts(sourceId: string) {
 }
 
 /**
- * The lines on their way. Each stands in the list until the project's own line does: the answer reaches the cache
+ * The lines on their way. Each is shown in the list until the project's own line is: the answer reaches the cache
  * before the components are told, and a line forgotten right away would be gone for a moment.
  */
 function useTranscriptLinesBeingCreated(projectTranscriptLines: readonly TranscriptLineView[]) {

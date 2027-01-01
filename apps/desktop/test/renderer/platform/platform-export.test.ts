@@ -178,11 +178,11 @@ describe("the running export in the cache", () => {
     const answerOverviews = () => heldBackOverviewAnswers.splice(0).forEach((answer) => answer());
     announce(EXPORT_RUN);
 
-    // When: the run is over, but the main process has not said yet what lies in the folder now
+    // When: the run is over, but the main process has not said yet what is in the folder now
     isOverviewHeldBack = true;
     announce(null);
     await vi.waitFor(() => expect(heldBackOverviewAnswers).toHaveLength(1));
-    // Then: the run still stands as it was said last
+    // Then: the run is still as last reported
     expect(getRun()).toEqual(EXPORT_RUN);
     // When: the answer is there, Then: the run is gone
     answerOverviews();

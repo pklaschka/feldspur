@@ -2,15 +2,15 @@
  * Look of the viewer: one look for the exported HTML file and for the room “Vorschau” (preview) of the app, which
  * shows the same skeleton in a frame. Both take `VIEWER_CSS` from here; nothing else styles the viewer.
  *
- * Two cascade layers. `skeleton` (`skeleton.css`) holds what the skeleton needs to stand at all: how its parts lie,
- * what the script switches via `data-` attributes and variables (`--font-scale`, `--zoom-offset`, `--zoom-width`,
+ * Two cascade layers. `skeleton` (`skeleton.css`) holds what the skeleton needs to work at all: how its parts are laid
+ * out, what the script switches via `data-` attributes and variables (`--font-scale`, `--zoom-offset`, `--zoom-width`,
  * `--label-width`, `--track-width`), and the dialogs. `design` (`style/*.css`) lays the approved design over it
- * (`docs/redesign/entwurf/mock.html?s=vorschau`, `?s=vorschau-kontext`): a later layer wins whatever the
- * specificity, so a plain selector there restyles any part. (`!important` runs the other way round.)
+ * (`docs/redesign/entwurf/mock.html?s=vorschau`, `?s=vorschau-kontext`): a later layer wins whatever the specificity,
+ * so a plain selector there restyles any part. (`!important` runs the other way round.)
  *
  * The values come from the app's tokens (`apps/desktop/src/renderer/styles/tokens.css`). The app's frame loads that
  * file itself; the HTML file carries a copy (`tokens.css` here, kept equal by a test) as
- * `STANDALONE_VIEWER_TOKENS_CSS`. Both stand outside the layers.
+ * `STANDALONE_VIEWER_TOKENS_CSS`. Both are outside the layers.
  *
  * What only one of the two shows hangs on `data-viewer-variant` at the root (`standalone` or `embedded`): the head with
  * title, day and place, the hint for a missing video, one column on a phone, print (`style/standalone.css`).

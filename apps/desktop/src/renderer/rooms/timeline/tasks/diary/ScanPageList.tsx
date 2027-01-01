@@ -29,7 +29,7 @@ export interface ScanPageListProps {
 /** Properties of `ScanPageListItem`. */
 interface ScanPageListItemProps {
   scanPage: ScanPageView;
-  /** Where the scan page stands in its scan, counted from 1: its name while it has no page label. */
+  /** The position of the scan page in its scan, counted from 1: used as its name while it has no page label. */
   numberInScan: number;
   /** Whether the task shows this scan page. */
   isShown: boolean;
@@ -113,8 +113,8 @@ function DiaryEntryCount({ count }: { count: number }) {
 
 /**
  * One scan page in the list: a small sheet (two halves for a double page, dashed while the page is open), its label in
- * the notebook (“S. 2–3”) and below it where it stands: “2 Einträge” (entries with a time), “Forts., 1 Eintrag” where
- * an entry of the page before goes on here, “Fortsetzung” where that is all, “kein Eintrag” for a page marked so, “noch
+ * the notebook (“S. 2–3”) and below it its status: “2 Einträge” (entries with a time), “Forts., 1 Eintrag” where an
+ * entry of the page before goes on here, “Fortsetzung” where that is all, “kein Eintrag” for a page marked so, “noch
  * offen” with a dot for one still to be sorted.
  */
 function ScanPageListItem(props: ScanPageListItemProps) {
@@ -150,8 +150,8 @@ function ScanPageListItem(props: ScanPageListItemProps) {
 }
 
 /**
- * The second line of a scan page in the list: where it stands. Counted are the entries “Mit Uhrzeit” that begin here;
- * a page with context or margin notes only says so instead of “0 Einträge”.
+ * The second line of a scan page in the list: its status. It counts the entries “Mit Uhrzeit” that begin here; a page
+ * with context or margin notes only says so instead of “0 Einträge”.
  */
 function getStatus(scanPage: ScanPageView, timedDiaryEntryIds: ReadonlySet<string>): ReactNode {
   const continuedCount = scanPage.continuedDiaryEntryIds.length;

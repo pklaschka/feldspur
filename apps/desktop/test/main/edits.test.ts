@@ -130,7 +130,7 @@ describe("checking positions", () => {
       note: "",
     });
 
-    // Then: the evidence says so in the log, and the photo lies there with that uncertainty
+    // Then: the evidence says so in the log, and the photo is placed there with that uncertainty
     const placed = getSourceView(session.id, photo.id);
     const manual = placed.evidence.find((evidence) => evidence.evidenceKind === "manual")!;
     expect(store.getEvidence(manual.id).detail).toBe("Von Hand, geschätzt");
@@ -211,7 +211,7 @@ describe("Times by hand", () => {
       precision: "approx",
       note: "",
     });
-    // Then: it lies there, exact to the minute
+    // Then: it is placed there, exact to the minute
     const result = getSourceView(session.id, photo.id);
     expect(toPlainTimeString(result.startPlainDateTimeMs!)).toBe("10:40:00");
     expect(result.evidence[0]).toMatchObject({
@@ -383,7 +383,7 @@ describe("Times by hand", () => {
     });
     // When
     removeEvidence(store, wrongTime.id);
-    // Then: the decision stands, and nothing contradicts it any more
+    // Then: the decision still applies, and nothing contradicts it any more
     expect(getSourceView(session.id, video.id)).toMatchObject({
       placementBasisKind: "checked",
       decision: { placementBasisId: metadata!.id },
@@ -516,7 +516,7 @@ describe("Times by hand", () => {
     // Then
     expect(getPlainTimeString(store)).toBe("11:20:00");
 
-    // When: the project is copied like for a backup, which writes every row anew
+    // When: the project is copied as for a backup, which rewrites every row
     const copyPath = join(folder, "Sicherung.feldspur");
     store.backupTo(copyPath);
     const copiedStore = ProjectStore.open(copyPath);
@@ -898,7 +898,7 @@ describe("Deciding a contradiction", () => {
     });
     const stale = getSourceView(session.id, src.id);
     expect(stale.conflict.state).toBe("stale");
-    // When: the announced time is chosen anew
+    // When: the announced time is chosen in a new decision
     decidePlacement(store, {
       sourceId: src.id,
       evidenceId: spoken.id,
@@ -1189,7 +1189,7 @@ describe("what the view says about the clock of a position", () => {
 
   it("a file that lies by its device's clock says so, and what the clock showed", () => {
     const { session, video } = seed();
-    // Then: the camera's video lies by the camera's clock, which showed 10:18:47 at its start
+    // Then: the camera's video is placed by the camera's clock, which showed 10:18:47 at its start
     expect(getSourceView(session.id, video.id)).toMatchObject({
       placementClock: "device",
       deviceClockStartPlainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
@@ -1207,7 +1207,7 @@ describe("what the view says about the clock of a position", () => {
       precision: "exact",
       note: "",
     });
-    // Then: it lies at 10:30 by true time, while the camera's clock showed 10:18:47
+    // Then: it is at 10:30 by true time, while the camera's clock showed 10:18:47
     expect(getSourceView(session.id, video.id)).toMatchObject({
       startPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
       placementClock: "reference",

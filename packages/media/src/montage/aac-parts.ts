@@ -3,11 +3,11 @@
  * manages about 50 to 110 times real time per track; for long sessions the export waited for the audio at the end. Here
  * the track is cut into parts of two minutes, each part encoded on its own and the result joined without re-encoding.
  *
- * So nothing clicks at the seams: AAC works in blocks of 1024 samples that overlap with the block before. All parts
- * therefore lie on the same 1024 grid of the whole track, and each part is encoded with some lead-in and lead-out (the
- * same audio as in the neighbouring part). The blocks from lead-in and lead-out are discarded; at the seam the last
- * block of one part is thus followed by exactly the block that would have followed when encoding in one piece. A short
- * track (one part) is bit-identical to encoding in one piece.
+ * So nothing clicks at the seams: AAC works in blocks of 1024 samples that overlap with the block before. All parts are
+ * therefore aligned to the same 1024 grid of the whole track, and each part is encoded with some lead-in and lead-out
+ * (the same audio as in the neighbouring part). The blocks from lead-in and lead-out are discarded; at the seam the
+ * last block of one part is thus followed by exactly the block that would have followed when encoding in one piece. A
+ * short track (one part) is bit-identical to encoding in one piece.
  *
  * Context: helper module of `montage-video.ts` (“Ausgeben”, export step). Input are the montage's raw audio pieces
  * (PCM, 16 bit, stereo), output is one .m4a file per audio track for the cache.
@@ -116,7 +116,7 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
   if (found !== blocks)
     throw createBugError("media/aac-parts", `Audio track ${options.tag}: ${found} instead of ${blocks} AAC blocks`);
   // Join, then wrap into .m4a without encoding. The bitstream filter sets the times as ffmpeg writes them when encoding
-  // in one piece: the first block is the encoder's priming (lies before time 0), the last one ends with the audio.
+  // in one piece: the first block is the encoder's priming (it comes before time 0), the last one ends with the audio.
   const joined = join(options.folder, `${options.tag}.aac`);
   const target = createWriteStream(joined);
   try {

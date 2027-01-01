@@ -1,7 +1,7 @@
 /**
- * Where exports are written: the project's export folder and how it stands, the folder of a session's export inside
- * it, and the montage caches. Used by the export of a session (`session-export.ts`), of all sessions
- * (`project-export.ts`) and what the UI shows before one (`session-export-overview.ts`, `project-export-overview.ts`).
+ * Where exports are written: the project's export folder and its state, the folder of a session's export inside it, and
+ * the montage caches. Used by the export of a session (`session-export.ts`), of all sessions (`project-export.ts`) and
+ * what the UI shows before one (`session-export-overview.ts`, `project-export-overview.ts`).
  */
 import { accessSync, constants, existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -36,7 +36,7 @@ export function isFolder(path: string): boolean {
   }
 }
 
-/** How a folder to export into stands; an export never creates it (`requireExportFolder` in `packages/media`). */
+/** Whether a folder is ready to export into; an export never creates it (`requireExportFolder` in `packages/media`). */
 export function getExportFolderReadiness(exportFolder: string | null): ExportFolderReadiness {
   if (!exportFolder) return "notChosen";
   if (!isFolder(exportFolder)) return "missing";
@@ -91,7 +91,7 @@ export function getSessionExportFolder(
  *
  * @param options.getSessionExportFolder Where the next export goes; only asked if the session has several exports
  * there.
- * @returns null if none of the session's exports lies in the export folder.
+ * @returns null if none of the session's exports is in the export folder.
  */
 export function findExportRecordInFolder(
   store: ProjectStore,
@@ -110,7 +110,7 @@ export function findExportRecordInFolder(
  * The folder of a session's last export, if an export into `folder` leaves it behind next to it. Ask before the export
  * writes: from then on its own record is the newest.
  *
- * @returns null if the last finished export into this export folder lies in `folder` itself, or if there was none.
+ * @returns null if the last finished export into this export folder is in `folder` itself, or if there was none.
  */
 export function findFormerSessionExportFolder(store: ProjectStore, sessionId: string, folder: string): string | null {
   const formerFolder = store
@@ -137,10 +137,10 @@ function isWritable(folder: string): boolean {
 }
 
 /**
- * Whether what lies in the folder of one of the session's own records is still that export. The record outlives the
- * folder: the person may have deleted it and put one of their own in its place, or another drive has the same path.
- * One file of the export is enough, by its name or untouched since; an export that did not finish may have left none
- * that the record names.
+ * Whether what is in the folder of one of the session's own records is still that export. The record outlives the
+ * folder: the person may have deleted it and put one of their own in its place, or another drive has the same path. One
+ * file of the export is enough, by its name or untouched since; an export that did not finish may have left none that
+ * the record names.
  */
 function isExportStillThere({ folder, files, fileStamps, isIncomplete }: ExportRecord, sessionFolder: SessionFolder) {
   if (isOfOtherSession(sessionFolder)) return false;
@@ -161,7 +161,7 @@ function isOfOtherSession({ folder, baseName, sessionId }: SessionFolder): boole
 }
 
 /**
- * Whether something lies in a folder that no export of this session made: a folder like “2026-09-14_Wochenmarkt” is
+ * Whether a folder contains something that no export of this session made: a folder like “2026-09-14_Wochenmarkt” is
  * easily one the person created, with their own files in it. An empty one is free. An export says itself which session
  * it comes from; one from up to v0.5.0 does not and counts as this session's by the names of its document variables or
  * companion log.

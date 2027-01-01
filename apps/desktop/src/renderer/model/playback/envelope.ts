@@ -42,7 +42,7 @@ const COLUMN_HEIGHT_EXPONENT = 0.5;
 /** An amplitude ten times as high is this many decibels more. */
 const DECIBELS_PER_TENFOLD_AMPLITUDE = 20;
 
-/** The middle of a value lies this far behind its start, counted in values. */
+/** The middle of a value is this far after its start, counted in values. */
 const VALUE_MIDDLE_OFFSET = 0.5;
 
 /**

@@ -37,10 +37,10 @@ const OPEN_HINT = {
 } as const satisfies Record<OpenAction, MessageDescriptor>;
 
 /**
- * The card that appears at an item of the tracks under the pointer or in focus: its label and file, from when to
- * when it lies (for a diary entry: the stretch it looks back on), how long it is, whether its position still needs
- * a look, and what a double click does. One card serves all items, so that hundreds of them do not each carry one;
- * it keeps to itself which item it shows, and the tracks are not drawn anew.
+ * The card that appears at an item of the tracks under the pointer or in focus: its label and file, from when to when
+ * it lasts (for a diary entry: the stretch it looks back on), how long it is, whether its position still needs a look,
+ * and what a double click does. One card serves all items, so that hundreds of them do not each carry one; it keeps the
+ * item it shows in its own state, so the tracks do not re-render.
  */
 export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHoverCardProps) {
   const [itemId, setItemId] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHov
 /** What the card says about one item. */
 function ItemSummary({ timelineItem }: { timelineItem: TimelineItem }) {
   const { i18n } = useLingui();
-  // A diary entry lies on the axis only with the stretch it looks back on (`getTracks`), so `window` is there.
+  // A diary entry is on the axis only if it has the stretch it looks back on (`getTracks`), so `window` is set.
   const startPlainDateTimeMs =
     timelineItem.kind === "diaryEntry"
       ? timelineItem.diaryEntry.lookbackRange!.startPlainDateTimeMs

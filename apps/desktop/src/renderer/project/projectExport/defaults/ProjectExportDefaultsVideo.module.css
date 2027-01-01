@@ -1,7 +1,7 @@
 /* The group “Montagevideo” of the page “Vorgaben für die Ausgabe” (`ProjectExportDefaultsVideo.tsx`). */
 @layer app {
   .projectExportDefaultsVideo {
-    /* A switch is lower than a field, so the label beside it stands higher (`--label-drop` of `Field`). */
+    /* A switch is lower than a field, so the label beside it is placed higher (`--label-drop` of `Field`). */
     --switch-label-drop: 1px;
   }
 

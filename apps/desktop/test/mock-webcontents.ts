@@ -41,7 +41,7 @@ export function openExportWindow(
   return { webContents, exportRuns };
 }
 
-/** The UI's page is loaded anew, as Electron says it. */
+/** Reports that the UI's page is reloading, with the event Electron sends for it. */
 export function reloadPage(webContents: WebContents): void {
   webContents.emit("did-start-navigation", { isMainFrame: true, isSameDocument: false });
 }

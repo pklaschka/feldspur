@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * The picture of a scan page (`session/scan`): what stands in the place of one that cannot be shown and how it is
- * tried again, and the page in the lightbox as it is turned (`ui/Lightbox`).
+ * The picture of a scan page (`session/scan`): what is shown in place of one that cannot be shown and how it is tried
+ * again, and the page in the lightbox as it is turned (`ui/Lightbox`).
  */
 import { getKeyboardLayoutStore } from "@tanstack/hotkeys";
 import { act } from "react";

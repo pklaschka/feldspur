@@ -1,12 +1,13 @@
 /**
  * Circles between neighbouring folders, for the rule `feldspur/no-folder-circles` (`feldspur.mjs`): folder A needs
  * folder B, and B needs A, directly or around several corners. Then neither can be read, tested or moved without the
- * other, and at least one file usually lies in the wrong place: often a type or a pure function (the model) next to the
+ * other, and at least one file is usually in the wrong place: often a type or a pure function (the model) next to the
  * code that works with it (the controller) (#450).
  *
- * At every level of a source tree, a subfolder counts as one thing with everything in it, a file lying next to it as
- * another. What runs everywhere (`*.shared.ts`, with `index.shared.ts` as its door) counts apart from the rest of its
- * folder: once the code runs, it does not depend on it. That it may take types from there stays out of account. Circles among the files of one folder are not meant here.
+ * At every level of a source tree, a subfolder counts as one thing with everything in it, a file next to it as another.
+ * What runs everywhere (`*.shared.ts`, with `index.shared.ts` as its door) counts apart from the rest of its folder:
+ * once the code runs, it does not depend on it. That it may take types from there stays out of account. Circles among
+ * the files of one folder are not meant here.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -40,7 +41,7 @@ export function isShared(path) {
   return /\.shared\.tsx?$/.test(path);
 }
 
-/** What each folder and file needs of its neighbours, by the folder in which they lie side by side. */
+/** What each folder and file needs of its neighbours, by the folder in which they are side by side. */
 function getNeedsByLevel(tree) {
   const cached = cachedNeeds.get(tree);
   if (cached && Date.now() - cached.readAt < MAX_AGE_MS) return cached.needsByLevel;
@@ -67,8 +68,8 @@ function listCodeFiles(tree) {
 }
 
 /**
- * An import as a step between two neighbours: the folder in which both ways part, and what lies there on either side.
- * Null for an import within one folder's own files or out of the source tree.
+ * An import as a step between two neighbours: the folder in which the two paths diverge, and what is there on either
+ * side. Null for an import within one folder's own files or out of the source tree.
  */
 function getStep(file, target) {
   if (target.startsWith("..")) return null;
@@ -81,7 +82,7 @@ function getStep(file, target) {
   return from === to ? null : { level: fileParts.slice(0, depth).join("/"), from, to };
 }
 
-/** What lies at a depth of a path: a file with its name, a folder with a “/”, its shared part named apart. */
+/** What is at a depth of a path: a file with its name, a folder with a “/”, its shared part named separately. */
 function getNeighbour(parts, depth, path) {
   if (depth === parts.length - 1) return parts[depth];
   return `${parts[depth]}/${isShared(path) ? "*.shared.ts" : ""}`;

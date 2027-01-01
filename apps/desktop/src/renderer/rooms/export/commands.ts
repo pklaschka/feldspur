@@ -5,7 +5,7 @@
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
-/** The commands of the room: starting and cancelling the export, the export folder, what lies in it, and copying. */
+/** The commands of the room: starting and cancelling the export, the export folder, what is in it, and copying. */
 export const EXPORT_COMMANDS = defineCommands("rooms/export", {
   // lingui-set comment="Command in the room “Ausgabe” (output), on the sheet “Alle Tasten” and in the command search"
   startExport: { label: msg`Ausgeben`, keys: ["Mod+Enter"], ignoresKeyRepeat: true },

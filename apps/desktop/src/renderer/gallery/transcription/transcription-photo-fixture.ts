@@ -18,7 +18,7 @@ export const PHOTO_VIEW: SessionView = getViewWithChangedSources(DIARY_TRANSCRIP
   f5: { imageDescription: "Aushang mit den Fütterungszeiten" },
 });
 
-/** The same session where the photo without a description lies on top of a stack of three photos. */
+/** The same session where the photo without a description is on top of a stack of three photos. */
 export const VIEW_WITH_STACKED_PHOTOS: SessionView = {
   ...PHOTO_VIEW,
   sources: [

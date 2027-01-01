@@ -19,7 +19,7 @@ import type { ProjectInfo } from "./project.ts";
 import type { EpisodeView, GapView } from "./timeline.ts";
 import type { ContextView, DiaryEntryView, ScanPageView, SourceNoteView, TranscriptLineView } from "./transcription.ts";
 
-/** Where a file lay before the change that moved it (`SessionView.placementsBeforeChange`). */
+/** Where a file was on the timeline before the change that moved it (`SessionView.placementsBeforeChange`). */
 export interface PlacementBeforeChangeView {
   sourceId: string;
   startPlainDateTimeMs: number;
@@ -44,9 +44,9 @@ export interface SessionView {
   /** Accepted and manually set anchors. */
   anchors: AnchorView[];
   /**
-   * The files the change this view answers moved on the timeline, each with where it lay before: what the time axis
-   * draws as outlines right after a clock was synced. Empty in a view that answers no change of the session's files
-   * (reading, undo, redo, calls that reply with more than the view).
+   * The files moved on the timeline by the change that returned this view, each with where it was before: what the time
+   * axis draws as outlines right after a clock was synced. Empty in a view that is not the reply to a change of the
+   * session's files (reading, undo, redo, calls that reply with more than the view).
    */
   placementsBeforeChange: PlacementBeforeChangeView[];
   /** Diary entries in reading order: by scan, scan page and place on it; entries without a scan last. */
@@ -124,7 +124,7 @@ export interface SessionMoved {
   sessionId: string;
 }
 
-/** Newly collected files that lie on another day than their session. */
+/** Newly collected files that fall on another day than their session. */
 export interface OtherDate {
   /** The calendar day, “2026-09-15”. */
   plainDateString: string;
@@ -164,7 +164,7 @@ export interface ChangeLogRequest {
 
 /** What reading could not find out about one file that was taken over. */
 export interface ImportedFileWarning {
-  /** The file in the session, so that the UI can tell whether the finding still stands. */
+  /** The file in the session, so that the UI can tell whether the finding still applies. */
   sourceId: string;
   fileName: string;
   warningKind: ImportWarningKind;
@@ -195,7 +195,7 @@ interface ImportOutcome {
   skipped: WireError | null;
   /** Paths of the skipped files and folders, for “Erneut versuchen” (try again); empty if nothing was skipped. */
   skippedPaths: string[];
-  /** New files that lie on another day than the session, by day; empty if all are from the session's day. */
+  /** New files that fall on another day than the session, by day; empty if all are from the session's day. */
   otherDates: OtherDate[];
   sessionView: SessionView;
 }

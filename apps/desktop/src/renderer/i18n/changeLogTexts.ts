@@ -152,7 +152,7 @@ export function formatChangeLogValue(shownValue: ChangeLogValue, i18n: I18n): st
   }
 }
 
-/** A decision: what was weighed, each with how far it lay off, and the reason, if one was typed. */
+/** A decision: what was weighed, each with how far off it was, and the reason, if one was typed. */
 function formatDecision(decision: StoredDecision, i18n: I18n): string {
   const seenEvidence =
     decision.seen
@@ -192,7 +192,7 @@ function isNamedEvidenceKind(evidenceKind: string): evidenceKind is EvidenceKind
   return Object.hasOwn(EVIDENCE_KIND_TEXT, evidenceKind);
 }
 
-/** A duration with its sign, as a decision lists how far a time evidence lay off: “+0:04”, “−1 Tag 0:12”, “±0”. */
+/** A duration with its sign, as a decision lists how far off a time evidence was: “+0:04”, “−1 Tag 0:12”, “±0”. */
 function formatSignedDuration(durationMs: number, locale: string): string {
   if (durationMs === 0) return "±0";
   return `${durationMs < 0 ? "−" : "+"}${formatDurationDigitsWithDays(durationMs, locale)}`;

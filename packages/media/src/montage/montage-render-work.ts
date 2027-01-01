@@ -12,9 +12,9 @@ import type { MontageFormat } from "./layout.shared.ts";
 import type { SessionTranscript } from "../session-transcript/index.shared.ts";
 
 /**
- * A second without running video, compared with one in which one runs. Lies between two findings of 24.12.2026:
- * 0.02 of the processor time with libx264 (measured), and some 0.1 in the export of a whole field day on a Mac (worked
- * out from the segments and times noted during it), where the graphics chip encodes and drawing the overlays counts.
+ * A second without running video, compared with one in which one runs. A value between two findings of 24.12.2026: 0.02
+ * of the processor time with libx264 (measured), and some 0.1 in the export of a whole field day on a Mac (worked out
+ * from the segments and times noted during it), where the graphics chip encodes and drawing the overlays counts.
  */
 const STILL_RENDER_WORK = 0.05;
 /**

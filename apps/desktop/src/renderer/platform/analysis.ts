@@ -1,6 +1,6 @@
 /**
- * The audio analysis in the TanStack Query cache: the run, and what went wrong in the last one on a session. Both lie outside
- * any component, so progress and “Abbrechen” are still there after a switch of room.
+ * The audio analysis in the TanStack Query cache: the run, and what went wrong in the last one on a session. Both are
+ * kept outside any component, so progress and “Abbrechen” are still there after a switch of room.
  *
  * The run belongs to the main process, like the collecting run (`collecting.ts`): it says the state in full whenever
  * it changes, `followAnalysisRun` puts each report into the cache for the whole app, and components read the cache.

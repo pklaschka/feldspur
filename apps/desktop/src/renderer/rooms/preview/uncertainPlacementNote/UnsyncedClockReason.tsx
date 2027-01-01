@@ -1,12 +1,12 @@
 /**
- * Why files lie uncertain when unsynced device clocks are the reason: the sentence in the tooltip of “Uhr abgleichen”
- * in the lead of the room “Vorschau” (`UncertainPlacementNote.tsx`). Every wording is a sentence of its own, so it can
- * be translated as a whole.
+ * Why files have an uncertain place when unsynced device clocks are the reason: the sentence in the tooltip of “Uhr
+ * abgleichen” in the lead of the room “Vorschau” (`UncertainPlacementNote.tsx`). Every wording is a sentence of its
+ * own, so it can be translated as a whole.
  */
 import { Plural } from "@lingui/react/macro";
 import type { UncertainPlacements } from "../model/index.ts";
 
-/** What both sentences are worded by: how many files lie uncertain, and what they are. */
+/** What both sentences are worded by: how many files have an uncertain place, and what they are. */
 type SentenceProps = Pick<UncertainPlacements, "count" | "fileKind">;
 
 /** Names the one device whose clock is not synced, or says how many devices it is. */

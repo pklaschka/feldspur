@@ -17,7 +17,7 @@ export interface OpenWorkItem {
   id: string;
   /**
    * The sentence, untranslated, with its values (“<0>2</0> Originaldateien fehlen, V-04 und V-05”). Numbers and names
-   * the sentence stresses stand between `<0>` and `</0>`; they are drawn bold.
+   * the sentence stresses are between `<0>` and `</0>`; they are drawn bold.
    */
   text: MessageDescriptor;
   /**

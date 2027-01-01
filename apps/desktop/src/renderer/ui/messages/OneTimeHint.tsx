@@ -13,7 +13,7 @@ import styles from "./OneTimeHint.module.css";
 
 /** Properties of `OneTimeHint`. */
 export interface OneTimeHintProps {
-  /** Whether the hint stands; the region for it stays in the page either way. */
+  /** Whether the hint is shown; the region for it stays in the page either way. */
   shown: boolean;
   /** “Verstanden”: the caller remembers it, so the hint never shows again. */
   onDismiss: () => void;

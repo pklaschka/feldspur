@@ -40,7 +40,7 @@ describe("MiddleTruncatedText", () => {
   it("holds the whole text once for screen readers and draws what is seen over it", async () => {
     const host = await show(<MiddleTruncatedText text="C0003.MP4" />);
     expect(host.textContent).toBe("C0003.MP4");
-    // happy-dom measures no text, so everything fits; where it is cut stands in truncate-middle.test.ts.
+    // happy-dom measures no text, so everything fits; where it is cut is tested in truncate-middle.test.ts.
     expect(host.querySelector<HTMLElement>("[data-seen-text]")!.dataset.seenText).toBe("C0003.MP4");
   });
 
@@ -218,7 +218,8 @@ describe("Sheet, note and badge", () => {
   });
 
   it("a note centres its icon on the first line, whatever stands beside it", async () => {
-    // The icon itself stands in the note's flex row and says so; its style sheet does the rest (the gallery shows it).
+    // The icon itself is a child of the note's flex row and is marked for centring; its style sheet does the rest (the
+    // gallery shows it).
     const host = await show(<Note tone="good">Alle Originale sind da.</Note>);
     const icon = host.querySelector("svg")!;
     expect(icon.parentElement).toBe(host.firstElementChild);

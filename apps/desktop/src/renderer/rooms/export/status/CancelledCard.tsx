@@ -13,9 +13,9 @@ import {
 } from "./StatusCard.tsx";
 
 /**
- * The card of a cancelled export: “Ausgabe abgebrochen.”, how many files lie in the folder already, with a
- * montage video also that rendered segments are kept for the next time, the main button “Erneut ausgeben” and below
- * it “Verstanden”, which takes the card away.
+ * The card of a cancelled export: “Ausgabe abgebrochen.”, how many files are in the folder already, with a montage
+ * video also that rendered segments are kept for the next time, the main button “Erneut ausgeben” and below it
+ * “Verstanden”, which takes the card away.
  */
 export function CancelledCard(props: {
   cancelledOutcome: Extract<SessionExportOutcome, { outcomeKind: "cancelled" }>;

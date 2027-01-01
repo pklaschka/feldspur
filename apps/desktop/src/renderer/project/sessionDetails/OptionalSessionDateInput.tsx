@@ -25,7 +25,7 @@ interface OptionalSessionDateInputProps extends Omit<ComponentProps<typeof TextI
  * is checked (`checkValidity`); the form then shows `HalfTypedDateError` and does not send.
  *
  * @param props Everything `TextInput` takes except its `type`, and `emptyText`: the words in the empty field, such as
- *   “Datum: aus dem Material” where no label stands beside it.
+ * “Datum: aus dem Material” where there is no label beside it.
  * @param props.onIsHalfTypedChange Says whether the field holds only a part of a date.
  */
 export function OptionalSessionDateInput(props: OptionalSessionDateInputProps) {

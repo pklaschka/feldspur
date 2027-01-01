@@ -6,12 +6,12 @@
  * date either (`parsePlainTimeString`, `typed-times.ts`), so only a file or a date set by hand settles it; from then on
  * the typed times count on the right day like any other.
  *
- * Every step that can place a recording anew calls `updateSessionDateFromMaterial` inside the same step, so undo takes
- * the date back along with the change: `handleSessionChange` (`ipc/undoable.ts`) after each change of one session,
- * collecting (`ipc/sessions.ts`), reading a device's evidence anew (`ipc/device-clock.ts`), moving files into another
- * session (`session-move.ts`) and changing the session's details (`session.ts`); `session-date-unknown.test.ts` checks
- * that none of them leaves `isDateUnknown` behind. A step that can bring the first recording with a day goes through
- * `changeWithDateFromMaterial`, which takes the times typed before along. Without Electron.
+ * Every step that can give a recording a new place calls `updateSessionDateFromMaterial` inside the same step, so undo
+ * takes the date back along with the change: `handleSessionChange` (`ipc/undoable.ts`) after each change of one
+ * session, collecting (`ipc/sessions.ts`), rereading a device's evidence (`ipc/device-clock.ts`), moving files into
+ * another session (`session-move.ts`) and changing the session's details (`session.ts`); `session-date-unknown.test.ts`
+ * checks that none of them leaves `isDateUnknown` behind. A step that can bring the first recording with a day goes
+ * through `changeWithDateFromMaterial`, which takes the times typed before along. Without Electron.
  */
 import type { FieldSession, Id, ProjectStore } from "@feldspur/core";
 import {
@@ -90,7 +90,7 @@ function settleSessionDate(store: ProjectStore, sessionId: Id, typedTimesBefore:
     countDaysBetween(session.date, materialPlainDateString) ?? 0,
   );
   for (const { id } of evidenceWithUnknownDate) store.setTimeEvidenceDateUnknown(id, false);
-  // On the right day, a typed time can lie before the recording the day came from, across midnight.
+  // On the right day, a typed time can fall before the recording the day came from, across midnight.
   updateSessionWhereChanged(store, store.getSession(sessionId), {
     date: getMaterialPlainDateString(getSessionPlacedFiles(store, sessionId)) ?? materialPlainDateString,
   });
@@ -108,7 +108,7 @@ function updateSessionWhereChanged(
 
 /**
  * The day of the earliest of a session's recordings that says what day it was; `null` while none does. A clock far off
- * (one that stood at 1970 or beyond year 9999) can yield no day a session can have; that is `null` too.
+ * (one that was set to 1970 or beyond year 9999) can yield no day a session can have; that is `null` too.
  */
 function getMaterialPlainDateString(placedFiles: readonly PlacedFileWithDateState[]): string | null {
   const plainDateTimeRange = getDatedRecordingsPlainDateTimeRange(placedFiles);

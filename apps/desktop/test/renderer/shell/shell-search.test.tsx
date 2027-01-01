@@ -135,7 +135,7 @@ describe("what a search finds", () => {
   });
 
   it("finds by time of day and by file name", () => {
-    // The diary stands at the time it was noted.
+    // The diary entry is found at the time it was noted.
     expect(search(items, "10:30", 60).hits.map((hit) => hit.kind)).toContain("diaryEntry");
     expect(search(items, "10:15", 60).hits.map((hit) => hit.kind)).not.toContain("diaryEntry");
     expect(search(items, "marktplatz", 60).hits.map((hit) => hit.kind)).toEqual(["source"]);

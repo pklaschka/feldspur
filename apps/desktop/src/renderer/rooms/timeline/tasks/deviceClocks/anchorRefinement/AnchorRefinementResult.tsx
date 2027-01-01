@@ -17,7 +17,7 @@ import styles from "./AnchorRefinementResult.module.css";
 
 /** Properties of `AnchorRefinementResult`. */
 export interface AnchorRefinementResultProps {
-  /** The anchor as it stands. */
+  /** The anchor before any changes. */
   anchorRefinement: AnchorRefinement;
   /** What was changed on it so far. */
   draft: RefinementDraft;
@@ -58,8 +58,8 @@ export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
         <PlaceLine
           anchorRefinement={anchorRefinement}
           refinementAtPlace={refinementAtPlace}
-          // Where the outline is moved so far that the previous place no longer lies in both recordings, the nearest
-          // place that does is as far back as it goes.
+          // If the outline was moved so far that the previous place is no longer inside both recordings, one can only
+          // go back to the nearest place that is.
           canReturn={
             anchorPlaceLimits !== null &&
             draft.anchorPlaceOffsetMs !== 0 &&

@@ -54,7 +54,7 @@ export function DevicePerson(props: { device: DeviceView; sessionId: string; ope
   );
 }
 
-/** The dialog's form, made anew each time it opens, so it starts from who carries the device now. */
+/** The dialog's form, recreated each time it opens, so it starts from who carries the device now. */
 function DevicePersonForm(props: { id: string; device: DeviceView; sessionId: string; onDone: () => void }) {
   const { t } = useLingui();
   const { data: researchers, error } = useQuery(getResearchersQuery(usePlatform()));

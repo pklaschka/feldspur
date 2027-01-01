@@ -118,7 +118,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
   });
 
   it("names per row what the positions are based on", () => {
-    // Photos with time of day in the file name; the diary page lies at the noted time
+    // Photos with time of day in the file name; the diary page is at the noted time
     expect(getRows("photo").map((row) => row.basis)).toEqual([{ filename: 2 }]);
     expect(getRows("diary")[0]!.basis).toEqual({ diary: 1 });
   });
@@ -152,7 +152,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     store.addPerson({ name: "Kim Abwesend" });
     const jo = store.addPerson({ name: "Jo Muster" });
     for (const person of [jo, mara]) store.setPersonPresent(sessionId, person.id, true);
-    // Then: they stand in the order of the project's researchers
+    // Then: they are in the order of the project's researchers
     expect(getSummary().presentPersons).toEqual([
       { name: "Mara Beispiel", short: "Ma", orcid: "0000-0002-1825-0097" },
       { name: "Jo Muster", short: "JM" },
@@ -233,7 +233,7 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
     const sessionId = store.addSession({ title: `Weit weg ${date}`, date }).id;
     applyImport(store, sessionId, await scanPaths([folder]));
     const summary = getMethodsSummary(store, sessionId, SETTINGS);
-    // Then: the row counts what lies far away
+    // Then: the row counts what is far away
     expect(summary.expectedExportOutput.farFromDate).toBe(far);
     // And: the field calendar shows only what belongs to the day, so the axis stays readable
     expect(summary.marks).toHaveLength(marks);

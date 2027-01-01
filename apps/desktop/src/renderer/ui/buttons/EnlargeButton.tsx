@@ -8,7 +8,7 @@ import styles from "./EnlargeButton.module.css";
 /** Properties of `EnlargeButton`: how it looks, and one of two ways to say what it does. */
 export type EnlargeButtonProps = EnlargeButtonSharedProps & (EnlargeButtonWithCommand | EnlargeButtonWithHandler);
 
-/** What both ways of using the button share: what the place it stands in needs of it. */
+/** What both ways of using the button share: what the place it is used in needs from it. */
 interface EnlargeButtonSharedProps {
   /** For a place that keeps the focus where it is while the button is pressed. */
   onMouseDown?: MouseEventHandler<HTMLButtonElement>;

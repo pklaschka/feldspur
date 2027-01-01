@@ -1,9 +1,9 @@
 /*
  * Messages after an action (`Toast.tsx`): one `popover="manual"` at the upper edge of the page (`.region`) that holds
- * the messages (`.toast`). Dark on every ground, so a message stands apart from the page it lies on.
+ * the messages (`.toast`). Dark on every ground, so a message is clearly distinct from the page behind it.
  *
  * The place is given from outside: the element named `anchor-name: --toast-place` (the main area of the frame, below
- * the header) has the messages at its upper edge, centred. Without such an element (start page, gallery) they stand
+ * the header) has the messages at its upper edge, centred. Without such an element (start page, gallery) they are
  * centred at the upper edge of the window.
  */
 @layer ui {
@@ -11,7 +11,7 @@
     /* The messages are at most this wide, and keep this much room to the edges of their place. */
     --max-width: 52rem;
     --window-gap: var(--space-4);
-    /* The underline of a word that is a button stands a little below the letters. */
+    /* The underline of a word that is a button is a little below the letters. */
     --underline-offset: 3px;
 
     inset-block: anchor(--toast-place start, var(--space-6)) auto;

@@ -1,7 +1,7 @@
 /**
- * Scan pages (= „Scanseiten“) of diary scans: their numbering (= „Seitenzählung“), whether no entry stands on one,
- * and how far one is turned. What is entered is stored per page (`ScanPage`, `ProjectStore.updateScanPage`); the
- * labels counted on from it are computed in `packages/core/src/diary-page-labels.ts`.
+ * Scan pages (= „Scanseiten“) of diary scans: their numbering (= „Seitenzählung“), whether one has no entry, and how
+ * far one is turned. What is entered is stored per page (`ScanPage`, `ProjectStore.updateScanPage`); the labels counted
+ * on from it are computed in `packages/core/src/diary-page-labels.ts`.
  *
  * Called from `ipc/review.ts` (channels `diary:…`) for the task “Tagebuch” in the room “Zeitachse”. Without Electron,
  * so it can be tested directly. All functions return the session id, so the caller can build the new view.
@@ -91,7 +91,7 @@ export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id
   return source.sessionId;
 }
 
-/** Note that no entry stands on a scan page (= „Auf dieser Scanseite steht kein Eintrag“), or take it back. */
+/** Mark a scan page as having no entry (= „Auf dieser Scanseite steht kein Eintrag“), or remove that mark. */
 export function setScanPageHasNoDiaryEntry(
   store: ProjectStore,
   sourceId: Id,
@@ -129,7 +129,7 @@ function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
   return source;
 }
 
-/** A scan page index that lies on the scan; a PDF whose pages are not counted yet takes any. */
+/** A scan page index that exists in the scan; a PDF whose pages are not counted yet takes any. */
 function requireScanPageIndex(store: ProjectStore, source: Source, scanPageIndex: number): void {
   const scanPageCount = getScanPageCount(source, store.getScanPageCounts(source.sessionId));
   if (

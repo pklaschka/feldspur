@@ -136,9 +136,9 @@ export function formatDurationDigits(durationMs: number, fraction?: DurationFrac
 }
 
 /**
- * Formats a duration with its hours always written: “0:00:04”, “0:18:51”, “2:29:00”. For a point in a recording that
- * stands where it could be taken for a time of day: “0:04” reads like four minutes past midnight, “0:00:04” does not.
- * Hours keep counting past 24, as in `formatDurationDigits`.
+ * Formats a duration with its hours always written: “0:00:04”, “0:18:51”, “2:29:00”. For a point in a recording shown
+ * where it could be taken for a time of day: “0:04” reads like four minutes past midnight, “0:00:04” does not. Hours
+ * keep counting past 24, as in `formatDurationDigits`.
  *
  * @param durationMs The duration in milliseconds; written without its sign.
  */
@@ -171,8 +171,8 @@ export function formatDurationDigitsWithDays(durationMs: number, locale: string)
 
 /**
  * Formats a duration as a clock shows it, followed by the unit its first digits count: “19:04 Min.” below an hour,
- * “1:19:04 Std.” from one hour on (“19:04 min”, “1:19:04 h” in English). For a length or a shift that stands in a
- * sentence (“Kamera Stativ · 19:04 Min.”, “rückt 1:03 Min. später”). Without its sign, as `formatDurationDigits`.
+ * “1:19:04 Std.” from one hour on (“19:04 min”, “1:19:04 h” in English). For a length or a shift used in a sentence
+ * (“Kamera Stativ · 19:04 Min.”, “rückt 1:03 Min. später”). Without its sign, as `formatDurationDigits`.
  *
  * @param durationMs The duration in milliseconds.
  * @param i18n The catalog of the UI language.
@@ -198,7 +198,8 @@ export function formatDurationWithDaysAndUnit(durationMs: number, i18n: I18n): s
 /**
  * Formats a duration with short unit names, for summaries: “3 Std. 4 Min.” in German, “3 hr 4 min” in English, with a
  * space and no comma between the units (design, room “Ausgabe”; Zuri, 26.12.2026). Rounded to whole minutes; a duration
- * under one minute is given in seconds. Its spaces do not break, so that number and unit never stand on two lines.
+ * under one minute is given in seconds. Its spaces do not break, so that number and unit are never split across two
+ * lines.
  *
  * @param durationMs The duration in milliseconds.
  * @param locale The UI language (`i18n.locale`).

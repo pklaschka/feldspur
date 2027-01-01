@@ -13,7 +13,7 @@ import { isContextDiaryEntry } from "../model/index.ts";
 /** Properties of `DiaryTranscriptionBar`. */
 export interface DiaryTranscriptionBarProps {
   diaryEntry: DiaryEntryView;
-  /** Where the entry stands among the entries of its scan (“Eintrag 2 von 3”). */
+  /** The position of the entry among the entries of its scan (“Eintrag 2 von 3”). */
   diaryEntryNumberOnScan: number;
   diaryEntryCountOnScan: number;
   /** Leads to the next entry that is not typed up; `null` while the link is not offered. */

@@ -2,7 +2,8 @@
 /**
  * Room “Transkription”: a picture that can be shown in the lightbox
  * (`apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx`): that a click on it asks the room for its
- * lightbox (the lightbox itself lies in the room, `Room.tsx`), and that the buttons lying on it keep their own click.
+ * lightbox (the lightbox itself belongs to the room, `Room.tsx`), and that the buttons on top of it keep their own
+ * click.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../../../../src/renderer/i18n/index.ts";

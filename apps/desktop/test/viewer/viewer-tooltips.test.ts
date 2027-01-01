@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The viewer's own tooltips (`packages/media/src/viewer/tooltips.ts`): which text appears, when it goes, and that the
- * browser never shows a second one. Where they stand is checked in the real app (`preview.e2e.ts`).
+ * browser never shows a second one. Where they are placed is checked in the real app (`preview.e2e.ts`).
  */
 import { attachTooltips } from "@feldspur/media/viewer-tooltips";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";

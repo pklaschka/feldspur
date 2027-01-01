@@ -96,7 +96,7 @@ export function useImageRefJPEGDelivery(sendToEmbeddedViewer: SendToEmbeddedView
         noteFailure(attemptNumber, error);
         return attemptNumber < ATTEMPT_LIMIT_COUNT;
       },
-      // The originals lie on this computer: being offline must not keep a picture waiting.
+      // The originals are stored on this computer: being offline must not keep a picture waiting.
       networkMode: "always",
       gcTime: 0,
     });

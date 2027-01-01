@@ -53,7 +53,7 @@ export function formatViewerHeadHtml({ header }: SessionTranscript): string {
 </header>`;
 }
 
-/** The montage video, and what stands in its place when it does not lie beside the file. */
+/** The montage video, and what is shown in its place when it is not next to the file. */
 function formatVideoHtml(mediaFileName: string, isApp: boolean): string {
   return `    <div class="video" id="video" data-playing="false">
       ${isApp ? '<div id="video-element"></div>' : `<video id="video-element" src="${escapeHtml(encodeURIComponent(mediaFileName))}" preload="metadata" playsinline></video>`}
@@ -105,7 +105,7 @@ function formatTimelineRulerHtml(sessionTranscript: SessionTranscript, isApp: bo
   return `      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" data-viewer-action="zoomOut" ${isApp ? 'aria-label="Zeitachse verkleinern" title="Zeitachse verkleinern"' : `aria-label="Zeitleiste verkleinern" ${formatKeyTooltipAttributes("Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Verkleinern ", ["−"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" data-viewer-action="zoomIn" ${isApp ? 'aria-label="Zeitachse vergrößern" title="Zeitachse vergrößern"' : `aria-label="Zeitleiste vergrößern" ${formatKeyTooltipAttributes("Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Vergrößern ", ["+"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button><span class="session-range tabular-digits" id="session-range" title="Anfang und Ende des Einsatzes">${formatSessionRange(sessionTranscript)}</span></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>`;
 }
 
-/** “09:57 – 13:42 Uhr”: start and end of the montage as time of day; empty while nothing lies on the time axis. */
+/** “09:57 – 13:42 Uhr”: start and end of the montage as time of day; empty while nothing is on the time axis. */
 function formatSessionRange({ plan, header }: SessionTranscript): string {
   const [startText, endText] = formatSessionEdges(plan.segments, header);
   return startText && `${startText} – ${endText}${CLOCK_WORD_ON_SCREEN}`;

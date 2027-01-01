@@ -20,7 +20,7 @@ export interface DiaryEntryFrameEditing extends Omit<DiaryEntryFrameOutlinesEdit
     savedBox: DiaryEntryFrameBox,
   ) => void;
   moveDrag: (point: ScanPagePoint) => void;
-  /** Ends the drag and saves the frame where it lies, unless it lies where it lay. */
+  /** Ends the drag and saves the frame where it is, unless it has not moved. */
   endDrag: () => void;
   cancelDrag: () => void;
 }

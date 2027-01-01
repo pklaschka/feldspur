@@ -14,7 +14,7 @@ import { timeline } from "../../../store.ts";
 /** Properties of `DeviceClockMenu`. */
 export interface DeviceClockMenuProps {
   device: DeviceView;
-  /** Where the device's clock stands; a clock without a sync gets “Anker setzen…” and “Uhr stimmt”. */
+  /** The state of the device's clock; a clock without a sync gets “Anker setzen…” and “Uhr stimmt”. */
   deviceClockState: DeviceClockState;
   /** The suggestion that waits for the device and can be discarded here; `null`: none. */
   proposal: ProposalView | null;
@@ -37,9 +37,10 @@ export interface DeviceClockMenuProps {
  * The button “⋯” at the end of a device's row in the table of clocks with its menu: what the row's buttons do (accept
  * or listen to a suggestion, set an anchor, “Uhr stimmt”), so a narrow task panel that shows only the main button
  * loses nothing; type the offset by hand, discard the suggestion that waits for the device, and make this device the
- * reference clock, which works out all others anew. Where anchors or a time said aloud give the offset, they come before a typed one, so typing is not offered.
- * A device with an anchor leads to the anchor's card on the time axis (`AnchorCard`), where it can be looked at and
- * deleted, and, where the anchor ties two recordings, to listening to it and to its fine alignment in the task panel.
+ * reference clock, which recalculates all others. Where anchors or a time said aloud give the offset, they come before
+ * a typed one, so typing is not offered. A device with an anchor leads to the anchor's card on the time axis
+ * (`AnchorCard`), where it can be looked at and deleted, and, where the anchor ties two recordings, to listening to it
+ * and to its fine alignment in the task panel.
  */
 export function DeviceClockMenu(props: DeviceClockMenuProps) {
   const { device, deviceClockState, proposal, anchor, referenceRecordingLabel, onChange, onEditOffset } = props;

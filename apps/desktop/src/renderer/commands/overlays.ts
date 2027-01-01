@@ -1,11 +1,11 @@
 /**
- * What lies on top of the page as Esc is pressed. Esc belongs to it before a command of the page gets it; only a
+ * What is on top of the page when Esc is pressed. Esc belongs to it before a command of the page gets it; only a
  * tooltip gives way, since no one opened it.
  */
 import type { Command } from "./define.ts";
 
 /**
- * Whatever lies on top of the page and takes Esc for itself: an open dialog, menu or popover. Two do not count: a
+ * Whatever is on top of the page and takes Esc for itself: an open dialog, menu or popover. Two do not count: a
  * `popover="manual"` does not close on Esc (the place of the messages, `ToastRegion`, is one), and a tooltip
  * (`popover="hint"`) came by itself because the pointer rests on a control. After a click on “Abspielen” its tooltip is
  * always open, and the keys must work all the same.
@@ -46,7 +46,7 @@ export function giveEscapePriorityTo(command: Command): () => void {
 }
 
 /**
- * Whether Esc belongs to something other than an ordinary command or state of the page: to what lies on top, or to a
+ * Whether Esc belongs to something other than an ordinary command or state of the page: to what is on top, or to a
  * command that has priority. For whoever listens to Esc without a command; a command asks through `useEscapeCommand`.
  */
 export function isEscapeBlocked(): boolean {
@@ -58,7 +58,7 @@ export function isEscapeBlockedByOverlay() {
   return isOverlayOpen() || document.querySelector(OPEN_WITH_OWN_ESCAPE_SELECTOR) !== null;
 }
 
-/** Whether a dialog, menu or popover lies on the page that someone opened. */
+/** Whether a dialog, menu or popover that someone opened is on top of the page. */
 export function isOverlayOpen() {
   return document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
 }

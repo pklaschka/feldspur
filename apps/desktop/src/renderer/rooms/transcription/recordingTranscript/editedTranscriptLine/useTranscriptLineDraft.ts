@@ -27,13 +27,13 @@ export interface TranscriptLineDraft {
 }
 
 /**
- * Speaker and text of the edited line as they stand in its fields, and their storing: as the line is left
- * (`editTranscriptLine` in `transcriptLineEdit.ts`), exactly the fields that changed are stored. If that fails, the
- * line opens again with what stood in its fields and the reason; where it cannot (another recording is open, another
- * line is in work), a message leads back to it, and it opens with its recording. An imported line that was taken up
- * counts as read, also unchanged. While the line stays in work, what changed so far can be stored too
- * (`saveEditedTranscriptLineChangesSoFar`, as the window goes to the background or a dialog opens); a
- * failure then says so in a message.
+ * Speaker and text of the edited line as they currently are in its fields, and how they are stored: when the line is
+ * left (`editTranscriptLine` in `transcriptLineEdit.ts`), exactly the fields that changed are stored. If that fails,
+ * the line opens again with what was in its fields and the reason; where it cannot (another recording is open, another
+ * line is being edited), a message offers the way back to it, and it opens with its recording. An imported line that
+ * was taken up counts as read, also unchanged. While the line stays in work, what changed so far can be stored too
+ * (`saveEditedTranscriptLineChangesSoFar`, as the window goes to the background or a dialog opens); a failure then says
+ * so in a message.
  *
  * @param sessionId The session of the recording.
  * @param source The recording of the line.
@@ -59,7 +59,7 @@ export function useTranscriptLineDraft(
     const keptEdit = keepUnsavedTranscriptLineEdit(transcriptLine.id, { speaker, text });
     const isLatestEdit = () => findUnsavedTranscriptLineEdit(transcriptLine.id) === keptEdit;
     void changeTranscriptLines(async (platform) => {
-      // Run again by “Erneut versuchen” after a newer edit: that one stands, this one must not come over it.
+      // Run again by “Erneut versuchen” after a newer edit: the newer one stays, this one must not overwrite it.
       if (!isLatestEdit()) return platform.getSession(sessionId);
       const sessionView = await platform.updateTranscriptLine(transcriptLine.id, patch);
       await setSessionView(queryClient, sessionId, sessionView, () => {

@@ -1,6 +1,6 @@
 /*
- * One recording on the strip of the places (`AnchorPlaceLane.tsx`): half as high as the strip, the one that stands
- * still above, the dragged one below.
+ * One recording on the strip of the places (`AnchorPlaceLane.tsx`): half as high as the strip, the fixed one above, the
+ * dragged one below.
  */
 @layer app {
   .anchorPlaceLane {
@@ -24,7 +24,8 @@
     block-size: 100%;
     color: var(--ink-2);
     /*
-     * As the surface in the large area; the opacity lies on the whole, so the columns do not show through each other.
+     * As the surface in the large area; the opacity applies to the lane as a whole, so the columns do not show through
+     * each other.
      */
     opacity: 0.55;
 

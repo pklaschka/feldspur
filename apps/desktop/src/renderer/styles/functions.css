@@ -20,12 +20,12 @@
 }
 
 /*
- * Where a fraction of the time axis lies in the element that shows the axis. The track lanes only lay out
- * the part of the axis one can scroll to, and of an axis over months or years only a stretch of that
- * (`rooms/timeline/axis/timelineViewport.ts`), as Chromium lays out nothing beyond 33.5 million pixels of the screen. Where
- * nobody sets the two variables above (the minimap) the whole axis is laid out, and a fraction of the axis is the same
- * fraction of the element. What lies far outside the part is held back beside it, so no length on the way gets too long
- * either.
+ * Where a fraction of the time axis is in the element that shows the axis. The track lanes only lay out the part of the
+ * axis one can scroll to, and of an axis over months or years only a stretch of that
+ * (`rooms/timeline/axis/timelineViewport.ts`), as Chromium lays out nothing beyond 33.5 million pixels of the screen.
+ * Where nobody sets the two variables above (the minimap) the whole axis is laid out, and a fraction of the axis is the
+ * same fraction of the element. What is far outside the part is clamped to a place beside it, so no intermediate length
+ * gets too long either.
  */
 @function --axis-place(--axis-fraction) {
   result: clamp(

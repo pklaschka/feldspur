@@ -1,7 +1,7 @@
 /**
- * Read audio tracks of an MP4 file: name, format and where each audio packet lies in the file. With this the viewer
- * plays the device tracks individually (WebCodecs), because Chrome and Firefox only play the first audio track of a
- * video.
+ * Read audio tracks of an MP4 file: name, format and where each audio packet is stored in the file. With this the
+ * viewer plays the device tracks individually (WebCodecs), because Chrome and Firefox only play the first audio track
+ * of a video.
  *
  * Runs in the browser (embedded in the viewer) and in Node (tests). Therefore entirely without imports and without
  * references to the outside: the viewer embeds the function via Function#toString.
@@ -255,7 +255,7 @@ export async function readMp4Audio(
       sizes[index] = fixedSize || readUint32(moovBytes, stsz[0] + 12 + 4 * index);
 
     // stsc groups chunks with equally many packets into runs; a run lasts until the start of the
-    // next. Within a chunk the packets lie back to back without gaps.
+    // next. Within a chunk the packets are stored back to back without gaps.
     const hasWideOffsets = stco === co64;
     const chunkCount = readUint32(moovBytes, stco[0] + 4);
     const getChunkOffset = (chunkIndex: number) =>

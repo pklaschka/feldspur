@@ -12,9 +12,9 @@ const VOLUME_LEVELS_MEASURE_MUTATION_KEY = ["volumeLevelsMeasure"] as const;
  * while, and answers with the session's new view, which goes straight into the cache. Measuring changes nothing a
  * person entered, so it is no step of the project's history.
  *
- * The callbacks stand at the mutation, so the reply is taken in also when the sidebar was closed meanwhile; and
- * whether a measurement runs is asked of the mutations themselves, so a sidebar opened again for the same recording
- * knows it (`isMeasuring`) and does not start a second one.
+ * The callbacks are set on the mutation, so the reply is handled even if the sidebar was closed in the meantime; and
+ * whether a measurement is running is read from the mutations themselves, so a sidebar opened again for the same
+ * recording knows it (`isMeasuring`) and does not start a second one.
  *
  * @param sessionId The session whose view the reply replaces.
  * @param sourceId The recording to measure.

@@ -4,9 +4,9 @@ import { transcription } from "../store.ts";
 import styles from "./EmptyRecordingTranscriptMessage.module.css";
 
 /**
- * What stands in the place of the lines while a recording has none (design `text-leer`): that nothing is written yet,
- * how transcribing works in three sentences (Enter, F4, the speaker label in front), and the way to import a
- * finished transcript, with the sentence that Feldspur does not transcribe by itself.
+ * What is shown instead of the lines while a recording has none (design `text-leer`): that nothing is written yet, how
+ * transcribing works in three sentences (Enter, F4, the speaker label in front), and the way to import a finished
+ * transcript, with the sentence that Feldspur does not transcribe by itself.
  *
  * @param props.sourceId The open recording, for which “Transkript importieren…” opens.
  */

@@ -97,7 +97,7 @@ describe("player of the open recording", () => {
       player.attach(asMediaElement(standInMediaElement));
       expect(player.getSnapshot().status).toBe("loading");
       standInMediaElement.becomeReady();
-      // Then the player is ready and the media element stands at that point, paused
+      // Then the player is ready and the media element is at that point, paused
       expect(player.getSnapshot()).toMatchObject({ status: "ready", positionMediaMs: 502_000, isPlaying: false });
       expect(standInMediaElement.currentTime).toBe(502);
       expect(standInMediaElement.play).not.toHaveBeenCalled();
@@ -243,7 +243,7 @@ describe("player of the open recording", () => {
       player.togglePlayback();
       expect(standInMediaElement.currentTime).toBe(59);
       expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 59_000, isPlaying: true });
-      // And the second press pauses where it stands
+      // And the second press pauses at the current position
       player.togglePlayback();
       expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 59_000, isPlaying: false });
     });
@@ -265,7 +265,7 @@ describe("player of the open recording", () => {
     });
 
     it("keeps the point it was paused at as the active one while the step back is played again", () => {
-      // Given a player that stands at 1:00
+      // Given a player that is at 1:00
       const { player, standInMediaElement } = createReadyPlayer();
       player.seek(60_000);
       expect(player.getSnapshot().activeMediaMs).toBe(60_000);
@@ -296,7 +296,7 @@ describe("player of the open recording", () => {
       standInMediaElement.advance(100);
       standInMediaElement.ended = true;
       runFrame();
-      // Then the playback stands at the end, paused
+      // Then the playback is at the end, paused
       expect(player.getSnapshot()).toMatchObject({ positionMediaMs: DURATION_MS, isPlaying: false });
       // And the next “Abspielen” starts a second before the end
       standInMediaElement.ended = false;
@@ -424,7 +424,7 @@ describe("player of the open recording", () => {
       expect(player.getSnapshot()).toMatchObject({ audioSourceId: "other", isAudioSourceCovering: true });
       // When it plays
       player.play();
-      // Then the other sound stands ready at its minute 1, and the picture waits for it
+      // Then the other sound is ready at its minute 1, and the picture waits for it
       expect(audioSourceSounds).toHaveLength(1);
       const [audioSourceSound] = audioSourceSounds as [StandInMediaElement];
       expect(audioSourceSound.currentTime).toBe(60);
@@ -540,7 +540,7 @@ describe("player of the open recording", () => {
       // When
       player.seek(240_000);
       player.setPlaybackRate(1.25);
-      // Then both stand at the new point and start from there
+      // Then both are at the new point and start from there
       expect([standInMediaElement.currentTime, audioSourceSound.currentTime]).toEqual([240, 120]);
       expect([standInMediaElement.paused, audioSourceSound.paused]).toEqual([true, true]);
       runFrame();

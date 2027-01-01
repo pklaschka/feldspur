@@ -151,7 +151,7 @@ function SpokenTimeEntryButtons({ isReady, onClose }: { isReady: boolean; onClos
 
 /**
  * Says which point of the recording the typed time will belong to: the one under the playhead, or its start. Follows
- * the playhead in whole seconds, so while it plays the sentence draws anew once a second, not with every frame.
+ * the playhead in whole seconds, so during playback the sentence re-renders once a second, not with every frame.
  */
 function EvidencePointSentence({ source }: { source: SourceView }) {
   const atMediaMs = usePlayback((state) => {

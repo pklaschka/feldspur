@@ -1,6 +1,6 @@
 /*
  * The dialog “Uhrzeit eintragen” (`TimeEntry.tsx`): the time with where it comes from and how precise it is, and what
- * follows from it. The file it is about stands above (`TimeEntrySubject`).
+ * follows from it. The file it is about is shown above (`TimeEntrySubject`).
  */
 @layer app {
   .timeEntry {
@@ -29,17 +29,17 @@
     color: var(--ink-2);
   }
 
-  /* A row of choices as wide as its words, not as the column it stands in. */
+  /* A row of choices as wide as its words, not as the column it is in. */
   .segmentedChoice {
     justify-self: start;
     inline-size: fit-content;
   }
 
-  /* “Lieber als Kontext führen” stands apart from the buttons, at the other end of their row. */
+  /* “Lieber als Kontext führen” is set apart from the buttons, at the other end of their row. */
   .keepAsContext {
     align-self: center;
     margin-inline-end: auto;
-    /* Not underlined, as in the design (`link`): it stands in the row of buttons, not in running text. */
+    /* Not underlined, as in the design (`link`): it is in the row of buttons, not in running text. */
     text-decoration: none;
 
     &:hover {

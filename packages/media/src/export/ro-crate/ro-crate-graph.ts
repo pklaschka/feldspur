@@ -12,7 +12,7 @@ import {
 
 /** A node of the graph: an object with its identifier. */
 export type Node = Record<string, unknown> & { "@id": string };
-/** What stands in a node for another one: only its identifier. */
+/** What a node holds for another one: only its identifier. */
 export type NodeRef = { "@id": string };
 
 /** Feldspur's project page, the `url` in CITATION.cff. RO-Crate requires a `url` even if the identifier is a DOI. */
@@ -23,8 +23,8 @@ export const PROFILE_URL = `${SOFTWARE_PAGE_URL}#sec-ro-crate`;
 const PROFILE_VERSION = "1.2";
 
 /**
- * What stands in place of the license as long as none is entered: RO-Crate requires the field, Feldspur does not guess
- * one.
+ * What is written in place of the license as long as none is entered: RO-Crate requires the field, Feldspur does not
+ * guess one.
  */
 export const NO_LICENSE = "Keine Lizenz eingetragen.";
 
@@ -133,10 +133,10 @@ export function createGraph(namedPeople: readonly DatasetPerson[] = []) {
     ...new Map(persons.map(getPersonNode).map((personRef) => [personRef["@id"], personRef])).values(),
   ];
   /**
-   * References to what stands under `contributor`. A contributor without a role is the person itself. With a role it is
-   * a node of type `Role` in between, as Schema.org describes it (https://schema.org/Role): it carries the `roleName`
-   * and repeats the property `contributor`, which leads on to the person. That way `name` of the person stays the bare
-   * name, and the role holds for this dataset only, not for the person everywhere (as `jobTitle` would).
+   * References to what is listed under `contributor`. A contributor without a role is the person itself. With a role it
+   * is a node of type `Role` in between, as Schema.org describes it (https://schema.org/Role): it carries the
+   * `roleName` and repeats the property `contributor`, which leads on to the person. That way `name` of the person
+   * stays the bare name, and the role holds for this dataset only, not for the person everywhere (as `jobTitle` would).
    *
    * @param authorRefs The authors. They are not named a second time as contributors, unless with a role: that is said
    *   nowhere else.
@@ -242,7 +242,7 @@ export function formatCrateJson(graph: Node[]): string {
   return JSON.stringify(crate, null, 2) + "\n";
 }
 
-/** A node as RO-Crate 1.2 wants it written: a list with a single entry stands there as the entry itself. */
+/** A node as RO-Crate 1.2 wants it written: a list with a single entry is written as the entry itself. */
 function getNodeWithoutSingleEntryLists(node: Node) {
   return Object.fromEntries(
     Object.entries(node).map(([property, value]) => [

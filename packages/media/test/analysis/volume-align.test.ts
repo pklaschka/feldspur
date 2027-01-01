@@ -28,12 +28,12 @@ describeWithFFmpeg("Volume with FFmpeg", () => {
     createSpeech(quiet, { volumeDb: -24 });
     const before = getVolumeLevelDb((await computeEnvelope(quiet)).db)!;
     expect(before).toBeLessThan(-30);
-    // When: amplified without compressor, then it lies at −20 dB
+    // When: amplified without compressor, then it is at −20 dB
     const out = join(folder, "angeglichen.wav");
     const gainDb = -20 - before;
     runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isVolumeCompressed: false }), out);
     expect(getVolumeLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
-    // When: amplified with compressor, then it lies there to within 2 dB
+    // When: amplified with compressor, then it is at the same level to within 2 dB
     const compressed = join(folder, "kompressor.wav");
     runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isVolumeCompressed: true }), compressed);
     const after = getVolumeLevelDb((await computeEnvelope(compressed)).db)!;
@@ -75,7 +75,7 @@ describeWithFFmpeg("Einrasten", () => {
       positionInBMediaMs: 5000 + 1234 + 180,
       searchDurationMs: 600,
     });
-    // Then: B lies correctly to within 4 ms
+    // Then: B is placed correctly to within 4 ms
     expect(refined).not.toBeNull();
     expect(Math.abs(refined!.positionInBMediaMs - 6234)).toBeLessThanOrEqual(4);
     expect(refined!.distinctness).toBeGreaterThan(1.2);
@@ -95,7 +95,7 @@ describeWithFFmpeg("Einrasten", () => {
       positionInBMediaMs: 700,
       searchDurationMs: 1500,
     });
-    // Then: B still lies correctly to within 4 ms
+    // Then: B is still placed correctly to within 4 ms
     expect(Math.abs(refined!.positionInBMediaMs - 600)).toBeLessThanOrEqual(4);
   });
 

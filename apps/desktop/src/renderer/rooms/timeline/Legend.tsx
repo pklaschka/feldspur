@@ -128,8 +128,8 @@ function LegendEntries() {
 }
 
 /**
- * One line of the legend: the sample in front, then the term and what it means. The sample stands inside the term,
- * because a group in a `<dl>` holds nothing but `<dt>` and `<dd>`.
+ * One line of the legend: the sample in front, then the term and what it means. The sample is inside the term, because
+ * a group in a `<dl>` holds nothing but `<dt>` and `<dd>`.
  */
 function LegendEntry(props: { sample: ReactNode; legendTerm: string; children: ReactNode }) {
   return (

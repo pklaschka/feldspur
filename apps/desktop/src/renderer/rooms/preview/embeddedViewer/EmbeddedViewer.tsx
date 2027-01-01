@@ -31,8 +31,8 @@ const EMBEDDED_VIEWER_PAGE_ADDRESS = "./embedded-viewer.html";
  * The viewer inside the room “Vorschau”: video, playback bar, time line, session transcript and context, in a frame of
  * its own that fills the space it is given. It loads the session's preview into the frame, reloads it when its content
  * changed, remembers what is seen and attaches the room's commands that act inside the frame. Mount it once and keep
- * it mounted while the room is open, also behind a message that stands in its place (`sessionPreview: null`).
- * `data-loaded` on the frame says that it shows the preview (the gallery's check run waits for it).
+ * it mounted while the room is open, also behind a message that takes its place (`sessionPreview: null`). `data-loaded`
+ * on the frame says that it shows the preview (the gallery's check run waits for it).
  */
 export function EmbeddedViewer(props: EmbeddedViewerProps) {
   const { t } = useLingui();

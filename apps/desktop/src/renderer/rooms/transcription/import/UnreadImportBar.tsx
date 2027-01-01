@@ -10,7 +10,7 @@ import { transcription } from "../store.ts";
 import { findNextUnreadImportTranscriptLine } from "../model/index.ts";
 import styles from "./UnreadImportBar.module.css";
 
-/** Properties of `UnreadImportBar`, which stands above the lines of a recording. */
+/** Properties of `UnreadImportBar`, which is shown above the lines of a recording. */
 export interface UnreadImportBarProps {
   /** All lines of the open recording in the order shown; the bar picks the unread imported ones itself. */
   transcriptLines: TranscriptLineView[];

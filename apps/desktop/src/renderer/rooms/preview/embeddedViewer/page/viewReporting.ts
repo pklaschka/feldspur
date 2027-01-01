@@ -83,7 +83,7 @@ function getViewerViewState(frameDocument: Document, viewerHandle: ViewerHandle)
 
 /**
  * The line at the top of the session transcript and its distance to the upper edge of the list; `null` without lines.
- * The lines stand in the order of the document, so the first one reaching below the upper edge is found by halving.
+ * The lines are in document order, so a binary search finds the first one reaching below the upper edge.
  */
 function findTopLine(frameDocument: Document): ViewerViewState["topLine"] {
   const scroller = frameDocument.getElementById("scroll");

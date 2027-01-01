@@ -5,8 +5,9 @@ import { findTranscriptLineRow } from "./findTranscriptLineRow.ts";
 import { findTranscriptLineAtPosition } from "../model/index.ts";
 
 /**
- * Rolls the list of lines to where one looks: as it opens, to the line at the point of the playback, which then stands
- * at the lower edge right above the row for new lines; and to each line just typed, wherever its time mark puts it.
+ * Scrolls the list of lines to where the person looks: as it opens, to the line at the point of the playback, which is
+ * then at the lower edge right above the row for new lines; and to each line just typed, wherever its time mark puts
+ * it.
  *
  * @param lastCreatedTranscriptLineId Id of the line typed last while it is on its way into the project; `null` for
  *   none.
@@ -26,9 +27,9 @@ export function useListScrollToTranscriptLines(
     const transcriptLineAtPosition = findTranscriptLineAtPosition(transcriptLines, positionMediaMs);
     if (transcriptLineAtPosition) findTranscriptLineRow(list, transcriptLineAtPosition.id)?.scrollIntoView({ block });
   });
-  // Syncs the scroll position of the list with the point of the playback while it stands: as the list opens, the line
-  // there is put at the lower edge (one frame later, once an arrival has set the point); after that a jump (the
-  // waveform, the minimap, a search hit) rolls the line there into view.
+  // Syncs the scroll position of the list with the point of the playback while it is paused: as the list opens, the
+  // line there is put at the lower edge (one frame later, once an arrival has set the point); after that a jump (the
+  // waveform, the minimap, a search hit) scrolls the line there into view.
   useEffect(() => {
     let shownPositionMediaMs = player.getSnapshot().positionMediaMs;
     const openingFrame = requestAnimationFrame(() => showTranscriptLineAtPosition("end"));

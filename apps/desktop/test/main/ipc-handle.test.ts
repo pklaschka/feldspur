@@ -45,7 +45,7 @@ describe("handle", () => {
   });
 
   it("runs nothing an outdated window page still asks for, until the new page is there", async () => {
-    // Given: the project was switched, and the page is about to load anew
+    // Given: the project was switched, and the page is about to reload
     const page = Object.assign(new EventEmitter(), { reload: () => {} });
     replaceOutdatedWindowPage({ webContents: page, isDestroyed: () => false } as unknown as BrowserWindow);
     const copyText = vi.fn();

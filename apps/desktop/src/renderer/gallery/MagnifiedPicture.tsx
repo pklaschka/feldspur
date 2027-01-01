@@ -1,6 +1,6 @@
 /**
- * The magnifier of `ui` over a photo, for the state gallery: the lens at the spot the keyboard is at, as it stands
- * until the pointer comes over the picture.
+ * The magnifier of `ui` over a photo, for the state gallery: the lens at the spot the keyboard is at, as it looks until
+ * the pointer moves over the picture.
  */
 import { Magnifier } from "../ui/index.ts";
 import { StageRow, Stage } from "./stage/index.ts";

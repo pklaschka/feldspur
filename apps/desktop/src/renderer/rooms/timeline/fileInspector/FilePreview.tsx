@@ -45,7 +45,7 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
     <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
         {fileMediaKind !== null ? (
-          // Mounted anew once a missing original is back, so it is loaded once more.
+          // Remounted once a missing original is back, so it is loaded again.
           <FileMedia
             key={source.file === "missing" ? "missing" : "there"}
             source={source}

@@ -76,7 +76,7 @@ export const LIMIT_DB = -1;
 
 /** Below this level (dBFS) the envelope is silence or noise and does not count for the volume level. */
 const SILENCE_GATE_DB = -60;
-/** What lies this many dB below the mean of the audible rest does not count either (pauses, distant sound). */
+/** Anything this many dB or more below the mean of the audible rest does not count either (pauses, distant sound). */
 const RELATIVE_GATE_DB = 15;
 
 /** The volume setting of a source: only its three fields, without the rest of the source. */
@@ -134,7 +134,7 @@ export function toGain(db: number) {
   return 10 ** (db / 20);
 }
 
-/** The mean power of the levels above `gateDb`, back in dB; null if none lies above it. */
+/** The mean power of the levels above `gateDb`, back in dB; null if none is above it. */
 function getMeanPowerDb(envelopeDb: ArrayLike<number>, gateDb: number): number | null {
   // The power (10^(dB/10)) is averaged, not the dB value.
   let powerSum = 0;

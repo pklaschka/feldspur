@@ -1,6 +1,6 @@
 /**
  * The part after the `?` that only the task “Tagebuch” reads (`/session/<session>/timeline/diary`). The parameters the
- * whole room reads (`?source=`, `?diaryEntry=`, `?anchor=`) come from the room's route and stand beside these.
+ * whole room reads (`?source=`, `?diaryEntry=`, `?anchor=`) come from the room's route and are used alongside these.
  */
 /** The values after the `?` that belong to the task “Tagebuch”. All optional: without them the task opens as usual. */
 export interface DiaryTaskSearch {
@@ -37,7 +37,7 @@ export function parseDiaryTaskSearch(search: Record<string, unknown>): DiaryTask
   };
 }
 
-/** The room “← Zurück zum Abtippen” opens, as it stands in the address (`/session/<session>/<room>`). */
+/** The room “← Zurück zum Abtippen” opens, as it is written in the address (`/session/<session>/<room>`). */
 export function getDiaryReturnRoom(returnTo: DiaryReturnTarget): string {
   return DIARY_RETURN_ROOMS[returnTo];
 }

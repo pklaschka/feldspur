@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import styles from "./Caption.module.css";
 import { cx } from "../cx.ts";
 
-/** Where a caption stands, each with the element it is. */
+/** Where a caption can be, each with the element it is rendered as. */
 const CAPTION_ELEMENTS = {
   /** It opens a section of the page. */
   h2: "h2",

@@ -30,7 +30,7 @@ export interface GapView {
 }
 
 /**
- * The two boundaries of an episode (`moveEpisodeEdge`), each with the field of `EpisodeView` that holds where it lies.
+ * The two boundaries of an episode (`moveEpisodeEdge`), each with the field of `EpisodeView` that holds its time.
  */
 export const EPISODE_EDGE_FIELDS = {
   /** Where the episode begins. */

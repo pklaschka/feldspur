@@ -214,7 +214,7 @@ function getScanPageOpenWorkItems(sessionView: SessionView): OpenWorkItem[] {
  */
 function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWorkItem[] {
   const openDecisionPoints = getDecisionPoints(sessionView).filter(isOpenDecisionPoint);
-  // In the order of the task's list: a group stands where its row stands, the other open work items by kind.
+  // In the order of the task's list: a group is placed where its row is, the other open work items by kind.
   const decisionPointsByKey = getGroupedBy(openDecisionPoints, (decisionPoint): string =>
     decisionPoint.kind === "conflict" && decisionPoint.group ? `group.${decisionPoint.id}` : decisionPoint.kind,
   );

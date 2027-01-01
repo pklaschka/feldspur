@@ -36,8 +36,8 @@ export function NoMaterialMessage(props: { sessionId: string }) {
 }
 
 /**
- * The message of a session whose files have no time yet, so the montage is empty: nothing lies on the time axis, with
- * the link “Zur Zeitachse”, where recordings get their time.
+ * The message of a session whose files have no time yet, so the montage is empty: nothing is on the time axis, with the
+ * link “Zur Zeitachse”, where recordings get their time.
  */
 export function NothingTimedMessage(props: { sessionId: string }) {
   return (

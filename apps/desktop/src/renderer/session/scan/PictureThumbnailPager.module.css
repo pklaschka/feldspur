@@ -4,7 +4,7 @@
  */
 @layer app {
   .pictureThumbnailPager {
-    /* A photo in the thumbnail pager, and the page of a PDF, which stands upright. */
+    /* A photo in the thumbnail pager, and the page of a PDF, which is in portrait format. */
     --thumbnail-width: calc(16 * var(--grid));
     --thumbnail-height: calc(12 * var(--grid));
     /* Room around the small pictures for the ring of the shown one and of the focus. */

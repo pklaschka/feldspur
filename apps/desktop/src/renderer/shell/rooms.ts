@@ -1,6 +1,6 @@
 /**
  * The five rooms of a session in the order of the header. The rooms do not know each other; only here and in the
- * header (`SessionHead.tsx`) do they stand side by side. The id (`id`) is part of the address (`router.tsx`).
+ * header (`SessionHead.tsx`) are they listed side by side. The id (`id`) is part of the address (`router.tsx`).
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -62,8 +62,8 @@ export interface RoomEntry {
    */
   getOpenWorkGroups?: (sessionView: SessionView, context: OpenWorkContext) => OpenWorkGroup[];
   /**
-   * How the room's keys stand on the sheet “Alle Tasten”. Without it every command of the room's scope has its own row,
-   * and those of other scopes are not listed.
+   * How the room's keys are listed on the sheet “Alle Tasten”. Without it every command of the room's scope has its own
+   * row, and those of other scopes are not listed.
    */
   keySheet?: RoomKeySheetInput;
   /** Whether the room is as high as the window leaves and scrolls in areas of its own (`AppPage`). */
@@ -202,7 +202,7 @@ export const ROOMS = [
   // lingui-reset
 ] as const satisfies readonly RoomEntry[];
 
-/** Id of one of the five rooms, as it stands in the address. */
+/** Id of one of the five rooms, as it appears in the address. */
 export type RoomId = (typeof ROOMS)[number]["id"];
 
 /** The room a session opens in when nothing names another: the first one. */
@@ -219,7 +219,7 @@ export function findRoom(roomId: string): RoomEntry | undefined {
  * wording for that.
  *
  * @param sourceLabel Short label of the file open in the room (“V-02”); `undefined` if the place names none.
- * @param taskId The task open in the room, as it stands in the address; `undefined` if the place names none.
+ * @param taskId The task open in the room, as it appears in the address; `undefined` if the place names none.
  * @returns `undefined` for an id that names no room.
  */
 export function findRoomPlaceLabel(

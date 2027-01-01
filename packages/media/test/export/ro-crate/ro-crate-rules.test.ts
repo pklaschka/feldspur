@@ -8,14 +8,17 @@ import { createProjectRoCrateJson } from "../../../src/export/ro-crate/ro-crate-
 import { createRoCrateJson } from "../../../src/export/ro-crate/ro-crate.ts";
 import type { ExportDescription } from "../../../src/dataset/dataset.shared.ts";
 
-/** A node as it stands in the file. */
+/** A node as it is written in the file. */
 type CrateNode = Record<string, unknown> & { "@id": string };
 
 const MONTAGE_ID = "FS-AAAA-BBBB-CCCC";
 const EXPORTED_AT = "2026-11-27T20:00:00Z";
 const SOFTWARE = { version: "0.6.0", url: "https://doi.org/10.5281/zenodo.24289969" };
 
-/** The specifications the metadata follows: they stand outside and are named by address alone, as RO-Crate wants it. */
+/**
+ * The specifications the metadata follows: they are outside the graph and are named by address alone, as RO-Crate wants
+ * it.
+ */
 const SPECIFICATION_URLS = ["https://w3id.org/ro/crate/1.2", "https://w3id.org/ro/crate"];
 
 const GRAPHS = {
@@ -247,7 +250,7 @@ function getNode(graph: CrateNode[], id: string) {
   return graph.find((node) => node["@id"] === id)!;
 }
 
-/** Every reference in the graph: the node and property it stands in, and what it points to. */
+/** Every reference in the graph: the node and property it is in, and what it points to. */
 function getReferences(graph: CrateNode[]) {
   return graph.flatMap((node) =>
     Object.entries(node).flatMap(([property, value]) =>

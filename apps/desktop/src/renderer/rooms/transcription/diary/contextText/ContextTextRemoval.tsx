@@ -89,8 +89,8 @@ export function ContextTextDeleteButton(props: ContextTextDeleteButtonProps) {
 
 /**
  * Removes a context text without a scan that is left with neither a title nor a text: “Kontext schreiben, ohne Scan”
- * makes an empty item at once, and one that stays empty would stand in the session transcript as “K 3” with nothing
- * to it. Does nothing for any other entry.
+ * makes an empty item at once, and one that stays empty would appear in the session transcript as “K 3” with no
+ * content. Does nothing for any other entry.
  *
  * @returns The function to call once the text was deleted by its button: leaving the sheet then removes nothing.
  */

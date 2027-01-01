@@ -9,7 +9,7 @@ import styles from "./CalendarSessionFacts.module.css";
  * The facts of a session: how many sources and lines of session transcript it has, then badges for what needs attention
  * (clocks not synced, sources far from the date) and for the state of the last export. The badges only say it, as in
  * the design: the row's track and name lead into the session. A session without material only says so and links to
- * collecting. Stands in the column `facts` of a row of the field calendar (`CalendarRow`).
+ * collecting. Goes in the column `facts` of a row of the field calendar (`CalendarRow`).
  */
 export function CalendarSessionFacts(props: { session: OverviewSession }) {
   const { session } = props;
@@ -75,7 +75,7 @@ function AttentionBadges(props: { session: OverviewSession }) {
           />
         </Badge>
       )}
-      {/* What lies far from the date is not in the calendar (#226); here one sees that it is missing. */}
+      {/* Anything far from the date is not in the calendar (#226); this badge says that it is missing. */}
       {farFromDateCount > 0 && (
         <Badge tone="warn">
           <Plural

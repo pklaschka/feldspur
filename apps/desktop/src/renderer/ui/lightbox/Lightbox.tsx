@@ -3,7 +3,7 @@
  * fills the window in either color scheme (`data-picture-stage`, `styles/tokens.css`). Built on the platform like
  * `Dialog` (Modern Web Guidance, “dialog”): a native `<dialog>` opened with `showModal()`, so the page behind is inert,
  * Esc closes it and the focus goes back to where it was. What it shows comes as `children`: a picture the lightbox can
- * lay its magnifier over (`isMagnifiable`), or a video the caller keeps in step with its playback. What belongs below
+ * put its magnifier over (`isMagnifiable`), or a video the caller keeps in step with its playback. What belongs below
  * it (the thumbnail pager, the controls of a video, the line of keys) comes as `footer`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -48,7 +48,7 @@ export interface LightboxProps {
    */
   rotationDegrees?: number;
   /**
-   * What stands below the picture or video: the thumbnail pager, the controls of a video. It ends with
+   * What is shown below the picture or video: the thumbnail pager, the controls of a video. It ends with
    * `LightboxKeyHints`, which names the keys and knows what Esc does at the moment.
    */
   footer?: ReactNode;
@@ -76,7 +76,10 @@ export interface LightboxProps {
  * the lightbox the commands' keys wait (an open dialog holds them, `commands/binding.ts`), so it listens itself.
  */
 const MAGNIFIER_KEY_CODE = "KeyL";
-/** The same key as a command would register it: the button “Lupe” prints what stands on it on the person's keyboard. */
+/**
+ * The same key as a command would register it: the button “Lupe” shows the character printed on this key on the
+ * person's keyboard.
+ */
 const MAGNIFIER_KEY = `[${MAGNIFIER_KEY_CODE}]`;
 /** The key that ends the magnifier first and closes the lightbox after that. */
 const ESCAPE_KEY = "Escape";
@@ -92,10 +95,10 @@ const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
  * icon, heading and facts of the file and the cross, below it the content as large as the room allows, then `footer`.
  * Esc and the cross close it; the focus then goes back to the control that opened it. The focus starts at the heading,
  * and returns there if the control that has it goes (“Erneut laden” in the place of a picture). With `isMagnifiable`,
- * “Lupe” in the top line (or the key L) lays a lens over the picture where the pointer stands; while the pointer is
- * not over the picture there is no lens. While the magnifier is on, Esc ends the lens first, and only the next Esc
- * closes. While the picture cannot be shown (`isMagnifierResting`), “Lupe” stays in its place and rests. What a video
- * needs (buttons that play and seek, the keys for them) the caller gives as `footer` and `commandsInLightbox`.
+ * “Lupe” in the top line (or the key L) lays a lens over the picture where the pointer is; while the pointer is not
+ * over the picture there is no lens. While the magnifier is on, Esc ends the lens first, and only the next Esc closes.
+ * While the picture cannot be shown (`isMagnifierResting`), “Lupe” stays in its place and rests. What a video needs
+ * (buttons that play and seek, the keys for them) the caller gives as `footer` and `commandsInLightbox`.
  */
 export function Lightbox(props: LightboxProps) {
   const { open, onClose, isMagnifiable } = props;
@@ -133,9 +136,9 @@ export function Lightbox(props: LightboxProps) {
     >
       <header className={styles.header}>
         {props.sourceKindIcon}
-        {/* plain: heading and facts as one line of text, so the smaller facts stand on the heading's baseline */}
+        {/* plain: heading and facts as one line of text, so the smaller facts share the heading's baseline */}
         <div className={styles.nameLine}>
-          {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}
+          {/* Where the focus starts: not the cross, whose tooltip would then be open. */}
           <h1 ref={heading} id={titleId} tabIndex={-1} autoFocus className={styles.title}>
             {props.title}
           </h1>
@@ -211,10 +214,10 @@ function LightboxTools(props: {
 
 /**
  * The picture under the magnifier, as large as the room allows in its own proportions: the area is exactly the
- * picture, so the lens lies over the picture and maps the pointer to the right spot of it (`Magnifier` relies on it).
- * The proportions are read from the picture once it has loaded (an image) or been drawn (a canvas).
- * While the picture cannot be shown (`isResting`) the area stays in the page but lays nothing out: were it taken away
- * and put back, a picture that has just been loaded once more would be mounted anew and loaded a second time.
+ * picture, so the lens is over the picture and maps the pointer to the right spot of it (`Magnifier` relies on it). The
+ * proportions are read from the picture once it has loaded (an image) or been drawn (a canvas). While the picture
+ * cannot be shown (`isResting`) the area stays in the page but lays nothing out: were it taken away and put back, a
+ * picture that has just been loaded once more would be remounted and loaded a second time.
  */
 function MagnifiedArea(props: {
   isResting: boolean;
@@ -329,7 +332,7 @@ function useLightboxMagnifier(canMagnify: boolean) {
 
 /**
  * Keeps the keyboard within the lightbox when the control with the focus goes, such as “Erneut laden” once it was
- * pressed or another picture came: the focus moves to the heading. Otherwise it would lie on the page behind, and the
+ * pressed or another picture came: the focus moves to the heading. Otherwise it would be on the page behind, and the
  * lightbox would no longer get its keys.
  */
 function useFocusKeptInLightbox(

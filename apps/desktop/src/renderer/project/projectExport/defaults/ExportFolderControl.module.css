@@ -25,7 +25,7 @@
     }
   }
 
-  /* The folder's icon lies in the field, in front of the path. */
+  /* The folder's icon is inside the field, in front of the path. */
   .withIcon {
     --icon-inset: var(--space-3);
 

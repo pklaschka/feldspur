@@ -10,7 +10,7 @@ function cssImports(text: string): string {
 const config: KnipConfig = {
   workspaces: {
     ".": {
-      entry: ["scripts/*.{ts,mjs}", "scripts/lint/*.{ts,mjs}", "handbook/*.ts"],
+      entry: ["scripts/*.{ts,mjs}", "scripts/{lint,review}/*.{ts,mjs}", "handbook/*.ts"],
       // Every workspace lists `css`, even without stylesheets: knip wants each workspace to name the compiled
       // extensions, and a stylesheet added later is checked right away.
       project: ["scripts/**/*.{ts,mjs,css}", "handbook/**/*.{ts,css}"],

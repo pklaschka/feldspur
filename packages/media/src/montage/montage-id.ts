@@ -63,7 +63,7 @@ export function toFrameAsInMontageId(
 
 /**
  * Third block of the montage ID: everything that is in the session transcript (head, lines with time mark, images,
- * context). Changes with every word, but also when lines stand at a different position in the video.
+ * context). Changes with every word, but also when lines are at a different position in the video.
  */
 export function getTextBlock(content: unknown): string {
   return toIdChars(content, 4);

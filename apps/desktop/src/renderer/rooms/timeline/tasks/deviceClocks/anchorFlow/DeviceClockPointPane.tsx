@@ -13,7 +13,7 @@ import { type AnchorPoint, getDeviceClockPlainDateTimeMs } from "../../../model/
 /** Properties of `DeviceClockPointPane`. */
 export interface DeviceClockPointPaneProps {
   deviceLabel: string;
-  /** The device's files that lie on the axis by its clock. */
+  /** The device's files that are placed on the axis by its clock. */
   files: readonly SourceView[];
   deviceClockPoint: AnchorPoint;
   onChange: (deviceClockPoint: AnchorPoint) => void;
@@ -76,8 +76,8 @@ const DEVICE_CLOCK_POINT_HINT = {
 
 /**
  * The first pane of “Anker setzen”: a point in a file of the device whose clock is to be synced. The `FilePicker` below
- * the picture chooses the file; beside it stands what the device's clock showed at the point, and a hint what point to
- * look for: one found again in a recording, or one at which a time can be seen or heard.
+ * the picture chooses the file; beside it are the time the device's clock showed at the point and a hint about what
+ * point to look for: one found again in a recording, or one at which a time can be seen or heard.
  */
 export function DeviceClockPointPane(props: DeviceClockPointPaneProps) {
   const { deviceLabel, files, deviceClockPoint, onChange, referenceTimeOrigin, playedFileId } = props;

@@ -29,10 +29,10 @@ export interface DiaryEntryTextFieldsProps {
 
 /**
  * Title (context items only), the choice of the entry mode, and the text field that fills the height. “Kurzform” and
- * “Volltext” are two texts; switching shows the other one and loses nothing. With “Nur Scan” the field gives way to
+ * “Volltext” are two texts; switching shows the other one and loses nothing. With “Nur Scan” the field is replaced by
  * “Kein Text. Der Scan steht für sich.” A context text without a scan has no choice: it is always its full text.
  * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
- * title. A search hit that lies in the entry mode not chosen is shown in a note above the text, whose button chooses
+ * title. A search hit in the text of the entry mode not chosen is shown in a note above the text, whose button chooses
  * that entry mode and selects the words there (`SearchHitInOtherEntryModeNote`). Whatever is typed saves itself after a
  * pause and when the field is left.
  */
@@ -149,7 +149,7 @@ function DiaryEntryTextArea({
   );
 }
 
-/** What stands in the field's place with “Nur Scan”. */
+/** What is shown instead of the field with “Nur Scan”. */
 function NoTextMessage() {
   return (
     <p className={styles.noText}>
@@ -175,8 +175,8 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
     text.focus();
     text.setSelectionRange(text.value.length, text.value.length);
   });
-  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened; only then, as it is mounted
-  // anew for every entry.
+  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened; only then, as it is remounted
+  // for every entry.
   useEffect(() => focusFieldToTypeIn(), []);
   return { titleRef, textRef };
 }

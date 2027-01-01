@@ -7,7 +7,7 @@ import { type EdgeGripHandlers, type EdgeMoveInput, useEdgeMove } from "./useEdg
 import { formatPercent, getAxisFraction, toHourMinutePlainTimeString } from "../../../../model/index.ts";
 import styles from "./EpisodeTrackItem.module.css";
 
-/** Properties of `EpisodeTrackItem`: the episode, the axis it lies on, and what a moved boundary calls. */
+/** Properties of `EpisodeTrackItem`: the episode, the axis it is on, and what a moved boundary calls. */
 export type EpisodeTrackItemProps = EdgeMoveInput;
 
 /**

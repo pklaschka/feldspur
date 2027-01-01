@@ -1,7 +1,7 @@
 /**
- * What the lightbox of a video (`VideoLightbox`) needs from the playback of the room it stands in. The rooms
- * play differently (the time axis moves a playhead through the session, the transcription plays one recording), so
- * each hands over its playback in this form.
+ * What the lightbox of a video (`VideoLightbox`) needs from the playback of the room it is used in. The rooms play
+ * differently (the time axis moves a playhead through the session, the transcription plays one recording), so each
+ * hands over its playback in this form.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useSyncExternalStore } from "react";
@@ -18,21 +18,21 @@ export interface VideoLightboxPlayback {
   seek(positionMediaMs: number): void;
 }
 
-/** Where the playback of a recording stands at one moment. */
+/** Where the playback of a recording is at one moment. */
 interface VideoLightboxPlaybackSnapshot {
-  /** The point of the recording the playback stands at (“Stelle”), in ms from the start of the file. */
+  /** The point of the recording the playback is at (“Stelle”), in ms from the start of the file. */
   positionMediaMs: number;
   isPlaying: boolean;
 }
 
-/** Whether the playback plays; the component is drawn anew only when that changes. */
+/** Whether the playback is running; the component re-renders only when that changes. */
 export function useIsVideoLightboxPlaying(playback: VideoLightboxPlayback): boolean {
   return useSyncExternalStore(playback.subscribe, () => playback.getSnapshot().isPlaying);
 }
 
 /**
- * The point the playback stands at, in whole seconds from the start of the file: for words and values that need not
- * follow each of the 60 position reports a second.
+ * The point the playback is at, in whole seconds from the start of the file: for words and values that need not follow
+ * each of the 60 position reports a second.
  */
 export function useVideoLightboxPositionMediaSeconds(playback: VideoLightboxPlayback): number {
   return useSyncExternalStore(playback.subscribe, () =>

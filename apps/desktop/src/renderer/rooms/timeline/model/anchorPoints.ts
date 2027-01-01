@@ -112,8 +112,8 @@ export function findReferenceRecordings(
 
 /**
  * What the device's clock showed at a point in one of its files, as the main process measures the clock
- * (`SourceView.deviceClockStartPlainDateTimeMs`), also when the file lies by another time, such as one entered by hand.
- * The point's file is one of `findDeviceClockFiles`, so it carries a time of the device's clock.
+ * (`SourceView.deviceClockStartPlainDateTimeMs`), also when the file is placed by another time, such as one entered by
+ * hand. The point's file is one of `findDeviceClockFiles`, so it carries a time of the device's clock.
  */
 export function getDeviceClockPlainDateTimeMs(deviceClockPoint: AnchorPoint): number {
   return (deviceClockPoint.source.deviceClockStartPlainDateTimeMs ?? 0) + deviceClockPoint.atMediaMs;
@@ -191,11 +191,11 @@ export function findObservedTimeSenseOfFile(source: SourceView): ObservedTimeSen
 /**
  * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed
  * minus the time it was. Positive: the clock runs ahead. The typed time means the day the main process gives it
- * (`getPlainDateTimeMsNear` near `getPlainDateTimeRangeNearPoint`: where the point lies now, or for a file without a
+ * (`getPlainDateTimeMsNear` near `getPlainDateTimeRangeNearPoint`: where the point is now, or for a file without a
  * place the span of the session's recordings), so the offset shown is the one that is stored, also when the device's
- * clock is days off or the file lies by a time of its own.
+ * clock is days off or the file is placed by a time of its own.
  *
- * @param sessionView The session: its date and where its files lie.
+ * @param sessionView The session: its date and where its files are on the axis.
  * @param observedPlainTimeString The time as typed into `PlainTimeInput`.
  * @returns `null` while the text is no complete time of day (empty, half typed, or past 23:59:59).
  */

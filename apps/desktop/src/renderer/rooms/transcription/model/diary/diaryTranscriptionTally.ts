@@ -1,20 +1,20 @@
 /**
- * The tally of the diary shown once everything is typed up: how much of it stands in the session transcript, with text
- * or as its scan. Pure calculation, tested in
+ * The tally of the diary shown once everything is typed up: how much of it is in the session transcript, with text or
+ * as its scan. Pure calculation, tested in
  * `apps/desktop/test/renderer/rooms/transcription/diary/room-transcription-diary-transcription-order.test.ts`.
  */
 import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
 import { isContextDiaryEntry } from "../diaryTranscriptionOrder.ts";
 
-/** What stands in the session transcript once the diary is typed up (“9 Einträge …, 7 mit Text, 2 als Scan.”). */
+/** What is in the session transcript once the diary is typed up (“9 Einträge …, 7 mit Text, 2 als Scan.”). */
 export interface DiaryTranscriptionTally {
-  /** Diary entries that stand in the session transcript (context items are not counted). */
+  /** Diary entries that are in the session transcript (context items are not counted). */
   diaryEntryCount: number;
-  /** Of them, those that stand there with a text (“Kurzform” or “Volltext”). */
+  /** Of them, those that appear there with a text (“Kurzform” or “Volltext”). */
   withTextCount: number;
-  /** Of them, those that stand there as their scan alone (“Nur Scan”). */
+  /** Of them, those that appear there as their scan alone (“Nur Scan”). */
   scanOnlyCount: number;
-  /** Diary entries that do not stand there, because they have no time (`isInSessionTranscript`). */
+  /** Diary entries that are not in the session transcript, because they have no time (`isInSessionTranscript`). */
   untimedCount: number;
   /** Context items, counted apart (“, dazu 2 Kontextstücke”). */
   contextCount: number;
@@ -37,8 +37,8 @@ export function getDiaryTranscriptionTally(
 }
 
 /**
- * Whether an entry stands in the session transcript: a context item always, a diary entry once it has a time, a margin
- * note with its entry.
+ * Whether an entry is in the session transcript: a context item always, a diary entry once it has a time, a margin note
+ * with its entry.
  */
 export function isInSessionTranscript(
   sessionView: Pick<SessionView, "diaryEntries">,

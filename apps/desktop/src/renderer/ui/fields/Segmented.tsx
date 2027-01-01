@@ -1,13 +1,13 @@
 /**
  * Segmented choice (DESIGN.md, “Auswahl”): a connected row of buttons, of which one is chosen, such as the
  * resolution of the montage video. For screen readers and the keyboard it is a group of radio buttons: one tab stop,
- * arrow keys change the choice. While something else stands in the place of all choices (`value` `null`), none is
- * chosen; Tab then reaches the first choice that can be chosen, and Space chooses it.
+ * arrow keys change the choice. While something else takes the place of all choices (`value` `null`), none is chosen;
+ * Tab then reaches the first choice that can be chosen, and Space chooses it.
  *
  * The same row also leads to places, such as the tasks of the timeline, each with its own address: `SegmentedNav` with
  * one `SegmentedLink` per place. Then it is navigation, not a choice and not an ARIA tab list (Modern Web Guidance,
  * “tabs”: no tab pattern for page navigation): links in a `<nav>`, the current one marked by `aria-current="page"`.
- * Both stand in this file because they are two kinds of one look and share its stylesheet.
+ * Both are in this file because they are two kinds of one look and share its stylesheet.
  */
 import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cx } from "../cx.ts";
@@ -31,7 +31,7 @@ export interface SegmentedProps<T extends string> {
 export interface SegmentedNavProps {
   /** Name of the navigation for screen readers: where its links lead (“Aufgabe”). */
   label: string;
-  /** The links, each a `SegmentedLink`; a tooltip may stand right after its link. */
+  /** The links, each a `SegmentedLink`; a tooltip may come right after its link. */
   children: ReactNode;
   size?: keyof typeof SIZES;
   className?: string;
@@ -45,7 +45,7 @@ export interface SegmentedLinkProps extends Omit<ComponentPropsWithRef<"a">, "ch
   count?: number;
   /**
    * Whether the link is drawn as the place shown. By default as `aria-current` says, which the router sets; `false`
-   * while something else stands in the place of all of them (then no link is marked, also for screen readers).
+   * while something else takes the place of all of them (then no link is marked, also for screen readers).
    */
   isCurrent?: boolean;
 }
@@ -67,7 +67,7 @@ const SIZES = {
   sm: styles.small,
 } as const satisfies Record<string, string | undefined>;
 
-/** A connected row of choices of which one is chosen, or none while something else stands in their place. */
+/** A connected row of choices of which one is chosen, or none while something else takes their place. */
 export function Segmented<T extends string>(props: SegmentedProps<T>) {
   const name = useId();
   return (

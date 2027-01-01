@@ -9,14 +9,14 @@ import styles from "./Magnifier.module.css";
 /** Properties of `Magnifier`. */
 export interface MagnifierProps {
   /**
-   * Finds the element to magnify (an `<img>`, a `<canvas>` or a `<video>`); asked at every drawing, so a picture
-   * drawn anew (a PDF page at another resolution) is taken as it is. `null` while there is none.
+   * Finds the element to magnify (an `<img>`, a `<canvas>` or a `<video>`); called at every drawing, so a picture that
+   * was redrawn (a PDF page at another resolution) is used as it is. `null` while there is none.
    */
   getMagnifiedElement: () => MagnifiedElement | null;
   /**
    * The spot the keyboard is at on the picture (such as a frame whose flag shows the keyboard's focus), where the lens
-   * stands while the pointer is not over the picture. `null` (default) where the keyboard is at no spot of the
-   * picture: without the pointer over the picture there is no lens then.
+   * is while the pointer is not over the picture. `null` (default) where the keyboard is at no spot of the picture:
+   * without the pointer over the picture there is no lens then.
    */
   keyboardPoint?: MagnifierPoint | null;
   /** How the picture is turned in its place, in degrees clockwise as CSS turns it: 0, 90, 180 or 270. */
@@ -42,11 +42,11 @@ const DEGREE_RADIANS = Math.PI / 180;
 
 /**
  * A round lens that shows the spot of a picture under the pointer twice as large (`magnification`). Put it as the last
- * child of the element that covers the shown picture exactly (positioned, the lens lies over it): it follows the
- * pointer over that element by itself, without drawing React anew. It is there at once where the pointer already
- * stands over the picture, goes when the pointer leaves the picture, and comes back where the pointer enters again.
+ * child of the element that covers the shown picture exactly (positioned, as the lens is placed over it): it follows
+ * the pointer over that element by itself, without a React re-render. It is there at once where the pointer is already
+ * over the picture, disappears when the pointer leaves the picture, and comes back where the pointer enters again.
  * Without the pointer over the picture there is no lens, unless the keyboard is at a spot of the picture
- * (`keyboardPoint`): the lens then stands there, from the moment the keyboard gets there until the pointer moves over
+ * (`keyboardPoint`): the lens is then shown there, from the moment the keyboard gets there until the pointer moves over
  * the picture. Nothing in it can be clicked; the pointer goes through it to the picture. Only for the eye: screen
  * readers have the picture itself. Mount it only while it is switched on.
  */
@@ -57,12 +57,12 @@ export function Magnifier(props: MagnifierProps) {
   const lens = useRef<HTMLCanvasElement>(null);
   const keyboardX = props.keyboardPoint?.x ?? null;
   const keyboardY = props.keyboardPoint?.y ?? null;
-  // Which of the two moved last and so has the lens, kept while the lens is drawn anew for another picture or turn.
+  // Which of the two moved last and so has the lens, kept while the lens is redrawn for another picture or turn.
   const isLensAtKeyboardPoint = useRef(false);
   const knownKeyboardPointKey = useRef<string | null>(null);
   // Syncs the lens with the pointer and the keyboard's spot on the shown area: it follows the pointer over the picture
-  // (from where the pointer already stands), stands at `keyboardPoint` once that has moved, hides without either, and
-  // is drawn anew when the picture (watched in the shown area), its place, its turn or the magnification changes.
+  // (from where the pointer already is), moves to `keyboardPoint` once that has moved, hides without either, and is
+  // redrawn when the picture (watched in the shown area), its place, its turn or the magnification changes.
   useEffect(() => {
     const lensCanvas = lens.current!;
     const shownArea = lensCanvas.parentElement!;
@@ -74,9 +74,9 @@ export function Magnifier(props: MagnifierProps) {
       knownKeyboardPointKey.current = keyboardPointKey;
       isLensAtKeyboardPoint.current = keyboardPoint !== null;
     }
-    // Where the lens belongs without a new move: at the keyboard's spot if that moved last, else under the pointer as
-    // it stands, which may have come over the picture or left it without moving (the page scrolled, the picture
-    // changed its size).
+    // Where the lens belongs without a new move: at the keyboard's spot if that moved last, else under the resting
+    // pointer, which may have come over the picture or left it without moving (the page scrolled, the picture changed
+    // its size).
     const showWhereItBelongs = () => {
       const standingPointerPoint = isLensAtKeyboardPoint.current ? null : getStandingPointerPoint(shownArea);
       showAt(standingPointerPoint ?? keyboardPoint);
@@ -99,8 +99,8 @@ export function Magnifier(props: MagnifierProps) {
       if (mutations.some((mutation) => mutation.target !== lensCanvas)) showWhereItBelongs();
     });
     pictureObserver.observe(shownArea, { childList: true, subtree: true, attributeFilter: ["width", "height"] });
-    // The picture's place changes its size with another picture and with the window; the pointer stands elsewhere on it
-    // then, or beside it.
+    // The picture's place changes its size with another picture and with the window; the pointer is then elsewhere on
+    // it, or beside it.
     const sizeObserver = new ResizeObserver(showWhereItBelongs);
     sizeObserver.observe(shownArea);
     showWhereItBelongs();
@@ -117,10 +117,10 @@ export function Magnifier(props: MagnifierProps) {
 }
 
 /**
- * Draws the lens of one picture, turn and magnification, wherever it is asked to stand.
+ * Draws the lens of one picture, turn and magnification, wherever it is asked to be.
  *
  * @returns `showAt`, which puts the lens at a point of the shown area and draws it, or hides it for `null` and while
- *   there is no picture; and `stop`, to be called when the lens goes.
+ * there is no picture; and `stop`, to be called when the lens is removed.
  */
 function createLensPainter(
   lensCanvas: HTMLCanvasElement,
@@ -159,8 +159,8 @@ function createLensPainter(
 }
 
 /**
- * Draws into the lens what lies around `point` of the shown area, `magnification` times larger: the element is drawn
- * as it is shown (turned), scaled so that the point lands in the middle of the lens.
+ * Draws into the lens what is around `point` of the shown area, `magnification` times larger: the element is drawn as
+ * it is shown (turned), scaled so that the point lands in the middle of the lens.
  */
 function drawLens(
   lensCanvas: HTMLCanvasElement,
@@ -192,7 +192,7 @@ function drawLens(
 }
 
 /**
- * Where the pointer stands on the shown area although it has not moved just now, by where it was last seen in the
+ * Where the pointer is on the shown area although it has not moved just now, based on where it was last seen in the
  * window (`getLastPointerClientPoint`).
  *
  * @returns `null` while the pointer is not over the shown area: elsewhere, outside the window, or over something that

@@ -448,7 +448,7 @@ describe("migrations of the project file", () => {
     // When: Feldspur opens it
     const store = ProjectStore.open(file);
     try {
-      // Then: the session counts as dated by hand and keeps its date, though its recording lies a day earlier
+      // Then: the session is treated as dated by hand and keeps its date, though its recording is a day earlier
       expect(store.getSession("s1")).toMatchObject({ date: "2026-09-14", isDateFollowingMaterial: false });
     } finally {
       store.close();
@@ -960,7 +960,7 @@ describe("migrations of the project file", () => {
     // When: Feldspur opens it
     const store = ProjectStore.open(file);
 
-    // Then: every value stands under the new name
+    // Then: every value is stored under the new name
     const decision = {
       at: DECIDED_AT,
       placementBasisId: "e1",
@@ -1012,7 +1012,7 @@ describe("migrations of the project file", () => {
   });
 
   it("leave the times typed before stage 37 with a known day, so no session loses its date", () => {
-    // Given: a project file from stage 36, whose session follows its material and lies by a typed time only
+    // Given: a project file from stage 36, whose session follows its material and is placed by a typed time only
     const db = new Database(file);
     for (const migration of MIGRATIONS.slice(0, 36)) db.exec(migration);
     db.pragma("user_version = 36");

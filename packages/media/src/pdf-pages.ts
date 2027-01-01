@@ -15,7 +15,7 @@
  *
  * Counted when a PDF is collected (`inspectFile`, stored by `applyImport`) and afterwards for PDFs collected before
  * (`countMissingScanPages`, called by the main process when a session's view is built). The count is kept in the cache
- * table `scan_page_counts` with the checksum it was read from, so a replaced original is counted anew.
+ * table `scan_page_counts` with the checksum it was read from, so a replaced original is counted again.
  */
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";

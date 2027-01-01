@@ -283,7 +283,8 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   });
 
   it("sets folders for one time aside while all sessions go into the export folder, and while a stop there is shown", async () => {
-    // Given: in the first session's folder lies a file of the person with the name of a copy; both have a folder for one time
+    // Given: the first session's folder contains a file of the user's own that has the same name as a copy; both
+    // sessions have a one-time export folder
     setProjectExportDefaults(store, { ...SETTINGS, exportFolder: out });
     const [stoppedId, writtenId] = sessionIds as [string, string];
     const written = await exportOne(stoppedId);

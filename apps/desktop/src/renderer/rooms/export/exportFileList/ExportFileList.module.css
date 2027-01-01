@@ -52,7 +52,7 @@
     }
   }
 
-  /* What became of a file of a stopped export: the tick stands in the line of the text. */
+  /* What became of a file of a stopped export: the tick is in the line of the text. */
   .writtenIcon {
     display: inline-block;
     margin-inline-end: var(--space-1);

@@ -408,10 +408,10 @@ export class History {
   }
 
   /**
-   * Read the project as it stood before the last recorded step, without changing it: the step's inverse statements
-   * run inside a transaction (a savepoint, if one is open) that is always rolled back, so neither the data nor the
-   * history nor the change log keep anything of it. The main process uses this to tell the UI where files lay before
-   * a change (`handleSessionChange`).
+   * Read the project as it was before the last recorded step, without changing it: the step's inverse statements run
+   * inside a transaction (a savepoint, if one is open) that is always rolled back, so neither the data nor the history
+   * nor the change log keep anything of it. The main process uses this to tell the UI where files were before a change
+   * (`handleSessionChange`).
    *
    * @returns What `read` returns; `null` when there is no step to look behind.
    */
@@ -477,7 +477,7 @@ export class History {
           | Record<string, unknown>
           | undefined;
       for (const group of groupInverseStatements(statements.map(parseInverseStatement))) {
-        // A row that comes back is read once it is there, any other as it stood before.
+        // A row that comes back is read once it is there, any other as it was before.
         const rowBefore = findRow(group[0]!);
         if (group[0]!.operation === "DELETE")
           prepareOnce(`DELETE FROM main.${toSqlIdentifier(group[0]!.table)} WHERE rowid = ?`).run(group[0]!.rowId);

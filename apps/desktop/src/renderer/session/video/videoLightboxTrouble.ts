@@ -1,10 +1,10 @@
 /**
- * Whether the lightbox of a video (`VideoLightbox`) stands on the video or on the sentence that it cannot be
- * played, and how it keeps that sentence calm while the video is loaded once more.
+ * Whether the lightbox of a video (`VideoLightbox`) shows the video or the sentence that it cannot be played, and how
+ * it keeps that sentence calm while the video is loaded once more.
  */
 import { useState } from "react";
 
-/** What stands on the stage in the place of a video that cannot be played. */
+/** What is shown on the stage in place of a video that cannot be played. */
 interface VideoLightboxTrouble {
   /** Whether the original is not at its place, as far as the project knows. */
   isOriginalMissing: boolean;

@@ -22,30 +22,30 @@ export interface ResizerProps {
   /** Width a double click returns to. */
   initial: number;
   onChange: (width: number) => void;
-  /** Side of the handle the panel lies on: with `end`, dragging to the left widens it. */
+  /** Side of the handle the panel is on: with `end`, dragging to the left widens it. */
   panel: PanelSide;
   className?: string;
 }
 
 /**
- * The sides of the handle a panel can lie on, each with the direction of the pointer (along the x axis) that widens
- * the panel.
+ * The sides of the handle a panel can be on, each with the direction of the pointer (along the x axis) that widens the
+ * panel.
  */
 const PANEL_SIDE_DIRECTIONS = {
-  /** The panel lies before the handle (left): dragging right widens it. */
+  /** The panel is before the handle (left): dragging right widens it. */
   start: 1,
-  /** The panel lies after the handle (right): dragging left widens it. */
+  /** The panel is after the handle (right): dragging left widens it. */
   end: -1,
 } as const satisfies Record<string, number>;
 
-/** The side of the handle the panel lies on. */
+/** The side of the handle the panel is on. */
 type PanelSide = keyof typeof PANEL_SIDE_DIRECTIONS;
 
 /** How far one press of an arrow key moves the edge, and with Shift. */
 const ARROW_KEY_STEP_PX = 16;
 const LARGE_ARROW_KEY_STEP_PX = 64;
 
-/** The handle on the edge of a side panel. Lay it out between the panel and its neighbour; it takes no width. */
+/** The handle on the edge of a side panel. Place it between the panel and its neighbour; it takes no width. */
 export function Resizer(props: ResizerProps) {
   const { value, min, max } = props;
   const [dragStart, setDragStart] = useState<{ x: number; width: number } | null>(null);

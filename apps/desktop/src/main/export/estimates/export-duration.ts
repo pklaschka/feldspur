@@ -24,7 +24,7 @@ export function estimateMontageRenderDurationMs(renderWorkMs: number, montageFor
 /**
  * Remembers how long a montage video took, for the next estimate.
  *
- * @param renderDurationMs Of a video rendered completely anew (`ExportResult.montageRenderDurationMs`).
+ * @param renderDurationMs Of a video rendered entirely from scratch (`ExportResult.montageRenderDurationMs`).
  */
 export function learnMontageRenderDuration(
   renderWorkMs: number,

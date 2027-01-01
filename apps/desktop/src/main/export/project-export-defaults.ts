@@ -38,7 +38,7 @@ export function getProjectExportDefaults(store: ProjectStore): ProjectExportDefa
   return toValidProjectExportDefaults(getStoredProjectExportDefaults(store));
 }
 
-/** The stored defaults as they stand in the project file; empty without (readable) ones. */
+/** The stored defaults as they are in the project file; empty without (readable) ones. */
 function getStoredProjectExportDefaults(store: ProjectStore): Record<string, unknown> {
   const storedJson = store.getMeta(PROJECT_EXPORT_DEFAULTS_KEY);
   if (!storedJson) return {};

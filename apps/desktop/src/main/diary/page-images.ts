@@ -1,11 +1,11 @@
 /**
  * Images as pages and stacks: treat an image as a diary page or as a photo, and join further images to a main image: to
- * a page of the diary, or to a photo that shows the same (a photo stack, “Stapel”, its main image lies on top). Joined
+ * a page of the diary, or to a photo that shows the same (a photo stack, “Stapel”, with its main image on top). Joined
  * images share the time, the device and the description of their main image.
  *
  * Called from `ipc/sessions.ts` (channels `source:…`), operated via the menu on a file and the bar of chosen files in
  * the room “Material”, and on the photo subject sheet of the room “Transkription”. Collecting judges by file name and
- * camera EXIF, so photographed notebook pages often end up among the photos; this is where that is put right.
+ * camera EXIF, so photographed notebook pages often end up among the photos; this is where that is corrected.
  */
 import type { Device, EvidenceKind, ProjectStore, Source } from "@feldspur/core";
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
@@ -91,7 +91,7 @@ export function setMainImage(store: ProjectStore, sourceId: string, mainImageId:
 }
 
 /**
- * Stack photos that show the same: the first lies on top, the others become its further images (`setMainImage`).
+ * Stack photos that show the same: the first is on top, the others become its further images (`setMainImage`).
  *
  * @returns The session id.
  */
@@ -109,9 +109,9 @@ export function stackPhotos(store: ProjectStore, sourceIdsTopFirst: readonly str
 }
 
 /**
- * Make another image the main image of its photo stack, so that it lies on top: the stack then has that image's time
- * and short label, and keeps its description. Refused while the main image so far has a time someone gave it, which
- * would stop counting unnoticed.
+ * Make another image the main image of its photo stack, so that it is on top: the stack then has that image's time and
+ * short label, and keeps its description. Refused while the main image so far has a time someone gave it, which would
+ * stop counting unnoticed.
  *
  * @param sourceId A further image of a photo; the image already on top changes nothing.
  * @returns The session id.

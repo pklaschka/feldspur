@@ -1,6 +1,6 @@
 /**
  * What the viewer's script takes for its `<video>` (`ViewerHost.video`): it steers the playback through `currentTime`,
- * `play()`, `playbackRate`, `volume`, `muted` and listens to the same events. Behind it stands the montage player
+ * `play()`, `playbackRate`, `volume`, `muted` and listens to the same events. Behind it is the montage player
  * (`montagePreviewPlayer.ts`) with its playhead instead of a video file.
  */
 import { SECOND_DURATION_MS, type MonotonicMs } from "@feldspur/core/time";
@@ -26,7 +26,9 @@ export interface VideoStandInInput {
   getNowMonotonicMs: () => MonotonicMs;
 }
 
-/** `HTMLMediaElement.readyState` of a medium that can play through (`HAVE_ENOUGH_DATA`): the playhead always can. */
+/**
+ * `HTMLMediaElement.readyState` of a media element that can play through (`HAVE_ENOUGH_DATA`): the playhead always can.
+ */
 const READY_STATE_ENOUGH_DATA = 4;
 
 /** Builds the stand-in. It has only the parts of a `<video>` the viewer uses; the viewer asks no more in the app. */

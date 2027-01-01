@@ -134,7 +134,7 @@ export const SESSION_VIEW: SessionView = {
   projectDataset: {},
 };
 
-/** The same session where photo F-003 lies in the stack of F-002: both show the same. */
+/** The same session where photo F-003 is in the stack of F-002: both show the same. */
 export const VIEW_WITH_PHOTO_STACK: SessionView = {
   ...SESSION_VIEW,
   sources: SESSION_VIEW.sources.map((source) => {

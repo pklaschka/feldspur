@@ -32,12 +32,12 @@ export interface ViewerData {
   realtime: boolean;
   /**
    * Sections of the montage (`MontagePlan.segments`, `packages/core/src/montage.ts`).
-   * k = e: episode, g: interval in real time, c: short card (time of day stands still). n: number of the episode, only
-   * when episodes are named. m0/m1: start and end in ms video time; c0/c1: the same positions as time of day
+   * k = e: episode, g: interval in real time, c: short card (time of day does not advance). n: number of the episode,
+   * only when episodes are named. m0/m1: start and end in ms video time; c0/c1: the same positions as time of day
    * (`PlainDateTimeMs` as in `packages/core/src/time.ts`).
    */
   segments: { k: "e" | "g" | "c"; n?: number; m0: number; m1: number; c0: number; c1: number }[];
-  /** Start and end of the session as text (`formatSessionEdges`), for the message that a time lies outside of it. */
+  /** Start and end of the session as text (`formatSessionEdges`), for the message that a time is outside of it. */
   sessionStartText: string;
   sessionEndText: string;
   /** Audio tracks in the video; track 0 is the mix. */
@@ -144,11 +144,11 @@ export function formatSessionDate(header: Pick<SessionTranscriptHeader, "date" |
 }
 
 /**
- * Start and end of a montage as time of day: “09:57” and “13:42”; both empty while nothing lies on the time axis. If it
- * runs past midnight, each with its day in front (“14.09. 22:57”), day and time not to be broken apart; if both lie in
+ * Start and end of a montage as time of day: “09:57” and “13:42”; both empty while nothing is on the time axis. If it
+ * runs past midnight, each with its day in front (“14.09. 22:57”), day and time not to be broken apart; if both are in
  * the same minute, with seconds.
  *
- * @param header Says whether the session's day is known; while it is not, no day stands in front.
+ * @param header Says whether the session's day is known; while it is not, no day is put in front.
  */
 export function formatSessionEdges(
   segments: readonly Pick<MontagePlan["segments"][number], "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
@@ -181,7 +181,7 @@ function getLanes(
   fps: number,
 ): ViewerData["lanes"] {
   // The same montage shots and frame numbers from which `packages/media/src/montage/montage-video.ts` builds the video: that
-  // way the bars lie exactly where the recording can be heard in the video.
+  // way the bars are exactly where the recording can be heard in the video.
   const montageShots = planShots(sessionTranscript, fps);
   const frameMs = 1000 / fps;
   const clips = new Map<

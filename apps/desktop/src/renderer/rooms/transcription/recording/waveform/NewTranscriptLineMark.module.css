@@ -5,7 +5,7 @@
  */
 @layer app {
   .newTranscriptLineMark {
-    /* Where it lies, counted in tiles from the start of the file; written by the component. */
+    /* Its position, counted in tiles from the start of the file; set by the component. */
     --mark-start-tiles: 0;
     --triangle-size: calc(2 * var(--grid));
 

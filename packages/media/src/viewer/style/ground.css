@@ -1,7 +1,7 @@
 /*
  * The ground of the embedded viewer: what the viewer names and the tokens do not, the measures of the design that
  * only this page knows, the base type and the app's buttons (`ui/Button`: plain, ghost, primary).
- * Part of the viewer's look; `style.ts` says how the layers stand.
+ * Part of the viewer's look; `style.ts` explains the order of the layers.
  */
 @layer design {
   :root {
@@ -32,7 +32,7 @@
     color: var(--ink);
     accent-color: var(--accent);
     caret-color: var(--accent);
-    /* The sheets stand free on the window's ground, which shows through the frame. */
+    /* The sheets are placed directly on the window's ground, which shows through the frame. */
     background: none;
   }
 

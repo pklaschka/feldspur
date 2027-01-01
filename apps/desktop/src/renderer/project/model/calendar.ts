@@ -63,8 +63,8 @@ export function formatFromDayStartMsLabel(fromDayStartMs: number): string {
 
 /**
  * Place of a clock time on the axis, in percent of its width: 0 at `axis.startFromDayStartMs`, 100 at
- * `axis.endFromDayStartMs`. On an axis from 8:00 to 18:00, 13:00 lies at 50. Places the marks in the
- * tracks and the hours above them.
+ * `axis.endFromDayStartMs`. On an axis from 8:00 to 18:00, 13:00 is at 50. Places the marks in the tracks and the hours
+ * above them.
  *
  * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */

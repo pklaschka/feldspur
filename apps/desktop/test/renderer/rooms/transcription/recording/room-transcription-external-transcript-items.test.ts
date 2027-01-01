@@ -1,5 +1,5 @@
 /**
- * What stands in other tracks while a recording runs, and how it is set between the recording's own lines
+ * What other tracks contain while a recording runs, and how it is inserted between the recording's own lines
  * (`apps/desktop/src/renderer/rooms/transcription/model/recordingTranscript/externalTranscriptItems.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -32,7 +32,7 @@ describe("other tracks during a recording", () => {
     // Given V-02 with a line of the recorder during it, and lines before and after
     // When the other tracks are asked for
     const externalTranscriptItems = getExternalTranscriptItems(VIEW, VIDEO);
-    // Then only what lies inside is there, each at its point in V-02, in order
+    // Then only what falls inside the recording is there, each at its point in V-02, in order
     const otherTranscriptLines = externalTranscriptItems.filter(
       (externalTranscriptItem) => externalTranscriptItem.kind === "externalTranscriptLine",
     );
@@ -63,7 +63,7 @@ describe("other tracks during a recording", () => {
     };
     // When the other tracks of V-02 are asked for
     const externalTranscriptItems = getExternalTranscriptItems({ ...VIEW, diaryEntries: [diaryEntry] }, VIDEO);
-    // Then the entry stands at 10:45 in the recording
+    // Then the entry is at 10:45 in the recording
     const diaryEntryItem = externalTranscriptItems.find(
       (externalTranscriptItem) => externalTranscriptItem.kind === "diaryEntry",
     )!;
@@ -85,7 +85,8 @@ describe("other tracks during a recording", () => {
     const starts = getExternalTranscriptItems({ sources, transcriptLines: [], diaryEntries: [] }, recorder).filter(
       (externalTranscriptItem) => externalTranscriptItem.kind === "recordingStart",
     );
-    // Then V-02 stands where it begins, though it has no line; neither A-01 itself nor what follows on is there
+    // Then V-02 is listed where it begins, though it has no line; neither A-01 itself nor the recording that follows it
+    // is there
     expect(starts.find((start) => start.source.id === VIDEO.id)?.atMediaMs).toBe(
       VIDEO.startPlainDateTimeMs! - recorder.startPlainDateTimeMs!,
     );
@@ -127,7 +128,7 @@ describe("the rows of the list of lines", () => {
       [],
       getExternalTranscriptItems(VIEW, VIDEO),
     );
-    // Then the recorder's line stands right before the own one
+    // Then the recorder's line is right before the recording's own line
     const ownTranscriptLineIndex = transcriptListItems.findIndex(
       (transcriptListItem) => transcriptListItem.kind === "ownTranscriptLine",
     );

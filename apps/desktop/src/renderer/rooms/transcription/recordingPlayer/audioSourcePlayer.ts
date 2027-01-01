@@ -31,7 +31,7 @@ export interface AudioSourcePlayerOptions {
   onFailed: (sourceId: string) => void;
 }
 
-/** Where the picture stands that the sound goes with. */
+/** The position of the picture that the sound accompanies. */
 export interface PicturePosition extends Pick<MediaTarget, "playbackRate" | "nowMonotonicMs"> {
   /** The moment of the time axis the picture shows. */
   positionPlainDateTimeMs: number;
@@ -44,8 +44,8 @@ interface LentSound {
 }
 
 /**
- * Plays the sound of one other recording along with the open one. The picture leads: `update` says where it stands.
- * The sound keeps its file through a pause, so the next start does not have to load it again; `stop` lets go of it.
+ * Plays the sound of one other recording along with the open one. The picture leads: `update` says where it is. The
+ * sound keeps its file through a pause, so the next start does not have to load it again; `stop` lets go of it.
  */
 export class AudioSourcePlayer {
   readonly #options: AudioSourcePlayerOptions;
@@ -64,7 +64,7 @@ export class AudioSourcePlayer {
 
   /**
    * Begins the warm-up before picture and sound start together. Until `updateWarmUp` says that it is over, the picture
-   * stands where it is.
+   * stays where it is.
    *
    * @param mediaElement The media element of the open recording, at the point where it is to start; it is paused.
    */

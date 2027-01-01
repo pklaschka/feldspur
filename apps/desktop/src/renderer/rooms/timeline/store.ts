@@ -1,8 +1,7 @@
 /**
- * State of the room “Zeitachse” that is not part of the project: where the time axis stood (zoom, scroll position)
- * when the room was last left, which task was open last, whether the task panel is folded, and which flow stands in
- * the place of its task.
- * Cleared when the session switches (`resetRoomStores`).
+ * State of the room “Zeitachse” that is not part of the project: the zoom and scroll position of the time axis when the
+ * room was last left, which task was open last, whether the task panel is folded, and which flow is shown in place of
+ * its task. Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
 import type { PendingAnchor, RememberedViewport, TaskPanelFlow, TimelineTaskId } from "./model/index.ts";
@@ -19,8 +18,8 @@ export interface TimelineState {
   /** The task panel below the tracks is folded to its head, to leave the tracks more room. */
   isTaskPanelCollapsed: boolean;
   /**
-   * The flow that stands in the place of the task; `null`: the task itself is shown. Forgotten as the room is left
-   * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`, `useAnchorRefinement`,
+   * The flow that is shown in place of the task; `null`: the task itself is shown. Forgotten as the room is left or
+   * what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`, `useAnchorRefinement`,
    * `useAnchorCheck`). Which one the task panel shows: `findShownFlow`.
    */
   taskPanelFlow: TaskPanelFlow | null;
@@ -33,7 +32,7 @@ export interface TimelineState {
   anchorFlowPlayedFileId: string | null;
   /**
    * The devices whose clocks were synced here a moment ago (suggestion accepted, anchor set or refined): their rows
-   * say so and the axis shows where their files lay before. Forgotten as the room is left.
+   * say so and the axis shows where their files were before. Forgotten as the room is left.
    */
   justSyncedDeviceIds: readonly string[];
   /**
@@ -51,7 +50,7 @@ export interface TimelineState {
 
 /** What can happen in the room. */
 export type TimelineEvent =
-  /** The room is left: keeps where the time axis stood, so it opens there again. */
+  /** The room is left: keeps the zoom and scroll position of the time axis, so it opens there again. */
   | { type: "rememberViewport"; rememberedViewport: RememberedViewport }
   /** A task of the room was opened: the room opens it again when the address names none. */
   | { type: "rememberOpenTask"; taskId: TimelineTaskId }

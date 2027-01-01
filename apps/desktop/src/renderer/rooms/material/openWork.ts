@@ -10,8 +10,8 @@ import { FILTERS } from "./model/index.ts";
 
 /**
  * The group “Material” of the list “Offen”: one open work item for all missing or unreadable originals (“2
- * Originaldateien fehlen, V-04 und V-05”), leading to the room, where “Originale suchen…” stands above the files. Empty
- * while every original is there.
+ * Originaldateien fehlen, V-04 und V-05”), leading to the room, where “Originale suchen…” is shown above the files.
+ * Empty while every original is there.
  */
 export function getMaterialOpenWorkGroups(sessionView: SessionView, context: OpenWorkContext): OpenWorkGroup[] {
   const missingSources = sessionView.sources.filter(FILTERS.originalMissing);

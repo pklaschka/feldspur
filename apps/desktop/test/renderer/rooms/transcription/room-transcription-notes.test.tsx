@@ -36,7 +36,7 @@ describe("a new note", () => {
     // When a text is typed and Enter pressed
     await type(getTextField(), " Namen prüfen ");
     await pressIn(getTextField(), "Enter");
-    // Then it stands in the list
+    // Then it is in the list
     expect(addSourceNote).toHaveBeenCalledExactlyOnceWith("v2", {
       text: "Namen prüfen",
       fromMediaMs: null,
@@ -143,7 +143,7 @@ describe("a note there is", () => {
   it("takes the playback to its start on a click on its range", async () => {
     await openNotes([createNote()]);
     await click(getItems()[0]!.querySelector("button:not([aria-description])"));
-    // Then a new start set now lies at that point
+    // Then the start of a new note, set now, is at that point
     await click(getNewNoteLink());
     await type(getTextField(), "x");
     await click(findButton("Von: hier"));
@@ -240,7 +240,7 @@ describe("a note whose change does not arrive at once", () => {
     await moveFocus(getTextButton(getItems()[1]!) as HTMLElement);
     await openNote(1);
     await settleAfter(() => reject(FAILURE));
-    // Then the first still stands as fields with its text, and the second keeps the focus
+    // Then the first is still open for editing with its text, and the second keeps the focus
     expect(getItems()[0]!.querySelector("textarea")!.value).toBe("geht nicht verloren");
     expect(document.activeElement).toBe(getItems()[1]!.querySelector("textarea"));
     expect(getToasts()).toHaveLength(1);

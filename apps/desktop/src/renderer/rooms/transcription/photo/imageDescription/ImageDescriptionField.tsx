@@ -29,9 +29,9 @@ export interface ImageDescriptionFieldProps {
 }
 
 /**
- * What an image shows, in words: a text field of several lines that grows with its text, and below it how saving
- * stands. Whatever is typed saves itself after a pause and when the field is left; emptied, the image has no
- * description any more.
+ * What an image shows, in words: a text field of several lines that grows with its text, and below it the save status.
+ * Whatever is typed saves itself after a pause and when the field is left; emptied, the image has no description any
+ * more.
  */
 export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
   const { t } = useLingui();

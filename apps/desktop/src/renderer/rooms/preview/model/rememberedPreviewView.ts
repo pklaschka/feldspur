@@ -24,7 +24,7 @@ export interface RememberedPreviewView {
    * `null`: the position alone says which line is the current one.
    */
   currentSessionTranscriptEntryOrigin: EntryOrigin;
-  /** What stands in the search field of the session transcript, as typed; empty: nothing is searched for. */
+  /** What is in the search field of the session transcript, as typed; empty: nothing is searched for. */
   searchText: string;
   /** The section of the time line that is zoomed in on, as session time; `null`: the whole montage. */
   visibleTimelineRange: { startPlainDateTimeMs: PlainDateTimeMs; endPlainDateTimeMs: PlainDateTimeMs } | null;
@@ -69,7 +69,7 @@ export function toRememberedPreviewView(
 
 /**
  * The line of the session transcript that begins exactly at a session time. The position alone does not find it: the
- * shots of the montage begin on whole frames, so a session time converted over them may lie up to half a frame before
+ * shots of the montage begin on whole frames, so a session time converted over them may fall up to half a frame before
  * its line, and the line above would be the current one.
  *
  * @returns Its index in `sessionTranscriptEntryOrigins`; of several lines the last, as the viewer chooses. `null` if
@@ -122,7 +122,7 @@ export function toViewerViewState(
 
 /**
  * The view that shows a session time someone was led to (search, field calendar, “Zeigen”, the way back from the
- * pencil): the position there, “läuft mit” on, so the line at that time stands in sight.
+ * pencil): the position there, “läuft mit” on, so the line at that time is in sight.
  *
  * @param rememberedPreviewView What was last seen: search and section of the time line stay; if it is this very moment
  *   (the way back from the pencil), its current line stays the current one, too.

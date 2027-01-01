@@ -2,9 +2,8 @@
  * Time resolution: compute the position of every source on the common timeline from
  * time evidence, device offsets and sync anchors.
  *
- * The computation is pure (no database, no file system) and is run completely anew
- * on every change. For a field day with a few hundred
- * sources that is fast enough and saves any cache logic.
+ * The computation is pure (no database, no file system) and is run from scratch on every change. For a field day with a
+ * few hundred sources that is fast enough and saves any cache logic.
  *
  * Procedure:
  * 1. Fix devices with a known offset (reference clock, manual, stored anchor).
@@ -167,8 +166,8 @@ export interface Placement {
   basis: PlacementBasis;
   /**
    * Which clock the position's time comes from: "device" when it is what the device's clock showed, corrected by the
-   * clock's offset, so that the position moves when the clock is synced anew (also a confirmation that follows such
-   * evidence, a follow-up recording or further image of a page that hangs on such a file); "reference" when it is a
+   * clock's offset, so that the position moves when the clock is synced again (also a confirmation that follows such
+   * evidence, a follow-up recording or further image of a page that depends on such a file); "reference" when it is a
    * time that already is reference time (entered, announced, from an anchor with another device's file, a diary entry's
    * noted-at time).
    */
@@ -211,7 +210,7 @@ export interface ResolveInput {
 }
 
 /**
- * A context item: a source or a diary entry in the role “context”. It has no position but stands in a fixed order
+ * A context item: a source or a diary entry in the role “context”. It has no position but is listed in a fixed order
  * before the chronology. Computed, never stored (only the desired position is stored).
  */
 export interface ContextItem {
@@ -223,7 +222,7 @@ export interface ContextItem {
   contextPosition: number;
   /** Noted-at time of a context entry as information; it places nothing. */
   notedAtPlainDateTimeMs: PlainDateTimeMs | null;
-  /** Where the item would lie if it came back into the chronology; null = then “ohne Uhrzeit” (without time of day). */
+  /** Where the item would be if it came back into the chronology; null = then “ohne Uhrzeit” (without time of day). */
   wouldStartPlainDateTimeMs: PlainDateTimeMs | null;
   /** Dated entries that refer to the item, by noted-at time. */
   mentionedBy: { diaryEntryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[];
@@ -264,7 +263,7 @@ interface Candidate {
 }
 
 /**
- * Where a context item lies, for its order among those without a desired position: first the diary by scan, further
+ * Where a context item is, for its order among those without a desired position: first the diary by scan, further
  * image, page and position, then photos and notes by short label, as in the notebook.
  */
 interface ContextLocation {
@@ -272,7 +271,7 @@ interface ContextLocation {
   group: ContextLocationGroup;
   /** Short label of the scan or file; null if it is unknown (sorts last in its group). */
   label: string | null;
-  /** Short label of the further image of a page the frame lies on; empty on the main file. */
+  /** Short label of the further image of a page the frame is on; empty on the main file. */
   furtherImageLabel: string;
   scanPageIndex: number;
   y: number;
@@ -385,7 +384,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   let candidates = new Map<Id, Candidate[]>();
   const anchorConflicts: { anchorId: Id; differenceMs: number }[] = [];
 
-  // Step 2: place all sources (except diary pages) anew with the current clocks.
+  // Step 2: place all sources (except diary pages) again with the current clocks.
   const placeAll = () => {
     placements = new Map();
     candidates = new Map();
@@ -633,8 +632,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         // If the known side itself depends on the other device's clock, the anchor measures nothing new.
         const circular = !!otherSrc.deviceId && from.has(otherSrc.deviceId);
         const overManual = clock?.basis === "manual" && !!deviceClockEvidence && !knownOnManual && !circular;
-        // An announced time is as rough as a typed offset, also where the recording itself lies by a confirmation and
-        // not by its clock: the anchor still measures the clock, for all other recordings of the device.
+        // An announced time is as rough as a typed offset, even where the recording itself is placed by a confirmation
+        // and not by its clock: the anchor still measures the clock, for all other recordings of the device.
         const overSpoken = clock?.basis === "spoken" && !!deviceClockEvidence && !circular;
         const refines = viaSpokenClock || overManual || overSpoken;
         // If the other recording is placed via the evidence this very anchor derived, that is not a contradiction:
@@ -730,7 +729,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   }
 
   placeDiaryPages(input, diaryEntryPlacements, placements);
-  // Further images lie exactly where their main image lies.
+  // Further images are placed exactly where their main image is.
   for (const pageImage of input.sources) {
     if (!pageImage.mainImageId) continue;
     const mainPlacement = placements.get(pageImage.mainImageId);
@@ -854,9 +853,9 @@ export function combineUncertainty(...parts: number[]): number {
 
 /**
  * Date and time at the session's place according to the device clock: timestamps marked as UTC converted depending on
- * the device setting, local-time stamps from the device clock's time zone into the session's. A device clock that stood
- * on a wrong day (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left
- * alone.
+ * the device setting, local-time stamps from the device clock's time zone into the session's. A device clock that
+ * showed a wrong day (`Device.dateShiftDays`) is moved to the right one; evidence that does not come from that clock is
+ * left alone.
  */
 export function getEffectivePlainDateTimeMs(
   evidence: TimeEvidence,
@@ -896,7 +895,7 @@ export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): Time
 }
 
 /**
- * The id of the evidence an anchor yields for a recording without a time of its own. It is derived anew each time and
+ * The id of the evidence an anchor yields for a recording without a time of its own. It is derived again each time and
  * never stored.
  *
  * @param sourceId The recording the evidence places.
@@ -931,7 +930,7 @@ export function getClockOffsetMs(
 
 /**
  * Whether two offsets of a clock are the same but for whole days. That is how far the offset of a time typed while the
- * date was unknown (`getClockOffsetMs`) can lie from the one it yields once the date is known.
+ * date was unknown (`getClockOffsetMs`) can be from the one it yields once the date is known.
  */
 export function differsByWholeDaysOnly(offsetMs: number, otherOffsetMs: number): boolean {
   return Number.isInteger(Temporal.Duration.from({ milliseconds: offsetMs - otherOffsetMs }).total("days"));
@@ -1255,7 +1254,7 @@ function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): 
   };
 }
 
-/** Diary pages (scans) have no time evidence of their own: they lie where their dated entries were noted. */
+/** Diary pages (scans) have no time evidence of their own: they are placed where their dated entries were noted. */
 function placeDiaryPages(
   input: ResolveInput,
   diaryEntryPlacements: Map<Id, DiaryEntryPlacement>,
@@ -1279,7 +1278,7 @@ function placeDiaryPages(
     const missing = diaryEntries.length - placed.length;
     placements.set(source.id, {
       sourceId: source.id,
-      // Pages stand where notes were taken; the lookback belongs to the individual entry.
+      // Pages are placed where notes were taken; the lookback belongs to the individual entry.
       startPlainDateTimeMs: Math.min(
         ...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs),
       ),

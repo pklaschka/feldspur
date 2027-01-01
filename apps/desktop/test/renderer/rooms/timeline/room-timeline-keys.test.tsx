@@ -190,7 +190,7 @@ describe("keys for the playhead", () => {
       // When
       await pressInTimeField({ key: "Escape" });
 
-      // Then: the time of the playhead stands there again, the focus lies beside it, and the sidebar is still open
+      // Then: the time of the playhead is shown there again, the focus is beside it, and the sidebar is still open
       expect(getTimeField().value).toBe("11:00:30");
       expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 30));
       expect(document.activeElement!.textContent).toMatch(/^Abspielen/);
@@ -230,7 +230,7 @@ describe("keys for the playhead", () => {
 
 describe("keys for the zoom of the axis", () => {
   it("+ and − move the zoom by a tenth of the slider, and not past its ends", async () => {
-    // Given: the whole axis fits; the signs lie where a German keyboard and the number pad have them
+    // Given: the whole axis fits; the signs are on the keys where a German keyboard and the number pad have them
     await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
     expect(getZoomSlider().value).toBe("0");
 

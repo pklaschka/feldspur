@@ -23,8 +23,8 @@ const HIDDEN_WINDOW_UPDATE_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds:
 /**
  * Plays the time axis while the shared playback runs: lets every recording under the playhead sound with the volume
  * that applies to it (`PlayableRecording.appliedVolume`, as in the montage video), moves the playhead with the clock
- * from where it stands (from the start of the content when it stands outside), and stops at the end of the content.
- * Several recordings start together after a warm-up of at most half a second, during which the playhead waits
+ * from where it is (from the start of the content when it is outside), and stops at the end of the content. Several
+ * recordings start together after a warm-up of at most half a second, during which the playhead waits
  * (`playback.setWarmingUp`). A seek while playing (a click on the axis, a typed time) is taken up at the next frame and
  * starts them together again. Leaving the room stops the playback.
  *
@@ -40,8 +40,8 @@ export function usePlayer(
 ): void {
   const getMediaAddress = useMediaAddress();
   const isPlaying = usePlayback((state) => state.playing);
-  // Recordings and content are read anew at every frame, not handed to the effect: a new view of the session while
-  // playing (fetched again, a clock synced) must not start every sound anew.
+  // Recordings and content are read again at every frame, not passed to the effect: a new view of the session while
+  // playing (fetched again, a clock synced) must not restart every sound.
   const getLatestContentRange = useEffectEvent(() => contentRange);
   // The recordings of the last rendering, for the reason above.
   const getLatestRecordings = useEffectEvent(() => recordings);
@@ -101,7 +101,7 @@ export function usePlayer(
   useEffect(() => () => playback.pause(), []);
 }
 
-/** Where the playback starts: at the playhead, or at the start of the content when it stands outside. */
+/** Where the playback starts: at the playhead, or at the start of the content when the playhead is outside. */
 function getStartPosition({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange): number {
   const { positionPlainDateTimeMs } = playback.get();
   const isInsideContent =

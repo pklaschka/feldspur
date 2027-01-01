@@ -1,7 +1,7 @@
 /**
- * Context in time resolution (`packages/core/src/resolve.ts`): sources and diary entries that deliberately stand before
- * the chronology without a time of day (issue #108). They leave the timeline, keep their order and do not disturb the
- * other positions. At the made-up test market from `packages/core/test/scenario.ts`.
+ * Context in time resolution (`packages/core/src/resolve.ts`): sources and diary entries that are deliberately placed
+ * before the chronology without a time of day (issue #108). They leave the timeline, keep their order and do not
+ * disturb the other positions. At the made-up test market from `packages/core/test/scenario.ts`.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { resolveTimeline } from "../src/resolve.ts";
@@ -16,7 +16,7 @@ describe("context: deliberately without time of day", () => {
     photo.role = "context";
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
-    // Then: it stands as context, with the time of day it would otherwise have
+    // Then: it is listed as context, with the time of day it would otherwise have
     expect(timeline.placements.has("IMG_0231.jpg")).toBe(false);
     expect(timeline.context).toHaveLength(1);
     expect(timeline.context[0]).toMatchObject({
@@ -29,8 +29,7 @@ describe("context: deliberately without time of day", () => {
         resolveTimeline(createTestMarket()).placements.get("IMG_0231.jpg")!.startPlainDateTimeMs,
       ),
     );
-    // Back: lies exactly as before.
-    // When: it comes back into the chronology, it lies exactly as before
+    // Back: placed exactly as before. When: it comes back into the chronology, it is placed exactly as before
     photo.role = "timeline";
     expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.startPlainDateTimeMs).toBe(
       timeline.context[0]!.wouldStartPlainDateTimeMs,
@@ -68,7 +67,7 @@ describe("context: deliberately without time of day", () => {
   it("a context diary entry without noted-at time is missing from the chronology and does not make the scan page uncertain", () => {
     // Given: a map without noted-at time next to a dated entry on the same page
     const timeline = resolveTimeline(createMarketWithMap());
-    // Then: it stands as context, and the page still counts as certain
+    // Then: it is listed as context, and the page still counts as certain
     expect(timeline.diaryEntryPlacements.has("karte")).toBe(false);
     expect(timeline.context.map((contextItem) => contextItem.key)).toEqual(["entry:karte"]);
     const page = timeline.placements.get("Tagebuch_S01.jpg")!;
@@ -95,7 +94,7 @@ describe("context: deliberately without time of day", () => {
     // Given: only the map is left on the page
     const input = createMarketWithMap();
     input.diaryEntries = input.diaryEntries.filter((diaryEntry) => diaryEntry.id !== "d1");
-    // Then: the page does not lie on the timeline
+    // Then: the page is not on the timeline
     expect(resolveTimeline(input).placements.has("Tagebuch_S01.jpg")).toBe(false);
   });
 
@@ -177,7 +176,7 @@ describe("context: deliberately without time of day", () => {
     photo.role = "context";
     input.sources.push({ ...photo, id: "rueckseite", label: "F-009", role: "timeline", mainImageId: "IMG_0231.jpg" });
     const timeline = resolveTimeline(input);
-    // Then: only the photo stands in the context, the back side nowhere on its own
+    // Then: only the photo is listed in the context, the back side nowhere on its own
     expect(timeline.placements.has("rueckseite")).toBe(false);
     expect(timeline.context.map((contextItem) => contextItem.key)).toEqual(["source:IMG_0231.jpg"]);
   });
@@ -187,7 +186,7 @@ describe("context: deliberately without time of day", () => {
     // When: a photo from the phone becomes context
     const input = createTestMarket();
     input.sources.find((source) => source.id === "IMG_0231.jpg")!.role = "context";
-    // Then: the other photo lies as before
+    // Then: the other photo is placed as before
     expect(resolveTimeline(input).placements.get("IMG_0232.jpg")!.startPlainDateTimeMs).toBe(before);
   });
 

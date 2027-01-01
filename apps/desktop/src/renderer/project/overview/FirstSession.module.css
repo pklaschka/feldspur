@@ -1,6 +1,6 @@
 /*
  * The overview of a project without sessions (`FirstSession.tsx`): the form for the first session, and beside it a
- * preview of how the session will stand in the header.
+ * preview of how the session will look in the header.
  */
 @layer app {
   .firstSession {
@@ -82,7 +82,7 @@
     line-height: var(--leading-tight);
     overflow-wrap: break-word;
 
-    /* Nothing typed yet: the word that says what will stand here, paler than what is typed. */
+    /* Nothing typed yet: the word that says what will go here, paler than what is typed. */
     &[data-pending] {
       color: var(--muted);
     }

@@ -1,6 +1,6 @@
 /**
- * What stands behind the name of a file in the list of the room “Ausgabe”: what the file is for, or, for the
- * montage video and the viewer, what the state of the room has to say about it.
+ * What comes after the name of a file in the list of the room “Ausgabe”: what the file is for, or, for the montage
+ * video and the viewer, what the state of the room has to say about it.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
@@ -25,12 +25,12 @@ export function SessionTranscriptPurpose(props: { sessionTranscriptLineCount: nu
 
 /**
  * What the row of the montage video says: its length and cut; while it is being rendered, the segment and the time
- * of day the montage has reached; once it lies in the folder, also its format; while it is not chosen, what leaving it
+ * of day the montage has reached; once it is in the folder, also its format; while it is not chosen, what leaving it
  * out saves.
  *
  * @param props.isRealtime The cut this session gets.
  * @param props.montagePosition Where the rendering is; `null` while it does not run.
- * @param props.isInFolder The video lies in the folder in its current state.
+ * @param props.isInFolder The video is in the folder in its current state.
  */
 export function MontageVideoPurpose(props: {
   sessionExportOverview: SessionExportOverview;
@@ -104,7 +104,7 @@ function MontagePositionText(props: { montagePosition: MontagePosition }) {
   );
 }
 
-/** Length, cut and format of the montage video that lies in the folder. */
+/** Length, cut and format of the montage video that is in the folder. */
 function WrittenMontageVideoText(props: {
   montageDurationMs: number;
   exportSettings: ExportSettings;

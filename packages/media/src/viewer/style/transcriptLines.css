@@ -1,7 +1,7 @@
 /*
  * The lines of the session transcript (design: `.tline`): time of day, the short label in the color of its kind, text,
  * the episode's band, the pen and “Lage unsicher”.
- * Part of the viewer's look; `style.ts` says how the layers stand.
+ * Part of the viewer's look; `style.ts` explains the order of the layers.
  */
 @layer design {
   :root {
@@ -103,7 +103,7 @@
       color: var(--kind-diary);
     }
 
-    /* Behind the label the few words of the line stand in the ink of the text; the label alone carries the color. */
+    /* After the label, the few words of the line are in the ink of the text; the label alone carries the color. */
     & .line-title {
       font-weight: var(--weight-normal);
       color: inherit;
@@ -152,7 +152,7 @@
   }
 
   /* An episode's band: its name in small capitals on the sunken ground, the episode's place in the session at its
-     right. The time button lies over the whole band, so the band is what jumps. */
+     right. The time button covers the whole band, so the band is what jumps. */
   .kind-episode {
     position: sticky;
     display: flex;

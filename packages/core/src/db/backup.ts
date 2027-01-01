@@ -2,7 +2,7 @@
  * Backups of a project file: create, list, thin out, check and restore as a copy.
  *
  * A backup is a complete, self-contained project file (via `VACUUM INTO`, so including everything still in the WAL). It
- * lies in a folder next to the project, “<Projekt>-Sicherungen”, and carries time and reason in its name, e.g.
+ * is stored in a folder next to the project, “<Projekt>-Sicherungen”, and carries time and reason in its name, e.g.
  * `Feldforschung_2026-11-18_16-47-05_automatisch.feldspur`. The time is local time, so the files can be matched in the
  * file manager without converting.
  *

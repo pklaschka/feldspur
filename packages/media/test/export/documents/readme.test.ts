@@ -125,7 +125,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
     // When: exported with LIESMICH (without video, so it is quick)
     const out = join(folder, "out");
     const result = await exportSession(store, sessionId, out, { video: false, readme: true });
-    // Then: it lies in the folder, comes last in the list and explains every other file
+    // Then: it is in the folder, comes last in the list and explains every other file
     expect(result.files.at(-1)).toBe(README_NAME);
     const text = readFileSync(join(out, README_NAME), "utf8");
     // The file name contains the title's “&”; in HTML it is escaped.

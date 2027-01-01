@@ -14,23 +14,23 @@ export interface EvidenceBandProps {
   sourceKind: SourceKind;
 }
 
-/** Where the first mark stands on the band, as a share of its width (6 % as in the design). */
+/** Where the first mark is on the band, as a share of its width (6 % as in the design). */
 const FIRST_MARK_FRACTION = 0.06;
 /**
- * The share of the band's width the steps between marks divide up, at least in two: two marks stand at 6 % and 54 %
- * as in the design.
+ * The share of the band's width the steps between marks divide up, at least in two: two marks are at 6 % and 54 % as in
+ * the design.
  */
 const MARK_STEPS_FRACTION = 0.96;
 
-/** Up to this many marks stand side by side; more would run into each other and stand one below the other. */
+/** Up to this many marks are placed side by side; more would overlap and are placed one below the other. */
 const MAX_MARKS_IN_A_ROW = 2;
 
 /**
  * The band in the sidebar of a contradiction: the times the pieces of evidence name, earliest first, each as a mark
- * with its kind and time (“Dateiname 10:24:12”, “Metadaten 10:31:40”). The marks stand in the order of time at even
- * steps, not to scale: two times seconds apart would else fall onto each other. More than two stand one below the
- * other. The mark of the piece the place rests on bears the color of the file's kind, the others the warning color;
- * a list for screen readers.
+ * with its kind and time (“Dateiname 10:24:12”, “Metadaten 10:31:40”). The marks are placed in the order of time at
+ * even steps, not to scale: two times seconds apart would otherwise overlap. More than two are placed one below the
+ * other. The mark of the piece the place rests on bears the color of the file's kind, the others the warning color; a
+ * list for screen readers.
  */
 export function EvidenceBand({ choices, sourceKind }: EvidenceBandProps) {
   const { i18n } = useLingui();

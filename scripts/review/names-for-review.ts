@@ -1,7 +1,7 @@
 /**
  * Lists the names a branch introduces, for the review that reads names only (AGENTS.md, “Namens-Durchgang”).
  *
- *   vpx scripts/names-for-review.ts <output folder> [base, default origin/main]
+ *   vpx scripts/review/names-for-review.ts <output folder> [base, default origin/main]
  *
  * A name is new in a file that did not declare it before, unless it only moved there from another file.
  *
@@ -162,8 +162,8 @@ function getDeclaringPathsByName(
 }
 
 function main([outputFolder, base = "origin/main"]: string[]): void {
-  if (!outputFolder) throw new Error("Needs the output folder: vpx scripts/names-for-review.ts <folder> [base]");
-  const root = join(fileURLToPath(import.meta.url), "../..");
+  if (!outputFolder) throw new Error("Needs the output folder: vpx scripts/review/names-for-review.ts <folder> [base]");
+  const root = join(fileURLToPath(import.meta.url), "../../..");
   const runGit = (...gitArguments: string[]) =>
     execFileSync("git", gitArguments, { cwd: root, encoding: "utf8", maxBuffer: 2 ** 28 });
   const mergeBase = runGit("merge-base", base, "HEAD").trim();

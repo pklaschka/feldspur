@@ -20,10 +20,9 @@ export type ChangeTranscriptLines = (call: (platform: Platform) => Promise<Sessi
 
 /**
  * “Hier teilen”: splits the line in one step and takes the second half up for editing, the text cursor at its start.
- * Both halves get the speaker as it stands in the field, so a changed one is stored before the split (a step of its
- * own).
+ * Both halves get the speaker currently in the field, so a changed one is stored before the split (a step of its own).
  *
- * @param speaker The speaker label as it stands in the field.
+ * @param speaker The speaker label currently in the field.
  * @param split The two texts and the second half's time mark (`splitTranscriptLineText`).
  */
 export async function splitEditedTranscriptLine(

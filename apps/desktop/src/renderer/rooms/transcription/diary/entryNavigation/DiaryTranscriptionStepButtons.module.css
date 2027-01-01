@@ -10,7 +10,7 @@
     align-items: center;
   }
 
-  /* The main button stands at the right end. */
+  /* The main button is at the right end. */
   .next {
     margin-inline-start: auto;
   }

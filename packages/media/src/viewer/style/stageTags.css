@@ -3,7 +3,7 @@
  * the top right, the recording at the bottom left of each cell; and what the stage says where no picture runs. The page
  * builds the elements (`montageStage.ts`). They keep their size however large the picture is, also in full screen; only
  * in a small picture the moment is set smaller.
- * Part of the viewer's look; `style.ts` says how the layers stand.
+ * Part of the viewer's look; `style.ts` explains the order of the layers.
  */
 @layer design {
   :root {
@@ -47,7 +47,7 @@
     border-radius: var(--radius-row);
   }
 
-  /* In a small picture the two do not fit side by side: then the montage ID stands below the moment. */
+  /* In a small picture the two do not fit side by side: then the montage ID goes below the moment. */
   .stage-top-tags {
     position: absolute;
     inset-block-start: var(--stage-tag-inset);
@@ -109,7 +109,7 @@
     inset-inline-start: var(--stage-tag-inset);
   }
 
-  /* Recordings that only sound stand side by side at the bottom left. */
+  /* Recordings with sound only are side by side at the bottom left. */
   .stage-recordings {
     position: absolute;
     inset-block-end: var(--stage-tag-inset);

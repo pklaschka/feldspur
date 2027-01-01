@@ -7,7 +7,7 @@
  *
  * Two rules keep the folder honest:
  * - A session whose export in the folder already matches the current state and settings is not exported again.
- * - The shared LIESMICH exists only if every chosen session lies in the folder in its current state. An older one
+ * - The shared LIESMICH exists only if every chosen session is in the folder in its current state. An older one
  *   disappears at the start; if a session remains open (originals check, error, cancel), it is missing until a further
  *   run has exported everything. So it never describes a state that is not in the folder.
  */
@@ -80,9 +80,9 @@ interface ProjectExportJob {
 }
 
 const E = defineErrors("main/project-export", {
-  /** A file the export would write at the top of the folder lies there already and is not Feldspur's own. */
+  /** A file the export would write at the top of the folder already exists there and is not Feldspur's own. */
   foreignReadme: defineStateError<{ folder: string; name: string }>(),
-  /** The export of all sessions of another project lies in the folder; its LIESMICH would be replaced. */
+  /** The export of all sessions of another project is in the folder; its LIESMICH would be replaced. */
   otherProjectInFolder: defineStateError<{ folder: string }>(),
   projectFileInFolder: defineStateError(),
   sessionChangedDuringExport: defineStateError(),
@@ -91,8 +91,8 @@ const E = defineErrors("main/project-export", {
 export type ProjectExportErrors = ErrorsOf<typeof E>;
 
 /**
- * Exports the chosen sessions into the export folder as the running export and, if afterwards all of them lie
- * there in their current state, writes the shared LIESMICH.
+ * Exports the chosen sessions into the export folder as the running export and, if afterwards all of them are there in
+ * their current state, writes the shared LIESMICH.
  *
  * @returns What became of each session, or why the folder could not be used; also kept for a window that asks later
  *   (`getProjectExportOutcome`).
@@ -212,7 +212,7 @@ async function exportSessionsIntoFolder(
     const files = await writeProjectFolderTop(store, folder, sessionsInFolder, projectExportOptions);
     return { ...projectExportOutcome, isComplete: true, files, exportFolderError: null, pathToFix: null };
   } catch (error) {
-    // The sessions are exported all the same; only what stands on top of them is missing.
+    // The sessions are exported all the same; only the files at the top of the folder are missing.
     return { ...projectExportOutcome, isComplete: false, files: [], ...toExportFolderFailure(error, folder) };
   }
 }
@@ -280,7 +280,7 @@ function getRunStretch(chosenSessions: readonly ChosenSession[], sessionIndex: n
   return {
     startFraction: sumWeightsMs(chosenSessions.slice(0, sessionIndex)) / totalWeightMs,
     lengthFraction: getWeightMs(chosenSessions[sessionIndex]!) / totalWeightMs,
-    // Estimated anew for each session: the first montage video teaches how long the others take.
+    // Estimated again for each session: the first montage video shows how long the others take.
     remainingAfterwardsDurationMs: chosenSessions
       .slice(sessionIndex + 1)
       .reduce<number | null>((durationSumMs, { exportWorkload }) => {
@@ -306,9 +306,9 @@ function toProjectExportSessionOutcome(sessionExportOutcome: SessionExportOutcom
 }
 
 /**
- * Checks once more at the end which sessions lie in the folder exactly in their current state: whoever kept working
- * during the run may already have changed a session again. A session written or unchanged before that no longer
- * matches counts as failed.
+ * Checks once more at the end which sessions are in the folder in exactly their current state: whoever kept working
+ * during the run may already have changed a session again. A session written or unchanged before that no longer matches
+ * counts as failed.
  *
  * @returns The sessions for the LIESMICH (readme), how all of them ended, and how many chosen sessions are not (or no
  *   longer) in the folder.
@@ -359,7 +359,7 @@ function toExportFolderFailure(
   };
 }
 
-/** The chosen sessions as they stand before the first one is exported. */
+/** The chosen sessions as they are before the first one is exported. */
 function getPendingSessions(chosenSessions: readonly ChosenSession[]): SessionInProjectExportOutcome[] {
   return chosenSessions.map(({ session }) => ({
     sessionId: session.id,

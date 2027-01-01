@@ -1,8 +1,8 @@
 /**
- * Room “Vorschau” (preview): here everything comes together. The montage plays from the originals as it will stand in
- * the montage video, with the session transcript and the context beside it, in the viewer itself: the same skeleton
- * and script as the exported HTML file, embedded in a frame (`embeddedViewer/`). This file fetches the data and puts
- * the lead and the frame together; the states that stand in the frame's place are files of their own.
+ * Room “Vorschau” (preview): here everything comes together. The montage plays from the originals as it will appear in
+ * the montage video, with the session transcript and the context beside it, in the viewer itself: the same skeleton and
+ * script as the exported HTML file, embedded in a frame (`embeddedViewer/`). This file fetches the data and puts the
+ * lead and the frame together; the states that take the frame's place are files of their own.
  */
 import { Trans } from "@lingui/react/macro";
 import { useQuery, useSuspenseQuery, type UseQueryResult } from "@tanstack/react-query";
@@ -23,10 +23,10 @@ import styles from "./Room.module.css";
 /**
  * The room “Vorschau” of a session: at the top the lead (“Hier kommt alles zusammen.”, the note on uncertain files,
  * the switch “Zwischenzeiten überspringen”), below it the embedded viewer over the rest of the room. While the preview
- * is being built, could not be built, or has nothing to show, a placeholder or message stands in the viewer's place;
- * the lead stays. A preview that could not be built anew stays with a note above it. An address with
- * `?plainDateTimeMs=` opens at that session time, otherwise the room opens where it was last seen. Reads the session's
- * view itself; the route has loaded it.
+ * is being built, could not be built, or has nothing to show, a placeholder or message takes the viewer's place; the
+ * lead stays. A preview that could not be rebuilt stays with a note above it. An address with `?plainDateTimeMs=` opens
+ * at that session time, otherwise the room opens where it was last seen. Reads the session's view itself; the route has
+ * loaded it.
  */
 export function PreviewRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -41,7 +41,7 @@ export function PreviewRoom({ sessionId }: { sessionId: string }) {
 }
 
 /**
- * What stands below the lead: the embedded viewer, or what is said in its place. The frame stays mounted behind a
+ * What is shown below the lead: the embedded viewer, or a message in its place. The frame stays mounted behind a
  * message, so it is ready the moment there is something to show.
  */
 function EmbeddedViewerOrMessage({ sessionView }: { sessionView: SessionView }) {
@@ -74,7 +74,7 @@ function EmbeddedViewerOrMessage({ sessionView }: { sessionView: SessionView }) 
   );
 }
 
-/** Says to screen readers that the preview is being built; the region stands all the time, only its text comes and goes. */
+/** Says to screen readers that the preview is being built; the region is always there, only its text comes and goes. */
 function PreviewProgressStatus({ isBeingBuilt }: { isBeingBuilt: boolean }) {
   return (
     <p role="status" data-visually-hidden>

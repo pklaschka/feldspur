@@ -1,6 +1,6 @@
 /**
  * States of the gallery for a session whose date still waits for its material (`FieldSession.isDateUnknown`):
- * the day it was created on may stand nowhere.
+ * the day it was created on must not be shown anywhere.
  */
 import type { SessionView } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";

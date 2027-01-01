@@ -1,6 +1,6 @@
 /**
- * The time range a work note can carry (“Zeitspanne”): how it is set from two points heard, how it reads, and in
- * which order the notes of a recording stand. Plain calculation, without React.
+ * The time range a work note can carry (“Zeitspanne”): how it is set from two points heard, how it reads, and in which
+ * order the notes of a recording are listed. Plain calculation, without React.
  */
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceNoteView, SourceView } from "../../../../shared/api/index.ts";
@@ -23,8 +23,9 @@ export interface SourceNoteRangeTexts {
 export const WHOLE_FILE_RANGE: SourceNoteRange = { fromMediaMs: null, toMediaMs: null };
 
 /**
- * How the ends of a range read: as times of day (“10:47”) for a recording that lies on the time axis, otherwise as
- * points in the file (“8:22”). A range within one minute is written with its seconds, as both ends would read the same.
+ * How the ends of a range read: as times of day (“10:47”) for a recording that has a place on the time axis, otherwise
+ * as points in the file (“8:22”). A range within one minute is written with its seconds, as both ends would read the
+ * same.
  */
 export function formatSourceNoteRange(
   source: Pick<SourceView, "startPlainDateTimeMs">,
@@ -41,7 +42,7 @@ export function formatSourceNoteRange(
   return { from: format(fromMediaMs, toPlainTimeString), to: format(toMediaMs, toPlainTimeString) };
 }
 
-/** “Von: hier”: the range with this point as its start; if its end lies before it, the two change places. */
+/** “Von: hier”: the range with this point as its start; if its end is before this point, the two are swapped. */
 export function getSourceNoteRangeWithStart(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
   return sourceNoteRange.toMediaMs === null
     ? { fromMediaMs: atMediaMs, toMediaMs: null }
@@ -49,8 +50,8 @@ export function getSourceNoteRangeWithStart(sourceNoteRange: SourceNoteRange, at
 }
 
 /**
- * “Bis: hier”: the range with this point as its end; if its start lies after it, the two change places. Without a start
- * the point becomes the start.
+ * “Bis: hier”: the range with this point as its end; if its start is after this point, the two are swapped. Without a
+ * start the point becomes the start.
  */
 export function getSourceNoteRangeWithEnd(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
   return sourceNoteRange.fromMediaMs === null

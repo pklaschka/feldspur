@@ -47,12 +47,12 @@ export function toOneParagraph(text: string): string {
 }
 
 /**
- * Splits a line at the text cursor (“Hier teilen”); white space at the seam goes. The second half gets the point heard
- * right now if that lies between this line and the next (one has just listened there); otherwise its time mark is
+ * Splits a line at the text cursor (“Hier teilen”); white space at the split is removed. The second half gets the point
+ * heard right now if that is between this line and the next (one has just listened there); otherwise its time mark is
  * guessed from the length of the first half, `SPOKEN_CHARACTER_DURATION_MS` per character, and stays at least 1 ms
  * after this line and 1 ms before the next.
  *
- * @param caretIndex Where the text cursor stands, as an index into the line's text.
+ * @param caretIndex The position of the text cursor, as an index into the line's text.
  * @returns What `splitTranscriptLine` takes; `null` when one half would be empty (cursor at the start or the end).
  */
 export function splitTranscriptLineText(
@@ -78,7 +78,7 @@ export function splitTranscriptLineText(
 }
 
 /**
- * The line heard at a point: the last one whose time mark lies at or before it.
+ * The line heard at a point: the last one whose time mark is at or before it.
  *
  * @param transcriptLines The lines of one recording, sorted by their time mark.
  * @param positionMediaMs The point, in ms from the start of the file.
@@ -103,7 +103,7 @@ export function findTranscriptLineAtPosition<TranscriptLine extends Pick<Transcr
 }
 
 /**
- * How a point of a recording reads in the lines: the time of day with seconds (“10:40:25”) while the recording lies
+ * How a point of a recording reads in the lines: the time of day with seconds (“10:40:25”) if the recording has a place
  * on the time axis, else the point in the file (“8:22”).
  *
  * @param atMediaMs The point, in ms from the start of the file.
@@ -117,9 +117,9 @@ export function formatTranscriptLineTime(source: Pick<SourceView, "startPlainDat
 /**
  * What leaving an edited line stores: exactly the fields that changed, the text as one paragraph without white space
  * around it. An emptied text is not stored (a line without text cannot be; deleting has its own button), and the time
- * mark never changes along.
+ * mark never changes with it.
  *
- * @param draft Speaker and text as they stand in the fields.
+ * @param draft Speaker and text as they are in the fields.
  * @returns `null` when nothing is to be stored.
  */
 export function getTranscriptLinePatch(

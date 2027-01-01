@@ -14,7 +14,7 @@ export interface NewTranscriptLine {
   text: string;
 }
 
-/** A speaker label that has just moved from the text into the speaker field, and what stood there before. */
+/** A speaker label that has just moved from the text into the speaker field, and what that field contained before. */
 export interface MovedSpeaker {
   speaker: string;
   previousSpeaker: string;
@@ -53,8 +53,8 @@ export function getNewTranscriptLineDraftWithText(
 }
 
 /**
- * The draft after Backspace directly behind a label that has just moved: the label stands in the text again (“B1:”,
- * without the space, so it does not move once more) and the speaker field shows what it showed before.
+ * The draft after Backspace directly behind a label that has just moved: the label is back in the text (“B1:”, without
+ * the space, so it does not move once more) and the speaker field shows what it showed before.
  */
 export function getNewTranscriptLineDraftWithSpeakerReturned(
   newTranscriptLineDraft: NewTranscriptLineDraft,
@@ -99,7 +99,7 @@ export function getNewTranscriptLineDraftAfterTranscriptLine(
  * with the earlier of the two time marks. A space follows it, so that what is typed next does not stick to it.
  *
  * @param earlierFailedTranscriptLines The lines whose text came back before this one, oldest first: when several lines
- *   typed in quick succession fail, their texts stand in the order they were typed.
+ * typed in quick succession fail, their texts are kept in the order they were typed.
  */
 export function getNewTranscriptLineDraftWithFailedTranscriptLine(
   newTranscriptLineDraft: NewTranscriptLineDraft,
@@ -121,7 +121,7 @@ export function getNewTranscriptLineDraftWithFailedTranscriptLine(
   };
 }
 
-/** Whether the text of a line that could not be created still stands in the draft as it came back. */
+/** Whether the text of a line that could not be created is still in the draft as it came back. */
 export function hasTextOfFailedTranscriptLine(
   newTranscriptLineDraft: NewTranscriptLineDraft,
   failedTranscriptLine: NewTranscriptLine,
@@ -145,7 +145,7 @@ export function getNewTranscriptLineDraftWithoutFailedTranscriptLine(
   return text.trim() ? { ...newTranscriptLineDraft, text } : { ...newTranscriptLineDraft, text: "", atMediaMs: null };
 }
 
-/** Where the text of a failed line stands in the draft as words of its own; -1 when it does not. */
+/** Where the text of a failed line is in the draft as separate words; -1 when it is not there. */
 function getIndexOfFailedText(newTranscriptLineDraft: NewTranscriptLineDraft, failedTranscriptLine: NewTranscriptLine) {
   return ` ${newTranscriptLineDraft.text} `.indexOf(` ${failedTranscriptLine.text} `);
 }

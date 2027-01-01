@@ -7,7 +7,7 @@
   }
 
   .caption {
-    /* In line with the button's text below it, which stands in by its border. */
+    /* In line with the button's text below it, which is inset by the button's border. */
     --padding: 2px;
 
     padding-inline: var(--padding);

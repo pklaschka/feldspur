@@ -1,5 +1,5 @@
 /**
- * The files that lie uncertain, as the lead of the room “Vorschau” counts them
+ * The files whose placement is uncertain, as the lead of the room “Vorschau” counts them
  * (`rooms/preview/model/uncertainPlacements.ts`).
  */
 import type { SourceKind } from "@feldspur/core";

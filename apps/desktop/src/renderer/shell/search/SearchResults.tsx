@@ -188,7 +188,7 @@ function HitGroupHeading(props: {
 
 /**
  * One hit as an option of the list: its kind, its clock time (a dash without one) and its text with the query's words
- * marked, from where they stand if that lies further on. Moving the pointer over it makes it the active hit; a click
+ * marked, starting at those words if they come further on. Moving the pointer over it makes it the active hit; a click
  * picks it.
  */
 function HitRow(props: {

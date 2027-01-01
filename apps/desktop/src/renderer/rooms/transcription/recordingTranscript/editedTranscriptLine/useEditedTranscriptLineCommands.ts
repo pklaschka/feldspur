@@ -17,10 +17,10 @@ export interface EditedTranscriptLineCommandsInput {
   player: RecordingPlayer;
   /** Time mark of the recording's next line, in ms from the start of the file; `null` after the last. */
   nextAtMediaMs: number | null;
-  /** Text and speaker as they stand in the fields. */
+  /** The text and speaker currently in the fields. */
   text: string;
   speaker: string;
-  /** Where the text cursor stood when the fields were last drawn, as an index into `text`. */
+  /** Where the text cursor was when the fields were last rendered, as an index into `text`. */
   caretIndex: number;
   textFieldRef: RefObject<HTMLTextAreaElement | null>;
   changeTranscriptLines: ChangeTranscriptLines;

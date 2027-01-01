@@ -75,7 +75,7 @@ describe("the menu of a file", () => {
   });
 
   it("opens a photo of a stack in the lightbox, and the others of the stack with ‹ ›, → and ←", async () => {
-    // Given: F-003 lies below F-002
+    // Given: F-003 is below F-002
     await openRoom({ getSession: async () => VIEW_WITH_PHOTO_STACK });
     await act(async () => {
       material.send({ type: "openFileDialog", dialog: { kind: "pictureLightboxDialog", sourceIds: ["f3"] } });
@@ -217,7 +217,7 @@ describe("the menu of a file", () => {
     // Then
     expect(video.currentTime).toBe(50);
 
-    // Then: tempo and sound stand there, resting
+    // Then: tempo and sound are shown there, disabled
     expect(findButton("Tempo 1,0×").getAttribute("aria-disabled")).toBe("true");
     expect(findButton("dieser Aufnahme").getAttribute("aria-disabled")).toBe("true");
     vi.restoreAllMocks();

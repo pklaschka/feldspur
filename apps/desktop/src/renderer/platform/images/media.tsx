@@ -8,7 +8,7 @@ import { getMediaUrl } from "../../../shared/api/index.ts";
 
 /**
  * Gives the address of a source's original for `<img>`, `<audio>` and `<video>`; with a number, one of its own under
- * which the file is read anew (`getMediaUrl`).
+ * which the file is read again (`getMediaUrl`).
  */
 type MediaAddress = (sourceId: string, cacheBustingNumber?: number) => string;
 
@@ -24,7 +24,7 @@ let lastCacheBustingNumber = 0;
 /**
  * The address of a source's original under which nothing has been read yet, for a player that has to find out whether
  * the file is there now: the browser would go on playing from memory what it read under an earlier address. It stays
- * the same as long as the component is mounted; mounted anew, the component gets a new one.
+ * the same as long as the component is mounted; mounted again, the component gets a new one.
  */
 export function useUncachedMediaAddress(sourceId: string): string {
   const getMediaAddress = useMediaAddress();

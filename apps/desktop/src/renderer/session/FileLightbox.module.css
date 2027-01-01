@@ -49,7 +49,7 @@
     }
   }
 
-  /* The short label stays in the UI face, as everywhere a label stands before a name. */
+  /* The short label stays in the UI face, as everywhere a label comes before a name. */
   .label {
     --kind-color: var(--kind-other);
 

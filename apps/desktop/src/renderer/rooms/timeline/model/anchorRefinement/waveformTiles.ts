@@ -19,16 +19,16 @@ export interface MediaRange {
 const LOADED_TILES_PER_SIDE = 2;
 
 /**
- * So many peaks are asked for per pixel column: the columns can then lie anywhere on the sound and still each gather
- * peaks of their own, exact to an eighth of a pixel.
+ * This many peaks are requested per pixel column: the columns can then start anywhere in the sound and still each
+ * gather peaks of their own, exact to an eighth of a pixel.
  */
 const PEAKS_PER_COLUMN = 4;
 
-/** The number of peaks grows in steps, so resizing the window by a little does not fetch every waveform anew. */
+/** The number of peaks grows in steps, so resizing the window by a little does not fetch every waveform again. */
 const PEAK_COUNT_STEP = 1024;
 
 /**
- * The tiles to load for a waveform, in the order of the file. Tiles that lie entirely outside the file are left out.
+ * The tiles to load for a waveform, in the order of the file. Tiles that are entirely outside the file are left out.
  *
  * @param middleLineMediaMs The point of the file under the middle line.
  * @param visibleDurationMs How much time the area shows, and so the length of a tile.
@@ -48,7 +48,7 @@ export function getWaveformTileRanges(
 
 /**
  * The stretch of the file that can come into view before other tiles are loaded: the one that decides how high the
- * waveform stands. It does not follow every move, so the waveform keeps its height while it is dragged.
+ * waveform is drawn. It does not follow every move, so the waveform keeps its height while it is dragged.
  */
 export function getReachableMediaRange(middleLineMediaMs: number, visibleDurationMs: number): MediaRange {
   const centerMediaMs = roundToMultiple(middleLineMediaMs, visibleDurationMs);

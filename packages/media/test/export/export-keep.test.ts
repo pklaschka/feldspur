@@ -165,7 +165,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     ({ apply, video, companionLog, variables = "write" }) => {
       // When: that changes
       apply();
-      // Then: the affected files are written anew. The variables carry the montage ID, which changes with every text.
+      // Then: the affected files are rewritten. The variables carry the montage ID, which changes with every text.
       expect(getNextActions(day)).toMatchObject({ montageVideo: video, companionLog, documentVariables: variables });
     },
   );
@@ -193,7 +193,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(getNextActions(day)).toMatchObject({ montageVideo: "keep", documentVariables: "keep" });
     // When: the next export is to be cut by episodes
     const nextActions = getNextActions(day, { ...DAY_SETTINGS, realtime: false });
-    // Then: cards stand between the episodes, and the variables carry another montage ID
+    // Then: there are cards between the episodes, and the variables carry another montage ID
     expect(nextActions).toMatchObject({ montageVideo: "write", documentVariables: "write" });
   });
 
@@ -205,7 +205,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
       happen: (outFolder) => utimesSync(join(outFolder, VIDEO_NAME), 1_000_000, 1_000_000),
     },
   ])("writes the video anew if it $incident", ({ happen }) => {
-    // Given: the export lies in a folder of its own, with the stamps of its files there
+    // Given: the export is in a folder of its own, with the stamps of its files there
     day.outFolder = join(day.folder, `Ordner${branchNumber}`);
     copyFolder(exportedDay.outFolder, day.outFolder);
     const record = day.store.getExportRecord(day.sessionId)!;
@@ -217,7 +217,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(getNextActions(day).montageVideo).toBe("keep");
     // When: something happens to the video outside the app
     happen(day.outFolder);
-    // Then: only the video is written anew
+    // Then: only the video is rewritten
     expect(getNextActions(day)).toMatchObject({ montageVideo: "write", companionLog: "keep" });
   });
 
@@ -310,7 +310,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     const { atime, mtimeMs } = statSync(logPath);
     utimesSync(logPath, atime, new Date(mtimeMs + 1000));
     await exportDay(day);
-    // Then: the log is written anew, because nothing proves it is the same; the video stays
+    // Then: the log is rewritten, because nothing proves it is the same; the video stays
     expect(readInode(COMPANION_LOG_NAME)).not.toBe(inodesAfter[1]);
     expect(readInode(VIDEO_NAME)).toBe(inodesAfter[0]);
   });

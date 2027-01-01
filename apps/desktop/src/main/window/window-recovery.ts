@@ -1,7 +1,7 @@
 /**
  * What happens when the window's page is gone or hangs: the page runs in a process of its own, and when that one crashes
  * or gets stuck, the window stays white and answers to nothing, not even to its menu. The main process and the open
- * project are unharmed by it, so the page is loaded anew. Every such event goes into a file of its own
+ * project are unharmed by it, so the page is reloaded. Every such event goes into a file of its own
  * (`window-problems.log` in the app's log folder), also in the packaged app: without it nobody could say afterwards
  * whether the page crashed, hung or ran out of memory.
  */
@@ -12,7 +12,7 @@ import { app, type BrowserWindow } from "electron";
 
 /** What the recovery asks and tells the person. */
 export interface WindowRecoverySteps {
-  /** Asked when the page crashed again right after it was loaded anew: whether to try once more. */
+  /** Asked when the page crashed again right after it was reloaded: whether to try once more. */
   mayLoadAgain: () => Promise<boolean>;
   /**
    * Asked when the page does not answer any more: whether to give it up; what was typed last is lost then. The question
@@ -25,11 +25,11 @@ export interface WindowRecoverySteps {
   quit: () => void;
 }
 
-/** A page that crashes again this soon after it was loaded anew would do so for ever: from then on the person decides. */
+/** A page that crashes again this soon after it was reloaded would do so for ever: from then on the person decides. */
 const CRASHES_AGAIN_DURATION_MS = toMilliseconds({ minutes: 1 });
 
 /**
- * Loads the page of `window` anew when its process is gone, and offers to when it hangs. Notes both, and when a helper
+ * Reloads the page of `window` when its process is gone, and offers to when it hangs. Notes both, and when a helper
  * process of the app (graphics, sound) is gone, which Chromium starts again by itself.
  */
 export function recoverWindow(window: BrowserWindow, steps: WindowRecoverySteps): void {
@@ -67,9 +67,10 @@ export function recoverWindow(window: BrowserWindow, steps: WindowRecoverySteps)
       if (question.signal.aborted) return;
       hangingQuestion = null;
       if (!isGivenUp || window.isDestroyed()) return;
-      // The person ended this page: loading it anew is what they asked for, not a crash that comes again.
+      // The person ended this page: reloading it is what they asked for, not a repeated crash.
       loadedAnewAtMs = Number.NEGATIVE_INFINITY;
-      // Ends the hanging process; `render-process-gone` then loads the page anew. A reload would wait for it.
+      // Ends the hanging process; `render-process-gone` then reloads the page. Calling a reload directly would wait for
+      // the hanging process.
       window.webContents.forcefullyCrashRenderer();
     });
   });

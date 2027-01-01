@@ -83,7 +83,7 @@ export function planFolder(
   };
 }
 
-/** The names of the files an export creates anew, as far as that can be told before reading the copies. */
+/** The names of the files an export writes instead of keeping, as far as that can be told before reading the copies. */
 export function getFileNamesToWrite(
   { exportNames, exportFileKindsToKeep, reusableState }: FolderPlan,
   outFolder: string,
@@ -97,7 +97,7 @@ export function getFileNamesToWrite(
     .filter((fileName) => !keptCopyPaths.has(fileName));
 }
 
-/** How much space the files need that are created anew. */
+/** How much space the files need that are written instead of kept. */
 export async function getSpaceNeeds(
   sessionTranscript: SessionTranscript,
   outFolder: string,

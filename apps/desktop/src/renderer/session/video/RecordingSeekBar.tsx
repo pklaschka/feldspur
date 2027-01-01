@@ -17,7 +17,7 @@ import styles from "./RecordingSeekBar.module.css";
 /** Properties of `RecordingSeekBar`. */
 export interface RecordingSeekBarProps {
   playback: VideoLightboxPlayback;
-  /** Whether a press, a drag or a key seeks; while not, the seek bar only shows where the playback stands. */
+  /** Whether a press, a drag or a key seeks; if not, the seek bar only shows where the playback is. */
   canSeek: boolean;
   /** Length of the recording in ms. */
   recordingDurationMs: number;
@@ -54,13 +54,13 @@ const TRANSCRIPT_LINE_MARK_WIDTH_PX = 2;
 
 /**
  * The recording as on the time axis: times of day above, the bar in the color of its kind with its sound drawn in
- * (where the audio analysis has measured it), a mark per transcript line, and the playhead where the playback stands,
- * with a grip at its top. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a
- * drag in the seek bar goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the
- * ends; its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows
- * the playback without React drawing anew. While the pointer is over the seek bar, a tooltip above it names the point
- * under it (“10:41:34 Uhr · Stelle 4:26”) and, on a mark, how that transcript line begins (`SeekBarPointerTooltip`); for
- * the keyboard the tooltip stands at the playhead while the seek bar has the focus.
+ * (where the audio analysis has measured it), a mark per transcript line, and the playhead where the playback is, with
+ * a grip at its top. Nothing fills up as it plays; the playhead alone says where one is (DESIGN.md). A press or a drag
+ * in the seek bar goes to that point. It is a slider: ← and → go a second, with Shift five, Home and End to the ends;
+ * its value is read out as time of day and point (“10:41:34 Uhr, Stelle 8:22 von 14:10”). The playhead follows the
+ * playback without a React re-render. While the pointer is over the seek bar, a tooltip above it names the point under
+ * it (“10:41:34 Uhr · Stelle 4:26”) and, on a mark, how that transcript line begins (`SeekBarPointerTooltip`); for the
+ * keyboard the tooltip is at the playhead while the seek bar has the focus.
  */
 export function RecordingSeekBar(props: RecordingSeekBarProps) {
   const { t } = useLingui();
@@ -230,7 +230,7 @@ function useSeekByDrag(playback: VideoLightboxPlayback, canSeek: boolean, record
   };
 }
 
-/** Keeps the playhead where the playback stands, without React drawing anew. */
+/** Keeps the playhead where the playback is, without a React re-render. */
 function usePlayheadFollowingPlayback(
   seekBar: RefObject<HTMLDivElement | null>,
   playback: VideoLightboxPlayback,

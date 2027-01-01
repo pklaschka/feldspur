@@ -122,8 +122,8 @@ function useArrival(
       type: "rememberView",
       rememberedPreviewView: getViewAtPlainDateTimeMs(plainDateTimeMs, seenPreviewView),
     });
-    // Leaving through the pencil writes the place that is seen into the address: the frame stands there already, and
-    // going there by the time alone would make another line that begins at the same time the current one.
+    // Leaving through the pencil writes the place that is seen into the address: the frame is there already, and
+    // seeking by the time alone would make another line current that begins at the same time.
     const isSeenAlready = seenPreviewView?.positionPlainDateTimeMs === plainDateTimeMs && seenPreviewView.isFollowing;
     const shownSessionPreview = getShownSessionPreview();
     if (!shownSessionPreview || isSeenAlready) return;

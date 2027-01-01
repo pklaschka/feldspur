@@ -103,7 +103,7 @@ describe("searching the audio tracks for suggestions", () => {
     expect(getCanvas()?.width).toBe(3);
     await click(app.getButton(SEARCH));
 
-    // When: the search analyses the track anew (a newer kind of analysis) and its envelope has five values now
+    // When: the search analyses the track again (a newer kind of analysis) and its envelope has five values now
     getEnvelopes.mockResolvedValue({ [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40, 90, 30]) } });
     await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 1, failed: null, anchorSearchIssue: null });
 
@@ -203,7 +203,7 @@ describe("searching the audio tracks for suggestions", () => {
     // When
     await app.failSearch(new Error("no ffmpeg"));
 
-    // Then: the note stands above the table and the search can be started again
+    // Then: the note is shown above the table and the search can be started again
     expect(app.getRoom().querySelector('[role="alert"]')).not.toBeNull();
     expect(app.getButton(SEARCH)).toBeDefined();
   });

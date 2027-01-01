@@ -104,7 +104,7 @@ describe("Copying", () => {
     // Then: it stays in place
     expect(result.kept).toEqual([plan[0]!.path]);
     expect(statSync(dest).mtimeMs).toBe(before);
-    // When: the file did not belong to the last export, then it is written anew
+    // When: the file did not belong to the last export, then it is rewritten
     expect((await copyOriginals(out, plan)).kept).toEqual([]);
   });
 
@@ -143,7 +143,7 @@ describe("Copying", () => {
     // When: exported again, then the copy still counts
     const result = await copyOriginals(out, plan, { previousFiles: [plan[0]!.path] });
     expect(result).toEqual({ files: [plan[0]!.path], kept: [plan[0]!.path], missing: [] });
-    // When: every copy is to be made anew. Then: this one cannot be, and still counts
+    // When: every copy is to be made again. Then: this one cannot be, and still counts
     const resultOfRewriting = await copyOriginals(out, plan, { previousFiles: [plan[0]!.path], copyAllAnew: true });
     expect(resultOfRewriting).toEqual(result);
   });
@@ -257,7 +257,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       roCrate: true,
       manifest: true,
     });
-    // Then: the copies come after the files that are always included, and lie in the folder
+    // Then: the copies come after the files that are always included, and are in the folder
     const copies = result.files.filter((file) => file.startsWith("Originale/"));
     expect(copies).toHaveLength(2);
     expect(result.files.slice(3, 5)).toEqual(copies);
@@ -272,7 +272,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
     const ids = crate["@graph"].map((node) => node["@id"]);
     expect(ids).toContain("Originale/");
     for (const content of copies) expect(ids).toContain(content);
-    // And: the project file lies next to them as a copy, can be opened and names the LIESMICH
+    // And: the project file is next to them as a copy, can be opened and names the LIESMICH
     const project = getProjectFileName(store);
     expect(project).toBe("Projekt.feldspur");
     expect(result.files).toContain(project);
@@ -331,7 +331,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
     const out = createOutFolder("projektdatei-stempel");
     const projectFileName = getProjectFileName(store);
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });
-    // When: exported again; the copies stay, the project file is copied anew
+    // When: exported again; the copies stay, the project file is copied again
     let originalsState = "";
     const second = await exportSession(store, sessionId, out, {
       video: false,
@@ -357,7 +357,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       projectFile: false,
       previousExport: first,
     });
-    // Then: the originals lie in the folder, the project file no longer does
+    // Then: the originals are in the folder, the project file no longer is
     expect(second.files.filter((file) => file.startsWith("Originale/"))).toHaveLength(2);
     expect(second.files).not.toContain(getProjectFileName(store));
     expect(existsSync(join(out, getProjectFileName(store)))).toBe(false);

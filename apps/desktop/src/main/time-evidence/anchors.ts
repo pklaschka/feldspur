@@ -104,7 +104,7 @@ export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, ancho
   );
 }
 
-/** An anchor set by hand as it is stored, once both points are found to lie in files of the same session. */
+/** An anchor set by hand as it is stored, once both points are found to be in files of the same session. */
 function toManualAnchor(store: ProjectStore, input: AnchorInput) {
   if (input.aSourceId === input.bSourceId) throw E.anchorSameSource();
   const sourceA = store.getSource(input.aSourceId);

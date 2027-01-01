@@ -87,8 +87,7 @@ function ExternalTranscriptItemsSwitch({ source }: { source: SourceView }) {
           message: "Andere Spuren zeigen",
         })}
       </Switch>
-      {/* A disabled switch is not reached with Tab, and its tooltip not with a screen reader: the reason stands here
-          too. */}
+      {/* A disabled switch is not reached with Tab, and its tooltip not with a screen reader: the reason is given here too. */}
       {!isOnTimeAxis && <span data-visually-hidden>{tooltip}</span>}
     </span>
   );

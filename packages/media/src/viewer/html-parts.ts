@@ -29,7 +29,7 @@ export const ICON: Record<string, string> = {
 /** The “✕” that closes a dialog or the column “Kontext”. */
 export const CLOSE_ICON = formatSvg("m4 4 8 8M12 4l-8 8");
 
-/** Text as it may stand in the page and in a quoted attribute. */
+/** Text escaped for use in the page and in a quoted attribute. */
 export function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (character) => HTML_ENTITY_BY_CHARACTER[character]!);
 }

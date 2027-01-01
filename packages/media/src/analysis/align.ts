@@ -19,7 +19,7 @@ export interface LagEstimate {
   lag: number;
   /** Match at the best position (normalized correlation, 0 … 1). */
   score: number;
-  /** Best position divided by the second best that lies at least 50 ms away; 99 = no second one. */
+  /** Best position divided by the second best that is at least 50 ms away; 99 = no second one. */
   distinctness: number;
 }
 

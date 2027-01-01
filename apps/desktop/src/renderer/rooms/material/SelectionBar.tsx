@@ -151,7 +151,7 @@ function SessionMoveButton(props: { chosenSourceIds: readonly string[] }) {
 
 /**
  * The link “Auswahl aufheben” directly after the buttons, as in the design. Esc does the same; the key belongs to
- * whatever lies on top (a dialog, a menu) before it clears the selection (`useEscapeCommand`).
+ * whatever is on top (a dialog, a menu) before it clears the selection (`useEscapeCommand`).
  */
 function ChooseNoneLink(props: { onChooseNone: () => void }) {
   const chooseNoneCommandInfo = useCommandInfo(MATERIAL_COMMANDS.chooseNone);

@@ -47,7 +47,7 @@ export interface CopyResult {
 export interface CopyOriginalsOptions {
   /** Copies of the last export in the same folder: with the same content they stay. */
   previousFiles?: readonly string[];
-  /** Make every copy anew, also one that could stay; one whose original is missing stays all the same. */
+  /** Make every copy again, even one that could stay; one whose original is missing stays all the same. */
   copyAllAnew?: boolean;
   /**
    * The checksum known for a copy in the folder, so that it need not be read again (`readChecksumsInFolder`). Asked when
@@ -61,7 +61,7 @@ export interface CopyOriginalsOptions {
    * each further attempt if another program holds the file in its place.
    */
   onCopyComplete?: (path: string) => void;
-  /** A copy lies in the folder, complete and checked. */
+  /** A copy is in the folder, complete and checked. */
   onCopyInFolder?: (path: string) => void;
 }
 
@@ -148,11 +148,11 @@ export async function copyOriginals(
   for (const { source, path } of plan) {
     abortSignal?.throwIfAborted();
     const dest = join(outFolder, ...path.split("/"));
-    // The original itself lies at this place (project opened from the session's export folder and the copies linked as
+    // The original itself is at this place (project opened from the session's export folder and the copies linked as
     // originals): it is its own copy.
     const isOriginalItself = existsSync(dest) && isSameFile(source.originalPath, dest);
-    // Without its original a copy cannot be made anew. Left out, it would lie in the folder as a file nobody knows,
-    // and stop every later export.
+    // Without its original a copy cannot be made again. Left out of the result, it would stay in the folder as an
+    // unknown file and stop every later export.
     const canStay = !options.copyAllAnew || !existsSync(source.originalPath);
     if (isOriginalItself || (canStay && (await isCopyOf(source, path, dest)))) {
       log("export", `copy stays: ${path}`);
@@ -337,7 +337,7 @@ async function findFiles(folder: string): Promise<string[]> {
 
 /**
  * One spelling of a path for comparing: the checksum list writes umlauts composed (NFC), a folder that was zipped on a
- * Mac or lies on some network drives has them decomposed (NFD). To the eye both are the same name.
+ * Mac or is on some network drives has them decomposed (NFD). To the eye both are the same name.
  */
 function normalizePathForComparing(path: string) {
   return path.normalize("NFC");

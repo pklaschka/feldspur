@@ -52,6 +52,7 @@ describe("Rules for stylesheets", () => {
     ${"looks before layout"}                 | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { user-select: none; display: block; } }"}                                            | ${["order/properties-order"]}
     ${"a variable below a property"}         | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: var(--gap); --gap: 1ch; } }"}                                               | ${["order/order"]}
     ${"a property below a nested selector"}  | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { & .label { margin: 0; } margin: 0; } }"}                                            | ${["order/order"]}
+    ${"a comment in translated German"}      | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { /* Lies at the foot. */ margin: 0; } }"}                                            | ${["feldspur/comment-words"]}
     ${"the tokens may write values out"}     | ${"styles/tokens.css"}    | ${":root { --accent: #a4441f; --text-body: 14.5px; --motion: 150ms; }"}                                   | ${[]}
   `("$scenario", async ({ file, code, rules }) => {
     expect(await getFiredRules(file, code)).toEqual(rules);

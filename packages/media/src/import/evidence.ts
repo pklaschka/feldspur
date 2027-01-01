@@ -3,8 +3,8 @@
  *
  * Context: “Einsammeln” (collect) step. `packages/media/src/import/probe.ts` reads the metadata from the file, this file
  * interprets them, `packages/media/src/import/import.ts` combines both per file (`inspectFile`, `rereadSource`). Afterwards
- * `packages/media/src/import/clip-times.ts` sharpens the evidence across all clips of a device. Where a source finally lies on
- * the timeline is only decided by time resolution in the core (`packages/core/src/resolve.ts`).
+ * `packages/media/src/import/clip-times.ts` sharpens the evidence across all clips of a device. The final position of a
+ * source on the timeline is decided only by time resolution in the core (`packages/core/src/resolve.ts`).
  */
 import {
   createPlainDateTimeMs,

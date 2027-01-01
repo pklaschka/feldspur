@@ -24,8 +24,8 @@ const handledArrivalKeys = new Set<string>();
 
 /**
  * Brings the room to where a navigation points: the playback of the open recording goes to the point the address
- * names and stands there (it does not start playing), also when the same address is opened again; what the
- * navigation's `state` asks for is handed to the room's store once.
+ * names and stays there (it does not start playing), also when the same address is opened again; what the navigation's
+ * `state` asks for is handed to the room's store once.
  *
  * @param player The player of the open recording; `null` while the room shows something else.
  * @param atMediaMs The point the address names (`?at=`), in ms from the start of the file; `undefined` for none.
@@ -48,7 +48,7 @@ export function useArrival(player: RecordingPlayer | null, atMediaMs: number | u
     });
   }, [player, atMediaMs, arrivalKey]);
   // Syncs the room's store with what the navigation asked for besides the address, once per navigation. What concerns a
-  // recording waits for its player; a search hit does not, as it may lie in a photo, which has none.
+  // recording waits for its player; a search hit does not, as it may be in a photo, which has none.
   useEffect(() => {
     const concernsRecording = opensNewNote || highlightedSourceNoteId !== undefined;
     if ((!concernsRecording && !searchMark) || handledArrivalKeys.has(arrivalKey)) return;

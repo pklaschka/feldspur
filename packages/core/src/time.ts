@@ -33,7 +33,7 @@ export type PlainDateTimeMs = number;
 
 /**
  * A point on the clock of `performance.now()`: ms since the page was loaded. This clock only runs forward and is not
- * set anew when someone corrects the time of the computer, so it suits measuring how much time has passed. The number
+ * reset when someone corrects the time of the computer, so it suits measuring how much time has passed. The number
  * alone says nothing, only the distance between two of them does (`nowMonotonicMs - startedAtMonotonicMs`).
  */
 export type MonotonicMs = number;
@@ -170,8 +170,8 @@ export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile
 
 /**
  * Whether a session's date still waits for its material: it follows the material, and none of the recordings says what
- * day it was. A recording that lies only by a time of day someone typed does not: “10:15” names no day. Computes what
- * `FieldSession.isDateUnknown` stores; whoever shows or prints a date reads it there.
+ * day it was. A recording that is placed only by a time of day someone typed does not: “10:15” names no day. Computes
+ * what `FieldSession.isDateUnknown` stores; whoever shows or prints a date reads it there.
  *
  * @param placedFiles The session's files with their places.
  */
@@ -195,10 +195,10 @@ export function getDatedRecordingsPlainDateTimeRange(
 
 /**
  * What a time of day typed for a point in a file is near (`getPlainDateTimeMsNear`): the point itself, by where its
- * file lies now; for a file without a place, the time range of the session's recordings. Main process and UI both take
- * a typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
+ * file is now; for a file without a place, the time range of the session's recordings. Main process and UI both take a
+ * typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
  *
- * @param pointPlainDateTimeMs Where the point lies now; `null` while its file has no place.
+ * @param pointPlainDateTimeMs Where the point is now; `null` while its file has no place.
  * @param placedFiles The session's files with their places, for a point without one.
  * @returns `null` when neither the point nor any recording has a place: then the session's day counts.
  */
@@ -212,7 +212,7 @@ export function getPlainDateTimeRangeNearPoint(
 }
 
 /**
- * Whole days from one calendar day ("2026-09-14") to another, negative if `to` lies before `from`.
+ * Whole days from one calendar day ("2026-09-14") to another, negative if `to` is before `from`.
  *
  * @returns `null` if either is no calendar day (an empty or half typed date field, 31 February).
  */

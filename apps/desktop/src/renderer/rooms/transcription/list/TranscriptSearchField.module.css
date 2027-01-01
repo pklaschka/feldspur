@@ -1,4 +1,7 @@
-/* The search field above the list (`TranscriptSearchField.tsx`): the lens lies inside the field's left end. */
+/*
+ * The search field above the list (`TranscriptSearchField.tsx`): the magnifying glass icon is inside the field, at its
+ * left end.
+ */
 @layer app {
   .transcriptSearchField {
     --search-icon-inset: var(--space-3);

@@ -6,14 +6,14 @@ import type { AnchorPoint } from "../../../model/index.ts";
 
 /** Properties of `AnchorPlaceText`. */
 export interface AnchorPlaceTextProps {
-  /** The point in the recording that stands still. */
+  /** The point in the recording that stays still. */
   referencePoint: AnchorPoint;
   /** Inside a sentence the word “Uhr” follows the time of day. */
   isInSentence?: boolean;
 }
 
 /**
- * The place an anchor ties, in words: the time of day (“10:12:21”), or how far into the recording it lies (“6:10 in
+ * The place an anchor ties, in words: the time of day (“10:12:21”), or how far into the recording it is (“6:10 in
  * A-01”) while the recording has no place on the time axis.
  */
 export function AnchorPlaceText({ referencePoint, isInSentence }: AnchorPlaceTextProps) {

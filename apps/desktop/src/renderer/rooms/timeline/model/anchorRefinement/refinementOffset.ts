@@ -1,8 +1,8 @@
 /**
  * Fine alignment of an anchor (“Feinabgleich”): the two recordings of the anchor as two waveforms laid over each other
- * in one area, one of them moved until the peaks coincide. Which end stands still and which moves, the anchor at
- * another place of both recordings, what part of each file the waveforms show, how far the device's clock is off after
- * the move, and how the refined anchor is handed to the main process. What can be chosen as the place is in
+ * in one area, one of them moved until the peaks coincide. Which end stays still and which moves, the anchor at another
+ * place of both recordings, what part of each file the waveforms show, how far the device's clock is off after the
+ * move, and how the refined anchor is handed to the main process. What can be chosen as the place is in
  * `anchorPlace.ts`, what was changed so far in `refinementDraft.ts`.
  */
 import { toMilliseconds } from "@feldspur/core/time";
@@ -70,11 +70,11 @@ export function findRecordingEdgeInView(
 }
 
 /**
- * The anchor as if it tied its recordings at another place: both points are the same span later, so the recordings lie
- * to each other as before. Everything fine alignment shows, plays and searches starts from it.
+ * The anchor as if it tied its recordings at another place: both points are the same span later, so the offset between
+ * the recordings stays the same. Everything fine alignment shows, plays and searches starts from it.
  *
- * @param anchorPlaceOffsetMs How far the place lies after the anchor's own (`anchorPlace.ts`). The device's point may
- *   then lie outside its file; with the outline moved as it was when the place was chosen, it does not.
+ * @param anchorPlaceOffsetMs How far the place is after the anchor's own (`anchorPlace.ts`). The device's point may
+ * then be outside its file; with the outline moved as it was when the place was chosen, it does not.
  */
 export function getAnchorRefinementAtPlace(
   refinement: AnchorRefinement,
@@ -187,8 +187,8 @@ export function toRefinedAnchorInput(
 }
 
 /**
- * The two recordings to listen to as the waveforms lie now: the one that stands still in the left ear, the moved one in
- * the right, both from a moment before the anchor's.
+ * The two recordings to listen to with the waveforms where they are now: the one that stays still in the left ear, the
+ * moved one in the right, both from a moment before the anchor's.
  */
 export function getRefinementStereoPair(refinement: AnchorRefinement, refinementOffsetMs: number): StereoPair {
   const { referencePoint, deviceClockPoint } = refinement;

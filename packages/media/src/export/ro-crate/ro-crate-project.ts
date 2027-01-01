@@ -94,7 +94,7 @@ export function createProjectRoCrateJson(folder: ProjectFolder, options: RoCrate
 /**
  * Sets on the dataset `root` what describes the project: title, description, researchers, license, period and places.
  *
- * @returns The node of each place by its name, for the session folders that lie there.
+ * @returns The node of each place by its name, for the folders of the sessions that took place there.
  */
 function setProjectDatasetFields(
   root: Node,

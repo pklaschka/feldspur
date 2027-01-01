@@ -47,12 +47,14 @@ export interface ExportOptions {
   /** People entered as present in the field at the session, for LIESMICH and metadata. */
   presentPersons?: readonly Person[];
   /**
-   * What lies in the folder now, from this and the last export: before the first change, after clearing away what does
+   * What is in the folder now, from this and the last export: before the first change, after clearing away what does
    * not belong to this export, and whenever a file is complete. That way the project file knows the state of an export
    * that ends early, also after a crash.
    */
   onFolderStateChange?: (exportFolderState: ExportFolderState) => void;
-  /** Additionally an edit list for DaVinci Resolve (FCPXML); it names the originals where they lie on this computer. */
+  /**
+   * Additionally an edit list for DaVinci Resolve (FCPXML); it refers to the originals where they are on this computer.
+   */
   resolve?: boolean;
   /** Cache for finished video segments (one folder of its own per session). */
   cacheFolder?: string;

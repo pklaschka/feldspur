@@ -20,11 +20,11 @@ export interface FieldChange {
   after: unknown;
 }
 
-/** A piece of time evidence the decision weighed: its kind and how far it lay from the chosen time. */
+/** A piece of time evidence the decision weighed: its kind and how far it was from the chosen time. */
 export interface SeenEvidence {
   /** Kind of the time evidence (`EvidenceKind` of `packages/core`; an older file may hold another). */
   evidenceKind: string;
-  /** Its time minus the chosen time; negative when it lay earlier. */
+  /** Its time minus the chosen time; negative when it was earlier. */
   differenceMs: number;
 }
 
@@ -119,13 +119,13 @@ export const FIELD_LABEL = {
   own_diary_page_label: "Seite im Tagebuch",
   /** Whether a scan page shows a double page. */
   is_scan_spread: "Doppelseite",
-  /** No entry stands on a scan page. */
+  /** A scan page has no diary entry on it. */
   has_no_diary_entry: "Kein Eintrag",
   /** How far a scan page is shown turned, in degrees clockwise: 0, 90, 180 or 270. */
   rotation_degrees: "Gedreht",
   /** A diary entry ends on its page. */
   is_end_confirmed: "Eintrag endet hier",
-  /** How much of a diary entry stands as text is decided. */
+  /** Whether it has been decided how much of a diary entry is typed up as text. */
   is_transcribed: "Abgetippt",
   /** An imported transcript line nobody has read yet. */
   is_unread_import: "Importierte Zeile noch nicht gelesen",

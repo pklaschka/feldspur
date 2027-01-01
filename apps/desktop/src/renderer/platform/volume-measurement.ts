@@ -1,7 +1,7 @@
 /**
  * How far “Alle Dateien messen” has come, in the TanStack Query cache per session: the main process says it before
  * each file, `followVolumeLevelsMeasurement` puts it in, and the sidebar reads it (`getVolumeLevelsMeasurementQuery`).
- * It lies outside any component, so a sidebar opened again while it measures still shows how far it is.
+ * It is kept outside any component, so a sidebar opened again while it measures still shows how far it is.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { VolumeLevelsMeasurement } from "../../shared/api/index.ts";

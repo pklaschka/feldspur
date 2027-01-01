@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * What lies above the page (`apps/desktop/src/renderer/ui`): that a dialog is opened as a modal and tells when it was
- * left, how a menu answers to keys, and that a short message is listed, announced and taken away again. Placing,
+ * What is shown on top of the page (`apps/desktop/src/renderer/ui`): that a dialog is opened as a modal and tells when
+ * it was left, how a menu answers to keys, and that a short message is listed, announced and taken away again. Placing,
  * top layer and focus return are the browser's; the state gallery checks them in Electron.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";

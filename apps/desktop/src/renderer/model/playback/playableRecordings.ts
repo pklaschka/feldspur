@@ -6,7 +6,7 @@ import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { isRecording } from "../fileTasks.ts";
 
-/** Where a recording lies on the time axis: from its start up to, but not at, its end (`PlainDateTimeMs`). */
+/** Where a recording is on the time axis: from its start up to, but not at, its end (`PlainDateTimeMs`). */
 export interface RecordingRange {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
@@ -41,7 +41,7 @@ export function getPlayableRecordings(sessionView: Pick<SessionView, "sources">)
 }
 
 /**
- * Where a file lies on the time axis, as one value that is there or not.
+ * Where a file is on the time axis, as one value that is there or not.
  *
  * @returns `null` for a file without a place on the time axis: its start or its end is not known.
  */
@@ -87,7 +87,7 @@ export function findRecordingsNear(
   );
 }
 
-/** Where in the file of a recording a moment of the time axis lies, in seconds; negative before the recording begins. */
+/** Where in the file of a recording a moment of the time axis is, in seconds; negative before the recording begins. */
 export function getMediaSecondsAt(
   recording: Pick<PlayableRecording, "startPlainDateTimeMs">,
   plainDateTimeMs: number,

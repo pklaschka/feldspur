@@ -1,6 +1,6 @@
 /*
  * The recently opened projects on the start page (`Recent.tsx`): a sheet with one row per project. The row is one
- * large button; the small button that takes it off the list stands beside it.
+ * large button; the small button that takes it off the list is beside it.
  */
 @layer app {
   /* The rows bring their own inset, so the sheet gives up some of its padding. */

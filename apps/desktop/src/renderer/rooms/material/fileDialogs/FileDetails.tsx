@@ -22,9 +22,9 @@ interface FileDetailsPartProps {
 }
 
 /**
- * The details of a file, to look something up without leaving the room: its name, kind and device, on which day and at
- * what time it lies and what that rests on (the same words and the same switches as in the sidebar of the time axis),
- * the files it hangs together with, and where its original lies and how it stands. A file without a time says so and
+ * The details of a file, to look something up without leaving the room: its name, kind and device, the day and time it
+ * is placed at and what that is based on (the same words and the same switches as in the sidebar of the time axis), the
+ * files it is linked to, and where its original is stored and what state it is in. A file without a time says so and
  * offers “Uhrzeit eintragen…”, whose dialog takes the place of this one. Names and paths can be selected. Open while
  * `source` is given.
  *
@@ -103,7 +103,10 @@ function PictureSizeText({ widthPx, heightPx }: { widthPx: number; heightPx: num
   );
 }
 
-/** Where the file lies: its day, its time with how sure that is and why, and everything that names a time for it. */
+/**
+ * Where the file is placed in time: its day, its time with how sure that is and why, and everything that names a time
+ * for it.
+ */
 function PlacementFacts({ source, sessionView }: FileDetailsPartProps) {
   const openTimeEntry = () =>
     material.send({ type: "openFileDialog", dialog: { kind: "timeEntryDialog", sourceIds: [source.id] } });
@@ -131,9 +134,9 @@ function PlacementFacts({ source, sessionView }: FileDetailsPartProps) {
 }
 
 /**
- * The day a file lies on, or both days of a recording that goes past midnight. Context counts for the session's day.
- * Without a time there is no day, and while nobody knows the session's date (`isDateUnknown`), a time of day
- * does not name one either: the line then says what would.
+ * The day a file falls on, or both days of a recording that goes past midnight. Context belongs to the session's day.
+ * Without a time there is no day, and while nobody knows the session's date (`isDateUnknown`), a time of day does not
+ * name one either: the line then says what would.
  */
 function FileDate({ source, session }: { source: SourceView; session: FieldSession }) {
   const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
@@ -205,7 +208,7 @@ function LinkedFilesFacts({ source, sessionView }: FileDetailsPartProps) {
   );
 }
 
-/** The original file: how it stands, where it lies and how large it is. */
+/** The original file: its state, where it is stored and how large it is. */
 function OriginalFacts({ source, sessionView }: FileDetailsPartProps) {
   const { i18n } = useLingui();
   return (

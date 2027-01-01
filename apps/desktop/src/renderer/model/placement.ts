@@ -5,8 +5,8 @@
 import type { SourceView } from "../../shared/api/index.ts";
 
 /**
- * The point of a file under the playhead, in ms from the file's start; `null` when the playhead does not lie on the
- * file (before it, after it, or no playhead yet).
+ * The point of a file under the playhead, in ms from the file's start; `null` when the playhead is not on the file
+ * (before it, after it, or no playhead yet).
  */
 export function findMediaMsAtPlayhead(
   source: Pick<SourceView, "startPlainDateTimeMs" | "endPlainDateTimeMs">,

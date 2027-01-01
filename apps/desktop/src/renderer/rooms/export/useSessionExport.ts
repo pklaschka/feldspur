@@ -39,15 +39,16 @@ export function useSessionExport(sessionId: string) {
     onSuccess: (outcome, job) => {
       if (outcome) {
         setSessionExportOutcome(queryClient, job.sessionId, outcome);
-        // Whether the outcome still concerns the chosen folder says the overview (`outcomeMatch`). `followExportRun` asks
-        // for it anew only where it is shown; here also for a room left meanwhile, so that its card stands on coming back.
+        // The overview says whether the outcome still concerns the chosen folder (`outcomeMatch`). `followExportRun`
+        // fetches it again only where it is shown; here it is also fetched for a room left meanwhile, so that its card
+        // is there on coming back.
         return queryClient.invalidateQueries({
           queryKey: getSessionExportOverviewQuery(platform, job.sessionId).queryKey,
           refetchType: "inactive",
         });
       }
       // The folder dialog was cancelled and nothing started: what the main process still knows about the last
-      // export stands again.
+      // export is shown again.
       return queryClient.invalidateQueries({
         queryKey: getSessionExportOutcomeQuery(platform, job.sessionId).queryKey,
       });

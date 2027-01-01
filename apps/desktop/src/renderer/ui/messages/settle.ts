@@ -1,8 +1,8 @@
 /**
  * “Settles” (= „setzt sich“): the one motion with which the UI shows that something has taken its place, such as a
- * clock that was just adopted or details that were just saved. The place lies sage green for a moment and then lets
- * go (`settle.module.css`, duration `--motion-settle`). Whoever wants less motion sees nothing of it; the word
- * next to it (“Gespeichert”) says the same.
+ * clock that was just adopted or details that were just saved. The place turns sage green for a moment and then fades
+ * back (`settle.module.css`, duration `--motion-settle`). Whoever wants less motion sees nothing of it; the word next
+ * to it (“Gespeichert”) says the same.
  */
 import { useEffect, useRef, type RefObject } from "react";
 import styles from "./settle.module.css";
@@ -18,14 +18,14 @@ import styles from "./settle.module.css";
  */
 export function useSettle(element: RefObject<HTMLElement | null>, on: unknown, settlesAsItAppears = false): void {
   const last = useRef(settlesAsItAppears ? null : on);
-  // Syncs the animation (a class) with the value: it runs anew whenever that changes.
+  // Syncs the animation (a class) with the value: it runs again whenever that changes.
   useEffect(() => {
     if (Object.is(last.current, on)) return;
     last.current = on;
     if (on === null) return;
     const target = element.current;
     if (!target) return;
-    // Taking the class away and reading the layout once starts the animation anew when it is still running.
+    // Taking the class away and reading the layout once restarts the animation when it is still running.
     target.classList.remove(styles.settle);
     void target.offsetWidth;
     target.classList.add(styles.settle);

@@ -1,8 +1,8 @@
 /**
  * The sentences for the message after a clock was synced (a suggestion accepted, an anchor set): how far the
  * device's clock is off now, and which of its files moved how far. Read from the view the change answered, which
- * says where the moved files lay before (`SessionView.placementsBeforeChange`), so the message says what happened
- * and not what was expected. Pure functions; the catalog is passed in.
+ * says where the moved files were before (`SessionView.placementsBeforeChange`), so the message says what happened and
+ * not what was expected. Pure functions; the catalog is passed in.
  */
 import { roundToMultiple } from "@feldspur/core/round";
 import type { I18n } from "@lingui/core";

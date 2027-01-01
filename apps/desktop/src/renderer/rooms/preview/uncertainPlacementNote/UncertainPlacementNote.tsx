@@ -19,10 +19,10 @@ import { useLeaveToEditFunction } from "../useLeaveToEditFunction.ts";
 import styles from "./UncertainPlacementNote.module.css";
 
 /**
- * Says how many files of the session lie uncertain, and offers the way to settle it: “Uhr abgleichen” leads to the
- * first such file in the task “Uhren” of the time axis when a device's unsynced clock is the reason, otherwise “Auf der
- * Zeitachse prüfen” leads to the task “Zu entscheiden”. Before leaving, the place seen is written into the room's
- * address, so the way back finds it. Shows nothing, and takes no room, when every file lies certain.
+ * Says how many files of the session have an uncertain place, and offers the way to settle it: “Uhr abgleichen” leads
+ * to the first such file in the task “Uhren” of the time axis when a device's unsynced clock is the reason, otherwise
+ * “Auf der Zeitachse prüfen” leads to the task “Zu entscheiden”. Before leaving, the place seen is written into the
+ * room's address, so the way back finds it. Shows nothing, and takes no room, when the place of every file is certain.
  */
 export function UncertainPlacementNote(props: { sessionView: SessionView }) {
   const uncertainPlacements = findUncertainPlacements(props.sessionView);

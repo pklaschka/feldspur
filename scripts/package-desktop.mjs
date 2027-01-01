@@ -11,7 +11,7 @@
  * FELDSPUR_VERSION overrides the version from package.json (trial run of the release workflow).
  *
  * The package contains no node_modules: main and preload process are fully bundled
- * (incl. better-sqlite3), the native library and FFmpeg lie under resources/.
+ * (incl. better-sqlite3), the native library and FFmpeg are under resources/.
  *
  * Runs in the package workflow (.github/workflows/package.yml), which the release workflow also calls. Result:
  * apps/desktop/release/dist.

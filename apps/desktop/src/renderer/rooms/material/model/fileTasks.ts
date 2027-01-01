@@ -71,7 +71,7 @@ export function getPhotosToStackOnto(source: SourceView, sessionView: SessionVie
 }
 
 /**
- * The chosen files as a stack of photos that show the same, the one to lie on top first: the earliest one that is not
+ * The chosen files as a stack of photos that show the same, the one to go on top first: the earliest one that is not
  * below another already (without a time: the first in the list). `null` unless at least two photos and nothing else are
  * chosen, or when they are one stack already.
  */

@@ -25,8 +25,8 @@ export function useAnchorCard(
     // The tests' DOM knows no popovers.
     if (!cardElement?.showPopover) return;
     const isShown = cardElement.matches(":popover-open");
-    // Opened from the menu of a device's clock, the mark may lie outside the part of the axis one sees. Of the two
-    // ends the lower one, which comes last: the card hangs there (`AnchorMark.module.css`).
+    // Opened from the menu of a device's clock, the mark may be outside the visible part of the axis. Of the two ends
+    // the lower one, which comes last: the card hangs there (`AnchorMark.module.css`).
     const openMarkSelector = `[commandfor="${CSS.escape(cardElement.id)}"][aria-expanded="true"]`;
     const openMark = [...document.querySelectorAll(openMarkSelector)].at(-1);
     if (hasAnchor && openMark) {
@@ -37,7 +37,7 @@ export function useAnchorCard(
     if (!hasAnchor && isShown) cardElement.hidePopover();
   }, [cardRef, hasAnchor, revealMark]);
   const isGone = openAnchorId !== null && !hasAnchor;
-  // Runs when the anchor goes, not when `closeAnchor` is made anew: an effect event reads the latest one.
+  // Runs when the anchor is gone, not when `closeAnchor` is recreated: an effect event reads the latest one.
   const closeGoneAnchor = useEffectEvent(closeAnchor);
   // Syncs the address with the session: an anchor that is gone is no longer open.
   useEffect(() => {

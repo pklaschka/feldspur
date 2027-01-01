@@ -7,7 +7,7 @@ import styles from "./DrawnDiaryEntryFrame.module.css";
 
 /** Properties of `DrawnDiaryEntryFrame`. */
 export interface DrawnDiaryEntryFrameProps {
-  /** Where the frame lies so far, on the page as shown. */
+  /** Where the frame is so far, on the page as shown. */
   shownDiaryEntryFrameBox: DiaryEntryFrameBox;
   /**
    * The flag while the frame belongs to an entry that has a frame already (“Weiteren Rahmen ziehen”): the entry's

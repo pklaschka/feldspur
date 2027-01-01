@@ -111,7 +111,7 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
  * does not report again.
  *
  * @returns `commit` reports the time, and does nothing where the entry is none; `forgetReportedTime` says that the
- *   value changes, so whatever stands there next is reported anew.
+ * value changes, so whatever is in the field next is reported again.
  */
 function useTimeReport(
   field: Pick<PlainTimeInputProps, "value" | "onChange" | "onCommit"> & {

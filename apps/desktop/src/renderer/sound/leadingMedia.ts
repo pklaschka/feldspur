@@ -8,7 +8,7 @@ import type { MonotonicMs } from "@feldspur/core/time";
 import type { CuedMedia } from "./cuedMedia.ts";
 import { MAX_SOUND_DRIFT_SECONDS } from "./driftCorrection.ts";
 
-/** An element, and where in its file the playhead stands, in seconds. */
+/** An element, and where in its file the playhead is, in seconds. */
 export interface FollowingMedia {
   cuedMedia: CuedMedia;
   mediaSeconds: number;

@@ -5,9 +5,9 @@
 import styles from "./PreviewSkeleton.module.css";
 
 /**
- * Stands in the place of the embedded viewer until the first preview of the session has arrived: a picture in the
- * montage's aspect ratio, a bar and a sheet on the left, a sheet on the right. It shows no text; what it stands for the
- * room says to screen readers (`PreviewProgressStatus` in `Room.tsx`).
+ * Takes the place of the embedded viewer until the first preview of the session has arrived: a picture in the montage's
+ * aspect ratio, a bar and a sheet on the left, a sheet on the right. It shows no text; the room tells screen readers
+ * what it stands for (`PreviewProgressStatus` in `Room.tsx`).
  */
 export function PreviewSkeleton() {
   return (

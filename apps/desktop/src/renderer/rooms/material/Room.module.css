@@ -4,7 +4,7 @@
     /* Room above the first line; the bar of chosen files covers it while it sticks. */
     --room-padding-top: var(--space-4);
     --room-gap: var(--space-4);
-    /* Height of the bar of chosen files and least height of the line of filters it lies over. */
+    /* Height of the bar of chosen files and minimum height of the line of filters it covers. */
     --toolbar-height: calc(var(--control-height) + 2 * var(--space-1));
 
     display: grid;
@@ -17,7 +17,7 @@
     padding: var(--room-padding-top) var(--page-end-padding) var(--space-8) var(--space-6);
     margin-inline: auto;
 
-    /* The invitation of the empty room stands in the middle. */
+    /* The invitation of the empty room is in the middle. */
     &[data-empty] {
       align-content: center;
     }
@@ -31,7 +31,7 @@
   /*
    * The place of the bar of chosen files (`SelectionBar`): it sticks to the top of the room while the list scrolls
    * beneath it, above the sheets of the devices and the heads of their tables, on the room's ground, so rows do not
-   * show through the margin above it. It lies over the line of filters below it, which keeps its place.
+   * show through the margin above it. It covers the line of filters below it, which keeps its place.
    */
   .selectionBarPlace {
     position: sticky;

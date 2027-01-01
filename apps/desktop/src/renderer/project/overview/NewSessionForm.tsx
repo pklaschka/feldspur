@@ -38,7 +38,7 @@ export function NewSessionForm(props: { form: NewSessionFormState; id?: string; 
 /**
  * The button that sends a `NewSessionForm` (“Einsatz anlegen”).
  *
- * @param props.formId The form's id, when the button stands outside it.
+ * @param props.formId The form's id, when the button is outside it.
  */
 export function CreateSessionButton(props: { formId?: string; disabled?: boolean }) {
   return (

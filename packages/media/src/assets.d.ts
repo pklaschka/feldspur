@@ -1,7 +1,7 @@
 /**
  * Type for imports with “?raw”: the import yields the file as its text. The viewer's page must not load any file, so
- * its drawings stand in the page itself. Vite (tests, UI) knows the import; the build of the main process learns it in
- * `apps/desktop/vite.config.ts`, scripts through `scripts/raw-imports.mjs`.
+ * its drawings are embedded in the page itself. Vite (tests, UI) knows the import; the build of the main process learns
+ * it in `apps/desktop/vite.config.ts`, scripts through `scripts/raw-imports.mjs`.
  *
  * The standard spelling is `import text from "./file.svg" with { type: "text" }` (TC39 “Import Text”). It does not pay
  * yet (checked 2026-12-23 with Vite 8.3, Rolldown 1.2, Vitest 5.1, Node 26): Vite and Vitest ignore the attribute and

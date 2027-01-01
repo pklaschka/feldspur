@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, the reckoning of fine alignment (`apps/desktop/src/renderer/rooms/timeline/model/anchorRefinement/refinementOffset.ts`):
- * which waveform stands still, what the waveforms show, and what a move comes to. The flow in the task panel is tested
- * in `room-timeline-refinement.test.tsx`.
+ * Room “Zeitachse”, the calculations for fine alignment
+ * (`apps/desktop/src/renderer/rooms/timeline/model/anchorRefinement/refinementOffset.ts`): which waveform stays fixed,
+ * what the waveforms show, and what offset a move results in. The flow in the task panel is tested in
+ * `room-timeline-refinement.test.tsx`.
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
@@ -138,7 +139,7 @@ describe("an anchor as fine alignment sees it", () => {
     // Then
     expect(pair.left).toMatchObject({ sourceId: ANCHOR.a.sourceId, startMediaMs: 368_500 });
     expect(pair.right).toMatchObject({ sourceId: ANCHOR.b.sourceId, startMediaMs: 58_800 });
-    // Only 300 ms of the device's file lie before the moment.
+    // Only 300 ms of the device's file come before the moment.
     expect(atFileStart.left.startMediaMs).toBe(369_700);
     expect(atFileStart.right.startMediaMs).toBe(0);
   });

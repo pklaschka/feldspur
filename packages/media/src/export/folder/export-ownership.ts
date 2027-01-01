@@ -1,7 +1,7 @@
 /**
  * Which files in a session's export folder Feldspur wrote. An export only ever replaces or removes those: whatever else
- * lies there belongs to the person, also if it has the name of a file of the export (their own `LIESMICH.html` next to
- * an export without one).
+ * is there belongs to the person, also if it has the name of a file of the export (their own `LIESMICH.html` next to an
+ * export without one).
  *
  * Context: the record of the last export into the folder says it (`ExportRecord.files`, kept file by file, also by an
  * export that ends early). Where the project remembers no export (it was opened from an older backup), the folder has
@@ -24,7 +24,7 @@ import type { ExportFileKind } from "../export-files.shared.ts";
 import type { ExportFolderState } from "../export-folder-state.ts";
 import { getOutPath, parseManifest } from "../writing/index.ts";
 
-/** This much of a file is read to recognize it; the marks stand in its first lines. */
+/** This much of a file is read to recognize it; the marks are in its first lines. */
 const FILE_START_BYTES = 4096;
 
 /**
@@ -74,7 +74,7 @@ export function getOwnFileNames(
 }
 
 /**
- * Tells of a file name whether a file of that name lies in the folder that Feldspur did not write.
+ * Tells for a file name whether the folder has a file of that name that Feldspur did not write.
  *
  * @param ownFileNames `getOwnFileNames`; compared as the system does, which may not distinguish upper and lower case.
  */

@@ -8,7 +8,10 @@ import { ProjectStore, type Source } from "@feldspur/core";
 import { toMilliseconds, toPlainDateTimeMs } from "@feldspur/core/time";
 import { ENVELOPE_RATE, packEnvelope } from "@feldspur/media";
 
-/** The same as in the gallery's other fixtures (`renderer/gallery/fixtures/session-fixture.ts`), so both can stand in one case. */
+/**
+ * The same as in the gallery's other fixtures (`renderer/gallery/fixtures/session-fixture.ts`), so both can be shown in
+ * one case.
+ */
 export const SESSION_ID = "session-1";
 const SESSION_DATE = Temporal.PlainDate.from("2026-09-14");
 
@@ -249,7 +252,10 @@ function addRecordings(store: ProjectStore): void {
   });
 }
 
-/** The 14 photos of the designs; 9 stand on their own and lie uncertain, because their camera's clock is not synced. */
+/**
+ * The 14 photos of the designs; 9 are on their own and have an uncertain position, because their camera's clock is not
+ * synced.
+ */
 function addPhotos(store: ProjectStore): void {
   const getPhotoFile = (photoNumber: number) => ({
     id: `f${photoNumber}`,

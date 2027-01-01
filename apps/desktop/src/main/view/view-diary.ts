@@ -208,8 +208,8 @@ function getDiaryEntryLabel(
 }
 
 /**
- * Whether to ask if the entry goes on: its last frame reaches the bottom edge, there is a next scan page, no frame of
- * the entry lies there yet, and nobody said it ends here.
+ * Whether to ask if the entry continues: its last frame reaches the bottom edge, there is a next scan page, no frame of
+ * the entry is there yet, and nobody said it ends here.
  */
 function findContinuation(basis: SessionViewBasis, diaryEntry: DiaryEntry): DiaryEntryContinuation | null {
   const lastFrame = diaryEntry.frames.at(-1);

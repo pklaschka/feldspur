@@ -1,7 +1,7 @@
 /**
  * The sentence at the top of every task of the task panel, always in the same place below the head: what the task is
  * about while something of it is open, what is open elsewhere once it is done, and “Die Zeitachse steht.” once all
- * three tasks are. `OpenWorkSentence` and `OpenTaskLink` are parts of it and stand here with it.
+ * three tasks are. `OpenWorkSentence` and `OpenTaskLink` are parts of it and are defined here with it.
  */
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";

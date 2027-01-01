@@ -11,7 +11,7 @@ it("answer with the session as it is after each change", async () => {
   const transcriptLine = SESSION_VIEW.transcriptLines[0]!;
   const diaryEntry = SESSION_VIEW.diaryEntries[0]!;
 
-  // When: a line is split, then the halves lie apart in the recording and on the timeline
+  // When: a line is split, then the halves are apart in the recording and on the timeline
   const split = { firstText: "Drei Meter.", secondText: "Ja.", secondAtMediaMs: transcriptLine.atMediaMs + 1_000 };
   const { sessionView, secondTranscriptLineId } = await platform.splitTranscriptLine(transcriptLine.id, split);
   expect(

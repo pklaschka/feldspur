@@ -24,7 +24,7 @@ export interface TranscriptionSearchHit {
    * context item (“K 1”).
    */
   label: string;
-  /** Where the hit lies on the time axis; `null` without a time (context, a recording without a place). */
+  /** Where the hit is on the time axis; `null` without a time (context, a recording without a place). */
   plainDateTimeMs: number | null;
   /** For a line or a note with a range: the point in the recording, in ms from the start of the file; else `null`. */
   atMediaMs: number | null;
@@ -66,9 +66,9 @@ const MIN_SEARCH_QUERY_LENGTH = 2;
 export const MAX_SEARCH_HIT_COUNT = 200;
 
 /**
- * The time a hit shows behind its label: the time of day with seconds for what lies on the time axis, the point in
- * the recording (“8:22”) for a line of a recording without a place, nothing for a diary entry or context item (their
- * label says which).
+ * The time a hit shows behind its label: the time of day with seconds for what is on the time axis, the point in the
+ * recording (“8:22”) for a line of a recording without a place, nothing for a diary entry or context item (their label
+ * says which).
  */
 export function getHitTimeText(hit: TranscriptionSearchHit): string | null {
   if (hit.atMediaMs === null) return null;
@@ -80,7 +80,7 @@ export function getHitTimeText(hit: TranscriptionSearchHit): string | null {
  * short form or full text of an entry, in title or text of a context item, in a note); accents and case do not count,
  * as in the search of the header.
  *
- * @param searchQuery What stands in the field; shorter than `MIN_SEARCH_QUERY_LENGTH` finds nothing.
+ * @param searchQuery The text in the field; shorter than `MIN_SEARCH_QUERY_LENGTH` finds nothing.
  */
 export function searchTranscription(sessionView: SearchedSessionView, searchQuery: string): TranscriptionSearchResult {
   const searchedWords = splitNormalizedWords(searchQuery);
@@ -135,7 +135,9 @@ function getTranscriptLineCandidates(
   }));
 }
 
-/** The notes on files; one with a time range lies at its start, one on the whole file has no time. */
+/**
+ * The notes on files; one with a time range is placed at the start of that range, one on the whole file has no time.
+ */
 function getSourceNoteCandidates(
   sessionView: SearchedSessionView,
   labelBySourceId: Map<string, string>,
@@ -192,7 +194,7 @@ function getDiaryEntryCandidates(
 }
 
 /**
- * The text of an entry to show as a hit: the chosen entry mode, or the other one if more searched words stand side by
+ * The text of an entry to show as a hit: the chosen entry mode, or the other one if more searched words are side by
  * side there.
  */
 function getFoundEntryText(
@@ -244,7 +246,7 @@ function getContextCandidates(sessionView: SearchedSessionView, searchedWords: r
 
 /**
  * What the room points out for a found context item: the text field of its entry, for an image the field
- * “Bildbeschreibung” unless more searched words stand side by side in its title, otherwise the file (its title or the
+ * “Bildbeschreibung” unless more searched words are side by side in its title, otherwise the file (its title or the
  * text it holds).
  */
 function getContextFoundIn(

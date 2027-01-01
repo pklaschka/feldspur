@@ -1,11 +1,11 @@
 /**
- * The short label of a researcher, such as “TB”: entered by hand or made from the name. It stands where the full name
- * has no room: at a device in the room “Material”, in the list of researchers and in the tables of an export (= „Dabei
- * waren“).
+ * The short label of a researcher, such as “TB”: entered by hand or made from the name. It is shown where there is no
+ * room for the full name: at a device in the room “Material”, in the list of researchers and in the tables of an export
+ * (= „Dabei waren“).
  */
 import type { Person } from "./model.ts";
 
-/** At most this many characters: the label stands in narrow places. */
+/** At most this many characters: the label is shown in narrow places. */
 const SHORT_LENGTH = 4;
 
 /** The short label a person is shown with: the one entered, otherwise the initials of the name. */

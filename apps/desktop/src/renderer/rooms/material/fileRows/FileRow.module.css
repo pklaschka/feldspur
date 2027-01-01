@@ -4,7 +4,7 @@
  */
 @layer app {
   .fileRow {
-    /* How far a further image of a page stands in from its page. */
+    /* How far a further image of a page is indented from its page. */
     --page-image-indent: var(--space-4);
 
     /* Every row is this high, whether its last cell holds a badge or an icon with a word. */
@@ -100,13 +100,13 @@
     }
   }
 
-  /* The cell of the box that chooses the file: the box stands in the row without making it taller. */
+  /* The cell of the box that chooses the file: the box fits in the row without making it taller. */
   .chooseCell {
     padding-block: 0;
     user-select: none;
   }
 
-  /* The cell of the menu: the button stands in the row without making it taller. */
+  /* The cell of the menu: the button fits in the row without making it taller. */
   .menuCell {
     padding-block: 0;
   }

@@ -27,8 +27,8 @@ export interface ContextDetailFieldProps {
 
 /**
  * A text field that saves when it is left (also with Esc, `leaveTextField`) or on Enter, and only what changed. An IME
- * composition finishes before Enter counts. What stands in it when the sheet goes away by a key (another room, another
- * item) is saved too.
+ * composition finishes before Enter counts. What is in it when a key closes the sheet (another room, another item) is
+ * saved too.
  */
 export function ContextDetailField(props: ContextDetailFieldProps) {
   const { savedText } = props;

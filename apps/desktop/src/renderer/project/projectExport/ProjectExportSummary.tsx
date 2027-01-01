@@ -7,7 +7,7 @@ import styles from "./ProjectExportSummary.module.css";
 import { sumIfKnown } from "../model/index.ts";
 
 /**
- * “2 Einsätze, etwa 3,4 GB, etwa 25 Min.”, or why nothing can start right now. The duration only stands there once this
+ * “2 Einsätze, etwa 3,4 GB, etwa 25 Min.”, or why nothing can start right now. The duration is only shown once this
  * computer has rendered a montage video.
  *
  * @param props.isExportRunning Whether an export runs already.

@@ -27,7 +27,7 @@ export interface ScanPagePictureProps {
   /** How far the parent turns the picture clockwise (0 by default): the sentence in its place is turned back by it. */
   rotationDegrees?: number;
   /**
-   * What stands in the place of a picture that cannot be shown (`PICTURE_FAILURE_DISPLAYS`); `"message-and-retry"` by
+   * What is shown in place of a picture that cannot be shown (`PICTURE_FAILURE_DISPLAYS`); `"message-and-retry"` by
    * default.
    */
   onFailureShow?: PictureFailureDisplay;
@@ -36,7 +36,7 @@ export interface ScanPagePictureProps {
 /** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
 type PictureProps = ScanPagePictureProps & { onFailed: () => void };
 
-/** What can stand in the place of a picture that cannot be shown, each with the parts it has. */
+/** What can be shown in place of a picture that cannot be shown, each with the parts it has. */
 const PICTURE_FAILURE_DISPLAYS = {
   /** The sentence that the picture cannot be shown, and “Erneut laden”. */
   "message-and-retry": { hasMessage: true, hasRetryButton: true },
@@ -49,7 +49,7 @@ const PICTURE_FAILURE_DISPLAYS = {
   nothing: { hasMessage: false, hasRetryButton: false },
 } as const satisfies Record<string, { hasMessage: boolean; hasRetryButton: boolean }>;
 
-/** What stands in the place of a picture that cannot be shown: the keys of `PICTURE_FAILURE_DISPLAYS`. */
+/** What is shown in place of a picture that cannot be shown: the keys of `PICTURE_FAILURE_DISPLAYS`. */
 type PictureFailureDisplay = keyof typeof PICTURE_FAILURE_DISPLAYS;
 
 /**

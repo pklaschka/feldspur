@@ -1,6 +1,6 @@
 /**
- * The caption below the scan in the diary transcription sheet: where the shown part lies, and whether the entry goes
- * on.
+ * The caption below the scan in the diary transcription sheet: where the shown part is, and whether the entry
+ * continues.
  */
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView, ScanPageView, SessionView } from "../../../../../shared/api/index.ts";
@@ -11,7 +11,7 @@ import styles from "./DiaryEntryScanCaption.module.css";
 export interface DiaryEntryScanCaptionProps {
   sessionView: Pick<SessionView, "scanPages">;
   diaryEntry: DiaryEntryView;
-  /** The scan page the shown frame lies on. */
+  /** The scan page the shown frame is on. */
   scanPage: ScanPageView;
   /** Which of the entry's frames is shown (`DiaryEntryView.frames`), from 0. */
   shownFrameIndex: number;

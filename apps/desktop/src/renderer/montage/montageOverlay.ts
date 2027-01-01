@@ -2,7 +2,7 @@
  * The overlays of the montage, only for matching: at the top day and time of day, the episode, the session and the
  * montage ID; in each video cell the short label, file and position in the original; at the bottom the running audio
  * sources. Drawn on a canvas in the UI, because the LGPL build of FFmpeg cannot set text. The main area stays
- * transparent, the videos lie beneath it.
+ * transparent, the videos are beneath it.
  *
  * Areas and cells come from `packages/media/src/montage/layout.shared.ts` (`getMontageLayout`, `getVideoTiles`), by which FFmpeg
  * places the videos too. The words are German in every language of the UI: they are part of the montage,
@@ -66,7 +66,7 @@ const TILE_LABEL_TEXT_INSET_AT_720P_PX = TILE_LABEL_MARGIN_LEFT_AT_720P_PX + TIL
 
 // The main area while no video runs.
 const CARD_TITLE_FONT_SIZE_AT_720P_PX = 30;
-/** The title of a card stands this far above the first line of its text. */
+/** The title of a card is this far above the first line of its text. */
 const CARD_TITLE_DISTANCE_AT_720P_PX = 50;
 const CARD_TEXT_FONT_SIZE_AT_720P_PX = 20;
 const CARD_LINE_HEIGHT_AT_720P_PX = 30;
@@ -225,7 +225,7 @@ function getShortOverlayMediaText(context2D: OverlayContext2D, overlayMedia: Ove
   return truncateText(context2D, `${shortLabel} · ${overlayMedia.fileName}`, roomWidth) + positionText;
 }
 
-/** What stands in the main area while no video runs: the text of the card, or that there is only sound or nothing. */
+/** What is shown in the main area while no video runs: the text of the card, or that there is only sound or nothing. */
 function drawMessageWithoutVideo(pen: OverlayPen, overlayFrame: OverlayFrame): void {
   const { context2D, montageLayout, overlayStyle, toPx, setFont } = pen;
   const { main } = montageLayout;

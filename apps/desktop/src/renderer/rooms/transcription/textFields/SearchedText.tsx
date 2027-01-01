@@ -1,6 +1,6 @@
 /**
- * How the room shows the words a search found, the same wherever the hit lies: marked in a text one reads, selected in
- * a field one types in (a field cannot hold marks). Both stay until the next key or press (`useSearchMarkEnd`).
+ * How the room shows the words a search found, the same wherever the hit is: marked in text to read, selected in a
+ * field to type in (a field cannot hold marks). Both stay until the next key or press (`useSearchMarkEnd`).
  */
 import { useEffect, type RefObject } from "react";
 import { scrollToFieldSelection } from "./scrollToFieldSelection.ts";
@@ -16,7 +16,7 @@ export function SearchedText(props: { text: string; searchQuery: string | null }
   );
 }
 
-/** What was searched for, where the opened search hit lies in this place; otherwise `null`. */
+/** What was searched for, if the opened search hit is in this place; otherwise `null`. */
 export function useSearchQueryAt(place: TranscriptionPlace): string | null {
   const placeKey = getPlaceKey(place);
   return transcription.useValue(({ searchMark }) =>
@@ -31,8 +31,8 @@ export function useIsPlaceHighlighted(place: TranscriptionPlace): boolean {
 }
 
 /**
- * Does `selectSearchedPlace` to a field when a search hit is opened that lies in it. Call it after whatever else puts
- * the text cursor into the field as it opens.
+ * Calls `selectSearchedPlace` for a field when a search hit in it is opened. Call it after whatever else puts the text
+ * cursor into the field as it opens.
  *
  * @param searchQuery What was searched for (`useSearchQueryAt`); `null` leaves the field as it is.
  */
@@ -47,8 +47,8 @@ export function useSearchedPlaceSelection(
 }
 
 /**
- * Selects the place in a field where the most searched words stand side by side (`findBestSearchedPlace`), brings it
- * into view and focuses the field. A field without them stays as it is.
+ * Selects the place in a field where the most searched words are next to each other (`findBestSearchedPlace`), brings
+ * it into view and focuses the field. A field without them stays as it is.
  */
 export function selectSearchedPlace(field: HTMLInputElement | HTMLTextAreaElement, searchQuery: string): void {
   const searchedPlace = findBestSearchedPlace(field.value, searchQuery);

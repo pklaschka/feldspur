@@ -20,9 +20,9 @@ export interface ExtraFrameNoteProps {
 
 /**
  * Above the scan page, in the look of the hint “Zieh auf dem Scan einen Rahmen um den nächsten Eintrag”: says that the
- * next frame drawn belongs to the entry named, with “Rahmen einsetzen” for the keyboard (the frame then lies next to
- * the entry's frame and is moved with the arrow keys at its flag) and “Abbrechen”. Screen readers hear the sentence
- * once as it is switched on (`useExtraFrame`).
+ * next frame drawn belongs to the entry named, with “Rahmen einsetzen” for the keyboard (the frame is then placed next
+ * to the entry's frame and is moved with the arrow keys at its flag) and “Abbrechen”. Screen readers announce the
+ * sentence once when it is switched on (`useExtraFrame`).
  */
 export function ExtraFrameNote(props: ExtraFrameNoteProps) {
   const { diaryEntryLabel } = props;

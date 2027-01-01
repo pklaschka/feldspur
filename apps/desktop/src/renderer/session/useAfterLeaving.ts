@@ -13,7 +13,7 @@ export function useAfterLeaving(runAfterLeaving: () => void): void {
   const runIfLeft = useEffectEvent(() => {
     if (!isMountedRef.current) runAfterLeaving();
   });
-  // Syncs what lies outside React (the project, a store) with the component leaving the document.
+  // Syncs what is outside React (the project, a store) with the component leaving the document.
   useEffect(() => {
     isMountedRef.current = true;
     return () => {

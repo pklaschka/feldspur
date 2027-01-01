@@ -44,7 +44,7 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
   ),
 };
 
-/** How long before the time that holds the first, mistaken time of `VIEW_WITH_ENTERED_TIMES` lies. */
+/** How much earlier the first, mistaken time of `VIEW_WITH_ENTERED_TIMES` is than the time that applies. */
 const MISTAKEN_TIME_DISTANCE_MS = toMilliseconds({ minutes: 12 });
 
 /**

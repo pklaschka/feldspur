@@ -2,7 +2,7 @@
 /**
  * Room “Zeitachse”, what the axis shows of a change to a device's clock
  * (`apps/desktop/src/renderer/rooms/timeline/model/axis/placementPreview.ts`): the first point of the anchor that is being set,
- * where the device's files would move, and where they lay before a clock was synced.
+ * where the device's files would move, and where they were before a clock was synced.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../../../../../../src/shared/api/index.ts";
@@ -38,7 +38,7 @@ const AFTER_ACCEPTING: SessionView = {
         }
       : source,
   ),
-  // As the main process answers the change: where the phone's files lay before.
+  // As in the main process's reply to the change: where the phone's files were before.
   placementsBeforeChange: SESSION_VIEW.sources.flatMap((source) =>
     source.deviceId === "phone" && source.startPlainDateTimeMs !== null
       ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
@@ -105,7 +105,7 @@ describe("what a track shows of the anchor that is being set", () => {
   });
 
   it("writes how far files move after the first point when they move earlier, so its mark does not cover the words", () => {
-    // Given: the clock runs 1:03 ahead, so the photos would lie earlier, left of the first point
+    // Given: the clock runs 1:03 ahead, so the photos would be earlier, left of the first point
     const withOffset = { ...pendingAnchor, anchorOffsetMs: 63_000 };
 
     // When
@@ -271,7 +271,7 @@ describe("the time axis while a clock changes", () => {
     // When
     await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
 
-    // Then: an outline where each file lay, and each moved file starts its move from there
+    // Then: an outline where each file was, and each moved file starts its move from there
     const ghosts = [...getGhosts("Handy Testperson A")] as HTMLElement[];
     expect(ghosts.length).toBeGreaterThan(0);
     expect(ghosts[0]!.getAttribute("data-ghost-placement")).toBe("before");
@@ -285,8 +285,8 @@ describe("the time axis while a clock changes", () => {
   });
 
   it("draws no outlines after “Rückgängig”, though the files lie elsewhere than before", async () => {
-    // Given: undoing brings back an older anchor of the phone, whose files lay elsewhere still; as every answer to
-    // undo, it names no file as moved
+    // Given: undoing brings back an older anchor of the phone, whose files were at yet another place; like every reply
+    // to undo, it names no file as moved
     const viewWithOlderAnchor: SessionView = {
       ...AFTER_ACCEPTING,
       sources: AFTER_ACCEPTING.sources.map((source) =>
@@ -337,7 +337,7 @@ function getFileItem(item: TimelineItem | undefined): Exclude<TimelineItem, { ki
   return item;
 }
 
-/** The session after the phone's suggestion was accepted: its clock runs 0:12 ahead, its files lie 12 s earlier. */
+/** The session after the phone's suggestion was accepted: its clock runs 0:12 ahead, its files are 12 s earlier. */
 function withSyncedPhone<Device extends { id: string }>(device: Device) {
   return device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
 }

@@ -1,7 +1,7 @@
 /*
  * The footer of a video in the lightbox (`VideoLightbox.tsx`): the seek bar of the recording, below it one row with the
- * buttons, where the playback stands, and at the end the choice of sound and the keys. In a narrow window the row
- * breaks into two; nothing is cut.
+ * buttons, the current point of the playback, and at the end the choice of sound and the keys. In a narrow window the
+ * row breaks into two; nothing is cut.
  */
 @layer app {
   .videoLightbox {

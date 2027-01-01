@@ -17,7 +17,7 @@ import styles from "./TranscriptionMinimap.module.css";
 /** Properties of `TranscriptionMinimap`. */
 export interface TranscriptionMinimapProps {
   sessionView: SessionView;
-  /** What the room shows; decides where the playhead stands and which recording a time is looked for in first. */
+  /** What the room shows; decides where the playhead is and which recording a time is looked for in first. */
   subject: TranscriptionSubject;
   /** The player of the open recording; `null` while the room shows something else. */
   player: RecordingPlayer | null;

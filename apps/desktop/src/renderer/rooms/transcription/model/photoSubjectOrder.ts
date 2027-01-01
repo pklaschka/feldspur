@@ -6,14 +6,14 @@
  */
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 
-/** Where a photo stands: its subject among the photo subjects, and itself among the photos of that subject. */
+/** The position of a photo: its subject among the photo subjects, and itself among the photos of that subject. */
 export interface PhotoPlace {
   photoSubject: SourceView;
   photo: SourceView;
   /** From 1. */
   photoSubjectNumber: number;
   photoSubjectCount: number;
-  /** From 1; the first lies on top. */
+  /** From 1; the first is on top. */
   photoNumber: number;
   photoCount: number;
 }
@@ -33,7 +33,7 @@ export function hasImageDescription(photo: Pick<SourceView, "imageDescription">)
 
 /**
  * The photo subjects the room lists, by the time they were taken, those without a time last. A photo below another one
- * in a stack is no subject of its own, and a photo kept as context stands under “Kontext”.
+ * in a stack is no subject of its own, and a photo kept as context is listed under “Kontext”.
  */
 export function getPhotoSubjects(sessionView: Pick<SessionView, "sources" | "context">): SourceView[] {
   const contextSourceIds = new Set(sessionView.context.map((context) => context.sourceId));
@@ -78,7 +78,7 @@ export function findPhotoPlace(
   };
 }
 
-/** What stands before and after a photo subject in the order of describing. */
+/** What comes before and after a photo subject in the order of describing. */
 export function getPhotoSubjectNeighbours(
   photoSubjects: readonly SourceView[],
   photoSubjectId: string,

@@ -22,7 +22,7 @@ export interface DecisionPointActions {
   /** Keeps a file without a time as context, out of the chronology. */
   onKeepAsContext: (decisionPoint: FileDecisionPoint) => void;
   /**
-   * “Lage passt”: confirms the place of the decision point's file as it lies; `isMouseClick` counts for the key hint.
+   * “Lage passt”: confirms the current place of the decision point's file; `isMouseClick` counts for the key hint.
    */
   onConfirmPlace: (decisionPoint: FileDecisionPoint, isMouseClick: boolean) => void;
   /** Takes a decision or confirmation back. */

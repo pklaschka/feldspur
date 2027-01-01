@@ -39,7 +39,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
   let day: ExportDay;
   let branchNumber = 0;
   const getRecord = () => day.store.getExportRecord(day.sessionId)!;
-  /** Makes the next export render the video anew. */
+  /** Makes the next export render the video again. */
   const changeSound = (volumeManualGainDb = -7) =>
     day.store.updateSource(findSource(day, "ZOOM0001.m4a").id, { volumeMode: "manual", volumeManualGainDb });
 
@@ -298,7 +298,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     );
     expect(stateAtClaim).toBeDefined();
     day.store.saveExportRecord({ ...recordBefore, ...stateAtClaim, isIncomplete: true });
-    // Then: the stamp of the file that lay there before is gone, and the next export goes through
+    // Then: the stamp of the file that was there before is gone, and the next export goes through
     await exportDay(day, settings);
     expect(getRecord().isIncomplete).toBe(false);
   });
@@ -354,7 +354,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     await exportDay(day, settings);
     const { originalPath } = findSource(day, "ZOOM0001.m4a");
     renameSync(originalPath, `${originalPath}.weg`);
-    // When: every file is written anew. Then: the copy from before still belongs to the export
+    // When: every file is rewritten. Then: the copy from before still belongs to the export
     await exportDay(day, settings, { rewriteAll: true }).finally(() => renameSync(`${originalPath}.weg`, originalPath));
     expect((await verifyFolder(day.outFolder)).unlistedFileNames).toEqual([]);
     // When: exported again. Then: nothing is in the way

@@ -76,8 +76,8 @@ export interface SessionTranscriptEntry {
   contextRefs?: string[];
   /**
    * Diary: the period the entry refers to, as positions in the montage video. With episodes, a boundary inside a
-   * skipped gap lies at the start of its card. Missing if the period has no length in the video. For the viewer, which
-   * draws it as a bar in its timeline; goes into no document and not into the montage ID.
+   * skipped gap is placed at the start of its card. Missing if the period has no length in the video. For the viewer,
+   * which draws it as a bar in its timeline; goes into no document and not into the montage ID.
    */
   referredRangeMontageMs?: { from: number; to: number };
   /**
@@ -127,7 +127,7 @@ export interface SessionTranscriptHeader {
 }
 
 /**
- * Context item in the session transcript: stands before the first time mark, without time mark and without position in
+ * Context item in the session transcript: comes before the first time mark, without time mark and without position in
  * the video. Deliberately no SessionTranscriptEntry: those carry a position in the video and feed the overlays.
  */
 export interface SessionTranscriptContext {

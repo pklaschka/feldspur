@@ -14,7 +14,7 @@ import styles from "./DiaryEntryModeChoice.module.css";
 interface DiaryEntryModeTexts {
   /** The choice in the switch. */
   label: MessageDescriptor;
-  /** The sentence behind the switch: what stands in the session transcript with this entry mode. */
+  /** The sentence behind the switch: what the session transcript contains with this entry mode. */
   consequence: MessageDescriptor;
 }
 
@@ -74,8 +74,8 @@ const UNTIMED_CONSEQUENCE = msg({
  * on what the chosen entry mode puts into the session transcript.
  *
  * @param props.diaryEntryMode The entry mode shown as chosen.
- * @param props.isInSessionTranscript Whether the entry stands there at all (`isInSessionTranscript`); if not, the
- *   sentence says why.
+ * @param props.isInSessionTranscript Whether the entry is in the session transcript at all (`isInSessionTranscript`);
+ *   if not, the sentence says why.
  * @param props.hasScanFrame Whether the entry is framed on a scan, so that a scan crop goes with its text.
  * @param props.onChoose Called with the entry mode clicked; the sheet saves it at once.
  */

@@ -98,7 +98,7 @@ describe("offset typed by hand", () => {
   });
 
   it("counts the corrected days into a suggested offset too", () => {
-    // Given: the phone's clock stood a day ahead, which is corrected; the sound tracks suggest 0:12 more
+    // Given: the phone's clock was a day ahead, which is corrected; the sound tracks suggest 0:12 more
     const phone = { ...sessionView.devices.find((device) => device.id === "phone")!, dateShiftDays: -1 };
 
     // When
@@ -410,7 +410,7 @@ describe("table of clocks", () => {
     // When
     await click([...getTaskPanel().querySelectorAll("p a")][1]);
 
-    // Then: that task's sentence stands in the same place
+    // Then: that task's sentence is shown in the same place
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
     expect(getTaskSentence()).toContain("Zuletzt, was nur du entscheiden kannst.");
   });

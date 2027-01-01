@@ -16,7 +16,7 @@ export type ContextMoveDirection = keyof typeof CONTEXT_MOVE_DIRECTIONS;
 /**
  * The position a context item moves to with Alt + arrow.
  *
- * @param contextPosition Where it stands now (1 … n).
+ * @param contextPosition Where it is now (1 … n).
  * @param contextCount How many context items there are.
  * @returns The new position, or `null` at the end of the list in that direction.
  */
@@ -32,7 +32,7 @@ export function findMovedContextPosition(
 /**
  * The position a dragged context item lands on.
  *
- * @param draggedIndex Where the item stands among the context items, from 0.
+ * @param draggedIndex Where the item is among the context items, from 0.
  * @param dropSlotIndex The gap it was dropped into: 0 before the first item, n after the last of n.
  * @returns The new position (1 … n), or `null` when the gap is one of the two beside the item itself.
  */

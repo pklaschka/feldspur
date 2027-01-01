@@ -49,7 +49,7 @@
     anchor-name: --task-panel-help-link;
     font-size: var(--text-small);
     white-space: nowrap;
-    /* Not underlined, as in the design (`link small how`): it stands in the head line, not in running text. */
+    /* Not underlined, as in the design (`link small how`): it is in the head line, not in running text. */
     text-decoration: none;
 
     &:hover {

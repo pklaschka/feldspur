@@ -25,7 +25,7 @@ export interface SessionSaveQueue {
   run: (change: () => Promise<SessionView | null>) => Promise<boolean>;
 }
 
-/** How the last save of the queue stands. */
+/** The status of the last save of the queue. */
 const SAVING_STATUSES = {
   /** Nothing was saved since the sheet opened. */
   idle: true,
@@ -61,7 +61,7 @@ export function useSessionSaveQueue(sessionId: string): SessionSaveQueue {
         setState((previous) => ({ ...previous, savingStatus: "saving", error: null }));
         const sessionView = await pendingSessionView;
         if (sessionView === null) {
-          // Nothing to save: the state before stands again, unless a failure was just retried into nothing.
+          // Nothing to save: back to the status before this run, except that a previous `failed` is cleared.
           setState((previous) => ({ ...previous, savingStatus: previous.savedAt > 0 ? "saved" : "idle" }));
           return true;
         }

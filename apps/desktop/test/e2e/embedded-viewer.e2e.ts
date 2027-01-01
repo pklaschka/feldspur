@@ -118,7 +118,7 @@ try {
       // When: the time of day at which the video begins is typed without separators, then Enter
       await frame.getByRole("textbox", { name: "Uhrzeit" }).fill(videoStart.plainTimeString.replaceAll(":", ""));
       await frame.getByRole("textbox", { name: "Uhrzeit" }).press("Enter");
-      // Then: the viewer stands where the video begins
+      // Then: the viewer is where the video begins
       const jumpedToSeconds = (await readFrame(frame)).positionSeconds;
       const jumpNote = `at ${jumpedToSeconds} s, the video begins at ${videoStart.montageSeconds} s (${videoStart.plainTimeString})`;
       expectThat(Math.abs(jumpedToSeconds - videoStart.montageSeconds) < 0.01, `After the jump: ${jumpNote}`);
@@ -176,7 +176,7 @@ try {
   });
 
   await step("Space plays after a click on a button, and presses a button reached with the keyboard", async () => {
-    // Given: a click on “Zeile danach” gave it the focus; the montage stands
+    // Given: a click on “Zeile danach” gave it the focus; the montage is paused
     await frame.locator("#next-line").click();
     const { currentLineIndex } = await readFrame(frame);
     // When / Then: space plays and pauses

@@ -54,7 +54,7 @@ export function ResearcherDialog(props: { open: boolean; researcher?: Researcher
   );
 }
 
-/** The dialog's form, made anew each time the dialog opens, so it starts from the person as they are now. */
+/** The dialog's form, recreated each time the dialog opens, so it starts from the person as they are now. */
 function ResearcherForm(props: { id: string; researcher?: ResearcherView; onDone: () => void }) {
   const { t } = useLingui();
   const { saveResearcherMutation } = useResearchers();

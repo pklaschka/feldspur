@@ -65,7 +65,7 @@ protocol.registerSchemesAsPrivileged([
 if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
 // While developing, a crash of a process leaves a report on this machine (`Crashpad` in the user data folder), which
 // names the place in Chromium; `window-problems.log` only says that it crashed. Nothing is sent. Not in the packaged
-// app: such a report holds pieces of the memory, so also of what stood in the window.
+// app: such a report contains pieces of the memory, including what was shown in the window.
 if (!app.isPackaged) crashReporter.start({ uploadToServer: false });
 // Before the app is ready, and after the user data folder is set: native date fields write dates in the UI's language.
 applyRememberedUILocale();

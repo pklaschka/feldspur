@@ -12,8 +12,8 @@ export interface TranscriptLineSpeakerInputProps {
 }
 
 /**
- * The narrow field for who speaks, in the row for a new line and in the line being edited. Its name stands in a
- * tooltip, which appears when the pointer rests on the field or the keyboard reaches it, and goes with the first
+ * The narrow field for who speaks, in the row for a new line and in the line being edited. Its name is shown in a
+ * tooltip, which appears when the pointer rests on the field or the keyboard reaches it, and disappears with the first
  * character typed.
  */
 export function TranscriptLineSpeakerInput(props: TranscriptLineSpeakerInputProps) {

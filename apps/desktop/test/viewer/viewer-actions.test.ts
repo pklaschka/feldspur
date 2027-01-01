@@ -137,7 +137,7 @@ afterEach(async () => {
   // A playing viewer asks for frame after frame, also when its page is gone.
   if (shownVideo?.paused === false) shownVideo.pause();
   (document.activeElement as HTMLElement | null)?.blur();
-  // Let the frames the script has asked for run while its page still stands.
+  // Let the frames the script has asked for run while its page still exists.
   for (let frameCount = 0; frameCount < 3; frameCount++) await new Promise((resolve) => requestAnimationFrame(resolve));
   for (const [type, listener, options] of documentListeners.mock.calls)
     document.removeEventListener(type, listener, options);
@@ -205,7 +205,7 @@ describe("Viewer: buttons « » and the timeline", () => {
     const { viewer } = showViewer("realtime", {}, LINE_SECONDS_WITH_SAME_TIME);
     viewer.restore(createViewerViewState(60, 1));
     expect(viewer.state.currentIndex).toBe(1);
-    // When: the line lies somewhere else by now, the position counts
+    // When: the line is somewhere else by now, the position decides
     viewer.restore(createViewerViewState(450, 1));
     expect(viewer.state.currentIndex).toBe(4);
   });
@@ -340,7 +340,7 @@ describe("Viewer: time of day field", () => {
     // Given: a session from 23:00 to 01:00, standing at 00:45
     const { viewer } = showViewer("overnight");
     viewer.seek(6300);
-    // When / Then: 23:30 lies only before the position, so it is the first one overall
+    // When / Then: 23:30 is only before the position, so it is the first one overall
     typePlainTime("2330");
     expect(viewer.state.time).toBe(1800);
   });
@@ -736,7 +736,7 @@ describe("Viewer in the app: folded search", () => {
     expect(searchField.hidden).toBe(true);
     // When: the button is clicked
     searchButton.click();
-    // Then: the field stands there with the focus
+    // Then: the field is shown and has the focus
     expect(searchField.hidden).toBe(false);
     expect(searchButton.hidden).toBe(true);
     expect(searchButton.getAttribute("aria-expanded")).toBe("true");
@@ -978,7 +978,7 @@ describe("Viewer: restoring the view", () => {
     // When: it is restored at the fourth line right away
     viewer.restore(createViewerViewState(LINE_SECONDS[3]!));
     await waitForFrames(4);
-    // Then: the fourth line stands a good quarter below the top edge, and the list shows again
+    // Then: the fourth line is a good quarter below the top edge, and the list shows again
     const fourthLineTop = 3 * LINE_HEIGHT - scroller.scrollTop;
     expect(fourthLineTop).toBeCloseTo(LIST_HEIGHT * 0.28);
     expect(scroller.style.visibility).toBe("");

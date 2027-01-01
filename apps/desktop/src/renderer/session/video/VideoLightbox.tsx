@@ -56,19 +56,19 @@ export interface VideoLightboxProps {
   videoLoadState: VideoLightboxLoadState;
   /**
    * Tries a video that cannot be played once more (“Erneut laden”): the room sets the media element to “loading”, which
-   * mounts `children` anew.
+   * remounts `children`.
    */
   onRetry: () => void;
   /**
    * The room's own control after “+ 5 s”: the menu of the tempo, where the room's playback has one (`null` while the
-   * room draws none, as for a closed lightbox). Left out, “Tempo 1,0×” stands there resting and says that the tempo is
-   * set in the room “Transkription”.
+   * room draws none, as for a closed lightbox). Left out, “Tempo 1,0×” is shown there, resting, and says that the tempo
+   * is set in the room “Transkription”.
    */
   playbackRateControl?: ReactNode;
   /**
    * The room's own control before the keys: the choice of whose sound is heard (“Ton hören von”, an
-   * `AudioSourceSelect`; `null` while the room draws none, as for a closed lightbox). Left out, the choice stands
-   * there resting, like the tempo: for a room whose video plays its own sound and nothing else.
+   * `AudioSourceSelect`; `null` while the room draws none, as for a closed lightbox). Left out, the choice is shown
+   * there, resting, like the tempo: for a room whose video plays its own sound and nothing else.
    */
   audioSourceControl?: ReactNode;
   /** Leads to where missing originals are looked for; with it, a video whose original is missing offers the way. */
@@ -97,16 +97,16 @@ setTroubleDisplayNameOnHalloween(UnplayableVideoTrouble);
 
 /**
  * The lightbox of a video: the top line of the file, the picture as large as the room allows, below it the seek bar of
- * the recording (`RecordingSeekBar`: times of day, the bar with its sound, the playhead where the playback stands; a
- * press or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; F4 or the space bar),
- * “− 5 s” (F8, also F3), “+ 5 s” (F9, also F5), the tempo, the time of day and the point in words (“10:41:34 Uhr ·
- * Stelle 8:22 von 14:10”), the choice of sound, and the keys. The tempo is the room's own control in the room
- * “Transkription”, the choice of sound in “Transkription” and “Zeitachse”; where a room has none, they stand there
- * resting and say so (`RestingVideoControls.tsx`). Buttons and keys run the room's commands (`playbackCommands`), whose
- * keys go through although a dialog is open (`commandsInLightbox`); a focused control that uses the space bar keeps it,
- * and so do an open menu and an open choice with all keys. Esc closes. A video that cannot be played says so on the
- * stage instead (`videoLoadState`), with “Erneut laden” and, when its original is missing, why and “Originale suchen…”;
- * its keys rest. Whether the originals are at their place is read anew whenever it opens.
+ * the recording (`RecordingSeekBar`: times of day, the bar with its sound, the playhead where the playback is; a press
+ * or drag in it seeks), then “Abspielen” (the main button, “Anhalten” while it plays; F4 or the space bar), “− 5 s”
+ * (F8, also F3), “+ 5 s” (F9, also F5), the tempo, the time of day and the point in words (“10:41:34 Uhr · Stelle 8:22
+ * von 14:10”), the choice of sound, and the keys. The tempo is the room's own control in the room “Transkription”, the
+ * choice of sound in “Transkription” and “Zeitachse”; where a room has none, they are shown there, resting, and say so
+ * (`RestingVideoControls.tsx`). Buttons and keys run the room's commands (`playbackCommands`), whose keys go through
+ * although a dialog is open (`commandsInLightbox`); a focused control that uses the space bar keeps it, and so do an
+ * open menu and an open choice with all keys. Esc closes. A video that cannot be played says so on the stage instead
+ * (`videoLoadState`), with “Erneut laden” and, when its original is missing, why and “Originale suchen…”; its keys
+ * rest. Whether the originals are in their place is checked again whenever it opens.
  */
 export function VideoLightbox(props: VideoLightboxProps) {
   const { source, playbackCommands, furtherCommands } = props;
@@ -238,7 +238,7 @@ function VideoLightboxPlaybackButton(props: { playback: VideoLightboxPlayback; c
 /**
  * A button of the video lightbox that runs a command of the room and names its function key on itself. Not a
  * `CommandButton`, which names the command's first key: on the time axis that is the space bar, and here F4, F8 and F9
- * stand side by side in both rooms.
+ * are side by side in both rooms.
  *
  * @param props.keys The command's keys from `PLAYBACK_KEYS`; the first is the one printed on the button.
  * @param props.canPlay Whether the playback can play at the moment; the button rests while it cannot.
@@ -268,9 +268,9 @@ function PlaybackCommandButton(
 }
 
 /**
- * Where the playback stands, in words: the time of day, large, and the point in the file with the recording's length
- * (“10:41:34 Uhr · Stelle 8:22 von 14:10”); for a recording without a place on the time axis the point alone. Draws
- * itself anew once a second at most.
+ * Where the playback is, in words: the time of day, large, and the point in the file with the recording's length
+ * (“10:41:34 Uhr · Stelle 8:22 von 14:10”); for a recording without a place on the time axis the point alone.
+ * Re-renders once a second at most.
  */
 function PlaybackReadout(props: {
   source: Pick<SourceView, "startPlainDateTimeMs">;

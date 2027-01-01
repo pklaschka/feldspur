@@ -20,7 +20,7 @@
     flex: 1 1 var(--chips-min-width);
   }
 
-  /* The icon stands inside the field, at its start. */
+  /* The icon is inside the field, at its start. */
   .queryField {
     position: relative;
     display: flex;

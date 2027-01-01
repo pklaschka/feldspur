@@ -1,5 +1,5 @@
 /*
- * How a device's clock stands, in the head of a device or of its track (`DeviceClockStatus.tsx`).
+ * The state of a device's clock, in the head of a device or of its track (`DeviceClockStatus.tsx`).
  */
 @layer ui {
   .deviceClockStatus {

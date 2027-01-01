@@ -4,7 +4,9 @@
  */
 @layer app {
   .diaryEntryFrameCrop {
-    /* Set by the component: the window's proportions, and where the page lies behind it in percent of the window. */
+    /*
+     * Set by the component: the window's proportions, and where the page is placed behind it in percent of the window.
+     */
     --crop-aspect-ratio: 0.707;
     --scan-page-width: 100%;
     --scan-page-left: 0%;
@@ -37,7 +39,7 @@
     border-radius: var(--radius-row);
   }
 
-  /* Where the scan stands above the text it takes the whole width. */
+  /* Where the scan is above the text, it takes the whole width. */
   @container transcription-body (inline-size < 800px) {
     .diaryEntryFrameCrop {
       inline-size: 100cqi;

@@ -1,6 +1,6 @@
 /**
  * Above the change log (`ChangeLog.tsx`): which steps it shows. Chips for the session (“Alle Einsätze” or one session)
- * and a search field, as in the design (`projekt-protokoll`); both stand in the address (`?session=…&query=…`), so
+ * and a search field, as in the design (`projekt-protokoll`); both are kept in the address (`?session=…&query=…`), so
  * Back returns to them.
  */
 import type { FieldSession } from "@feldspur/core";

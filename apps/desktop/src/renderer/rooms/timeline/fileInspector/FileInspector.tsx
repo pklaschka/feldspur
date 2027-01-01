@@ -28,7 +28,7 @@ export interface FileInspectorProps {
   onRemoved: (removedFileId: string) => void;
 }
 
-/** How the original of a file stands, in the words of the line “Datei und Prüfsumme”. */
+/** The state of a file's original, in the words of the line “Datei und Prüfsumme”. */
 const ORIGINAL_STATE_TEXT = {
   // lingui-set comment="Sidebar of a file on the time axis, line “Datei und Prüfsumme”: how the original file stands"
   ok: msg`Original unverändert`,
@@ -42,13 +42,12 @@ const ORIGINAL_STATE_TEXT = {
 /**
  * The sidebar of the file that is selected on the time axis: its short label and name (`FileNameText`: a long one
  * breaks behind its separators, never before its ending), its device and length, its picture (`FilePreview`: a video
- * at the playhead, “Groß ansehen”, on a stack of photos how many lie in it) and actions (`FileActions`), then “Lage”
- * (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time for it, each with its
- * switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the volume in the montage video
- * (`VolumeControl`) and the original file with its checksum. A region of its own beside the time axis; its close button
- * or Esc (when nothing lies on top) closes it, which unselects the file. Opening it leaves the focus where it is (on
- * the axis, where the arrow keys lead from item to item); `onClose` and `onRemoved` decide where the focus goes after
- * closing.
+ * at the playhead, “Groß ansehen”, for a stack of photos, how many are in it) and actions (`FileActions`), then “Lage”
+ * (`FilePlacement`: where it is and why), “Zeitbelege” (`EvidenceList`: what names a time for it, each with its switch,
+ * and `SpokenTimeEntry` for a time said or shown) and, folded, the volume in the montage video (`VolumeControl`) and
+ * the original file with its checksum. A region of its own beside the time axis; its close button or Esc (when nothing
+ * is open on top) closes it, which unselects the file. Opening it leaves the focus where it is (on the axis, where the
+ * arrow keys lead from item to item); `onClose` and `onRemoved` decide where the focus goes after closing.
  */
 export function FileInspector({ source, sessionView, onClose, onRemoved }: FileInspectorProps) {
   const { t } = useLingui();
@@ -144,7 +143,7 @@ function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; 
   );
 }
 
-/** Where the original lies, how large it is and its checksum, as collected. */
+/** Where the original is stored, how large it is and its checksum, as collected. */
 function OriginalFile({ source }: { source: SourceView }) {
   const { i18n } = useLingui();
   return (

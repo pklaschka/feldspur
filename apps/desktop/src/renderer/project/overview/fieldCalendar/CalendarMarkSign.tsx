@@ -12,7 +12,7 @@ import styles from "./CalendarMarkSign.module.css";
  * the percentages of the axis that `startAxisPercent` and `endAxisPercent` name (`--start-axis-percent`,
  * `--end-axis-percent` in `CalendarMarkSign.module.css`).
  *
- * @param props.isInLegend In the legend the sign stands in the text line, with a fixed width for the bar, instead of at
+ * @param props.isInLegend In the legend the sign is in the line of text, with a fixed width for the bar, instead of at
  *   a place in the track.
  * @param props.startAxisPercent Where the sign starts, as a percentage of the axis. Left out in the legend.
  * @param props.endAxisPercent Where a bar ends, as a percentage of the axis. Left out for a point in time (photo, diary

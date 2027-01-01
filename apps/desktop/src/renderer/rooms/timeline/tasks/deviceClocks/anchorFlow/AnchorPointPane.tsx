@@ -4,7 +4,7 @@ import styles from "./AnchorPointPane.module.css";
 
 /** Properties of `AnchorPointPane`. */
 export interface AnchorPointPaneProps {
-  /** The point the pane picks; the number of its step in the flow (“Schritt 2”) stands in front of the heading. */
+  /** The point the pane picks; the number of its step in the flow (“Schritt 2”) is shown in front of the heading. */
   anchorPointKind: AnchorPointKind;
   heading: ReactNode;
   /** Choices above the file, such as which recording to search. */

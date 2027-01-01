@@ -25,7 +25,7 @@ export function useProjectExportMessage(): void {
   });
   // The result already told, in the overview or by a message: each is told once.
   const toldOutcomeRef = useRef<ProjectExportOutcome | null>(null);
-  // Takes the message about the result away again; `null` while none stands.
+  // Removes the message about the result; `null` while none is shown.
   const dismissMessageRef = useRef<(() => void) | null>(null);
   // Syncs the messages with how the last export of all sessions ended.
   useEffect(() => {

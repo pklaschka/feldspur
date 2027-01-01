@@ -68,7 +68,7 @@ export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
   };
 }
 
-/** A session whose files have no time of day: nothing lies on the timeline, the montage is empty. */
+/** A session whose files have no time of day: nothing is on the timeline, the montage is empty. */
 function createUndatedStore(): ProjectStore {
   const store = createMarketStore(false);
   addDevices(store);

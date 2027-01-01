@@ -42,7 +42,7 @@ export interface SessionTranscriptEntryBasis {
 /** An entry before sorting, with the time of day that decides at the same position in the video (issue #153). */
 export interface SessionTranscriptEntryDraft {
   entry: SessionTranscriptEntry;
-  /** Missing for cards and episodes: they stand first at their position. */
+  /** Missing for cards and episodes: they come first at their position. */
   plainDateTimeMs?: number;
 }
 
@@ -164,8 +164,8 @@ export function createDiaryEntryDrafts(
   const { timelineInput, resolvedTimeline, plan } = basis;
   const { drafts, push } = createDraftList();
   // Diary: at the start of the lookback. In reading order (= „Lesereihenfolge“, as the task “Tagebuch” lists them),
-  // so that entries with the same noted-at time and the margin notes of one entry stand as they do there. Sorting by
-  // the noted-at time is left to `createSessionTranscript`; it keeps this order where the times are equal.
+  // so that entries with the same noted-at time and the margin notes of one entry keep the order they have there.
+  // Sorting by the noted-at time is left to `createSessionTranscript`; it keeps this order where the times are equal.
   const diaryEntriesInReadingOrder = getDiaryEntriesInReadingOrder(timelineInput.diaryEntries, {
     sources: timelineInput.sources,
     scanPages,
@@ -352,7 +352,7 @@ function formatHoursAndMinutes(plainDateTimeMs: PlainDateTimeMs) {
 
 /**
  * The period a diary entry refers to, as positions in the montage (`SessionTranscriptEntry.referredRangeMontageMs`)
- * and as session time (`referredPlainDateTimeRange`). Of the positions, what lies before the start or after the end of
+ * and as session time (`referredPlainDateTimeRange`). In the positions, anything before the start or after the end of
  * the montage is cut off.
  *
  * @returns No fields at all if nothing of the period has a length in the montage.

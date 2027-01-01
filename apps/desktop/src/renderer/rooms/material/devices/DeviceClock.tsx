@@ -19,10 +19,10 @@ const AS_SESSION_TIME_ZONE = "";
 
 /**
  * The dialog “Zeitzone der Geräteuhr”: the zone the device's clock was set to (by default the session's); only for a
- * device whose files carry timestamps marked as UTC, whether these are converted to local time or read as they
- * stand; and only for a device with recordings that carry a creation time, whether that time means the start of a
- * recording or its end (found out when collecting, settled here for good, also for what is collected later).
- * “Übernehmen” saves what changed, each setting as its own undo step, and closes. The caller holds `open`.
+ * device whose files carry timestamps marked as UTC, whether these are converted to local time or read as they are; and
+ * only for a device with recordings that carry a creation time, whether that time means the start of a recording or its
+ * end (found out when collecting, settled here for good, also for what is collected later). “Übernehmen” saves what
+ * changed, each setting as its own undo step, and closes. The caller holds `open`.
  *
  * @param props.session The session of the device: its zone is the default, its day decides the offsets shown.
  */
@@ -68,7 +68,7 @@ export function DeviceClock(props: {
   );
 }
 
-/** The dialog's form, made anew each time it opens, so it starts from the device as it is now. */
+/** The dialog's form, recreated each time it opens, so it starts from the device as it is now. */
 function DeviceClockForm(props: {
   id: string;
   device: DeviceView;

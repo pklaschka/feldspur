@@ -1,4 +1,7 @@
-/** Door of `context`: what stands without a time of day before the chronology, and margin notes, which hang on another entry. */
+/**
+ * Door of `context`: what is listed before the chronology without a time of day, and margin notes, which are attached
+ * to another entry.
+ */
 export {
   type ContextErrors,
   createContextText,

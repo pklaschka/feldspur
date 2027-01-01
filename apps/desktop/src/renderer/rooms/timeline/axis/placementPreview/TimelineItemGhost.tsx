@@ -6,14 +6,14 @@ import styles from "./TimelineItemGhost.module.css";
 /** Properties of `TimelineItemGhost`. */
 export interface TimelineItemGhostProps {
   ghost: TrackItemGhost;
-  /** Where the item lay before (muted), or where it would move (in the accent color). */
+  /** Where the item was before (muted), or where it would move (in the accent color). */
   ghostPlacement: GhostPlacement;
 }
 
 /**
- * The outline of an item of the time axis at a place it does not lie at: where it lay before its device's clock was
- * synced, or where it would move with the anchor that is being set. A bar for a recording, a diamond for a photo.
- * Only a picture: the item itself says where it lies, and the row of the device says what changed.
+ * The outline of an item of the time axis at a place where it currently is not: where it was before its device's clock
+ * was synced, or where it would move with the anchor that is being set. A bar for a recording, a diamond for a photo.
+ * Only a picture: the item itself says where it is, and the row of the device says what changed.
  */
 export function TimelineItemGhost({ ghost, ghostPlacement }: TimelineItemGhostProps) {
   return (

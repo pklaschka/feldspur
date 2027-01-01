@@ -22,7 +22,7 @@ export interface OpenTimeWorkInput {
 
 /** A diary entry with a frame on a scan page. */
 export interface DiaryEntryOnScanPage {
-  /** Whether its first frame lies on this page. */
+  /** Whether its first frame is on this page. */
   beginsHere: boolean;
   /** Whether it is an entry “Mit Uhrzeit” that has no time yet. */
   lacksTime: boolean;
@@ -30,7 +30,7 @@ export interface DiaryEntryOnScanPage {
 
 /** What can be open about the time of a file. */
 const OPEN_TIME_WORK_KINDS = {
-  /** Time evidence of the file names different times, or did so anew since a decision. */
+  /** Time evidence of the file names different times, or did so again since a decision. */
   conflict: true,
   /** The file has no time of day. */
   untimed: true,

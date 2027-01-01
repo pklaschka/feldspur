@@ -28,7 +28,7 @@
     rotate: -90deg;
   }
 
-  /* From the frame down to both edges of the waveforms: what lies in the frame is what they show. */
+  /* From the frame down to both edges of the waveforms: the waveforms show what is inside the frame. */
   .wedge {
     --wedge-start: 0px;
     --wedge-end: 0px;

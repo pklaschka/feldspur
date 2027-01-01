@@ -90,7 +90,7 @@ function getDayTextByEntry({ header, plan, entries }: SessionTranscript): Readon
   let lastDayText = "";
   for (const entry of entries) {
     if (entry.kind === "episode") continue;
-    // By the line's own time where it has one: in a skipped gap the montage stands still at the gap's start.
+    // By the line's own time where it has one: in a skipped gap the montage stops at the gap's start.
     const dayText = formatDate(
       toPlainDateString(entry.origin?.plainDateTimeMs ?? getPlainDateTimeMsAtMontage(plan, entry.montageMs)),
       OUTPUT_LOCALE,
@@ -122,8 +122,8 @@ function formatEntryHtml(
 
 /**
  * The time in the margin, a button that jumps there, in three notations: time of day, video time, time mark as in the
- * .docx. Which one is visible is chosen in the viewer under “Ansicht” (view) (CSS via `data-line-time`). The day stands
- * above the time of day where a new one begins.
+ * .docx. Which one is visible is chosen in the viewer under “Ansicht” (view) (CSS via `data-line-time`). The day is
+ * shown above the time of day where a new day begins.
  */
 function formatTimeButtonHtml({ plan }: SessionTranscript, { entry, dayText }: SessionTranscriptLine): string {
   const plainTimeText = toTextWithClockWord(
@@ -207,7 +207,10 @@ function formatFullLineHeadHtml({ entry, isSourceNamed }: SessionTranscriptLine)
     : "";
 }
 
-/** Only in the app: Feldspur only assumes where this file lies. The button reports, the room leads to the clock. */
+/**
+ * Only in the app: Feldspur only assumes the position of this file. The button reports the click, the room takes the
+ * person to the clock.
+ */
 function formatUncertainMarkHtml({ app }: SessionTranscriptEntriesInput, { kind, origin }: SessionTranscriptEntry) {
   const isUncertain =
     (kind === "photo" || kind === "start") &&
@@ -233,7 +236,7 @@ function formatInlineTimeHtml({ entry, shortLine }: SessionTranscriptLine): stri
 }
 
 /**
- * The text of a line with its references to context items. In the text they stand at the end of the entry's own text
+ * The text of a line with its references to context items. In the text they are at the end of the entry's own text
  * (that is how the .docx needs it; margin notes may follow on lines of their own). Here they are cut out and replaced
  * by buttons that open the context at that place: right after the entry's own text, before its margin notes. The text
  * after the buttons is a second `.body`, so that the search finds margin notes too (`runtime.ts` searches every
@@ -274,9 +277,9 @@ function formatShortLineDetailsHtml(shortLine: ShortLine) {
 
 /**
  * The front of a short line (only in the app): the short label in the color of its kind, then the few words of the
- * title. What the short form leaves out is the tooltip, and stands hidden behind it for screen readers. A transcript
- * line carries only the label (nothing of it is left out, the tooltip names recording, device and file); at a diary
- * entry the times stand small behind the label, as the design shows them.
+ * title. What the short form leaves out is the tooltip, and follows it as hidden text for screen readers. A transcript
+ * line carries only the label (nothing of it is left out, the tooltip names recording, device and file); in a diary
+ * entry the times are shown small after the label, as the design shows them.
  */
 function formatShortLineHeadHtml(shortLine: ShortLine, kind: SessionTranscriptEntry["kind"]): string {
   const titleAttribute = shortLine.details ? ` title="${escapeHtml(shortLine.details)}"` : "";

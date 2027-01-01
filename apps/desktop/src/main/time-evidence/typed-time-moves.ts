@@ -28,7 +28,7 @@ export function listTimeEvidencesWithUnknownDate(store: ProjectStore, sessionId:
   return store.listEvidence(sessionId).filter((evidence) => evidence.isDateUnknown);
 }
 
-/** Moves typed times by whole days, counted from where they lay when they were listed. */
+/** Moves typed times by whole days, counted from where they were when they were listed. */
 export function moveTypedTimesByDays(store: ProjectStore, typedTimes: TypedTimes, dayCount: number): void {
   if (dayCount === 0) return;
   for (const evidence of typedTimes.evidence)

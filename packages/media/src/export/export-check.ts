@@ -1,7 +1,7 @@
 /**
  * Checks before an export writes anything: names, protected files, files of the person, files of the last export that
  * someone changed since, path length, drive, space, locked files,
- * permissions. If one fails, the folder and what lies in it are as before.
+ * permissions. If one fails, the folder and its contents are as before.
  *
  * Context: `exportSession` (`export.ts`) runs them once it knows which files it writes and which ones it keeps.
  */
@@ -52,7 +52,7 @@ export interface FolderChecks {
 
 /** What `prepareFolder` leaves for the export that follows. */
 export interface PreparedFolder {
-  /** Takes back a folder created here, as long as nothing lies in it; for an export that ends before writing. */
+  /** Removes a folder created here, as long as it is empty; for an export that ends before writing. */
   removeCreatedFolders: () => Promise<void>;
   vouchedFileStamps: VouchedFileStamps;
 }
@@ -134,14 +134,14 @@ function ensureNothingProtectedOverwritten({
   for (const fileName of fileNamesToWrite) {
     const path = getOutPath(outFolder, fileName);
     if (!isProtected(path)) continue;
-    // An original that lies in the place of its own copy is not written.
+    // An original that is in the place of its own copy is not written.
     const source = sourceByCopyPath.get(fileName);
     if (!source || !isSameFile(source.originalPath, path))
       throw EXPORT_ERRORS.originalInFolder({ fileName: basename(path) });
   }
 }
 
-/** Throws if a file the export would write lies there already and is the person's. */
+/** Throws if a file the export would write is there already and belongs to the person. */
 function ensureNothingForeignOverwritten({
   outFolder,
   fileNamesToWrite,
@@ -186,7 +186,7 @@ async function ensureNothingChangedLost(folderChecks: FolderChecks): Promise<Vou
 
 /**
  * Sorts files whose stamp is off from the last export's: someone changed them, or they only look like it. The checksum
- * list in the folder tells: a file it names with the checksum the file has now lies there as an export wrote it. It only
+ * list in the folder tells: a file it names with the checksum the file has now is there as an export wrote it. It only
  * got another time (the folder was copied without times or restored from a backup, a FAT drive after the clocks
  * changed), or it comes from an export the project file does not remember (opened from an older backup); either way it
  * holds nothing of the person's. The list may be older than the last export: a checksum that fits is proof all the
@@ -229,7 +229,7 @@ async function findChangedFile(
     const path = getOutPath(outFolder, fileName);
     const stampText = getFileStampText(path);
     const checksum = await computeFileSha256(path, { abortSignal });
-    // Saved while it was read: what was read is not what lies there now.
+    // Saved while it was read: what was read is not what is there now.
     if (checksum !== checksumByFileName.get(fileName) || getFileStampText(path) !== stampText)
       return { vouchedFileStamps, changedFileName: fileName };
     vouchedFileStamps.set(fileName, stampText);

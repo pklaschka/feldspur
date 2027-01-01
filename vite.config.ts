@@ -62,7 +62,7 @@ export default defineConfig({
           "feldspur/no-single-letter-names": "error",
           "feldspur/uppercase-abbreviations": "error",
           "feldspur/retired-words": "error",
-          "feldspur/no-hearing-code": "error",
+          "feldspur/comment-words": "error",
           "feldspur/folder-not-dir": "error",
           "feldspur/module-functions": "error",
           "feldspur/module-order": "error",
@@ -95,7 +95,7 @@ export default defineConfig({
       {
         // Every folder shows only its `index.ts` to the outside, and the UI's modules depend on each other in one
         // direction (AGENTS.md, “Ordner bleiben überschaubar und haben eine Tür”). Neighbouring folders form no circle,
-        // and models and shared files stand below everything else (AGENTS.md, “Ordner hängen nicht im Kreis voneinander
+        // and models and shared files are below everything else (AGENTS.md, “Ordner hängen nicht im Kreis voneinander
         // ab”).
         files: ["packages/*/src/**", "apps/*/src/**"],
         rules: {

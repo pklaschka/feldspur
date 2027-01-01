@@ -1,7 +1,6 @@
 /*
- * What stands at a line beside its text: pictures, the cut of a diary scan, the reference to a context item; and what
- * floats over the session transcript.
- * Part of the viewer's look; `style.ts` says how the layers stand.
+ * What is shown beside the text of a line: pictures, the cut of a diary scan, the reference to a context item; and what
+ * floats over the session transcript. Part of the viewer's look; `style.ts` explains the order of the layers.
  */
 @layer design {
   :root {
@@ -97,7 +96,7 @@
     }
   }
 
-  /* One scan, and a line wide enough for both: the scan stands at the left, level with the first line of the text. */
+  /* One scan, and a line wide enough for both: the scan is at the left, level with the first line of the text. */
   @container (inline-size >= 380px) {
     .kind-diary .line-content:has(.image:only-child) {
       anchor-scope: --diary-text;
@@ -164,14 +163,14 @@
     border-radius: var(--radius-round);
     box-shadow: var(--shadow-floating);
 
-    /* The app's accent is made for light ground; here the text stands on the dark one. */
+    /* The app's accent is made for light ground; here the text is on the dark one. */
     & .tabular-digits {
       color: inherit;
     }
   }
 
-  /* A message stands where the app's own stand (`ui/messages/Toast.module.css`): centred at the upper edge, dark on every
-     ground, not over the first line of the session transcript. */
+  /* A message is shown where the app's own messages are (`ui/messages/Toast.module.css`): centred at the upper edge,
+     dark on every ground, not over the first line of the session transcript. */
   .toast {
     position: fixed;
     inset-block-start: var(--space-2);

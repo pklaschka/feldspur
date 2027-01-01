@@ -1,6 +1,6 @@
 /**
- * How the commands of the room “Zeitachse” stand on the sheet “Alle Tasten”: which share a row, and the headings of
- * the three tasks, whose commands are registered in scopes of their own (`commands.ts`). The design is `tasten` in
+ * How the commands of the room “Zeitachse” are arranged on the sheet “Alle Tasten”: which share a row, and the headings
+ * of the three tasks, whose commands are registered in scopes of their own (`commands.ts`). The design is `tasten` in
  * `docs/redesign/entwurf`.
  */
 import { msg } from "@lingui/core/macro";

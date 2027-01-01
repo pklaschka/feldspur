@@ -11,7 +11,7 @@ import type { TimelineItem } from "./tracks.ts";
 
 /** A place an item opens in: another room, or a task of this one. */
 interface OpenPlace {
-  /** Id of the room, as it stands in the address. */
+  /** Id of the room, as it is written in the address. */
   room: string;
   /** The task of this room (“Zeitachse”), for a place in it. */
   task?: TimelineTaskId;
@@ -45,8 +45,8 @@ export function getOpenAction(item: TimelineItem): OpenAction {
 /**
  * Where an item opens.
  *
- * @param positionPlainDateTimeMs Where the playhead stands; a recording opens at this point if the playhead lies on
- *   it, otherwise at its start. `null`: no playhead yet.
+ * @param positionPlainDateTimeMs Where the playhead is; a recording opens at this point if the playhead is on it,
+ * otherwise at its start. `null`: no playhead yet.
  */
 export function getOpenTarget(item: TimelineItem, positionPlainDateTimeMs: number | null): OpenTarget {
   const action = getOpenAction(item);
@@ -57,8 +57,8 @@ export function getOpenTarget(item: TimelineItem, positionPlainDateTimeMs: numbe
 }
 
 /**
- * Where a recording opens for transcribing (“Mitschreiben”): in “Transkription”, at the point under the playhead if
- * the playhead lies on it, otherwise at its start.
+ * Where a recording opens for transcribing (“Mitschreiben”): in “Transkription”, at the point under the playhead if the
+ * playhead is on it, otherwise at its start.
  */
 export function getTranscriptionOpenTarget(
   source: Pick<SourceView, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,

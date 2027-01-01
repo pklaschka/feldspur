@@ -76,7 +76,7 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoSubject
 
 /**
  * One photo subject: its short label, when it was taken, for a stack how many photos it has, and how its description
- * begins; nothing in its place without one, as describing is optional. The file name stands in the tooltip.
+ * begins; without one, nothing is shown there, as describing is optional. The file name is in the tooltip.
  */
 function PhotoListRow(props: { sessionId: string; photoSubjectListItem: PhotoSubjectListItem; isOpen: boolean }) {
   const { isOpen } = props;

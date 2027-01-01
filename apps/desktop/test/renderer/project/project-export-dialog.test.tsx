@@ -310,7 +310,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     await openApp("/overview", PROJECT, calls);
     const sessionIds = ["session-1", "session-2"];
 
-    // When, Then: the outcome stands again, since the start was cancelled
+    // When, Then: the outcome is shown again, since the start was cancelled
     await click(getDialogButton("Trotzdem ausgeben"));
     expect(exportProject).toHaveBeenLastCalledWith({ sessionIds, acceptOriginalsSessionIds: ["session-1"] });
     await click(getDialogButton("Erneut ausgeben"));

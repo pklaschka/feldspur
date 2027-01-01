@@ -127,7 +127,7 @@ describe("Names for every system", () => {
   });
 });
 
-/** Two drives: folders under /tmp lie on the system's drive, all others on the external one. */
+/** Two drives: folders under /tmp are on the system's drive, all others on the external one. */
 function createDrives(freeBytes: { system: number; external: number }) {
   return async (folder: string): Promise<DriveSpace> => {
     const driveId = folder.startsWith("/tmp") ? "system" : "external";

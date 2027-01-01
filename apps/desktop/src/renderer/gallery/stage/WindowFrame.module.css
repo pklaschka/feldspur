@@ -1,4 +1,4 @@
-/* A frame of the size of a window (`--width`, `--height`) around the whole app; what lies outside is cut off. */
+/* A frame of the size of a window (`--width`, `--height`) around the whole app; what is outside is cut off. */
 @layer app {
   .windowFrame {
     /* Set by the component: the size of the window. */

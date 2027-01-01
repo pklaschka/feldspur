@@ -9,18 +9,18 @@ import type { AnchorRefinement } from "./anchorRefinement.ts";
 
 /** The changes to an anchor that are not stored yet. */
 export interface RefinementDraft {
-  /** How far the place lies after the one the anchor ties now, in both recordings; whole ms. */
+  /** How far the place is after the one the anchor ties now, in both recordings; whole ms. */
   anchorPlaceOffsetMs: number;
   /** How far the outline is moved, in ms and fractions of them. */
   refinementOffsetMs: number;
-  /** What the outline's move rests on; `unmoved` when it lies where it lay and nothing confirmed that. */
+  /** What the outline's move is based on; `unmoved` when it is where it was and nothing confirmed that. */
   refinementOffsetBasis: RefinementOffsetBasis;
   lastRefinementStep: RefinementStep;
 }
 
 /** What the move of the outline rests on, each with whether the anchor then counts as finely aligned. */
 export const REFINEMENT_OFFSET_BASES = {
-  /** The outline lies as the anchor had it: the anchor stays as exact as it was. */
+  /** The outline is where the anchor had it: the anchor stays as exact as it was. */
   unmoved: { isFinelyAligned: false },
   /** Laid by hand: whoever does that sees the edges meet. */
   byHand: { isFinelyAligned: true },
@@ -63,14 +63,14 @@ export const UNCHANGED_REFINEMENT_DRAFT: RefinementDraft = {
   lastRefinementStep: "none",
 };
 
-/** The draft with another place; how the recordings lie to each other stays. */
+/** The draft with another place; the offset between the recordings stays the same. */
 export function getDraftWithPlace(draft: RefinementDraft, anchorPlaceOffsetMs: number): RefinementDraft {
   const isMoved = isWaveformMoved(draft.refinementOffsetMs);
   const stepAtPreviousPlace = isMoved ? "waveformMoved" : "none";
   return {
     ...draft,
     anchorPlaceOffsetMs,
-    // A match that left the outline where it lay says something only of the place it was found at.
+    // A match that left the outline where it was only says something about the place it was found at.
     refinementOffsetBasis: isMoved ? draft.refinementOffsetBasis : "unmoved",
     lastRefinementStep: anchorPlaceOffsetMs === 0 ? stepAtPreviousPlace : "placeChosen",
   };
@@ -92,7 +92,7 @@ export function getDraftMovedByHand(draft: RefinementDraft, refinementOffsetMs: 
  * The draft with what “Automatisch ausrichten” came back with.
  *
  * @param refinement The anchor at the draft's place (`getAnchorRefinementAtPlace`), for which was searched.
- * @param automaticAlignmentResult `null` when nothing matched: the outline stays where it lies.
+ * @param automaticAlignmentResult `null` when nothing matched: the outline stays where it is.
  */
 export function getDraftWithMatch(
   draft: RefinementDraft,

@@ -1,6 +1,6 @@
 /*
  * Entry of all styles. Every building block and page brings its own `Name.module.css`; here are only the fonts, the
- * tokens and the ground they stand on (`styles/README.md`).
+ * tokens and the ground they are on (`styles/README.md`).
  *
  * The order of the layers decides who wins, whatever the order of the files: the reset below everything, then the
  * ground, the building blocks (`ui`), the pages (`app`).

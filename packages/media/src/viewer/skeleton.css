@@ -1,6 +1,6 @@
 /*
- * Skeleton of the viewer: how its parts lie, what the script switches, the dialogs. The look lies over it in the
- * layer `design` (`style/*.css`), the colors and measures come from the app's tokens; see `style.ts`.
+ * Skeleton of the viewer: how its parts are laid out, what the script switches, the dialogs. The look is applied on top
+ * of it in the layer `design` (`style/*.css`), the colors and measures come from the app's tokens; see `style.ts`.
  * Sizes written out here are what the design has not taken over.
  */
 :root {
@@ -1333,7 +1333,7 @@ svg.no-shrink {
   border-radius: 4px;
   background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px);
 }
-/* Episode: its head stays in place; at the right, where the episode lies in the session */
+/* Episode: its head stays in place; at the right, where the episode is in the session */
 .kind-episode {
   position: sticky;
   top: 0;
@@ -1779,7 +1779,7 @@ kbd {
   font-size: 1.3rem;
   flex: 1;
 }
-/* The steps as a route: dots on a line, the flag stands at the current one */
+/* The steps as a route: dots on a line, the flag marks the current one */
 .steps {
   list-style: none;
   display: grid;

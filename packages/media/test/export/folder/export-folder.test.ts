@@ -62,7 +62,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     states = Object.fromEntries(list.map((file) => [file.exportFileKind, file.state]));
   };
   const getRecord = () => day.store.getExportRecord(day.sessionId)!;
-  /** Makes the next export render the video anew. */
+  /** Makes the next export render the video again. */
   const changeSound = () =>
     day.store.updateSource(findSource(day, "ZOOM0001.m4a").id, { volumeMode: "manual", volumeManualGainDb: -7 });
 
@@ -181,7 +181,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     expect(states).toMatchObject({ companionLog: "done", montageVideo: "failed", checksumList: "pending" });
     expect(readFileSync(join(day.outFolder, VIDEO_NAME))).toEqual(videoBefore);
     expect(findPartFiles(day.outFolder)).toEqual([]);
-    // Then: no checksum list of the earlier export stands next to newer files
+    // Then: no checksum list of the earlier export is left next to newer files
     expect(existsSync(join(day.outFolder, "manifest-sha256.txt"))).toBe(false);
     expect(getRecord().files).not.toContain("manifest-sha256.txt");
   });
@@ -332,7 +332,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   });
 
   it("writes nothing at all if the space does not suffice", async () => {
-    // Given: a finished export; the video has to be rendered anew
+    // Given: a finished export; the video has to be rendered again
     await exportDay(day);
     changeSound();
     const folderBefore = readFolder(day.outFolder);
@@ -388,7 +388,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   });
 
   it("does not overwrite an original that has the name of a file of the export", async () => {
-    // Given: the video of an earlier export was collected as a source, and lies in the folder
+    // Given: the video of an earlier export was collected as a source, and is in the folder
     mkdirSync(day.outFolder);
     const originalPath = join(day.outFolder, VIDEO_NAME);
     copyFileSync(findSource(day, "C0001.MP4").originalPath, originalPath);
@@ -447,7 +447,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
         symlinkSync(join(movedFolder, fileName), join(day.outFolder, fileName), "file");
       }
       const movedBefore = readFolder(movedFolder);
-      // When: exported without LIESMICH: the session transcript is written anew, the LIESMICH taken out
+      // When: exported without LIESMICH: the session transcript is rewritten, the LIESMICH removed
       await exportDay(day, { ...settings, readme: false });
       // Then: the moved files are as they were; the folder has a new session transcript and no LIESMICH
       expect(readFolder(movedFolder)).toEqual(movedBefore);
@@ -468,7 +468,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
         },
       },
     );
-    // Then: each was recorded before it lay there
+    // Then: each was recorded before it was there
     expect(recordedFiles.map((files) => files.at(-1))).toEqual(SMALL_FILE_NAMES);
   });
 

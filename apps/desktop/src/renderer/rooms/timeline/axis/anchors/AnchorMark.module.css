@@ -1,6 +1,6 @@
 /*
  * One end of a set anchor on a track (`AnchorMark.tsx`): a round mark whose middle sits on the moment
- * (`--axis-fraction`), in the middle of the track's height, over what lies there.
+ * (`--axis-fraction`), in the middle of the track's height, on top of the items there.
  */
 @layer app {
   .anchorMark {

@@ -1,7 +1,7 @@
 /**
- * LinkButton: a button that reads as a link in running text. For an action that stands inside a sentence, such as
- * opening the handbook from a hint; whatever leads to another page of the app is a real link (`<a>`), and an action
- * that stands on its own is a `Button`.
+ * LinkButton: a button that reads as a link in running text. For an action inside a sentence, such as opening the
+ * handbook from a hint; whatever leads to another page of the app is a real link (`<a>`), and an action on its own is a
+ * `Button`.
  */
 import type { ComponentProps } from "react";
 import { cx } from "../cx.ts";

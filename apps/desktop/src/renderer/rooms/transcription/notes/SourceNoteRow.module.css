@@ -1,7 +1,7 @@
 /*
  * A note to be read (`SourceNoteRow.tsx`): the box, then range and text as one running paragraph. A button cannot flow
  * into the lines of another, so the text keeps the width of the range free on its first line
- * (`.sourceNoteRangeSpace`, invisible) and the button with the range lies on top of that place.
+ * (`.sourceNoteRangeSpace`, invisible) and the button with the range is placed on top of that space.
  */
 @layer app {
   .sourceNoteRow {

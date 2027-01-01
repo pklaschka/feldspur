@@ -1,7 +1,7 @@
 /**
  * Episodes: periods in which at least one recording is running and something can actually be heard or seen. Idle
- * gaps (long silence, see audio analysis) do not count. Between them lie intervals, which appear in the export as
- * cards with time of day and diary note.
+ * gaps (long silence, see audio analysis) do not count. Between them are intervals, which appear in the export as cards
+ * with time of day and diary note.
  *
  * Whether UI and export show episodes is decided by the session (`FieldSession.episodes`, switched on in the room
  * “Zeitachse”); this file only computes, namely from positions (`packages/core/src/resolve.ts`), idle gaps from the
@@ -25,7 +25,7 @@ export interface Episode {
 
 /**
  * An interval: the time before, between or after episodes. Before the first and after the last episode it exists only
- * if something lies there; it then begins or ends at the outermost item.
+ * if something falls into it; it then begins or ends at the outermost item.
  */
 export interface Gap {
   startPlainDateTimeMs: PlainDateTimeMs;
@@ -193,7 +193,7 @@ function joinIntoEpisodes(recordedParts: readonly RecordedPart[], mergeGapDurati
   return episodes;
 }
 
-/** The files other than recordings and the diary entries that lie outside every episode, by time. */
+/** The files other than recordings and the diary entries that fall outside every episode, by time. */
 function findItemsOutsideEpisodes(sources: Source[], resolvedTimeline: ResolveResult, episodes: Episode[]): GapItem[] {
   const items = [
     ...sources
@@ -218,7 +218,7 @@ function findItemsOutsideEpisodes(sources: Source[], resolvedTimeline: ResolveRe
     .sort((a, b) => a.plainDateTimeMs - b.plainDateTimeMs);
 }
 
-/** The gaps before the first, between and after the last episode (`Gap`), with what lies in them. */
+/** The gaps before the first, between and after the last episode (`Gap`), with what falls into them. */
 function findGaps(itemsOutside: readonly GapItem[], episodes: readonly Episode[]): Gap[] {
   // Read in pairs: (−∞, start 1), (end 1, start 2), …, (end n, +∞) are the gaps between the episodes.
   const bounds = [

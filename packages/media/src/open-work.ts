@@ -64,7 +64,7 @@ function formatOpenTimeWorkText(
   }
 }
 
-/** A contradiction between time evidence that waits for a decision, with how far the times lie apart. */
+/** A contradiction between time evidence that waits for a decision, with how far apart the times are. */
 function formatConflictText({ state, worstDifferenceMs }: Placement["conflict"]): string {
   const distanceText = `größter Abstand ${formatDuration(Math.abs(worstDifferenceMs))}`;
   return state === "stale"

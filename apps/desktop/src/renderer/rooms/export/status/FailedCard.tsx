@@ -27,7 +27,7 @@ type FailedOutcome = Extract<SessionExportOutcome, { outcomeKind: "failed" }>;
 /**
  * The card of a failed export (design `ordner-fehler`), with a border in the bad color and read out when it appears:
  * “Die Ausgabe ist nicht fertig geworden.”, the reason in the words of the error (for lack of space only the sentence,
- * otherwise also its details), how many files already lie in the folder, and the ways out one below the other, which
+ * otherwise also its details), how many files are already in the folder, and the ways out one below the other, which
  * depend on the reason. Last of them is “Abbrechen”, which closes the card.
  */
 export function FailedCard(props: {
@@ -114,7 +114,7 @@ function SpaceFailureSentence(props: { failedOutcome: FailedOutcome }) {
   return <p>{getShownError(restoreFromWire(shownError), i18n).title}</p>;
 }
 
-/** How much of the export lies in the folder, and that the project is untouched. */
+/** How much of the export is in the folder, and that the project is untouched. */
 function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
   const fileCount = props.failedOutcome.exportFiles.length;
   const writtenFileCount = props.failedOutcome.exportFiles.filter(isExportFileInFolder).length;

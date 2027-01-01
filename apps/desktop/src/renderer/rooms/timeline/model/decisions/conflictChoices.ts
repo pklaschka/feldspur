@@ -15,7 +15,7 @@ export interface ConflictChoice {
   startPlainDateTimeMs: number;
   /** How precise the place would be (±). */
   uncertaintyMs: number;
-  /** How far the file would move from where it lies now; 0 for the piece its place rests on. */
+  /** How far the file would move from where it is now; 0 for the piece its place is based on. */
   moveMs: number;
   /** Whether the file's place rests on this piece now (or did, before a decision confirmed it). */
   isCurrent: boolean;
@@ -78,9 +78,9 @@ export function getConflictChoices(source: SourceView): ConflictChoice[] {
 }
 
 /**
- * The probable cause of the contradiction between the choices, if the data show one: the metadata lie later than
- * another piece by exactly the recording's length (they name its end), or what the comparison of the evidence itself
- * found (`EvidenceComparison.cause`). Only claims what the numbers carry.
+ * The probable cause of the contradiction between the choices, if the data show one: the time in the metadata is later
+ * than that of another piece by exactly the recording's length (they name its end), or what the comparison of the
+ * evidence itself found (`EvidenceComparison.cause`). Only claims what the numbers carry.
  *
  * @param device The file's device; a device that already reads its metadata as the end has no such cause to fix.
  * @returns `null` without a cause the data support.

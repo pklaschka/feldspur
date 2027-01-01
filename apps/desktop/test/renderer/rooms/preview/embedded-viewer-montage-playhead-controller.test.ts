@@ -44,7 +44,7 @@ describe("playhead of the montage player", () => {
     expect(montagePlayheadController.isPlaying).toBe(true);
     // When: the time passes the end
     montagePlayheadController.advanceTo(5000);
-    // Then: it stands at the end, paused, and later calls change nothing
+    // Then: it is at the end, paused, and later calls change nothing
     expect(montagePlayheadController).toMatchObject({ positionMontageMs: 10_000, isPlaying: false });
     montagePlayheadController.advanceTo(9000);
     expect(montagePlayheadController.positionMontageMs).toBe(10_000);

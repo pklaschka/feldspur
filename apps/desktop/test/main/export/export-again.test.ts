@@ -119,7 +119,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   });
 
   it("leaves a folder of the person's own with the same name alone", async () => {
-    // Given: in the export folder lies a folder named like the session's, with the person's files, one of them called
+    // Given: the export folder contains a folder named like the session's, with the person's files, one of them called
     // like a file of every export
     const id = await createSession("Eigenes", "2026-09-21");
     const out = createExportFolder(folder, "eigenes");
@@ -230,7 +230,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     // When: both are exported into the same folder
     const firstOutcome = await exportTo(one, out, ALL);
     const secondOutcome = await exportTo(two, out, ALL);
-    // Then: each lies in its own folder, and neither has overwritten the other's files
+    // Then: each is in its own folder, and neither has overwritten the other's files
     expect(basename(firstOutcome.folder)).toBe("2026-09-20_Doppelt");
     expect(basename(secondOutcome.folder)).toBe("2026-09-20_Doppelt-2");
     // And: the files are named like the folder, so that MAXQDA can tell the documents apart

@@ -1,5 +1,5 @@
 /**
- * The dataset details for the whole project, with a preview of how they stand in the head of every export. Nothing
+ * The dataset details for the whole project, with a preview of how they appear in the head of every export. Nothing
  * waits for a “Speichern” button: a field is saved when it is left, each save is one step of the history.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -16,7 +16,7 @@ import { WithAside } from "../WithAside.tsx";
 
 /**
  * The part “Angaben zum Datensatz” of “Projekt und Datensatz”: the form with the dataset details for the whole
- * project (title, description, people, licence and so on) and next to it a preview of how they will stand in the head
+ * project (title, description, people, licence and so on) and next to it a preview of how they will appear in the head
  * of every export. There is no “Speichern” button: a field is saved when it is left, and each save is one undo step.
  * Takes no props: it reads and saves the details of the open project itself.
  */

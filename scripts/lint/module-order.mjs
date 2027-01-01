@@ -237,7 +237,7 @@ function findDeclaringItem(items, variable) {
   return declaringItems.find((item) => !isType(item.declaration)) ?? declaringItems[0];
 }
 
-/** The item a node stands in. */
+/** The item a node is in. */
 function findItemAround(items, node) {
   const [start, end] = node.range;
   return items.find((item) => item.range[0] <= start && end <= item.range[1]);
@@ -291,8 +291,8 @@ function assignPlaces(items, fileName) {
 
 /**
  * The export the file is about: the one it is named after, also without the verb of the export (`runSessionExport` in
- * `session-export.ts`), otherwise the only one that builds on all the others. Undefined where the exports stand side
- * by side, as in a collection of helpers.
+ * `session-export.ts`), otherwise the only one that builds on all the others. Undefined where the exports are side by
+ * side, as in a collection of helpers.
  */
 function findMainItem(exportedItems, fileName) {
   const isNamedLikeFile = (name) => toComparableName(name) === toComparableName(fileName);
@@ -404,9 +404,9 @@ function getSortedItems(items) {
 }
 
 /**
- * What has to exist before an item, of what stood above it so far. Functions exist from the start; classes, constants,
- * variables and `memo(…)` only from their line on. What code calls while loading is not known, so for a statement or a
- * value that may do something everything counts that it reaches, also through functions.
+ * What has to exist before an item, out of what was above it so far. Functions exist from the start; classes,
+ * constants, variables and `memo(…)` only from their line on. What code calls while loading is not known, so for a
+ * statement or a value that may do something everything counts that it reaches, also through functions.
  */
 function getItemsNeededWhileLoading(item) {
   const { declaration, functionKind } = item;
@@ -438,7 +438,7 @@ function isHoisted({ declaration }) {
   return declaration.type === "FunctionDeclaration" || isFunctionConstant(declaration);
 }
 
-/** The constants a type alias takes its type from; interfaces and other types stand with the types. */
+/** The constants a type alias takes its type from; interfaces and other types are placed with the types. */
 function getConstantsOfType({ declaration, typeofItems }) {
   if (declaration.type !== "TSTypeAliasDeclaration") return [];
   return [...typeofItems].filter(isConstant);
@@ -478,7 +478,7 @@ function addTypesOfConstants(sortedItems, typeItems) {
   });
 }
 
-/** The most items that already stand in the right order among each other; the others have to move. */
+/** The most items that are already in the right order relative to each other; the others have to move. */
 function getLongestRun(sortedItems) {
   const runs = [];
   for (const item of sortedItems) {
@@ -539,8 +539,8 @@ function getFix(sourceCode, items, sortedItems) {
 }
 
 /**
- * The range of every item with its comments: those above it and one behind it in its last line. What stands at the top
- * of the file with a blank line below, and what follows the last item, belongs to the file.
+ * The range of every item with its comments: those above it and one behind it in its last line. What is at the top of
+ * the file with a blank line below, and what follows the last item, belongs to the file.
  */
 function getRangesWithComments(sourceCode, items) {
   const comments = sourceCode.getAllComments();

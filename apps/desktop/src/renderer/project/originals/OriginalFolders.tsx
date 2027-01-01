@@ -1,7 +1,7 @@
 /**
- * The folders in which the originals of the project lie, as a table on the page “Originaldateien”: per folder the
- * sessions whose files lie there, how many files, and how they stand. A folder with files Feldspur does not find
- * offers to search for them.
+ * The folders in which the originals of the project are stored, as a table on the page “Originaldateien”: per folder
+ * the sessions whose files are there, how many files, and what state they are in. A folder with files Feldspur does not
+ * find offers to search for them.
  */
 import { Fragment } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -107,7 +107,7 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
   );
 }
 
-/** The sessions whose files lie in a folder: one with its day and title, all of them, or the days. */
+/** The sessions whose files are in a folder: one with its day and title, all of them, or the days. */
 function FolderSessions(props: { sessionIds: string[] }) {
   const { project } = useProject();
   const allSessions = project?.sessions ?? [];
@@ -128,7 +128,9 @@ function FolderSessions(props: { sessionIds: string[] }) {
   ));
 }
 
-/** How the files of a folder stand: not found (with “Ordner suchen…”), changed, unchanged, or only the size known. */
+/**
+ * The state of the files in a folder: not found (with “Ordner suchen…”), changed, unchanged, or only the size known.
+ */
 function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; isBusy: boolean }) {
   const { t } = useLingui();
   const { missingCount, changedCount, uncheckedCount, path: folderPath } = props.folder;

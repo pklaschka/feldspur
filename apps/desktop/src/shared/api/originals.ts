@@ -42,11 +42,11 @@ export interface OriginalAtRisk {
   mismatch: Mismatch | null;
 }
 
-/** A folder in which originals of the project lie, with how they stand. */
+/** A folder in which originals of the project are stored, with their state. */
 export interface OriginalsFolder {
   /** The folder's path as stored at collecting (or at the last relinking). */
   path: string;
-  /** Ids of the sessions whose files lie here, in the order of the sessions. */
+  /** Ids of the sessions whose files are stored here, in the order of the sessions. */
   sessionIds: string[];
   /** Files in the folder. */
   fileCount: number;

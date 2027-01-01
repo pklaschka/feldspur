@@ -147,7 +147,7 @@ describe("a session created without a date", () => {
       .find((device) => device.label === "Handy")!;
     expect(phone.isReference).toBe(false);
 
-    // When: the phone's clock is found to go nine hours ahead, so its recording lies on 13 September
+    // When: the phone's clock is found to go nine hours ahead, so its recording falls on 13 September
     const sessionView = await call<SessionView>(IPC.setDeviceOffset, phone.id, toMilliseconds({ hours: 9 }));
     // Then: the date is that day, in the reply too
     expect(sessionView.session.date).toBe("2026-09-13");
@@ -275,7 +275,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
     // When
     await typeTime(getOnlySource(sessionId).id, "10:15");
 
-    // Then: the recording lies at 10:15, yet nobody knows the day
+    // Then: the recording is at 10:15, yet nobody knows the day
     const sessionView = await call<SessionView>(IPC.getSession, sessionId);
     expect(getPlainTimeStringOf(sessionView, "Rekorder")).toBe("10:15");
     expect(await getAwaitingMarks(sessionId)).toEqual({
@@ -295,7 +295,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
 
     // When: a phone recording from 14 September comes in
     await collect(sessionId, createRecordingCandidate("Handy", createPlainDateTimeMs(2026, 9, 14, 10, 40)));
-    // Then: everything lies on that day, and the typed time now counts like any other
+    // Then: everything is on that day, and the typed time is now treated like any other
     expect(getSession(sessionId).date).toBe("2026-09-14");
     expect(getTypedTimes(sessionId)).toEqual([{ typedAt: "2026-09-14 10:15", isDateUnknown: false }]);
     expect(getNotedAt(diaryEntryId)).toBe("2026-09-14 10:30");
@@ -408,7 +408,7 @@ describe("a time of day typed on a recording that carries no time of its own", (
     const recorderSource = getSourceOfDevice(sessionId, "Rekorder");
     const recorderEvidence = store.listEvidence(sessionId).find(({ sourceId }) => sourceId === recorderSource.id)!;
     await call(IPC.setEvidenceEnabled, recorderEvidence.id, true);
-    // Then: the typed time lies on that day, the clock is still set
+    // Then: the typed time is on that day, the clock is still set
     expect(getTypedTimes(sessionId)).toContainEqual({ typedAt: "2026-09-20 11:05", isDateUnknown: false });
     expect(store.getDevice(phoneSource.deviceId!)).toMatchObject({ offsetBasis: "manual", clockOffsetMs: minutesOff });
 
@@ -637,7 +637,7 @@ function getStartPlainDateTimeMsList(sessionView: SessionView) {
   return sessionView.sources.map((source) => source.startPlainDateTimeMs);
 }
 
-/** The time of day at which the file of a device lies. */
+/** The time of day at which the file of a device is placed. */
 function getPlainTimeStringOf(sessionView: SessionView, deviceLabel: string) {
   const source = sessionView.sources.find(({ fileName }) => fileName.startsWith(deviceLabel))!;
   return toPlainTimeString(source.startPlainDateTimeMs!, { smallestUnit: "minute" });

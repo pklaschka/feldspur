@@ -88,16 +88,16 @@ setTroubleDisplayNameOnHalloween(PictureTrouble);
  * with several images, to a photo stack or is a PDF scan with several pages, the thumbnail pager below it
  * leads to each of them, ‹ and › (or the keys ← →) to the one before and after, and “Bild 2 von 3” or “Scanseite 17
  * von 40 · S. 12” beside the thumbnail pager says where one is (the raw page of the scan and, where known, the notebook's). It
- * opens on the file itself. Left of the thumbnail pager stands what the photo shows in words, if that was written down, the same
- * at every photo of a stack (the description is the stack's); right of it the keys. The footer is as high for a single
- * picture as for a stack, so the picture and the keys stay where they are from file to file. While a picture loads, the
- * stage stays dark and the top line as it is. A picture that cannot be shown says so on the stage, with “Erneut laden”
- * and, when its original is missing, why and “Originale suchen…”; “Lupe” rests meanwhile.
+ * opens on the file itself. Left of the thumbnail pager is what the photo shows in words, if that was written down, the
+ * same at every photo of a stack (the description is the stack's); right of it the keys. The footer is as high for a
+ * single picture as for a stack, so the picture and the keys stay where they are from file to file. While a picture
+ * loads, the stage stays dark and the top line as it is. A picture that cannot be shown says so on the stage, with
+ * “Erneut laden” and, when its original is missing, why and “Originale suchen…”; “Lupe” rests meanwhile.
  */
 export function FilePictureLightbox(props: FilePictureLightboxProps) {
   const { source, sessionView, onClose } = props;
   // What was chosen and what failed belongs to one opening of one file: however that ends (the person closes, the
-  // caller does, another file comes), the next opening begins anew.
+  // caller does, another file comes), the next opening starts from scratch.
   const openedSourceId = props.open ? source?.id : undefined;
   const [chosenPictureIndex, setChosenPictureIndex] = useChosenPictureIndex(openedSourceId);
   const failedPictures = useFailedLightboxPictures(sessionView.session.id, openedSourceId);
@@ -156,8 +156,9 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
 }
 
 /**
- * What stands on the stage: the picture, or in its place that it cannot be shown (`PictureTrouble`). Loaded once more,
- * the picture waits unseen behind the sentence until it is there, so a try that fails changes nothing to the eye.
+ * What is shown on the stage: the picture, or in its place the message that it cannot be shown (`PictureTrouble`).
+ * Loaded once more, the picture waits unseen behind the sentence until it is there, so a try that fails changes nothing
+ * to the eye.
  */
 function PictureOnStage(props: {
   lightboxPicture: LightboxPicture;
@@ -171,7 +172,7 @@ function PictureOnStage(props: {
 }) {
   const { source, scanPage } = props.lightboxPicture;
   const { retriedPicture } = props;
-  // One element per place, so the picture that was loaded behind the sentence is the one that then stands there.
+  // One element per place, so the picture that was loaded behind the sentence is the one that is then shown there.
   return (
     <>
       {props.isFailed && (
@@ -335,7 +336,7 @@ function useFailedLightboxPictures(sessionId: string, openedSourceId: string | u
       }
       if (wasOriginalMissing) refreshOriginalStates();
     },
-    /** Tries the picture once more, with the project's state of the originals read anew. */
+    /** Tries the picture once more, and reloads the project's state of the originals. */
     retry: (pictureKey: string, wasOriginalMissing: boolean) => {
       setRetriedPicture({ pictureKey, wasOriginalMissing });
       refreshOriginalStates();

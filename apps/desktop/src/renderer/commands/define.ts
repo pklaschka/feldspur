@@ -85,7 +85,7 @@ export interface IntendedKeySharing {
 }
 
 /**
- * The operating systems by which keys can differ, each with what stands between the keys of a combination when it is
+ * The operating systems by which keys can differ, each with what goes between the keys of a combination when it is
  * written out (`⇧⌘Z` on the Mac, `Strg+Umschalt+Z` elsewhere).
  */
 export const KEY_JOINER = {
@@ -115,8 +115,8 @@ const PHYSICAL_KEY_PATTERN = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quo
 /**
  * Checks a key against the rules for keyboard layouts and returns the reason if it does not work. As characters only
  * letters, named keys and, without a modifier, the signs `+`, `-`, `=` and `?` are allowed: digits and other
- * punctuation lie behind Shift or AltGr depending on the layout (on AZERTY, for instance, all digits) and therefore
- * must be given as a position.
+ * punctuation need Shift or AltGr depending on the layout (on AZERTY, for instance, all digits) and therefore must be
+ * given as a position.
  */
 export function findKeyProblem(binding: string): string | null {
   if (isSignCharacter(binding)) return null;

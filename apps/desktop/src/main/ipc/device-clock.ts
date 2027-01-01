@@ -1,6 +1,6 @@
 /**
  * IPC calls for device clocks, part of syncing: reference clock, offset, date, reading of the timestamps, time zone,
- * reading the time evidence from the files anew and clearing the decisions on a device's files. The rules live in
+ * rereading the time evidence from the files and clearing the decisions on a device's files. The rules live in
  * `../time-evidence/device-clock.ts` and `../session/edits.ts`.
  */
 import { existsSync } from "node:fs";
@@ -27,7 +27,7 @@ const E = defineErrors("main/ipc/device-clock", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DeviceClockIpcErrors = ErrorsOf<typeof E>;
 
-/** Device clocks: reference clock, offset, time zone, reading the time evidence from the files anew. */
+/** Device clocks: reference clock, offset, time zone, rereading the time evidence from the files. */
 export function registerDeviceClockIpc(): void {
   handleSessionChange(
     IPC.setAsReferenceClock,
@@ -89,8 +89,8 @@ function requireKnownTimeZone(typedTimeZone: string | null): string | null {
 }
 
 /**
- * Reads the time evidence of a device's files anew. First everything is read (takes time), then taken over in one
- * step, which can be undone; nothing is recorded if nothing changes.
+ * Rereads the time evidence of a device's files. First everything is read (takes time), then taken over in one step,
+ * which can be undone; nothing is recorded if nothing changes.
  *
  * @returns The new view, how many evidence items changed, and the labels of the files that could not be read.
  */

@@ -51,7 +51,7 @@ type CopyOutcome = keyof typeof COPY_OUTCOMES;
  *
  * @param props.renderIndividualErrorAction For an aggregate error: a way on behind one individual error (a link),
  *   by its code and its place in the list; nothing for none.
- * @param props.isInsideAlert The note stands in something that is an alert itself; a second one inside it would be read
+ * @param props.isInsideAlert The note is inside something that is an alert itself; a second one inside it would be read
  *   twice.
  */
 export function ErrorNote(props: {

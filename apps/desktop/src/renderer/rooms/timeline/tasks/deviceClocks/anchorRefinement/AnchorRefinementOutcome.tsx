@@ -112,7 +112,10 @@ function OutcomeConsequence({ refinementAtPlace, draft }: OutcomeConsequenceProp
   );
 }
 
-/** After another place was chosen: how the recordings lie to each other there, and what to do with it. */
+/**
+ * After another place was chosen: how far the recordings are shifted relative to each other there, and what to do with
+ * it.
+ */
 function ChosenPlaceConsequence({ draft }: Pick<OutcomeConsequenceProps, "draft">) {
   const waveformOffsetText = useWaveformOffsetText(draft);
   return (
@@ -130,7 +133,7 @@ function ChosenPlaceConsequence({ draft }: Pick<OutcomeConsequenceProps, "draft"
   );
 }
 
-/** After a move by hand or a clear match: how exactly the anchor sits then, and how far off the waveforms lay. */
+/** After a move by hand or a clear match: how exact the anchor then is, and how far off the waveforms were. */
 function FineAlignmentConsequence({ refinementAtPlace, draft }: OutcomeConsequenceProps) {
   const waveformOffsetText = useWaveformOffsetText(draft);
   const anchorPlace = <AnchorPlaceText referencePoint={refinementAtPlace.referencePoint} isInSentence />;

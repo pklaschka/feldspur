@@ -47,7 +47,7 @@ export interface TranscriptLineRowProps {
  * click on the text, or Enter on it, takes the line up for editing with the text cursor where the click was; the row
  * then shows its fields and buttons (`TranscriptLineEditor`). An imported line that is not read yet carries a stripe at
  * its left edge, a button that marks it as read. Reads from the room's store itself whether it is the one edited or
- * pointed out, and stands in `memo`: with thousands of lines only the rows concerned redraw.
+ * pointed out, and is wrapped in `memo`: with thousands of lines only the rows concerned re-render.
  */
 export const TranscriptLineRow = memo(function TranscriptLineRow(props: TranscriptLineRowProps) {
   const { transcriptLine, source, player } = props;

@@ -15,7 +15,7 @@ export interface DiaryTranscriptionFooterProps {
   sessionView: SessionView;
   /** The two items after the open entry. */
   upcomingDiaryEntries: readonly DiaryEntryView[];
-  /** “Fertig” was pressed: the tally stands in the place of “Danach:”. */
+  /** “Fertig” was pressed: the tally is shown instead of “Danach:”. */
   isDoneShown: boolean;
   /** “Auf der Zeitachse ändern”; left out for an entry without a scan, which has no frame to change there. */
   onEditOnTimeline?: () => void;
@@ -73,7 +73,7 @@ export function DiaryTranscriptionFooter(props: DiaryTranscriptionFooterProps) {
   );
 }
 
-/** What stands behind the short label of an upcoming item: “auf S. 5, notiert 11:52”, “Lageplan, ohne Uhrzeit”. */
+/** What follows the short label of an upcoming item: “auf S. 5, notiert 11:52”, “Lageplan, ohne Uhrzeit”. */
 function UpcomingDiaryEntryDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }) {
   const notedAtPlainTimeString = diaryEntry.notedAtPlainTimeString;
   const diaryPageLabel = diaryEntry.frames[0]?.diaryPageLabel ?? null;

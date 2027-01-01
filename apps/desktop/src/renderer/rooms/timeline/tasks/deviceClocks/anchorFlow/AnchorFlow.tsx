@@ -172,7 +172,7 @@ function AnchorFlowResultOfReference({
     const anchorChange = reference.getAnchorChange(sharedAnchorFlowResultProps.note);
     if (anchorChange) onSetAnchor(anchorChange);
   };
-  // Both ways stand in the same place without a key, so React keeps the one result and its live region.
+  // Both branches are in the same place without a key, so React keeps the one result and its live region.
   return reference.isFromRecording ? (
     <AnchorFlowResult
       {...sharedAnchorFlowResultProps}

@@ -23,7 +23,9 @@ export function useRelink(sessionId: string) {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const { t } = useLingui();
-  /** After a change: the session's new view, the page “Originaldateien” anew, and a message. */
+  /**
+   * After a change: shows the session's new view, reloads the data of the page “Originaldateien”, and shows a message.
+   */
   const showChangeOutcome = (sessionView: SessionView | null, text: string) => {
     if (!sessionView) return; // the file dialog was cancelled
     setSessionView(queryClient, sessionId, sessionView);

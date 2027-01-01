@@ -32,7 +32,7 @@ export interface TimelineTask {
   /** How much of the task is still open: the number on the tab; 0 draws none. */
   countOpen: (sessionView: SessionView) => number;
   /**
-   * The tab's tooltip: where the task stands in the order and how much is open in it (“Dann: 3 Scanseiten noch nicht
+   * The tab's tooltip: where the task is in the order and how much is open in it (“Dann: 3 Scanseiten noch nicht
    * eingeordnet”), before the key.
    *
    * @param openCount What `countOpen` gave.

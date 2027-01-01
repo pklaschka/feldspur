@@ -173,7 +173,7 @@ export function unpackEnvelope(bytes: Uint8Array, rate = ENVELOPE_RATE): Envelop
 }
 
 /**
- * The loudness below which the given fraction of an envelope lies, at the resolution in which envelopes are stored
+ * The loudness below which the given fraction of an envelope falls, at the resolution in which envelopes are stored
  * (0.4 dB). It counts instead of sorting: an envelope of eight hours has almost 3 million values, and the preview asks
  * for each recording every time it is built, in the main process.
  */
@@ -189,10 +189,9 @@ export function getStoredPercentile(envelope: Envelope, fraction: number): numbe
 
 /**
  * Find idle gaps. The recording is split into windows (5 s); a window is
- * active if something lies above the noise floor for at least 1 s in it.
- * Idle gaps are long runs of inactive windows. Short sounds in them
- * (claps, doors, a word) do not interrupt the idle gap, but are reported as
- * loud passages, so nothing is cut out unnoticed.
+ * active if something is above the noise floor for at least 1 s in it. Idle gaps are long runs of inactive windows.
+ * Short sounds in them (claps, doors, a word) do not interrupt the idle gap, but are reported as loud passages, so
+ * nothing is cut out unnoticed.
  */
 export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleAnalysis {
   const minIdle = options.minIdleMs ?? toMilliseconds({ minutes: 5 });
@@ -259,7 +258,7 @@ export function getOnsetStrength(envelope: Envelope): Float32Array {
   // Rises below ONSET_GATE_DB are noise and would bury the peaks in long, quiet recordings.
   for (let index = 1; index < envelope.db.length; index++)
     out[index] = Math.max(0, envelope.db[index]! - envelope.db[index - 1]! - ONSET_GATE_DB);
-  // Zero mean and normalized, so the correlation lies between −1 and 1.
+  // Zero mean and normalized, so the correlation is between −1 and 1.
   let mean = 0;
   for (const value of out) mean += value;
   mean /= out.length || 1;

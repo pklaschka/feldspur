@@ -63,10 +63,10 @@ const VIEW_WITH_LONG_NAMED_PHOTO_STACK: SessionView = {
   ),
 };
 
-/** Where the first transcript line of the video stands in its seek bar, as a fraction of the recording. */
+/** Where the first transcript line of the video is in its seek bar, as a fraction of the recording. */
 const POINTED_LINE_FRACTION = getFirstTranscriptLineFraction(VIDEO_ID);
 
-/** Where the pointer stands on a photo under the magnifier, as a fraction of the photo's width. */
+/** Where the pointer is on a photo under the magnifier, as a fraction of the photo's width. */
 const POINTED_PICTURE_FRACTION = 0.62;
 
 /** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
@@ -268,7 +268,7 @@ function getViewWithChangedSource(sourceId: string, changes: Partial<SourceView>
   };
 }
 
-/** Where the first transcript line of a recording stands, as a fraction of the recording's length on the time axis. */
+/** Where the first transcript line of a recording is, as a fraction of the recording's length on the time axis. */
 function getFirstTranscriptLineFraction(sourceId: string): number {
   const source = VIEW_WITH_EVIDENCE.sources.find((otherSource) => otherSource.id === sourceId)!;
   const transcriptLine = VIEW_WITH_EVIDENCE.transcriptLines.find((otherLine) => otherLine.sourceId === sourceId)!;

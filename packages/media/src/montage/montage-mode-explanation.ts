@@ -1,5 +1,5 @@
 /**
- * What the kinds of montage mean, for readers who do not know Feldspur: “Echtzeit” and “Episoden” stand in many places
+ * What the kinds of montage mean, for readers who do not know Feldspur: “Echtzeit” and “Episoden” appear in many places
  * of an export; the LIESMICH and the exported viewer each explain them once.
  */
 import type { MontageMode } from "@feldspur/core/montage";

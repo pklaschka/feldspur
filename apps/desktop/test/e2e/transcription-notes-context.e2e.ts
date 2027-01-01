@@ -85,7 +85,7 @@ try {
     await page.keyboard.press("End");
     await page.keyboard.type(" und filtern");
     await getList(page).getByRole("searchbox").click();
-    // Then it is stored and stands there to be read
+    // Then it is stored and shown there as text
     await notes.getByRole("button", { name: "Rauschen prüfen und filtern" }).waitFor();
     // Not `check()`: that wants the tick at once, and it comes with the project's reply
     await notes.getByRole("checkbox", { name: "Erledigt: Rauschen prüfen und filtern" }).click();
@@ -168,7 +168,7 @@ try {
     await field.press("Escape");
     await page.getByRole("group", { name: "Beschreibung des Motivs" }).and(page.locator(":focus")).waitFor();
     await page.keyboard.press("x");
-    // Then the text stands as it was typed
+    // Then the text is still as it was typed
     const imageDescription = await field.inputValue();
     if (imageDescription !== IMAGE_DESCRIPTION) throw new Error(`Description after Esc: ${imageDescription}`);
   });
@@ -211,13 +211,13 @@ try {
     await diaryEntryField.and(page.locator(":focus")).waitFor();
     const selectedDiaryText = await getSelectedText(diaryEntryField);
     if (selectedDiaryText !== "Aufbau") throw new Error(`Selected in the diary entry: “${selectedDiaryText}”`);
-    // And words that stand side by side are selected together, in whatever order they were typed
+    // And words that are side by side are selected together, in whatever order they were typed
     await openFirstSearchHit(page, "länger dauert");
     await diaryEntryField.and(page.locator(":focus")).waitFor();
     const selectedPlace = await getSelectedText(diaryEntryField);
     if (selectedPlace !== "dauert länger") throw new Error(`Selected in the diary entry: “${selectedPlace}”`);
-    // And a hit in the entry mode that is not chosen stands in a note, whose button chooses the entry mode and selects
-    // the word
+    // And a hit in the entry mode that is not chosen is shown in a note, whose button chooses the entry mode and
+    // selects the word
     await getSheet(page).getByText("Nur Scan", { exact: true }).click();
     await diaryEntryField.waitFor({ state: "detached" });
     await openFirstSearchHit(page, "Aufbau");
@@ -404,7 +404,7 @@ function getSheet(window: Page) {
   return window.getByRole("region", { name: /abtippen$/ });
 }
 
-/** Waits until the context items stand in this order. */
+/** Waits until the context items are in this order. */
 async function waitForContextOrder(window: Page, names: readonly string[]): Promise<void> {
   for (const [rowIndex, name] of names.entries())
     await getContextRows(window)

@@ -8,7 +8,7 @@ import {
 import type { TrackItemGhost } from "./placementPreview.ts";
 
 /**
- * From when to when something stands on the axis: the session's content (`getContentRange`), the episodes, whose
+ * From when to when there is something on the axis: the session's content (`getContentRange`), the episodes, whose
  * boundaries can be moved past it, and the outlines of files that would move or just did. Cut to the axis.
  */
 export function getOccupiedRange(

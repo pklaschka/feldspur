@@ -50,7 +50,7 @@ export interface MaterialApi {
   setDeviceUTC(deviceId: string, timestampsAreUTC: boolean): Promise<SessionView>;
   /** Time zone of the device clock (IANA); null = as the session. */
   setDeviceTimeZone(deviceId: string, timeZone: string | null): Promise<SessionView>;
-  /** The device clock stood on a wrong day: add `days` (real day minus shown day) to all it shows; 0 = none. */
+  /** The device clock was set to a wrong day: add `days` (real day minus shown day) to all it shows; 0 = none. */
   setDeviceDateShift(deviceId: string, days: number): Promise<SessionView>;
   /**
    * Settle whether the creation time of the device's recordings means their start or their end (“auto”: decided
@@ -88,14 +88,15 @@ export interface MaterialApi {
   /** Name the researcher who carried the device; null = nobody. */
   setDevicePerson(deviceId: string, personId: string | null): Promise<SessionView>;
   /**
-   * Give an image its main image: it becomes a further image of that page, or lies in the stack of that photo; null
+   * Give an image its main image: it becomes a further image of that page, or joins the stack of that photo; null
    * detaches it. Its description joins that of the main image.
    */
   setMainImage(sourceId: string, mainImageId: string | null): Promise<SessionView>;
-  /** Stack photos that show the same (one undo step); the first lies on top. */
+  /** Stack photos that show the same (one undo step); the first is on top. */
   stackPhotos(sourceIdsTopFirst: string[]): Promise<SessionView>;
   /**
-   * Make another image the main image of its photo stack: it lies on top, and the stack has its time and short label.
+   * Make another image the main image of its photo stack: it is then on top, and the stack takes its time and short
+   * label.
    */
   setPhotoStackMainImage(sourceId: string): Promise<SessionView>;
   /** Treat an image as a diary page or as a photo (new short label, matching device). */
@@ -195,7 +196,7 @@ export interface MaterialApi {
    * over); one undo step. Returns the source's session as the UI shows it.
    */
   acceptOriginalVersion(sourceId: string): Promise<SessionView>;
-  /** How the originals of the whole project stand (quick check), for the page “Originaldateien”. */
+  /** The state of the originals of the whole project (quick check), for the page “Originaldateien”. */
   getProjectOriginals(): Promise<ProjectOriginals>;
   /** Read every original of the project again (“Alle Prüfsummen prüfen”); progress via `onFileCheckRun`. */
   checkProjectOriginals(): Promise<ProjectOriginals>;

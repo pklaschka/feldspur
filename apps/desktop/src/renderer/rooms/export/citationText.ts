@@ -31,7 +31,7 @@ const ORCID_PATTERN = /[\s,;]*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3
 
 /**
  * The citation of a moment: “{creators} ({year}): {session title}. Einsatztranskript, {montage ID}, {HH:MM:SS}.” The
- * creators stand as entered, separated by “; ”, first and last names are not reordered; if nobody is entered, the
+ * creators are written as entered, separated by “; ”, first and last names are not reordered; if nobody is entered, the
  * citation begins with the title. The word “Einsatztranskript” is the export's own and stays German like the export.
  */
 export function formatMomentCitation(parts: CitationParts): string {

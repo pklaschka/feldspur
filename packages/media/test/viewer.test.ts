@@ -141,7 +141,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(mp4Track.audioSpecificConfig?.length).toBeGreaterThanOrEqual(2);
       const last = mp4Track.offsets.length - 1;
       expect(mp4Track.times[last]! + mp4Track.durations[last]!).toBeCloseTo(info.durationSeconds, 0);
-      // Edit list: the AAC priming lies before 0.
+      // Edit list: the AAC priming comes before 0.
       expect(mp4Track.times[0]!).toBeLessThanOrEqual(0);
       expect(mp4Track.offsets[last]! + mp4Track.sizes[last]!).toBeLessThanOrEqual(mp4.length);
     }
@@ -364,7 +364,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
         'id="all-keys-button" type="button"><span class="button-text">Alle Tasten</span> <kbd>F1</kbd></button>',
       );
       expect(parts.body).toContain("· im Bild stehen die ersten beiden Blöcke</dd>");
-      // “Zu hören: …” stands in the legend there, once
+      // “Zu hören: …” is shown in the legend there, once
       expect(parts.body.match(/id="mix-state"/g)).toHaveLength(1);
       expect(parts.body).toMatch(/<span class="legend-mix"><span id="mix-state">/);
     });
@@ -415,7 +415,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       const montage = `${montageId} (im Bild stehen die ersten beiden Blöcke) · Echtzeit (ungeschnitten, so lang wie der Einsatz)`;
       expect(body).toContain(`<dt>Montage</dt><dd class="tabular-digits">${montage}</dd>`);
       expect(body).toContain(`<div>Montage: ${montage}</div>`);
-      // Then: nothing refers to the app, or to a place where the text only stands in a wide window
+      // Then: nothing refers to the app, or to a place where the text is only shown in a wide window
       expect(body).not.toContain("wie in Feldspur");
       expect(body).toContain("Das Einsatztranskript lässt sich auch ohne Video lesen.");
       expect(body).toContain("<kbd>↓</kbd> oder die Knöpfe « »</dt>");

@@ -1,6 +1,6 @@
 /**
- * The lead of the room “Vorschau”: the line above the embedded viewer that says what the room is, notes files that
- * still lie uncertain and episodes that may still change, and holds the switch “Zwischenzeiten überspringen”.
+ * The lead of the room “Vorschau”: the line above the embedded viewer that says what the room is, notes files whose
+ * place is still uncertain and episodes that may still change, and holds the switch “Zwischenzeiten überspringen”.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
@@ -19,9 +19,9 @@ import styles from "./PreviewLead.module.css";
  * The line at the top of the room “Vorschau”: the room's heading “Hier kommt alles zusammen.”, the sentence that
  * others get this same view as the viewer, the notes on files whose place is uncertain and on provisional episodes, and
  * at the end the switch “Zwischenzeiten überspringen”, which shows the montage cut by episodes (only here, not in the
- * export). A session that forms no episodes has nothing to skip: the switch is then locked, and beside it stands why and where to
- * change that. The line wraps
- * in a narrow window instead of cutting anything off. The heading is where the focus lands when the room opens.
+ * export). A session that forms no episodes has nothing to skip: the switch is then locked, and a text beside it says
+ * why and where to change that. The line wraps in a narrow window instead of cutting anything off. The heading is where
+ * the focus lands when the room opens.
  *
  * @param props.headingId The id the heading gets, so the room can name itself by it.
  */
@@ -40,7 +40,7 @@ export function PreviewLead(props: { sessionView: SessionView; headingId: string
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Opening the room has one fixed landing spot, its heading: when the focus went away with the place that was left
   // (a room left with its key), it lands here. Coming back from the pencil, the embedded viewer takes the focus at the
-  // current line instead; and a focus that still stands somewhere (the room's tab was clicked) stays there.
+  // current line instead; and a focus that is still somewhere (the room's tab was clicked) stays there.
   useEffect(() => {
     const isFocusLost = !document.activeElement || document.activeElement === document.body;
     if (isFocusLost && !preview.get().isAwayEditing) headingRef.current?.focus();

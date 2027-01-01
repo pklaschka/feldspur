@@ -95,8 +95,8 @@ export interface TranscriptionApi {
   previewRecordingTranscriptImport(sourceId: string, path?: string): Promise<RecordingTranscriptImportPreview | null>;
   /**
    * Attach a finished transcript to a recording, as one undo step. Every imported line is marked as not read yet.
-   * `transcriptLineCount`: lines imported; `droppedTranscriptLineCount`: lines left out because they lie after the end
-   * of the recording. Fails without changing anything if no line lies inside it
+   * `transcriptLineCount`: lines imported; `droppedTranscriptLineCount`: lines left out because they fall after the end
+   * of the recording. Fails without changing anything if no line falls inside it
    * (`main/recording-transcript.noTranscriptLinesInside`).
    */
   importRecordingTranscript(
@@ -135,8 +135,8 @@ export interface TranscriptionApi {
 /** Room “Zeitachse” (timeline): episodes and envelopes. */
 export interface TimelineApi {
   /**
-   * Move one boundary (`edge`) of the episode whose boundary lies at `edgePlainDateTimeMs` to
-   * `movedEdgePlainDateTimeMs`. Outward, Feldspur adds the stretch in the running recordings; inward, it removes it.
+   * Move one boundary (`edge`) of the episode whose boundary is at `edgePlainDateTimeMs` to `movedEdgePlainDateTimeMs`.
+   * Outward, Feldspur adds the stretch in the running recordings; inward, it removes it.
    */
   moveEpisodeEdge(
     sessionId: string,

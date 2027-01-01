@@ -13,7 +13,7 @@ export const EXPORT_ERRORS = defineErrors("media/export", {
   dateMissing: defineStateError(),
   projectFileInFolder: defineStateError(),
   originalInFolder: defineStateError<{ fileName: string }>(),
-  /** A file the export would write lies in the session's folder already, and Feldspur did not write it. */
+  /** A file the export would write is in the session's folder already, and Feldspur did not write it. */
   foreignFileInFolder: defineStateError<{ folderName: string; fileName: string }>(),
   /**
    * A file the export would replace or take out is one of the last export that someone changed since

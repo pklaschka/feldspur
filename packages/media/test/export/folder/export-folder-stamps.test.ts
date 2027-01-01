@@ -64,7 +64,7 @@ describe("A file saved in the moment an export puts its own in the same place", 
   });
 
   it("counts as changed if it is saved right after the new file got its name: its stamp is the one it was written with", () => {
-    // Given: the change log lies complete under its part name, and gets its name
+    // Given: the change log is complete under its part name, and gets its name
     const exportFolder = createFolder();
     const path = join(folder, CHANGE_LOG_NAME);
     writeFileSync(getPartFilePath(path), "Zeit;Was\r\n");

@@ -32,7 +32,8 @@ const FRAME_KEY_TARGETS = {
 /**
  * The frame on the minimap (`TimelineMinimap`) around the part the tracks show. It is the tracks' scrollbar: ← → Home
  * End on it scroll them (dragging it and clicking beside it are listened to on the whole line, `startMinimapFrameDrag`). It
- * follows zoom and scrolling without React drawing anew: the controller says so, the element is written to.
+ * follows zoom and scrolling without a React re-render: the controller reports the change, and the element is updated
+ * directly.
  */
 export function MinimapFrame(props: MinimapFrameProps) {
   const { t } = useLingui();
@@ -67,8 +68,8 @@ export function MinimapFrame(props: MinimapFrameProps) {
 }
 
 /**
- * Keeps the frame on the part the tracks show, without React drawing anew: on every change of the controller, its
- * place and width as variables, and as a scrollbar how far it stands and which times it shows.
+ * Keeps the frame on the part the tracks show, without a React re-render: on every change of the controller, it sets
+ * the frame's place and width as variables, and, as for a scrollbar, how far it is scrolled and which times it shows.
  *
  * @returns The ref for the frame.
  */

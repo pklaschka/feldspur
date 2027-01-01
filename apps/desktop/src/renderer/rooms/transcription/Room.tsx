@@ -169,9 +169,9 @@ function ImportDialog(props: { sessionView: SessionView }) {
 /**
  * The picture of a sheet in the lightbox (“Groß ansehen”), while the room's store names it: the same lightbox as in
  * “Zeitachse” and “Material”, with the further photos of a stack or the pages of a PDF scan to page through, the
- * description and, for a missing original, the way to “Originaldateien”. It lies in the room, not in the sheet, and so
- * stays open when the sheet shows a note in the picture's place; it ends with the room, and when its file leaves the
- * session.
+ * description and, for a missing original, the way to “Originaldateien”. It is rendered in the room, not in the sheet,
+ * and so stays open when the sheet shows a note in the picture's place; it closes with the room, and when its file is
+ * removed from the session.
  */
 function TranscriptionPictureLightbox(props: { sessionView: SessionView }) {
   const lightboxPicture = transcription.useValue((state) => state.lightboxPicture);

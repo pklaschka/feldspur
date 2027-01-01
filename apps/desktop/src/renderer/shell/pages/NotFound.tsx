@@ -7,7 +7,7 @@ import { MessagePage } from "../../ui/index.ts";
  * Message in the main area when the address names a session or room that does not exist. It speaks in the image the
  * product is named after (PRODUCT.md, “Ton”: calm, exact), says that nothing is lost, and offers the way back.
  *
- * @param props.inFrame Whether the message stands inside the frame of an open project: there the header already
+ * @param props.inFrame Whether the message is shown inside the frame of an open project: there the header already
  *   carries the `h1`, so the message's heading is an `h2`, and the way back leads to the overview instead of the start.
  */
 export function NotFound(props: { inFrame?: boolean }) {

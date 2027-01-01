@@ -125,8 +125,8 @@ export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): Montag
 }
 
 /**
- * Cells for simultaneous videos in the main area: one fills it, two stand side by side,
- * three and four in a 2 × 2 grid. Even dimensions, so ffmpeg places them without rounding.
+ * Cells for simultaneous videos in the main area: one fills it, two are side by side, three and four in a 2 × 2 grid.
+ * Even dimensions, so ffmpeg places them without rounding.
  */
 export function getVideoTiles(tileCount: number, layout: MontageLayout = getMontageLayout()): Box[] {
   const main = layout.main;

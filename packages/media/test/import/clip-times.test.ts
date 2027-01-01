@@ -94,12 +94,12 @@ describe("creation_time: start or end?", () => {
   });
 
   it("a name exact to the minute and without a year decides where only one reading fits", () => {
-    // Given: a recording of 52 s named after the minute it began in; the stamp lies just behind its end
+    // Given: a recording of 52 s named after the minute it began in; the stamp falls just after its end
     const recording = (creationTime: string) =>
       createCandidate("21. Sept. um 11-42.m4a", probe(52_400, { creation_time: creationTime }), "recorder");
     expect(detectCreationTimeMeaning(recording("2026-09-21T09:43:54.000000Z"))).toBe("end");
     expect(detectCreationTimeMeaning(recording("2026-09-21T09:42:15.000000Z"))).toBe("start");
-    // Both readings lie near that minute: nothing is decided.
+    // Both readings are near that minute: nothing is decided.
     expect(detectCreationTimeMeaning(recording("2026-09-21T09:43:00.000000Z"))).toBeNull();
     // When: it is collected
     const store = ProjectStore.open(":memory:");
@@ -120,7 +120,7 @@ describe("creation_time: start or end?", () => {
     expect(isLocalStampLikely(refineClipTimes(plan), "Europe/Berlin")).toBe(false);
     // When: they are collected
     const result = applyImport(store, session.id, plan);
-    // Then: the device counts as UTC, the clips lie one after another by file name, without contradiction
+    // Then: the device is treated as UTC, the clips are placed one after another by file name, without contradiction
     expect(result.devicesCreated[0]!.timestampsAreUTC).toBe(true);
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     const [placementA, placementB, placementC] = result.sources.map((source) => timeline.placements.get(source.id)!);
@@ -275,7 +275,7 @@ describe("Camera timecode", () => {
     const starts = result.sources
       .toSorted((a, b) => a.fileName.localeCompare(b.fileName))
       .map((source) => timeline.placements.get(source.id)!);
-    // Then: they lie via the timecode to within 200 ms, among each other frame-accurate
+    // Then: the timecode places them to within 200 ms, and frame-accurately relative to each other
     for (const placement of starts) expect(placement.basis.detail).toMatch(/^Kamera-Timecode/);
     const expected = ["09:18:27.400", "09:25:03.900", "09:40:12.620"].map((plainTimeString) => {
       const [hours, minutes, seconds] = plainTimeString.split(":").map(Number) as [number, number, number];
@@ -304,13 +304,13 @@ describe("Camera time zone", () => {
       createZonedCandidate("+01:00", "1"),
       createZonedCandidate("+02:00", "2"),
     ]);
-    // Then: only the matching camera counts as UTC, and both lie at 10:18:27
+    // Then: only the matching camera is treated as UTC, and both are at 10:18:27
     const isUTCByMatchKey = Object.fromEntries(
       result.devicesCreated.map((device) => [device.matchKey, device.timestampsAreUTC]),
     );
     expect(isUTCByMatchKey).toEqual({ cam1: false, cam2: true });
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
-    // Both lie at 10:18:27, as the cameras showed.
+    // Both are at 10:18:27, as the cameras showed.
     for (const source of result.sources)
       expect(formatPlainDateTimeMs(timeline.placements.get(source.id)!.startPlainDateTimeMs)).toBe(
         "2026-09-14T10:18:27",
@@ -405,7 +405,7 @@ describe("RC findings v0.3.0", () => {
       probe(15_000, { creation_time: "2026-09-14T08:30:01.000000Z" }),
     );
     expect(detectCreationTimeMeaning(start)).toBe("start");
-    // When: it is collected, then it lies at the name, without contradiction
+    // When: it is collected, then it is placed at the time in the name, without contradiction
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
     const result = applyImport(store, session.id, [candidate]);

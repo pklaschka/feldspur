@@ -33,7 +33,7 @@ const VIEW_AT_START: SessionView = {
   anchors: [{ ...ANCHOR, b: { ...ANCHOR.b, atMediaMs: 0 } }],
 };
 
-/** How long V-01 is; it lies inside A-01 from end to end. */
+/** How long V-01 is; it is inside A-01 from start to end. */
 const VIDEO_DURATION_MS = SESSION_VIEW.sources.find((source) => source.id === ANCHOR.b.sourceId)!.durationMs!;
 
 const CLEAR_MATCH: AutomaticAlignmentResult = { positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 };

@@ -11,7 +11,7 @@
     gap: var(--space-2);
   }
 
-  /* The project's people apply: said where the first row would stand, on the line of the label. */
+  /* The project's people apply: this is said where the first row would be, on the line of the label. */
   .inheritedPeople {
     /* Moves the sentence down onto the line of the label beside it. */
     --label-drop: 5px;

@@ -169,7 +169,7 @@ export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
       output.context ? `${lines}, ${count(output.context, "Kontextstück", "Kontextstücke")}` : lines,
       output.montageId,
     ]);
-    // If something lies far from the date, the real-time montage bridges the gap; a length with five-digit hours would
+    // If something is far from the date, the real-time montage bridges the gap; a length with five-digit hours would
     // not be an honest statement (#226). Cut by episodes the gap is only a card.
     const far =
       output.farFromDate && output.montageModeLabel === MONTAGE_MODES.realtime

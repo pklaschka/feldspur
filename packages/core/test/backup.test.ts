@@ -113,7 +113,7 @@ describe("file names and folders", () => {
     ${"Feldforschung_2026-11-18_24-00-00_automatisch.feldspur"} | ${"hour 24"}
     ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"minute 61"}
   `("skips a file with an impossible point in time in its name ($reason) instead of failing", ({ name }) => {
-    // Given: next to a real backup lies a file renamed by hand
+    // Given: a file renamed by hand next to a real backup
     const seededStore = createSeededStore();
     seededStore.backupTo(join(getBackupFolder(project), getBackupFileName(project, "automatic")));
     seededStore.close();
@@ -182,7 +182,7 @@ describe("backup before upgrading", () => {
     // When: Feldspur opens it
     const seededStore = ProjectStore.open(project, { backupBeforeMigration: true });
     seededStore.close();
-    // Then: a backup “vor-Aktualisierung” (before upgrade) in the old state lies next to it
+    // Then: a backup “vor-Aktualisierung” (before upgrade) in the old state is stored next to it
     const list = getBackups(project);
     expect(list).toHaveLength(1);
     expect(list[0]!.kind).toBe("before-update");
@@ -202,7 +202,7 @@ describe("backup before upgrading", () => {
   it("does not migrate if the backup fails", () => {
     // Given: an older project file
     createOldProject(SCHEMA_VERSION - 1);
-    // A file lies where the backup folder should go: creating it fails.
+    // There is a file where the backup folder should go: creating it fails.
     writeFileSync(getBackupFolder(project), "not a folder");
     // Then: the project cannot be opened, and the file stays in its old state
     expect(() => ProjectStore.open(project, { backupBeforeMigration: true })).toThrow("core/db.migrationBackupFailed");

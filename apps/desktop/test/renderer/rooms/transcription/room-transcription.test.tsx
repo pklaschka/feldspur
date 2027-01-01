@@ -32,7 +32,7 @@ describe("room “Transkription”: address and list", () => {
     // Given an address with a recording and a point in it
     // When the room opens there
     await openRoom(`${ROOM}?source=v2&at=502000`);
-    // Then the recording is marked as open and the room stands at that point
+    // Then the recording is marked as open and the room is at that point
     expect(getOpenRow()!.textContent).toContain("V-02");
     expect(transcription.get().positionMediaMsBySourceId).toEqual({ v2: 502_000 });
     expect(transcription.get().lastSubjectSearch).toEqual({ source: "v2" });
@@ -118,7 +118,7 @@ describe("room “Transkription”: address and list", () => {
     expect([...getRows()[0]!.querySelectorAll("mark")].map((mark) => mark.textContent)).toEqual(["morgens", "sechs"]);
     // When the first hit is clicked
     await click(getRows()[0]);
-    // Then the room stands at that line and points it out
+    // Then the room is at that line and points it out
     expect(history.location.search).toMatch(/^\?source=a1&at=\d+$/);
     expect(transcription.get().highlight).toMatchObject({ kind: "transcriptLine" });
   });

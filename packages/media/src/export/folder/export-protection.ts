@@ -1,6 +1,6 @@
 /**
  * Files an export never overwrites or removes, even if they have the name of one of its files: the originals of all
- * sources of the project and the open project file. They can lie in an export folder when a project was opened from
+ * sources of the project and the open project file. They can be in an export folder when a project was opened from
  * there or a file of an export was collected as a source.
  */
 import type { ProjectStore } from "@feldspur/core";

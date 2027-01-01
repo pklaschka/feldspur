@@ -1,4 +1,4 @@
-/* How the original of a file stands (`OriginalState.tsx`), in a cell of the files' table and in the file's details. */
+/* The state of a file's original (`OriginalState.tsx`), in a cell of the files' table and in the file's details. */
 @layer app {
   /* A block of its own: as an inline box it would sit on the text's baseline and make its row taller than the rest. */
   .originalState {

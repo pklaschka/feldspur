@@ -1,6 +1,6 @@
 /**
- * Which files of a session lie uncertain (Feldspur only assumes their place), counted for the note in the lead of
- * the room “Vorschau” (“9 Fotos liegen noch unsicher”), and whether a device's clock would settle them (“Uhr
+ * Which files of a session have an uncertain place (Feldspur only assumes their place), counted for the note in the
+ * lead of the room “Vorschau” (“9 Fotos liegen noch unsicher”), and whether a device's clock would settle them (“Uhr
  * abgleichen”). Pure functions over the session's view.
  */
 import type { DeviceView, SessionView, SourceView } from "../../../../shared/api/index.ts";
@@ -8,7 +8,7 @@ import { findUnsyncedDeviceOf, isPlacementUncertain, isRecording } from "../../.
 
 /** The files of a session whose place is only assumed, as the note in the room's lead tells of them. */
 export interface UncertainPlacements {
-  /** How many files lie uncertain; never 0 (then there is no `UncertainPlacements`). */
+  /** How many files have an uncertain place; never 0 (then there is no `UncertainPlacements`). */
   count: number;
   /** What they are, for the wording. */
   fileKind: UncertainFileKind;
@@ -39,7 +39,7 @@ type UncertainFileKind = keyof typeof UNCERTAIN_FILE_KINDS;
 /**
  * The uncertain files of a session, for the note in the room's lead.
  *
- * @returns `null` when no file lies uncertain: then the note shows nothing.
+ * @returns `null` when no file has an uncertain place: then the note shows nothing.
  */
 export function findUncertainPlacements(sessionView: SessionView): UncertainPlacements | null {
   const uncertainSources = sessionView.sources.filter(countsAsUncertainFile);
@@ -61,7 +61,7 @@ export function findUncertainPlacements(sessionView: SessionView): UncertainPlac
 }
 
 /**
- * Whether a file counts for the note: it lies on the time axis with a place that is only assumed. Diary scans do not
+ * Whether a file counts for the note: it is on the time axis with a place that is only assumed. Diary scans do not
  * count (their entries carry the time), nor do the further images of a photo stack (they follow their main image and
  * have no line of their own).
  */

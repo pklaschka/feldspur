@@ -30,7 +30,7 @@ export function startMinimapFrameDrag(event: PointerEvent<HTMLDivElement>, viewp
   });
 }
 
-/** The fraction of the minimap's line that lies under the pointer. */
+/** The fraction of the minimap's line that is under the pointer. */
 function getPointerAxisFraction(event: globalThis.PointerEvent, minimapLine: HTMLElement): number {
   const minimapLineBox = minimapLine.getBoundingClientRect();
   return minimapLineBox.width === 0 ? 0 : (event.clientX - minimapLineBox.left) / minimapLineBox.width;

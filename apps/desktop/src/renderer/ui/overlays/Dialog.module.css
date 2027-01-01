@@ -1,6 +1,6 @@
 /*
- * Dialog (`Dialog.tsx`): `<dialog>` opened with `showModal()`, so it lies in the top layer of the browser and needs
- * no z-index. `display` and `overlay` are in the transition so that going is seen too (Modern Web Guidance,
+ * Dialog (`Dialog.tsx`): `<dialog>` opened with `showModal()`, so it is in the top layer of the browser and needs no
+ * z-index. `display` and `overlay` are in the transition so that closing is animated too (Modern Web Guidance,
  * “animate-to-from-top-layer”).
  */
 @layer ui {
@@ -61,8 +61,8 @@
     }
 
     /*
-     * Only `display` depends on being open (on the closed dialog it would show it). The direction stands in the rule
-     * above: while the dialog goes, `open` is already gone but it is still drawn, and it must keep its layout.
+     * Only `display` depends on being open (on the closed dialog it would show it). The direction is set in the rule
+     * above: while the dialog closes, `open` is already gone but it is still drawn, and it must keep its layout.
      */
     &[open] {
       display: flex;
@@ -131,7 +131,7 @@
   }
 
   .description {
-    /* As far from the content in every dialog, however close the parts of the content stand. */
+    /* The same distance from the content in every dialog, however close together the parts of the content are. */
     margin-block-end: calc(var(--space-3) - var(--content-gap));
     color: var(--ink-2);
   }
@@ -153,8 +153,8 @@
   }
 
   /*
-   * The link that explains the dialog, at the start of the footer: it takes the room left of the buttons and stands on
-   * their middle line.
+   * The link that explains the dialog, at the start of the footer: it takes the space left of the buttons and is
+   * vertically centred with them.
    */
   .explanationLink {
     display: flex;

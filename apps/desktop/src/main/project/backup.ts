@@ -99,7 +99,7 @@ export class AutoBackup {
     return !!this.store && this.store.changeCount() !== this.lastChangeCount;
   }
 
-  /** Whether the last automatic backup lies at least `AUTO_BACKUP_INTERVAL_DURATION_MS` back. */
+  /** Whether the last automatic backup was made at least `AUTO_BACKUP_INTERVAL_DURATION_MS` ago. */
   private isBackupDue(): boolean {
     return this.getNowEpochMs() - this.lastBackupEpochMs >= AUTO_BACKUP_INTERVAL_DURATION_MS;
   }

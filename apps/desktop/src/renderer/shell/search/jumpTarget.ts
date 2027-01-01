@@ -44,7 +44,7 @@ const ROOM_PLACE_BY_JUMP_TARGET_KIND = {
   transcriptLine: { room: "transcription" },
   /** A work note on a source, at a point in a recording or on the source as a whole. */
   note: { room: "transcription" },
-  /** An entry of the field diary: where its text stands, not in the task “Tagebuch” of the time axis. */
+  /** An entry of the field diary: where its text is, not in the task “Tagebuch” of the time axis. */
   diaryEntry: { room: "transcription" },
   /** A source: a recording, a photo, a scan. */
   source: { room: "material" },
@@ -92,7 +92,7 @@ export function parseJumpTargetSearch(search: Record<string, unknown>): JumpTarg
  * recording counted from the file's start on the timeline, or the start of an episode.
  *
  * @param jumpTarget The jump target from the address.
- * @param sessionView The view of the open session, which says where its files and episodes lie.
+ * @param sessionView The view of the open session, which says where its files and episodes are.
  * @returns The point (`PlainDateTimeMs`), or `null` when the jump target names none: no point at all, a source without
  *   a place on the timeline, or an episode that is not there.
  */

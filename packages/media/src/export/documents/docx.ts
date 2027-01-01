@@ -31,7 +31,7 @@ import {
 export interface DocxOptions {
   /** File name of the montage video the timestamps refer to. */
   mediaFileName: string;
-  /** Whether the montage video lies in the same folder; the text on the time marks says so if not. */
+  /** Whether the montage video is in the same folder; the text on the time marks says so if not. */
   isMontageVideoIncluded: boolean;
   /** Stills per entry (same order as entry.images); null = cannot be displayed. */
   stills: Map<SessionTranscriptEntry, (Still | null)[]>;
@@ -58,7 +58,7 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
  * Color of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color.
  */
 export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
-/** Color of source and time of day behind the text, of a head that stands there once more, and of the heading lines. */
+/** Color of source and time of day after the text, of a head that is repeated there, and of the heading lines. */
 export const SESSION_TRANSCRIPT_PLAIN_TIME_COLOR = "5F6B73";
 
 /** Greatest height of an image in px: with a line of text above and below it still fits on a page (A4, 930 px). */
@@ -139,9 +139,9 @@ function toChronologySection(entries: SessionTranscriptEntry[], options: DocxOpt
 
 /**
  * One line of the chronology as one paragraph: head, text, its images, then source with time of day and the time mark.
- * MAXQDA counts what stands behind the time mark to the next line, so the images stand before it. Source and time
- * stand below them, behind the head once more: f4 leaves the images out and reads that line as a paragraph of its own,
- * where a time mark at the front would be cut off and “(10” would be the speaker.
+ * MAXQDA assigns what comes after the time mark to the next line, so the images come before it. Source and time come
+ * below them, after the repeated head: f4 leaves the images out and reads that line as a paragraph of its own, where a
+ * time mark at the front would be cut off and “(10” would be the speaker.
  *
  * @param nextEntry The line after it, whose time mark ends the paragraph; undefined for the last one.
  * @param speakerHeads The speakers of the whole session transcript, see `toF4TranscriptLine`.
@@ -211,7 +211,7 @@ function toMontageStartParagraph(firstEntry: SessionTranscriptEntry): Paragraph 
   });
 }
 
-/** One run per image; if the still is missing (null), a note pointing to the original file stands there. */
+/** One run per image; if the still is missing (null), a note pointing to the original file takes its place. */
 function toImageRuns(images: ImageRef[], stills: (Still | null)[], width: number): (ImageRun | TextRun)[] {
   return images.map((ref, index) => {
     const still = stills[index];

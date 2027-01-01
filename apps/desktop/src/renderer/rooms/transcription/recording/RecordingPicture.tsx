@@ -23,8 +23,8 @@ export interface RecordingPictureProps {
  * a flat area with the icon of its kind. With it, large, the time of day at the point
  * and the point (“10:41:34 Stelle 8:22”; without a place on the time axis only the point): below a video, so nothing
  * of it is covered, and in the flat area of a sound recording. A progress bar shows while the media element loads. It
- * holds the one media element the player plays; the element must be in the page for anything to sound, so this stands
- * wherever a recording that has its original is open.
+ * holds the one media element the player plays; the element must be in the page for anything to sound, so this
+ * component is rendered wherever a recording that has its original is open.
  */
 export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPictureProps) {
   const { t } = useLingui();
@@ -81,8 +81,8 @@ export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPi
 }
 
 /**
- * Where the playback stands, in words: the time of day, large, and the point in the file, or the point alone, large,
- * for a recording without a place on the time axis. Draws itself anew once a second at most.
+ * The current point of the playback, in words: the time of day, large, and the point in the file, or the point alone,
+ * large, for a recording without a place on the time axis. Re-renders once a second at most.
  */
 function PositionText({ source, player }: Pick<RecordingPictureProps, "source" | "player">) {
   const positionSeconds = useRecordingPlayerValue(player, (snapshot) =>

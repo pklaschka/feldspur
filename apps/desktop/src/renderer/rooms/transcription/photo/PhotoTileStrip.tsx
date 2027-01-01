@@ -6,7 +6,7 @@ import styles from "./PhotoTileStrip.module.css";
 
 /** Properties of `PhotoTileStrip`. */
 export interface PhotoTileStripProps {
-  /** The photos of the subject; the first lies on top. */
+  /** The photos of the subject; the first is on top. */
   photos: readonly SourceView[];
   openPhotoId: string;
   /** Shows another photo of the stack. */

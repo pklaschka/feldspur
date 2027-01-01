@@ -18,7 +18,7 @@ const PROJECT_KEY = ["project"] as const;
 /** First part of the key of everything that belongs to one session. */
 export const SESSION_KEY = "session";
 
-/** Key of the project's figures; what is asked again with them (undo, redo) lies below it. */
+/** Key of the project's figures; what is asked again with them (undo, redo) is nested under it. */
 export const OVERVIEW_KEY = ["overview"] as const;
 
 const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
@@ -40,8 +40,8 @@ const UNUSED_PEAKS_KEPT_DURATION_MS = toMilliseconds({ minutes: 5 });
 /** One cache per window (and per test). */
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
-    // Every change goes through a mutation, and every change may be a new undo step: afterwards the history is asked
-    // anew. It is the one thing that is refetched, because no reply carries it.
+    // Every change goes through a mutation, and every change may be a new undo step: afterwards the history is
+    // requested again. It is the one thing that is refetched, because no reply carries it.
     mutationCache: new MutationCache({
       onSuccess: () => void client.invalidateQueries({ queryKey: HISTORY_KEY }),
     }),
@@ -67,7 +67,7 @@ export function setProject(client: QueryClient, project: ProjectInfo | null): vo
     client.removeQueries({ predicate: (query) => query.queryKey[0] !== PROJECT_KEY[0] });
   }
   client.setQueryData(PROJECT_KEY, project);
-  // The overview counts what the sessions hold; a changed project is counted anew.
+  // The overview counts what the sessions contain; a changed project is counted again.
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
   // Names, dataset details and defaults belong to what is exported, and undo may have changed any of them.
   void invalidateExportComparisons(client);
@@ -75,15 +75,15 @@ export function setProject(client: QueryClient, project: ProjectInfo | null): vo
 
 /**
  * Key figures of all sessions for the project overview. The main process counts them on request; nothing pushes them,
- * so whoever shows them asks anew each time (`staleTime: 0`) and meanwhile shows the last count.
+ * so whoever shows them asks again each time (`staleTime: 0`) and meanwhile shows the last count.
  */
 export function getProjectOverviewQuery(platform: Platform) {
   return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.getProjectOverview(), staleTime: 0 });
 }
 
 /**
- * The researchers of the project with the devices they carried. Its key lies below that of the overview, so undo and
- * redo, which count the project anew, also ask for them again.
+ * The researchers of the project with the devices they carried. Its key is nested under that of the overview, so undo
+ * and redo, which count the project again, also ask for them again.
  */
 export function getResearchersQuery(platform: Platform) {
   return queryOptions({ queryKey: RESEARCHERS_KEY, queryFn: () => platform.getResearchers(), staleTime: 0 });
@@ -95,14 +95,14 @@ export function getResearchersQuery(platform: Platform) {
  */
 export function setResearchers(client: QueryClient, researchers: ResearcherView[]): void {
   client.setQueryData(RESEARCHERS_KEY, researchers);
-  // Only the views: notes such as how collecting ended lie under the same key and only live in the cache.
+  // Only the views: notes such as how collecting ended are under the same key and only live in the cache.
   invalidateOtherSessionViews(client, null);
   // The overview offers the researchers at the devices as creators of the dataset.
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY, exact: true });
 }
 
 /**
- * Marks the cached views of every session but one as out of date; they are fetched anew when next shown. For steps
+ * Marks the cached views of every session but one as out of date; they are fetched again when next shown. For steps
  * that reach beyond the open session: files moved into another one, and undo or redo, which span the project.
  *
  * @param exceptSessionId The session whose view the step's reply already brought; `null` if none.
@@ -115,9 +115,9 @@ export function invalidateOtherSessionViews(client: QueryClient, exceptSessionId
 }
 
 /**
- * How the originals of the whole project stand (page “Originaldateien”). Its key lies below that of the overview, so
- * undo and redo, which count the project anew, also ask for it again; nothing else invalidates it except a change to
- * the originals.
+ * The state of the originals of the whole project (page “Originaldateien”). Its key is nested under that of the
+ * overview, so undo and redo, which recount the project, also ask for it again; nothing else invalidates it except a
+ * change to the originals.
  */
 export function getProjectOriginalsQuery(platform: Platform) {
   return queryOptions({ queryKey: ORIGINALS_KEY, queryFn: () => platform.getProjectOriginals(), staleTime: 0 });
@@ -137,14 +137,17 @@ export function invalidateProjectOriginals(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: ORIGINALS_KEY });
 }
 
-/** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */
+/**
+ * Backups of the open project, newest first. Feldspur writes them by itself, so they are fetched again every time they
+ * are shown.
+ */
 export function getBackupsQuery(platform: Platform) {
   return queryOptions({ queryKey: ["backups"], queryFn: () => platform.getBackups(), staleTime: 0 });
 }
 
 /**
- * The project's change log, newest steps first, page by page. Its key lies below that of the history, so it is asked
- * anew after every change, like the history.
+ * The project's change log, newest steps first, page by page. Its key is nested under that of the history, so it is
+ * fetched again after every change, like the history.
  *
  * @param filter Only the steps of one session, only those that contain a text; each filter has its own pages.
  */
@@ -177,7 +180,7 @@ export function getHistoryQuery(platform: Platform) {
 }
 
 /**
- * Asks for the history anew, for a step whose mutation is not answered yet (a chosen export folder, `exportRun.ts`).
+ * Fetches the history again, for a step whose mutation is not answered yet (a chosen export folder, `exportRun.ts`).
  */
 export function invalidateHistory(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: HISTORY_KEY });
@@ -192,7 +195,7 @@ export function getExportComparisonKey(sessionId: string) {
  * Marks as out of date how the last exports of all sessions compare with the project, for steps that reach beyond one
  * session: changed defaults, details of the project, undo and redo, a finished export.
  *
- * @returns Settles once those that are shown right now are answered anew, also when an answer fails.
+ * @returns Settles once those that are shown right now have been fetched again, even if fetching one fails.
  */
 export function invalidateExportComparisons(client: QueryClient): Promise<void> {
   return client.invalidateQueries({
@@ -203,7 +206,7 @@ export function invalidateExportComparisons(client: QueryClient): Promise<void> 
 /**
  * Inserts the view of a session returned by a changing call (undo, redo, any edit in a room). A step that places a
  * recording can move the date of a session that follows its material; then the project's list of sessions takes the
- * new date too and is sorted anew, so the bar, the header and the overview show it.
+ * new date too and is sorted again, so the bar, the header and the overview show it.
  *
  * @param sessionId The session the view belongs to.
  */
@@ -295,7 +298,7 @@ export function getReadEnvelopeQuery(platform: Platform, sourceId: string) {
 }
 
 /**
- * Marks a session's envelopes as out of date, after an audio analysis: it may have analysed a track anew (a newer kind
+ * Marks a session's envelopes as out of date, after an audio analysis: it may have analysed a track again (a newer kind
  * of analysis) without the number of analysed tracks changing.
  */
 export function invalidateEnvelopes(client: QueryClient, sessionId: string): void {
@@ -307,8 +310,8 @@ export function invalidateEnvelopes(client: QueryClient, sessionId: string): voi
 /**
  * What the room “Vorschau” shows of a session: the viewer and the montage for playing from the originals. It holds
  * what the whole session looks like, including things that change elsewhere (names of researchers, details of the
- * dataset), so whoever shows it asks anew each time (`staleTime: 0`) and meanwhile shows the last answer. Whether
- * anything changed says `contentKey`.
+ * dataset), so it is fetched again each time it is shown (`staleTime: 0`) with the last answer shown meanwhile.
+ * `contentKey` tells whether anything changed.
  *
  * @param montageMode In real time or cut by episodes; each has its own answer.
  */
@@ -317,8 +320,8 @@ export function getSessionPreviewQuery(platform: Platform, sessionId: string, mo
     queryKey: [...getSessionPreviewKey(sessionId), montageMode],
     queryFn: () => platform.getSessionPreview(sessionId, montageMode),
     staleTime: 0,
-    // The other cut of the same session stays until this one is there. Never another session's preview: it would stand
-    // under this session's name, and what is seen in it would be remembered for this session.
+    // The other cut of the same session stays until this one is there. Never another session's preview: it would be
+    // shown under this session's name, and what is seen in it would be remembered for this session.
     placeholderData: (previousSessionPreview, previousQuery) =>
       previousQuery?.queryKey[1] === sessionId ? previousSessionPreview : undefined,
   });

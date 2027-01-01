@@ -43,7 +43,7 @@ import styles from "./Room.module.css";
  * are not at their place or changed, a note says so and offers “Originale suchen…”. When the address names a file
  * (`?source=`, from the search or “Zeigen”), its row is marked and scrolled into view, and its device shows all its
  * files. A session without files invites to collect. While files are chosen (the boxes in the rows), a bar with what
- * can be done to all of them lies over the filters (`SelectionBar`); a single one opens in the lightbox with F. Reads the
+ * can be done to all of them covers the filters (`SelectionBar`); a single one opens in the lightbox with F. Reads the
  * session's view itself; the route has loaded it.
  */
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
@@ -108,8 +108,9 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
 
 /**
  * The line above the list (design: `material`): the filters as chips and, beside them at the end of the same line,
- * the buttons that check the originals and collect. While files are chosen, the bar of chosen files lies over it
- * (`isCovered`); it keeps its place, unseen and out of reach, so the list below does not move (`Room.module.css`).
+ * the buttons that check the originals and collect. While files are chosen, the bar of chosen files covers it
+ * (`isCovered`); the line keeps its place, unseen and out of reach, so the list below does not move
+ * (`Room.module.css`).
  */
 function ListToolbar(props: { sources: SessionView["sources"]; isCovered: boolean }) {
   return (

@@ -76,8 +76,8 @@ export function FileMove(props: {
 }
 
 /**
- * The dialog's form: which device the files go to, and the name of a new one. Made anew each time the dialog opens,
- * so nothing is chosen at first.
+ * The dialog's form: which device the files go to, and the name of a new one. Recreated each time the dialog opens, so
+ * nothing is chosen at first.
  */
 function DeviceChoiceForm(props: {
   id: string;

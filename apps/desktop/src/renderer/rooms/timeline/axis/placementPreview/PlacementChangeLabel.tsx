@@ -6,7 +6,7 @@ import styles from "./PlacementChangeLabel.module.css";
 
 /** Properties of `PlacementChangeLabel`. */
 export interface PlacementChangeLabelProps {
-  /** Where the first moved file would lie: the label stands just after it. */
+  /** Where the first moved file would be: the label is placed just after it. */
   axisFraction: number;
   /** How far the device's files would move; positive is later. Not 0. */
   placementChangeDurationMs: number;

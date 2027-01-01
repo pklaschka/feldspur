@@ -87,7 +87,7 @@ function registerProjectExportDefaultsIpc(): void {
   });
 }
 
-/** Has the person choose the project's export folder anew. null: the dialog was cancelled. */
+/** Has the person choose a new export folder for the project. null: the dialog was cancelled. */
 async function chooseExportFolder(): Promise<ProjectExportDefaults | null> {
   const store = requireStore();
   const chosenFolder = await getOrChooseExportFolder(store, { choosesAnew: true });
@@ -190,7 +190,7 @@ async function chooseOneTimeExportFolder(sessionId: string): Promise<OneTimeExpo
     forgetOneTimeExportFolder(sessionId);
     return "isExportFolder";
   }
-  // Chosen anew after an export there stopped: the room shows what the next one does, not how that one ended.
+  // Chosen again after an export there stopped: the room shows what the next one does, not how that one ended.
   const sessionExportOutcome = getSessionExportOutcome(sessionId);
   if (
     sessionExportOutcome &&

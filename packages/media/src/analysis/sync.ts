@@ -62,7 +62,7 @@ export type AnchorSearchIssue =
   | { issueKind: "oneDeviceWithSound" }
   /** Every clock is measured by an anchor already. */
   | { issueKind: "everyClockAnchored" }
-  /** What is left lies where the researcher typed its time; only an anchor by hand places it more exactly. */
+  /** What is left is placed by a time the researcher typed; only an anchor by hand places it more exactly. */
   | { issueKind: "placedByHand"; sourceIds: Id[] }
   | { issueKind: "noReferenceClock" }
   | { issueKind: "referenceWithoutSound"; deviceId: Id }
@@ -389,7 +389,7 @@ function findBestClapCluster(
   { votesOnClockOffset, clapPairs }: ClapGroup,
   { toleranceMs }: Required<ProposeOptions>,
 ): ClapPair[] {
-  /** How far a pair's vote is from the estimated offset (or none), or from where the clip lies now. */
+  /** How far a pair's vote is from the estimated offset (or none), or from where the clip is now. */
   const getDistanceMs = ({ clip, votedMs }: ClapPair) => {
     const expectedMs = votesOnClockOffset
       ? (plan.getEstimatedClock(clip)?.offsetMs ?? 0)

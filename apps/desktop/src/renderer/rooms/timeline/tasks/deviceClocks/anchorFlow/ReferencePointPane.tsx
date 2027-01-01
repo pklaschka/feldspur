@@ -49,8 +49,8 @@ export type ReferenceTimeOrigin = keyof typeof REFERENCE_TIME_ORIGINS;
 
 /**
  * The second pane of “Anker setzen”: the time of the moment. Either the same moment in a recording whose clock is
- * known (a list chooses the recording; beside the picture stands the time of the point), or the time that is read
- * or heard at the first point, typed into a field (“Uhrzeit ist zu sehen oder zu hören”).
+ * known (a list chooses the recording; the time of the point is shown beside the picture), or the time that is read or
+ * heard at the first point, typed into a field (“Uhrzeit ist zu sehen oder zu hören”).
  */
 export function ReferencePointPane(props: ReferencePointPaneProps) {
   const { referenceTimeOrigin, recordings, referencePoint, onChange } = props;

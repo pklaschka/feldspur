@@ -22,8 +22,8 @@ type DraftChange = (changedFields: Partial<SessionDetailsDraft>, isComplete?: bo
 
 /**
  * The open dialog “Einsatzdaten” for one session, with its fields and its footer. It keeps the draft of every field and
- * saves what changed when a field is left, a choice is made or the dialog closes. Mount it anew for every opening
- * (`key`), so “Änderungen verwerfen” knows what was there when the dialog opened.
+ * saves what changed when a field is left, a choice is made or the dialog closes. Remount it for every opening (`key`),
+ * so “Änderungen verwerfen” knows what was there when the dialog opened.
  *
  * @param props.open Whether the dialog shows; while it closes it still shows the session it was opened for.
  * @param props.onDelete Called with the session's id when “Einsatz löschen…” is chosen; the caller asks.
@@ -89,8 +89,8 @@ export function SessionDetailsForm(props: {
 }
 
 /**
- * The fields for the session's name and its day in the field, each with what is wrong once it was left. Below the day
- * stands where the date comes from and what changing it does.
+ * The fields for the session's name and its day in the field, each with what is wrong once it was left. Text below the
+ * day says where the date comes from and what changing it does.
  */
 function TitleAndDateFields(props: {
   draft: SessionDetailsDraft;
@@ -182,7 +182,7 @@ function DateOriginSentence(props: {
   );
 }
 
-/** The field for the place of the session, which stands in the head of the session transcript. */
+/** The field for the place of the session, which is shown in the head of the session transcript. */
 function PlaceField(props: { place: string; onChange: (place: string) => void }) {
   const { t } = useLingui();
   return (
@@ -248,7 +248,7 @@ function LookbackField(props: { draft: SessionDetailsDraft; isFieldLeft: boolean
  * The footer of “Einsatzdaten”: “Einsatz löschen…” at the far left, the mark that the last change is saved, “Änderungen
  * verwerfen” and “Fertig”.
  *
- * @param props.savedAt When the last save was sent; the mark settles anew with every save.
+ * @param props.savedAt When the last save was sent; the mark settles again with every save.
  */
 function SessionDetailsActions(props: {
   savedAt: number;

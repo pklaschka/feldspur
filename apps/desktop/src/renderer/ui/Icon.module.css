@@ -1,4 +1,4 @@
-/* Line icons (`Icon.tsx`): one size wherever they stand, that of a line of text. */
+/* Line icons (`Icon.tsx`): one size wherever they are used, that of a line of text. */
 @layer ui {
   .icon {
     flex: none;
@@ -6,8 +6,9 @@
     block-size: var(--icon-size);
 
     /*
-     * An icon has no baseline, so its lower edge stands on that of the text. As high as a capital letter, its box ends
-     * with the capitals above too; the drawing keeps its size, lies in the middle of the box and reaches beyond it.
+     * An icon has no baseline, so its lower edge is placed on the text's baseline. Its box is as high as a capital
+     * letter, so it lines up with the capitals at the top too; the drawing keeps its size, is centred in the box and
+     * extends beyond it.
      */
     &[data-centered-on-first-line] {
       block-size: 1cap;

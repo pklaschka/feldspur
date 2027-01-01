@@ -47,6 +47,10 @@ release. Add a tool name to select part of the graph. For example, run
   Namen aus Sprache, Plattform und Bibliotheken (`Promise`, `Map`, `AbortSignal`, `useEffect` …) bleiben, wie sie sind.
   Die Lint-Regel `feldspur/english-code` meldet Namen mit Umlauten und deutsche Testgliederung (`// Wenn:` …);
   alles Weitere sieht das Review.
+- **Auf Englisch denken, wo auf Englisch geschrieben wird.** Das gilt für alles Englische: Namen, Kommentare, Testnamen,
+  Logtexte, Kommentare für die Übersetzung. Keinen Satz auf Deutsch formulieren und dann übersetzen, auch nicht aus
+  dieser Datei oder einem README. Ausgangspunkt ist, was der Code tut, gesagt so, wie es jemand in einem
+  englischsprachigen Team sagen würde. Einzelheiten: „Kommentare in einfachem Englisch“ unter „Aus Reviews gelernt“.
 - Lage auf der Zeitachse nie speichern, immer aus Belegen berechnen (`packages/core/src/resolve.ts`).
 - Migrationen in `packages/core/src/db/migrations.ts` nur anhängen, nie ändern.
 - IPC-Aufrufe, die Daten ändern, mit `handleUndoableChange(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
@@ -476,10 +480,26 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Entschiedene Wörter kommen nicht zurück.** Lehnt Zuri ein Wort ab, in einem Review oder in der Namens-App, kommt es im
   selben PR mit seinem Ersatz in `RETIRED_WORDS` (`scripts/lint/feldspur.mjs`). `feldspur/retired-words` meldet es dann
   in Namen und Dateinamen. Meint das Wort an einer Stelle etwas anderes, steht `// retired: <Grund>` darüber.
-- **Code hört nichts** (“Never call listening to an observable ‘hearing’”). Wer Ereignisse oder Änderungen bekommt,
-  _listens to_ sie, _is told_ oder _notices_; „hears“ sagt ein Kommentar nicht, auch nicht „hear of“. Das meldet
-  `feldspur/no-hearing-code` in jedem Kommentar; „is heard“ und „to hear“ bleiben für wirklichen Ton. Hört eine Person
-  etwas, wird es anders gesagt („what one listens to“, „is read out“). (#438)
+- **Kommentare in einfachem Englisch.** Ein Kommentar nimmt den üblichen Fachbegriff aus Oberfläche und
+  Programmierung und ein schlichtes Verb. Wörtlich übersetztes Deutsch liest sich rätselhaft:
+
+  | Nicht                         | Sondern                                               | Woher        |
+  | ----------------------------- | ----------------------------------------------------- | ------------ |
+  | “at the foot of the dialog”   | “in the dialog's footer”, “at the bottom of the list” | „am Fuß“     |
+  | “the file lies in the folder” | “the file is stored in the folder”                    | „liegt“      |
+  | “the playhead stands at 5 s”  | “the playhead is at 5 s”                              | „steht“      |
+  | “draws the picture anew”      | “redraws the picture”                                 | „neu“        |
+  | “hears every change”          | “listens to every change”, “is told of every change”  | „hört“       |
+  | “the medium is ready”         | “the media element is ready”                          | „das Medium“ |
+  | “the place rests on a guess”  | “the place is based on a guess”                       | „beruht auf“ |
+
+  Die ersten sechs meldet `feldspur/comment-words` in jedem Kommentar, auch in Stylesheets; Redewendungen wie “stands
+  for” und Wörter in Anführungszeichen oder Backticks bleiben erlaubt. Code hört auch nichts und bemerkt nichts
+  („notice“): Er “listens to”, “receives” oder “checks”. Lehnt Zuri ein weiteres Wort in einem Kommentar ab, kommt es im
+  selben PR mit seinem Ersatz in `scripts/lint/comment-words.mjs`. (#438)
+
+- **Beispiele statt Beschreibung, wo eine Funktion Text oder Werte umformt.** Drei oder vier Paare aus Eingabe und
+  Ausgabe im Doku-Kommentar (`@example`) zeigen schneller, was sie tut, als ein Satz darüber. (#450)
 - **Parameter so eng wie die Werte, die eine Funktion versteht.** Nimmt eine Funktion nur bestimmte Werte (Tasten,
   Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
   Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes
@@ -621,8 +641,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 nicht, dass er sie nicht sagt. Darum liest vor Zuris Review jemand nur die Namen: ein eigener Durchgang nach der letzten
 Änderung am Code, von einem Hilfsagenten, der keinen dieser Namen vergeben hat.
 
-1. `vpx scripts/names-for-review.ts <Ordner>` schreibt `names.md` (jeder neue Name an einer Stelle, die ihn benutzt, ohne
-   Definition und Kommentar) und `definitions.md` (wo er definiert ist).
+1. `vpx scripts/review/names-for-review.ts <Ordner>` schreibt `names.md` (jeder neue Name an einer Stelle, die ihn
+   benutzt, ohne Definition und Kommentar) und `definitions.md` (wo er definiert ist).
 2. Der Reviewer liest nur `names.md` und schreibt zu jedem Namen auf, was er darunter versteht: Was liefert die Funktion,
    was steht in dem Feld, wovon?
 3. Erst danach öffnet er die Definitionen und vergleicht. Trifft die Vermutung nicht zu oder ließ der Name mehrere zu,
@@ -630,8 +650,20 @@ nicht, dass er sie nicht sagt. Darum liest vor Zuris Review jemand nur die Namen
 4. Begriffe, die mehrere Dateien teilen, gehen in die Namens-App.
 
 Kein Name ist ausgenommen, weil er neu, gerade umbenannt oder schon einmal geprüft ist; nur Namen, die Zuri selbst
-gewählt hat, bleiben. Ein zweiter, kleiner Durchgang prüft Doku-Kommentare (versteht man sie ohne den Code darunter?)
-und Typen (erlauben sie Kombinationen, die es nicht gibt?).
+gewählt hat, bleiben. Ein zweiter, kleiner Durchgang prüft Typen (erlauben sie Kombinationen, die es nicht gibt?).
+
+## Kommentar-Durchgang
+
+Die Lint-Regel kennt nur einzelne Wörter. Ob ein Kommentar verständlich ist, merkt nur, wer ihn nicht geschrieben hat.
+Darum liest vor Zuris Review jemand nur die Kommentare: ein Hilfsagent, der weder den Code noch die deutsche Doku
+kennt. Sein Auftrag ist auf Englisch.
+
+1. `vpx scripts/review/comments-for-review.ts <Ordner>` schreibt `comments.md`: jeden neuen oder geänderten
+   Kommentar mit Datei und Zeile, ohne den Code darunter.
+2. Der Hilfsagent liest nur `comments.md` und nennt jeden Kommentar, über den jemand aus einem englischsprachigen Team
+   stolpert: ein Wort, das dort niemand so sagt, ein Bezug ins Leere, ein Satz mit zwei Lesarten.
+3. Wer den Code kennt, formuliert diese Kommentare neu, mit Blick auf den Code, damit der Sinn stimmt. Ein Wort, das
+   dabei mehrmals auffällt, kommt in `scripts/lint/comment-words.mjs`.
 
 ## Tests lesbar schreiben
 

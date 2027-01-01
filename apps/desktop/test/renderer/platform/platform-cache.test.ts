@@ -22,7 +22,7 @@ import type { SessionPreview } from "../../../src/shared/api/index.ts";
 import { createFieldSession } from "../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { createSessionView } from "../shell/shell-app.tsx";
 
-/** What the stand-in answers for a preview; only that it lies in the cache matters here. */
+/** What the stand-in answers for a preview; all that matters here is that it is in the cache. */
 const SESSION_PREVIEW: SessionPreview = {
   contentKey: "one",
   bodyHtml: "",

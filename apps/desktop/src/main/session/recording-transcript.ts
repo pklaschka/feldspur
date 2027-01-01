@@ -94,10 +94,11 @@ export function deleteTranscriptLine(store: ProjectStore, transcriptLineId: stri
 /**
  * Split a line into two (= „Hier teilen“): the line keeps its point and the first text, a second line gets the other
  * text at `secondAtMediaMs`, with the same speaker and the same mark for unread imports. A second point that falls on
- * the first only by rounding moves on by 1 ms, except at the end of the recording: a line past the end would lie in no
- * episode and be missing from the export. There both keep the same point, and the first stays first (`listTranscriptLines`).
+ * the first only by rounding moves on by 1 ms, except at the end of the recording: a line past the end would be in no
+ * episode and be missing from the export. There both keep the same point, and the first stays first
+ * (`listTranscriptLines`).
  *
- * @throws `splitOutsideTranscriptLine` if the second point does not lie after the first or one of the texts is empty.
+ * @throws `splitOutsideTranscriptLine` if the second point is not after the first or one of the texts is empty.
  */
 export function splitTranscriptLine(
   store: ProjectStore,
@@ -163,7 +164,7 @@ export function previewTranscriptLines(
  * deletes the existing lines of this recording. Lines beyond the end of the recording are left out.
  *
  * @param options.speaker Speaker for the lines whose speaker the file does not name; empty = none.
- * @throws `noTranscriptLinesInside` if no line lies inside the recording: the file can have changed since its preview,
+ * @throws `noTranscriptLinesInside` if no line is inside the recording: the file can have changed since its preview,
  *   and replacing would then only delete.
  */
 export function importTranscriptLines(
@@ -224,7 +225,7 @@ function getRecording(store: ProjectStore, sourceId: string): Source {
   return source;
 }
 
-/** The lines of a transcript file that lie inside the recording. */
+/** The lines of a transcript file that are inside the recording. */
 function getTranscriptLinesInsideRecording(
   recording: Source,
   transcriptLines: readonly ImportedTranscriptLine[],

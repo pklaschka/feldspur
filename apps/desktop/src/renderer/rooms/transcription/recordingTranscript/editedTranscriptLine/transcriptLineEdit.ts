@@ -2,8 +2,8 @@
  * Which transcript line is being edited (“Zeile in Arbeit”) and how one gets from one to the next. Every way of
  * taking a line up or finishing it goes through `editTranscriptLine`, so the line that was open is stored first. The id
  * of the edited line itself lives in the room's store (`editedTranscriptLineId`); this file holds what belongs to the
- * open editor and is no state to draw from: its draft, and where the text cursor is to stand. Texts that are not
- * stored yet are in `unsavedTranscriptLineEdits.ts`.
+ * open editor but is not state to render from: its draft, and where to put the text cursor. Texts that are not stored
+ * yet are in `unsavedTranscriptLineEdits.ts`.
  */
 import type { MouseEvent } from "react";
 import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../../textFields/index.ts";
@@ -22,7 +22,7 @@ interface EditedTranscriptLineDraft {
  * The draft of the open editor; `null` while none is open, or while a change of the line deals with the draft itself.
  */
 let editedTranscriptLineDraft: EditedTranscriptLineDraft | null = null;
-/** Where the text cursor is to stand in the editor that opens next: an index into the text, `null` for its end. */
+/** Where to put the text cursor in the editor that opens next: an index into the text, `null` for its end. */
 let nextCaret: { transcriptLineId: string; caretIndex: number | null } | null = null;
 /** The recording whose lines are on the screen; `null` while the room shows something else, or another room is open. */
 let shownSourceId: string | null = null;
@@ -56,7 +56,7 @@ export function setShownRecordingOfTranscriptLines(sourceId: string | null): voi
 /**
  * Takes a line up for editing, or finishes editing (`null`). The line that was open is stored first if it changed.
  *
- * @param caretIndex Where the text cursor is to stand, as an index into the line's text; `null`: at its end.
+ * @param caretIndex Where to put the text cursor, as an index into the line's text; `null`: at its end.
  */
 export function editTranscriptLine(transcriptLineId: string | null, caretIndex: number | null = null): void {
   if (transcriptLineId === transcription.get().editedTranscriptLineId) return;
@@ -117,7 +117,7 @@ export async function runWithTranscriptLineDraftHeld<Result>(
 }
 
 /**
- * Where the text cursor is to stand in the editor of a line as it opens.
+ * Where to put the text cursor in the editor of a line as it opens.
  *
  * @returns An index into the text; `null` for its end.
  */

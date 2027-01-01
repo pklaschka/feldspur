@@ -1,6 +1,6 @@
 /**
  * Checking and searching originals in the TanStack Query cache: what runs, and how the last run on a session ended.
- * Both lie outside any component, so the progress is still there after a switch of room, and the outcome is still
+ * Both are kept outside any component, so the progress is still there after a switch of room, and the outcome is still
  * there when the room opens again.
  *
  * The run belongs to the main process, like the collecting run (`collecting.ts`): it says the state in full

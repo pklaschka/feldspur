@@ -25,7 +25,7 @@ export function SessionDate(props: { session: DatedSession; isShort?: boolean; c
   const { session, className } = props;
   if (session.isDateUnknown)
     return (
-      // plain: stands in the place of the date, and there is no day to mark up as a time
+      // plain: shown in place of the date, and there is no day to mark up as a time
       <span className={className}>{formatSessionDate(session, i18n)}</span>
     );
   return (

@@ -4,7 +4,7 @@
  */
 @layer app {
   .diaryEntryFrameOutline {
-    /* Where the frame lies on the page as shown; set by the component. */
+    /* Where the frame is on the page as shown; set by the component. */
     --frame-left: 0%;
     --frame-top: 0%;
     --frame-width: 0%;

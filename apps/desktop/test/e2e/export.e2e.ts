@@ -56,7 +56,7 @@ const LONG_MONTAGE_SECONDS = 280;
 const exportFolder = mkdtempSync(join(tmpdir(), "feldspur-e2e-export-"));
 /** Another folder, for a single export. */
 const otherFolder = mkdtempSync(join(tmpdir(), "feldspur-e2e-anderswo-"));
-/** Where the export folder stands while the walk has it moved away. */
+/** Where the export folder is after the test has moved it away. */
 const movedFolder = `${exportFolder}-weg`;
 const FIRST_FOLDER_NAME = `${TODAY}_Testmarkt`;
 const SECOND_FOLDER_NAME = `${TODAY}_Langer-Tag`;
@@ -207,7 +207,7 @@ try {
     await readmeBox.click();
     await getMainButton("Ausgeben").click();
 
-    // Then: the export lies there without it, and the next one goes into the export folder again
+    // Then: the export is there without it, and the next one goes into the export folder again
     await main.getByText("Diese Ausgabe liegt in einem anderen Ordner").waitFor({ timeout: EXPORT_TIMEOUT_MS });
     await shoot("einmalig-fertig");
     const fileNames = readdirSync(join(otherFolder, FIRST_FOLDER_NAME));
@@ -543,7 +543,7 @@ try {
 }
 process.exit(failed ? 1 : 0);
 
-/** The heading of the card that says how the export stands. */
+/** The heading of the card that says what state the export is in. */
 function getCardHeading(name: string) {
   return main.getByRole("heading", { name, level: 2 });
 }

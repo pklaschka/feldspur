@@ -9,8 +9,8 @@ import { DeletedFilesNote, ExportElsewhereNote, NextExportDurationNote } from ".
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
 
 /**
- * The card of a session of which nothing lies in the export folder (design `ordner-erste`): “Noch nicht ausgegeben.”,
- * or for a folder chosen anew “In diesen Ordner noch nicht ausgegeben.” with where the last export lies; then what the list on
+ * The card of a session with nothing in the export folder (design `ordner-erste`): “Noch nicht ausgegeben.”, or for a
+ * newly chosen folder “In diesen Ordner noch nicht ausgegeben.” with where the last export is; then what the list on
  * the left means, the montage ID of the state as it is, the main button “Ausgeben” and how long it takes.
  *
  * @param props.timelineOpenWorkNote the sentence about open work on the time axis; nothing while none are open.
@@ -60,7 +60,7 @@ export function NeverExportedCard(props: {
           </Trans>
         </StatusCardNote>
       </StatusCardSection>
-      {/* Files of Feldspur can lie in the folder although the project knows of no export there. */}
+      {/* Files of Feldspur can be in the folder although the project knows of no export there. */}
       <DeletedFilesNote plannedExportFiles={props.sessionExportOverview.plannedExportFiles} />
       <StatusCardActions>
         <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary" />

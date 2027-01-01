@@ -49,7 +49,7 @@ const BARE_ARROW_KEY_PATTERN = /^(Shift\+)?Arrow/;
 const DIGIT_KEY_PATTERN = /^(Shift\+)?\[Digit[0-9]\]$/;
 /** A digit as a key types it. */
 const DIGIT_CHARACTER_PATTERN = /^[0-9]$/;
-/** Where the focus lies when nothing of the page has it: `<main>` takes it when a page opens or is clicked. */
+/** Where the focus is when nothing of the page has it: `<main>` takes it when a page opens or is clicked. */
 const PAGE_SELECTOR = "html, body, main";
 
 /** The system the app runs on; determines what `Mod` means and what keys are called. */

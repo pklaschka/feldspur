@@ -26,7 +26,7 @@ export interface AnchorPlaceSliderProps extends AnchorPlaceStripProps {
   observeStrip: (stripElement: HTMLDivElement) => () => void;
 }
 
-/** This close to the mark, the word “bisher” would lie below it and is left out. */
+/** This close to the mark, the word “bisher” would be covered by it and is left out. */
 const PREVIOUS_PLACE_LABEL_DISTANCE_PX = 70;
 
 /** An arrow key moves the place by this fraction of the visible stretch; with Shift by all of it. */
@@ -99,7 +99,8 @@ export function AnchorPlaceSlider(props: AnchorPlaceSliderProps) {
 }
 
 /**
- * What lies over both recordings: the frame around the visible stretch, the place with its mark, and the previous one.
+ * What is drawn over both recordings: the frame around the visible stretch, the place with its mark, and the previous
+ * one.
  */
 function PlaceMarks({ stripView }: { stripView: StripView }) {
   const { stripRange, anchorPlaceOffsetMs, placeFrame } = stripView;

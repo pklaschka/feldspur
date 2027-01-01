@@ -18,11 +18,11 @@ interface ReadingOrderBasis {
   scanPages: readonly (ScanPageLabelInput & { sourceId: string })[];
 }
 
-/** Where an entry's first frame lies, as the values compared one after the other. */
+/** Where an entry's first frame is, as the values compared one after the other. */
 interface ReadingPlace {
   /** Place of the scan in the list of scans (`getDiaryScansInListOrder`); `Infinity` if the scan is not listed. */
   scanPosition: number;
-  /** Short label of the further image of a page the frame lies on; empty on the main file. */
+  /** Short label of the further image of a page the frame is on; empty on the main file. */
   furtherImageLabel: string;
   scanPageIndex: number;
   /** 0 for the left page or a single page, 1 for the right page of a double page. */

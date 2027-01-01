@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
- * what lies on which track, where the arrow keys lead, and the room as the user meets it.
+ * what is on which track, where the arrow keys go, and the room as the user meets it.
  */
 import { findPlainTimeInAxisRange } from "../../../../src/renderer/rooms/timeline/model/axis/findPlainTimeInAxisRange.ts";
 import { addDays, MINUTE_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
@@ -200,7 +200,7 @@ describe("tracks of the axis", () => {
       ...sessionView,
       diaryEntries: [...sessionView.diaryEntries, diaryEntryWithoutScan],
     };
-    // When: the session has a diary device, then the entry lies on its track, without a file
+    // When: the session has a diary device, then the entry is on its track, without a file
     const diaryTrack = getTracks(sessionViewWithDiaryEntry, axisRange).find(
       (track) => track.device?.sourceKind === "diary",
     )!;
@@ -409,7 +409,7 @@ describe("double click on an item", () => {
   });
 
   it("shows a file with a length that is neither sound nor video in the material", () => {
-    // Given: a GPS track lies on the axis as a bar, like a recording
+    // Given: a GPS track is shown on the axis as a bar, like a recording
     const recording = findFileItem("v2");
     const gpsTrack = { ...recording, id: "g1", source: { ...recording.source, id: "g1", sourceKind: "gps" as const } };
 

@@ -5,7 +5,7 @@ import { type ConflictChoice, getChoiceDistanceMs } from "../../../model/index.t
 import { isRecording } from "../../../../../model/index.ts";
 import styles from "./DistanceLine.module.css";
 
-/** “Abstand 7:28 Min. · das Video ist 7:28 Min. lang”: how far the times lie apart, beside the recording's length. */
+/** “Abstand 7:28 Min. · das Video ist 7:28 Min. lang”: how far apart the times are, beside the recording's length. */
 export function DistanceLine({ source, choices }: { source: SourceView; choices: readonly ConflictChoice[] }) {
   const { i18n } = useLingui();
   const distanceMs = getChoiceDistanceMs(choices) || Math.abs(source.conflict.worstDifferenceMs);

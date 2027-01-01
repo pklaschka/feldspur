@@ -23,7 +23,7 @@ type AutomaticAlignmentRequest = Parameters<Platform["findAutomaticAlignment"]>[
 /** By this key others can ask whether “Automatisch ausrichten” is looking at the moment. */
 export const AUTOMATIC_ALIGNMENT_MUTATION_KEY = ["findAutomaticAlignment"];
 
-/** “Automatisch ausrichten” looks at least this far to both sides of where the waveform lies. */
+/** “Automatisch ausrichten” searches at least this far to both sides of the waveform's current position. */
 const SMALLEST_SEARCH_DURATION_MS = toMilliseconds({ milliseconds: 250 });
 
 /**
@@ -34,11 +34,12 @@ const PLACE_SETTLING_DURATION_MS = toMilliseconds({ milliseconds: 200 });
 
 /**
  * What fine alignment changes on an anchor: the place it ties, chosen on the strip, and how far the outline is moved
- * there, by hand or by “Automatisch ausrichten”, which asks the main process for the nearest match around where the
- * waveform lies, at least a quarter of a second and at most half the view to each side. A move by hand keeps the point
- * under the line inside its recording, a place lies where both recordings run. A match that comes back after either
- * has changed in the meantime is dropped, as it was looked for elsewhere. Another place stops what “Anhören” plays:
- * that sounds at the old one. Where the anchor itself is stored anew in the meantime, the changes start over.
+ * there, by hand or by “Automatisch ausrichten”, which asks the main process for the nearest match around the
+ * waveform's current position, at least a quarter of a second and at most half the view to each side. A move by hand
+ * keeps the point under the line inside its recording, and a place is always where both recordings run. A match that
+ * comes back after either has changed in the meantime is dropped, as it was looked for elsewhere. Another place stops
+ * what “Anhören” plays: that sounds at the old one. If the anchor itself is saved again in the meantime, the changes
+ * start over.
  *
  * @returns `draft`: the changes so far; `refinementAtPlace`: the anchor at the chosen place, the outline unmoved;
  *   `isPlaceSettled`: whether the place has stayed the same for a moment; `choosePlace`, `moveWaveform`: changes by
@@ -100,7 +101,7 @@ export function useRefinementDraft(
 }
 
 /**
- * “Automatisch ausrichten”: asks the main process for the nearest match around where the waveform lies.
+ * “Automatisch ausrichten”: asks the main process for the nearest match around the waveform's current position.
  *
  * @param refinementAtPlace The anchor at the chosen place, the outline unmoved.
  * @param handlers.onAligned Called with the match, or `null` when there is none; not when the place or the outline has
@@ -147,7 +148,7 @@ function useAutomaticAlignment(
 /** Whether the place has stayed the same for a moment (`PLACE_SETTLING_DURATION_MS`); true at the start. */
 function useIsSettled(anchorPlaceOffsetMs: number): boolean {
   const [settledPlaceOffsetMs, setSettledPlaceOffsetMs] = useState(anchorPlaceOffsetMs);
-  // Syncs the settled place with a timer, which every further change of the place starts anew.
+  // Syncs the settled place with a timer, which every further change of the place restarts.
   useEffect(() => {
     const settlingTimer = setTimeout(() => setSettledPlaceOffsetMs(anchorPlaceOffsetMs), PLACE_SETTLING_DURATION_MS);
     return () => clearTimeout(settlingTimer);

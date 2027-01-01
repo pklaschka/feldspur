@@ -74,9 +74,9 @@
     }
 
     /*
-     * What a page leaves free at its end edge: the scrollbar's room counts as part of it, so the content stands as far
-     * from the right edge as from the left, with and without a scrollbar, and also where the system draws scrollbars
-     * over the content and they take no room.
+     * What a page leaves free at its end edge: the scrollbar's space is part of it, so the content is as far from the
+     * right edge as from the left, with and without a scrollbar, and also where the system draws scrollbars over the
+     * content and they take no room.
      */
     & > * {
       --page-end-padding: max(var(--space-2), var(--space-6) - (var(--main-area-width) - 100cqi));

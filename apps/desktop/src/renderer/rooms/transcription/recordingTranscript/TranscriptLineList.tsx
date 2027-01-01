@@ -22,11 +22,11 @@ export interface TranscriptLineListProps {
   player: RecordingPlayer;
   /** The recording's lines as the project holds them, sorted by their time mark. */
   transcriptLines: readonly TranscriptLineView[];
-  /** The rows to show: the lines, those typed a moment ago, and what stands in other tracks between them. */
+  /** The rows to show: the lines, those typed a moment ago, and, between them, the items of other tracks. */
   transcriptListItems: readonly TranscriptListItem[];
   /** Id of the line typed last, while it is on its way into the project: the list rolls to it. `null` for none. */
   lastCreatedTranscriptLineId: string | null;
-  /** What stands above the rows, such as the message of a recording without lines. */
+  /** What is shown above the rows, such as the message of a recording without lines. */
   children?: ReactNode;
 }
 
@@ -34,13 +34,13 @@ export interface TranscriptLineListProps {
 const SCROLL_KEYS: ReadonlySet<string> = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"]);
 
 /**
- * The list of a recording's lines, aligned to the bottom like a chat: a few lines stand right above the row for new
- * lines, many roll. Own lines (`TranscriptLineRow`) and what stands in other tracks (`ExternalTranscriptItemRow`) in
- * one list by time. The line at the point of the playback is marked, whether it plays or stands; while it plays, the
- * list rolls along, unless the focus is in the list or the person rolled it themselves; then “Zur Stelle” appears at
- * the lower right and switches following on again. A line just typed always rolls into view. As it opens, the list
- * shows the line at the point of the playback. The tooltips of the rows' controls stand once beside the rows
- * (`TranscriptLineTooltips`).
+ * The list of a recording's lines, aligned to the bottom like a chat: a few lines are right above the row for new
+ * lines, many scroll. Own lines (`TranscriptLineRow`) and what other tracks contain (`ExternalTranscriptItemRow`) are
+ * in one list, sorted by time. The line at the point of the playback is marked, whether it plays or is paused; while it
+ * plays, the list scrolls along, unless the focus is in the list or the person scrolled it themselves; then “Zur
+ * Stelle” appears at the lower right and switches following on again. A line just typed always rolls into view. As it
+ * opens, the list shows the line at the point of the playback. The tooltips of the rows' controls are rendered once,
+ * beside the rows (`TranscriptLineTooltips`).
  */
 export function TranscriptLineList(props: TranscriptLineListProps) {
   const { t } = useLingui();

@@ -30,10 +30,10 @@ const PDF_RESOLUTION_WIDTH_MOST_PX = 3600;
 const WHOLE_SCAN_PAGE_BOX: DiaryEntryFrameBox = { x: 0, y: 0, width: 1, height: 1 };
 
 /**
- * Only the part of a scan page that a frame encloses, turned as the page is shown and as large as fits the tray around it: the page
- * lies enlarged behind a window of the frame's proportions. Before the picture has measured itself the window has the
- * proportions the frame has on an upright page, so the layout hardly moves once it is drawn. A page that
- * cannot be shown fills the window whole and says so.
+ * Only the part of a scan page that a frame encloses, turned as the page is shown and as large as fits the tray around
+ * it: the page is placed, enlarged, behind a window of the frame's proportions. Before the picture has measured itself
+ * the window has the proportions the frame has on an upright page, so the layout hardly moves once it is drawn. A page
+ * that cannot be shown fills the window whole and says so.
  */
 export function DiaryEntryFrameCrop(props: DiaryEntryFrameCropProps) {
   const [shownAspectRatio, setPictureAspectRatio] = useShownScanPageAspectRatio(props.scanPage);

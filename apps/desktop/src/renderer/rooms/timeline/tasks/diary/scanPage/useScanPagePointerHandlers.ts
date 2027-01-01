@@ -25,7 +25,7 @@ interface ScanPagePointerOptions {
   onDrawDiaryEntryFrame: (fileDiaryEntryFrameBox: DiaryEntryFrameBox) => void;
 }
 
-/** The pointer handlers for the element of the page as shown, on which the frames lie. */
+/** The pointer handlers for the element of the page as shown, on which the frames are placed. */
 interface ScanPagePointerHandlers {
   onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
   onPointerMove: (event: PointerEvent<HTMLDivElement>) => void;

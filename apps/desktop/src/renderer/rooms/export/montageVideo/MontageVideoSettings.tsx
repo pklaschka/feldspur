@@ -32,11 +32,11 @@ const MONTAGE_CUTS = {
 type MontageCut = keyof typeof MONTAGE_CUTS;
 
 /**
- * The settings of the montage video, below its row in the list of files. Before the first export they stand open
- * (design `ordner-erste`): resolution, frames per second, quality and cut as choices, the size they give, the sound
- * with the menu “Ton ändern”, and the note that they apply to all sessions of the project. Afterwards they are one
- * line (design `ordner`) with the link “Ändern”, which opens the choices below it; “Einklappen” closes them again.
- * Every choice saves at once into the project's defaults.
+ * The settings of the montage video, below its row in the list of files. Before the first export they are open (design
+ * `ordner-erste`): resolution, frames per second, quality and cut as choices, the size they give, the sound with the
+ * menu “Ton ändern”, and the note that they apply to all sessions of the project. Afterwards they are one line (design
+ * `ordner`) with the link “Ändern”, which opens the choices below it; “Einklappen” closes them again. Every choice
+ * saves at once into the project's defaults.
  */
 export function MontageVideoSettings(props: MontageVideoSettingsProps) {
   const { i18n } = useLingui();

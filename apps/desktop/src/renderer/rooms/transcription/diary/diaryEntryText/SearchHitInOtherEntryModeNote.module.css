@@ -1,7 +1,7 @@
 /* The note above the text about a search hit in the entry mode not chosen (`SearchHitInOtherEntryModeNote.tsx`). */
 @layer app {
   .searchHitInOtherEntryModeNote {
-    /* Any text may stand in the excerpt, also a word longer than the line. */
+    /* The excerpt may contain any text, also a word longer than the line. */
     overflow-wrap: anywhere;
   }
 

@@ -25,7 +25,7 @@
       }
 
       & .link {
-        /* Room for the handle, which lies over the row's right end. */
+        /* Room for the handle, which is placed over the row's right end. */
         padding-inline-end: calc(var(--handle-size) + var(--space-2));
       }
     }
@@ -64,7 +64,7 @@
       }
     }
 
-    /* `--drop-marker-top`: where the line lies, from the top of the rows; set by the drag. */
+    /* `--drop-marker-top`: where the line is, from the top of the rows; set by the drag. */
     & .dropMarker {
       --drop-marker-top: 0px;
 
