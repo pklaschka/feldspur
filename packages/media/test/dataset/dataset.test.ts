@@ -38,7 +38,7 @@ import {
   setProjectDataset,
   toKeywordList,
 } from "../../src/dataset/dataset.shared.ts";
-import { getPresentPersons } from "../../src/dataset/present-persons.shared.ts";
+import { getPresentPersons } from "../../src/present-persons.shared.ts";
 import { getExportFingerprint } from "../../src/export/last-export/export-state.ts";
 
 describe("Dataset details", () => {

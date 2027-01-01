@@ -7,7 +7,8 @@
  * only these numbers; the overview also needs the state of the last export (`../methods-summary.ts`).
  */
 import type { Id, PlacementBasis, Source, SourceKind } from "@feldspur/core";
-import { type CalendarMark, countFarFromDate, type PresentPerson } from "../../dataset/index.shared.ts";
+import { type CalendarMark, countFarFromDate } from "../../dataset/index.shared.ts";
+import type { PresentPerson } from "../../present-persons.shared.ts";
 import type { SessionTranscript } from "../../session-transcript/index.shared.ts";
 
 /**

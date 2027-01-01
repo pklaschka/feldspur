@@ -8,7 +8,7 @@
  *
  * Context: overview of all sessions. The marks per session are computed by `packages/media/src/export/documents/methods-numbers.ts`
  * (`getCalendarMarks`) in the main process. The UI draws the field calendar from them
- * (`apps/desktop/src/renderer/overview/`) and loads axis and labels from this file, imported as
+ * (`apps/desktop/src/renderer/project/overview/`) and loads axis and labels from this file, imported as
  * `@feldspur/media/field-calendar`: therefore nothing that needs Node may appear here. The same representation as an
  * SVG file is written by `apps/desktop/src/main/ipc/project.ts` (`createFieldCalendarSvg`).
  */

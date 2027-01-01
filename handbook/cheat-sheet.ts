@@ -12,13 +12,16 @@ const { code, stderr } = await new Deno.Command(quarto, {
     "--root",
     ".",
     "--font-path",
-    "schriften",
+    "fonts",
     "key-sheet/tastenkuerzel.typ",
     `${outFolder}/Feldspur-Tastenkuerzel.pdf`,
   ],
   stderr: "piped",
 }).output();
+const warnings = new TextDecoder().decode(stderr);
 if (code !== 0) {
-  console.error(`Cheat sheet could not be typeset:\n${new TextDecoder().decode(stderr)}`);
+  console.error(`Cheat sheet could not be typeset:\n${warnings}`);
   Deno.exit(1);
 }
+// Typst goes on without a font it cannot find, in another typeface.
+if (warnings) console.warn(`Warnings while typesetting the cheat sheet:\n${warnings}`);

@@ -8,7 +8,8 @@
  */
 import type { ExportRecord, ExportSettings, Id, ProjectStore } from "@feldspur/core";
 import { isExportCurrent } from "./export-files.shared.ts";
-import { getCalendarMarks, getPresentPersons, toPresentPerson } from "../dataset/index.shared.ts";
+import { getCalendarMarks } from "../dataset/index.shared.ts";
+import { getPresentPersons, toPresentPerson } from "../present-persons.shared.ts";
 import { createSessionTranscriptForExport } from "./export-settings.ts";
 import { getMethodsNumbers, type MethodsSessionSummary } from "./documents/index.ts";
 import { compareExport, getExportFingerprint } from "./last-export/index.ts";

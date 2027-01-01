@@ -14,7 +14,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { findFolderCircle, isShared } from "./folder-circles.mjs";
-import { ENVIRONMENT_NAMES, modelImportProblem, runsEverywhere, sharedImportProblem } from "./import-levels.mjs";
+import {
+  ENVIRONMENT_NAMES,
+  isModel,
+  modelImportProblem,
+  runsEverywhere,
+  sharedImportProblem,
+} from "./import-levels.mjs";
 import { findModuleFunctionConstants } from "./module-functions.mjs";
 import { checkModuleOrder } from "./module-order.mjs";
 
@@ -125,8 +131,7 @@ const rules = {
           if (message) context.report({ node: node.source, message });
         }),
         "Program:exit"() {
-          for (const { identifier } of context.sourceCode.scopeManager.globalScope.through) {
-            if (!ENVIRONMENT_NAMES.has(identifier.name) || identifier.parent.type.startsWith("TS")) continue;
+          for (const identifier of listEnvironmentNames(context)) {
             context.report({
               node: identifier,
               message: `\`${identifier.name}\` does not exist everywhere, but a shared file (\`*.shared.ts\` or in \`apps/desktop/src/shared\`) runs everywhere. Instead take the value as a parameter, or move the file if it belongs to one place.`,
@@ -141,11 +146,21 @@ const rules = {
     meta: { type: "problem", schema: [] },
     create(context) {
       const file = context.filename.replaceAll("\\", "/");
-      if (!/\/src\/(?:.*\/)?model\//.test(file)) return {};
-      return onImports((node, source) => {
-        const message = modelImportProblem(source, resolve(file, source));
-        if (message) context.report({ node: node.source, message });
-      });
+      if (!isModel(file)) return {};
+      return {
+        ...onImports((node, source) => {
+          const message = modelImportProblem(source, resolve(file, source), { isTypeOnly: isTypeOnly(node) });
+          if (message) context.report({ node: node.source, message });
+        }),
+        "Program:exit"() {
+          for (const identifier of listEnvironmentNames(context)) {
+            context.report({
+              node: identifier,
+              message: `\`${identifier.name}\` makes a model depend on the place it runs in, but a model holds types and pure functions. Instead take the value as a parameter.`,
+            });
+          }
+        },
+      };
     },
   },
 
@@ -1303,7 +1318,7 @@ function directionProblem(file, target) {
   if (MAY_IMPORT[from.kind]?.includes(to.kind)) return null;
   const why =
     from.kind === "rooms" && to.kind === "rooms"
-      ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files` or `session`; assembly happens in `shell`."
+      ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files`, `session` or, for types and pure functions, `model`; assembly happens in `shell`."
       : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
   return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
 }
@@ -1351,17 +1366,33 @@ function resolve(file, source) {
   return out.join("/");
 }
 
-/** Visitors that call back for every import and every export from another file, with what it names. */
+/**
+ * Visitors that call back for every import and every export from another file, with what it names: also for a file loaded
+ * later (`import("…")`) and for a type named in place (`import("…").Name`).
+ */
 function onImports(check) {
   const visit = (node) => {
-    if (node.source) check(node, String(node.source.value));
+    if (typeof node.source?.value === "string") check(node, node.source.value);
   };
-  return { ImportDeclaration: visit, ExportNamedDeclaration: visit, ExportAllDeclaration: visit };
+  return {
+    ImportDeclaration: visit,
+    ExportNamedDeclaration: visit,
+    ExportAllDeclaration: visit,
+    ImportExpression: visit,
+    TSImportType: visit,
+  };
+}
+
+/** The places where a file uses a name that exists only in Node or only in a browser; types do not count. */
+function listEnvironmentNames(context) {
+  return context.sourceCode.scopeManager.globalScope.through
+    .map(({ identifier }) => identifier)
+    .filter((identifier) => ENVIRONMENT_NAMES.has(identifier.name) && !identifier.parent.type.startsWith("TS"));
 }
 
 /** Whether an import or export brings only types, so that nothing of it is left once the code runs. */
 function isTypeOnly(node) {
-  if ((node.importKind ?? node.exportKind) === "type") return true;
+  if (node.type === "TSImportType" || (node.importKind ?? node.exportKind) === "type") return true;
   const specifiers = node.specifiers ?? [];
   return (
     specifiers.length > 0 && specifiers.every((specifier) => (specifier.importKind ?? specifier.exportKind) === "type")

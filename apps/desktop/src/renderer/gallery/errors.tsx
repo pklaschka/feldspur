@@ -67,7 +67,7 @@ export function createFailure(code: string, kind: ErrorKind, params: WireError["
     kind,
     params,
     message: `${code} ${JSON.stringify(params)}`,
-    stack: "FeldspurError: Beispiel\n    at openStore (state.ts:115)\n    at handle (ipc/handle.ts:20)",
+    stack: "FeldspurError: Beispiel\n    at openStore (project-lifecycle.ts:91)\n    at handle (ipc/handle.ts:20)",
     cause: kind === "outside" || kind === "bug" ? EXAMPLE_CAUSE : undefined,
     channel: "project:open",
   });

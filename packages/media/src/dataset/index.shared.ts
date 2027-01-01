@@ -1,4 +1,4 @@
-/** Door of `dataset` that everyone may use: the fields of the dataset, the people and the field calendar. */
+/** Door of `dataset` that everyone may use: the fields of the dataset and the field calendar. */
 export {
   ACCESS_SUGGESTIONS,
   cleanDataset,
@@ -47,10 +47,3 @@ export {
   getFromDayStartMs,
   isNearDate,
 } from "./field-calendar.shared.ts";
-export {
-  formatPresentPersonNames,
-  formatPresentPersonShorts,
-  getPresentPersons,
-  type PresentPerson,
-  toPresentPerson,
-} from "./present-persons.shared.ts";

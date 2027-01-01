@@ -14,13 +14,13 @@ import { formatDate } from "@feldspur/core/time";
 import { MONTAGE_MODE_EXPLANATIONS } from "../../montage/index.ts";
 import {
   type ExportDescription,
-  formatPresentPersonNames,
   getExportDescription,
   getFileRole,
   MANIFEST_NAME,
   README_NAME,
   RO_CRATE_NAME,
 } from "../../dataset/index.shared.ts";
+import { formatPresentPersonNames } from "../../present-persons.shared.ts";
 import type { MontageFormat } from "../../montage/index.shared.ts";
 import { ORIGINALS_FOLDER } from "../export-files.shared.ts";
 import { getMaterialTable, getOutputTable, METHODS_HANDBOOK_URL, type MethodsTable } from "./methods-table.shared.ts";

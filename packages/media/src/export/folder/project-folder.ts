@@ -22,11 +22,11 @@ import {
   type CalendarMark,
   cleanDataset,
   createFieldCalendarSvg,
-  formatPresentPersonNames,
   getEnteredDatasetFields,
   README_NAME,
   RO_CRATE_NAME,
 } from "../../dataset/index.shared.ts";
+import { formatPresentPersonNames } from "../../present-persons.shared.ts";
 import type { MontageFormat } from "../../montage/index.shared.ts";
 import {
   getMaterialTable,

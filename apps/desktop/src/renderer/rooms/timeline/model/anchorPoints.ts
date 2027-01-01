@@ -7,7 +7,7 @@
 import { getPlainDateTimeMsNear, getPlainDateTimeRangeNearPoint, toMilliseconds } from "@feldspur/core/time";
 import type { AnchorInput, SessionView, SourceView, TimeEvidenceInput } from "../../../../shared/api/index.ts";
 import { toMediaPosition } from "../../../../shared/duration-digits.ts";
-import { isRecording } from "../../../model/index.ts";
+import { getPlainDateTimeMsAtMediaMs, isRecording } from "../../../model/index.ts";
 import { parseCompletePlainTimeString } from "../../../../shared/plain-time-string.ts";
 import type { ObservedTimePrecision } from "./observedTimePrecision.ts";
 
@@ -207,7 +207,7 @@ export function getAnchorOffsetMsFromObservedTime(
   const observedPlainTime = parseCompletePlainTimeString(observedPlainTimeString);
   if (!observedPlainTime) return null;
   const { source, atMediaMs } = deviceClockPoint;
-  const pointPlainDateTimeMs = source.startPlainDateTimeMs === null ? null : source.startPlainDateTimeMs + atMediaMs;
+  const pointPlainDateTimeMs = getPlainDateTimeMsAtMediaMs(source, atMediaMs);
   const plainDateTimeRangeNearPoint = getPlainDateTimeRangeNearPoint(pointPlainDateTimeMs, sessionView.sources);
   const observedPlainDateTimeMs = getPlainDateTimeMsNear(
     sessionView.session.date,

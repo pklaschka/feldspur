@@ -358,7 +358,7 @@ offene Aufgabe in `data-task`), und hat drei Spalten, die jede für sich rollen:
 
 Reine Rechnung, einzeln getestet: `model/diary/scanPages.ts` (Gruppen der Liste, der Ort aus der Adresse `DiaryPlace`, Einträge
 eines Orts, Ziele einer Randnotiz), `model/diary/diaryEntryFrameEdit.ts` (Rahmen verschieben, ändern, fortsetzen; aus v0.5
-übernommen; drehen und welche Rahmen auf einer Seite liegen: `session/scan`), `model/diary/diaryProgress.ts` (Zahl am Reiter: `ScanPageView.state === "open"`, entschieden vom Hauptprozess).
+übernommen; drehen und welche Rahmen auf einer Seite liegen: `renderer/model/diaryEntryFrames`), `model/diary/diaryProgress.ts` (Zahl am Reiter: `ScanPageView.state === "open"`, entschieden vom Hauptprozess).
 
 **Ort in der Adresse** (`useDiaryPlace`): `?scan=<sourceId>&scanPageIndex=<scanPageIndex>` nennt die Scanseite, `?diaryEntry=` den
 gewählten Eintrag (derselbe Wert wie auf der Achse). Ohne `scan` zeigt die Aufgabe die Scanseite des gewählten

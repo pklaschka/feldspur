@@ -13,6 +13,8 @@ const ELECTRON_EXPORTS = [
   "app",
   "BrowserWindow",
   "clipboard",
+  "ClipboardItem",
+  "crashReporter",
   "dialog",
   "ipcMain",
   "Menu",

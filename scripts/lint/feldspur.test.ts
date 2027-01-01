@@ -113,15 +113,18 @@ describe("Lower levels", () => {
   });
 
   it.each`
-    scenario                 | source                         | target                              | isAllowed
-    ${"another model"}       | ${"../../model/index.ts"}      | ${`${RENDERER}/model/index.ts`}     | ${true}
-    ${"a file of its own"}   | ${"./anchors.ts"}              | ${`${TIMELINE}/model/anchors.ts`}   | ${true}
-    ${"types of the app"}    | ${"../../shared/api/index.ts"} | ${`${MAIN}/../shared/api/index.ts`} | ${true}
-    ${"the core"}            | ${"@feldspur/core/time"}       | ${""}                               | ${true}
-    ${"what works with it"}  | ${"../store.ts"}               | ${`${TIMELINE}/store.ts`}           | ${false}
-    ${"a library for state"} | ${"zustand"}                   | ${""}                               | ${false}
-  `("a model may use $scenario: $isAllowed", ({ source, target, isAllowed }) => {
-    expect(modelImportProblem(source, target) === null).toBe(isAllowed);
+    scenario                        | source                         | target                              | isTypeOnly | isAllowed
+    ${"another model"}              | ${"../../model/index.ts"}      | ${`${RENDERER}/model/index.ts`}     | ${false}   | ${true}
+    ${"a file of its own"}          | ${"./anchors.ts"}              | ${`${TIMELINE}/model/anchors.ts`}   | ${false}   | ${true}
+    ${"types of the app"}           | ${"../../shared/api/index.ts"} | ${`${MAIN}/../shared/api/index.ts`} | ${true}    | ${true}
+    ${"the core"}                   | ${"@feldspur/core/time"}       | ${""}                               | ${false}   | ${true}
+    ${"a type of a package's root"} | ${"@feldspur/media"}           | ${""}                               | ${true}    | ${true}
+    ${"code of a package's root"}   | ${"@feldspur/media"}           | ${""}                               | ${false}   | ${false}
+    ${"what works with it"}         | ${"../store.ts"}               | ${`${TIMELINE}/store.ts`}           | ${false}   | ${false}
+    ${"a folder above the app"}     | ${"../store.ts"}               | ${`/shared${TIMELINE}/store.ts`}    | ${false}   | ${false}
+    ${"a library for state"}        | ${"zustand"}                   | ${""}                               | ${false}   | ${false}
+  `("a model may use $scenario: $isAllowed", ({ source, target, isTypeOnly, isAllowed }) => {
+    expect(modelImportProblem(source, target, { isTypeOnly }) === null).toBe(isAllowed);
   });
 });
 
@@ -498,11 +501,13 @@ export const A = (p: { actions: string; controls: string; name: string }) => {
       "files/loopB/loop-back.ts": `import type { a } from "../loopA/index.ts";\n/** Doc. */\nexport const b = (value: typeof a) => value;\n`,
       "files/loopC/index.ts": `export { c } from "./loop-end.ts";\n`,
       "files/loopC/loop-end.ts": `import { word } from "../loopA/index.shared.ts";\n/** Doc. */\nexport const c = word;\n`,
-      // Reported: the import of Node and the global. Allowed: the type, a property of the same name.
+      // Reported: the imports of Node, also the later one, and the global. Allowed: the types, a property of the same name.
       "files/everywhere.shared.ts": `import { join } from "node:path";
 import type { Stats } from "node:fs";
 /** Doc. */
 export const getPlace = (stats: Stats, options: { window: string }) => [join("a"), stats, options.window, process.cwd()];
+/** Doc. */
+export const readLater = async (stats: import("node:fs").Stats) => [stats, await import("node:fs")];
 `,
       // Reported: the import from the main process. Allowed: its type, a neighbour in the folder.
       "../shared/place.ts": `import { getOpenProject } from "../main/open-project.ts";
@@ -511,12 +516,14 @@ import { word } from "./word.ts";
 /** Doc. */
 export const place = (project: OpenProject) => [getOpenProject(), project, word];
 `,
-      // Reported: the hook and the type from the store beside the model.
+      // Reported: the hook, the type from the store beside the model, also named in place, and the global.
       "files/model/idea.ts": `import { useState } from "react";
 import type { Store } from "../store.ts";
 import { word } from "./word.ts";
 /** Doc. */
 export const idea = (store: Store) => [useState, store, word];
+/** Doc. */
+export const width = (store: import("../store.ts").Store) => [store, window.innerWidth];
 `,
       "ui/SemanticMacro.tsx": `import { Select } from "@lingui/react/macro";
 export const A = (p: { name: string }) => <div><Select value={p.name} other="" /></div>;
@@ -609,9 +616,9 @@ ${big}`,
     ${"loop-there.ts"}           | ${"no-folder-circles"}        | ${1}
     ${"loop-back.ts"}            | ${"no-folder-circles"}        | ${1}
     ${"loop-end.ts"}             | ${"no-folder-circles"}        | ${0}
-    ${"everywhere.shared.ts"}    | ${"shared-files"}             | ${2}
+    ${"everywhere.shared.ts"}    | ${"shared-files"}             | ${3}
     ${"place.ts"}                | ${"shared-files"}             | ${1}
-    ${"idea.ts"}                 | ${"model-files"}              | ${2}
+    ${"idea.ts"}                 | ${"model-files"}              | ${4}
     ${"file-01.ts"}              | ${"max-folder-files"}         | ${1}
     ${"file-02.ts"}              | ${"max-folder-files"}         | ${0}
     ${"file-01.ts"}              | ${"recommended-folder-files"} | ${2}

@@ -88,7 +88,7 @@ dort, bis der Zeiger über das Bild fährt. Wer zuletzt bewegt wurde, Zeiger ode
   Klassen und Werten aus `styles/tokens.css`; Regeln und Beispiel in `styles/README.md`. Was ein Aufrufer als `className` mitgibt, landet am äußersten Element.
 - **Varianten als benannte Werte, nicht als Schalter:** `variant="primary"`, `tone="warn"`, nicht `isPrimary`. Für
   einen anderen Aufbau gibt es einen eigenen Baustein (`IconButton` neben `Button`).
-- **Jeder Baustein steht in der Zustandsgalerie** (`gallery/ui-*.tsx`), in allen Zuständen, die er kennt.
+- **Jeder Baustein steht in der Zustandsgalerie** (`gallery/ui/ui-*.tsx`), in allen Zuständen, die er kennt.
 
 ## Knopf und Befehl
 

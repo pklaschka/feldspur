@@ -1,6 +1,6 @@
 /**
  * All states of the state gallery. A state shows a building block or the whole app at one place, with a stand-in
- * instead of the main process (`createMockPlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`)
+ * instead of the main process (`createMockPlatform`) and the sample data from `fixtures/session-fixture.ts`. The page (`Index.tsx`)
  * lists them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
  */
 import type { ReactNode } from "react";

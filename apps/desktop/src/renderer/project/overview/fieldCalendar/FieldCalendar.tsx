@@ -24,6 +24,7 @@ import { type RefObject, useRef, useState } from "react";
 import type { OverviewSession } from "../../../../shared/api/index.ts";
 import { useCommandInfo } from "../../../commands/index.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
+import { getNameInPath } from "../../../model/index.ts";
 import { readStored, usePlatform, writeStored } from "../../../platform/index.ts";
 import { Button, Icon, LinkButton, Sheet, Switch, toCSSVars } from "../../../ui/index.ts";
 import {
@@ -241,7 +242,7 @@ function Saved(props: { path: string | null }) {
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const { path } = props;
-  const fileName = path?.split(/[\\/]/).pop() ?? "";
+  const fileName = path === null ? "" : getNameInPath(path);
   return (
     <p role="status" className={path ? styles.savedStatus : undefined} data-visually-hidden={!path || undefined}>
       {path && (

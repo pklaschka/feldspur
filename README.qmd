@@ -68,7 +68,7 @@ Mitgelieferte Software Dritter, etwa FFmpeg (LGPL), behält ihre eigenen Lizenze
 Werkzeugkette ist [Vite+](https://viteplus.dev) (`vp`): Vitest, Oxlint, Oxfmt, tsdown, Vite.
 
 Oberfläche: CSS Modules mit den Werten des Designs als Variablen (`apps/desktop/src/renderer/styles`, hell/dunkel),
-Bausteine auf HTML-Grundlage (`dialog`, `popover`), Zeitachse auf Canvas (`apps/desktop/src/renderer/timeline.ts`) mit einer verborgenen Liste für Tastatur und
+Bausteine auf HTML-Grundlage (`dialog`, `popover`), Zeitachse auf Canvas (`apps/desktop/src/renderer/rooms/timeline/axis/`) mit einer verborgenen Liste für Tastatur und
 Bildschirmleser.
 
 Bewusste Abweichungen vom Tech-Stack-Dokument (mit Zuri abzustimmen):

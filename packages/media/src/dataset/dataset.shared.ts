@@ -17,7 +17,7 @@ import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { convertPlainDateTimeMsToEpochMs, formatDate } from "@feldspur/core/time";
 import { formatText, type MontageFormat } from "../montage/index.shared.ts";
-import { type PresentPerson, toPresentPerson } from "./present-persons.shared.ts";
+import { type PresentPerson, toPresentPerson } from "../present-persons.shared.ts";
 import type { SessionTranscript } from "../session-transcript/index.shared.ts";
 import { OUTPUT_LOCALE } from "../output-locale.shared.ts";
 

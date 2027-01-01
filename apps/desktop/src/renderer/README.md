@@ -5,7 +5,7 @@ nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 
 | Modul      | Aufgabe                                                                                                         | Darf einbinden                                                                                  |
 | ---------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                                                  | alles                                                                                           |
+| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                                                  | alles außer `sound` und `gallery`                                                               |
 | `project`  | Start, Übersicht, Projekt und Datensatz                                                                         | `errors`, `ui`, `commands`, `i18n`, `platform`, `model`                                         |
 | `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `export`                    | `session`, `montage`, `sound`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`, `model` |
 | `session`  | Was mehr als ein Raum vom ganzen Einsatz zeigt (Minimap, Scanseite mit Rahmen, Tonabgleich)                     | `sound`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`, `model`                       |

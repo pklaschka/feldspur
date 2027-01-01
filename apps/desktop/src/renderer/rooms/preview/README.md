@@ -37,7 +37,8 @@ Bildschirme `vorschau` und `vorschau-kontext`).
 
 `embedded-viewer.html` (neben `index.html`) ist eine eigene Seite mit eigenem Einstieg im Build (`vite.config.ts`,
 `vite.gallery.config.ts`). Sie lädt weder React noch die Stores der App: aus anderen Modulen holt sie nur, was ohne
-beides auskommt: `montage` (was an einer Stelle der Montage einzublenden ist) und `sound` (Lautstärke und Gleichlauf).
+beides auskommt: `montage` (was an einer Stelle der Montage einzublenden ist), `sound` (Lautstärke und Gleichlauf) und
+`model` (Abschnitte der Montage, Lage auf der Achse).
 
 | Datei in `embeddedViewer/page/`                    | Was sie tut                                                                                                                                                                                                                                                                                                                                     |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

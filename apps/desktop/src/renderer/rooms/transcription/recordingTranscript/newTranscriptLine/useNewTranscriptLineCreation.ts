@@ -1,6 +1,7 @@
 import { notifyManager } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
+import { getPlainDateTimeMsAtMediaMs } from "../../../../model/index.ts";
 import { transcription } from "../../store.ts";
 import { useIsMountedRef } from "../../leaving.ts";
 import { createSerialQueue } from "../../serialQueue.ts";
@@ -65,8 +66,7 @@ export function useNewTranscriptLineCreation(
       ...newTranscriptLine,
       id: `${TRANSCRIPT_LINE_BEING_CREATED_ID_PREFIX}${createdTranscriptLineCount}`,
       sourceId: source.id,
-      plainDateTimeMs:
-        source.startPlainDateTimeMs === null ? null : source.startPlainDateTimeMs + newTranscriptLine.atMediaMs,
+      plainDateTimeMs: getPlainDateTimeMsAtMediaMs(source, newTranscriptLine.atMediaMs),
       isUnreadImport: false,
     };
     setCreatedTranscriptLineCount(createdTranscriptLineCount + 1);

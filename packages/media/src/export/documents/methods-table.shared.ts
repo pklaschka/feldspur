@@ -12,7 +12,7 @@ import { formatDate } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
 import { MONTAGE_MODES } from "@feldspur/core/montage";
 import type { MethodsBasis, MethodsMaterialRow, MethodsSessionSummary } from "./methods-numbers.ts";
-import { formatPresentPersonNames, formatPresentPersonShorts } from "../../dataset/index.shared.ts";
+import { formatPresentPersonNames, formatPresentPersonShorts } from "../../present-persons.shared.ts";
 import { escapeHtml } from "../../xml.shared.ts";
 import { OUTPUT_LOCALE } from "../../output-locale.shared.ts";
 

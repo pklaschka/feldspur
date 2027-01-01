@@ -1,7 +1,7 @@
 /**
  * The session's view for the states and tests of the room “Vorschau”: the session of the designs `vorschau` and
  * `vorschau-kontext`, to go with the main process's answers in `preview-fixture.ts`. It is the sample session
- * (`fixtures.ts`) with what the designs show on top: three episodes, and nine photos of “Fotos Marktstand” that lie
+ * (`fixtures/session-fixture.ts`) with what the designs show on top: three episodes, and nine photos of “Fotos Marktstand” that lie
  * uncertain because that device's clock is not synced.
  */
 import type { SessionView, SourceView } from "../../../shared/api/index.ts";

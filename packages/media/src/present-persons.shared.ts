@@ -4,12 +4,15 @@
  * are only read and written out, never guessed from the devices.
  */
 import type { Id, Person, ProjectStore } from "@feldspur/core";
-// Subpath instead of package root: the UI loads this file too (via `dataset.shared.ts` and `methods-table.shared.ts`).
+// Subpath instead of package root: the UI loads this file too (via `dataset` and `methods-table.shared.ts`). It lies
+// outside of `dataset` because the page of the embedded viewer needs it without the schemas that `dataset` loads.
 import { getPersonShort } from "@feldspur/core/person-short";
-import type { DatasetPerson } from "./dataset.shared.ts";
 
 /** A person who was present at a session: name, short label such as “TB” and, if entered, the ORCID iD. */
-export interface PresentPerson extends DatasetPerson {
+export interface PresentPerson {
+  name: string;
+  /** Only the 16 digits, without address. */
+  orcid?: string;
   /** The label entered, otherwise the initials; empty for a name without letters or digits. */
   short: string;
 }

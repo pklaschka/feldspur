@@ -6,13 +6,13 @@
  *
  * At every level of a source tree, a subfolder counts as one thing with everything in it, a file lying next to it as
  * another. What runs everywhere (`*.shared.ts`, with `index.shared.ts` as its door) counts apart from the rest of its
- * folder, since it cannot depend on it. Circles among the files of one folder are not meant here.
+ * folder: once the code runs, it does not depend on it. That it may take types from there stays out of account. Circles among the files of one folder are not meant here.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 
-/** `import … from "…"`, `export … from "…"` and `import "…"` at the start of a line, as the formatter writes them. */
-const IMPORT = /^(?:(?:import|export)\b[^;"']*?\bfrom\s+|import\s+)"(\.[^"]+)"/gm;
+/** `import … from "…"`, `export … from "…"` and `import "…"` at the start of a line, and `import("…")` anywhere. */
+const IMPORT = /(?:^(?:import|export)\b[^;"']*?\bfrom\s+|^import\s+|\bimport\()"(\.[^"]+)"/gm;
 
 /** How long the imports of a source tree are remembered: one run of the linter, but not a whole day in the editor. */
 const MAX_AGE_MS = 10_000;

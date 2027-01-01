@@ -81,7 +81,7 @@ dabei: Notiz zur Datei, Zeitfelder, Dialoge. „Zeile fertig“ hat seinen eigen
 | `model/recording/waveformMarks.ts`; `WaveformTilePicture.tsx`, `WaveformOverview.tsx`       | Kacheln von je einem Ausschnitt, Leiste über die ganze Aufnahme, Striche der Zeilen und Bänder der Notizen                                                                                                                                                                                             |
 | `NewTranscriptLineMark.tsx`                                                                 | gestrichelte Marke in der Wellenform: wo die nächste Zeile beginnt; steht ab dem ersten Zeichen still                                                                                                                                                                                                  |
 | `PlaybackControls.tsx`, `PlaybackRateMenu.tsx`, `usePlaybackCommands.ts`, `playbackRate.ts` | „Abspielen“, „− 5 s“, „+ 5 s“, „Tempo“ und ihre Tasten (F4, F8 oder F3, F9 oder F5, F7, Umschalt F7)                                                                                                                                                                                                   |
-| `AudioSourceChoice.tsx`                                                                     | „Ton hören von“ im Feld von `session` (`AudioSourceSelect`, `audioSources.ts` dort): Aufnahmen, die sich mit der offenen überschneiden; läuft die gewählte gerade nicht, sagt es eine Zeile                                                                                                            |
+| `AudioSourceChoice.tsx`                                                                     | „Ton hören von“ im Feld von `session` (`AudioSourceSelect`, dazu `model/playback/audioSources.ts`): Aufnahmen, die sich mit der offenen überschneiden; läuft die gewählte gerade nicht, sagt es eine Zeile                                                                                             |
 | `QuietPartsSwitch.tsx`                                                                      | „Leises anheben“: der gespeicherte Kompressor der gehörten Aufnahme, die einzige Stelle, an der das entschieden ist                                                                                                                                                                                    |
 
 Die Stelle meldet der Spieler dem gemeinsamen Abspielstand (`playback`), daher folgt die Marke der Minimap. Auf
@@ -256,7 +256,7 @@ Wiedergabespalte: `transcription-recording-video` (Entwurf `text-mitschreiben`),
 
 ## Tests
 
-`apps/desktop/test/room-transcription*.test.ts(x)`: Gegenstand und Vorgabe, Store, Zeilen der Liste, Suche,
+`apps/desktop/test/renderer/rooms/transcription/`: Gegenstand und Vorgabe, Store, Zeilen der Liste, Suche,
 Minimap, Notizen, und der Raum im Ganzen (Ankunft, ersetzte Adresse, Filter, Suche, Umordnen mit der Tastatur).
 Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersatzmedium),
 `-waveform-window`, `-audio-sources`, `-settings`, `-minimap-seek`, `-context-positions` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,

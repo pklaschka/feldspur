@@ -97,7 +97,7 @@ export const DB_FLOOR = -100;
 
 /**
  * The loudest value of a stored envelope (0 dB); 0 is `DB_FLOOR`. The time axis draws these values as they are
- * (`MAX_LOUDNESS` in `rooms/timeline/envelope.ts`), a test compares both.
+ * (`MAX_LOUDNESS` in `renderer/model/playback/envelope.ts`), a test compares both.
  */
 const MAX_PACKED_LEVEL = 250;
 
