@@ -5,6 +5,7 @@
  */
 import type { SourceKind } from "@feldspur/core";
 import type { SessionView, SourceView } from "../../shared/api/index.ts";
+import { compareFileNames } from "./fileName.ts";
 
 /** The kinds of recordings: sound and video. */
 const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);
@@ -23,24 +24,9 @@ export const CONTEXT_CHOICE = {
   none: "none",
 } as const satisfies Record<string, string>;
 
-/** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
-const FILE_NAME_ORDER = new Intl.Collator(undefined, { numeric: true });
-
 /** Whether a file is a recording: sound or video. Only recordings continue one another. */
 export function isRecording(source: SourceView) {
   return RECORDING_KINDS.has(source.sourceKind);
-}
-
-/**
- * Compares two file names for sorting, in the order a device numbers its files.
- *
- * @returns Negative if `fileName` comes first, positive if `otherFileName` does, 0 if they count as the same.
- * @example compareFileNames("REC2.WAV", "REC10.WAV") // negative
- * @example compareFileNames("IMG_0010.jpg", "IMG_0009.jpg") // positive
- * @example compareFileNames("C0001.MP4", "C0001.MP4") // 0
- */
-export function compareFileNames(fileName: string, otherFileName: string): number {
-  return FILE_NAME_ORDER.compare(fileName, otherFileName);
 }
 
 /**

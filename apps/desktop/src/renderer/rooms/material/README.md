@@ -65,21 +65,23 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   sie gezeigt sind, deshalb gibt die Seite die Reihenfolge mit. Was mit allen geschieht, steht in der Leiste
   (`SelectionBar`) und läuft im Hauptprozess als ein Schritt (`moveSources`, `removeSources`, `setSourcesKind`).
   Ziehen auf ein Gerät ist dasselbe wie „Anderes Gerät“ in der Leiste; ohne Zeiger geht alles über die Leiste.
+  Nach einem Schritt aus der Leiste ist sie weg, und der Fokus steht auf dem Kästchen der ersten betroffenen Datei, die
+  noch in der Liste ist, sonst auf dem Hauptbereich (`fileRows/focusFirstFileRow.ts`).
   Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
 - Mehrere Aufnahmen hängt die Leiste auf einmal aneinander („Aneinanderhängen“, `model/recordingChain.ts`): ab zwei
   Aufnahmen einer Art von einem Gerät setzt danach jede die davor fort (Folgeaufnahmen). Die Reihenfolge kommt aus den
-  Anfangszeiten, wenn jede Aufnahme einen eigenen Zeitbeleg hat, sonst aus den Nummern der Dateinamen; die Meldung
-  nennt sie. Was schon mit anderen verknüpft war, bleibt es: Die erste behält die Aufnahme davor, eine nicht gewählte
+  Anfangszeiten, wenn die Geräteuhr sie für jede zeigt oder jede eine Lage hat, die nicht von der Aufnahme davor kommt,
+  sonst aus den Nummern der Dateinamen; die Meldung nennt sie. Was schon mit anderen verknüpft war, bleibt es: Die erste behält die Aufnahme davor, eine nicht gewählte
   danach setzt jetzt die letzte fort. Sind die gewählten schon eine Kette, steht dort „Voneinander lösen“. Die Dateien
   ohne Gerät bekommen den Knopf nicht, sie können von verschiedenen stammen. Von selbst verknüpft Feldspur beim
-  Einsammeln nur GoPro-Kapitel, und nur neue: Was jemand gelöst hat, bleibt gelöst. Die Meldung nach dem Einsammeln
+  Einsammeln nur GoPro-Kapitel, nur neue und nur, wo die Namen eindeutig sind: Was jemand gelöst hat, bleibt gelöst. Die Meldung nach dem Einsammeln
   sagt es (#410).
 - Während die Auswahl gezogen wird, zeigt jedes Gerät nur seine ersten drei Dateien und darunter „noch 4 Videos“
   (`splitFilesAtFold` in `model/devices.ts`), auch ein Gerät, aus dem gezogen wird, und die Gruppe „Ohne Gerät“ (#446).
   So liegt jedes Gerät in Reichweite des Zeigers, und man sieht trotzdem, was darin steckt; ein Gerät mit höchstens
   drei Dateien bleibt, wie es ist. Beim Einklappen rollt die Liste so, dass das Gerät, aus dem gezogen wird, unter dem
   Zeiger bleibt; am Anfang und Ende der Liste geht das nicht immer. Darum nimmt ein Gerät erst etwas an, wenn der
-  Zeiger sich vom Anfang des Ziehens entfernt hat (`hasPointerMovedAway`), sonst legte sofortiges Loslassen die
+  Zeiger sich vom Anfang des Ziehens entfernt hat (`canDropYet`), sonst legte sofortiges Loslassen die
   Dateien zum falschen.
   Endet das Ziehen (abgelegt oder abgebrochen), klappen sie wieder auf. Die eingeklappten Zeilen bleiben dabei im
   Dokument (`inert`, `data-folded-away`), die Liste schneidet sie ab: Eine gezogene Zeile, die verschwände, bekäme ihr

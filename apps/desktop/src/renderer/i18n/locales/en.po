@@ -940,8 +940,8 @@ msgstr "{lineCount, plural, one {# line} other {# lines}}"
 
 #. Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone
 #: apps/desktop/src/renderer/rooms/material/collecting/collectText.ts
-msgid "{linkedGoProChapterCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Lösen kannst du es im Menü der Datei.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Lösen kannst du sie im Menü der Datei.}}"
-msgstr "{linkedGoProChapterCount, plural, one {One GoPro chapter now continues the chapter before it. You can undo this in the file's menu.} other {# GoPro chapters now continue the chapter before them. You can undo this in the file's menu.}}"
+msgid "{linkedGoProChapterCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und nimm „Voneinander lösen“.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und nimm „Voneinander lösen“.}}"
+msgstr "{linkedGoProChapterCount, plural, one {One GoPro chapter now continues the chapter before it. Wrong? Choose both and press “Unchain”.} other {# GoPro chapters now continue the chapter before them. Wrong? Choose the chapters and press “Unchain”.}}"
 
 #. Dialog “Ordner geprüft”: every file of the checksum list is unchanged; #: their number
 #: apps/desktop/src/renderer/rooms/export/exportFolder/FolderCheckDialog.tsx

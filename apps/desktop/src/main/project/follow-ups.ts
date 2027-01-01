@@ -8,6 +8,7 @@
  */
 import type { ProjectStore, Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
+import { getContinuedSourceIds } from "../../shared/continued-recordings.ts";
 import { getSessionOfSources } from "../material/index.ts";
 
 const E = defineErrors("main/follow-ups", {
@@ -26,6 +27,8 @@ const AV_KINDS = new Set(["audio", "video"]);
 /**
  * Link GoPro chapters after collecting: the camera itself splits a long recording into numbered files (GX01xxxx →
  * GX02xxxx). Nothing else is linked automatically: a recording started by hand right after another is no follow-up.
+ * The camera uses its file names again, for example on another card; where several files could be the two chapters, none
+ * is linked.
  *
  * @param addedSourceIds The files that were just collected. Chapters that were there before stay as they are, so a
  *   link someone removed does not come back.
@@ -35,23 +38,23 @@ export function linkGoProChapters(store: ProjectStore, sessionId: string, addedS
   const recordings = store
     .listSources(sessionId)
     .filter((source) => AV_KINDS.has(source.sourceKind) && source.deviceId);
-  const continuedSourceIds = new Set(recordings.map((recording) => recording.continuesSourceId).filter(Boolean));
-  let linkedCount = 0;
-  for (const chapter of recordings) {
-    if (chapter.continuesSourceId) continue;
-    const previousChapter = recordings.find(
-      (recording) =>
-        recording.deviceId === chapter.deviceId &&
-        recording.sourceKind === chapter.sourceKind &&
-        guessNextGoProChapter(recording.fileName) === chapter.fileName.toUpperCase(),
+  const continuedSourceIds = new Set(recordings.map((recording) => recording.continuesSourceId));
+  const unlinkedChapters = recordings.filter((recording) => !recording.continuesSourceId);
+  const chaptersWithoutNext = recordings.filter((recording) => !continuedSourceIds.has(recording.id));
+  const linksToAdd = unlinkedChapters.flatMap((chapter) => {
+    const [previousChapter, ...otherPreviousChapters] = chaptersWithoutNext.filter((recording) =>
+      isNextGoProChapter(chapter, recording),
     );
-    if (!previousChapter || continuedSourceIds.has(previousChapter.id)) continue;
-    if (!addedSourceIds.has(chapter.id) && !addedSourceIds.has(previousChapter.id)) continue;
-    store.updateSource(chapter.id, { continuesSourceId: previousChapter.id });
-    continuedSourceIds.add(previousChapter.id);
-    linkedCount++;
+    if (!previousChapter || otherPreviousChapters.length > 0) return [];
+    const fittingChapters = unlinkedChapters.filter((recording) => isNextGoProChapter(recording, previousChapter));
+    if (fittingChapters.length > 1) return [];
+    const isNew = addedSourceIds.has(chapter.id) || addedSourceIds.has(previousChapter.id);
+    return isNew ? [{ chapterId: chapter.id, previousChapterId: previousChapter.id }] : [];
+  });
+  for (const { chapterId, previousChapterId } of linksToAdd) {
+    store.updateSource(chapterId, { continuesSourceId: previousChapterId });
   }
-  return linkedCount;
+  return linksToAdd.length;
 }
 
 /**
@@ -100,11 +103,11 @@ export function separateRecordings(store: ProjectStore, sourceIds: readonly stri
   const sessionId = getSessionOfSources(store, sourceIds);
   const sourceById = new Map(store.listSources(sessionId).map((source) => [source.id, source]));
   const separatedIds = new Set(sourceIds);
-  const laterIds = [...separatedIds].filter((sourceId) =>
+  const idsContinuingAnother = [...separatedIds].filter((sourceId) =>
     getContinuedSourceIds(sourceById, sourceId).some((continuedSourceId) => separatedIds.has(continuedSourceId)),
   );
   store.transaction(() => {
-    for (const sourceId of laterIds) store.updateSource(sourceId, { continuesSourceId: null });
+    for (const sourceId of idsContinuingAnother) store.updateSource(sourceId, { continuesSourceId: null });
   });
   return sessionId;
 }
@@ -124,13 +127,7 @@ export function setFollows(store: ProjectStore, sourceId: string, prevId: string
   if (previous.durationMs === null) throw E.lengthUnknown({ label: previous.label });
   // No cycles: prev must not (indirectly) follow sourceId.
   const byId = new Map(store.listSources(source.sessionId).map((sessionSource) => [sessionSource.id, sessionSource]));
-  for (
-    let current: string | null = prevId, steps = 0;
-    current && steps < byId.size + 1;
-    current = byId.get(current)?.continuesSourceId ?? null, steps++
-  ) {
-    if (current === sourceId) throw E.followCycle();
-  }
+  if (prevId === sourceId || getContinuedSourceIds(byId, prevId).includes(sourceId)) throw E.followCycle();
   const taken = [...byId.values()].find(
     (sessionSource) => sessionSource.continuesSourceId === prevId && sessionSource.id !== sourceId,
   );
@@ -153,27 +150,24 @@ function findSourceIdBeforeChain(
   return continuedSourceIds[earliestChainedIndex + 1] ?? null;
 }
 
-/** The recordings a recording continues, directly or through others, the nearest first. */
-function getContinuedSourceIds(sourceById: ReadonlyMap<string, Source>, sourceId: string): string[] {
-  const continuedSourceIds: string[] = [];
-  let continuedSourceId = sourceById.get(sourceId)?.continuesSourceId;
-  // A project file with a circle in it must not hang the app.
-  while (continuedSourceId && !continuedSourceIds.includes(continuedSourceId)) {
-    continuedSourceIds.push(continuedSourceId);
-    continuedSourceId = sourceById.get(continuedSourceId)?.continuesSourceId;
-  }
-  return continuedSourceIds;
+/** Whether a file is the next chapter after `previousChapter` by its name, from the same device. */
+function isNextGoProChapter(chapter: Source, previousChapter: Source): boolean {
+  return (
+    chapter.deviceId === previousChapter.deviceId &&
+    chapter.sourceKind === previousChapter.sourceKind &&
+    chapter.fileName.toUpperCase() === getNextGoProChapterFileName(previousChapter.fileName)
+  );
 }
 
 /**
  * The name of the next chapter of a GoPro recording (also GH and GL), `null` for any other file.
  *
- * @example guessNextGoProChapter("GX010123.MP4") // "GX020123.MP4"
- * @example guessNextGoProChapter("gh090123.mp4") // "GH100123.MP4"
- * @example guessNextGoProChapter("GX990123.MP4") // null
- * @example guessNextGoProChapter("C0001.MP4") // null
+ * @example getNextGoProChapterFileName("GX010123.MP4") // "GX020123.MP4"
+ * @example getNextGoProChapterFileName("gh090123.mp4") // "GH100123.MP4"
+ * @example getNextGoProChapterFileName("GX990123.MP4") // null
+ * @example getNextGoProChapterFileName("C0001.MP4") // null
  */
-function guessNextGoProChapter(fileName: string): string | null {
+function getNextGoProChapterFileName(fileName: string): string | null {
   const match = /^(G[HXL])(\d{2})(\d{4})(\.\w+)$/i.exec(fileName);
   if (!match) return null;
   const next = Number(match[2]) + 1;

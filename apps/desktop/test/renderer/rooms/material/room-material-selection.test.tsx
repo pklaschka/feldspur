@@ -291,6 +291,34 @@ describe("the bar of chosen files", () => {
     expect(getBar()).toBeNull();
   });
 
+  it("leaves the focus on the first file that is still there after a step, otherwise on the list", async () => {
+    // Given: a session that V-01 leaves, while V-02 and V-04 go to the recorder
+    const sources = sessionView.sources
+      .filter((source) => source.id !== "v1")
+      .map((source) => (["v2", "v4"].includes(source.id) ? { ...source, deviceId: "recorder" } : source));
+    const withoutVideos = sources.filter((source) => source.sourceKind !== "video");
+    await openRoom({
+      moveSources: async () => ({ ...sessionView, sources }),
+      removeSources: async () => ({ ...sessionView, sources: withoutVideos }),
+    });
+    for (const sourceId of ["v1", "v4", "v2"]) await click(getCheckbox(sourceId));
+
+    // When: a step moves the rows to another device
+    await click(getBarButton("Anderes Gerät"));
+    await click(getBar()!.querySelector('[role="menuitem"]'));
+    await act(settle);
+    // Then
+    expect(getFileRow("v2").closest("section")!.getAttribute("aria-label")).toBe("Rekorder");
+    expect(document.activeElement).toBe(getCheckbox("v2"));
+
+    // When: a step takes every chosen file away
+    await click(getCheckbox("v2"));
+    await click(getBarButton("Aus dem Einsatz nehmen"));
+    await act(settle);
+    // Then
+    expect(document.activeElement).toBe(document.querySelector("main"));
+  });
+
   it("puts them under another device, leaving out the one that holds them all", async () => {
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
@@ -526,8 +554,9 @@ describe("dragging the chosen files", () => {
     expect(getDevice(1).textContent).not.toContain("Loslassen");
     expect(moveSources).not.toHaveBeenCalled();
 
-    // When: it has moved away and comes back
-    await drag(getDevice(3), "dragover", CHOSEN, 600);
+    // When: it has moved away inside the file's own device, which takes no drop, and comes back
+    await drag(getDevice(2), "dragover", CHOSEN, 600);
+    expect(getDevice(2).textContent).not.toContain("Loslassen");
     await drag(getDevice(1), "dragover", CHOSEN, 410);
     await drag(getDevice(1), "drop", CHOSEN, 410);
     // Then
@@ -583,6 +612,31 @@ describe("dragging the chosen files", () => {
 
     // Then
     await vi.waitFor(() => expect(scrollArea.scrollTop).toBe(338));
+  });
+
+  it("leaves the list to the next drag when that begins before the devices have unfolded", async () => {
+    // Given: a list scrolled down, whose drag ends
+    await openRoom();
+    const scrollArea = document.querySelector("main")!;
+    scrollArea.style.overflowY = "auto";
+    vi.spyOn(scrollArea, "scrollHeight", "get").mockReturnValue(2000);
+    vi.spyOn(scrollArea, "clientHeight", "get").mockReturnValue(500);
+    scrollArea.scrollTop = 338;
+    await drag(getFileRow("v1"), "dragstart", []);
+    const animationFrames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => animationFrames.push(callback));
+    await drag(getFileRow("v1"), "dragend", []);
+
+    // When: the next one begins before a frame was drawn, and the list is scrolled
+    await drag(getFileRow("v1"), "dragstart", []);
+    scrollArea.scrollTop = 120;
+    for (const callback of animationFrames) callback(0);
+    await act(settle);
+
+    // Then
+    expect(animationFrames.length).toBeGreaterThan(0);
+    expect(scrollArea.scrollTop).toBe(120);
+    vi.restoreAllMocks();
   });
 
   it("takes no drop on the device that holds all chosen files, and none of files from the system", async () => {
