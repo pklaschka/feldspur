@@ -5,6 +5,7 @@ import { SOURCE_KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
 import { EnlargeButton, Icon, Progress } from "../../../ui/index.ts";
 import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/index.ts";
 import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
+import { useVideoClickHandlers } from "./useVideoClickHandlers.ts";
 import styles from "./RecordingPicture.module.css";
 
 /** Properties of `RecordingPicture`. */
@@ -19,7 +20,8 @@ export interface RecordingPictureProps {
 
 /**
  * The picture of the open recording in the playback column: the video without controls of its own (a click plays or
- * pauses, a double click or “Groß ansehen” in its corner asks to open it in the lightbox, `onOpenLightbox`), for a sound recording
+ * pauses, a double click or “Groß ansehen” in its corner asks to open it in the lightbox, `onOpenLightbox`, and leaves
+ * the playback alone), for a sound recording
  * a flat area with the icon of its kind. With it, large, the time of day at the point
  * and the point (“10:41:34 Stelle 8:22”; without a place on the time axis only the point): below a video, so nothing
  * of it is covered, and in the flat area of a sound recording. A progress bar shows while the media element loads. It
@@ -32,6 +34,9 @@ export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPi
   const isLoading = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "loading");
   const isUnplayable = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "unplayable");
   const canOpenLightbox = source.sourceKind === "video" && !isUnplayable;
+  const videoClickHandlers = useVideoClickHandlers(player.togglePlayback, () => {
+    if (canOpenLightbox) onOpenLightbox();
+  });
   // `crossOrigin` before the address: only a player loaded this way can be given its volume (`applyVolume`). The key
   // gives every recording an element of its own, so nothing of the last one is left in it.
   const mediaProps = {
@@ -50,10 +55,12 @@ export function RecordingPicture({ source, player, onOpenLightbox }: RecordingPi
             {...mediaProps}
             className={styles.video}
             playsInline
-            onMouseDown={keepTranscriptLineInWorkOnPress}
-            onClick={player.togglePlayback}
-            // Its two clicks have played and paused (or the reverse): the playback is as it was.
-            onDoubleClick={() => canOpenLightbox && onOpenLightbox()}
+            onMouseDown={(event) => {
+              keepTranscriptLineInWorkOnPress(event);
+              videoClickHandlers.onMouseDown(event);
+            }}
+            onClick={videoClickHandlers.onClick}
+            onDoubleClick={videoClickHandlers.onDoubleClick}
           />
         ) : (
           <>

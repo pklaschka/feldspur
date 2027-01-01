@@ -191,9 +191,11 @@ export type ChangedFileDetail = keyof typeof CHANGED_FILE_DETAIL_COLUMNS;
  * ID, so the third part of the ID is new for every session with a sound recording (accepted before the first release,
  * Zuri, 26.12.2026). 12: a recording that begins before the montage or after its end (idle time there does not make the
  * montage longer) is listed in the session transcript and says that the montage leaves it out; so do its transcript
- * lines and claps. The third part of the montage ID is new for these sessions, all others keep theirs.
+ * lines and claps. The third part of the montage ID is new for these sessions, all others keep theirs. 13: in the HTML
+ * file a double click on the video no longer interrupts the playback. Only the file's script is new, so the hash and the
+ * montage ID stay.
  */
-export const FINGERPRINT_VERSION = 12;
+export const FINGERPRINT_VERSION = 13;
 
 /** The settings that describe the montage video: they only count with a montage video then and now. */
 const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([

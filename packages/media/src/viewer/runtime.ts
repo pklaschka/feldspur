@@ -1351,11 +1351,34 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("back").addEventListener("click", () => setFollow(true));
   getElement("follow").addEventListener("click", () => setFollow(!state.isFollowing));
   getElement("play").addEventListener("click", () => setPlaying(!state.isPlaying));
+  // On the video a click plays or pauses, a double click switches full screen and leaves the playback alone. The browser
+  // reports two clicks before the double click; acting on the first at once would make the playback stutter. So the first
+  // click waits for a moment, and the second press cancels it. In a double click slower than the wait, the first click
+  // has already played or paused, and the second one takes that back. The app's room “Transkription” does the same
+  // (`useVideoClickHandlers.ts`).
+  const SECOND_PRESS_WAIT_DURATION_MS = 200;
+  const SECOND_CLICK_COUNT = 2;
+  let waitingVideoClickTimer = 0;
+  let hasFirstVideoClickToggled = false;
+  const isOnMissingVideo = (event: MouseEvent) => !!(event.target as HTMLElement).closest(".video-missing");
+  getElement("video").addEventListener("mousedown", (event) => {
+    if (event.detail === SECOND_CLICK_COUNT) clearTimeout(waitingVideoClickTimer);
+  });
   getElement("video").addEventListener("click", (event) => {
-    if (!(event.target as HTMLElement).closest(".video-missing")) setPlaying(!state.isPlaying);
+    if (isOnMissingVideo(event)) return;
+    if (event.detail === SECOND_CLICK_COUNT) {
+      if (hasFirstVideoClickToggled) setPlaying(!state.isPlaying);
+      return;
+    }
+    clearTimeout(waitingVideoClickTimer);
+    hasFirstVideoClickToggled = false;
+    waitingVideoClickTimer = setTimeout(() => {
+      hasFirstVideoClickToggled = true;
+      setPlaying(!state.isPlaying);
+    }, SECOND_PRESS_WAIT_DURATION_MS) as unknown as number;
   });
   getElement("video").addEventListener("dblclick", (event) => {
-    if (!(event.target as HTMLElement).closest(".video-missing")) toggleFullscreen();
+    if (!isOnMissingVideo(event)) toggleFullscreen();
   });
   /** To the line before (−1) or after (1) the current one; episode heads and hidden lines do not count. */
   function stepLine(direction: number) {
