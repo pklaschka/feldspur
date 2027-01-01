@@ -9,7 +9,7 @@ body,
 }
 
 html {
-  /* The browser's own checkboxes, sliders and progress bars in the app's terracotta. */
+  /* `accent-color`: the browser's own checkboxes, sliders and progress bars in the app's terracotta. */
   accent-color: var(--accent);
   caret-color: var(--accent);
   scrollbar-color: var(--line-2) transparent;

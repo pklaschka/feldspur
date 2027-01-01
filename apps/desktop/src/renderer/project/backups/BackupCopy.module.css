@@ -19,7 +19,8 @@
     position-area: block-end span-inline-start;
     position-try-fallbacks: flip-block;
     color: var(--ink);
-    /* It stands in the table's last cell, which aligns to the end; the sheet reads from the start. */
+    /* `text-align`: the table's last cell, where the sheet stands, aligns to the end; the sheet reads from the
+       start. */
     text-align: start;
     background-color: var(--panel);
     border: var(--hairline) solid var(--line);

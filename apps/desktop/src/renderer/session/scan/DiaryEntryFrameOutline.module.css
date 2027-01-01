@@ -20,7 +20,7 @@
     inset-inline-start: var(--frame-left);
     inline-size: var(--frame-width);
     block-size: var(--frame-height);
-    /* The area inside lets the pointer through: further frames can be drawn in it. */
+    /* `pointer-events`: the area inside lets the pointer through, so further frames can be drawn in it. */
     pointer-events: none;
     border: var(--frame-border-width) solid var(--frame-color);
     border-radius: var(--radius-row);

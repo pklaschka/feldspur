@@ -153,7 +153,7 @@
 
       &::-webkit-slider-runnable-track {
         block-size: var(--slider-track-height);
-        /* The part up to the thumb is filled (design); the viewer's script says how far. */
+        /* `background`: the part up to the thumb is filled (design); the viewer's script says how far. */
         background: linear-gradient(to right, var(--accent) var(--volume), var(--control-border) 0);
         border-radius: var(--radius-round);
       }

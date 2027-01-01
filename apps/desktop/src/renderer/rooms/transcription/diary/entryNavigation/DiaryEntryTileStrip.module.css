@@ -21,6 +21,7 @@
     --tile-size: calc(6 * var(--grid));
     /* Room for the focus ring, which the scrolling list would cut off. */
     --ring-room: calc(var(--focus-width) + var(--focus-offset));
+
     /* Its tiles measure their place against it (`offsetTop`). */
     position: relative;
     display: flex;

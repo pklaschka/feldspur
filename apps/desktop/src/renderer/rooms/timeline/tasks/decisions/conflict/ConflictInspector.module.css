@@ -51,7 +51,7 @@
     min-inline-size: 0;
     font-size: var(--text-small);
     color: var(--muted);
-    /* Whole, on several lines if need be: here the name is what one looks up. */
+    /* `overflow-wrap`: the whole name, on several lines if need be, as it is what one looks up here. */
     overflow-wrap: anywhere;
     user-select: none;
   }

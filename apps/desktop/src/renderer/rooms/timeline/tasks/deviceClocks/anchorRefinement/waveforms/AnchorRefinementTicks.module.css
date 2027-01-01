@@ -9,7 +9,6 @@
     position: relative;
     block-size: calc(var(--stroke-height) + 1lh);
     padding-block-start: var(--stroke-height);
-
     /* Lies under the inside of the area above, not under its frame. */
     margin-inline: var(--hairline);
     font-size: var(--text-label);

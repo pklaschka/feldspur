@@ -53,9 +53,10 @@
       block-size: var(--handle-size);
       margin-block: auto;
       color: var(--muted);
-      /* The press starts a drag, not a scroll or a selection. */
+      /* `touch-action`: the press starts a drag, not a scroll. */
       touch-action: none;
       cursor: grab;
+      /* `user-select`: nor does the press select anything. */
       user-select: none;
 
       &:hover {

@@ -58,6 +58,28 @@ describe("Rules for stylesheets", () => {
   });
 });
 
+describe("Empty lines in a block", () => {
+  it.each`
+    scenario                                  | given                                                   | fixed
+    ${"variables, then a property"}           | ${["--gap: 1ch;", "gap: 0;"]}                           | ${["--gap: 1ch;", "", "gap: 0;"]}
+    ${"a comment above the property"}         | ${["--gap: 1ch;", "/* Why. */", "gap: 0;"]}             | ${["--gap: 1ch;", "", "/* Why. */", "gap: 0;"]}
+    ${"a comment beside the variable"}        | ${["--gap: 1ch; /* Why. */", "gap: 0;"]}                | ${["--gap: 1ch; /* Why. */", "", "gap: 0;"]}
+    ${"an empty line among properties"}       | ${["gap: 0;", "", "margin: 0;"]}                        | ${["gap: 0;", "margin: 0;"]}
+    ${"the same above a comment"}             | ${["gap: 0;", "", "/* Why. */", "margin: 0;"]}          | ${["gap: 0;", "/* Why. */", "margin: 0;"]}
+    ${"a variable sorted to the top"}         | ${["gap: 0;", "/* Why. */", "margin: 0;", "--a: 1ch;"]} | ${["--a: 1ch;", "", "gap: 0;", "/* Why. */", "margin: 0;"]}
+    ${"empty lines among variables may stay"} | ${["--a: 1ch;", "", "--b: 2ch;", "", "gap: 0;"]}        | ${["--a: 1ch;", "", "--b: 2ch;", "", "gap: 0;"]}
+  `("$scenario", async ({ given, fixed }) => {
+    const codeFilename = join(RENDERER, "styles/base.css");
+    const { code } = await stylelint.lint({ code: writeBlock(given), codeFilename, config, fix: true });
+    expect(code).toBe(writeBlock(fixed));
+  });
+});
+
+/** A rule with these lines in its block. */
+function writeBlock(lines: string[]): string {
+  return ["body {", ...lines.map((line) => (line ? `  ${line}` : "")), "}", ""].join("\n");
+}
+
 /** Names of the rules that fire on this stylesheet, sorted. */
 async function getFiredRules(file: string, code: string): Promise<string[]> {
   const { results } = await stylelint.lint({ code, codeFilename: join(RENDERER, file), config });

@@ -180,7 +180,8 @@
     /* The left column: picture, playback bar and the sheet of the time line below one another. The picture takes
        the height the others leave, as far as its width allows; what is left over stays empty at the bottom. */
     .stage {
-      /* By name: the video stage in between is a container of the viewer's own, but has no box here to measure. */
+      /* `container`: by name, as the video stage in between is a container of the viewer's own, but has no box here
+         to measure. */
       container: stage-column / inline-size;
       overflow: hidden auto;
     }

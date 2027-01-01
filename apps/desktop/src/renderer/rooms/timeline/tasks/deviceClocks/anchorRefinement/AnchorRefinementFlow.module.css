@@ -9,7 +9,8 @@
     gap: var(--space-4);
     align-items: start;
     padding: var(--space-3) var(--space-4);
-    /* Opening scrolls to it (`useScrolledIntoView`): the edge of the task panel stays in view, too. */
+    /* `scroll-margin-block`: opening scrolls to it (`useScrolledIntoView`), and the edge of the task panel stays in view,
+       too. */
     scroll-margin-block: var(--space-5);
     border-block-start: var(--hairline) solid var(--line);
 

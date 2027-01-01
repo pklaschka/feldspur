@@ -54,6 +54,7 @@
   .mainArea {
     /* Width of the main area with its scrollbar: measured against `.page`, the container around it. */
     --main-area-width: 100cqi;
+
     /* Text for screen readers only (`[data-visually-hidden]`) is positioned: it scrolls with this area, instead of
        making the window itself scroll a second time. */
     position: relative;

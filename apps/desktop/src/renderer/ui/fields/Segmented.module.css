@@ -18,7 +18,8 @@
        choice and that one looked wider than the others (Zuri, 20.12.2026). `data-fill` spreads the choices instead. */
     inline-size: fit-content;
     max-inline-size: 100%;
-    /* Higher where the frame is too narrow for its words: they break inside their segment, nothing runs out of it. */
+    /* `min-block-size`: higher where the frame is too narrow for its words. They break inside their segment, nothing
+       runs out of it. */
     min-block-size: var(--control-height);
     font-size: var(--text-small);
     background-color: var(--panel);

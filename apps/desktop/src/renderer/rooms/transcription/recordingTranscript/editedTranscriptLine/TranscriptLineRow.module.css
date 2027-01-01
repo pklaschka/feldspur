@@ -15,11 +15,11 @@
     grid-template-columns: var(--time-column-width) var(--speaker-column-width) minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     align-items: baseline;
+    /* `contain-intrinsic-block-size`: the guess keeps the scroll bar steady until a row was seen once; then its real
+       height is remembered. */
     contain-intrinsic-block-size: auto var(--row-height-guess);
     padding: var(--space-2) var(--space-5) var(--space-2) var(--space-6);
-
-    /* Thousands of lines: rows out of sight are not laid out; the guess keeps the scroll bar steady until a row was
-       seen once (then its real height is remembered). */
+    /* `content-visibility`: of thousands of lines, those out of sight are not laid out. */
     content-visibility: auto;
     line-height: var(--leading-body);
 

@@ -6,7 +6,7 @@
   .sessionHead {
     flex: none;
     padding: var(--space-3) var(--space-6) 0;
-    /* The tools measure themselves by the header's width (`PageHead.module.css`). */
+    /* `container-type`: the tools measure themselves by the header's width (`PageHead.module.css`). */
     container-type: inline-size;
     background-color: var(--panel);
     border-block-end: var(--hairline) solid var(--line);

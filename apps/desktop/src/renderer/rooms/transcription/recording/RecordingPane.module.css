@@ -32,6 +32,7 @@
       (100cqi - var(--room-width-in-design)) * var(--growing-share),
       max(0px, var(--recording-pane-width-most) - var(--recording-pane-width-in-design))
     );
+
     /*
      * What is only read out stays inside the scrolling column; placed against the page, it would make that one scroll.
      */
@@ -43,8 +44,8 @@
     inline-size: calc(var(--recording-pane-width) + var(--recording-pane-growth));
     padding: var(--space-4);
     /*
-     * The scrollbar's room is always kept, and taken out of the room at that edge: the parts are as wide whether the
-     * column scrolls or not, and “Ausschnitt” and “Leises anheben” stay on one line as in the design.
+     * The scrollbar's room is always kept (`scrollbar-gutter`), and taken out of this padding: the parts are as wide
+     * whether the column scrolls or not, and “Ausschnitt” and “Leises anheben” stay on one line as in the design.
      */
     padding-inline-end: var(--space-2);
     overflow-y: auto;

@@ -102,6 +102,9 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
   benannte Konstante (`FIELD_FRAME` aus `Input.tsx`), statt die Regeln zu kopieren. Der zweite setzt in seinem Module
   nur, was der Rahmen offen lässt, damit die Reihenfolge der Dateien nichts entscheidet.
 - **Kommentare wie im übrigen Code:** englisch, und sie sagen, warum eine Regel so ist, wenn man es nicht sieht.
+- **Ein Kommentar im Block gilt nur der einen Eigenschaft direkt darunter.** Beim Sortieren wandert er mit ihr, andere
+  Eigenschaften rücken nach. Was zwei Eigenschaften erklärt, bekommt zwei Kommentare. Könnte man ihn auch auf die
+  nächste Zeile beziehen, nennt er seine Eigenschaft zuerst (``/* `content-visibility`: … */``).
 
 Gibt ein Aufrufer einem Baustein eine Klasse mit (`className={styles.way}`), landet sie am äußersten Element. Sie
 steht in `@layer app` und gewinnt damit gegen den Baustein.
@@ -117,10 +120,11 @@ etwa für einen Handler, heißt es `dialogContent`. Prüft `feldspur/css-module-
 ## Was geprüft wird
 
 - **Stylelint** (`vp run lint:css`, Teil von `vp run check`; `stylelint.config.mjs`): keine ausgeschriebenen Farben,
-  Schriftgrößen, Rundungen und Dauern außerhalb von `tokens.css`; Klassen in camelCase; dazu zwei eigene Regeln
+  Schriftgrößen, Rundungen und Dauern außerhalb von `tokens.css`; Klassen in camelCase; dazu vier eigene Regeln
   (`scripts/lint/stylelint-feldspur.mjs`): `feldspur/known-tokens` (jede `var(--name)` gibt es in `tokens.css` oder
   in der Datei selbst), `feldspur/module-shape` (Ebene, Hauptklasse, kein Präfix, zwei Klassen nur als
-  geschachtelte Variante `&.primary`) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `100vw`/`100vh` und `em`; in Rechnungen gar keine).
+  geschachtelte Variante `&.primary`), `feldspur/named-lengths` (keine nackten Längen außer `0`, `100vw`/`100vh` und `em`; in Rechnungen gar keine)
+  und `feldspur/empty-lines` (eine Leerzeile zwischen Variablen und Eigenschaften, keine unter den Eigenschaften).
   Die Reihenfolge im Block ist fest: Variablen, Eigenschaften, geschachtelte Selektoren. Die Eigenschaften sortiert
   `stylelint-order` nach Recess (erst `display` und Lage, dann Maße, Schrift und Farben, `user-select` weit hinten).
   Niemand sortiert von Hand, das macht `vp run fix`.

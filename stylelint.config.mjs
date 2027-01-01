@@ -38,10 +38,7 @@ export default {
       { unspecified: "bottomAlphabetical" },
     ],
     // One empty line between variables and properties, none among the properties: sorting would carry it elsewhere.
-    "declaration-empty-line-before": [
-      "always",
-      { except: ["after-declaration", "first-nested"], ignore: ["after-comment", "inside-single-line-block"] },
-    ],
+    "feldspur/empty-lines": true,
   },
   overrides: [
     {

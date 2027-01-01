@@ -13,7 +13,6 @@
     inline-size: var(--picture-width);
     max-inline-size: none;
     block-size: var(--picture-height);
-
     /* The waveform that stands still: a calm surface, in the color of text. */
     color: var(--ink-2);
     pointer-events: none;

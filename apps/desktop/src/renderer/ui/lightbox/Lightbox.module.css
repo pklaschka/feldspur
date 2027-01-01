@@ -23,8 +23,9 @@
     overflow: hidden;
     color: var(--ink);
     /*
-     * An operating surface: a drag over stage, seek bar, thumbnail pager, legend, buttons or counter marks nothing. What one may want to
-     * copy says so itself (`user-select: text`): the file's name here, the description and what went wrong elsewhere.
+     * `user-select`: an operating surface, so a drag over stage, seek bar, thumbnail pager, legend, buttons or counter
+     * marks nothing. What one may want to copy says so itself (`user-select: text`): the file's name here, the
+     * description and what went wrong elsewhere.
      */
     user-select: none;
     background-color: var(--picture-ground);
