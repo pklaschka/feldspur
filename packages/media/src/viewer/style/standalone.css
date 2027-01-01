@@ -16,7 +16,7 @@
     --step-line-width: 2px;
     --shortcut-dialog-width: 56rem;
     --shortcut-column-min-width: 20rem;
-    --shortcut-keys-width: 10rem;
+    --shortcut-keys-width: 9rem; /* as on the sheet “Alle Tasten” of the app */
     --shortcut-row-padding: 3px;
     /* A key with one letter is as wide as it is high. */
     --single-key-width: 1.25rem;
@@ -340,8 +340,17 @@
       }
     }
 
+    /* As in the app: a wider gap between two commands than after the comma's key, so the comma belongs to that key. */
     & dt {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-2);
+      align-items: baseline;
       color: var(--muted);
+
+      & > span {
+        white-space: nowrap;
+      }
     }
 
     & dd {
@@ -352,6 +361,13 @@
       min-inline-size: var(--single-key-width);
       color: var(--ink);
       box-shadow: 0 var(--hairline) 0 var(--line-2);
+    }
+  }
+
+  /* A phone: the keys keep just enough room for “Umschalt Mausrad”, the words get the rest. */
+  @media (width < 600px) {
+    .keyboard-shortcut-columns {
+      --shortcut-keys-width: 7.5rem;
     }
   }
 

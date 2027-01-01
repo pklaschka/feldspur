@@ -4,8 +4,11 @@
  */
 import { CLOSE_ICON, ICON, escapeHtml, formatSvg } from "./html-parts.ts";
 
-/** One row of the key overview: the keys, and what they do. Both are HTML. */
-type KeyboardShortcut = readonly [keysHtml: string, actionHtml: string];
+/**
+ * One row of the key overview, in HTML: the keys, and what they do. Each part of the keys stays on one line, with the
+ * “oder” before and the comma after it.
+ */
+type KeyboardShortcut = readonly [keyPartsHtml: readonly string[], actionHtml: string];
 
 /** The enlarged picture. */
 const LIGHTBOX_HTML = `<dialog id="lightbox" aria-labelledby="lightbox-heading">
@@ -120,62 +123,69 @@ ${formatTextShortcutsHtml()}
 </dialog>`;
 }
 
-/** Playing, and going to another point in time. */
+/** The group “Abspielen und springen”: the keys that play, go to another time and change the speed. */
 function formatPlaybackShortcutsHtml(hasEpisodes: boolean): string {
   const episodeShortcuts: KeyboardShortcut[] = hasEpisodes
-    ? [[`<kbd>N</kbd>, ${SHIFT_KEY_HTML} <kbd>N</kbd>`, "Nächste, vorige Episode"]]
+    ? [[["<kbd>N</kbd>,", `${SHIFT_KEY_HTML} <kbd>N</kbd>`], "Nächste, vorige Episode"]]
     : [];
   return formatShortcutGroupHtml("Abspielen und springen", [
-    ["<kbd>Leertaste</kbd> oder <kbd>K</kbd>", "Abspielen oder anhalten"],
-    ["<kbd>←</kbd>, <kbd>→</kbd> oder <kbd>F8</kbd>, <kbd>F9</kbd>", "5 s zurück, vor"],
-    ["<kbd>J</kbd>, <kbd>L</kbd>", "30 s zurück, vor"],
-    ["<kbd>↑</kbd>, <kbd>↓</kbd>", "Zur Zeile davor, danach. Auch mit den Knöpfen « »"],
-    ["<kbd>G</kbd>", "Zu einer Uhrzeit springen, etwa 1305, dann <kbd>Enter</kbd>"],
+    [["<kbd>Leertaste</kbd>", "oder <kbd>K</kbd>"], "Abspielen oder anhalten"],
+    [["<kbd>←</kbd>,", "<kbd>→</kbd>", "oder <kbd>F8</kbd>, <kbd>F9</kbd>"], "5 s zurück, vor"],
+    [["<kbd>J</kbd>,", "<kbd>L</kbd>"], "30 s zurück, vor"],
+    [["<kbd>↑</kbd>,", "<kbd>↓</kbd>"], "Zur Zeile davor, danach. Auch mit den Knöpfen « »"],
+    [["<kbd>G</kbd>"], "Zu einer Uhrzeit springen, etwa 1305, dann <kbd>Enter</kbd>"],
     ...episodeShortcuts,
-    [`<kbd>F7</kbd>, ${SHIFT_KEY_HTML} <kbd>F7</kbd>`, "Langsamer, schneller"],
+    [["<kbd>F7</kbd>,", `${SHIFT_KEY_HTML} <kbd>F7</kbd>`], "Langsamer, schneller"],
   ]);
 }
 
-/** What is heard. */
+/** The group “Ton”: the keys that mute tracks or play only one of them. */
 function formatSoundShortcutsHtml(): string {
   return formatShortcutGroupHtml("Ton", [
-    ["<kbd>M</kbd>", "Ton aus, an"],
-    ["<kbd>S</kbd>, <kbd>M</kbd>", "Mit dem Zeiger über einer Gerätespur: nur diese Spur hören, diese Spur stumm"],
-    ["<kbd>1</kbd> … <kbd>9</kbd>", "Nur diese Tonspur hören, nach der Freigabe der Einzelspuren"],
-    ["<kbd>0</kbd>", "Wieder alle Tonspuren hören"],
+    [["<kbd>M</kbd>"], "Ton aus, an"],
+    [["<kbd>S</kbd>,", "<kbd>M</kbd>"], "Mit dem Zeiger über einer Gerätespur: nur diese Spur hören, diese Spur stumm"],
+    [["<kbd>1</kbd> … <kbd>9</kbd>"], "Nur diese Tonspur hören, nach der Freigabe der Einzelspuren"],
+    [["<kbd>0</kbd>"], "Wieder alle Tonspuren hören"],
   ]);
 }
 
-/** What is shown, and how large. */
+/** The group “Ansicht”: the keys for full screen, the scale of the timeline and the context, and Esc. */
 function formatViewShortcutsHtml(hasContext: boolean): string {
-  const contextShortcuts: KeyboardShortcut[] = hasContext ? [["<kbd>C</kbd>", "Kontext zeigen, schließen"]] : [];
+  const contextShortcuts: KeyboardShortcut[] = hasContext ? [[["<kbd>C</kbd>"], "Kontext zeigen, schließen"]] : [];
   return formatShortcutGroupHtml("Ansicht", [
-    ["<kbd>F</kbd>", "Vollbild an, aus. Auch mit Doppelklick ins Video"],
-    ["<kbd>+</kbd>, <kbd>−</kbd> oder Mausrad", "Zeitleiste vergrößern, verkleinern"],
-    [`${SHIFT_KEY_HTML} Mausrad`, "Zeitleiste verschieben. Auch durch Ziehen mit der mittleren Maustaste"],
+    [["<kbd>F</kbd>"], "Vollbild an, aus. Auch mit Doppelklick ins Video"],
+    [["<kbd>+</kbd>,", "<kbd>−</kbd>", "oder Mausrad"], "Zeitleiste vergrößern, verkleinern"],
+    [[`${SHIFT_KEY_HTML} Mausrad`], "Zeitleiste verschieben. Auch durch Ziehen mit der mittleren Maustaste"],
     ...contextShortcuts,
-    ["<kbd>Esc</kbd>", "Suche leeren, Fenster schließen, Vollbild verlassen"],
+    [["<kbd>Esc</kbd>"], "Suche leeren, Fenster schließen, Vollbild verlassen"],
   ]);
 }
 
-/** Reading the session transcript along and searching it. The script puts ⌘ into `search-modifier-key` on a Mac. */
+/**
+ * The group “Text und Suche”: the keys that make the session transcript follow the playback and search it. The script
+ * puts ⌘ into `search-modifier-key` on a Mac.
+ */
 function formatTextShortcutsHtml(): string {
   return formatShortcutGroupHtml("Text und Suche", [
-    ["<kbd>T</kbd>", "Text läuft mit: an, aus"],
-    ['<kbd>/</kbd> oder <kbd id="search-modifier-key">Strg</kbd> <kbd>F</kbd>', "Suchen"],
-    [`<kbd>Enter</kbd>, ${SHIFT_KEY_HTML} <kbd>Enter</kbd>`, "In der Suche: nächster, voriger Treffer"],
+    [["<kbd>T</kbd>"], "Text läuft mit: an, aus"],
+    [["<kbd>/</kbd>", 'oder <kbd id="search-modifier-key">Strg</kbd> <kbd>F</kbd>'], "Suchen"],
+    [["<kbd>Enter</kbd>,", `${SHIFT_KEY_HTML} <kbd>Enter</kbd>`], "In der Suche: nächster, voriger Treffer"],
   ]);
 }
 
 /** A group of keys under its heading. */
 function formatShortcutGroupHtml(heading: string, shortcuts: readonly KeyboardShortcut[]): string {
-  const rowsHtml = shortcuts
-    .map(([keysHtml, actionHtml]) => `<div><dt>${keysHtml}</dt><dd>${actionHtml}</dd></div>`)
-    .join("\n        ");
+  const rowsHtml = shortcuts.map(formatShortcutRowHtml).join("\n        ");
   return `      <section>
         <h3>${heading}</h3>
         <dl>
         ${rowsHtml}
         </dl>
       </section>`;
+}
+
+/** A row of the key overview. */
+function formatShortcutRowHtml([keyPartsHtml, actionHtml]: KeyboardShortcut): string {
+  const keysHtml = keyPartsHtml.map((keyPartHtml) => `<span>${keyPartHtml}</span>`).join(" ");
+  return `<div><dt>${keysHtml}</dt><dd>${actionHtml}</dd></div>`;
 }
