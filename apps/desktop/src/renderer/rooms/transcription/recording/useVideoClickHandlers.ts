@@ -1,5 +1,6 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { useEffect, useRef, type MouseEvent } from "react";
+import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 
 /** What `useVideoClickHandlers` gives the `<video>`. */
 export interface VideoClickHandlers {
@@ -16,39 +17,51 @@ export interface VideoClickHandlers {
  */
 const SECOND_PRESS_WAIT_DURATION_MS = toMilliseconds({ milliseconds: 200 });
 
-/** `MouseEvent.detail` of the second press and the second click of a double click. */
-const SECOND_CLICK_COUNT = 2;
-
 /**
  * Lets a single click play or pause and a double click do something else without touching the playback. The browser
  * reports two clicks before the double click; acting on the first at once would make the playback stutter. So the first
- * click waits for a moment, and the second press cancels it. In a double click slower than the wait, the first click has
- * already played or paused, and the second one takes that back.
+ * click waits for a moment, and the second press cancels it. Whether it is to play or to pause is settled by the
+ * click, so a key that does the same while the click waits is not taken back by it. In a double click slower than the
+ * wait, the first click has already played or paused, and the second one takes that back.
  *
- * @param onTogglePlayback Plays or pauses.
+ * @param player The player of the video.
  * @param onDoubleClick Called for a double click; the playback is then as it was before.
  */
-export function useVideoClickHandlers(onTogglePlayback: () => void, onDoubleClick: () => void): VideoClickHandlers {
+export function useVideoClickHandlers(
+  player: Pick<RecordingPlayer, "getSnapshot" | "togglePlayback">,
+  onDoubleClick: () => void,
+): VideoClickHandlers {
   const waitingClickTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hasFirstClickToggledRef = useRef(false);
   // Syncs the timer (outside React) with the video on the page: once the video is gone, a waiting click does nothing.
   useEffect(() => () => clearTimeout(waitingClickTimerRef.current), []);
   return {
     onMouseDown: (event) => {
-      if (event.detail === SECOND_CLICK_COUNT) clearTimeout(waitingClickTimerRef.current);
+      if (isSecondClick(event)) clearTimeout(waitingClickTimerRef.current);
     },
     onClick: (event) => {
-      if (event.detail === SECOND_CLICK_COUNT) {
-        if (hasFirstClickToggledRef.current) onTogglePlayback();
+      if (isSecondClick(event)) {
+        if (hasFirstClickToggledRef.current) player.togglePlayback();
+        hasFirstClickToggledRef.current = false;
         return;
       }
       clearTimeout(waitingClickTimerRef.current);
       hasFirstClickToggledRef.current = false;
+      const isToPlay = !player.getSnapshot().isPlaying;
       waitingClickTimerRef.current = setTimeout(() => {
+        if (player.getSnapshot().isPlaying === isToPlay) return;
         hasFirstClickToggledRef.current = true;
-        onTogglePlayback();
+        player.togglePlayback();
       }, SECOND_PRESS_WAIT_DURATION_MS);
     },
     onDoubleClick,
   };
+}
+
+/**
+ * Whether a press or click is the second one of a double click. The browser goes on counting quick clicks in `detail`,
+ * and every two of them are a double click: the fourth is the second one of the next.
+ */
+function isSecondClick({ detail: clickCount }: MouseEvent): boolean {
+  return clickCount > 0 && clickCount % 2 === 0;
 }

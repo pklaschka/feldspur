@@ -1353,28 +1353,33 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("play").addEventListener("click", () => setPlaying(!state.isPlaying));
   // On the video a click plays or pauses, a double click switches full screen and leaves the playback alone. The browser
   // reports two clicks before the double click; acting on the first at once would make the playback stutter. So the first
-  // click waits for a moment, and the second press cancels it. In a double click slower than the wait, the first click
-  // has already played or paused, and the second one takes that back. The app's room “Transkription” does the same
-  // (`useVideoClickHandlers.ts`).
+  // click waits for a moment, and the second press cancels it. Whether it is to play or to pause is settled by the
+  // click, so a key that does the same while the click waits is not taken back by it. In a double click slower than the
+  // wait, the first click has already played or paused, and the second one takes that back. The app's room
+  // “Transkription” does the same (`useVideoClickHandlers.ts`).
   const SECOND_PRESS_WAIT_DURATION_MS = 200;
-  const SECOND_CLICK_COUNT = 2;
   let waitingVideoClickTimer = 0;
   let hasFirstVideoClickToggled = false;
+  // Quick clicks go on being counted in `detail`: the fourth is the second one of the next double click.
+  const isSecondClick = ({ detail: clickCount }: MouseEvent) => clickCount > 0 && clickCount % 2 === 0;
   const isOnMissingVideo = (event: MouseEvent) => !!(event.target as HTMLElement).closest(".video-missing");
   getElement("video").addEventListener("mousedown", (event) => {
-    if (event.detail === SECOND_CLICK_COUNT) clearTimeout(waitingVideoClickTimer);
+    if (isSecondClick(event)) clearTimeout(waitingVideoClickTimer);
   });
   getElement("video").addEventListener("click", (event) => {
     if (isOnMissingVideo(event)) return;
-    if (event.detail === SECOND_CLICK_COUNT) {
+    if (isSecondClick(event)) {
       if (hasFirstVideoClickToggled) setPlaying(!state.isPlaying);
+      hasFirstVideoClickToggled = false;
       return;
     }
     clearTimeout(waitingVideoClickTimer);
     hasFirstVideoClickToggled = false;
+    const isToPlay = !state.isPlaying;
     waitingVideoClickTimer = setTimeout(() => {
+      if (state.isPlaying === isToPlay) return;
       hasFirstVideoClickToggled = true;
-      setPlaying(!state.isPlaying);
+      setPlaying(isToPlay);
     }, SECOND_PRESS_WAIT_DURATION_MS) as unknown as number;
   });
   getElement("video").addEventListener("dblclick", (event) => {

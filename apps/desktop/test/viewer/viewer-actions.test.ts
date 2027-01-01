@@ -927,6 +927,22 @@ describe("Viewer: clicks on the video", () => {
     // Then
     expect(playbackEventNames).toEqual(["pause", "play"]);
   });
+
+  it("takes a quick third and fourth click for a second double click", () => {
+    const { playbackEventNames } = showViewerWithFullscreen();
+    for (const clickCount of [1, 2, 3, 4]) clickVideo(clickCount);
+    vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+    expect(playbackEventNames).toEqual([]);
+  });
+
+  it("keeps playing when Space starts the playback while the click that is to start it still waits", () => {
+    const { video } = showViewerWithFullscreen();
+    clickVideo(1);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+    expect(video.paused).toBe(false);
+    vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+    expect(video.paused).toBe(false);
+  });
 });
 
 describe("Viewer: full screen on a phone", () => {
