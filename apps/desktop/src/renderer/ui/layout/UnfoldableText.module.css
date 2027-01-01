@@ -1,0 +1,15 @@
+/* A text cut after a few lines and the button that unfolds it (`UnfoldableText.tsx`). */
+@layer ui {
+  .unfoldableText {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+    min-inline-size: 0;
+  }
+
+  .text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+}

@@ -73,7 +73,7 @@ export {
   Tooltip,
   useFieldTooltipHandlers,
 } from "./tooltip/index.ts";
-export { Disclosure, Resizer, ScrollList, Table, useOverflows } from "./layout/index.ts";
+export { Disclosure, Resizer, ScrollList, Table, useOverflows, UnfoldableText } from "./layout/index.ts";
 export { toCSSVars } from "./cssVars.ts";
 export { cx } from "./cx.ts";
 export { Icon, ICON_NAMES, type IconName } from "./Icon.tsx";

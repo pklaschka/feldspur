@@ -387,7 +387,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **281 · Kontextblätter.** Entwurf: nicht gezeichnet. App: Folgen text-tagebuch: Text ohne Scan mit „Text ohne Scan.“ links; Datei als Kontext mit Bild links, „Titel“/„Entstanden“ rechts.
 - **282 · „Text löschen…“ am Kontext ohne Scan.** Entwurf: nicht gezeichnet. App: Zusätzlicher Befehl „Text löschen…“.
 - **283 · Foto-Blatt „Bildbeschreibung“.** Entwurf: nicht gezeichnet. App: Eigenes Blatt je Foto, folgt text-tagebuch: links das Bild, rechts das Feld; Strg Enter geht zum nächsten Motiv.
-- **285 · „Beschreibung von F-002 übernehmen“.** Entwurf: nicht gezeichnet. App: Unter dem leeren Feld „Bildbeschreibung“ steht der Knopf mit dem Anfang des Texts.
+- **285 · „Beschreibung von F-002 übernehmen“.** Entwurf: nicht gezeichnet. App: Unter dem Feld „Bildbeschreibung“ steht das Motiv davor als kleines Bild mit dem Anfang seiner Beschreibung („Ganz zeigen“ klappt sie auf), darunter in derselben Fläche die Angebote: stapeln und, solange das Feld leer ist, die Beschreibung übernehmen. Neben jedem Knopf steht, was daraus wird (ein Motiv, oder nur der Text kopiert).
 - **286 · Bildstapel („Mit F-002 stapeln“).** Entwurf: nicht gezeichnet. App: Echte Bildstapel im Foto-Blatt und im Material („Auf ein anderes Foto stapeln…“, „Stapeln“); folgt dem „weiteren Bild“ einer Tagebuchseite.
 - **287 · „Motiv“ und „Foto“ als Zählwörter.** Entwurf: nicht gezeichnet. App: „Motiv 3 von 14 · Foto 2 von 3“, „Nächstes Motiv“, „Voriges Motiv“.
 
