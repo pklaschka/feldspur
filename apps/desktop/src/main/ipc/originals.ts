@@ -7,7 +7,6 @@
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { dialog } from "electron";
-import type { ProjectStore } from "@feldspur/core";
 import { IPC, type ProjectOriginals } from "../../shared/api/index.ts";
 import { allowShowingInFolder } from "../file-manager/index.ts";
 import { cancelFileCheckRun, getCurrentFileCheckRun, trackFileCheckRun } from "../material/index.ts";
@@ -81,7 +80,7 @@ function registerSessionOriginalsIpc(): void {
 
 /** The originals of the whole project, and a changed file taken as the new original. */
 function registerProjectOriginalsIpc(): void {
-  handle(IPC.getProjectOriginals, () => getShowableProjectOriginals(requireStore()));
+  handle(IPC.getProjectOriginals, () => allowShowingOriginalsFolders(getProjectOriginals(requireStore())));
 
   handle(IPC.checkProjectOriginals, async () => {
     const store = requireStore();
@@ -91,10 +90,10 @@ function registerProjectOriginalsIpc(): void {
         onProgress: (done, total, _sessionId, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
       });
       try {
-        return await runWhileOpen(store, checkRun);
+        return allowShowingOriginalsFolders(await runWhileOpen(store, checkRun));
       } catch (error) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
-        if (abortSignal.aborted) return getProjectOriginals(requireStillOpen(store));
+        if (abortSignal.aborted) return allowShowingOriginalsFolders(getProjectOriginals(requireStillOpen(store)));
         throw error;
       }
     });
@@ -122,7 +121,7 @@ function registerProjectOriginalsIpc(): void {
         ),
       ),
     );
-    return { originals: getShowableProjectOriginals(store), originalsSearchResult };
+    return { originals: allowShowingOriginalsFolders(getProjectOriginals(store)), originalsSearchResult };
   });
 
   handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {
@@ -132,9 +131,8 @@ function registerProjectOriginalsIpc(): void {
   });
 }
 
-/** The project's originals for the page “Originaldateien”, which may show each of their folders in the file manager. */
-function getShowableProjectOriginals(store: ProjectStore): ProjectOriginals {
-  const projectOriginals = getProjectOriginals(store);
+/** The project's originals as the UI is told them: each of their folders can be shown in the file manager. */
+function allowShowingOriginalsFolders(projectOriginals: ProjectOriginals): ProjectOriginals {
   for (const folder of projectOriginals.folders) allowShowingInFolder(folder.path);
   return projectOriginals;
 }

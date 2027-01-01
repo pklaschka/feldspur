@@ -1,6 +1,7 @@
 /**
- * Showing files and folders in the system's file manager (`apps/desktop/src/main/file-manager`), over IPC as the UI asks
- * for it: only what belongs to the open project or what the main process named itself, and an error when nothing is there.
+ * Showing files and folders in the system's file manager (`apps/desktop/src/main/file-manager`), over IPC as the UI
+ * asks for it: only what belongs to the open project or what the main process named itself, and an error when nothing
+ * is there.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

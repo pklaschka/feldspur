@@ -29,6 +29,7 @@ import {
   type ChangeLogRequest,
   type HistoryResult,
   type PlaceInProject,
+  type RecentProject,
   type TextEdit,
   TEXT_EDITS,
 } from "../../shared/api/index.ts";
@@ -147,17 +148,23 @@ function registerProjectFileIpc(): void {
     return dialogResult.canceled || !path ? null : switchProject(() => openStore(path, { create: false }));
   });
 
-  handle(IPC.getRecentProjects, () => getRecentProjects());
+  handle(IPC.getRecentProjects, () => allowShowingRecentProjects(getRecentProjects()));
   handle(IPC.openRecent, (_event, path: string) => {
     if (!existsSync(path)) throw E.projectNotFound({ path });
     return switchProject(() => openStore(path, { create: false }));
   });
-  handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
+  handle(IPC.forgetRecent, (_event, path: string) => allowShowingRecentProjects(forgetProject(path)));
   handle(IPC.takePendingExternalOpenError, () => takePendingExternalOpenError());
   // Not a change to the project: the place lives in the recent list on this machine (`recent.ts`).
   handle(IPC.rememberPlace, (_event, projectPath: string, place: PlaceInProject) =>
-    rememberLastPlace(requireStore(), projectPath, place),
+    allowShowingRecentProjects(rememberLastPlace(requireStore(), projectPath, place)),
   );
+}
+
+/** The list of recent projects as the UI is told it: each of them can be shown in the file manager. */
+function allowShowingRecentProjects(recentProjects: RecentProject[]): RecentProject[] {
+  for (const recentProject of recentProjects) allowShowingInFolder(recentProject.path);
+  return recentProjects;
 }
 
 /** The project overview: its sessions, the dataset details and the field calendar. */
@@ -184,7 +191,7 @@ function registerOverviewIpc(): void {
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
     await writeFile(dialogResult.filePath, createFieldCalendarSvg(days), "utf8");
-    // The button that shows the file in its folder, next to “Gespeichert als …” asks for exactly this path.
+    // The button that shows the file in its folder, next to “Gespeichert als …”, asks for exactly this path.
     allowShowingInFolder(dialogResult.filePath);
     return dialogResult.filePath;
   });

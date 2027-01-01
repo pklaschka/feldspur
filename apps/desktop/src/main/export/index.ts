@@ -7,7 +7,6 @@ export {
   requireNoExportFolderCheck,
 } from "./export-folder-check-run.ts";
 export { getMontageCacheRoot } from "./export-folder.ts";
-export { showPathInFileManager } from "./export-path-to-fix.ts";
 export { type ExportRendererBridgeErrors, registerOverlayBridge } from "./export-renderer-bridge.ts";
 export {
   abortExport,

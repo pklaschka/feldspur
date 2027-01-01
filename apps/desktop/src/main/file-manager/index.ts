@@ -3,6 +3,7 @@ export {
   allowShowingInFolder,
   type FileManagerErrors,
   showAllowedPathInFolder,
+  showPathInFileManager,
   showProjectInFolder,
   showSourceInFolder,
 } from "./show-in-folder.ts";

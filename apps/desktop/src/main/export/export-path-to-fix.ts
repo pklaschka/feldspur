@@ -1,12 +1,10 @@
 /**
  * What the person has to look at in the folder after an export stopped: a file of their own in the way, one of the
- * export that they changed, one that is open in another program, a file or folder that must not be changed. The card of the failed export and the result of “Alle
- * Einsätze ausgeben” offer to show it (“Im Finder zeigen”). The path comes from the error and the folders of the export
- * alone, never from the UI.
+ * export that they changed, one that is open in another program, a file or folder that must not be changed. The card of
+ * the failed export and the result of “Alle Einsätze ausgeben” offer to show it (“Im Finder zeigen”). The path comes
+ * from the error and the folders of the export alone, never from the UI.
  */
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { shell } from "electron";
 import type { FeldspurError } from "@feldspur/core/errors";
 
 /** The folders an export was about when it stopped. */
@@ -42,21 +40,6 @@ export function findPathToFix(error: FeldspurError, folders: StoppedExportFolder
     default:
       return null;
   }
-}
-
-/**
- * Shows a file or folder marked in the file manager. If it is gone meanwhile (the person has moved it already), its
- * folder opens instead.
- *
- * @returns Whether anything was shown.
- */
-export async function showPathInFileManager(path: string): Promise<boolean> {
-  if (existsSync(path)) {
-    shell.showItemInFolder(path);
-    return true;
-  }
-  const folder = dirname(path);
-  return existsSync(folder) && (await shell.openPath(folder)) === "";
 }
 
 /**
