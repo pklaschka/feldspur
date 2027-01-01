@@ -101,10 +101,10 @@
   }
 
   /*
-   * The device's files. While chosen files are dragged and none is this device's, all but the first fold away and come
-   * back when the drag ends; `interpolate-size` lets the height run between `auto` and `--folded-height`, the lower
-   * edge of the last row in view, which the script measures (Modern Web Guidance, “animate-to-intrinsic-sizes”). With
-   * reduced motion the time is 0 (`tokens.css`).
+   * The device's files. While chosen files are dragged, all but the first fold away and come back when the drag ends;
+   * `interpolate-size` lets the height run between `auto` and `--folded-height`, the lower edge of the last row in
+   * view, which the script measures (Modern Web Guidance, “animate-to-intrinsic-sizes”). With reduced motion the time
+   * is 0 (`tokens.css`).
    */
   .deviceFiles {
     --folded-height: auto; /* until the script has measured */

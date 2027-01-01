@@ -41,7 +41,7 @@ export interface FileRowProps {
   sessionView: SessionView;
   /** The file is among the chosen ones. */
   isChosen: boolean;
-  /** The row is one of those that fold away while files of other devices are dragged (`DeviceCard`). */
+  /** The row is one of those that fold away while files are dragged (`DeviceCard`). */
   isFoldedAway: boolean;
   /**
    * The file was clicked to be chosen, or no longer (its box or anywhere else in the row); `extendRange` (Shift) asks

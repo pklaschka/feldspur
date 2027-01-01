@@ -530,7 +530,7 @@ Diese Punkte folgen dem Entwurf bis auf das Genannte.
 
 - **73 · Bild am Dateinamen.** Statt einer Lupe zeigt der Dateiname eines Fotos oder Bildscans das Bild größer, solange der Zeiger darauf ruht oder die Auswahlbox der Zeile den Fokus hat.
 - **81 · Hinweis der Auswahlleiste.** Er steht rechts in derselben Zeile, nicht in einer zweiten. Eine zweite Zeile verschöbe die Liste.
-- **83 · Geräte beim Ziehen.** Jedes Gerät ohne gezogene Datei zeigt nur seine ersten drei Dateien und darunter „noch 4 Videos“. So sieht man, was darin steckt, und beim Überfahren springt nichts. Geräte mit höchstens drei Dateien bleiben ganz.
+- **83 · Geräte beim Ziehen.** Jedes Gerät zeigt nur seine ersten drei Dateien und darunter „noch 4 Videos“, auch das, aus dem gezogen wird (#446; im Entwurf nur Geräte ohne gezogene Datei). So sieht man, was darin steckt, und beim Überfahren springt nichts. Geräte mit höchstens drei Dateien bleiben ganz.
 - **36, 75 · Hinweise.** Sie tragen ein Warnzeichen, damit der Ton nicht nur an der Farbe hängt.
 - **195 · Reihenfolge der Aufnahmen.** Der Entwurf sortiert nach Kürzel und bietet keine Wahl. Die App hat über der Liste die Wahl „Reihenfolge“ mit „nach Zeit“ (Vorgabe) und „nach Kürzel“.
 - **332 · Größen.** Dateigrößen stehen als „kB“ mit kleinem k, das ist die richtige Einheit.

@@ -60,7 +60,7 @@ export const CHOSEN_STATES: readonly GalleryState[] = [
     id: "material-chosen-dragging-over-device",
     design: "material-auswahl",
     group: "rooms/material",
-    title: "Material: three photos are dragged over the phone; devices that hold none of them fold their files",
+    title: "Material: three photos are dragged over the phone; all devices fold their files",
     render: showAfterSteps(
       [
         { click: CAMERA_UNFOLD_SELECTOR },

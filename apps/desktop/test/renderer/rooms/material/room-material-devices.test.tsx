@@ -74,7 +74,7 @@ describe("the menu of a device", () => {
   });
 });
 
-describe("the files of a device while files of other devices are dragged", () => {
+describe("the files of a device while files are dragged", () => {
   it.each`
     files        | shownFiles | aboveFold | belowFold | situation
     ${"abc"}     | ${"abc"}   | ${"abc"}  | ${""}     | ${"three files stay whole"}

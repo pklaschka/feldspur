@@ -5,6 +5,17 @@
 import { useEffect, type DragEvent } from "react";
 import { material } from "./store.ts";
 
+/** A running drag of the chosen files, with where things were as it began. */
+interface ChosenDrag {
+  /** The pointer in the window. */
+  startXPx: number;
+  startYPx: number;
+  /** Whether the pointer has moved far enough to drop the files (`MIN_DROP_DISTANCE_PX`); stays so once it has. */
+  hasPointerMovedAway: boolean;
+  /** The area the list scrolls in, and how far it was scrolled; `null` if the list is too short to scroll. */
+  scroll: { scrollArea: Element; scrollTopPx: number } | null;
+}
+
 /** The type a drag of the chosen files carries. */
 const CHOSEN_FILES_DRAG_TYPE = "application/x-feldspur-chosen";
 
@@ -14,8 +25,23 @@ const POINTER_EVENTS_OUTSIDE_DRAG = ["pointermove", "pointerdown"] as const;
 /** Id of the element shown under the pointer while the chosen files are dragged (`SelectionBar`). */
 export const DRAG_PICTURE_ID = "material-drag-picture";
 
-/** How far the list was scrolled as the drag began; `null` while nothing is dragged. */
-let scrollAtDragStart: { scrollArea: Element; scrollTopPx: number } | null = null;
+/** The sheet of a device (`DeviceCard`), from any element inside it. */
+const DEVICE_SELECTOR = "section";
+
+/**
+ * So far the pointer has to move before the dragged files can be dropped. The devices fold as the drag begins, and
+ * another one can come to be under a pointer that is still where it took the file.
+ */
+const MIN_DROP_DISTANCE_PX = 24;
+
+/**
+ * How far from the upper and lower edge of its device the pointer is kept while the devices fold: about the middle of
+ * a folded one, so that some of the devices above and below it are in sight (`holdDeviceUnderPointer`).
+ */
+const POINTER_INSET_PX = 120;
+
+/** The drag of the chosen files that runs; `null` while nothing is dragged. */
+let chosenDrag: ChosenDrag | null = null;
 
 /**
  * Ends the drag of the chosen files when the browser never says so: a row that leaves the document while it is dragged
@@ -43,25 +69,43 @@ export function startChosenDrag(event: DragEvent): void {
   const picture = document.getElementById(DRAG_PICTURE_ID);
   if (picture) event.dataTransfer.setDragImage(picture, 0, 0);
   const scrollArea = findScrollArea(event.currentTarget);
-  // Before the devices fold their files: the list gets shorter then, and the browser moves it.
-  scrollAtDragStart = scrollArea && { scrollArea, scrollTopPx: scrollArea.scrollTop };
+  chosenDrag = {
+    startXPx: event.clientX,
+    startYPx: event.clientY,
+    hasPointerMovedAway: false,
+    // Before the devices fold their files: the list gets shorter then, and the browser moves it.
+    scroll: scrollArea && { scrollArea, scrollTopPx: scrollArea.scrollTop },
+  };
+  const device = event.currentTarget.closest(DEVICE_SELECTOR);
   material.send({ type: "setDraggingChosen", isDragging: true });
+  if (device) void holdDeviceUnderPointer(device, chosenDrag);
 }
 
 /**
  * Tells the room that the drag of the chosen files is over, and scrolls the list back to where it was as the drag began
- * once the devices have unfolded their files. Call it in `onDragEnd` of the row and on a drop: a row
- * that moves to another device with the drop is recreated and never gets its own `dragend`.
+ * once the devices have unfolded their files. Call it in `onDragEnd` of the row and on a drop: a row that moves to
+ * another device with the drop is recreated and never gets its own `dragend`.
  */
 export function endChosenDrag(): void {
   material.send({ type: "setDraggingChosen", isDragging: false });
-  if (scrollAtDragStart) void holdScrollUntilUnfolded(scrollAtDragStart.scrollArea, scrollAtDragStart.scrollTopPx);
-  scrollAtDragStart = null;
+  if (chosenDrag?.scroll) void holdScrollUntilUnfolded(chosenDrag.scroll.scrollArea, chosenDrag.scroll.scrollTopPx);
+  chosenDrag = null;
 }
 
 /** Whether a drag carries the chosen files of the room. */
 export function isChosenFilesDrag(event: DragEvent) {
   return event.dataTransfer.types.includes(CHOSEN_FILES_DRAG_TYPE);
+}
+
+/**
+ * Whether the dragged files can be dropped yet: the pointer has once been far enough from where it took them
+ * (`MIN_DROP_DISTANCE_PX`). Ask it with every event of the drag.
+ */
+export function hasPointerMovedAway(event: DragEvent): boolean {
+  if (!chosenDrag) return true;
+  const distancePx = Math.hypot(event.clientX - chosenDrag.startXPx, event.clientY - chosenDrag.startYPx);
+  if (distancePx >= MIN_DROP_DISTANCE_PX) chosenDrag.hasPointerMovedAway = true;
+  return chosenDrag.hasPointerMovedAway;
 }
 
 /** The area an element scrolls in: the closest one around it that is taller inside than outside. */
@@ -72,16 +116,34 @@ function findScrollArea(element: Element): Element | null {
   return null;
 }
 
+/**
+ * While the devices fold, scrolls the list so that the device the drag began in stays under the pointer, and with it
+ * the ones next to it in sight. Near the ends of the list that is not always possible; then another device gets there.
+ */
+async function holdDeviceUnderPointer(device: Element, drag: ChosenDrag): Promise<void> {
+  const scrollArea = drag.scroll?.scrollArea;
+  if (!scrollArea) return;
+  do {
+    await new Promise(requestAnimationFrame);
+    if (chosenDrag !== drag) return;
+    const { top, bottom, height } = device.getBoundingClientRect();
+    const insetPx = Math.min(POINTER_INSET_PX, height / 2);
+    const missingAbovePointerPx = Math.max(0, top + insetPx - drag.startYPx);
+    const missingBelowPointerPx = Math.max(0, drag.startYPx - (bottom - insetPx));
+    scrollArea.scrollTop += missingAbovePointerPx - missingBelowPointerPx;
+  } while (scrollArea.getAnimations({ subtree: true }).some(isHeightTransition));
+}
+
 /** Holds the list at a scroll position until the devices have unfolded; before that it is too short to reach it. */
 async function holdScrollUntilUnfolded(scrollArea: Element, scrollTopPx: number): Promise<void> {
   do {
     await new Promise(requestAnimationFrame);
     scrollArea.scrollTop = scrollTopPx;
-  } while (scrollArea.getAnimations({ subtree: true }).some(isUnfolding));
+  } while (scrollArea.getAnimations({ subtree: true }).some(isHeightTransition));
 }
 
-/** Whether an animation is one that changes a height, such as a device unfolding its files. */
-function isUnfolding(animation: Animation) {
+/** Whether an animation is one that changes a height, such as a device folding or unfolding its files. */
+function isHeightTransition(animation: Animation) {
   // The styles say `block-size`; the browser reports the side it stands for.
   return animation instanceof CSSTransition && animation.transitionProperty === "height";
 }

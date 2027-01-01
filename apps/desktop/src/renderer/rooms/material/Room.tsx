@@ -177,9 +177,7 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
           onToggleChosen={toggleChosen}
           // A device that holds every chosen file already is no place to drop them.
           droppableSources={chosenFiles.some((source) => source.deviceId !== group.device?.id) ? chosenFiles : []}
-          isFoldedWhileDragging={
-            isDraggingChosen && chosenFiles.every((source) => source.deviceId !== (group.device?.id ?? null))
-          }
+          isFoldedWhileDragging={isDraggingChosen}
           onDropChosen={moveChosenTo}
         />
       ))}

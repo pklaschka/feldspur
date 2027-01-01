@@ -74,9 +74,13 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   ohne Gerät bekommen den Knopf nicht, sie können von verschiedenen stammen. Von selbst verknüpft Feldspur beim
   Einsammeln nur GoPro-Kapitel, und nur neue: Was jemand gelöst hat, bleibt gelöst. Die Meldung nach dem Einsammeln
   sagt es (#410).
-- Während die Auswahl gezogen wird, zeigen Geräte, die keine der gezogenen Dateien enthalten, nur ihre ersten drei
-  Dateien und darunter „noch 4 Videos“ (`splitFilesAtFold` in `model/devices.ts`), damit jedes Gerät in Reichweite
-  des Zeigers liegt und man trotzdem sieht, was darin steckt; ein Gerät mit höchstens drei Dateien bleibt, wie es ist.
+- Während die Auswahl gezogen wird, zeigt jedes Gerät nur seine ersten drei Dateien und darunter „noch 4 Videos“
+  (`splitFilesAtFold` in `model/devices.ts`), auch ein Gerät, aus dem gezogen wird, und die Gruppe „Ohne Gerät“ (#446).
+  So liegt jedes Gerät in Reichweite des Zeigers, und man sieht trotzdem, was darin steckt; ein Gerät mit höchstens
+  drei Dateien bleibt, wie es ist. Beim Einklappen rollt die Liste so, dass das Gerät, aus dem gezogen wird, unter dem
+  Zeiger bleibt; am Anfang und Ende der Liste geht das nicht immer. Darum nimmt ein Gerät erst etwas an, wenn der
+  Zeiger sich vom Anfang des Ziehens entfernt hat (`hasPointerMovedAway`), sonst legte sofortiges Loslassen die
+  Dateien zum falschen.
   Endet das Ziehen (abgelegt oder abgebrochen), klappen sie wieder auf. Die eingeklappten Zeilen bleiben dabei im
   Dokument (`inert`, `data-folded-away`), die Liste schneidet sie ab: Eine gezogene Zeile, die verschwände, bekäme ihr
   `dragend` nie; kommt es trotzdem nicht, beendet die nächste Zeigerbewegung das Ziehen

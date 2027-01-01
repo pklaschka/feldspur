@@ -31,8 +31,8 @@ export interface DeviceCardProps extends FileChoiceProps {
   /** The chosen files that could be dropped on this device; empty when it holds them all already, or none is chosen. */
   droppableSources: readonly SourceView[];
   /**
-   * The chosen files are being dragged and none of them is this device's: all but its first files fold away for as long
-   * as the drag runs, so that every device is within reach of the pointer.
+   * The chosen files are being dragged: all but the device's first files fold away for as long as the drag runs, also
+   * where the dragged ones are its own, so that every device is within reach of the pointer.
    */
   isFoldedWhileDragging: boolean;
   /** The chosen files were dropped on this device. */
@@ -54,7 +54,7 @@ interface FileChoiceProps {
 interface FileTableProps extends FileChoiceProps {
   /** The files with a row, in their order. */
   tableFiles: readonly ListedFile[];
-  /** The files that are only counted while files of other devices are dragged (`splitFilesAtFold`); empty otherwise. */
+  /** The files that are only counted while files are dragged (`splitFilesAtFold`); empty otherwise. */
   filesBelowFold: readonly ListedFile[];
   sessionView: SessionView;
   deviceLabel: string;
@@ -66,8 +66,8 @@ interface FileTableProps extends FileChoiceProps {
  * (`DeviceClockStatus`) and what it holds; the button “⋯” opens the device's menu (`DeviceMenu`), whose “Umbenennen”
  * turns the name into a field. Below it a table lists the files (`FileRow`); a long row of photos is folded down to
  * those that need a look, and a link shows them all. The chosen files can be dropped on another device, whose head then
- * says what letting go does; while they are dragged, a device that holds none of them keeps only its first files in
- * view (`isFoldedWhileDragging`), whose names show whether the dragged ones belong to them. Files that belong to no
+ * says what letting go does; while they are dragged, every device keeps only its first files in view
+ * (`isFoldedWhileDragging`), whose names show whether the dragged ones belong to them. Files that belong to no
  * device come as a group of their own (`group.device` is `null`), without a menu.
  */
 export function DeviceCard(props: DeviceCardProps) {
@@ -132,8 +132,8 @@ export function DeviceCard(props: DeviceCardProps) {
 /**
  * A device's table of files and the line that unfolds its photos. While `isFoldedWhileDragging`, all but the first
  * files fold away, a line below counts them, and nothing here can be pressed; all of it comes back when the drag ends
- * (`DeviceCard.module.css`). The rows stay in the document, so a dragged row never loses its place. A device with only
- * a few files stays as it is.
+ * (`DeviceCard.module.css`). The rows stay in the document, also a dragged one that folds away: otherwise its drag
+ * would never end. A device with only a few files stays as it is.
  */
 function DeviceFiles(
   props: Omit<FileTableProps, "tableFiles" | "filesBelowFold"> & {

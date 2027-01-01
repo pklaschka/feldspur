@@ -119,7 +119,7 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
         if ("focus" in step) return target.focus();
         if ("dragStart" in step) {
           draggedData = new DataTransfer();
-          return void target.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: draggedData }));
+          return void target.dispatchEvent(createDragEvent("dragstart", target, draggedData));
         }
         if ("showPopover" in step) {
           // Shown from its control, so the hint is anchored to it as when the pointer rests there.
@@ -133,8 +133,7 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
           return void target.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX, clientY }));
         }
         if ("pressKey" in step) return pressKey(target, step.pressKey, step.atKeyPosition);
-        if ("dragOver" in step)
-          return void target.dispatchEvent(new DragEvent("dragover", { bubbles: true, dataTransfer: draggedData }));
+        if ("dragOver" in step) return void target.dispatchEvent(createDragEvent("dragover", target, draggedData));
         // React only notices a value that was set the way typing sets it, or choosing from a list.
         const isSelect = target instanceof HTMLSelectElement;
         const fieldPrototype = isSelect
@@ -200,4 +199,11 @@ function getStepSelector(step: GalleryStep) {
   if ("pointAt" in step) return step.pointAt;
   if ("pressKey" in step) return step.on;
   return "showPopover" in step ? step.showPopover : step.into;
+}
+
+/** An event of a drag with the pointer in the middle of `target`. */
+function createDragEvent(eventType: string, target: HTMLElement, dataTransfer: DataTransfer) {
+  const { left, top, width, height } = target.getBoundingClientRect();
+  const pointer = { clientX: left + width / 2, clientY: top + height / 2 };
+  return new DragEvent(eventType, { bubbles: true, dataTransfer, ...pointer });
 }

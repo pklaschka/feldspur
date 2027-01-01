@@ -41,7 +41,7 @@ export interface ListedFile {
 /** From this many photos on, a device's photos fold, so that one camera does not push every other device away. */
 const PHOTO_FOLD_MIN_COUNT = 5;
 
-/** So many files of a device stay in view while others are dragged: enough to tell by their names whether those fit. */
+/** So many files of a device stay in view while files are dragged: enough to tell by their names whether those fit. */
 const FILES_ABOVE_FOLD_COUNT = 3;
 
 /**
@@ -94,10 +94,9 @@ export function getDeviceGroups(
 }
 
 /**
- * Splits a device's files in two while files of other devices are dragged: the first few stay in view above the fold,
- * all others are only counted below it, so that every device is within reach of the pointer. Where the list shows fewer
- * than those few because its photos are folded (`DeviceGroup.foldedCount`, another fold), the next of its files fill it
- * up.
+ * Splits a device's files in two while files are dragged: the first few stay in view above the fold, all others are
+ * only counted below it, so that every device is within reach of the pointer. Where the list shows fewer than those few
+ * because its photos are folded (`DeviceGroup.foldedCount`, another fold), the next of its files fill it up.
  *
  * @returns Two parts without overlap, together all files of the device, each in the order of the list. `filesBelowFold`
  *   is empty for a device with so few files that it stays whole.

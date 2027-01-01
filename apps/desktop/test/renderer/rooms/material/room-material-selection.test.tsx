@@ -452,10 +452,12 @@ describe("dragging the chosen files", () => {
     expect(getBar()).toBeNull();
   });
 
-  it("keeps the first three files of other devices in view while files are dragged, and all when the drag ends", async () => {
-    // Given: a video of the tripod's camera (the second device) is chosen; the camera (the third) holds many photos
+  it("keeps the first three files of every device in view while files are dragged, and all when the drag ends", async () => {
+    // Given: a video of the tripod's camera (the second device, with four videos) and a photo of the camera (the third,
+    // with many) are chosen
     await openRoom();
     await click(getCheckbox("v1"));
+    await click(getCheckbox("f14"));
     const getFilesInViewCount = (position: number) =>
       getDevice(position).querySelectorAll("tbody > tr:not([data-folded-away])").length;
     const getFoldedDevicePositions = () =>
@@ -464,13 +466,15 @@ describe("dragging the chosen files", () => {
 
     // When: the drag starts
     await drag(getFileRow("v1"), "dragstart", []);
-    // Then: the other devices are out of reach; one with few files stays whole, one with many names how many follow
-    expect(getFoldedDevicePositions()).toEqual([1, 3]);
+    // Then: all devices fold, also those the files come from; one with few files stays whole, one with many names how
+    // many follow
+    expect(getFoldedDevicePositions()).toEqual([1, 2, 3]);
     expect(getFilesInViewCount(1)).toBe(2);
     expect(getDevice(1).textContent).not.toContain("noch ");
+    expect(getFilesInViewCount(2)).toBe(3);
+    expect(getDevice(2).textContent).toContain("noch 1 Video");
     expect(getFilesInViewCount(3)).toBe(3);
     expect(getDevice(3).textContent).toContain("noch 3 Fotos");
-    expect(getDevice(2).textContent).not.toMatch(/noch \d/);
 
     // When: the drag is given up
     await drag(getFileRow("v1"), "dragend", []);
@@ -478,6 +482,56 @@ describe("dragging the chosen files", () => {
     expect(getFoldedDevicePositions()).toEqual([]);
     expect(document.querySelectorAll("tr[data-folded-away]")).toHaveLength(0);
     expect(getDevice(3).textContent).not.toMatch(/noch \d+ Fotos/);
+  });
+
+  it("keeps a dragged row in the document when it is folded away, so its drag can end", async () => {
+    // Given: V-05, the fourth file of its device
+    await openRoom();
+    const draggedRow = getFileRow("v5");
+    // When
+    await drag(draggedRow, "dragstart", []);
+    // Then
+    expect(draggedRow.hasAttribute("data-folded-away")).toBe(true);
+    expect(draggedRow.isConnected).toBe(true);
+    await drag(draggedRow, "dragend", []);
+    expect(draggedRow.hasAttribute("data-folded-away")).toBe(false);
+  });
+
+  it("folds the files without a device too, which are no place to drop files", async () => {
+    // Given: the videos of the tripod's camera belong to no device; their group comes last
+    const sources = sessionView.sources.map((source) =>
+      source.deviceId === "tripod" ? { ...source, deviceId: null, deviceLabel: "" } : source,
+    );
+    const allDevices = sessionView.allDevices.filter((device) => device.id !== "tripod");
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
+    await openRoom({ moveSources, getSession: async () => ({ ...sessionView, sources, allDevices }) });
+    const groupWithoutDevice = document.querySelector('main section[aria-label="Ohne Gerät"]')!;
+    // When
+    await drag(getFileRow("v1"), "dragstart", []);
+    // Then
+    expect(groupWithoutDevice.textContent).toContain("noch 1 Video");
+    await drag(groupWithoutDevice, "drop", CHOSEN);
+    expect(moveSources).not.toHaveBeenCalled();
+  });
+
+  it("takes no drop before the pointer has moved away from where it took the file", async () => {
+    // Given: as the devices fold, another one comes to be under the pointer
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
+    await openRoom({ moveSources });
+    await drag(getFileRow("v1"), "dragstart", [], 400);
+    // When: the pointer has hardly moved
+    await drag(getDevice(1), "dragover", CHOSEN, 410);
+    await drag(getDevice(1), "drop", CHOSEN, 410);
+    // Then
+    expect(getDevice(1).textContent).not.toContain("Loslassen");
+    expect(moveSources).not.toHaveBeenCalled();
+
+    // When: it has moved away and comes back
+    await drag(getDevice(3), "dragover", CHOSEN, 600);
+    await drag(getDevice(1), "dragover", CHOSEN, 410);
+    await drag(getDevice(1), "drop", CHOSEN, 410);
+    // Then
+    expect(moveSources).toHaveBeenCalledExactlyOnceWith(["v1"], "recorder");
   });
 
   it("takes back what letting go would do when the drag is given up over a device", async () => {
@@ -616,9 +670,13 @@ function shiftClick(element: Element) {
   return fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
 }
 
-/** A drag event of the given kind carrying the given types, as the list sends it. */
-async function drag(element: Element, kind: string, types: string[]) {
-  const event = new Event(kind, { bubbles: true, cancelable: true });
+/**
+ * A drag event of the given kind carrying the given types, as the list sends it.
+ *
+ * @param pointerYPx Where the pointer is in the window; if left out, a drag begins at the top and then is far from it.
+ */
+async function drag(element: Element, kind: string, types: string[], pointerYPx = kind === "dragstart" ? 0 : 300) {
+  const event = new MouseEvent(kind, { bubbles: true, cancelable: true, clientX: 0, clientY: pointerYPx });
   // A drag from the system carries files; the drags here carry none.
   const data = { types, files: [], setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "", dropEffect: "" };
   Object.defineProperty(event, "dataTransfer", { value: data });
