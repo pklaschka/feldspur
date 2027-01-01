@@ -6,7 +6,7 @@ export function isDescribableImage(source: SourceView) {
   return source.previewable && !source.isPDF;
 }
 
-/** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
-export function hasPictureInSheet(source: SourceView) {
+/** Whether the context sheet can show a file as a picture: an image, or the first page of a PDF scan. */
+export function canShowAsPicture(source: SourceView) {
   return source.isPDF ? source.sourceKind === "diary" : source.previewable;
 }

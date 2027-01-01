@@ -18,7 +18,7 @@ import { MentionedBy } from "../diary/index.ts";
 import { ImageDescriptionField, useImageDescriptionDraft } from "../photo/index.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import { countSearchedWordsSideBySide } from "../../../model/index.ts";
-import { getContextLabel, hasImageDescription, hasPictureInSheet, isDescribableImage } from "../model/index.ts";
+import { canShowAsPicture, getContextLabel, hasImageDescription, isDescribableImage } from "../model/index.ts";
 import styles from "./ContextFileSheet.module.css";
 
 /** Properties of `ContextFileSheet`. */
@@ -160,7 +160,7 @@ function ContextFilePicture({ source }: { source: SourceView }) {
         </Trans>
       </p>
     );
-  if (!hasPictureInSheet(source))
+  if (!canShowAsPicture(source))
     return (
       <p className={styles.noPicture}>
         <Trans comment="In the place of the picture in the sheet of a file kept as context that is no image; {fileName}: its file name">

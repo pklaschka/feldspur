@@ -39,7 +39,7 @@ export {
   toOneParagraph,
 } from "./transcriptLines.ts";
 export type { NewTranscriptLineDraft, TranscriptionPlace, TranscriptionSearchMark } from "./transcriptionPlace.ts";
-export { hasPictureInSheet, isDescribableImage } from "./contextPicture.ts";
+export { canShowAsPicture, isDescribableImage } from "./contextPicture.ts";
 export {
   DIARY_ENTRY_TILE_STATES,
   type DiaryEntryDraft,

@@ -1,4 +1,12 @@
-/** The last part of a path, the name of the file or folder it leads to; for Windows and POSIX paths. */
+/**
+ * The last part of a path, the name of the file or folder it leads to; for Windows and POSIX paths.
+ *
+ * @example
+ * getNameInPath("/home/kim/Material/C0002.MP4"); // "C0002.MP4"
+ * getNameInPath("C:\\Users\\kim\\Material"); // "Material"
+ * getNameInPath("/home/kim/Material/"); // "Material"
+ * getNameInPath("C0002.MP4"); // "C0002.MP4"
+ */
 export function getNameInPath(path: string): string {
   return path.split(/[\\/]/).findLast((part) => part !== "") ?? path;
 }
