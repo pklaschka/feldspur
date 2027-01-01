@@ -31,6 +31,13 @@ export interface LightboxProps {
   title: ReactNode;
   /** Where and when the file is from, in one quiet line after the heading; cut off at its end where room is short. */
   facts?: ReactNode;
+  /** A button of the caller in the top line, between “Lupe” and the cross, such as the one that shows the file's folder. */
+  headerAction?: ReactNode;
+  /**
+   * A message between the top line and the stage, such as why `headerAction` failed: the app's short messages wait while
+   * the lightbox is open. The place is a live region (`role="status"`) and takes no room while it is empty.
+   */
+  message?: ReactNode;
   /**
    * Whether “Lupe” (key L) is offered: a lens that shows the spot under the pointer twice as large (`Magnifier`). Only
    * for a single `<img>` or `<canvas role="img">` (a drawn PDF page) in `children`, which it magnifies.
@@ -148,21 +155,40 @@ export function Lightbox(props: LightboxProps) {
           isMagnifiable={isMagnifiable === true}
           isMagnifierResting={!canMagnify}
           isMagnifierOn={isMagnifierShown}
+          headerAction={props.headerAction}
           onToggleMagnifier={() => setMagnifierOn(!isMagnifierOn)}
           onRequestClose={() => lightbox.current?.requestClose()}
         />
       </header>
+      <LightboxMessage>{open && props.message}</LightboxMessage>
       {open && (
         <div className={styles.content}>
           <LightboxPicture {...props} isMagnifierOn={isMagnifierShown} />
         </div>
       )}
       {open && props.footer !== undefined && (
-        <IsLightboxMagnifierOnContext value={isMagnifierShown}>
-          <footer className={styles.footer}>{props.footer}</footer>
-        </IsLightboxMagnifierOnContext>
+        <LightboxFooter isMagnifierOn={isMagnifierShown}>{props.footer}</LightboxFooter>
       )}
     </dialog>
+  );
+}
+
+/** The place of the caller's message above the stage: a live region that stays, empty while there is none. */
+function LightboxMessage({ children }: { children: ReactNode }) {
+  return (
+    // plain: holds the caller's message, which brings its own elements
+    <div role="status" className={styles.message}>
+      {children}
+    </div>
+  );
+}
+
+/** The footer with what the caller shows there, which knows from the context whether the magnifier is on. */
+function LightboxFooter(props: { isMagnifierOn: boolean; children: ReactNode }) {
+  return (
+    <IsLightboxMagnifierOnContext value={props.isMagnifierOn}>
+      <footer className={styles.footer}>{props.children}</footer>
+    </IsLightboxMagnifierOnContext>
   );
 }
 
@@ -184,16 +210,18 @@ function LightboxPicture(
   );
 }
 
-/** The end of the top line: “Lupe” for a picture (resting while the picture cannot be shown), and the cross. */
+/** The end of the top line: “Lupe” for a picture (resting while it cannot be shown), the caller's button, and the cross. */
 function LightboxTools(props: {
   isMagnifiable: boolean;
   isMagnifierResting: boolean;
   isMagnifierOn: boolean;
+  headerAction: ReactNode;
   onToggleMagnifier: () => void;
   onRequestClose: () => void;
 }) {
   const { t } = useLingui();
   return (
+    // plain: the buttons side by side
     <div className={styles.tools}>
       {props.isMagnifiable && (
         <MagnifierButton
@@ -202,6 +230,7 @@ function LightboxTools(props: {
           onToggle={props.onToggleMagnifier}
         />
       )}
+      {props.headerAction}
       <IconButton
         icon="close"
         variant="ghost"

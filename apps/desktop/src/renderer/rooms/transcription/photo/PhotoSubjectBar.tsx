@@ -1,5 +1,6 @@
 /** The bar above the photo subject sheet: when the photo was taken, which subject it belongs to, and the way to the next without a text. */
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ShowSourceInFolderButton } from "../../../files/index.ts";
 import { LinkButton } from "../../../ui/index.ts";
 import { SheetBar } from "../SheetBar.tsx";
 import { toHourMinutePlainTimeString } from "../../../model/index.ts";
@@ -7,6 +8,7 @@ import type { PhotoPlace } from "../model/index.ts";
 
 /** Properties of `PhotoSubjectBar`. */
 export interface PhotoSubjectBarProps {
+  sessionId: string;
   openPlace: PhotoPlace;
   /** Leads to the next photo subject without a description; `null` while the link is not offered. */
   onShowNextWithoutDescription: (() => void) | null;
@@ -15,7 +17,7 @@ export interface PhotoSubjectBarProps {
 /**
  * The bar above the photo subject sheet: the time the photo was taken, large, its short label (“F-003”), “Motiv 3 von
  * 14” (in a stack also “Foto 2 von 3”), its file name, and the link “Zum nächsten ohne Beschreibung” while the open one
- * has a description and others have none.
+ * has a description and others have none. At its end the button that shows the photo in the file manager.
  */
 export function PhotoSubjectBar(props: PhotoSubjectBarProps) {
   const { t } = useLingui();
@@ -59,6 +61,7 @@ export function PhotoSubjectBar(props: PhotoSubjectBarProps) {
           </Trans>
         </LinkButton>
       )}
+      <ShowSourceInFolderButton sessionId={props.sessionId} sourceId={photo.id} />
     </SheetBar>
   );
 }

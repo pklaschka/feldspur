@@ -119,7 +119,7 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     group: "project",
     title: "“Projekt und Datensatz”: the sheet that opens a backup as a copy, below its row",
     render: showAfterSteps(
-      [{ click: "main tbody tr:nth-of-type(3) td > button" }],
+      [{ click: "main tbody tr:nth-of-type(3) button" }],
       showApp("/project/backups", { getBackups: async () => BACKUPS }),
     ),
   },

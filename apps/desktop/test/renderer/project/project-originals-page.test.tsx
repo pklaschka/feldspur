@@ -163,8 +163,11 @@ function getMain() {
   return document.querySelector("main")!;
 }
 
+/** What each cell of a row says, without the tooltip of its folder button. */
 function getCells(row: Element) {
-  return [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
+  return [...row.querySelectorAll("th, td")].map((cell) =>
+    cell.textContent.replace(cell.querySelector("[popover]")?.textContent ?? "", ""),
+  );
 }
 function getButton(text: string) {
   return [...getMain().querySelectorAll("button")].find((button) => button.textContent === text);

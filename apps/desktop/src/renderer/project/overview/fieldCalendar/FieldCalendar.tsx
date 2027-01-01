@@ -22,7 +22,7 @@ import { useMutation } from "@tanstack/react-query";
 import { formatHourLabel, getCalendarAxis } from "@feldspur/media/field-calendar";
 import { type RefObject, useRef, useState } from "react";
 import type { OverviewSession } from "../../../../shared/api/index.ts";
-import { useCommandInfo } from "../../../commands/index.ts";
+import { getShowInFolderLabel, useCommandInfo } from "../../../commands/index.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { getNameInPath } from "../../../model/index.ts";
 import { readStored, usePlatform, writeStored } from "../../../platform/index.ts";
@@ -239,6 +239,7 @@ function AxisRow(props: { axis: Axis }) {
  * @param props.path Full path of the saved file; `null` before the first save.
  */
 function Saved(props: { path: string | null }) {
+  const { i18n } = useLingui();
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const { path } = props;
@@ -251,7 +252,7 @@ function Saved(props: { path: string | null }) {
             Gespeichert als {fileName}
           </Trans>
           <Button size="sm" variant="ghost" onClick={() => platform.showInFolder(path).catch(showErrorToast)}>
-            <Trans comment="Button: shows the saved file in the system's file manager">Im Ordner zeigen</Trans>
+            {i18n._(getShowInFolderLabel())}
           </Button>
         </>
       )}

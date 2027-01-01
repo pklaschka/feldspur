@@ -134,6 +134,7 @@ export function VideoLightbox(props: VideoLightboxProps) {
       open={props.open}
       onClose={props.onClose}
       source={source}
+      sessionId={props.sessionView.session.id}
       commandsInLightbox={commandsInLightbox}
       onKeyDown={keepKeyInOpenChoice}
       footer={<VideoLightboxFooter {...props} isInTrouble={trouble !== null} />}
