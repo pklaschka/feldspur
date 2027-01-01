@@ -16,10 +16,10 @@
     flex: 1;
     min-block-size: calc(40 * var(--grid));
     max-block-size: none;
-    field-sizing: fixed;
-    resize: none;
     font-size: var(--text-title);
     line-height: var(--leading-body);
+    field-sizing: fixed;
+    resize: none;
 
     /* Pointed out after a jump (a search hit), like a line or a note. */
     &[data-highlighted] {
@@ -32,7 +32,7 @@
     flex: 1;
     min-block-size: calc(40 * var(--grid));
     margin: 0;
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

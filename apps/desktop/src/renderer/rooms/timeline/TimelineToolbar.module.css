@@ -6,8 +6,8 @@
     display: flex;
     /* Where the bar is narrow (small window, a file's sidebar beside it), legend and zoom go to a second line. */
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2) var(--space-3);
+    align-items: center;
     min-block-size: var(--head-line);
 
     & > * {
@@ -18,8 +18,8 @@
   /* Legend and zoom stand at the right end and stay together when the bar wraps. */
   .view {
     display: flex;
-    align-items: center;
     gap: var(--space-3);
+    align-items: center;
     margin-inline-start: auto;
   }
 

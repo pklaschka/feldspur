@@ -48,10 +48,10 @@
   /* The folder with the backups, behind its icon: a path. */
   .backupFolder {
     display: flex;
-    align-items: baseline;
     gap: var(--space-1);
-    color: var(--muted);
+    align-items: baseline;
     font-size: var(--text-small);
+    color: var(--muted);
 
     & > svg {
       flex: none;

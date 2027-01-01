@@ -30,8 +30,8 @@
 
   /* “Danach:” in front of the next items. */
   .lead {
-    color: var(--muted);
     font-size: inherit;
+    color: var(--muted);
   }
 
   .upcomingDiaryEntry {
@@ -39,8 +39,8 @@
   }
 
   .label {
-    color: var(--kind-diary);
     font-weight: var(--weight-strong);
+    color: var(--kind-diary);
 
     &[data-context] {
       color: var(--kind-other);

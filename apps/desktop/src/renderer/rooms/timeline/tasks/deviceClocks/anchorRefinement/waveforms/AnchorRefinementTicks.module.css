@@ -7,15 +7,14 @@
     --stroke-height: var(--grid);
 
     position: relative;
-
+    block-size: calc(var(--stroke-height) + 1lh);
+    padding-block-start: var(--stroke-height);
     /* Lies under the inside of the area above, not under its frame. */
     margin-inline: var(--hairline);
-    padding-block-start: var(--stroke-height);
-    block-size: calc(var(--stroke-height) + 1lh);
-    color: var(--muted);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+    color: var(--muted);
   }
 
   .tick {
@@ -23,8 +22,8 @@
 
     position: absolute;
     inset-inline-start: var(--tick-area-fraction);
-    translate: -50% 0;
     white-space: nowrap;
+    translate: -50% 0;
 
     /* The stroke stands above the time, in its middle: exactly at the mark. */
     &::before {
@@ -33,8 +32,8 @@
       inset-inline-start: calc(50% - var(--hairline) / 2);
       inline-size: var(--hairline);
       block-size: var(--stroke-height);
-      background-color: currentcolor;
       content: "";
+      background-color: currentcolor;
     }
   }
 }

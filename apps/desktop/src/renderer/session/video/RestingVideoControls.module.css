@@ -5,10 +5,10 @@
 @layer app {
   .restingVideoControls {
     display: flex;
-    align-items: center;
     gap: var(--space-2);
-    color: var(--muted);
+    align-items: center;
     font-size: var(--text-small);
+    color: var(--muted);
     white-space: nowrap;
   }
 }

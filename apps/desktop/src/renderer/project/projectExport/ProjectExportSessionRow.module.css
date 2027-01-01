@@ -2,10 +2,10 @@
 @layer app {
   .projectExportSessionRow {
     display: flex;
-    align-items: center;
     gap: var(--space-3);
-    border-block-start: var(--hairline) solid var(--line);
+    align-items: center;
     padding-block: var(--space-2);
+    border-block-start: var(--hairline) solid var(--line);
   }
 
   /* The box with its label: the whole row but the size answers a click. */
@@ -23,8 +23,8 @@
 
   .state,
   .size {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .size {

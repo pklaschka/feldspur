@@ -5,15 +5,15 @@
 
     display: grid;
     gap: var(--space-3);
-    padding-inline: var(--space-6);
     max-inline-size: calc(var(--message-width));
+    padding-inline: var(--space-6);
     color: var(--ink-2);
 
     & .heading {
-      color: var(--ink);
       font-family: var(--font-reading);
       font-size: var(--text-headline);
       font-weight: var(--weight-strong);
+      color: var(--ink);
     }
   }
 }

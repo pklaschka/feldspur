@@ -7,19 +7,19 @@
 
   /* The citation itself: can be selected and copied by hand; a long DOI breaks instead of widening the dialog. */
   .text {
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-control);
     padding: var(--space-3) var(--space-4);
-    background-color: var(--panel-2);
     font-family: var(--font-reading);
     font-size: var(--text-title);
     overflow-wrap: anywhere;
     user-select: text;
+    background-color: var(--panel-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
 
     & > mark {
-      box-shadow: none;
-      background-color: transparent;
       color: inherit;
+      background-color: transparent;
+      box-shadow: none;
     }
 
     /* The DOI is the one of exactly this version. */
@@ -27,20 +27,20 @@
       /* Room either side of the marked DOI, half a step of the grid. */
       --padding: 2px;
 
-      border-radius: var(--radius-row);
       padding-inline: var(--padding);
-      background-color: var(--accent-soft);
       color: var(--ink);
+      background-color: var(--accent-soft);
+      border-radius: var(--radius-row);
     }
   }
 
   .lookup {
-    border-block-start: var(--hairline) solid var(--line);
     padding-block-start: var(--space-3);
+    border-block-start: var(--hairline) solid var(--line);
   }
 
   .aside {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

@@ -12,8 +12,8 @@
     --thumb-size: calc(var(--track-height) - 2 * var(--thumb-gap));
 
     display: inline-flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     min-block-size: var(--target);
 
     &:has(:disabled) {
@@ -22,25 +22,25 @@
   }
 
   .track {
-    appearance: none;
     flex: none;
     inline-size: var(--track-width);
     block-size: var(--track-height);
+    padding: var(--thumb-gap);
     margin: 0;
+    appearance: none;
+    background-color: var(--control-border);
     border: 0;
     border-radius: var(--radius-round);
-    padding: var(--thumb-gap);
-    background-color: var(--control-border);
     transition: background-color var(--motion-fast) var(--ease-out);
 
     /* The thumb. */
     &::before {
-      content: "";
       display: block;
       inline-size: var(--thumb-size);
       block-size: var(--thumb-size);
-      border-radius: var(--radius-round);
+      content: "";
       background-color: var(--panel);
+      border-radius: var(--radius-round);
       box-shadow: var(--shadow-hint);
       transition: translate var(--motion-fast) var(--ease-out);
     }
@@ -66,8 +66,8 @@
       /* A pixel of room between the border and the thumb, so the two stay apart. */
       --border-gap: 1px;
 
-      border: var(--hairline) solid ButtonText;
       padding: var(--border-gap);
+      border: var(--hairline) solid ButtonText;
 
       &::before {
         background-color: ButtonText;

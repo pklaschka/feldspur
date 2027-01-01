@@ -3,19 +3,19 @@
   .jumpOriginBar {
     display: flex;
     flex: none;
+    gap: var(--space-3);
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
-    border-block-end: var(--hairline) solid var(--line);
     padding: var(--space-1) var(--space-5);
-    background-color: var(--panel-2);
     font-size: var(--text-small);
+    background-color: var(--panel-2);
+    border-block-end: var(--hairline) solid var(--line);
   }
 
   .back {
     display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
     font-variant-numeric: tabular-nums;
   }
 

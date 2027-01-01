@@ -3,15 +3,15 @@
   /* The bar as wide as its place, the file in hand below it. */
   .volumeLevelsMeasurementProgress {
     display: grid;
-    justify-self: stretch;
     gap: var(--space-1);
+    justify-self: stretch;
   }
 
   .measurementStep {
     margin: 0;
-    color: var(--ink-2);
     font-size: var(--text-small);
     font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
     overflow-wrap: anywhere;
   }
 

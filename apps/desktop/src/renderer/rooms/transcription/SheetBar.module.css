@@ -14,8 +14,8 @@
   /* To be found at a glance: the sheet is about this time of day. */
   .plainTime {
     font-size: var(--text-display);
-    font-variant-numeric: tabular-nums;
     font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
     line-height: 1;
   }
 
@@ -28,9 +28,9 @@
   }
 
   .label {
-    color: var(--kind-diary);
     font-size: var(--text-small);
     font-weight: var(--weight-strong);
+    color: var(--kind-diary);
     white-space: nowrap;
 
     &[data-kind="photo"] {
@@ -52,8 +52,8 @@
 
   .detail {
     grid-column: 1 / -1;
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
   }
 
   /* The switch and the link, pushed to the right end. */

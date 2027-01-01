@@ -7,8 +7,8 @@
     display: flex;
     /* As high as the window: `html`, `body` and `#root` fill it (base.css). */
     block-size: 100%;
-    background-color: var(--background);
     color: var(--ink);
+    background-color: var(--background);
   }
 
   /* First stop of the Tab key; seen only while it has focus. */
@@ -20,9 +20,9 @@
     inset-block-start: var(--space-2);
     inset-inline-start: var(--space-2);
     z-index: 10;
-    border-radius: var(--radius-control);
     padding: var(--padding-block) var(--space-3);
     background-color: var(--panel);
+    border-radius: var(--radius-control);
     box-shadow: var(--shadow-floating);
 
     /*
@@ -33,11 +33,11 @@
 
       inline-size: var(--speck-size);
       block-size: var(--speck-size);
-      margin: calc(-1 * var(--speck-size));
       padding: 0;
+      margin: calc(-1 * var(--speck-size));
       overflow: hidden;
-      clip-path: inset(50%);
       white-space: nowrap;
+      clip-path: inset(50%);
     }
   }
 
@@ -52,18 +52,18 @@
 
   /* The short messages appear at its upper edge (`ui/messages/Toast.module.css`). */
   .mainArea {
-    flex: 1;
+    /* Width of the main area with its scrollbar: measured against `.page`, the container around it. */
+    --main-area-width: 100cqi;
+
     /* Text for screen readers only (`[data-visually-hidden]`) is positioned: it scrolls with this area, instead of
        making the window itself scroll a second time. */
     position: relative;
-    anchor-name: --toast-place;
+    flex: 1;
     min-block-size: 0;
+    anchor-name: --toast-place;
+    container-type: inline-size;
     overflow: auto;
     outline: none;
-    container-type: inline-size;
-
-    /* Width of the main area with its scrollbar: measured against `.page`, the container around it. */
-    --main-area-width: 100cqi;
 
     /*
      * The scrollbar's room is kept whether the content is long enough to scroll or not, so nothing jumps sideways when

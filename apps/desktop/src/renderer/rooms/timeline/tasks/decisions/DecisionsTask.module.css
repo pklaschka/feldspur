@@ -26,8 +26,8 @@
   }
 
   .empty {
-    border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-4);
     color: var(--muted);
+    border-block-start: var(--hairline) solid var(--line);
   }
 }

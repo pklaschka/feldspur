@@ -14,13 +14,13 @@
   }
 
   .consequence {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .advice {
     margin-block-start: var(--space-1);
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
   }
 }

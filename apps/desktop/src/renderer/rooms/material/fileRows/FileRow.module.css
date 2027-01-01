@@ -33,8 +33,8 @@
   .fileLabel {
     --kind-color: var(--kind-other);
 
-    color: var(--kind-color);
     font-size: var(--text-small);
+    color: var(--kind-color);
     white-space: nowrap;
 
     &[data-kind="video"] {
@@ -63,12 +63,12 @@
    */
   .fileDetailsButton {
     min-block-size: var(--target);
-    border-radius: var(--radius-row);
-    color: inherit;
     font: inherit;
+    color: inherit;
     text-decoration: underline;
     text-decoration-color: var(--line-2);
     text-underline-offset: var(--underline-offset);
+    border-radius: var(--radius-row);
 
     &:hover {
       text-decoration-color: currentcolor;

@@ -10,7 +10,7 @@
     inset: var(--label-height) 0 0;
     inline-size: 100%;
     block-size: calc(100% - var(--label-height));
-    opacity: 0.5;
     pointer-events: none;
+    opacity: 0.5;
   }
 }

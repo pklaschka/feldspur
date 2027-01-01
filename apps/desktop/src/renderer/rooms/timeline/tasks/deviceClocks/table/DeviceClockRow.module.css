@@ -8,8 +8,8 @@
   }
 
   .offset {
-    font-variant-numeric: tabular-nums;
     font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
   }
 
   .noOffset {

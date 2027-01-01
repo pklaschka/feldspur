@@ -4,8 +4,8 @@
     display: grid;
     gap: var(--space-4);
     max-inline-size: var(--page-width);
-    margin-inline: auto;
     padding: var(--space-5) var(--page-end-padding) var(--space-5) var(--space-6);
+    margin-inline: auto;
   }
 
   .error {
@@ -13,8 +13,8 @@
     --width: 36rem;
 
     max-inline-size: var(--width);
-    margin-inline: auto;
     padding: var(--space-8) var(--space-6);
+    margin-inline: auto;
   }
 
   .countingStatus {

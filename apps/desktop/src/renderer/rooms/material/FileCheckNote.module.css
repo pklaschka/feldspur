@@ -14,8 +14,8 @@
   .searchFindings {
     display: grid;
     gap: var(--space-1);
-    margin-block-start: var(--space-2);
     padding-block-start: var(--space-2);
+    margin-block-start: var(--space-2);
     border-block-start: var(--hairline) solid color-mix(in oklab, currentcolor 20%, transparent);
   }
 
@@ -25,8 +25,8 @@
       /* In the line of the sentence; as a block the mark stood on a line of its own. */
       display: inline-block;
       margin-inline-end: var(--space-1);
-      color: var(--good);
       vertical-align: middle;
+      color: var(--good);
     }
   }
 

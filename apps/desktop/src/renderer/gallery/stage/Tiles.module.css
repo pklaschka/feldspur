@@ -15,12 +15,12 @@
 
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: var(--space-1);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-control);
+    align-items: center;
     padding-block: var(--space-3);
     background-color: var(--panel);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
 
     /* The thing comes from the caller and carries no class of ours. */
     & > svg {
@@ -30,7 +30,7 @@
   }
 
   .name {
-    color: var(--ink-2);
     font-size: var(--text-label);
+    color: var(--ink-2);
   }
 }

@@ -10,7 +10,7 @@
   }
 
   .missingChoice {
-    color: var(--bad);
     font-size: var(--text-small);
+    color: var(--bad);
   }
 }

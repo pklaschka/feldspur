@@ -8,9 +8,9 @@
   .diaryTaskTools {
     display: flex;
     flex: 1 1 auto;
+    gap: var(--space-3);
     align-items: center;
     justify-content: flex-end;
-    gap: var(--space-3);
     min-inline-size: 0;
   }
 }

@@ -3,12 +3,12 @@
   .exportRunCard {
     display: grid;
     gap: var(--space-1);
-    margin: var(--space-2);
-    border-radius: var(--radius-control);
     padding: var(--space-2) var(--space-3);
-    background-color: var(--rail-hover);
-    color: var(--rail-ink);
+    margin: var(--space-2);
     font-size: var(--text-small);
+    color: var(--rail-ink);
+    background-color: var(--rail-hover);
+    border-radius: var(--radius-control);
     transition: background-color var(--motion-fast) var(--ease-out);
 
     &:hover {
@@ -19,8 +19,8 @@
   /* The session and the step, quieter than the title; a long name wraps into a second line, as in the design. */
   .sessionAndStep {
     color: var(--rail-muted);
-    overflow-wrap: anywhere;
     text-wrap: wrap;
+    overflow-wrap: anywhere;
   }
 
   /* On the dark bar the track is the bar's own lightest tone and the fill its ink. */

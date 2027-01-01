@@ -18,26 +18,26 @@
   .runningFigures {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(var(--remaining-duration-width), max-content);
-    align-items: baseline;
     gap: var(--space-3);
+    align-items: baseline;
   }
 
   .remainingDuration {
-    color: var(--muted);
     font-size: var(--text-small);
-    text-align: end;
     font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    text-align: end;
 
     &[data-known] {
-      color: var(--ink);
       font-weight: var(--weight-strong);
+      color: var(--ink);
     }
   }
 
   .cancel {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2) var(--space-3);
+    align-items: center;
   }
 }

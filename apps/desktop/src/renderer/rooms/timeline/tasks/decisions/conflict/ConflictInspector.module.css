@@ -11,10 +11,10 @@
 
     flex: none;
     inline-size: clamp(var(--inspector-min-width), var(--inspector-preferred-width), var(--inspector-width));
-    overflow-y: auto;
-    border-inline-start: var(--hairline) solid var(--line);
     padding: var(--space-4) var(--space-5);
+    overflow-y: auto;
     background-color: var(--panel);
+    border-inline-start: var(--hairline) solid var(--line);
 
     &:focus-visible {
       outline: var(--focus-width) solid var(--accent);
@@ -24,14 +24,14 @@
 
   .head {
     display: flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
   }
 
   .label {
     flex: none;
-    color: var(--kind-other);
     font-size: var(--text-small);
+    color: var(--kind-other);
 
     &[data-kind="video"] {
       color: var(--kind-video);
@@ -47,13 +47,13 @@
   }
 
   .fileName {
-    user-select: none;
     flex: 1;
     min-inline-size: 0;
-    color: var(--muted);
     font-size: var(--text-small);
-    /* Whole, on several lines if need be: here the name is what one looks up. */
+    color: var(--muted);
+    /* `overflow-wrap`: the whole name, on several lines if need be, as it is what one looks up here. */
     overflow-wrap: anywhere;
+    user-select: none;
   }
 
   .heading {
@@ -66,8 +66,8 @@
 
   /* A quiet line: the distance, when it was decided, how many files more. */
   .summary {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .reason {

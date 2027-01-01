@@ -4,6 +4,7 @@
  * in `styles/tokens.css` only, classes are named in camelCase after what they are, a module stands in its layer.
  * The rules and their reasons: `apps/desktop/src/renderer/README.md`; the own rules: `scripts/lint/stylelint-feldspur.mjs`.
  */
+import recessOrder from "stylelint-config-recess-order/groups";
 import feldspur from "./scripts/lint/stylelint-feldspur.mjs";
 
 /** A length or time written out, as opposed to a variable, a keyword, `0`, a percentage or a relative unit. */
@@ -16,7 +17,7 @@ const whyToken = (what) =>
   `if no variable fits, a new one belongs there.`;
 
 export default {
-  plugins: feldspur,
+  plugins: [...feldspur, "stylelint-order"],
   rules: {
     // Sound CSS.
     "block-no-empty": true,
@@ -28,6 +29,16 @@ export default {
     "selector-pseudo-element-no-unknown": true,
     "max-nesting-depth": [4, { ignoreAtRules: ["layer", "media", "container", "supports", "starting-style"] }],
     "feldspur/known-tokens": true,
+    // One order in every block, fixed by `vp run fix`: variables, then properties, then nested selectors.
+    "order/order": ["custom-properties", "declarations", "rules"],
+    // Recess sorts properties from layout to looks. It knows neither the descriptors of `@property` nor the newest
+    // properties; those go last, by name.
+    "order/properties-order": [
+      [...recessOrder, { properties: ["syntax", "inherits", "initial-value"] }],
+      { unspecified: "bottomAlphabetical" },
+    ],
+    // One empty line between variables and properties, none among the properties: sorting would carry it elsewhere.
+    "feldspur/empty-lines": true,
   },
   overrides: [
     {

@@ -9,8 +9,8 @@
 
     display: flex;
     flex: 1;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     min-inline-size: 0;
     container-type: inline-size;
 
@@ -45,8 +45,8 @@
     flex: 0 1 auto;
     min-inline-size: 0;
     margin-inline-start: var(--space-1);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
 
     /* Narrower than this the sentence would stand as a column of single words; then the fields speak for themselves. */
     @container (inline-size < 44rem) {
@@ -58,10 +58,10 @@
   .dateError {
     display: flex;
     flex: 0 1 auto;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
     min-inline-size: 0;
-    color: var(--bad);
     font-size: var(--text-small);
+    color: var(--bad);
   }
 }

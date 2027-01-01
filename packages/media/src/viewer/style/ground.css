@@ -26,14 +26,14 @@
   }
 
   body {
-    /* The sheets stand free on the window's ground, which shows through the frame. */
-    background: none;
-    color: var(--ink);
     font-family: var(--font-ui);
     font-size: var(--text-body);
     line-height: var(--leading-body);
+    color: var(--ink);
     accent-color: var(--accent);
     caret-color: var(--accent);
+    /* The sheets stand free on the window's ground, which shows through the frame. */
+    background: none;
   }
 
   h1,
@@ -51,40 +51,40 @@
   }
 
   ::selection {
-    background-color: var(--accent);
     color: var(--accent-ink);
+    background-color: var(--accent);
   }
 
   kbd {
     min-inline-size: 0;
+    padding: 0 var(--space-1);
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+    font-weight: var(--weight-normal);
+    line-height: var(--key-line-height);
+    color: var(--muted);
+    background-color: var(--panel-2);
     border: var(--hairline) solid var(--line-2);
     border-radius: var(--radius-row);
-    padding: 0 var(--space-1);
-    background-color: var(--panel-2);
-    color: var(--muted);
-    font-weight: var(--weight-normal);
-    font-size: var(--text-label);
-    font-family: var(--font-ui);
-    line-height: var(--key-line-height);
   }
 
   /* ───── Controls: the app's buttons (ui/Button: plain, ghost, primary) ───── */
   .button {
     gap: var(--space-2);
     min-block-size: var(--control-height-small);
+    padding: 0 var(--space-2);
+    font-size: var(--text-small);
+    color: var(--ink-2);
     border: var(--hairline) solid transparent;
     border-radius: var(--radius-control);
-    padding: 0 var(--space-2);
-    color: var(--ink-2);
-    font-size: var(--text-small);
     transition:
       background-color var(--motion-fast) var(--ease-out),
       border-color var(--motion-fast) var(--ease-out),
       color var(--motion-fast) var(--ease-out);
 
     &:hover {
-      background-color: var(--sunken);
       color: var(--ink-2);
+      background-color: var(--sunken);
     }
 
     &:active {
@@ -98,9 +98,9 @@
 
     &.line,
     &#rate {
-      border-color: light-dark(var(--line-2), var(--control-border));
-      background-color: var(--panel);
       color: var(--ink);
+      background-color: var(--panel);
+      border-color: light-dark(var(--line-2), var(--control-border));
       box-shadow: var(--shadow-hint);
 
       &:hover {
@@ -110,9 +110,9 @@
 
     &[aria-pressed="true"],
     &[aria-expanded="true"] {
-      background-color: var(--accent-soft);
-      color: var(--accent);
       font-weight: var(--weight-strong);
+      color: var(--accent);
+      background-color: var(--accent-soft);
     }
 
     &.line[aria-expanded="true"] {
@@ -121,9 +121,9 @@
 
     &.small {
       min-block-size: var(--target);
-      border-radius: var(--radius-control);
       padding: 0 var(--space-2);
       font-size: var(--text-small);
+      border-radius: var(--radius-control);
     }
   }
 
@@ -131,7 +131,7 @@
   .stage,
   .scroll,
   .context-list {
-    scrollbar-width: thin;
     scrollbar-color: var(--line-2) transparent;
+    scrollbar-width: thin;
   }
 }

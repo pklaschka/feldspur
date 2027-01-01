@@ -10,9 +10,9 @@
     inline-size: 100%;
     block-size: var(--height);
     overflow: hidden;
+    background-color: var(--panel);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-control);
-    background-color: var(--panel);
   }
 
   .pane {
@@ -25,8 +25,8 @@
     &[data-rest] {
       flex: 1;
       min-inline-size: 0;
-      border-inline-start: var(--hairline) solid var(--line);
       color: var(--ink-2);
+      border-inline-start: var(--hairline) solid var(--line);
     }
   }
 }

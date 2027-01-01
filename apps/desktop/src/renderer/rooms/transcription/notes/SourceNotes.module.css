@@ -9,8 +9,8 @@
     }
 
     & .list {
-      margin: 0;
       padding: 0;
+      margin: 0;
       list-style: none;
     }
 
@@ -20,8 +20,8 @@
 
     & .hint {
       margin: 0;
-      color: var(--muted);
       font-size: var(--text-small);
+      color: var(--muted);
     }
   }
 }

@@ -31,9 +31,9 @@
     inline-size: var(--play-width);
     block-size: var(--control-height);
     margin: 0;
-    border-radius: var(--radius-control);
-    background-color: var(--accent);
     color: var(--accent-ink);
+    background-color: var(--accent);
+    border-radius: var(--radius-control);
     box-shadow: none;
     transition: filter var(--motion-fast) var(--ease-out);
 
@@ -47,9 +47,9 @@
     }
 
     &:active {
-      translate: 0 var(--press-shift);
       box-shadow: none;
       transform: none;
+      translate: 0 var(--press-shift);
     }
   }
 
@@ -59,8 +59,8 @@
   }
 
   .current-position {
-    align-items: center;
     gap: var(--space-5);
+    align-items: center;
     margin-inline: var(--space-1) auto;
     /* The ring of the field must not be cut. */
     overflow: visible;
@@ -74,13 +74,13 @@
   .current-plain-time-field {
     display: flex;
     flex: none;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
 
     & small {
       display: inline;
-      color: var(--muted);
       font-size: var(--text-small);
+      color: var(--muted);
     }
   }
 
@@ -88,29 +88,29 @@
     box-sizing: border-box;
     inline-size: calc(8ch + 2 * var(--space-2));
     block-size: var(--time-field-height);
+    padding: 0 var(--space-2);
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+    line-height: 1;
+    color: var(--ink);
+    text-align: center;
+    background-color: var(--panel);
     border: var(--hairline) solid light-dark(var(--line-2), var(--control-border));
     border-radius: var(--radius-row);
-    padding: 0 var(--space-2);
-    background-color: var(--panel);
-    color: var(--ink);
-    font-weight: var(--weight-strong);
-    font-size: var(--text-body);
-    line-height: 1;
-    text-align: center;
 
     &:hover {
       border-color: var(--control-border);
     }
 
     &[aria-invalid="true"] {
-      border-style: dashed;
       border-color: var(--bad);
+      border-style: dashed;
     }
   }
 
   #current-video-position {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   /* Design: window narrower than 1300 px. */
@@ -136,58 +136,58 @@
     --mute-width: calc(var(--control-height) + var(--space-1));
 
     flex: 1 1 calc(var(--mute-width) + var(--slider-min-width));
+    gap: 0;
     min-inline-size: 0;
     max-inline-size: calc(var(--mute-width) + var(--slider-width));
-    gap: 0;
     color: var(--ink-2);
 
     & input {
       --volume: 100%; /* Until the viewer's script says otherwise: the volume a montage starts with. */
 
-      appearance: none;
       flex: 1 1 0;
       min-inline-size: 0;
       block-size: var(--slider-thumb-size);
       margin: 0 var(--space-1) 0 0;
+      appearance: none;
       background: none;
 
       &::-webkit-slider-runnable-track {
         block-size: var(--slider-track-height);
-        border-radius: var(--radius-round);
-        /* The part up to the thumb is filled (design); the viewer's script says how far. */
+        /* `background`: the part up to the thumb is filled (design); the viewer's script says how far. */
         background: linear-gradient(to right, var(--accent) var(--volume), var(--control-border) 0);
+        border-radius: var(--radius-round);
       }
 
       &::-webkit-slider-thumb {
-        appearance: none;
         inline-size: var(--slider-thumb-size);
         block-size: var(--slider-thumb-size);
         margin-block-start: calc((var(--slider-track-height) - var(--slider-thumb-size)) / 2);
+        appearance: none;
+        background-color: var(--panel);
         border: var(--slider-thumb-border-width) solid var(--ink-2);
         border-radius: var(--radius-round);
-        background-color: var(--panel);
       }
 
       /* The same in Firefox, which has names of its own for the parts (only the exported file is opened there). */
       &::-moz-range-track {
         block-size: var(--slider-track-height);
-        border-radius: var(--radius-round);
         background-color: var(--control-border);
+        border-radius: var(--radius-round);
       }
 
       &::-moz-range-progress {
         block-size: var(--slider-track-height);
-        border-radius: var(--radius-round);
         background-color: var(--accent);
+        border-radius: var(--radius-round);
       }
 
       &::-moz-range-thumb {
         box-sizing: border-box;
         inline-size: var(--slider-thumb-size);
         block-size: var(--slider-thumb-size);
+        background-color: var(--panel);
         border: var(--slider-thumb-border-width) solid var(--ink-2);
         border-radius: var(--radius-round);
-        background-color: var(--panel);
       }
     }
   }

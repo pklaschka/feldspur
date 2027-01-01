@@ -8,26 +8,26 @@
     --row-height: calc(var(--control-height) + var(--space-1));
 
     display: flex;
-    align-items: center;
     gap: var(--space-2);
-    border-radius: var(--radius-control);
-    padding: var(--space-1) var(--space-2);
+    align-items: center;
     min-inline-size: 0;
     min-block-size: var(--row-height);
-    color: var(--ink);
+    padding: var(--space-1) var(--space-2);
     font-size: var(--text-small);
+    color: var(--ink);
     text-decoration: none;
+    border-radius: var(--radius-control);
 
     &:hover {
       background-color: var(--sunken);
     }
 
     &[aria-current="true"] {
+      font-weight: var(--weight-strong);
+      background-color: var(--panel);
       box-shadow:
         0 0 0 var(--hairline) var(--line),
         var(--shadow-hint);
-      background-color: var(--panel);
-      font-weight: var(--weight-strong);
     }
   }
 }

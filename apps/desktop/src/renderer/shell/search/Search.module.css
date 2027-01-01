@@ -10,10 +10,10 @@
     & > search {
       display: flex;
       flex: none;
-      align-items: center;
       gap: var(--space-3);
-      border-block-end: var(--hairline) solid var(--line);
+      align-items: center;
       padding: var(--space-2) var(--space-4);
+      border-block-end: var(--hairline) solid var(--line);
 
       & > svg {
         color: var(--muted);
@@ -24,9 +24,9 @@
         flex: 1;
         min-inline-size: 0;
         block-size: var(--field-height);
-        background-color: transparent;
         font-size: var(--text-title);
         outline: none;
+        background-color: transparent;
       }
     }
   }
@@ -35,13 +35,13 @@
     display: flex;
     flex: none;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-1) var(--space-4);
-    border-block-start: var(--hairline) solid var(--line);
+    align-items: center;
     padding: var(--space-2) var(--space-4);
-    background-color: var(--panel-2);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
+    background-color: var(--panel-2);
+    border-block-start: var(--hairline) solid var(--line);
   }
 
   .plainTimeHint {

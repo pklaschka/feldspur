@@ -12,8 +12,8 @@
   .fields {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
   }
 
   .offsetInput {
@@ -25,9 +25,9 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
+    gap: var(--space-2);
     align-items: center;
     justify-content: flex-end;
-    gap: var(--space-2);
   }
 
   .hint {

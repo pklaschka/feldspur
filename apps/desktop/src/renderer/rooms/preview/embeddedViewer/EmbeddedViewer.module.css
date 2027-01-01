@@ -5,10 +5,9 @@
     flex: 1;
     inline-size: 100%;
     min-block-size: 0;
-    border: 0;
-
-    /* The sheets inside stand free on the window's ground, which shows through the frame. */
+    /* `background`: the sheets inside stand free on the window's ground, which shows through the frame. */
     background: transparent;
+    border: 0;
 
     &[hidden] {
       display: none;

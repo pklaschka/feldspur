@@ -21,15 +21,15 @@
 
   /* Bar, tracks and the task panel, one below the other. */
   .column {
-    display: flex;
     /* What is hidden from sight but read out (a table's caption) scrolls along, and does not make the window scroll. */
     position: relative;
+    display: flex;
     flex: 1;
     flex-direction: column;
     min-inline-size: 0;
-    overflow-y: auto;
-    padding-inline: var(--space-6);
     padding-block-end: var(--space-5);
+    padding-inline: var(--space-6);
+    overflow-y: auto;
 
     /* Each keeps its height in a low window: the column scrolls, nothing is squeezed or cut off. */
     & > * {

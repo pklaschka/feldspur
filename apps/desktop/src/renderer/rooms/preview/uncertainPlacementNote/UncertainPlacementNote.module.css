@@ -3,14 +3,14 @@
   /* Badge and link stay together when the lead wraps. */
   .uncertainPlacementNote {
     display: flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
   }
 
   /* “Uhr abgleichen”: a link in the accent color and the small size of the lead's sentence, never broken in two. */
   .wayToSettle {
-    color: var(--accent);
     font-size: var(--text-small);
+    color: var(--accent);
     white-space: nowrap;
   }
 }

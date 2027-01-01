@@ -14,10 +14,10 @@
   /* The number of changes, which opens the list of them; the chevron points down once it is open. */
   .changeCount {
     display: flex;
-    align-items: center;
     gap: var(--space-1);
-    color: var(--muted);
+    align-items: center;
     font-size: var(--text-small);
+    color: var(--muted);
     white-space: nowrap;
     cursor: pointer;
     list-style: none;
@@ -52,10 +52,10 @@
   }
 
   .rowKey {
-    font-size: inherit;
     margin-inline-start: var(--space-2);
-    color: var(--muted);
+    font-size: inherit;
     font-weight: var(--weight-normal);
+    color: var(--muted);
   }
 
   .changedFields {

@@ -10,6 +10,8 @@
  * - `feldspur/named-lengths`: a length in a CSS Module is a variable with a name, either a token or one the module
  *   sets at the top of its rule; only zero and the whole window stay written out, and a calculation combines names
  *   only.
+ * - `feldspur/empty-lines`: in a block, one empty line stands between the variables and the properties, also where a
+ *   comment comes between, and none among the properties. `--fix` sets them, because sorting moves them along.
  */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -68,6 +70,10 @@ const namedLengthsRule = "feldspur/named-lengths";
 
 /** A value that computes: there a length is a name, so the calculation reads as what it means. */
 const COMPUTES = /\b(calc|clamp|min|max)\(/;
+
+const emptyLinesRule = "feldspur/empty-lines";
+
+const EMPTY_LINE = /\n[^\S\n]*\n/;
 
 knownTokensPlugin.rule.ruleName = knownTokensRule;
 knownTokensPlugin.rule.messages = knownTokensMessages;
@@ -144,7 +150,43 @@ const namedLengthsPlugin = stylelint.createPlugin(namedLengthsRule, (on) => (roo
 namedLengthsPlugin.rule.ruleName = namedLengthsRule;
 namedLengthsPlugin.rule.messages = namedLengthsMessages;
 
-export default [knownTokensPlugin, moduleShapePlugin, namedLengthsPlugin];
+const emptyLinesMessages = stylelint.utils.ruleMessages(emptyLinesRule, {
+  missing: () => "An empty line is missing between the variables and the properties. `vp run fix` adds it.",
+  extra: () => "An empty line between two properties. `vp run fix` removes it.",
+});
+
+/** Checks the empty lines between the declarations of a block; those among the variables are free. */
+const emptyLinesPlugin = stylelint.createPlugin(emptyLinesRule, (on) => (root, result) => {
+  if (!on) return;
+  root.walkDecls((decl) => {
+    if (decl.prop.startsWith("--")) return;
+    // The line the property begins with: its own, or that of the first comment above it.
+    let first = decl;
+    let previous = decl.prev();
+    while (previous?.type === "comment") {
+      if (previous.raws.before.includes("\n")) first = previous;
+      previous = previous.prev();
+    }
+    if (previous?.type !== "decl" || !first.raws.before.includes("\n")) return;
+    const needsEmptyLine = previous.prop.startsWith("--");
+    if (EMPTY_LINE.test(first.raws.before) === needsEmptyLine) return;
+    const indent = first.raws.before.slice(first.raws.before.lastIndexOf("\n"));
+    stylelint.utils.report({
+      result,
+      ruleName: emptyLinesRule,
+      node: first,
+      message: needsEmptyLine ? emptyLinesMessages.missing() : emptyLinesMessages.extra(),
+      fix: () => {
+        first.raws.before = needsEmptyLine ? `\n${indent}` : indent;
+      },
+    });
+  });
+});
+emptyLinesPlugin.rule.ruleName = emptyLinesRule;
+emptyLinesPlugin.rule.messages = emptyLinesMessages;
+emptyLinesPlugin.rule.meta = { fixable: true };
+
+export default [knownTokensPlugin, moduleShapePlugin, namedLengthsPlugin, emptyLinesPlugin];
 
 /** The class every module must have: the file's name with a small first letter (`HitList.module.css` → `hitList`). */
 export function mainClassOf(file) {

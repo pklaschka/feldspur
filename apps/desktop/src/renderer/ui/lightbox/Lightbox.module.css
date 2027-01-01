@@ -13,22 +13,23 @@
 
     display: none;
     flex-direction: column;
-    margin: 0;
     inline-size: 100vw;
     max-inline-size: none;
     block-size: 100dvh;
     max-block-size: none;
-    border: 0;
     padding: 0;
+    margin: 0;
     /* Nothing scrolls: the picture gives way to top line and footer. */
     overflow: hidden;
-    background-color: var(--picture-ground);
     color: var(--ink);
     /*
-     * An operating surface: a drag over stage, seek bar, thumbnail pager, legend, buttons or counter marks nothing. What one may want to
-     * copy says so itself (`user-select: text`): the file's name here, the description and what went wrong elsewhere.
+     * `user-select`: an operating surface, so a drag over stage, seek bar, thumbnail pager, legend, buttons or counter
+     * marks nothing. What one may want to copy says so itself (`user-select: text`): the file's name here, the
+     * description and what went wrong elsewhere.
      */
     user-select: none;
+    background-color: var(--picture-ground);
+    border: 0;
 
     /* Nor is a picture or a video dragged out of it. */
     & :is(img, video, canvas) {
@@ -47,8 +48,8 @@
   .header {
     display: flex;
     flex: none;
-    align-items: center;
     gap: var(--space-3);
+    align-items: center;
     block-size: var(--header-height);
     padding-inline: var(--stage-inline-padding) var(--space-4);
   }
@@ -57,8 +58,8 @@
   .nameLine {
     display: flex;
     flex: 0 1 auto;
-    align-items: baseline;
     gap: var(--space-3);
+    align-items: baseline;
     min-inline-size: 0;
   }
 
@@ -66,10 +67,10 @@
     flex: 0 1 auto;
     min-inline-size: 0;
     overflow: hidden;
+    text-overflow: ellipsis;
     font-family: var(--font-reading);
     font-size: var(--text-dialog-title);
     font-weight: var(--weight-strong);
-    text-overflow: ellipsis;
     white-space: nowrap;
     user-select: text;
 
@@ -83,31 +84,31 @@
     flex: 0 4 auto;
     min-inline-size: 0;
     overflow: hidden;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
     white-space: nowrap;
   }
 
   .tools {
     display: flex;
     flex: none;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     margin-inline-start: auto;
   }
 
   /* A container, so that a picture under the magnifier can be as large as the room (`100cqi`, `100cqb`). */
   .content {
     display: grid;
+    flex: 1;
     /* One cell as large as the room and no larger: a row of its own height would grow with a wide video. */
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    flex: 1;
     place-items: center;
     min-block-size: 0;
     margin: var(--space-2) var(--stage-inline-padding) var(--space-3);
-    overflow: hidden;
     container-type: size;
+    overflow: hidden;
 
     /*
      * Never larger than the room, in either direction, so nothing is cut (contain); the lens of the magnifier, a canvas
@@ -119,8 +120,8 @@
     & video {
       max-inline-size: 100cqi;
       max-block-size: 100cqb;
-      border-radius: var(--radius-row);
       object-fit: contain;
+      border-radius: var(--radius-row);
     }
   }
 
@@ -156,8 +157,8 @@
     &:not([data-resting]) :is(img, canvas[role="img"]) {
       display: block;
       inline-size: 100%;
-      block-size: 100%;
       max-inline-size: none;
+      block-size: 100%;
       max-block-size: none;
     }
   }

@@ -17,13 +17,13 @@
   /* The path with a folder in front; inside the cell, so the cell stays a table cell. */
   .folderLabel {
     display: flex;
-    align-items: baseline;
     gap: var(--space-2);
+    align-items: baseline;
 
     & > svg {
       flex: none;
-      color: var(--muted);
       align-self: center;
+      color: var(--muted);
     }
   }
 
@@ -50,9 +50,9 @@
 
   .folderState {
     display: inline-flex;
-    align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
+    align-items: center;
   }
 
   .sizeOnlyState {
@@ -68,8 +68,8 @@
     & > svg {
       display: inline-block;
       margin-inline-end: var(--space-1);
-      color: var(--good);
       vertical-align: middle;
+      color: var(--good);
     }
   }
 }

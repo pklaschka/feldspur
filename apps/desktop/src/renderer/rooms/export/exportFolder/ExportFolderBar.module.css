@@ -3,8 +3,8 @@
   .exportFolderBar {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
     gap: var(--space-1) var(--space-3);
+    align-items: baseline;
     min-inline-size: 0;
   }
 
@@ -17,12 +17,12 @@
   .path {
     /* On the line of heading and link: the text sets the baseline, the icon only stands at its middle. */
     display: inline-flex;
-    align-items: baseline;
     gap: var(--space-1);
+    align-items: baseline;
     min-inline-size: 0;
-    border-radius: var(--radius-row);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
+    border-radius: var(--radius-row);
 
     & > svg {
       align-self: center;
@@ -30,25 +30,25 @@
   }
 
   .shortenedPath {
+    overflow-wrap: anywhere;
     /* Part of a button, whose tooltip shows the whole path. */
     user-select: none;
-    overflow-wrap: anywhere;
   }
 
   .sessionFolder {
-    color: var(--ink);
     font-weight: var(--weight-strong);
+    color: var(--ink);
   }
 
   .noFolder {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .warning {
-    color: var(--warn);
     font-size: var(--text-small);
     font-weight: var(--weight-strong);
+    color: var(--warn);
   }
 
   .change {

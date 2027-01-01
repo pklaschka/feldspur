@@ -19,9 +19,9 @@
   .key {
     &,
     & kbd {
-      border-color: currentcolor;
-      background: none;
       color: inherit;
+      background: none;
+      border-color: currentcolor;
     }
   }
 }

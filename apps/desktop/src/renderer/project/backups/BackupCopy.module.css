@@ -12,19 +12,20 @@
     --sheet-width: 30rem;
     --window-gap: 2rem;
 
-    position-area: block-end span-inline-start;
-    position-try-fallbacks: flip-block;
     inset: auto;
     inline-size: min(var(--sheet-width), calc(100vw - var(--window-gap)));
+    padding: var(--space-4);
     margin: var(--space-2) 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block;
+    color: var(--ink);
+    /* `text-align`: the table's last cell, where the sheet stands, aligns to the end; the sheet reads from the
+       start. */
+    text-align: start;
+    background-color: var(--panel);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
-    padding: var(--space-4);
-    background-color: var(--panel);
-    color: var(--ink);
     box-shadow: var(--shadow-floating);
-    /* It stands in the table's last cell, which aligns to the end; the sheet reads from the start. */
-    text-align: start;
 
     &:popover-open {
       display: grid;

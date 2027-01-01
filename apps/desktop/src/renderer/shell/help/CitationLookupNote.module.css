@@ -2,9 +2,9 @@
 @layer app {
   .citationLookupNote {
     display: flex;
+    gap: var(--space-3);
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
 
     & > button {
       flex: none;

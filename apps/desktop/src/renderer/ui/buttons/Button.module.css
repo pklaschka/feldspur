@@ -8,18 +8,18 @@
   .button {
     display: inline-flex;
     flex: none;
+    gap: var(--space-2);
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
     block-size: var(--control-height);
     padding-inline: var(--space-3);
-    border-width: var(--hairline);
-    border-radius: var(--radius-control);
     white-space: nowrap;
     user-select: none;
-    transition-property: background-color, border-color, color, filter;
-    transition-duration: var(--motion-fast);
+    border-width: var(--hairline);
+    border-radius: var(--radius-control);
     transition-timing-function: var(--ease-out);
+    transition-duration: var(--motion-fast);
+    transition-property: background-color, border-color, color, filter;
 
     /* `aria-disabled` rests a button that must stay focusable: to keep the focus, or to show why it rests. */
     &:is(:disabled, [aria-disabled="true"]) {
@@ -54,10 +54,10 @@
     /* ---- How much it stands out ---- */
 
     &.plain {
+      color: var(--ink);
+      background-color: var(--panel);
       /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
       border-color: light-dark(var(--line-2), var(--control-border));
-      background-color: var(--panel);
-      color: var(--ink);
       box-shadow: var(--shadow-hint);
 
       &:hover:where(:not(:disabled, [aria-disabled="true"])) {
@@ -67,10 +67,10 @@
 
     /* Once per view: the step that leads on. */
     &.primary {
-      border-color: var(--accent);
-      background-color: var(--accent);
-      color: var(--accent-ink);
       font-weight: var(--weight-strong);
+      color: var(--accent-ink);
+      background-color: var(--accent);
+      border-color: var(--accent);
 
       &:hover:where(:not(:disabled, [aria-disabled="true"])) {
         filter: brightness(1.1);
@@ -78,8 +78,8 @@
     }
 
     &.ghost {
-      border-color: transparent;
       color: var(--ink-2);
+      border-color: transparent;
 
       &:hover:where(:not(:disabled, [aria-disabled="true"])) {
         background-color: var(--sunken);
@@ -88,10 +88,10 @@
 
     /* Something waits for a decision. */
     &.attention {
-      border-color: color-mix(in oklab, var(--warn) 40%, transparent);
-      background-color: var(--warn-soft);
-      color: var(--warn);
       font-weight: var(--weight-strong);
+      color: var(--warn);
+      background-color: var(--warn-soft);
+      border-color: color-mix(in oklab, var(--warn) 40%, transparent);
 
       &:hover:where(:not(:disabled, [aria-disabled="true"])) {
         filter: brightness(1.03);
@@ -100,8 +100,8 @@
 
     /* On the dark bar at the left. */
     &.rail {
-      border-color: color-mix(in oklab, var(--rail-muted) 70%, transparent);
       color: var(--rail-ink);
+      border-color: color-mix(in oklab, var(--rail-muted) 70%, transparent);
 
       &:hover:where(:not(:disabled, [aria-disabled="true"])),
       &[aria-expanded="true"] {
@@ -111,9 +111,9 @@
 
     /* A mode that is on: the button stays pressed. */
     &:is(.plain, .ghost)[aria-pressed="true"] {
-      background-color: var(--accent-soft);
-      color: var(--accent);
       font-weight: var(--weight-strong);
+      color: var(--accent);
+      background-color: var(--accent-soft);
     }
 
     &.plain[aria-pressed="true"] {
@@ -123,8 +123,8 @@
 
   /* In the tooltip of an icon-only button, after its name: what the action would hit, and its key. */
   .detail {
-    font-size: inherit;
     margin-inline-start: var(--space-2);
+    font-size: inherit;
     opacity: 0.8;
   }
 

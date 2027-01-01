@@ -5,14 +5,14 @@
   .deviceClockBasis {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-1) var(--space-2);
+    align-items: center;
     color: var(--muted);
 
     /* The sentence that says what is the case, before the one that says what follows from it. */
     & b {
-      color: var(--ink);
       font-weight: inherit;
+      color: var(--ink);
     }
   }
 
@@ -32,8 +32,8 @@
       inline-size: var(--speck-size);
       block-size: var(--speck-size);
       overflow: hidden;
-      clip-path: inset(50%);
       white-space: nowrap;
+      clip-path: inset(50%);
     }
   }
 
@@ -47,14 +47,14 @@
   /* An anchor: a dark mark with the two points it ties together. */
   .anchor {
     display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
-    border-radius: var(--radius-round);
+    align-items: center;
     padding: var(--hairline) var(--space-2);
-    background-color: var(--ink);
-    color: var(--panel);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
     font-variant-numeric: tabular-nums;
+    color: var(--panel);
+    background-color: var(--ink);
+    border-radius: var(--radius-round);
   }
 }

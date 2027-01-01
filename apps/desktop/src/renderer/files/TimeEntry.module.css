@@ -25,8 +25,8 @@
   }
 
   .sessionDate {
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
   }
 
   /* A row of choices as wide as its words, not as the column it stands in. */
@@ -37,8 +37,8 @@
 
   /* “Lieber als Kontext führen” stands apart from the buttons, at the other end of their row. */
   .keepAsContext {
-    margin-inline-end: auto;
     align-self: center;
+    margin-inline-end: auto;
     /* Not underlined, as in the design (`link`): it stands in the row of buttons, not in running text. */
     text-decoration: none;
 

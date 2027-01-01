@@ -35,12 +35,12 @@
   .choiceRow {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
   }
 
   .choiceLead {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

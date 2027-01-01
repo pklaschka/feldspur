@@ -5,17 +5,17 @@
   .rowActions {
     display: flex;
     flex: none;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
     margin-inline-start: auto;
 
     /* “Uhrzeit eintragen · Als Kontext führen”: a dot between the actions, which is no part of either. */
     & > * + *::before {
-      content: "·";
       display: inline-block;
       margin-inline-end: var(--space-1);
       color: var(--accent);
       text-decoration: none;
+      content: "·";
     }
   }
 

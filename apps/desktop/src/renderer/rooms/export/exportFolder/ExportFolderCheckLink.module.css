@@ -2,7 +2,7 @@
 @layer app {
   .exportFolderCheckLink {
     display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
   }
 }

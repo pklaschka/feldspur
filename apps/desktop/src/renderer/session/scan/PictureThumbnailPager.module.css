@@ -13,8 +13,8 @@
     --fade-width: calc(12 * var(--grid));
 
     display: flex;
-    align-items: flex-start;
     gap: var(--space-3);
+    align-items: flex-start;
     min-inline-size: 0;
     max-inline-size: 100%;
 
@@ -40,8 +40,8 @@
   .thumbnails {
     display: flex;
     flex: 0 1 auto;
-    align-items: flex-start;
     gap: var(--space-3);
+    align-items: flex-start;
     min-inline-size: 0;
     padding: var(--ring-room);
     overflow: hidden;
@@ -69,8 +69,8 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
   }
 
   .thumbnail {
@@ -78,9 +78,9 @@
     inline-size: var(--thumbnail-width);
     block-size: var(--thumbnail-height);
     overflow: hidden;
-    border-radius: var(--radius-row);
     outline: var(--hairline) solid var(--control-border);
     background-color: var(--panel);
+    border-radius: var(--radius-row);
     opacity: 0.72;
     transition: opacity var(--motion-fast) var(--ease-out);
 
@@ -109,8 +109,8 @@
     display: block;
     inline-size: 100%;
     block-size: 100%;
-    rotate: var(--thumbnail-rotation-angle);
     pointer-events: none;
+    rotate: var(--thumbnail-rotation-angle);
 
     & img,
     & canvas {
@@ -119,20 +119,20 @@
   }
 
   .pageNumber {
-    color: var(--muted);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
+    color: var(--muted);
 
     &[data-shown] {
-      color: var(--ink);
       font-weight: var(--weight-strong);
+      color: var(--ink);
     }
   }
 
   .picturePosition {
     flex: none;
-    color: var(--ink-2);
     font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
     white-space: nowrap;
   }
 }

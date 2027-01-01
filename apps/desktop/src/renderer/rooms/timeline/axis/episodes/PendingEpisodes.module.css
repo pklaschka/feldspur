@@ -9,19 +9,19 @@
     /* The progress: enough for a file name, short enough for a narrow window. */
     --progress-width: calc(80 * var(--grid));
 
-    display: flex;
-    flex: 1;
     position: sticky;
     inset-inline-start: var(--header-width);
-    align-items: center;
-    gap: var(--space-3);
     box-sizing: border-box;
+    display: flex;
+    flex: 1;
+    gap: var(--space-3);
+    align-items: center;
     inline-size: fit-content;
     padding: var(--space-1) var(--space-3);
+    font-size: var(--text-small);
+    color: var(--ink-2);
     /* Covers the grid lines of the axis, which would run through the words. */
     background-color: var(--panel);
-    color: var(--ink-2);
-    font-size: var(--text-small);
 
     & > div {
       inline-size: var(--progress-width);

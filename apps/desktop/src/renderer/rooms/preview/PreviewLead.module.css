@@ -10,26 +10,25 @@
     display: flex;
     flex: none;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-1) var(--space-2);
+    align-items: center;
     min-block-size: var(--lead-min-height);
     padding: var(--space-2) var(--space-6);
   }
 
   .heading {
-    font-weight: var(--weight-strong);
-    font-size: var(--text-title);
     font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
     white-space: nowrap;
-
     /* Where the focus lands when the room opens, not a control: no ring, as on the shell's main area. */
     outline: none;
   }
 
   .sentence {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
     white-space: nowrap;
 
     /* The design drops the sentence where the window is too narrow for the whole line. */
@@ -42,17 +41,17 @@
   .gapSwitch {
     display: flex;
     flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
     align-items: center;
     justify-content: end;
-    gap: var(--space-1) var(--space-3);
     margin-inline-start: auto;
     white-space: nowrap;
   }
 
   /* Why the switch is locked, with the way to change it. */
   .lockedReason {
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
 
     & a {
       color: var(--accent);

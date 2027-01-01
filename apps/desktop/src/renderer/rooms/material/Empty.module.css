@@ -8,18 +8,18 @@
     display: grid;
     gap: var(--space-4);
     inline-size: min(100%, var(--width));
-    margin: auto;
     padding-block: var(--space-6);
+    margin: auto;
   }
 
   /* The sheet that asks for files; its dashed line says “drop here”. */
   .invitation {
     display: grid;
     gap: var(--space-3);
-    border: var(--hairline) dashed var(--line-2);
-    border-radius: var(--radius-surface);
     padding: var(--space-6);
     background-color: var(--panel);
+    border: var(--hairline) dashed var(--line-2);
+    border-radius: var(--radius-surface);
 
     & > p {
       max-inline-size: var(--text-max-width);

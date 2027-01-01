@@ -1,13 +1,13 @@
 /* The link that opens a new note, or the fields that take its place (`NewSourceNote.tsx`). */
 @layer app {
   .newSourceNote {
-    border-block-start: var(--hairline) solid var(--line);
     padding-block: var(--space-2);
+    border-block-start: var(--hairline) solid var(--line);
 
     & .link {
       display: flex;
-      align-items: center;
       gap: var(--space-1);
+      align-items: center;
       min-block-size: var(--target);
       text-decoration: none;
 

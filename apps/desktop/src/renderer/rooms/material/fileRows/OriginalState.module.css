@@ -3,8 +3,8 @@
   /* A block of its own: as an inline box it would sit on the text's baseline and make its row taller than the rest. */
   .originalState {
     display: flex;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
     color: var(--ink-2);
 
     & > svg {
@@ -16,8 +16,8 @@
      same entry. */
   .relinkableState {
     display: flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     white-space: nowrap;
 
     @container device-card (inline-size < 64rem) {

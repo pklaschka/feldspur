@@ -9,7 +9,7 @@
   /* Its button is only as wide as its text. */
   .allSessions {
     display: grid;
-    justify-items: start;
     gap: var(--space-3);
+    justify-items: start;
   }
 }

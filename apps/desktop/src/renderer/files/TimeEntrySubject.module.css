@@ -13,9 +13,9 @@
       flex: none;
       inline-size: var(--picture-width);
       max-block-size: var(--picture-width);
+      object-fit: cover;
       border: var(--hairline) solid var(--line);
       border-radius: var(--radius-control);
-      object-fit: cover;
     }
   }
 
@@ -23,14 +23,14 @@
     display: grid;
     gap: var(--space-1);
     min-inline-size: 0;
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
   }
 
   .fileName {
-    overflow-wrap: anywhere;
-    color: var(--ink);
-    font-weight: 600;
     font-size: var(--text-body);
+    font-weight: 600;
+    color: var(--ink);
+    overflow-wrap: anywhere;
   }
 }

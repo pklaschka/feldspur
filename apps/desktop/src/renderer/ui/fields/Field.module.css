@@ -62,10 +62,10 @@
 
   .error {
     display: flex;
-    align-items: flex-start;
     gap: var(--space-2);
-    color: var(--bad);
+    align-items: flex-start;
     font-size: var(--text-small);
+    color: var(--bad);
 
     /* The icon: on the first line of the text. */
     & > svg {
@@ -75,7 +75,7 @@
 
   .hint {
     max-inline-size: var(--measure);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

@@ -17,14 +17,14 @@
     z-index: 3;
     inline-size: var(--lens-size);
     aspect-ratio: 1;
-    translate: -50% -50%;
+    pointer-events: none;
+    background-color: var(--panel);
     border: var(--lens-border-width) solid var(--ink);
     border-radius: var(--radius-round);
-    background-color: var(--panel);
     box-shadow:
       var(--shadow-floating),
       0 0 0 var(--lens-ring-width) var(--panel);
-    pointer-events: none;
+    translate: -50% -50%;
 
     &[hidden] {
       display: none;

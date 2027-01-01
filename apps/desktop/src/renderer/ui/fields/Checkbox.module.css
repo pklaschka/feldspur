@@ -19,8 +19,8 @@
 
   .checkbox {
     display: inline-flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     min-block-size: var(--target);
 
     /* A locked box is disabled too, but its label stays as readable as that of a chosen one. */
@@ -31,18 +31,18 @@
 
   .box,
   .dot {
-    appearance: none;
     display: grid;
     flex: none;
     place-content: center;
     inline-size: var(--box-size);
     block-size: var(--box-size);
     margin: 0;
-    border: var(--box-border-width) solid var(--control-border);
+    appearance: none;
     background-color: var(--panel);
-    transition-property: background-color, border-color;
-    transition-duration: var(--motion-fast);
+    border: var(--box-border-width) solid var(--control-border);
     transition-timing-function: var(--ease-out);
+    transition-duration: var(--motion-fast);
+    transition-property: background-color, border-color;
 
     &:focus-visible {
       outline-offset: var(--focus-offset);
@@ -54,9 +54,9 @@
 
     /* The tick. */
     &::before {
-      content: "";
       inline-size: var(--tick-size);
       block-size: var(--tick-size);
+      content: "";
       background-color: var(--accent-ink);
       mask: var(--tick-shape) center / contain no-repeat;
       scale: 0;
@@ -64,8 +64,8 @@
     }
 
     &:checked {
-      border-color: var(--accent);
       background-color: var(--accent);
+      border-color: var(--accent);
 
       &::before {
         scale: 1;
@@ -74,8 +74,8 @@
 
     /* Some, not all: a dash instead of the tick. */
     &:indeterminate {
-      border-color: var(--accent);
       background-color: var(--accent);
+      border-color: var(--accent);
 
       &::before {
         block-size: var(--indeterminate-dash-height);
@@ -90,8 +90,8 @@
 
     /* Always on, or never: a lock on a quiet ground instead of a tick in the accent. */
     &[data-locked] {
-      border-color: var(--muted);
       background-color: var(--muted);
+      border-color: var(--muted);
 
       &::before {
         background-color: var(--panel);
@@ -126,8 +126,8 @@
 
   .option {
     display: flex;
-    align-items: flex-start;
     gap: var(--space-2);
+    align-items: flex-start;
     min-block-size: var(--target);
 
     &:has(:disabled) {
@@ -139,16 +139,16 @@
    * color. */
   .card {
     display: flex;
-    align-items: flex-start;
     gap: var(--space-2);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-control);
+    align-items: flex-start;
     padding: var(--space-2) var(--space-3);
     cursor: pointer;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
 
     &:has(:checked) {
-      border-color: var(--accent);
       background-color: var(--accent-soft);
+      border-color: var(--accent);
     }
 
     &:has(:disabled) {
@@ -163,11 +163,11 @@
     border-radius: var(--radius-round);
 
     &::before {
-      content: "";
       inline-size: var(--pip-size);
       block-size: var(--pip-size);
-      border-radius: var(--radius-round);
+      content: "";
       background-color: var(--accent);
+      border-radius: var(--radius-round);
       scale: 0;
       transition: scale var(--motion-fast) var(--ease-out);
     }
@@ -198,7 +198,7 @@
   /* The sentence below a choice on what it means. */
   .description {
     display: block;
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

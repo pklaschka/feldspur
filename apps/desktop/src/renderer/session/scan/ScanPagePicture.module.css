@@ -12,18 +12,18 @@
     /* Set by the component: turns the sentence back by as much as the page around it is turned. */
     --upright-rotation-angle: 0deg;
 
+    box-sizing: border-box;
     display: grid;
+    gap: var(--space-2);
     place-content: center;
     justify-items: center;
-    gap: var(--space-2);
-    rotate: var(--upright-rotation-angle);
-    box-sizing: border-box;
     inline-size: 100%;
     block-size: 100%;
     padding: var(--space-4);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
     text-align: center;
+    rotate: var(--upright-rotation-angle);
 
     /* The page around it may let the pointer through. */
     & button {

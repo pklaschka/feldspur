@@ -8,12 +8,12 @@
     --settle-ring-color: var(--good);
 
     display: flex;
-    align-items: center;
     gap: var(--space-1);
-    border-radius: var(--radius-row);
+    align-items: center;
     padding-inline: var(--space-1);
-    color: var(--good);
     font-size: var(--text-small);
+    color: var(--good);
+    border-radius: var(--radius-row);
 
     /* Mounted between saves with nothing to say: it takes no place in its row. */
     &:empty {

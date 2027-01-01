@@ -16,7 +16,7 @@
 
   /* A quiet line below the heading. */
   .summary {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 }

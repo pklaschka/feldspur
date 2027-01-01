@@ -6,8 +6,8 @@
   .shownScanPage {
     position: relative;
     inline-size: 100%;
-    cursor: crosshair;
     touch-action: none;
+    cursor: crosshair;
     user-select: none;
 
     /* One half of a double page in full width: the page is twice as wide as the clip around it. */

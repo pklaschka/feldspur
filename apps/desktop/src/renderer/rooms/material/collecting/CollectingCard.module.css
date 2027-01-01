@@ -3,12 +3,12 @@
   .collectingCard {
     display: grid;
     gap: var(--space-1);
-    margin: var(--space-2);
-    border-radius: var(--radius-control);
     padding: var(--space-2) var(--space-3);
-    background-color: var(--rail-hover);
-    color: var(--rail-ink);
+    margin: var(--space-2);
     font-size: var(--text-small);
+    color: var(--rail-ink);
+    background-color: var(--rail-hover);
+    border-radius: var(--radius-control);
     transition: background-color var(--motion-fast) var(--ease-out);
 
     &:hover {
@@ -25,8 +25,8 @@
   .session,
   .readCount {
     overflow: hidden;
-    font-size: inherit;
     text-overflow: ellipsis;
+    font-size: inherit;
     white-space: nowrap;
   }
 

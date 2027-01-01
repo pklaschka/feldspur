@@ -21,11 +21,11 @@
   .controls {
     flex: none;
     gap: 0;
+    padding: var(--space-2) var(--space-4) var(--space-3);
     margin-block-start: var(--space-3);
+    background: var(--panel);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
-    padding: var(--space-2) var(--space-4) var(--space-3);
-    background: var(--panel);
     box-shadow: var(--shadow-sheet);
 
     &::before {
@@ -35,8 +35,8 @@
 
   .warn-bar {
     margin-block: var(--space-1) var(--space-2);
-    border-radius: var(--radius-control);
     font-size: var(--text-small);
+    border-radius: var(--radius-control);
   }
 
   .timeline {
@@ -44,11 +44,11 @@
 
     grid-template-columns: var(--timeline-label-width) minmax(0, 1fr);
     gap: 0;
-    border-radius: 0;
     padding: 0;
-    background: none;
-    box-shadow: none;
     font-size: var(--text-small);
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   /* Design: with the context open, and in a window narrower than 1250 px. */
@@ -110,15 +110,15 @@
     }
 
     & .caption {
-      color: inherit;
       font-size: inherit;
+      color: inherit;
     }
   }
 
   .timeline-track {
     block-size: var(--lane-height);
-    border-radius: var(--radius-row);
     background-color: var(--panel-2);
+    border-radius: var(--radius-row);
   }
 
   /* Head of the sheet: − and +, the span of the session, the hours. */
@@ -139,10 +139,10 @@
     & .button.small {
       min-inline-size: var(--target);
       min-block-size: var(--target);
-      border-color: light-dark(var(--line-2), var(--control-border));
-      border-radius: var(--radius-control);
       padding: 0;
       background-color: var(--panel);
+      border-color: light-dark(var(--line-2), var(--control-border));
+      border-radius: var(--radius-control);
       box-shadow: none;
 
       &:hover {
@@ -160,9 +160,9 @@
     & .session-range {
       display: inline;
       margin-inline-start: 0;
-      color: var(--muted);
       font-size: var(--text-label);
       line-height: var(--leading-tight);
+      color: var(--muted);
       /* With the days of a session past midnight it is long: in a narrow column it breaks at the dash. */
       white-space: normal;
     }
@@ -187,11 +187,11 @@
     /* The day that begins at midnight, between times of day: a chip of its own, and a line that is seen. */
     & span.midnight {
       z-index: 1;
-      border-radius: var(--radius-row);
       padding-inline: var(--space-1);
-      background-color: var(--ink-2);
-      color: var(--panel);
       font-weight: var(--weight-strong);
+      color: var(--panel);
+      background-color: var(--ink-2);
+      border-radius: var(--radius-row);
     }
 
     & i.midnight {
@@ -210,30 +210,30 @@
 
   .segment.episode {
     inset-block: var(--episode-inset);
+    padding: 0 0 0 var(--space-1);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    line-height: calc(var(--lane-height) - 2 * var(--episode-inset) - 2 * var(--hairline));
+    color: var(--accent);
+    background-color: var(--accent-soft);
     border: var(--hairline) solid var(--accent);
     border-radius: var(--radius-row);
-    padding: 0 0 0 var(--space-1);
-    background-color: var(--accent-soft);
-    color: var(--accent);
-    font-weight: var(--weight-strong);
-    font-size: var(--text-label);
-    line-height: calc(var(--lane-height) - 2 * var(--episode-inset) - 2 * var(--hairline));
 
     &:hover {
       background-color: color-mix(in oklab, var(--accent) 22%, var(--panel));
     }
 
     &[aria-current="true"] {
-      background-color: var(--accent-soft);
       color: var(--accent);
+      background-color: var(--accent-soft);
       box-shadow: inset 0 0 0 var(--hairline) var(--accent);
     }
   }
 
   .segment.gap {
     inset-block: var(--gap-inset);
-    border-radius: var(--radius-row);
     background: var(--line-2);
+    border-radius: var(--radius-row);
     opacity: 0.55;
   }
 
@@ -261,24 +261,24 @@
   }
 
   .lane[data-audible="false"] .kind-badge {
-    background-color: var(--sunken);
     color: var(--muted);
+    background-color: var(--sunken);
   }
 
   .episode-badge {
-    background-color: var(--sunken);
-    color: var(--ink);
     font-size: var(--text-label);
+    color: var(--ink);
+    background-color: var(--sunken);
   }
 
   .reference-clock-mark {
-    border-radius: var(--radius-round);
     padding: 0 var(--space-1);
-    background-color: var(--good-soft);
-    color: var(--good);
-    font-weight: var(--weight-normal);
     font-size: var(--text-label);
+    font-weight: var(--weight-normal);
     line-height: var(--mark-line-height);
+    color: var(--good);
+    background-color: var(--good-soft);
+    border-radius: var(--radius-round);
   }
 
   /* Design: no room for the mark beside the context and in a narrow window. */
@@ -295,15 +295,15 @@
   .track-button {
     inline-size: var(--target);
     block-size: var(--target);
-    border-radius: var(--radius-row);
-    background-color: var(--panel-2);
-    color: var(--muted);
     font-size: var(--text-label);
+    color: var(--muted);
+    background-color: var(--panel-2);
+    border-radius: var(--radius-row);
     box-shadow: none;
 
     &:hover {
-      border-color: var(--control-border);
       color: var(--ink);
+      border-color: var(--control-border);
     }
 
     /* Switched on it must catch the eye: solo filled with the accent, mute with the ink. */
@@ -312,15 +312,15 @@
     }
 
     &.solo[aria-pressed="true"] {
-      border-color: var(--accent);
-      background-color: var(--accent);
       color: var(--accent-ink);
+      background-color: var(--accent);
+      border-color: var(--accent);
     }
 
     &.mute[aria-pressed="true"] {
-      border-color: var(--ink);
-      background-color: var(--ink);
       color: var(--panel);
+      background-color: var(--ink);
+      border-color: var(--ink);
     }
   }
 
@@ -331,9 +331,9 @@
     & span {
       inset-block-start: 0;
       inset-inline-start: var(--space-1);
-      border-radius: var(--radius-row);
       padding: var(--hairline) var(--space-1);
       font-size: var(--text-label);
+      border-radius: var(--radius-row);
     }
   }
 

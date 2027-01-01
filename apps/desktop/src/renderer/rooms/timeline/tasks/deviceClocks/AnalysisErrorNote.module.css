@@ -4,8 +4,8 @@
 @layer app {
   .analysisErrorNote {
     display: grid;
-    justify-items: start;
     gap: var(--space-1);
+    justify-items: start;
     padding: var(--space-2) var(--space-4);
   }
 }

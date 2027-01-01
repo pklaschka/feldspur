@@ -18,13 +18,14 @@
        choice and that one looked wider than the others (Zuri, 20.12.2026). `data-fill` spreads the choices instead. */
     inline-size: fit-content;
     max-inline-size: 100%;
-    /* Higher where the frame is too narrow for its words: they break inside their segment, nothing runs out of it. */
+    /* `min-block-size`: higher where the frame is too narrow for its words. They break inside their segment, nothing
+       runs out of it. */
     min-block-size: var(--control-height);
+    font-size: var(--text-small);
+    background-color: var(--panel);
     /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
     border: var(--hairline) solid light-dark(var(--line-2), var(--control-border));
     border-radius: var(--radius-control);
-    background-color: var(--panel);
-    font-size: var(--text-small);
 
     &.small {
       min-block-size: var(--control-height-small);
@@ -46,16 +47,16 @@
 
   .segment {
     display: inline-flex;
+    gap: var(--space-2);
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
     padding-inline: var(--space-3);
+    text-align: center;
     /* The line to the neighbour is a shadow, not a border: the ring of the chosen segment can then lie over it. */
     box-shadow: calc(-1 * var(--hairline)) 0 0 var(--line-2);
-    text-align: center;
-    transition-property: background-color, color;
-    transition-duration: var(--motion-fast);
     transition-timing-function: var(--ease-out);
+    transition-duration: var(--motion-fast);
+    transition-property: background-color, color;
 
     /* A link keeps the color and the plain look of a segment. */
     &:any-link {
@@ -87,9 +88,9 @@
     &[aria-current] {
       position: relative;
       z-index: 1;
-      background-color: var(--accent-soft);
-      color: var(--accent);
       font-weight: var(--weight-strong);
+      color: var(--accent);
+      background-color: var(--accent-soft);
       box-shadow: 0 0 0 var(--hairline) var(--accent);
     }
 
@@ -113,9 +114,9 @@
 
       &:has(:checked),
       &[aria-current] {
-        background-color: Highlight;
         color: HighlightText;
         forced-color-adjust: none;
+        background-color: Highlight;
       }
     }
   }
@@ -127,22 +128,22 @@
     align-items: center;
 
     &::after {
-      content: attr(data-text);
+      visibility: hidden;
       block-size: 0;
       overflow: hidden;
-      visibility: hidden;
       font-weight: var(--weight-strong);
+      content: attr(data-text);
     }
   }
 
   .count {
-    border-radius: var(--radius-round);
     padding-inline: var(--space-2);
-    background-color: var(--warn-soft);
-    color: var(--warn);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
-    line-height: var(--count-line-height);
     font-variant-numeric: tabular-nums;
+    line-height: var(--count-line-height);
+    color: var(--warn);
+    background-color: var(--warn-soft);
+    border-radius: var(--radius-round);
   }
 }

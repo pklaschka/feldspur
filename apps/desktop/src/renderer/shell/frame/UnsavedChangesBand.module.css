@@ -6,9 +6,9 @@
   .unsavedChangesBand {
     flex: none;
     align-items: center;
+    padding: var(--space-2) var(--space-6);
     border-width: 0 0 var(--hairline);
     border-radius: 0;
-    padding: var(--space-2) var(--space-6);
 
     & > svg {
       margin-block-start: 0;

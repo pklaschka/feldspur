@@ -18,16 +18,16 @@
     flex-direction: column;
     inline-size: min(var(--width), calc(100vw - 2 * var(--window-gap)));
     max-block-size: calc(100vh - 2 * var(--window-gap));
+    padding: 0;
     /* The reset takes the margin that centres a dialog. */
     margin: auto;
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius-surface);
-    padding: 0;
-    background-color: var(--panel);
-    color: var(--ink);
-    box-shadow: var(--shadow-dialog);
     /* Scrolling at the end of the dialog must not move the page behind it. */
     overscroll-behavior: contain;
+    color: var(--ink);
+    background-color: var(--panel);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    box-shadow: var(--shadow-dialog);
     opacity: 0;
     translate: 0 var(--rise);
     transition:
@@ -97,8 +97,8 @@
 
   .header {
     display: flex;
-    align-items: flex-start;
     gap: var(--space-3);
+    align-items: flex-start;
     padding: var(--space-4) var(--space-5) var(--space-1);
 
     /* The cross sits in the corner, its icon in line with the content below. */
@@ -126,8 +126,8 @@
     flex-direction: column;
     gap: var(--content-gap);
     min-block-size: 0;
-    overflow-y: auto;
     padding: var(--space-1) var(--space-5) var(--space-2);
+    overflow-y: auto;
   }
 
   .description {
@@ -140,16 +140,16 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
+    justify-content: flex-end;
+    padding: var(--space-3) var(--space-5);
     margin-block-start: var(--space-2);
+    background-color: var(--panel-2);
     border-block-start: var(--hairline) solid var(--line);
     /* The surface follows the round lower corners of the dialog. */
     border-end-start-radius: var(--radius-surface);
     border-end-end-radius: var(--radius-surface);
-    padding: var(--space-3) var(--space-5);
-    background-color: var(--panel-2);
   }
 
   /*

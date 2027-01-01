@@ -9,19 +9,19 @@
     --ring-width: 2px;
     --soft-ring-width: 5px;
 
-    display: grid;
     position: absolute;
     inset-block: 0;
     inset-inline-start: --axis-place(var(--axis-fraction));
     /* Above the label that says how far the files move, which keeps clear of it (`PlacementChangeLabel.module.css`). */
     z-index: 2;
+    display: grid;
     place-items: center;
     inline-size: var(--anchor-mark-size);
     block-size: var(--anchor-mark-size);
     margin-block: auto;
-    border-radius: var(--radius-round);
-    background-color: var(--accent);
     color: var(--accent-ink);
+    background-color: var(--accent);
+    border-radius: var(--radius-round);
     box-shadow:
       0 0 0 var(--ring-width) var(--panel),
       0 0 0 var(--soft-ring-width) var(--accent-soft);

@@ -9,8 +9,8 @@
 ::backdrop,
 ::file-selector-button {
   box-sizing: border-box;
-  margin: 0;
   padding: 0;
+  margin: 0;
   /* A border only needs a width to show: style and color are set once here. */
   border: 0 solid;
 }
@@ -60,8 +60,8 @@ small {
 
 table {
   text-indent: 0;
-  border-color: inherit;
   border-collapse: collapse;
+  border-color: inherit;
 }
 
 summary {
@@ -100,12 +100,12 @@ optgroup,
 textarea,
 ::file-selector-button {
   font: inherit;
-  font-feature-settings: inherit;
   font-variation-settings: inherit;
-  letter-spacing: inherit;
+  font-feature-settings: inherit;
   color: inherit;
-  border-radius: 0;
+  letter-spacing: inherit;
   background-color: transparent;
+  border-radius: 0;
   opacity: 1;
 }
 

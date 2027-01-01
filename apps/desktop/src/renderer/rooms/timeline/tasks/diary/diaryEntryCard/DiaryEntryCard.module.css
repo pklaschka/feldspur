@@ -8,11 +8,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    margin-block: var(--space-2);
-    border-radius: var(--radius-control);
     padding: var(--space-3);
-    background-color: var(--accent-soft);
+    margin-block: var(--space-2);
     font-size: var(--text-small);
+    background-color: var(--accent-soft);
+    border-radius: var(--radius-control);
   }
 
   /* “Weiteren Rahmen ziehen”, a link of its own below the kind of the entry. */

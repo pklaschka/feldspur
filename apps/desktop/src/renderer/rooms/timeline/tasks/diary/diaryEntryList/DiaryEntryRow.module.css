@@ -5,12 +5,12 @@
   .diaryEntryRow {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
     gap: var(--space-1) var(--space-2);
+    align-items: baseline;
     inline-size: 100%;
-    border-block-end: var(--hairline) solid var(--line);
     padding: var(--space-2) var(--space-1);
     text-align: start;
+    border-block-end: var(--hairline) solid var(--line);
 
     &:hover {
       background-color: var(--panel-2);
@@ -18,15 +18,15 @@
   }
 
   .label {
-    color: var(--kind-diary);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
+    color: var(--kind-diary);
     white-space: nowrap;
   }
 
   .summary {
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
 
     [data-time-missing] > & {
       color: var(--warn);

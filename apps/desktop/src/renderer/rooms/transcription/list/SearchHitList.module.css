@@ -6,10 +6,10 @@
   .searchHitList {
     & .status,
     & .more {
-      margin-block: var(--space-3) var(--space-1);
       padding-inline: var(--space-2);
-      color: var(--muted);
+      margin-block: var(--space-3) var(--space-1);
       font-size: var(--text-label);
+      color: var(--muted);
     }
 
     /* An `<output>`, inline by itself. */
@@ -19,8 +19,8 @@
 
     & .hit {
       flex-direction: column;
-      align-items: stretch;
       gap: 0;
+      align-items: stretch;
       padding-block: var(--space-2);
     }
 
@@ -32,8 +32,8 @@
     }
 
     & .time {
-      color: var(--muted);
       font-variant-numeric: tabular-nums;
+      color: var(--muted);
     }
 
     & .speaker {

@@ -17,7 +17,7 @@
     --label-drop: 5px;
 
     padding-block-start: var(--label-drop);
-    color: var(--muted);
     font-style: italic;
+    color: var(--muted);
   }
 }

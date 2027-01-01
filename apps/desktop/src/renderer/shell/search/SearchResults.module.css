@@ -11,8 +11,8 @@
     --row-padding: 6px;
 
     min-block-size: 0;
-    overflow-y: auto;
     padding-block-end: var(--space-2);
+    overflow-y: auto;
 
     &:empty {
       display: none;
@@ -21,8 +21,8 @@
 
   .heading {
     display: flex;
-    align-items: baseline;
     gap: var(--space-3);
+    align-items: baseline;
     padding: var(--space-3) var(--space-4) var(--space-1);
     font-size: var(--text-small);
   }
@@ -31,14 +31,14 @@
     flex: 1;
     min-inline-size: 0;
     overflow: hidden;
-    font-weight: var(--weight-strong);
     text-overflow: ellipsis;
+    font-weight: var(--weight-strong);
     white-space: nowrap;
   }
 
   .count {
-    font-size: inherit;
     flex: none;
+    font-size: inherit;
     color: var(--muted);
   }
 
@@ -46,8 +46,8 @@
   .hit {
     display: grid;
     grid-template-columns: var(--kind-width) var(--plain-time-width) 1fr;
-    align-items: baseline;
     column-gap: var(--space-3);
+    align-items: baseline;
     padding: var(--row-padding) var(--space-4);
     cursor: pointer;
 
@@ -58,16 +58,16 @@
 
   .kind {
     overflow: hidden;
+    text-overflow: ellipsis;
     font-size: var(--text-small);
     font-weight: var(--weight-strong);
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .plainTime {
-    color: var(--muted);
     font-size: var(--text-small);
     font-variant-numeric: tabular-nums;
+    color: var(--muted);
   }
 
   /* The place itself, cut after two lines (`LineClampedText`). */
@@ -100,10 +100,10 @@
 
     /* More hits than are listed: a quiet line below the list. */
     &[data-state="cut"] > output {
-      border-block-start: var(--hairline) solid var(--line);
       padding: var(--row-padding) var(--space-4);
-      color: var(--muted);
       font-size: var(--text-small);
+      color: var(--muted);
+      border-block-start: var(--hairline) solid var(--line);
     }
   }
 

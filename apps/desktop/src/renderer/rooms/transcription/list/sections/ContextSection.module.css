@@ -44,18 +44,19 @@
     }
 
     & .handle {
-      display: grid;
       position: absolute;
       inset-block: 0;
       inset-inline-end: var(--space-1);
+      display: grid;
       place-items: center;
-      margin-block: auto;
       inline-size: var(--handle-size);
       block-size: var(--handle-size);
+      margin-block: auto;
       color: var(--muted);
-      cursor: grab;
-      /* The press starts a drag, not a scroll or a selection. */
+      /* `touch-action`: the press starts a drag, not a scroll. */
       touch-action: none;
+      cursor: grab;
+      /* `user-select`: nor does the press select anything. */
       user-select: none;
 
       &:hover {
@@ -70,10 +71,10 @@
       position: absolute;
       inset-block-start: calc(var(--drop-marker-top) - var(--drop-marker-height) / 2);
       inset-inline: var(--space-2);
-      border-radius: var(--radius-round);
-      background-color: var(--accent);
       block-size: var(--drop-marker-height);
       pointer-events: none;
+      background-color: var(--accent);
+      border-radius: var(--radius-round);
 
       @media (forced-colors: active) {
         background-color: Highlight;
@@ -82,18 +83,18 @@
 
     & .newContextText {
       display: flex;
-      align-items: center;
       gap: var(--space-2);
-      padding: var(--space-1) var(--space-2);
+      align-items: center;
       min-block-size: var(--control-height);
+      padding: var(--space-1) var(--space-2);
       font-size: var(--text-small);
       text-decoration: none;
     }
 
     & .emptyNote {
       padding-inline: var(--space-2);
-      color: var(--muted);
       font-size: var(--text-small);
+      color: var(--muted);
     }
   }
 }

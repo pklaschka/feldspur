@@ -4,14 +4,14 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--space-2);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
 
     & .label {
       --kind-color: var(--kind-audio);
 
-      color: var(--kind-color);
       font-weight: var(--weight-strong);
+      color: var(--kind-color);
       white-space: nowrap;
 
       &[data-kind="video"] {

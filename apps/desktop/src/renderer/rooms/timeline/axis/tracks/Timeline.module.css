@@ -6,9 +6,9 @@
 @layer app {
   .timeline {
     overflow: hidden;
+    background-color: var(--panel);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
-    background-color: var(--panel);
   }
 
   /*
@@ -26,17 +26,18 @@
     /* Ruler, episode track (empty without episodes), tracks. */
     grid-template-rows: auto auto auto;
     grid-template-columns: var(--header-width) var(--laid-out-width);
-    /*
-     * Scrolls sideways without a scrollbar of its own, as in the design: the frame on the minimap above is the
-     * scrollbar (`MinimapFrame`, also by keyboard). Shift and the wheel, a trackpad, the middle mouse button and the
-     * arrow keys on the items scroll as before. Without a bar, nothing below shifts when zooming brings one up (Zuri's
-     * test, 20.12.2026).
-     */
+    /* `overflow`: scrolls sideways with Shift and the wheel, a trackpad, the middle mouse button and the arrow keys on
+       the items. */
     overflow: auto hidden;
-    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
     /* Scrolling to an item must not hide it under the headers. */
     scroll-padding-inline-start: var(--header-width);
-    overscroll-behavior-inline: contain;
+    /*
+     * `scrollbar-width`: no scrollbar of its own, as in the design. The frame on the minimap above is the scrollbar
+     * (`MinimapFrame`, also by keyboard), and nothing below shifts when zooming would bring one up (Zuri's test,
+     * 20.12.2026).
+     */
+    scrollbar-width: none;
 
     /* Dragged with the middle mouse button (`middleButtonPan.ts`). */
     &[data-panning] {
@@ -47,11 +48,11 @@
   /* What lies over the tracks without being part of them (the playhead): the second column again, above the items. */
   .playheadLayer {
     position: relative;
-    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
-    overflow-x: clip;
     z-index: 1;
     grid-row: 1 / -1;
     grid-column: 2;
+    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    overflow-x: clip;
     pointer-events: none;
   }
 

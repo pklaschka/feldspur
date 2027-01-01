@@ -3,23 +3,23 @@
   .filePicker {
     display: flex;
     gap: var(--space-1);
-    overflow-x: auto;
     max-inline-size: calc(64 * var(--grid));
     padding-block: var(--space-1);
+    overflow-x: auto;
   }
 
   .file {
     flex: none;
-    overflow: hidden;
     min-inline-size: var(--target);
     block-size: var(--target);
+    padding: 0 var(--space-1);
+    overflow: hidden;
+    font-size: var(--text-label);
+    color: var(--ink);
+    cursor: pointer;
+    background-color: var(--panel);
     border: var(--hairline) solid var(--control-border);
     border-radius: var(--radius-control);
-    padding: 0 var(--space-1);
-    background-color: var(--panel);
-    color: var(--ink);
-    font-size: var(--text-label);
-    cursor: pointer;
 
     &:has(.thumbnail) {
       padding: 0;

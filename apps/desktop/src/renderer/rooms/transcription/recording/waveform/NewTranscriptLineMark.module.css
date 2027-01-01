@@ -12,19 +12,19 @@
     position: absolute;
     inset-block: 0;
     inset-inline-start: calc(var(--mark-start-tiles) * 100%);
+    pointer-events: none;
     border-inline-start: var(--hairline) dashed var(--accent);
     opacity: 0.7;
-    pointer-events: none;
 
     &::after {
       position: absolute;
       inset-block-end: 0;
       inset-inline-start: calc(-1 * var(--hairline));
-      background-color: var(--accent);
       inline-size: var(--triangle-size);
       block-size: var(--triangle-size);
-      clip-path: polygon(0 0, 100% 100%, 0 100%);
       content: "";
+      background-color: var(--accent);
+      clip-path: polygon(0 0, 100% 100%, 0 100%);
     }
 
     /* Typing has begun: the point is settled and stays where it is in the sound. */

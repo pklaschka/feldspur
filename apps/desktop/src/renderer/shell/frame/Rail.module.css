@@ -28,18 +28,18 @@
     --width: auto;
 
     display: flex;
-    inline-size: var(--width);
     flex: none;
     flex-direction: column;
+    inline-size: var(--width);
     min-block-size: 0;
-    background-color: var(--rail);
     color: var(--rail-ink);
+    background-color: var(--rail);
   }
 
   .brand {
     display: flex;
-    align-items: center;
     gap: var(--space-2);
+    align-items: center;
     padding: var(--space-4) var(--space-4) var(--space-3);
     font-family: var(--font-reading);
     font-size: var(--text-title);
@@ -54,13 +54,13 @@
   /* An entry of the bar: a link to a page, or the button that adds a session. */
   .entry {
     display: flex;
-    align-items: center;
     gap: var(--space-2);
-    margin: var(--entry-gap) var(--space-2);
-    border-radius: var(--radius-control);
+    align-items: center;
     padding: var(--entry-padding) var(--space-3);
+    margin: var(--entry-gap) var(--space-2);
     color: var(--rail-ink);
     text-align: start;
+    border-radius: var(--radius-control);
     transition: background-color var(--motion-fast) var(--ease-out);
 
     &:hover {
@@ -68,8 +68,8 @@
     }
 
     &[aria-current="page"] {
-      background-color: var(--rail-active);
       font-weight: var(--weight-strong);
+      background-color: var(--rail-active);
     }
 
     /* The one entry that is a button (“Neuer Einsatz”) is quieter than the links: the links are places that exist,
@@ -86,15 +86,15 @@
 
   .none {
     padding-inline: var(--space-5);
-    color: var(--rail-muted);
     font-size: var(--text-small);
+    color: var(--rail-muted);
   }
 
   .sessions {
     flex: 0 1 auto;
     min-block-size: 0;
-    overflow-y: auto;
     padding-block-end: var(--space-2);
+    overflow-y: auto;
 
     & > li {
       position: relative;
@@ -120,9 +120,9 @@
   }
 
   .date {
-    color: var(--rail-muted);
     font-size: var(--text-label);
     font-weight: var(--weight-normal);
+    color: var(--rail-muted);
   }
 
   .menu {
@@ -146,9 +146,9 @@
   }
 
   .footer {
+    padding-block: var(--space-2);
     margin-block-start: auto;
     border-block-start: var(--hairline) solid color-mix(in oklab, var(--rail-muted) 25%, transparent);
-    padding-block: var(--space-2);
   }
 
   /* The version and, at the other end of the line, “Zitieren”. */
@@ -156,8 +156,8 @@
     display: flex;
     gap: var(--space-2);
     padding: var(--entry-padding) var(--space-5) 0;
-    color: var(--rail-muted);
     font-size: var(--text-label);
+    color: var(--rail-muted);
   }
 
   /* Quiet like the version beside it, underlined as a link. */

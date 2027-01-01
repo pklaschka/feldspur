@@ -25,30 +25,30 @@
 
   /* The picture of the montage: 16:9, as wide as the column and as high as the room leaves. */
   .picture {
+    flex: 1 1 auto;
     align-self: center;
-    aspect-ratio: 16 / 9;
     max-inline-size: 100%;
     min-block-size: 0;
     max-block-size: 60%;
-    border-radius: var(--radius-control);
+    aspect-ratio: 16 / 9;
     background: var(--sunken);
-    flex: 1 1 auto;
+    border-radius: var(--radius-control);
   }
 
   .playbackBar {
     flex: none;
     block-size: var(--playback-bar-height);
-    border-radius: var(--radius-control);
     background: var(--sunken);
+    border-radius: var(--radius-control);
   }
 
   /* A sheet still without its content: the time line on the left, the session transcript on the right. */
   .sheet {
     flex: 1;
     min-block-size: 0;
+    background: var(--panel);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
-    background: var(--panel);
     box-shadow: var(--shadow-sheet);
   }
 }

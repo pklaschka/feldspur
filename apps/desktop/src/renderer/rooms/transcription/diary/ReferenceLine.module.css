@@ -24,9 +24,9 @@
     align-items: center;
     max-inline-size: 100%;
     min-block-size: var(--target);
-    border-radius: var(--radius-round);
     padding-inline: var(--space-2) var(--space-1);
     background: var(--sunken);
+    border-radius: var(--radius-round);
 
     /* Without a control behind the link the chip is evenly padded. */
     &:not(:has(button)) {

@@ -11,11 +11,11 @@
 
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
     gap: var(--space-8) var(--column-gap);
+    align-items: flex-start;
     max-inline-size: var(--width);
-    margin-inline: auto;
     padding: var(--space-8) var(--space-6);
+    margin-inline: auto;
   }
 
   .start {
@@ -53,25 +53,25 @@
 
   /* Says what the preview is, and steps back behind it: not a heading in weight or face. */
   .previewHeading {
-    color: var(--muted);
     font-family: var(--font-ui);
     font-size: var(--text-small);
     font-weight: var(--weight-normal);
+    color: var(--muted);
   }
 
   /* The line as the header of a session sets it: date, name, place. */
   .line {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
     gap: var(--space-1) var(--space-3);
+    align-items: baseline;
   }
 
   .date {
-    color: var(--muted);
     font-family: var(--font-reading);
     font-size: var(--text-body);
     font-style: italic;
+    color: var(--muted);
   }
 
   .name {
@@ -94,8 +94,8 @@
 
   .ahead {
     margin-block-start: var(--space-5);
-    color: var(--muted);
     font-size: var(--text-small);
+    color: var(--muted);
   }
 
   .rooms {
@@ -105,8 +105,8 @@
 
     & > li {
       display: flex;
-      align-items: baseline;
       gap: var(--space-2);
+      align-items: baseline;
     }
   }
 
@@ -116,15 +116,15 @@
 
     flex: none;
     inline-size: var(--width);
-    color: var(--muted);
     font-family: var(--font-reading);
     font-variant-numeric: tabular-nums;
+    color: var(--muted);
     text-align: end;
   }
 
   .room {
-    color: var(--ink);
     font-weight: var(--weight-strong);
+    color: var(--ink);
   }
 
   .roomOutlook {

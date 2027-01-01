@@ -6,15 +6,15 @@
     --key-line-height: 17px;
 
     display: inline-block;
-    border: var(--hairline) solid var(--line-2);
-    border-radius: var(--radius-row);
     padding-inline: var(--space-1);
-    background-color: var(--panel-2);
-    color: var(--muted);
     font-family: var(--font-ui);
     font-size: var(--text-label);
     line-height: var(--key-line-height);
+    color: var(--muted);
     white-space: nowrap;
+    background-color: var(--panel-2);
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-row);
   }
 
   /* Keys pressed together: one box per key, close side by side. */

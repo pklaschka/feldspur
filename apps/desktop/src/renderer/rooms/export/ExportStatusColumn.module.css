@@ -15,14 +15,14 @@
     position: sticky;
     inset-block-start: min(var(--flush-top), var(--overhang));
     display: grid;
-    align-self: start;
     gap: var(--space-3);
+    align-self: start;
     min-inline-size: 0;
   }
 
   .commandLink {
     display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
+    align-items: center;
   }
 }

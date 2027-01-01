@@ -49,16 +49,16 @@
 
   /* The moment of a step, on one line; its session beside it. */
   .stepTime {
-    color: var(--muted);
     font-size: var(--text-small);
     font-weight: var(--weight-normal);
     font-variant-numeric: tabular-nums;
+    color: var(--muted);
     white-space: nowrap;
   }
 
   .session {
-    color: var(--ink-2);
     font-size: var(--text-small);
+    color: var(--ink-2);
     /* No single letter or number of a session's name alone on the last line. */
     text-wrap: balance;
   }
@@ -70,9 +70,9 @@
 
     /* A step named after what it changed, because it has no label of its own. */
     &[data-derived] {
-      color: var(--ink-2);
-      font-weight: var(--weight-normal);
       font-style: italic;
+      font-weight: var(--weight-normal);
+      color: var(--ink-2);
     }
   }
 }

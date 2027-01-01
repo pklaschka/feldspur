@@ -12,15 +12,15 @@
     display: block;
     max-inline-size: 100%;
     overflow: hidden;
-    border-radius: var(--radius-row);
-    text-decoration: underline dotted var(--line-2);
-    text-underline-offset: var(--underline-gap);
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-decoration: underline dotted var(--line-2);
+    text-underline-offset: var(--underline-gap);
     cursor: zoom-in;
+    border-radius: var(--radius-row);
+    transition: text-decoration-color var(--motion-fast) var(--ease-out);
     /* Half a second before the preview appears, so a pointer passing over the list shows nothing. */
     interest-delay: var(--delay-interest) var(--delay-leave);
-    transition: text-decoration-color var(--motion-fast) var(--ease-out);
 
     &:hover {
       text-decoration-color: var(--accent);
@@ -33,6 +33,9 @@
     /* While the picture loads, the preview keeps about the shape of a photo. */
     --picture-min-size: 10rem;
 
+    inset: auto;
+    padding: var(--space-2);
+    margin: var(--space-2);
     position-area: inline-end span-block-end;
     position-try-fallbacks:
       flip-block,
@@ -40,13 +43,10 @@
       flip-block flip-inline,
       block-end,
       block-start;
-    inset: auto;
-    margin: var(--space-2);
+    color: var(--ink-2);
+    background-color: var(--panel);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-control);
-    padding: var(--space-2);
-    background-color: var(--panel);
-    color: var(--ink-2);
     box-shadow: var(--shadow-floating);
     opacity: 0;
     transition:
@@ -56,10 +56,10 @@
     transition-behavior: allow-discrete;
 
     &:popover-open {
+      box-sizing: content-box;
       display: grid;
       gap: var(--space-1);
       justify-items: center;
-      box-sizing: content-box;
       min-inline-size: var(--picture-min-size);
       /* The box itself is held to the picture's size: a wide original would else stretch it far beyond the picture. */
       max-inline-size: var(--picture-max-size);
@@ -75,8 +75,8 @@
   .picture {
     max-inline-size: 100%;
     max-block-size: var(--picture-max-size);
-    border-radius: var(--radius-row);
     object-fit: contain;
+    border-radius: var(--radius-row);
   }
 
   .fileNameCaption {

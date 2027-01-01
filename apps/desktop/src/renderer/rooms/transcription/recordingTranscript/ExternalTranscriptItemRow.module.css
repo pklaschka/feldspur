@@ -9,21 +9,21 @@
     --row-height-guess: calc(9 * var(--grid));
     --text-measure: 72ch;
 
-    background-color: var(--panel-2);
-    content-visibility: auto;
     contain-intrinsic-block-size: auto var(--row-height-guess);
+    content-visibility: auto;
+    background-color: var(--panel-2);
 
     & .link {
       display: grid;
       grid-template-columns: var(--time-column-width) var(--speaker-column-width) minmax(0, 1fr);
-      align-items: baseline;
       gap: var(--space-3);
-      padding: var(--space-2) var(--space-5) var(--space-2) var(--space-6);
+      align-items: baseline;
       inline-size: 100%;
-      /* Muted, and still readable: --ink-2 keeps 4.5:1 on the sunken ground. */
-      color: var(--ink-2);
+      padding: var(--space-2) var(--space-5) var(--space-2) var(--space-6);
       font-size: var(--text-small);
       line-height: var(--leading-body);
+      /* Muted, and still readable: --ink-2 keeps 4.5:1 on the sunken ground. */
+      color: var(--ink-2);
       text-align: start;
       text-decoration: none;
 
@@ -40,8 +40,8 @@
     & .label {
       --kind-color: var(--kind-other);
 
-      color: var(--kind-color);
       font-size: var(--text-label);
+      color: var(--kind-color);
       white-space: nowrap;
 
       &[data-kind="video"] {
