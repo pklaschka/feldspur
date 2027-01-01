@@ -1101,6 +1101,76 @@ describe("migrations of the project file", () => {
     store.close();
   });
 
+  it("call anchors found from claps after sharp sounds, in the change log too, and keep their notes (stage 39)", () => {
+    // Given: a project file from stage 38 with an anchor of every kind, one with the sentence from before stage 23
+    const db = new Database(file);
+    for (const migration of MIGRATIONS.slice(0, 38)) db.exec(migration);
+    db.pragma("user_version = 38");
+    db.exec(`
+      INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Europe/Berlin', 600000);
+      INSERT INTO sources (id, session_id, label, source_kind, original_path, file_name, size_bytes, sha256, imported_at)
+        VALUES ('q1', 's1', 'A-01', 'audio', '/roh/1.wav', '1.wav', 1, '${"1".repeat(64)}', '2026-09-14T12:00:00.000Z'),
+          ('q2', 's1', 'V-01', 'video', '/roh/2.mp4', '2.mp4', 1, '${"2".repeat(64)}', '2026-09-14T12:00:00.000Z');
+      INSERT INTO sync_anchors (id, session_id, kind, a_source_id, a_at_media_ms, b_source_id, b_at_media_ms,
+          uncertainty_ms, note, matching_clap_count)
+        VALUES ('k1', 's1', 'clap', 'q1', 1000, 'q2', 2000, 20, '', 3),
+          ('k2', 's1', 'clap', 'q1', 1000, 'q2', 2000, 20, '3 Klatscher passen zusammen', NULL),
+          ('k3', 's1', 'audio-correlation', 'q1', 1000, 'q2', 2000, 50, '', NULL),
+          ('k4', 's1', 'manual', 'q1', 1000, 'q2', 2000, 1000, 'clap', NULL);
+    `);
+    // And: logged changes of such anchors, and one of a table whose row happens to hold the same names
+    const insertLog = db.prepare(
+      `INSERT INTO change_log (step_number, at, label, table_name, op, row_key, before, after)
+        VALUES (?, '2026-09-16T16:00:00.000Z', 'Schritt', ?, ?, 'x', ?, ?)`,
+    );
+    const insertLoggedChange = (table: string, op: string, before: object | null, after: object | null) =>
+      insertLog.run(1, table, op, before && JSON.stringify(before), after && JSON.stringify(after));
+    const storedAnchor = { id: "k1", kind: "clap", note: "3 Klatscher passen zusammen", matching_clap_count: 3 };
+    insertLoggedChange("sync_anchors", "insert", null, storedAnchor);
+    insertLoggedChange("sync_anchors", "delete", storedAnchor, null);
+    // Logged before stage 23, without a count
+    insertLoggedChange("sync_anchors", "update", { id: "k2", kind: "clap" }, { id: "k2", kind: "manual" });
+    insertLoggedChange("devices", "update", { kind: "clap" }, { kind: "clap", matching_clap_count: 1 });
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+
+    // Then: the anchors have the new kind and name, and what was written into a note stays
+    expect(
+      store.listAnchors("s1").map(({ id, kind, note, matchingSharpSoundCount }) => ({
+        id,
+        kind,
+        note,
+        matchingSharpSoundCount,
+      })),
+    ).toEqual([
+      { id: "k1", kind: "sharp-sound", note: "", matchingSharpSoundCount: 3 },
+      { id: "k2", kind: "sharp-sound", note: "3 Klatscher passen zusammen", matchingSharpSoundCount: null },
+      { id: "k3", kind: "audio-correlation", note: "", matchingSharpSoundCount: null },
+      { id: "k4", kind: "manual", note: "clap", matchingSharpSoundCount: null },
+    ]);
+    // And: so does the change log, before and after a change, only in rows of anchors
+    const sharpSoundAnchor = {
+      id: "k1",
+      kind: "sharp-sound",
+      note: "3 Klatscher passen zusammen",
+      matching_sharp_sound_count: 3,
+    };
+    const getLoggedRows = (table: string) =>
+      store.history.getLoggedChanges(table).map(({ before, after }) => ({ before, after }));
+    expect(getLoggedRows("sync_anchors")).toEqual([
+      { before: null, after: sharpSoundAnchor },
+      { before: sharpSoundAnchor, after: null },
+      { before: { id: "k2", kind: "sharp-sound" }, after: { id: "k2", kind: "manual" } },
+    ]);
+    expect(getLoggedRows("devices")).toEqual([
+      { before: { kind: "clap" }, after: { kind: "clap", matching_clap_count: 1 } },
+    ]);
+    store.close();
+  });
+
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => index + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {
