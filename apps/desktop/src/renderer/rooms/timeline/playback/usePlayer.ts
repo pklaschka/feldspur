@@ -1,10 +1,9 @@
-import { toMilliseconds, type MonotonicMs } from "@feldspur/core/time";
+import { type MonotonicMs, toMilliseconds } from "@feldspur/core/time";
 import { useEffect, useEffectEvent } from "react";
 import { playback, useMediaAddress, usePlayback } from "../../../platform/index.ts";
-import type { PlayableRecording } from "../../../session/index.ts";
+import type { AxisRange, PlayableRecording } from "../../../model/index.ts";
 import { AxisSounds } from "./axisSounds.ts";
 import { applyVolume, releaseVolume } from "../../../sound/index.ts";
-import type { AxisRange } from "../../../model/index.ts";
 
 /** What the update loop remembers of the playhead from one frame to the next (`advancePlayheadState`). */
 interface PlayheadState {

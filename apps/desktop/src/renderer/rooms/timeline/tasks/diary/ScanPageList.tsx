@@ -5,8 +5,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { ScanPageView } from "../../../../../shared/api/index.ts";
-import { isOpenScanPage } from "./diaryProgress.ts";
-import type { DiaryPlace, ScanGroup } from "./scanPages.ts";
+import { type DiaryPlace, isOpenScanPage, type ScanGroup } from "../../model/index.ts";
 import { getCutTextTooltipProps } from "../../../../ui/index.ts";
 import styles from "./ScanPageList.module.css";
 

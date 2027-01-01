@@ -3,7 +3,7 @@ import type { DeviceView, SessionView } from "../../../../../../shared/api/index
 import { formatDurationDigits, formatFileCount } from "../../../../../i18n/index.ts";
 import { Button, LinkButton, Note } from "../../../../../ui/index.ts";
 import type { SessionChange } from "../../../useSessionChangeMutation.ts";
-import type { LikelyCause } from "./conflictChoices.ts";
+import type { LikelyCause } from "../../../model/index.ts";
 import { toPlainTimeStringWithSeconds } from "../decisionPointText.ts";
 import { isRecording } from "../../../../../model/index.ts";
 import styles from "./LikelyCauseNote.module.css";

@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { useId, type ReactNode, type Ref } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { LastSessionExport, SessionExportOverview } from "../../../../shared/api/index.ts";
 import { formatDateTime } from "../../../i18n/index.ts";
@@ -8,8 +8,7 @@ import { Badge, CommandButton, getTooltipProps, LinkButton, Tooltip } from "../.
 import { formatMissingFiles, formatStaleReason } from "./staleReasons/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
 import { MontageIdText } from "../montageVideo/index.ts";
-import type { ExportRoomActions } from "../exportRoomActions.ts";
-import { isOnlyTextChanged } from "../exportRoomState.ts";
+import { countNextExportFiles, type ExportRoomActions, isMontageVideoKept, isOnlyTextChanged } from "../model/index.ts";
 import { formatEstimatedDuration } from "../exportTexts/index.ts";
 import { DeletedFilesNote } from "./notes/index.ts";
 import { ExportAgainButton } from "./ExportAgainButton.tsx";
@@ -245,23 +244,5 @@ function NextExportScopeSentence(props: {
       one={`Eine von ${fileCount} Dateien wird neu geschrieben.`}
       other={`# von ${fileCount} Dateien werden neu geschrieben.`}
     />
-  );
-}
-
-/** How many files the next export writes, and how many it handles at all (written or left in the folder). */
-function countNextExportFiles(sessionExportOverview: SessionExportOverview) {
-  const handledFiles = sessionExportOverview.plannedExportFiles.filter(
-    ({ nextAction }) => nextAction === "write" || nextAction === "keep",
-  );
-  return {
-    fileCount: handledFiles.length,
-    writtenFileCount: handledFiles.filter(({ nextAction }) => nextAction === "write").length,
-  };
-}
-
-/** Whether the next export leaves the montage video of the last one in the folder. */
-function isMontageVideoKept(sessionExportOverview: SessionExportOverview): boolean {
-  return sessionExportOverview.plannedExportFiles.some(
-    ({ exportFileKind, nextAction }) => exportFileKind === "montageVideo" && nextAction === "keep",
   );
 }

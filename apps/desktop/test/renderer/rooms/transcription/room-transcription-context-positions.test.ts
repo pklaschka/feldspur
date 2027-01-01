@@ -1,12 +1,12 @@
 /**
  * Where a context item of the room “Transkription” lands when it is moved in the list
- * (`apps/desktop/src/renderer/rooms/transcription/list/sections/contextPositions.ts`).
+ * (`apps/desktop/src/renderer/rooms/transcription/model/list/contextPositions.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
   findMovedContextPosition,
   getDroppedContextPosition,
-} from "../../../../src/renderer/rooms/transcription/list/sections/contextPositions.ts";
+} from "../../../../src/renderer/rooms/transcription/model/list/contextPositions.ts";
 
 describe("moving a context item in the list of the room “Transkription”", () => {
   it.each`

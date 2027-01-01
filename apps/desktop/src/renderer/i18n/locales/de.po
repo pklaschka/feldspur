@@ -5338,8 +5338,8 @@ msgstr "entschieden"
 
 #. Filter mark above the list of decision points in the room “Zeitachse”, followed by a count
 #. Mark at the head of the sidebar of a decision point that is decided
+#: apps/desktop/src/renderer/rooms/timeline/model/decisions/decisionsTaskSearch.ts
 #: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/conflict/ConflictInspector.tsx
-#: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/decisionsTaskSearch.ts
 msgid "Entschieden"
 msgstr "Entschieden"
 
@@ -8645,7 +8645,7 @@ msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 #. Row of a photo in the list of the room “Transkription”: the photo has no time
 #: apps/desktop/src/renderer/rooms/material/fileRows/FileRow.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
-#: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/decisionsTaskSearch.ts
+#: apps/desktop/src/renderer/rooms/timeline/model/decisions/decisionsTaskSearch.ts
 #: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/rows/UntimedRow.tsx
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
@@ -10453,7 +10453,7 @@ msgstr "und liegt auf {precision} genau"
 
 #. Filter mark above the list of decision points in the room “Zeitachse”, followed by a count
 #. Mark of a row in the list of decision points: the file's place on the time axis is uncertain
-#: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/decisionsTaskSearch.ts
+#: apps/desktop/src/renderer/rooms/timeline/model/decisions/decisionsTaskSearch.ts
 #: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/rows/UncertainRow.tsx
 msgid "unsichere Lage"
 msgstr "unsichere Lage"
@@ -11135,8 +11135,8 @@ msgstr "Whisper-JSON"
 #. Mark at the head of the sidebar of a contradiction between pieces of time evidence
 #: apps/desktop/src/renderer/rooms/material/fileRows/ConflictBadge.tsx
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+#: apps/desktop/src/renderer/rooms/timeline/model/decisions/decisionsTaskSearch.ts
 #: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/conflict/ConflictInspector.tsx
-#: apps/desktop/src/renderer/rooms/timeline/tasks/decisions/decisionsTaskSearch.ts
 msgid "Widerspruch"
 msgstr "Widerspruch"
 

@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../../../shared/api/index.ts";
 import { formatDurationWithUnit } from "../../../../../i18n/index.ts";
-import { getChoiceDistanceMs, type ConflictChoice } from "./conflictChoices.ts";
+import { type ConflictChoice, getChoiceDistanceMs } from "../../../model/index.ts";
 import { isRecording } from "../../../../../model/index.ts";
 import styles from "./DistanceLine.module.css";
 

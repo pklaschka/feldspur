@@ -7,10 +7,10 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { RESEARCHERS } from "../../../../src/renderer/gallery/project/researchers.tsx";
-import { setLocale } from "../../../../src/renderer/i18n/index.ts";
-import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import { splitFilesAtFold } from "../../../../src/renderer/rooms/material/devices/devices.ts";
-import { click, closeApps, fire, openApp, settle, getToasts, type } from "../../shell/shell-app.tsx";
+import { setLocale } from "../../../../src/renderer/i18n/locale.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
+import { splitFilesAtFold } from "../../../../src/renderer/rooms/material/model/devices.ts";
+import { click, closeApps, fire, getToasts, openApp, settle, type } from "../../shell/shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;

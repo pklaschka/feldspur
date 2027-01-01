@@ -6,17 +6,13 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import type { NewSessionInput } from "../../../shared/api/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { Button, Field, TextInput } from "../../ui/index.ts";
 import { useProject } from "../useProject.ts";
-import {
-  findAddedSessionId,
-  HalfTypedDateError,
-  OptionalSessionDateInput,
-  useSessionMutations,
-} from "../sessionDetails/index.ts";
+import { findAddedSessionId } from "../model/index.ts";
+import { HalfTypedDateError, OptionalSessionDateInput, useSessionMutations } from "../sessionDetails/index.ts";
 import styles from "./NewSessionForm.module.css";
 
 /** The state of a new session's form, as `useNewSessionForm` returns it. */

@@ -1,10 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView } from "../../../../../../../shared/api/index.ts";
 import { announce } from "../../../../../../ui/index.ts";
-import { useSessionChangeMutation } from "../../../../useSessionChangeMutation.ts";
-import type { ConflictChoice } from "../conflictChoices.ts";
+import { useSessionChangeMutation } from "../../../../../../files/index.ts";
+import type { ConflictChoice, DecisionPoint } from "../../../../model/index.ts";
 import { useDecisionKeyHint } from "../../DecisionKeyHint.tsx";
-import type { DecisionPoint } from "../../decisionPoints.ts";
 
 /** How a decision on a contradiction is to be recorded. */
 interface ConflictDecision {

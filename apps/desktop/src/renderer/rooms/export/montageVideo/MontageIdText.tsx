@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import styles from "./MontageIdText.module.css";
+import { getMontageIdBlocks } from "../model/index.ts";
 
 /**
  * The montage ID of a state, large and spaced, as the cards of the room “Ausgabe” show it. With `previousMontageId`
@@ -48,9 +49,4 @@ function ChangedBlocksAnnouncement(props: { changedBlockNumbers: readonly number
       })}
     </span>
   );
-}
-
-/** The blocks of a montage ID after its prefix: `FS-53SQ-NM6H-MSXX` → `53SQ`, `NM6H`, `MSXX`. */
-function getMontageIdBlocks(montageId: string) {
-  return montageId.split("-").slice(1);
 }

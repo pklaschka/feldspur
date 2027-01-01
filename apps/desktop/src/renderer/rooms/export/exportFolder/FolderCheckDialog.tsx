@@ -3,7 +3,7 @@ import type { FolderCheck } from "../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import type { ExportFolderCheckOutcome } from "../../../platform/index.ts";
 import { Button, Dialog, Note } from "../../../ui/index.ts";
-import { countDeviatingFiles } from "./useExportFolderCheck.ts";
+import { countDeviatingFiles } from "../model/index.ts";
 import styles from "./FolderCheckDialog.module.css";
 
 /**

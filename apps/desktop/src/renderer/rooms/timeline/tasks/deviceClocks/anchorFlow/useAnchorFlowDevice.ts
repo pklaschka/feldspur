@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import type { DeviceView, SessionView } from "../../../../../../shared/api/index.ts";
+import type { SessionView } from "../../../../../../shared/api/index.ts";
 import { timeline } from "../../../store.ts";
+import { findAnchorFlowDevice } from "../../../model/index.ts";
 
 /**
  * The device an anchor is being set for in the task panel (“Anker setzen”), as the room's store names it. A device
@@ -20,9 +21,4 @@ export function useAnchorFlowDevice(sessionView: SessionView) {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
   return anchorFlowDevice;
-}
-
-/** A device an anchor can be set for, by its id; `null` when it is gone from the session or is the reference clock. */
-export function findAnchorFlowDevice(sessionView: SessionView, deviceId: string): DeviceView | null {
-  return sessionView.devices.find((device) => device.id === deviceId && !device.isReference) ?? null;
 }

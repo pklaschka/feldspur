@@ -7,11 +7,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../../../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { playback, resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
-import {
-  connectToEars,
-  getStereoPair,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/stereoPairCheck/stereoPair.ts";
+import { playback } from "../../../../../../src/renderer/platform/playback.ts";
+import { resetRoomStores } from "../../../../../../src/renderer/platform/roomStore.ts";
+import { connectToEars } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/stereoPairCheck/stereoPlayers.ts";
+import { getStereoPair } from "../../../../../../src/renderer/rooms/timeline/model/stereoPair.ts";
 import {
   applyTimelineEvent,
   timeline,

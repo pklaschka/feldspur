@@ -14,18 +14,19 @@ import {
   Select,
 } from "../../../../ui/index.ts";
 import { transcription, transcriptionSettings } from "../../store.ts";
-import { isRecordingListOrder, RECORDING_LIST_ORDERS, type RecordingListOrder } from "../../transcriptionSettings.ts";
-import { getTableKeys } from "../../tableKeys.ts";
 import {
   countRecordingsWithoutTranscriptLines,
   filterRecordingListItems,
   getRecordingListItems,
+  isRecordingListOrder,
+  RECORDING_LIST_ORDERS,
   type RecordingListItem,
-} from "./transcriptionListItems.ts";
+  type RecordingListOrder,
+} from "../../model/index.ts";
+import { getFileNameWithoutExtension, getTableKeys } from "../../../../model/index.ts";
 import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "../ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
-import { getFileNameWithoutExtension } from "../../../../model/index.ts";
 import styles from "./RecordingSection.module.css";
 
 /** The small marks behind a recording's state, each with its class in `RecordingSection.module.css`. */

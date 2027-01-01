@@ -4,7 +4,7 @@
  * be translated as a whole.
  */
 import { Plural } from "@lingui/react/macro";
-import type { UncertainPlacements } from "./uncertainPlacements.ts";
+import type { UncertainPlacements } from "../model/index.ts";
 
 /** What both sentences are worded by: how many files lie uncertain, and what they are. */
 type SentenceProps = Pick<UncertainPlacements, "count" | "fileKind">;

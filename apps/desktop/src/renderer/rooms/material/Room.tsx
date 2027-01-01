@@ -12,8 +12,8 @@ import { useCommand } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import {
   getCollectedQuery,
-  keepOtherDate,
   getSessionViewQuery,
+  keepOtherDate,
   setCollected,
   usePlatform,
 } from "../../platform/index.ts";
@@ -21,11 +21,11 @@ import { CommandButton } from "../../ui/index.ts";
 import { Collecting, DropZone, ImportResultNotes, useCollect } from "./collecting/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FileDialogs, useOpenFileLightboxCommand } from "./fileDialogs/index.ts";
-import { DeviceCard, getDeviceGroups } from "./devices/index.ts";
+import { DeviceCard } from "./devices/index.ts";
+import { countFilterMatches, getChosenSources, getDeviceGroups } from "./model/index.ts";
 import { useEndLostDrag } from "./drag.ts";
 import { Empty } from "./Empty.tsx";
 import { getFileRowId, useScrollToNewFile } from "./fileRows/index.ts";
-import { countFilterMatches } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
 import { useFileCheck } from "./file-check.ts";
 import { FileCheckNote } from "./FileCheckNote.tsx";
@@ -33,7 +33,6 @@ import { RunningFileCheck } from "./RunningFileCheck.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { material } from "./store.ts";
 import { useSessionChangeMutation } from "../../files/index.ts";
-import { getChosenSources } from "./model/index.ts";
 import styles from "./Room.module.css";
 
 /**

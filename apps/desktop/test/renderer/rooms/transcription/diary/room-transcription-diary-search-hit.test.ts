@@ -1,10 +1,10 @@
 /**
  * Which of the searched words the diary transcription sheet does not show, because they stand in the entry mode of the
- * entry that is not chosen (`rooms/transcription/diary/diaryEntryText/searchHitInOtherEntryMode.ts`).
+ * entry that is not chosen (`rooms/transcription/model/diary/searchHitInOtherEntryMode.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
-import type { DiaryEntryDraft } from "../../../../../src/renderer/rooms/transcription/diary/diaryEntryText/diaryEntryDraft.ts";
-import { findSearchHitInOtherEntryMode } from "../../../../../src/renderer/rooms/transcription/diary/diaryEntryText/searchHitInOtherEntryMode.ts";
+import type { DiaryEntryDraft } from "../../../../../src/renderer/rooms/transcription/model/diary/diaryEntryDraft.ts";
+import { findSearchHitInOtherEntryMode } from "../../../../../src/renderer/rooms/transcription/model/diary/searchHitInOtherEntryMode.ts";
 
 const DRAFT: DiaryEntryDraft = {
   diaryEntryMode: "short",

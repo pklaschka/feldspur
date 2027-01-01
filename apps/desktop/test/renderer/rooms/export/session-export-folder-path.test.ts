@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { getSessionExportFolderPath } from "../../../../src/renderer/rooms/export/exportFolder/sessionExportFolderPath.ts";
+import { getSessionExportFolderPath } from "../../../../src/renderer/rooms/export/model/sessionExportFolderPath.ts";
 
 describe("getSessionExportFolderPath", () => {
   it.each`

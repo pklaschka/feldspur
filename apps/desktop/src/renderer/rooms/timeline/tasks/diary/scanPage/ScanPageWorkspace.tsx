@@ -3,16 +3,19 @@
  */
 import { useState } from "react";
 import type { DiaryEntryView } from "../../../../../../shared/api/index.ts";
-import type { DiaryEntryFrameBox } from "../../../../../session/index.ts";
+import {
+  type DiaryEntryFrameBox,
+  getDiaryEntryFrameFlagText,
+  getDiaryEntryFramesOnScanPage,
+} from "../../../../../model/index.ts";
 import type { SessionChange } from "../../../useSessionChangeMutation.ts";
-import { ExtraFrameNote, getExtraDiaryEntryFrameBox } from "../diaryEntryFrames/index.ts";
+import { ExtraFrameNote } from "../diaryEntryFrames/index.ts";
+import { type DiaryPlace, getExtraDiaryEntryFrameBox } from "../../../model/index.ts";
 import { ScanPageCanvas } from "./ScanPageCanvas.tsx";
 import type { ScanSpreadSide } from "./scanSpreadSides.ts";
-import { type DiaryPlace } from "../scanPages.ts";
 import { ScanPageToolbar } from "./ScanPageToolbar.tsx";
 import { useScanPageCommands } from "./useScanPageCommands.ts";
 import { useScanPageZoom } from "./useScanPageZoom.ts";
-import { getDiaryEntryFrameFlagText, getDiaryEntryFramesOnScanPage } from "../../../../../model/index.ts";
 import styles from "./ScanPageWorkspace.module.css";
 
 /** Properties of `ScanPageWorkspace`. */

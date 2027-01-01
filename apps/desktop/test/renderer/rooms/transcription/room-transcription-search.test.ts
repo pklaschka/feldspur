@@ -1,6 +1,6 @@
 /**
  * The search of the room “Transkription”
- * (`apps/desktop/src/renderer/rooms/transcription/list/transcriptionSearch.ts`).
+ * (`apps/desktop/src/renderer/rooms/transcription/model/list/transcriptionSearch.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { TRANSCRIPTION_VIEW } from "../../../../src/renderer/gallery/transcription/transcription-fixture.ts";
@@ -8,7 +8,7 @@ import {
   isSearching,
   MAX_SEARCH_HIT_COUNT,
   searchTranscription,
-} from "../../../../src/renderer/rooms/transcription/list/transcriptionSearch.ts";
+} from "../../../../src/renderer/rooms/transcription/model/list/transcriptionSearch.ts";
 import type { SessionView } from "../../../../src/shared/api/index.ts";
 
 const NOTE = {

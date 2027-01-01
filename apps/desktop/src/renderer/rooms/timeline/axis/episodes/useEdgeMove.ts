@@ -1,8 +1,13 @@
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { EpisodeView } from "../../../../../shared/api/index.ts";
+import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import type { EpisodeEdge, EpisodeView } from "../../../../../shared/api/index.ts";
 import type { TimelineViewport } from "../timelineViewport.ts";
-import { clampEdgePlainDateTimeMs, findEdgeStepDurationMs, getEdgePlainDateTimeMs } from "./episodes.ts";
-import type { EpisodeEdge } from "../../../../../shared/api/index.ts";
+import {
+  clampEdgePlainDateTimeMs,
+  findEdgeStepDurationMs,
+  getEdgePlainDateTimeMs,
+  getShownEpisode,
+  type MovingEdge,
+} from "../../model/index.ts";
 import { type AxisRange, getPlainDateTimeMsAtAxisFraction } from "../../../../model/index.ts";
 
 /** What `useEdgeMove` needs to know about the episode and the axis it lies on. */
@@ -26,12 +31,6 @@ export interface EdgeGripHandlers {
   onPointerUp: (event: PointerEvent<HTMLElement>) => void;
   onPointerCancel: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
-}
-
-/** A boundary on its way: which one, and where it is right now. */
-interface MovingEdge {
-  edge: EpisodeEdge;
-  plainDateTimeMs: number;
 }
 
 /**
@@ -104,13 +103,4 @@ export function useEdgeMove({ episode, axisRange, viewport, onMoveEdge }: EdgeMo
     },
   });
   return { shownEpisode, isMoving: movingEdge !== null, getGripHandlers };
-}
-
-/** The episode as it is to be shown: with the boundary on its way at its new place. */
-function getShownEpisode(episode: EpisodeView, movingEdge: MovingEdge | null): EpisodeView {
-  return {
-    ...episode,
-    ...(movingEdge?.edge === "start" && { startPlainDateTimeMs: movingEdge.plainDateTimeMs }),
-    ...(movingEdge?.edge === "end" && { endPlainDateTimeMs: movingEdge.plainDateTimeMs }),
-  };
 }

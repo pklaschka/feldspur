@@ -6,14 +6,12 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  createMockPlatform,
-  PlatformProvider,
-  resetRoomStores,
-  type Platform,
-} from "../../../../src/renderer/platform/index.ts";
+import { createMockPlatform } from "../../../../src/renderer/platform/mocks/mock.ts";
+import { PlatformProvider } from "../../../../src/renderer/platform/context.tsx";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
+import type { Platform } from "../../../../src/renderer/platform/platform.ts";
 import { UnreadImportBar } from "../../../../src/renderer/rooms/transcription/import/UnreadImportBar.tsx";
-import { findNextUnreadImportTranscriptLine } from "../../../../src/renderer/rooms/transcription/import/unreadImport.ts";
+import { findNextUnreadImportTranscriptLine } from "../../../../src/renderer/rooms/transcription/model/unreadImport.ts";
 import { transcription } from "../../../../src/renderer/rooms/transcription/store.ts";
 import type { TranscriptLineView } from "../../../../src/shared/api/index.ts";
 import { createSessionView, settle } from "../../shell/shell-app.tsx";

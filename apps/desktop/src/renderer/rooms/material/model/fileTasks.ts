@@ -26,14 +26,23 @@ const IMAGE_KIND_SWITCHES = {
 /** A kind of image: a photo or a scanned diary page. */
 type ImageKind = keyof typeof IMAGE_KIND_SWITCHES;
 
+/**
+ * Whether a file's name can show a larger preview: a photo or an image scan the browser can draw, whose original is
+ * there. A PDF scan would need its page drawn first and a video a frame; the scan has “Groß ansehen” in its menu, both
+ * have it on the timeline.
+ */
+export function canShowPicturePreview(source: SourceView) {
+  return (
+    source.previewable &&
+    !source.isPDF &&
+    (source.sourceKind === "photo" || source.sourceKind === "diary") &&
+    canReadOriginal(source)
+  );
+}
+
 /** Whether a file is an image: a photo or a scanned diary page. Only images join to pages. */
 export function isImage(source: SourceView) {
   return Object.hasOwn(IMAGE_KIND_SWITCHES, source.sourceKind);
-}
-
-/** Whether the original can be read right now, so that its picture can be shown. */
-export function canReadOriginal({ file }: SourceView) {
-  return file !== "missing" && file !== "unreadable";
 }
 
 /**
@@ -107,4 +116,16 @@ export function getKindToSwitchAllTo(sources: readonly SourceView[]): ImageKind 
   if (!firstSourceKind || !Object.hasOwn(IMAGE_KIND_SWITCHES, firstSourceKind)) return null;
   if (!pageSources.every((source) => source.sourceKind === firstSourceKind)) return null;
   return IMAGE_KIND_SWITCHES[firstSourceKind as ImageKind];
+}
+
+/** The ids from `fromId` to `toId` in `order`, both included; only `toId` if either is not in it. */
+export function getIdsInRange(order: readonly string[], fromId: string | null, toId: string): readonly string[] {
+  const [from, to] = [order.indexOf(fromId ?? toId), order.indexOf(toId)];
+  if (from < 0 || to < 0) return [toId];
+  return order.slice(Math.min(from, to), Math.max(from, to) + 1);
+}
+
+/** Whether the original can be read right now, so that its picture can be shown. */
+function canReadOriginal({ file }: SourceView) {
+  return file !== "missing" && file !== "unreadable";
 }

@@ -9,7 +9,7 @@ import { useId } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import { useCommandInfo } from "../../../../commands/index.ts";
 import { getTooltipProps, Kbd, SegmentedLink, SegmentedNav, Tooltip } from "../../../../ui/index.ts";
-import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "../../taskPaths.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "../../model/index.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
 import styles from "./TaskTabs.module.css";
 

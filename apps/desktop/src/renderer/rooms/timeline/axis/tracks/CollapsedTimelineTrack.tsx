@@ -5,11 +5,8 @@ import { Plural, Trans } from "@lingui/react/macro";
 import { toCSSVars } from "../../../../ui/index.ts";
 import { TRACK_HEADER_ATTRIBUTE } from "../timelineViewport.ts";
 import { formatPercent } from "../../../../model/index.ts";
-import type { TimelineItem, Track } from "../../model/index.ts";
+import { getComparedRecordings, type Track } from "../../model/index.ts";
 import styles from "./CollapsedTimelineTrack.module.css";
-
-/** A recording as the row draws it: a thin line in the color of its kind. */
-type ComparedRecording = Extract<TimelineItem, { kind: "recording" }>;
 
 /**
  * One low row of the time axis in the mode `focus="diary"`: every audio and video recording of the session as a thin
@@ -52,15 +49,5 @@ export function CollapsedTimelineTrack({ tracks }: { tracks: readonly Track[] })
         ))}
       </div>
     </div>
-  );
-}
-
-/** The recordings of all tracks, sound first: sound lies above video in the row, as in the design. */
-function getComparedRecordings(tracks: readonly Track[]): ComparedRecording[] {
-  const recordings = tracks.flatMap((track) =>
-    track.timelineItems.filter((timelineItem): timelineItem is ComparedRecording => timelineItem.kind === "recording"),
-  );
-  return recordings.toSorted(
-    (a, b) => Number(a.source.sourceKind === "video") - Number(b.source.sourceKind === "video"),
   );
 }

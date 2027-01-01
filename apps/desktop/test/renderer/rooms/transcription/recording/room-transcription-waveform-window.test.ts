@@ -1,18 +1,18 @@
 /**
  * Which stretch of a recording the waveform of the room “Transkription” shows, in which tiles its peaks lie, and which
- * point a place in it means (`apps/desktop/src/renderer/rooms/transcription/recording/waveform/waveformWindow.ts`); and the
+ * point a place in it means (`apps/desktop/src/renderer/rooms/transcription/model/recording/waveformWindow.ts`); and the
  * marks it draws (`waveformMarks.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
   getWaveformMarks,
   getWaveformMarksBetween,
-} from "../../../../../src/renderer/rooms/transcription/recording/waveform/waveformMarks.ts";
+} from "../../../../../src/renderer/rooms/transcription/model/recording/waveformMarks.ts";
 import {
   getMediaMsAtWaveformFraction,
   getWaveformTileIndices,
   getWaveformWindow,
-} from "../../../../../src/renderer/rooms/transcription/recording/waveform/waveformWindow.ts";
+} from "../../../../../src/renderer/rooms/transcription/model/recording/waveformWindow.ts";
 
 /** A recording of ten minutes, shown 30 s at a time. */
 const DURATION_MS = 600_000;

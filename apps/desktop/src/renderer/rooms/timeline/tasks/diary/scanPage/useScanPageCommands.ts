@@ -2,7 +2,7 @@ import { ROTATION_DEGREES } from "@feldspur/core/model";
 import { useCommand, useEscapeCommand } from "../../../../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "../../../commands.ts";
 import type { SessionChange } from "../../../useSessionChangeMutation.ts";
-import type { DiaryPlace } from "../scanPages.ts";
+import type { DiaryPlace } from "../../../model/index.ts";
 import type { ScanPageZoom } from "./useScanPageZoom.ts";
 
 /**

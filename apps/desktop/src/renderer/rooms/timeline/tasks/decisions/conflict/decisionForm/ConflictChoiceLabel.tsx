@@ -3,7 +3,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { getEvidenceKindName } from "../../../../../../files/index.ts";
-import type { ConflictChoice } from "../conflictChoices.ts";
+import type { ConflictChoice } from "../../../../model/index.ts";
 import { toPlainTimeStringWithSeconds } from "../../decisionPointText.ts";
 
 /**

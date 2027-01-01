@@ -16,7 +16,8 @@ import { AddPersonArea } from "./AddPersonArea.tsx";
 import type { ResearcherChoice } from "./AddPersonMenu.tsx";
 import { findPersonProblem } from "./personProblems.ts";
 import { PersonRow } from "./PersonRow.tsx";
-import { isBlankPerson, usePersonDrafts } from "./usePersonDrafts.ts";
+import { isBlankPerson } from "../model/index.ts";
+import { usePersonDrafts } from "./usePersonDrafts.ts";
 import styles from "./PeopleField.module.css";
 
 /** Properties of `PeopleField`. */

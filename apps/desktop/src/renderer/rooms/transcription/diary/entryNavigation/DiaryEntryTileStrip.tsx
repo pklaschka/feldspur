@@ -5,16 +5,17 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useEffect, useRef } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
 import {
   DIARY_ENTRY_TILE_STATES,
-  getDiaryEntryTiles,
   type DiaryEntryTile,
   type DiaryEntryTileState,
-} from "./diaryEntryTiles.ts";
+  getDiaryEntryTiles,
+  getTextBeginning,
+  isContextDiaryEntry,
+} from "../../model/index.ts";
 import { getDescriptionProps, getSharedTooltipProps } from "../../../../ui/index.ts";
-import { isContextDiaryEntry } from "../../model/index.ts";
 import styles from "./DiaryEntryTileStrip.module.css";
 
 /** Properties of `DiaryEntryTileStrip`. */
@@ -52,9 +53,6 @@ const TILE_STATE_TEXTS = {
 
 /** How many tiles stand in a row once there are more than that: then they are narrow and carry no number. */
 const NARROW_TILE_COUNT_PER_ROW = 50;
-
-/** How much of an entry's text the tooltip of its tile shows, in characters. */
-const TOOLTIP_TEXT_LENGTH = 80;
 
 /**
  * One tile per entry of the open scan (or per context item), filled as far as it is typed up: “Volltext” whole,
@@ -190,12 +188,6 @@ function useTileStripName(diaryEntry: DiaryEntryView): string {
           "Name of the strip of diary entries above the diary transcription sheet, read out only: the entries that have no scan",
         message: "Einträge ohne Scan",
       });
-}
-
-/** The beginning of the text an entry stands with in the session transcript; empty for “Nur Scan”. */
-function getTextBeginning({ diaryEntryMode, shortText, fullText }: DiaryEntryView): string {
-  const text = diaryEntryMode === "scan" ? "" : diaryEntryMode === "short" ? shortText : fullText;
-  return text.length > TOOLTIP_TEXT_LENGTH ? `${text.slice(0, TOOLTIP_TEXT_LENGTH).trimEnd()}…` : text;
 }
 
 /** ← and → move the focus from tile to tile, Home and End to the first and last. */

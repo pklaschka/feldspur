@@ -6,10 +6,11 @@
  * `apps/desktop/test/renderer/rooms/transcription/recording/room-transcription-recording-player.test.ts`.
  */
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
-import { isRecordingCovering, type PlayableRecording } from "../../../session/index.ts";
+import { getPlainDateTimeMsAtMediaMs, isRecordingCovering, type PlayableRecording } from "../../../model/index.ts";
 import { AudioSourcePlayer, type PicturePosition } from "./audioSourcePlayer.ts";
 import type { RecordingMediaPlayerOptions, RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";
-import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayer.ts";
+import type { RecordingPlayer } from "./recordingPlayer.ts";
+import type { RecordingPlayerSnapshot, RecordingPlayerStatus } from "../model/index.ts";
 
 /** How far resuming goes back first, so the last words before the pause are heard again. */
 const RESUME_BACK_DURATION_MS = toMilliseconds({ seconds: 1 });
@@ -231,8 +232,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   }
 
   #getPositionPlainDateTimeMs(): number | null {
-    const { startPlainDateTimeMs } = this.#session;
-    return startPlainDateTimeMs === null ? null : startPlainDateTimeMs + this.#positionMediaMs;
+    return getPlainDateTimeMsAtMediaMs(this.#session, this.#positionMediaMs);
   }
 
   /**

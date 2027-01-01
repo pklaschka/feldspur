@@ -4,7 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { SourceKind } from "@feldspur/core";
 import { SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { FilterChips, type FilterChipTone } from "../../ui/index.ts";
-import { getOfferedFilters, type FilterId } from "./filter.ts";
+import { type FilterId, getOfferedFilters } from "./model/index.ts";
 import { material } from "./store.ts";
 import styles from "./Filters.module.css";
 

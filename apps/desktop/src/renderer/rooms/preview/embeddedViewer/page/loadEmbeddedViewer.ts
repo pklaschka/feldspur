@@ -5,7 +5,7 @@
  */
 import { createBugError } from "@feldspur/core/errors";
 import { runViewer, type ViewerHandle } from "@feldspur/media/viewer-runtime";
-import { getMontagePreviewMediaBySourceId } from "../../../../montage/index.ts";
+import { getMontagePreviewMediaBySourceId } from "../../../../model/index.ts";
 import {
   EMBEDDED_VIEWER_PAGE_ACTION_NAMES,
   type EmbeddedViewerActionName,
@@ -15,14 +15,14 @@ import { reportContextColumn, showContextColumn } from "./contextColumn.ts";
 import { attachLineRequests } from "./lineRequests.ts";
 import { createMontagePreviewPlayer, type MontagePreviewPlayer } from "./montagePreviewPlayer.ts";
 import { showOriginalNotes } from "./originalNotes.ts";
-import { requestImageRefJPEGsInSight, type ImageRefJPEGs } from "./imageRefJPEGs.ts";
+import { type ImageRefJPEGs, requestImageRefJPEGsInSight } from "./imageRefJPEGs.ts";
 import { startViewReporting } from "./viewReporting.ts";
 import {
   findCurrentSessionTranscriptLine,
   getSessionTranscriptLinePositionSeconds,
   getViewerHandle,
-  SESSION_TRANSCRIPT_LINE_SELECTOR,
   type SendToRoom,
+  SESSION_TRANSCRIPT_LINE_SELECTOR,
 } from "./viewerPage.ts";
 import { addViewerStyle } from "./viewerStyle.ts";
 

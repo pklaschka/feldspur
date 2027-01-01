@@ -5,7 +5,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "../../ui/index.ts";
 import { AddPersonMenu, type ResearcherChoice } from "./AddPersonMenu.tsx";
-import type { PersonDraft } from "./usePersonDrafts.ts";
+import type { PersonDraft } from "../model/index.ts";
 import styles from "./AddPersonArea.module.css";
 
 /**

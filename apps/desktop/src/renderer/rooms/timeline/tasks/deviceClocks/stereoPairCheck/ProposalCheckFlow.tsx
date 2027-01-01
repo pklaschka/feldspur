@@ -5,12 +5,12 @@ import { useErrorToast } from "../../../../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../../../../i18n/index.ts";
 import type { Platform } from "../../../../../platform/index.ts";
 import { Button } from "../../../../../ui/index.ts";
-import type { StereoPair } from "./stereoPair.ts";
+import type { StereoPair } from "../../../model/index.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "../../../store.ts";
 import { setSyncedClockUndoMessageText } from "../syncedClockMessage.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
-import { useSessionChangeMutation } from "../../../useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../../../../files/index.ts";
 
 /** Properties of `ProposalCheckFlow`. */
 export interface ProposalCheckProps {

@@ -7,7 +7,7 @@
 import { isMontageMode, type MontageMode } from "@feldspur/core/montage";
 import { createRoomStore, readStored, writeStored } from "../../platform/index.ts";
 import type { ViewerPlaybackSettings } from "@feldspur/media/viewer-runtime";
-import type { RememberedPreviewView } from "./rememberedPreviewView.ts";
+import type { RememberedPreviewView } from "./model/index.ts";
 
 /** What the room remembers while a session is open. */
 export interface PreviewState {

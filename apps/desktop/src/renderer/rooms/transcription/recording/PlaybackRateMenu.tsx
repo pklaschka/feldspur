@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { MenuButton, MenuItem } from "../../../ui/index.ts";
-import { PLAYBACK_RATES } from "../transcriptionSettings.ts";
+import { PLAYBACK_RATES } from "../model/index.ts";
 import { choosePlaybackRate, toPlaybackRateText } from "./playbackRate.ts";
 import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 

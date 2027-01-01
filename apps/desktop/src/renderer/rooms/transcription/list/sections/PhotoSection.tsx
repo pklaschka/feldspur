@@ -7,9 +7,8 @@ import { transcription } from "../../store.ts";
 import { SourceKindMark } from "./SourceKindMark.tsx";
 import { LIST_ROW_ATTRIBUTE, ListRowLink } from "../ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
-import { getPhotoSubjectListItems, type PhotoSubjectListItem } from "./transcriptionListItems.ts";
+import { getPhotoSubjectListItems, hasImageDescription, type PhotoSubjectListItem } from "../../model/index.ts";
 import { toHourMinutePlainTimeString } from "../../../../model/index.ts";
-import { hasImageDescription } from "../../model/index.ts";
 import styles from "./PhotoSection.module.css";
 
 /**

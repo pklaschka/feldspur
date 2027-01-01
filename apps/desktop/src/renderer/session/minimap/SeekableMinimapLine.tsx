@@ -1,9 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 import { onPosition, playback } from "../../platform/index.ts";
 import { formatMoment } from "../moment.ts";
-import { type AxisRange, clampToRange, getPlainDateTimeMsAtAxisFraction } from "../../model/index.ts";
+import {
+  type AxisRange,
+  clampToRange,
+  getPlainDateTimeMsAtAxisFraction,
+  MINIMAP_SEEK_DIRECTIONS,
+  type MinimapSeekDirection,
+} from "../../model/index.ts";
 
 /** Properties of `SeekableMinimapLine`. */
 export interface SeekableMinimapLineProps {
@@ -24,20 +30,6 @@ const STEP_DURATION_MS = toMilliseconds({ minutes: 1 });
 
 /** How far Page Up and Page Down go. */
 const LARGE_STEP_DURATION_MS = toMilliseconds({ minutes: 10 });
-
-/** Which way a key on the minimap steps through the session. */
-const MINIMAP_SEEK_DIRECTIONS = {
-  /** Towards the start of the session (←, ↓, Page Down). */
-  earlier: -1,
-  /** Towards its end (→, ↑, Page Up). */
-  later: 1,
-} as const satisfies Record<string, 1 | -1>;
-
-/**
- * Which way a key on the minimap steps: a key of `MINIMAP_SEEK_DIRECTIONS`. Whoever listens to `onSeek` can go on in
- * that direction where the time asked for is not one it takes (a stretch in which nothing was recorded).
- */
-export type MinimapSeekDirection = keyof typeof MINIMAP_SEEK_DIRECTIONS;
 
 /** The keys that step from the time the minimap stands at: how far, and which way. */
 const STEP_KEYS = {

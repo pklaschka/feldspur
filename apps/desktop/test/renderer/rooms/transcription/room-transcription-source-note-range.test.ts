@@ -1,15 +1,15 @@
 /**
- * Room “Transkription”: the time range of a work note (`notes/sourceNoteRange.ts`): setting its ends by ear, its
+ * Room “Transkription”: the time range of a work note (`model/sourceNoteRange.ts`): setting its ends by ear, its
  * words, and the order of the notes.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
   formatSourceNoteRange,
-  getSourceNotesOfRecording,
   getSourceNoteRangeWithEnd,
   getSourceNoteRangeWithStart,
+  getSourceNotesOfRecording,
   WHOLE_FILE_RANGE,
-} from "../../../../src/renderer/rooms/transcription/notes/sourceNoteRange.ts";
+} from "../../../../src/renderer/rooms/transcription/model/sourceNoteRange.ts";
 import type { SourceNoteView } from "../../../../src/shared/api/index.ts";
 
 const START_PLAIN_DATE_TIME_MS = Date.UTC(2026, 8, 14, 10, 33, 12);

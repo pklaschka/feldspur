@@ -14,8 +14,9 @@ import {
   VIEW_WITH_TIMELINE_DONE,
 } from "../../../src/renderer/gallery/timeline/timeline-open-work.tsx";
 import { VIEW_WITH_GROUP } from "../../../src/renderer/gallery/timeline/timeline-decisions-fixture.ts";
-import { createExportStandIns, resetRoomStores } from "../../../src/renderer/platform/index.ts";
-import { isTimelineWorkDone } from "../../../src/renderer/rooms/timeline/index.ts";
+import { createExportStandIns } from "../../../src/renderer/platform/mocks/mockExport.ts";
+import { resetRoomStores } from "../../../src/renderer/platform/roomStore.ts";
+import { isTimelineWorkDone } from "../../../src/renderer/rooms/timeline/model/timelineProgress.ts";
 import { click, closeApps, getToasts, openApp, press, settle } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../stand-in-players.ts";
 

@@ -8,8 +8,8 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
-import { ACCESS_SUGGESTIONS, cleanDataset, toKeywordList, LICENSE_SUGGESTIONS } from "@feldspur/media/dataset";
-import { useRef, type ReactNode } from "react";
+import { ACCESS_SUGGESTIONS, cleanDataset, LICENSE_SUGGESTIONS, toKeywordList } from "@feldspur/media/dataset";
+import { type ReactNode, useRef } from "react";
 import { Button, Field, TagInput, TextArea, TextInput } from "../../ui/index.ts";
 import { PeopleField, useResearchers } from "../people/index.ts";
 import styles from "./DatasetFields.module.css";
@@ -62,11 +62,6 @@ export function DatasetFields(props: DatasetFieldsProps) {
       <UseFields {...groupProps} />
     </div>
   );
-}
-
-/** Whether two sets of details say the same once blanks and empty fields are gone. */
-export function isSameDataset(datasetA: DatasetInfo, datasetB: DatasetInfo): boolean {
-  return JSON.stringify(cleanDataset(datasetA)) === JSON.stringify(cleanDataset(datasetB));
 }
 
 /**

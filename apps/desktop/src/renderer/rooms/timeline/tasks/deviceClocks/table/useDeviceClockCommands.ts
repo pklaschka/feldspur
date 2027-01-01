@@ -1,7 +1,7 @@
 import type { DeviceView, ProposalView, SessionView } from "../../../../../../shared/api/index.ts";
 import { useCommand } from "../../../../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "../../../commands.ts";
-import { findDeviceWithWaitingProposal } from "../proposals.ts";
+import { findDeviceWithWaitingProposal } from "../../../model/index.ts";
 import { timeline } from "../../../store.ts";
 import { findDeviceProposal } from "../../../../../model/index.ts";
 

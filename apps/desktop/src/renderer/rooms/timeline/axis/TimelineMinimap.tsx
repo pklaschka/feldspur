@@ -1,11 +1,11 @@
 import type { PointerEvent } from "react";
 import type { EpisodeView } from "../../../../shared/api/index.ts";
-import { getMinimapMarks, Minimap } from "../../../session/index.ts";
+import { Minimap } from "../../../session/index.ts";
 import { MinimapFrame } from "./MinimapFrame.tsx";
 import { startMinimapFrameDrag } from "./minimapFrameDrag.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import type { AxisRange } from "../../../model/index.ts";
-import type { Track } from "../model/index.ts";
+import { getMinimapMarksOfTracks, type Track } from "../model/index.ts";
 
 /** Properties of `TimelineMinimap`. */
 export interface TimelineMinimapProps {
@@ -42,14 +42,5 @@ export function TimelineMinimap(props: TimelineMinimapProps) {
     >
       <MinimapFrame axisRange={props.axisRange} viewport={viewport} timelineId={props.timelineId} />
     </Minimap>
-  );
-}
-
-/** The marks of everything on the tracks but the diary entries, track by track from the top. */
-function getMinimapMarksOfTracks(tracks: readonly Track[]) {
-  return getMinimapMarks(
-    tracks.flatMap((track) =>
-      track.timelineItems.flatMap((timelineItem) => (timelineItem.kind === "diaryEntry" ? [] : [timelineItem.source])),
-    ),
   );
 }

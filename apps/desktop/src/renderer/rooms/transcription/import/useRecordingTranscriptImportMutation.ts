@@ -1,10 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SessionView, RecordingTranscriptImportInput, TranscriptLineView } from "../../../../shared/api/index.ts";
+import type { RecordingTranscriptImportInput, SessionView } from "../../../../shared/api/index.ts";
 import { setPendingUndoMessageText, setSessionView, usePlatform } from "../../../platform/index.ts";
 import { transcription } from "../store.ts";
 import { getImportUndoMessageText } from "./importTexts.ts";
 import { getTranscriptLinesOfRecording } from "../../../model/index.ts";
+import { findFirstImportedTranscriptLine } from "../model/index.ts";
 
 /**
  * Imports a transcript file into a recording as one undo step. When it is done, the message with “Rückgängig” says
@@ -43,20 +44,4 @@ export function useRecordingTranscriptImportMutation(
       onDone(firstImportedTranscriptLine?.id ?? null);
     },
   });
-}
-
-/** The first line of a recording, in the order of time, that was not there before the import. */
-function findFirstImportedTranscriptLine(
-  sessionView: SessionView,
-  previousSessionView: SessionView,
-  sourceId: string,
-): TranscriptLineView | null {
-  const previousTranscriptLineIds = new Set(
-    previousSessionView.transcriptLines.map((transcriptLine) => transcriptLine.id),
-  );
-  return (
-    getTranscriptLinesOfRecording(sessionView.transcriptLines, sourceId).find(
-      (transcriptLine) => !previousTranscriptLineIds.has(transcriptLine.id),
-    ) ?? null
-  );
 }

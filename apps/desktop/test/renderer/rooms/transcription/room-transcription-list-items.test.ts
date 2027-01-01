@@ -1,6 +1,6 @@
 /**
  * What the list on the left of the room “Transkription” shows
- * (`apps/desktop/src/renderer/rooms/transcription/list/sections/transcriptionListItems.ts`): recordings with the state of their
+ * (`apps/desktop/src/renderer/rooms/transcription/model/list/transcriptionListItems.ts`): recordings with the state of their
  * lines, the diary per scan, the tally of photos, and where a moved context item lands.
  */
 import {
@@ -19,7 +19,7 @@ import {
   getDiaryListItems,
   getPhotoSubjectListItems,
   getRecordingListItems,
-} from "../../../../src/renderer/rooms/transcription/list/sections/transcriptionListItems.ts";
+} from "../../../../src/renderer/rooms/transcription/model/list/transcriptionListItems.ts";
 
 const RECORDING_LIST_ITEMS = getRecordingListItems(TRANSCRIPTION_VIEW, "byTime");
 

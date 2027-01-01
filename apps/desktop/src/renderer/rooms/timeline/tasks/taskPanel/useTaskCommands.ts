@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCommand } from "../../../../commands/index.ts";
-import { TIMELINE_TASK_PATHS, type TimelineTaskId } from "../../taskPaths.ts";
+import { TIMELINE_TASK_PATHS, type TimelineTaskId } from "../../model/index.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
 
 /**

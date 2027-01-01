@@ -4,12 +4,11 @@
  * Searching ignores case, accents, quotation marks and punctuation around the words typed; several words must all
  * occur. The dialog is `Search.tsx`.
  */
-import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
+import { type PlainDateTimeMs, toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api/index.ts";
 import type { TranscriptionSearchMark } from "../../rooms/transcription/index.ts";
-import { parsePlainTimeStringRange } from "./searchQuery.ts";
+import { normalizeForComparing, parsePlainTimeStringRange, splitNormalizedWords } from "../../model/index.ts";
 import type { JumpTargetKind, JumpTargetSearch } from "./jumpTarget.ts";
-import { normalizeForComparing, splitNormalizedWords } from "../../model/index.ts";
 
 /** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
 export type Hit = { [K in JumpTargetKind]: HitBase & { kind: K } & PointsAt[K] }[JumpTargetKind];

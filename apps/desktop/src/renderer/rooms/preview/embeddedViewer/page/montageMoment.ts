@@ -4,7 +4,7 @@
  */
 import { MAX_TILES } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia } from "../../../../../shared/api/index.ts";
-import { findShotIndexAt } from "../../../../montage/index.ts";
+import { findShotIndexAt } from "../../../../model/index.ts";
 
 /** An original running at a moment of the montage. */
 export interface RunningOriginal {

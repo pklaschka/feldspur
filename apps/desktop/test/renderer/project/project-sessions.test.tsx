@@ -7,28 +7,23 @@ import type { FieldSession } from "@feldspur/core";
 import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { toExtraRecord } from "../../../src/renderer/project/sessionDetails/ExtraFields.tsx";
-import { getSessionPatch } from "../../../src/renderer/project/sessionDetails/sessionDetailsDraft.ts";
-import { setLocale, getTimeZones, formatUTCOffset } from "../../../src/renderer/i18n/index.ts";
+import { getSessionPatch, toExtraRecord } from "../../../src/renderer/project/model/sessionDetailsDraft.ts";
+import { setLocale } from "../../../src/renderer/i18n/locale.ts";
+import { formatUTCOffset, getTimeZones } from "../../../src/renderer/i18n/timeZones.ts";
+import { findAddedSessionId } from "../../../src/renderer/project/model/sessions.ts";
+import { useSessionMutations } from "../../../src/renderer/project/sessionDetails/useSessionMutations.ts";
+import { createMockPlatform } from "../../../src/renderer/platform/mocks/mock.ts";
 import {
-  findAddedSessionId,
-  useSessionMutations,
-} from "../../../src/renderer/project/sessionDetails/useSessionMutations.ts";
-import {
-  createMockPlatform,
   createQueryClient,
-  getAnalysisErrorQuery,
-  getCollectedQuery,
   getEnvelopesQuery,
-  getFileCheckOutcomeQuery,
   getSessionViewQuery,
-  PlatformProvider,
-  setAnalysisError,
-  setCollected,
-  setFileCheckOutcome,
   setSessionView,
-} from "../../../src/renderer/platform/index.ts";
-import { mount, interact } from "../ui/ui-render.tsx";
+} from "../../../src/renderer/platform/queries.ts";
+import { getAnalysisErrorQuery, setAnalysisError } from "../../../src/renderer/platform/analysis.ts";
+import { getCollectedQuery, setCollected } from "../../../src/renderer/platform/collecting.ts";
+import { getFileCheckOutcomeQuery, setFileCheckOutcome } from "../../../src/renderer/platform/file-check.ts";
+import { PlatformProvider } from "../../../src/renderer/platform/context.tsx";
+import { interact, mount } from "../ui/ui-render.tsx";
 import { showsUndoMessage } from "../../../src/renderer/shell/history.ts";
 import type { ProjectInfo } from "../../../src/shared/api/index.ts";
 import {
@@ -40,11 +35,11 @@ import {
   click,
   closeApps,
   createSessionView,
+  getToasts,
   leave,
   openApp,
   press,
   settle,
-  getToasts,
   type,
 } from "../shell/shell-app.tsx";
 

@@ -1,11 +1,11 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useMediaAddress } from "../../../../../platform/index.ts";
 import { Button } from "../../../../../ui/index.ts";
 import { UnplayableRecordingStatus } from "../../../../../session/index.ts";
-import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
+import type { StereoPair, StereoPairSide } from "../../../model/index.ts";
 import { TaskPanelFlowHeader } from "../../taskParts/index.ts";
 import type { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./StereoPairCheck.module.css";

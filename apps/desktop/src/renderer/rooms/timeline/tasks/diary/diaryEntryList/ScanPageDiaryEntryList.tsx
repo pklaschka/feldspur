@@ -3,12 +3,12 @@
  * `zeitachse-tagebuch`).
  */
 import { Trans } from "@lingui/react/macro";
-import { useId, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../../../shared/api/index.ts";
 import { Caption, getTooltipProps, Icon, LinkButton, Tooltip } from "../../../../../ui/index.ts";
 import { DiaryEntryCard } from "../diaryEntryCard/index.ts";
 import { DiaryEntryRow } from "./DiaryEntryRow.tsx";
-import { getMarginNoteTargets, type DiaryPlace } from "../scanPages.ts";
+import { type DiaryPlace, getMarginNoteTargets } from "../../../model/index.ts";
 import styles from "./ScanPageDiaryEntryList.module.css";
 
 /** Properties of `ScanPageDiaryEntryList`. */

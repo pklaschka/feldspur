@@ -6,8 +6,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import { parseDecisionsTaskSearch, parseDiaryTaskSearch } from "../../../../src/renderer/rooms/timeline/index.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
+import { parseDecisionsTaskSearch } from "../../../../src/renderer/rooms/timeline/model/decisions/decisionsTaskSearch.ts";
+import { parseDiaryTaskSearch } from "../../../../src/renderer/rooms/timeline/model/diary/diaryTaskSearch.ts";
 import { timeline } from "../../../../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, openApp, press } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";

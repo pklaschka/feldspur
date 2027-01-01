@@ -11,15 +11,16 @@ import {
   VIEW_WITH_EVIDENCE,
   VIEW_WITH_LONG_RECORDING,
 } from "../../../../src/renderer/gallery/timeline/timeline-inspector.tsx";
-import { formatDurationWithUnit } from "../../../../src/renderer/i18n/index.ts";
-import { playback, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import { acceptsTimeEvidence } from "../../../../src/renderer/model/index.ts";
-import { createTimeEvidenceInput } from "../../../../src/renderer/rooms/timeline/model/index.ts";
+import { formatDurationWithUnit } from "../../../../src/renderer/i18n/format.ts";
+import { playback } from "../../../../src/renderer/platform/playback.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
+import { acceptsTimeEvidence } from "../../../../src/renderer/model/fileTasks.ts";
+import { createTimeEvidenceInput } from "../../../../src/renderer/rooms/timeline/model/createTimeEvidenceInput.ts";
 import {
   formatGainDb,
   getVolumeSettingWith,
 } from "../../../../src/renderer/rooms/timeline/playback/volume/volumeSetting.ts";
-import { getTranscriptionOpenTarget } from "../../../../src/renderer/rooms/timeline/open.ts";
+import { getTranscriptionOpenTarget } from "../../../../src/renderer/rooms/timeline/model/open.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
 import {

@@ -6,13 +6,8 @@
  */
 import type { MonotonicMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
-import {
-  findRecordingsNear,
-  getMediaSecondsAt,
-  type PlayableRecording,
-  releaseSound,
-  type Sound,
-} from "../../../session/index.ts";
+import { findRecordingsNear, getMediaSecondsAt, type PlayableRecording } from "../../../model/index.ts";
+import { releaseSound, type Sound } from "../../../session/index.ts";
 import {
   type CuableMediaElement,
   CuedMedia,

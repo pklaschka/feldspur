@@ -1,8 +1,8 @@
-import { useState, type FocusEvent, type RefObject } from "react";
+import { type FocusEvent, type RefObject, useState } from "react";
 import { useCommand } from "../../../../../commands/index.ts";
-import { DIARY_ENTRY_FRAME_KEY_ATTRIBUTE, findDiaryEntryFrameByKey } from "../../../../../session/index.ts";
+import { DIARY_ENTRY_FRAME_KEY_ATTRIBUTE } from "../../../../../session/index.ts";
+import { type DiaryEntryFrameOnScanPage, findDiaryEntryFrameByKey } from "../../../../../model/index.ts";
 import { TIMELINE_COMMANDS } from "../../../commands.ts";
-import type { DiaryEntryFrameOnScanPage } from "../../../../../model/index.ts";
 
 /**
  * The frame whose flag has the focus on a scan page, and removing a frame: Backspace (command `removeDiaryEntryFrame`)

@@ -5,9 +5,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, FieldGroup, IconButton, TextInput } from "../../ui/index.ts";
 import styles from "./ExtraFields.module.css";
-
-/** A field's name and its value, as typed. */
-export type ExtraPair = [fieldName: string, fieldValue: string];
+import type { ExtraPair } from "../model/index.ts";
 
 /**
  * The group “Weitere Angaben”: one row per extra field and the button that adds an empty one.
@@ -53,19 +51,6 @@ export function ExtraFields(props: {
         </div>
       </div>
     </FieldGroup>
-  );
-}
-
-/**
- * The pairs as they are saved.
- *
- * @returns Names and values without surrounding blanks; pairs without a name are dropped.
- */
-export function toExtraRecord(extraPairs: readonly ExtraPair[]): Record<string, string> {
-  return Object.fromEntries(
-    extraPairs
-      .filter(([fieldName]) => fieldName.trim())
-      .map(([fieldName, fieldValue]) => [fieldName.trim(), fieldValue.trim()]),
   );
 }
 

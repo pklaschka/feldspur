@@ -4,16 +4,15 @@ import { SOURCE_KIND_ICON } from "../../../../platform/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../../../ui/index.ts";
 import { AnchorMark } from "../anchors/index.ts";
 import { TRACK_HEADER_ATTRIBUTE } from "../timelineViewport.ts";
-import type { Envelope } from "../../../../session/index.ts";
+import type { Envelope } from "../../../../model/index.ts";
 import { TimelineItemButton } from "./TimelineItemButton.tsx";
 import {
   getPreviousStartAxisFractionByItemId,
-  PendingAnchorMark,
-  PlacementChangeLabel,
-  TimelineItemGhost,
+  type TimelineItem,
+  type Track,
   type TrackPlacementPreview,
-} from "../placementPreview/index.ts";
-import type { TimelineItem, Track } from "../../model/index.ts";
+} from "../../model/index.ts";
+import { PendingAnchorMark, PlacementChangeLabel, TimelineItemGhost } from "../placementPreview/index.ts";
 import styles from "./TimelineTrack.module.css";
 
 /** Properties of `TimelineTrack`. */

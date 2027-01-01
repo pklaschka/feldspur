@@ -5,18 +5,19 @@ import { formatSecondsDigits } from "../../../../../../i18n/index.ts";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../../../../../ui/index.ts";
 import { Playhead } from "../../../../../../session/index.ts";
 import {
+  type AnchorPoint,
+  type AnchorRefinement,
   getEmptyViewFractions,
   getRefinedDeviceClockMediaMs,
   getRefinementOffsetLimits,
   isWaveformMoved,
-} from "../anchorRefinement.ts";
+} from "../../../../model/index.ts";
 import { AnchorRefinementTicks } from "./AnchorRefinementTicks.tsx";
-import { observeDevicePixelSize, type DevicePixelSize } from "./devicePixelSize.ts";
+import { type DevicePixelSize, observeDevicePixelSize } from "./devicePixelSize.ts";
 import { useWaveformDragHandlers } from "./useWaveformDragHandlers.ts";
 import { useIsWaveformMissing } from "./useWaveformTiles.ts";
 import { FILL_OPACITY, WaveformPicture } from "./WaveformPicture.tsx";
 import { type AxisRange, formatPercent } from "../../../../../../model/index.ts";
-import type { AnchorPoint, AnchorRefinement } from "../../../../model/index.ts";
 import styles from "./AnchorRefinementWaveforms.module.css";
 
 /** Properties of `AnchorRefinementWaveforms`. */

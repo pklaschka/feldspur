@@ -1,11 +1,11 @@
 /**
  * The strip of tiles above the diary transcription sheet
- * (`apps/desktop/src/renderer/rooms/transcription/diary/entryNavigation/diaryEntryTiles.ts`): which entries it shows, and their states.
+ * (`apps/desktop/src/renderer/rooms/transcription/model/diary/diaryEntryTiles.ts`): which entries it shows, and their states.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { DIARY_ENTRY_WITHOUT_SCAN } from "../../../../../src/renderer/gallery/fixtures/timeline-diary-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "../../../../../src/renderer/gallery/transcription/transcription-fixture.ts";
-import { getDiaryEntryTiles } from "../../../../../src/renderer/rooms/transcription/diary/entryNavigation/diaryEntryTiles.ts";
+import { getDiaryEntryTiles } from "../../../../../src/renderer/rooms/transcription/model/diary/diaryEntryTiles.ts";
 import type { DiaryEntryView } from "../../../../../src/shared/api/index.ts";
 
 describe("tiles of the diary entries", () => {

@@ -10,21 +10,17 @@ import { formatDurationDigits } from "../../../i18n/index.ts";
 import {
   Badge,
   Checkbox,
-  NoValue,
   getCutTextTooltipProps,
   getDescriptionProps,
   getSharedTooltipProps,
+  NoValue,
 } from "../../../ui/index.ts";
 import { ConflictBadge } from "./ConflictBadge.tsx";
 import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "../drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
-import {
-  canShowPicturePreview,
-  FileNameWithPicturePreview,
-  hidePicturePreview,
-  showPicturePreview,
-} from "./FileNameWithPicturePreview.tsx";
+import { canShowPicturePreview } from "../model/index.ts";
+import { FileNameWithPicturePreview, hidePicturePreview, showPicturePreview } from "./FileNameWithPicturePreview.tsx";
 import { OriginalState } from "./OriginalState.tsx";
 import { OtherEvidence } from "./OtherEvidence.tsx";
 import styles from "./FileRow.module.css";

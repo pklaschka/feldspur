@@ -3,7 +3,7 @@
  * at their fraction of the axis. Pure functions over the session's view; positions come computed from the main process
  * and are only turned into fractions here.
  */
-import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
+import { type PlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 import type {
   AnchorView,
   DeviceClockState,
@@ -12,7 +12,7 @@ import type {
   SessionView,
   SourceView,
 } from "../../../../shared/api/index.ts";
-import { type AxisRange, getAxisFraction, getDeviceClockState } from "../../../model/index.ts";
+import { type AxisRange, getAxisFraction, getDeviceClockState, getMinimapMarks } from "../../../model/index.ts";
 import type { AnchorEndName } from "./anchors.ts";
 
 /** Something on a track. `startAxisFraction` and `lengthAxisFraction` are fractions of the axis (`getAxisFraction`). */
@@ -80,6 +80,9 @@ export interface Track {
   /** The points of the session's set anchors that point into files of this track. */
   anchorPointPlacements: AnchorPointPlacement[];
 }
+
+/** A recording as the row draws it: a thin line in the color of its kind. */
+type ComparedRecording = Extract<TimelineItem, { kind: "recording" }>;
 
 /** A diary entry as an item on a track. */
 type DiaryEntryItem = Extract<TimelineItem, { kind: "diaryEntry" }>;
@@ -179,6 +182,72 @@ export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track
   const hasTrackWithoutDevice = trackWithoutDevice.sources.length > 0 || trackWithoutDevice.timelineItems.length > 0;
   const tracks = [...devices.map(getTrack), ...(hasTrackWithoutDevice ? [trackWithoutDevice] : [])];
   return getTracksWithAnchorPointPlacements(tracks, sessionView, axisRange);
+}
+
+/** The marks of everything on the tracks but the diary entries, track by track from the top. */
+export function getMinimapMarksOfTracks(tracks: readonly Track[]) {
+  return getMinimapMarks(
+    tracks.flatMap((track) =>
+      track.timelineItems.flatMap((timelineItem) => (timelineItem.kind === "diaryEntry" ? [] : [timelineItem.source])),
+    ),
+  );
+}
+
+/** The recordings of all tracks, sound first: sound lies above video in the row, as in the design. */
+export function getComparedRecordings(tracks: readonly Track[]): ComparedRecording[] {
+  const recordings = tracks.flatMap((track) =>
+    track.timelineItems.filter((timelineItem): timelineItem is ComparedRecording => timelineItem.kind === "recording"),
+  );
+  return recordings.toSorted(
+    (a, b) => Number(a.source.sourceKind === "video") - Number(b.source.sourceKind === "video"),
+  );
+}
+
+/** Which of these items lie on the track, by their ids; `null` for one that lies on another or that there is not. */
+export function getItemIdsOnTrack(
+  track: Track,
+  itemIds: { selectedItemId: string | null; tabStopItemId: string | null },
+) {
+  const isOnTrack = (itemId: string | null) => track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
+  return {
+    selectedItemId: isOnTrack(itemIds.selectedItemId) ? itemIds.selectedItemId : null,
+    tabStopItemId: isOnTrack(itemIds.tabStopItemId) ? itemIds.tabStopItemId : null,
+  };
+}
+
+/** The id of an anchor if a point of it lies on the track, else `null`. */
+export function getAnchorIdOnTrack(track: Track, anchorId: string | null): string | null {
+  const isOnTrack = track.anchorPointPlacements.some(({ anchor }) => anchor.id === anchorId);
+  return isOnTrack ? anchorId : null;
+}
+
+/**
+ * Whether a track carries the diary, the only kind the axis keeps while the task “Tagebuch” is open: that of a diary,
+ * or the track without a device once entries without a scan lie in it (a session without any diary scan,
+ * `getTracks`), else the axis would show none of the entries.
+ */
+export function isDiaryTrack(track: Track) {
+  return (
+    track.device?.sourceKind === "diary" ||
+    (track.device === null && track.timelineItems.some((timelineItem) => timelineItem.kind === "diaryEntry"))
+  );
+}
+
+/** The id of the selected item as the address names it: a file by `source`, a diary entry by `diaryEntry`. */
+export function getSelectedItemId(search: { source?: string; diaryEntry?: string }): string | null {
+  if (search.diaryEntry) return `diary-entry-${search.diaryEntry}`;
+  return search.source ?? null;
+}
+
+/**
+ * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what lies
+ * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each
+ * other.
+ */
+export function getLabelRoomItemFraction(item: Extract<TimelineItem, { kind: "diaryEntry" }>): number {
+  if (item.lengthAxisFraction <= 0) return 1;
+  const endAxisFraction = item.startAxisFraction + item.lengthAxisFraction;
+  return (endAxisFraction - item.labelStartAxisFraction) / item.lengthAxisFraction;
 }
 
 /** Whether a key, as `KeyboardEvent.key` names it, leads from one item to another. */

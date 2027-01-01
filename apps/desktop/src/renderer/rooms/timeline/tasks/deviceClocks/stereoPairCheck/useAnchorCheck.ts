@@ -1,17 +1,7 @@
 import { useEffect } from "react";
-import type { DeviceView, SessionView } from "../../../../../../shared/api/index.ts";
-import { getStereoPair, type StereoPair } from "./stereoPair.ts";
+import type { SessionView } from "../../../../../../shared/api/index.ts";
 import { timeline } from "../../../store.ts";
-import { findAnchorRefinement } from "../../../model/index.ts";
-
-/** The check of a set anchor by ear: which one, whose clock it sets, and its two recordings as they sound. */
-export interface AnchorCheck {
-  anchorId: string;
-  /** The device whose clock the anchor sets. */
-  device: DeviceView;
-  /** The recording the clock is measured against in the left ear, the recording of the device in the right. */
-  pair: StereoPair;
-}
+import { findAnchorCheck } from "../../../model/index.ts";
 
 /**
  * The set anchor that is listened to in the task panel (“Anhören” on the anchor's card and in its device's menu), as
@@ -32,20 +22,4 @@ export function useAnchorCheck(sessionView: SessionView) {
   }, [isGone]);
 
   return { anchorCheck, close: () => timeline.send({ type: "endFlow" }) };
-}
-
-/** A set anchor by its id with its pair; `null` unless it ties two recordings that are both in the session. */
-export function findAnchorCheck(sessionView: SessionView, anchorId: string): AnchorCheck | null {
-  const anchor = sessionView.anchors.find((candidate) => candidate.id === anchorId);
-  const anchorRefinement = anchor ? findAnchorRefinement(anchor, sessionView, null) : null;
-  if (!anchorRefinement) return null;
-  const { referencePoint, deviceClockPoint } = anchorRefinement;
-  const pair = getStereoPair(
-    {
-      left: { sourceId: referencePoint.source.id, atMediaMs: referencePoint.atMediaMs },
-      right: { sourceId: deviceClockPoint.source.id, atMediaMs: deviceClockPoint.atMediaMs },
-    },
-    sessionView,
-  );
-  return pair && { anchorId: anchorRefinement.anchorId, device: anchorRefinement.device, pair };
 }

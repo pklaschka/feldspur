@@ -8,7 +8,7 @@ import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { SessionView } from "../../../shared/api/index.ts";
 import { Badge } from "../../ui/index.ts";
-import { getTimelineRoomAddress } from "./editAddress.ts";
+import { getTimelineRoomAddress } from "./model/index.ts";
 import { areEpisodesProvisional } from "../../model/index.ts";
 
 /** Says that the episodes are provisional while a sound track is not analysed yet; otherwise nothing. */

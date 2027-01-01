@@ -1,5 +1,5 @@
 /**
- * What the sheet “Seitenzählung” holds while it is open (`rooms/timeline/tasks/diary/pageNumbering/pageNumbering.ts`): the rows it opens
+ * What the sheet “Seitenzählung” holds while it is open (`rooms/timeline/model/diary/pageNumbering.ts`): the rows it opens
  * with, and what typing and ticking change.
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -11,7 +11,7 @@ import {
   getRowsWithScanSpread,
   getRowsWithTypedLabel,
   toScanPageLabelInputs,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/diary/pageNumbering/pageNumbering.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/diary/pageNumbering.ts";
 import type { ScanPageView } from "../../../../../../src/shared/api/index.ts";
 
 describe("page numbering sheet", () => {

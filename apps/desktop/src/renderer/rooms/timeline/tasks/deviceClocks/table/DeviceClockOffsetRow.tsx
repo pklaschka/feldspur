@@ -1,17 +1,18 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import type { DeviceView, SessionView } from "../../../../../../shared/api/index.ts";
 import { formatDurationDigitsWithDays } from "../../../../../i18n/index.ts";
 import type { Platform } from "../../../../../platform/index.ts";
 import { Button, Kbd, Segmented, TextInput } from "../../../../../ui/index.ts";
 import { DeviceClockName } from "./DeviceClockName.tsx";
 import {
+  getAheadOfReferenceMs,
   OFFSET_SIGN_BY_DIRECTION,
+  type OffsetDirection,
   parseTypedOffsetDurationMs,
   splitAheadOfReferenceMs,
-  type OffsetDirection,
-} from "./deviceClockOffset.ts";
+} from "../../../model/index.ts";
 import styles from "./DeviceClockOffsetRow.module.css";
 
 /** Properties of `DeviceClockOffsetRow`. */
@@ -214,13 +215,4 @@ function OffsetHint(props: {
       </Trans>
     </>
   );
-}
-
-/**
- * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
- * corrected; `null` while neither is set.
- */
-function getAheadOfReferenceMs(device: DeviceView): number | null {
-  if (device.offsetMs === null && device.dateShiftDays === 0) return null;
-  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
 }

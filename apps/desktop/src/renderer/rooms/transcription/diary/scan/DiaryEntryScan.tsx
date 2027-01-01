@@ -12,7 +12,7 @@ import { DiaryEntryFrameCrop } from "./DiaryEntryFrameCrop.tsx";
 import { DiaryEntryScanCaption } from "./DiaryEntryScanCaption.tsx";
 import { WholeScanPage } from "./WholeScanPage.tsx";
 import { findScanPageOfDiaryEntryFrame } from "../../../../model/index.ts";
-import { isContextDiaryEntry } from "../../model/index.ts";
+import { getScanPageOfFurtherImage, isContextDiaryEntry } from "../../model/index.ts";
 import styles from "./DiaryEntryScan.module.css";
 
 /** Properties of `DiaryEntryScan`. */
@@ -171,20 +171,4 @@ function useRememberedScanScroll(diaryEntryId: string) {
     if (scrollRef.current && scrollTop !== undefined) scrollRef.current.scrollTop = scrollTop;
   }, [diaryEntryId]);
   return scrollRef;
-}
-
-/** A further image of a scan page, shown as a page of its own: upright, as the session lists none for it. */
-function getScanPageOfFurtherImage(furtherImage: SourceView): ScanPageView {
-  return {
-    sourceId: furtherImage.id,
-    scanPageIndex: 0,
-    diaryPageLabel: null,
-    ownDiaryPageLabel: null,
-    isScanSpread: false,
-    rotationDegrees: 0,
-    hasNoDiaryEntry: false,
-    diaryEntryIds: [],
-    continuedDiaryEntryIds: [],
-    state: "done",
-  };
 }

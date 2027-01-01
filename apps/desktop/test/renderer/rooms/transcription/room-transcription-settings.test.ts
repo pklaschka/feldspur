@@ -1,15 +1,15 @@
 /**
  * The settings of the room “Transkription” that hold across restarts
- * (`apps/desktop/src/renderer/rooms/transcription/transcriptionSettings.ts`).
+ * (`apps/desktop/src/renderer/rooms/transcription/model/transcriptionSettings.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
+  applyTranscriptionSettingsEvent,
   DEFAULT_SETTINGS,
   parseStoredSettings,
   PLAYBACK_RATES,
-  applyTranscriptionSettingsEvent,
   WAVEFORM_WINDOW_DURATIONS_MS,
-} from "../../../../src/renderer/rooms/transcription/transcriptionSettings.ts";
+} from "../../../../src/renderer/rooms/transcription/model/transcriptionSettings.ts";
 
 describe("settings of the room “Transkription”", () => {
   it("start with 30 s, the recording's own tempo, other tracks shown and the recordings by time", () => {

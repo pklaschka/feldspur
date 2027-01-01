@@ -1,4 +1,4 @@
-import { SECOND_DURATION_MS, formatDuration } from "@feldspur/core/time";
+import { formatDuration, SECOND_DURATION_MS } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
@@ -10,10 +10,14 @@ import { keepTranscriptLineInWorkOnPress } from "../../recordingTranscript/index
 import { NewTranscriptLineMark } from "./NewTranscriptLineMark.tsx";
 import { type RecordingPlayer, useRecordingPlayerValue } from "../../recordingPlayer/index.ts";
 import { useWaveformSeeking, WAVEFORM_NOTE_BAND_ATTRIBUTE } from "./useWaveformSeeking.ts";
-import { getWaveformMarksBetween, type WaveformMarks } from "./waveformMarks.ts";
+import {
+  getWaveformMarksInTiles,
+  getWaveformTileIndices,
+  getWaveformWindow,
+  type WaveformMarks,
+} from "../../model/index.ts";
 import { WAVEFORM_OVERVIEW_ATTRIBUTE, WaveformOverview } from "./WaveformOverview.tsx";
 import { WAVEFORM_TILE_COLUMN_COUNT, WaveformTilePicture } from "./WaveformTilePicture.tsx";
-import { getWaveformTileIndices, getWaveformWindow } from "./waveformWindow.ts";
 import styles from "./RecordingWaveform.module.css";
 
 /** Properties of `RecordingWaveform`. */
@@ -235,17 +239,4 @@ function useWaveformFollowingPlayer(player: RecordingPlayer, waveformWindowDurat
     return player.subscribe(writePosition);
   }, [player, waveformWindowDurationMs]);
   return sliderRef;
-}
-
-/** The marks inside the tiles the waveform holds; `tileIndices` are in order and at least one. */
-function getWaveformMarksInTiles(
-  waveformMarks: WaveformMarks,
-  tileIndices: readonly number[],
-  waveformWindowDurationMs: number,
-): WaveformMarks {
-  return getWaveformMarksBetween(
-    waveformMarks,
-    tileIndices[0]! * waveformWindowDurationMs,
-    (tileIndices.at(-1)! + 1) * waveformWindowDurationMs,
-  );
 }

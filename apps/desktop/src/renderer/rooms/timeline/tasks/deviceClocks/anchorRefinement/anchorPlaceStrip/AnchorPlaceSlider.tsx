@@ -4,13 +4,17 @@ import type { KeyboardEvent } from "react";
 import { OWN_ARROW_KEYS_PROPS } from "../../../../../../commands/index.ts";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../../../../../ui/index.ts";
 import { AnchorPlaceLane } from "./AnchorPlaceLane.tsx";
-import { getMediaRangeOfPlaces, getStripFraction, type AnchorPlaceRange } from "../anchorPlace.ts";
+import {
+  type AnchorPlaceRange,
+  type AnchorPoint,
+  getMediaRangeOfPlaces,
+  getStripFraction,
+} from "../../../../model/index.ts";
 import type { AnchorPlaceStripProps } from "./AnchorPlaceStrip.tsx";
 import type { DevicePixelSize } from "../waveforms/index.ts";
 import { formatMediaPlace } from "../mediaPlaceText.ts";
-import { PLACE_MARK_PROPS, useStripPointerHandlers, type StripView } from "./useStripPointerHandlers.ts";
+import { PLACE_MARK_PROPS, type StripView, useStripPointerHandlers } from "./useStripPointerHandlers.ts";
 import { formatPercent, getPlainDateTimeMsAtMediaMs } from "../../../../../../model/index.ts";
-import type { AnchorPoint } from "../../../../model/index.ts";
 import styles from "./AnchorPlaceSlider.module.css";
 
 /** Properties of `AnchorPlaceSlider`. */

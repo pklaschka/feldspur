@@ -5,10 +5,9 @@ import { useCommand } from "../../../../commands/index.ts";
 import { useSessionChangeMutation } from "../../../../files/index.ts";
 import { announce } from "../../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../../commands.ts";
-import { findMovedContextPosition, type ContextMoveDirection } from "./contextPositions.ts";
+import { type ContextMoveDirection, findMovedContextPosition, getContextLabel } from "../../model/index.ts";
 import { LIST_ROW_ATTRIBUTE } from "../ListRowLink.tsx";
 import { CONTEXT_KEY_ATTRIBUTE } from "./useContextDrag.ts";
-import { getContextLabel } from "../../model/index.ts";
 
 /**
  * Changing the order of the context items (K 1, K 2 …): `moveContextTo` for a drop, the commands on Alt + arrow for

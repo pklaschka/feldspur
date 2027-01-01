@@ -3,16 +3,14 @@
  * “Ganze Scanseite zeigen” is off.
  */
 import type { DiaryEntryFrame, ScanPageView } from "../../../../../shared/api/index.ts";
+import { type DiaryEntryFrameBox, formatPercent, getShownDiaryEntryFrameBox } from "../../../../model/index.ts";
 import {
-  type DiaryEntryFrameBox,
-  getShownDiaryEntryFrameBox,
   type ScanPagePictureProps,
   ShownScanPagePicture,
   useShownScanPageAspectRatio,
 } from "../../../../session/index.ts";
 import { useState } from "react";
 import { toCSSVars } from "../../../../ui/index.ts";
-import { formatPercent } from "../../../../model/index.ts";
 import styles from "./DiaryEntryFrameCrop.module.css";
 
 /** Properties of `DiaryEntryFrameCrop`. */

@@ -3,9 +3,13 @@ import type { WaveformScale } from "@feldspur/core/waveform";
 import { useMediaAddress } from "../../../../../platform/index.ts";
 import { Button, FieldGroup, Segmented } from "../../../../../ui/index.ts";
 import { UnplayableRecordingStatus } from "../../../../../session/index.ts";
-import { getRefinementStereoPair, LISTEN_DURATION_MS, type VisibleDuration } from "./anchorRefinement.ts";
+import {
+  type AnchorRefinement,
+  getRefinementStereoPair,
+  LISTEN_DURATION_MS,
+  type VisibleDuration,
+} from "../../../model/index.ts";
 import { useStereoPairPlayer } from "../stereoPairCheck/index.ts";
-import type { AnchorRefinement } from "../../../model/index.ts";
 import styles from "./AnchorRefinementControls.module.css";
 
 /** Properties of `AnchorRefinementControls`. */

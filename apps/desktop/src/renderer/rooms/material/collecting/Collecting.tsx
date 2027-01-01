@@ -1,8 +1,9 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatBytes } from "../../../i18n/index.ts";
 import type { Collecting as CollectingRun } from "../../../../shared/api/index.ts";
-import { Button, Progress, Sheet, getSharedTooltipProps } from "../../../ui/index.ts";
-import { getReadingFraction, getFileName } from "./collect.ts";
+import { Button, getSharedTooltipProps, Progress, Sheet } from "../../../ui/index.ts";
+import { getReadingFraction } from "../model/index.ts";
+import { getNameInPath } from "../../../model/index.ts";
 import { formatTallyList } from "./collectText.ts";
 import styles from "./Collecting.module.css";
 
@@ -82,7 +83,7 @@ function ReadingDetail(props: { progress: NonNullable<CollectingRun["progress"]>
   const { i18n } = useLingui();
   const { done: readCount, total: fileCount, bytesDone, bytesTotal, path, reused: reusedCount } = props.progress;
   const [readSize, totalSize] = [formatBytes(bytesDone, i18n.locale), formatBytes(bytesTotal, i18n.locale)];
-  const fileName = getFileName(path);
+  const fileName = getNameInPath(path);
   return (
     <small className={styles.readingDetail}>
       <Trans comment="While collecting; {readCount}, {fileCount}: counts of files; {readSize}, {totalSize}: sizes such as “1,2 GB”">

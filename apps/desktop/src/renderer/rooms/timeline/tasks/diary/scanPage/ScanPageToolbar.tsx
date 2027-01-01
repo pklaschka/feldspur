@@ -8,7 +8,7 @@ import { TIMELINE_COMMANDS } from "../../../commands.ts";
 import { ScanPageMagnifierButton } from "./ScanPageMagnifierButton.tsx";
 import type { ScanSpreadSide } from "./scanSpreadSides.ts";
 import { ScanSpreadSideSwitch } from "./ScanSpreadSideSwitch.tsx";
-import type { DiaryPlace } from "../scanPages.ts";
+import type { DiaryPlace } from "../../../model/index.ts";
 import styles from "./ScanPageToolbar.module.css";
 
 /** Properties of `ScanPageToolbar`. */

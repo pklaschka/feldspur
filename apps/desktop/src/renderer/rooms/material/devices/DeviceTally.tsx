@@ -2,7 +2,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api/index.ts";
 import { formatDurationShort, SOURCE_KIND_COUNT } from "../../../i18n/index.ts";
-import { getDeviceTally } from "./devices.ts";
+import { getDeviceTally } from "../model/index.ts";
 
 /**
  * What a device holds, as parts of the line below its name: its files per kind (“3 Videos”) and the summed length of

@@ -2,16 +2,16 @@ import { useLingui } from "@lingui/react/macro";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type {
-  ProjectExportDefaults,
   ExportRun,
+  ProjectExportDefaults,
   SessionExportOverview,
   SessionView,
 } from "../../../shared/api/index.ts";
 import { getProjectQuery, usePlatform } from "../../platform/index.ts";
-import { ExportFileList, getExportFileListRows, OriginalsCheckedRow } from "./exportFileList/index.ts";
+import { ExportFileList, OriginalsCheckedRow } from "./exportFileList/index.ts";
+import { type ExportRoomState, getExportFileListRows, getExportRoomState, getShownExport } from "./model/index.ts";
 import { MontageVideoSettings } from "./montageVideo/index.ts";
 import { ExportFolderBar, useExportFolderCheck } from "./exportFolder/index.ts";
-import { getExportRoomState, getShownExport, type ExportRoomState } from "./exportRoomState.ts";
 import { ExportStatusColumn } from "./ExportStatusColumn.tsx";
 import { useFailureReason } from "./status/index.ts";
 import { useCitation } from "./useCitation.ts";

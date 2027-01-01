@@ -2,18 +2,16 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { formatSecondsDigits, formatUncertainty } from "../../../../../i18n/index.ts";
 import { AnchorPlaceText } from "./AnchorPlaceText.tsx";
 import {
-  getEmptyViewFractions,
-  getRefinedDeviceClockMediaMs,
+  type AnchorRefinement,
+  findRecordingEdgeInView,
+  getDraftUncertaintyMs,
   isRefinedPointInFile,
   isWaveformMoved,
-} from "./anchorRefinement.ts";
-import {
-  getDraftUncertaintyMs,
+  type RecordingEdge,
   REFINEMENT_OFFSET_BASES,
   REFINEMENT_STEPS,
   type RefinementDraft,
-} from "./refinementDraft.ts";
-import type { AnchorRefinement } from "../../../model/index.ts";
+} from "../../../model/index.ts";
 import styles from "./AnchorRefinementOutcome.module.css";
 
 /** Properties of `AnchorRefinementOutcome`. */
@@ -28,13 +26,6 @@ export interface AnchorRefinementOutcomeProps {
 
 /** What the sentences on what a draft means for the anchor need. */
 type OutcomeConsequenceProps = Pick<AnchorRefinementOutcomeProps, "refinementAtPlace" | "draft">;
-
-/** A recording that starts or ends in the middle of the view. */
-interface RecordingEdge {
-  recordingLabel: string;
-  /** Whether it starts there; otherwise it ends. */
-  isStart: boolean;
-}
 
 /**
  * What fine alignment came to so far, as a headline by what was done last, what that means for the anchor, and, where
@@ -224,30 +215,4 @@ function useWaveformOffsetText({ refinementOffsetMs }: RefinementDraft): string 
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-}
-
-/** The recording that starts or ends in view, the dragged one first; `null` when both run through. */
-function findRecordingEdgeInView(
-  refinementAtPlace: AnchorRefinement,
-  refinementOffsetMs: number,
-  visibleDurationMs: number,
-): RecordingEdge | null {
-  const { referencePoint, deviceClockPoint } = refinementAtPlace;
-  const pointsInView = [
-    {
-      source: deviceClockPoint.source,
-      atMediaMs: getRefinedDeviceClockMediaMs(refinementAtPlace, refinementOffsetMs),
-    },
-    referencePoint,
-  ];
-  for (const { source, atMediaMs } of pointsInView) {
-    const { emptyBeforeStartViewFraction, emptyAfterEndViewFraction } = getEmptyViewFractions(
-      atMediaMs,
-      visibleDurationMs,
-      source.durationMs,
-    );
-    if (emptyBeforeStartViewFraction > 0 || emptyAfterEndViewFraction > 0)
-      return { recordingLabel: source.label, isStart: emptyBeforeStartViewFraction > 0 };
-  }
-  return null;
 }

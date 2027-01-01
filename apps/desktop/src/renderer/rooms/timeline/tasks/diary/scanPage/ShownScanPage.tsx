@@ -4,12 +4,8 @@
  */
 import { useRef } from "react";
 import { Magnifier } from "../../../../../ui/index.ts";
-import {
-  type DiaryEntryFrameBox,
-  DiaryEntryFrameOutlines,
-  getShownDiaryEntryFrameBox,
-  ShownScanPagePicture,
-} from "../../../../../session/index.ts";
+import { DiaryEntryFrameOutlines, ShownScanPagePicture } from "../../../../../session/index.ts";
+import { getDiaryEntryFramesOnScanPage, getShownDiaryEntryFrameBox } from "../../../../../model/index.ts";
 import {
   DrawnDiaryEntryFrame,
   useDiaryEntryFrameEditing,
@@ -18,8 +14,8 @@ import {
 } from "../diaryEntryFrames/index.ts";
 import type { ScanPageCanvasProps } from "./ScanPageCanvas.tsx";
 import { useScanPagePointerHandlers } from "./useScanPagePointerHandlers.ts";
-import { getDiaryEntryFramesOnScanPage } from "../../../../../model/index.ts";
 import styles from "./ShownScanPage.module.css";
+import { getCenter } from "../../../model/index.ts";
 
 /** Properties of `ShownScanPage`: those of the canvas but the half shown, which the canvas cuts out. */
 export interface ShownScanPageProps extends Omit<ScanPageCanvasProps, "shownSide"> {
@@ -89,11 +85,6 @@ export function ShownScanPage(props: ShownScanPageProps) {
       </ShownScanPagePicture>
     </div>
   );
-}
-
-/** The middle of a frame, where the magnifier stands while the keyboard is on the frame's flag. */
-function getCenter(box: DiaryEntryFrameBox) {
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 /**

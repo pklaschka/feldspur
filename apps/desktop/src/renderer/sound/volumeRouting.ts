@@ -9,8 +9,7 @@
  * (`applyVolume`), and a player that never needed one is left alone.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
-import { COMPRESSOR, getAppliedVolume, LIMIT_DB, toGain, type AppliedVolume } from "@feldspur/core/volume";
-import type { SourceView } from "../../shared/api/index.ts";
+import { type AppliedVolume, COMPRESSOR, LIMIT_DB, toGain } from "@feldspur/core/volume";
 
 /**
  * Gain, compressor and limiter for one sound, as a piece of a Web Audio graph: what comes in at `inputNode` leaves at
@@ -87,16 +86,6 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
   };
   setAppliedVolume(appliedVolume);
   return { inputNode, outputNode, setAppliedVolume };
-}
-
-/**
- * What is done to the sound of a file when it is listened to: the same as in the montage video, from its volume
- * setting and its measured volume level.
- *
- * @returns `null` when the sound stays as it is in the file, and for a file without sound.
- */
-export function getAppliedVolumeOfSource(source: Pick<SourceView, "volume">): AppliedVolume | null {
-  return source.volume && getAppliedVolume(source.volume.volumeSetting, source.volume.volumeLevelDb);
 }
 
 /**

@@ -7,7 +7,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { DiaryEntryMode } from "../../../../../shared/api/index.ts";
 import { Segmented } from "../../../../ui/index.ts";
-import { getTableKeys } from "../../tableKeys.ts";
+import { getTableKeys } from "../../../../model/index.ts";
 import styles from "./DiaryEntryModeChoice.module.css";
 
 /** What the choice shows for one entry mode. */

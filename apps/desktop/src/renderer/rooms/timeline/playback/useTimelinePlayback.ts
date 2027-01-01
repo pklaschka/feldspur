@@ -2,11 +2,11 @@ import type { SessionView } from "../../../../shared/api/index.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../../shared/playback-keys.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { playback } from "../../../platform/index.ts";
-import { getPlayableRecordings } from "../../../session/index.ts";
+import { type AxisRange, clampToRange, getPlayableRecordings } from "../../../model/index.ts";
 import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "../commands.ts";
-import { getAudibleRecordings, hasNoRecordingToPlay, timeline } from "../store.ts";
+import { getAudibleRecordings } from "../model/index.ts";
+import { hasNoRecordingToPlay, timeline } from "../store.ts";
 import { usePlayer } from "./usePlayer.ts";
-import { type AxisRange, clampToRange } from "../../../model/index.ts";
 
 /**
  * The playback of the room “Zeitachse”: the axis plays its recordings through the shared playback (`usePlayer`), and

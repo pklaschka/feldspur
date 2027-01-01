@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AxisSounds } from "../../../../src/renderer/rooms/timeline/playback/axisSounds.ts";
-import type { PlayableRecording } from "../../../../src/renderer/session/index.ts";
+import type { PlayableRecording } from "../../../../src/renderer/model/playback/playableRecordings.ts";
 import { MockMedium } from "../../../mock-medium.ts";
 
 const SESSION_START_PLAIN_DATE_TIME_MS = Date.UTC(2026, 8, 14, 10);

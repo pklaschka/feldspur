@@ -8,11 +8,11 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ProposalView, SessionView } from "../../../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { getViewWithNothingToDecide } from "../../../../../../src/renderer/gallery/timeline/timeline-views.ts";
-import { resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
+import { resetRoomStores } from "../../../../../../src/renderer/platform/roomStore.ts";
 import {
   findClearProposals,
   isClearProposal,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/proposals.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/deviceClocks/proposals.ts";
 import { showsUndoMessage } from "../../../../../../src/renderer/shell/history.ts";
 import { click, closeApps, getToasts, openApp, press } from "../../../../shell/shell-app.tsx";
 import { findDeviceProposal } from "../../../../../../src/renderer/model/deviceClock.ts";

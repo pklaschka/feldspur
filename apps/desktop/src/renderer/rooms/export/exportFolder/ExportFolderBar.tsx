@@ -2,9 +2,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import type { SessionExportOverview } from "../../../../shared/api/index.ts";
 import { useCommandInfo } from "../../../commands/index.ts";
+import { getNameInPath } from "../../../model/index.ts";
 import { getTooltipProps, Icon, LinkButton, Tooltip } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
-import { getSessionExportFolderPath } from "./sessionExportFolderPath.ts";
+import { getSessionExportFolderPath } from "../model/index.ts";
 import styles from "./ExportFolderBar.module.css";
 
 /**
@@ -94,8 +95,7 @@ function SessionExportFolderPath(props: {
       >
         <Icon name="folder" />
         <code className={styles.shortenedPath}>
-          …/{getLastFolderName(parentFolder)}/
-          {folderName && <strong className={styles.sessionFolder}>{folderName}</strong>}
+          …/{getNameInPath(parentFolder)}/{folderName && <strong className={styles.sessionFolder}>{folderName}</strong>}
         </code>
       </button>
       <Tooltip id={tooltipId}>{sessionFolderPath}</Tooltip>
@@ -108,9 +108,4 @@ function SessionExportFolderPath(props: {
       )}
     </>
   );
-}
-
-/** The last folder of a path, whichever separator the system uses. */
-function getLastFolderName(folder: string) {
-  return folder.split(/[\\/]/).findLast((part) => part !== "") ?? folder;
 }

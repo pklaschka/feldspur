@@ -1,7 +1,7 @@
-import { useState, type RefObject } from "react";
+import { type RefObject, useState } from "react";
 import { flushSync } from "react-dom";
 import { selectSearchedPlace } from "../../textFields/index.ts";
-import { findSearchHitInOtherEntryMode, type SearchHitInOtherEntryMode } from "./searchHitInOtherEntryMode.ts";
+import { findSearchHitInOtherEntryMode, type SearchHitInOtherEntryMode } from "../../model/index.ts";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 
 /**

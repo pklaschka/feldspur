@@ -11,7 +11,7 @@ import { timeline } from "../../store.ts";
 import { TIMELINE_COMMANDS } from "../../commands.ts";
 import { useAnchorCard } from "./useAnchorCard.ts";
 import { useShowClocksTaskFunction } from "../../useOpenTask.ts";
-import { useSessionChangeMutation } from "../../useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../../../files/index.ts";
 import { findAnchoredDevice, getDeviceClockState } from "../../../../model/index.ts";
 import {
   findAnchorPlainDateTimeMs,

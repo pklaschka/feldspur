@@ -4,11 +4,11 @@
  */
 import { formatFileCount } from "../../../i18n/index.ts";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, Table } from "../../../ui/index.ts";
-import { splitFilesAtFold, type DeviceGroup, type ListedFile } from "./devices.ts";
+import { type DeviceGroup, type ListedFile, splitFilesAtFold } from "../model/index.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
 import { DeviceTally } from "./DeviceTally.tsx";

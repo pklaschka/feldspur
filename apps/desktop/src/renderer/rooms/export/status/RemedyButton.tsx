@@ -4,7 +4,7 @@ import type { ExportSpaceNeed, ProjectExportDefaults, SessionExportRequest } fro
 import { Button, CommandButton } from "../../../ui/index.ts";
 import { formatVideoHeight } from "../../../i18n/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
-import type { ExportFailureDiagnosis, ExportFailureRemedy } from "./exportFailureDiagnosis.ts";
+import type { ExportFailureDiagnosis, ExportFailureRemedy } from "../model/index.ts";
 
 /** What every button of a remedy is given. */
 interface RemedyButtonProps {

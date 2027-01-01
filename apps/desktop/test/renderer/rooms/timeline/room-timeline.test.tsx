@@ -3,16 +3,17 @@
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
-import { findPlainTimeInAxisRange } from "../../../../src/renderer/rooms/timeline/playback/findPlainTimeInAxisRange.ts";
+import { findPlainTimeInAxisRange } from "../../../../src/renderer/rooms/timeline/model/axis/findPlainTimeInAxisRange.ts";
 import { addDays, MINUTE_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { getSessionPlainDateTimeMs } from "../../../../src/renderer/gallery/fixtures/material-fixture.ts";
 import { DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES } from "../../../../src/renderer/gallery/fixtures/timeline-diary-fixture.ts";
-import { runCommand } from "../../../../src/renderer/commands/index.ts";
-import { setLocale } from "../../../../src/renderer/i18n/index.ts";
-import { playback, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
+import { runCommand } from "../../../../src/renderer/commands/active.ts";
+import { setLocale } from "../../../../src/renderer/i18n/locale.ts";
+import { playback } from "../../../../src/renderer/platform/playback.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
 import {
   clampPxPerMinute,
   getAxisWidthPx,
@@ -22,29 +23,26 @@ import {
   getZoomRange,
   MAX_PX_PER_MINUTE,
   toSliderFraction,
-} from "../../../../src/renderer/rooms/timeline/axis/axis.ts";
+} from "../../../../src/renderer/rooms/timeline/model/axis/axis.ts";
 import {
   clampEdgePlainDateTimeMs,
   EDGE_LARGE_STEP_DURATION_MS,
   EDGE_STEP_DURATION_MS,
   findEdgeStepDurationMs,
-} from "../../../../src/renderer/rooms/timeline/axis/episodes/episodes.ts";
-import { getEnvelopeShape, LOUDNESS_STEP_DB, MAX_LOUDNESS } from "../../../../src/renderer/session/envelope.ts";
+} from "../../../../src/renderer/rooms/timeline/model/axis/episodes.ts";
+import { getEnvelopeShape, LOUDNESS_STEP_DB, MAX_LOUDNESS } from "../../../../src/renderer/model/playback/envelope.ts";
 import { packEnvelope, unpackEnvelope } from "../../../../../../packages/media/src/analysis/audio.ts";
-import { getOpenTarget } from "../../../../src/renderer/rooms/timeline/open.ts";
+import { getOpenTarget } from "../../../../src/renderer/rooms/timeline/model/open.ts";
 import { TIMELINE_COMMANDS } from "../../../../src/renderer/rooms/timeline/commands.ts";
-import {
-  applyTimelineEvent,
-  getAudibleRecordings,
-  type TimelineState,
-} from "../../../../src/renderer/rooms/timeline/store.ts";
+import { applyTimelineEvent, type TimelineState } from "../../../../src/renderer/rooms/timeline/store.ts";
+import { getAudibleRecordings } from "../../../../src/renderer/rooms/timeline/model/playback.ts";
 import { click, closeApps, fire, leave, openApp, settleAfter, type } from "../../shell/shell-app.tsx";
 import {
   findRecordingsAt,
   findRecordingsNear,
   getMediaSecondsAt,
   getPlayableRecordings,
-} from "../../../../src/renderer/session/sounds.ts";
+} from "../../../../src/renderer/model/playback/playableRecordings.ts";
 import {
   findItemIdForKey,
   getTracks,

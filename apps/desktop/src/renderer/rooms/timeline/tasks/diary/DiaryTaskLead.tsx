@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
-import type { DiaryTaskSearch } from "./diaryTaskSearch.ts";
+import type { DiaryTaskSearch } from "../../model/index.ts";
 import { useDiaryPlace } from "./useDiaryPlace.ts";
 
 /**

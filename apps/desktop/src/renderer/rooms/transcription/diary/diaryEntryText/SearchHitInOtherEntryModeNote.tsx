@@ -7,7 +7,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent } from "react";
 import { announce, Button, Note } from "../../../../ui/index.ts";
 import { SearchedText } from "../../textFields/index.ts";
-import type { DiaryEntryTextMode, SearchHitInOtherEntryMode } from "./searchHitInOtherEntryMode.ts";
+import type { DiaryEntryTextMode, SearchHitInOtherEntryMode } from "../../model/index.ts";
 import styles from "./SearchHitInOtherEntryModeNote.module.css";
 
 /** Per entry mode that has a text, the words of the note when the hit lies in it. */

@@ -1,6 +1,6 @@
 /** The text of the link that folds and unfolds the long row of a device's photos (`DeviceCard.tsx`). */
 import { Plural, Trans } from "@lingui/react/macro";
-import type { DeviceGroup } from "./devices.ts";
+import type { DeviceGroup } from "../model/index.ts";
 
 /**
  * The text of the link below a device's folded table (`DeviceCard`): how many photos or other files it would show, or

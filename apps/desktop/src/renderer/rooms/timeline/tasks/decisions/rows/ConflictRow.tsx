@@ -6,7 +6,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatDurationWithUnit, formatFileCount } from "../../../../../i18n/index.ts";
 import { Badge } from "../../../../../ui/index.ts";
 import { getEvidenceKindName } from "../../../../../files/index.ts";
-import { getConflictChoices } from "../conflict/index.ts";
+import { getConflictChoices } from "../../../model/index.ts";
 import type { RowProps } from "./DecisionPointRow.tsx";
 import { DecisionPointSubject } from "./DecisionPointSubject.tsx";
 import { OpenMark, RowActionLink, RowActions } from "./RowActions.tsx";

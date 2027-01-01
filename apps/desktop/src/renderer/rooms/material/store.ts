@@ -3,8 +3,7 @@
  * files and which dialog about a file is open. Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
-import type { FilterId } from "./filter.ts";
-import type { FileDialogRequest } from "./model/index.ts";
+import { type FileDialogRequest, type FilterId, getIdsInRange } from "./model/index.ts";
 
 /** What the room remembers while a session is open. */
 export interface MaterialState {
@@ -114,11 +113,4 @@ export function applyMaterialEvent(state: MaterialState, event: MaterialEvent): 
     case "setDraggingChosen":
       state.isDraggingChosen = event.isDragging;
   }
-}
-
-/** The ids from `fromId` to `toId` in `order`, both included; only `toId` if either is not in it. */
-function getIdsInRange(order: readonly string[], fromId: string | null, toId: string): readonly string[] {
-  const [from, to] = [order.indexOf(fromId ?? toId), order.indexOf(toId)];
-  if (from < 0 || to < 0) return [toId];
-  return order.slice(Math.min(from, to), Math.max(from, to) + 1);
 }

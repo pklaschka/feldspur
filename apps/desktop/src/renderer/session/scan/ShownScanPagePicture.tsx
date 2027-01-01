@@ -2,10 +2,10 @@
  * A scan page turned as the project shows it: the background for a crop, for the frames lying on it, and for the page in the
  * lightbox.
  */
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { ScanPageView } from "../../../shared/api/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
-import { isTurnedSideways } from "./diaryEntryFrameBox.ts";
+import { isTurnedSideways } from "../../model/index.ts";
 import { ScanPagePicture, type ScanPagePictureProps } from "./ScanPagePicture.tsx";
 import styles from "./ShownScanPagePicture.module.css";
 

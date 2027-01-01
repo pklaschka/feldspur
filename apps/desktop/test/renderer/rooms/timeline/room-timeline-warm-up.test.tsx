@@ -5,12 +5,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { playback, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import {
-  correctRightPlayerTempo,
-  getStereoPair,
-} from "../../../../src/renderer/rooms/timeline/tasks/deviceClocks/stereoPairCheck/stereoPair.ts";
-import { findRecordingsAt, getPlayableRecordings } from "../../../../src/renderer/session/index.ts";
+import { playback } from "../../../../src/renderer/platform/playback.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
+import { correctRightPlayerTempo } from "../../../../src/renderer/rooms/timeline/tasks/deviceClocks/stereoPairCheck/stereoPlayers.ts";
+import { getStereoPair } from "../../../../src/renderer/rooms/timeline/model/stereoPair.ts";
+import { findRecordingsAt, getPlayableRecordings } from "../../../../src/renderer/model/playback/playableRecordings.ts";
 import { closeApps, openApp, press, settleAfter } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
 

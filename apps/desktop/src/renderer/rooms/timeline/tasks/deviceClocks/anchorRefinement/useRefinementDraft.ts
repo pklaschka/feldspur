@@ -2,21 +2,20 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { AutomaticAlignmentResult } from "../../../../../../shared/api/index.ts";
-import { playback, usePlatform, type Platform } from "../../../../../platform/index.ts";
+import { type Platform, playback, usePlatform } from "../../../../../platform/index.ts";
 import {
+  type AnchorRefinement,
+  clampAnchorPlaceOffsetMs,
   clampRefinementOffsetMs,
+  findAnchorPlaceLimits,
   getAnchorRefinementAtPlace,
-  getRefinedDeviceClockMediaMs,
-} from "./anchorRefinement.ts";
-import { clampAnchorPlaceOffsetMs, findAnchorPlaceLimits } from "./anchorPlace.ts";
-import {
   getDraftMovedByHand,
   getDraftWithMatch,
   getDraftWithPlace,
-  UNCHANGED_REFINEMENT_DRAFT,
+  getRefinedDeviceClockMediaMs,
   type RefinementDraft,
-} from "./refinementDraft.ts";
-import type { AnchorRefinement } from "../../../model/index.ts";
+  UNCHANGED_REFINEMENT_DRAFT,
+} from "../../../model/index.ts";
 
 /** What “Automatisch ausrichten” asks the main process: both points, and how far to look around the moved one. */
 type AutomaticAlignmentRequest = Parameters<Platform["findAutomaticAlignment"]>[0];

@@ -7,9 +7,9 @@
 import { MINUTE_DURATION_MS, toPlainDateTimeMs } from "@feldspur/core/time";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { playback } from "../../../src/renderer/platform/index.ts";
+import { playback } from "../../../src/renderer/platform/playback.ts";
 import { Minimap } from "../../../src/renderer/session/minimap/Minimap.tsx";
-import { getMinimapMarks } from "../../../src/renderer/session/minimap/minimapMarks.ts";
+import { getMinimapMarks } from "../../../src/renderer/model/minimapMarks.ts";
 import { interact, mount } from "../ui/ui-render.tsx";
 import { getPlainDateTimeMsAtMediaMs } from "../../../src/renderer/model/placement.ts";
 

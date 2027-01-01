@@ -9,7 +9,7 @@ import type {
 } from "../../../../../../shared/api/index.ts";
 import { formatDurationDigits } from "../../../../../i18n/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../../../../ui/index.ts";
-import { hasFruitlessAnalysis, isClearProposal } from "../proposals.ts";
+import { hasFruitlessAnalysis, isClearProposal, isSetByHand } from "../../../model/index.ts";
 import { findAnchoredDevice, getProposedClockState } from "../../../../../model/index.ts";
 import styles from "./DeviceClockBasis.module.css";
 
@@ -222,9 +222,4 @@ function AnchorSentence({ anchor, sessionView }: { anchor: AnchorView; sessionVi
       {firstFileLabel} bei {firstAtMediaDigits} = {secondFileLabel} bei {secondAtMediaDigits}
     </Trans>
   );
-}
-
-/** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
-function isSetByHand(anchor: AnchorView): boolean {
-  return anchor.kind === "manual";
 }

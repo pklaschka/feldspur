@@ -1,12 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useEffectEvent, useRef, type Ref, type RefObject } from "react";
+import { type Ref, type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import type { SourceView } from "../../../../shared/api/index.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { announce, Button, Icon, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { transcription } from "../store.ts";
-import { newSourceNoteDrafts, type SourceNoteDraft } from "./newSourceNoteDrafts.ts";
+import { newSourceNoteDrafts } from "./newSourceNoteDrafts.ts";
+import type { SourceNoteDraft } from "../model/index.ts";
 import { SourceNoteFields } from "./SourceNoteFields.tsx";
 import { useSourceNoteChange } from "./useSourceNoteChange.ts";
 import styles from "./NewSourceNote.module.css";

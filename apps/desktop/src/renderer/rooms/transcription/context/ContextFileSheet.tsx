@@ -18,7 +18,7 @@ import { MentionedBy } from "../diary/index.ts";
 import { ImageDescriptionField, useImageDescriptionDraft } from "../photo/index.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import { countSearchedWordsSideBySide } from "../../../model/index.ts";
-import { getContextLabel, hasImageDescription } from "../model/index.ts";
+import { getContextLabel, hasImageDescription, hasPictureInSheet, isDescribableImage } from "../model/index.ts";
 import styles from "./ContextFileSheet.module.css";
 
 /** Properties of `ContextFileSheet`. */
@@ -121,7 +121,8 @@ function ContextFileText(props: { sessionId: string; source: SourceView | undefi
   const { source } = props;
   const { key: contextKey, text } = props.context;
   const searchQuery = useSearchQueryAt({ kind: "context", contextKey });
-  if (source && isImage(source)) return <ContextImageDescription sessionId={props.sessionId} image={source} />;
+  if (source && isDescribableImage(source))
+    return <ContextImageDescription sessionId={props.sessionId} image={source} />;
   return text === "" ? null : (
     <p className={styles.text}>
       <SearchedText text={text} searchQuery={searchQuery} />
@@ -159,7 +160,7 @@ function ContextFilePicture({ source }: { source: SourceView }) {
         </Trans>
       </p>
     );
-  if (!hasPicture(source))
+  if (!hasPictureInSheet(source))
     return (
       <p className={styles.noPicture}>
         <Trans comment="In the place of the picture in the sheet of a file kept as context that is no image; {fileName}: its file name">
@@ -187,14 +188,4 @@ function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
 /** Whether the title is where the search found something; the words may stand only in the text the file holds. */
 function holdsSearchedWord(title: string, searchQuery: string | null) {
   return searchQuery !== null && countSearchedWordsSideBySide(title, searchQuery) > 0;
-}
-
-/** Whether a file is an image that can be described in words; a PDF is a document. */
-function isImage(source: SourceView) {
-  return source.previewable && !source.isPDF;
-}
-
-/** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
-function hasPicture(source: SourceView) {
-  return source.isPDF ? source.sourceKind === "diary" : source.previewable;
 }

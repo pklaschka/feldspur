@@ -11,12 +11,13 @@ import {
   getViewWithEveryScanPageDone,
   getViewWithNothingToDecide,
 } from "../../../../../../src/renderer/gallery/timeline/timeline-views.ts";
-import { formatDurationDigitsWithDays, setLocale } from "../../../../../../src/renderer/i18n/index.ts";
-import { resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
+import { formatDurationDigitsWithDays } from "../../../../../../src/renderer/i18n/format.ts";
+import { setLocale } from "../../../../../../src/renderer/i18n/locale.ts";
+import { resetRoomStores } from "../../../../../../src/renderer/platform/roomStore.ts";
 import {
   parseTypedOffsetDurationMs,
   splitAheadOfReferenceMs,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/table/deviceClockOffset.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/deviceClocks/deviceClockOffset.ts";
 import { applyTimelineEvent, type TimelineState } from "../../../../../../src/renderer/rooms/timeline/store.ts";
 import buttonStyles from "../../../../../../src/renderer/ui/buttons/Button.module.css";
 import { click, closeApps, fire, openApp, type } from "../../../../shell/shell-app.tsx";

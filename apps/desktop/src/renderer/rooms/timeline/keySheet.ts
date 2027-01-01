@@ -6,7 +6,7 @@
 import { msg } from "@lingui/core/macro";
 import type { KeySheetRow, KeySheetSectionInput, RoomKeySheetInput } from "../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { TIMELINE_TASK_IDS } from "./taskPaths.ts";
+import { TIMELINE_TASK_IDS } from "./model/index.ts";
 import { TIMELINE_TASKS } from "./tasks/index.ts";
 
 /** The rows that tell of several of the room's commands at once, or of one in other words than its name. */

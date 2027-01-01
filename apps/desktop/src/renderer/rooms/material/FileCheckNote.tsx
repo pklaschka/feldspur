@@ -11,7 +11,7 @@ import { ErrorNote, getMismatchText } from "../../errors/index.ts";
 import type { FileCheckOutcome } from "../../platform/index.ts";
 import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { FILTERS } from "./filter.ts";
+import { FILTERS } from "./model/index.ts";
 import styles from "./FileCheckNote.module.css";
 
 /**

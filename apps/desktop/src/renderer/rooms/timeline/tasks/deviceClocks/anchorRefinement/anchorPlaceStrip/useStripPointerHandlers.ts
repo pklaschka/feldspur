@@ -1,12 +1,12 @@
-import { useState, type PointerEvent } from "react";
+import { type PointerEvent, useState } from "react";
 import {
-  getPlaceOffsetMsAtStripFraction,
-  getStripFraction,
   type AnchorPlaceFrame,
   type AnchorPlaceRange,
-} from "../anchorPlace.ts";
+  findLoudSpotNear,
+  getPlaceOffsetMsAtStripFraction,
+  getStripFraction,
+} from "../../../../model/index.ts";
 import type { AnchorPlaceStripProps } from "./AnchorPlaceStrip.tsx";
-import { findLoudSpotNear } from "../loudSpot.ts";
 
 /** What the strip looks like at the moment, for reading a place off the pointer. */
 export interface StripView {

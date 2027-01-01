@@ -18,16 +18,14 @@ import { createStore } from "zustand/vanilla";
 import { createRoomStore, readStored, writeStored } from "../../platform/index.ts";
 import { readNewTranscriptLineDrafts, writeNewTranscriptLineDrafts } from "./storedNewTranscriptLineDrafts.ts";
 import {
-  parseStoredSettings,
   applyTranscriptionSettingsEvent,
+  type NewTranscriptLineDraft,
+  parseStoredSettings,
+  type TranscriptionPlace,
+  type TranscriptionSearchMark,
   type TranscriptionSettings,
   type TranscriptionSettingsEvent,
-} from "./transcriptionSettings.ts";
-import type {
-  NewTranscriptLineDraft,
-  TranscriptionPlace,
-  TranscriptionSearchMark,
-  TranscriptionSubjectSearch,
+  type TranscriptionSubjectSearch,
 } from "./model/index.ts";
 
 /** A picture of a sheet in the lightbox: where the lightbox opens. */

@@ -14,9 +14,10 @@ import {
 } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { DIARY_VIEW, PDF_SCAN_ID } from "../../../../src/renderer/gallery/fixtures/timeline-diary-fixture.ts";
 import { VIEW_WITH_EVIDENCE } from "../../../../src/renderer/gallery/timeline/timeline-inspector.tsx";
-import { playback, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
+import { playback } from "../../../../src/renderer/platform/playback.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
 import { timeline } from "../../../../src/renderer/rooms/timeline/store.ts";
-import { getAudioSourceCandidatesOfSession } from "../../../../src/renderer/session/index.ts";
+import { getAudioSourceCandidatesOfSession } from "../../../../src/renderer/model/playback/audioSources.ts";
 import type { SessionView, SourceView } from "../../../../src/shared/api/index.ts";
 import { click, closeApps, openApp, press, settleAfter, type } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";

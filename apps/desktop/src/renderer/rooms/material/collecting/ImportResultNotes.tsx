@@ -5,7 +5,8 @@ import { ErrorNote } from "../../../errors/index.ts";
 import type { ImportedFileWarning, OtherDate, SourceView } from "../../../../shared/api/index.ts";
 import type { Collected as CollectOutcome } from "../../../platform/index.ts";
 import { LinkButton, Note } from "../../../ui/index.ts";
-import { getOpenWarnings, WARNING_TEXT } from "./collectText.ts";
+import { getOpenWarnings, getOtherDatesWithPresentFiles } from "../model/index.ts";
+import { WARNING_TEXT } from "./collectText.ts";
 import { MaterialFormatsHelp } from "./MaterialFormatsHelp.tsx";
 import { OtherDates } from "./OtherDates.tsx";
 import styles from "./ImportResultNotes.module.css";
@@ -167,17 +168,4 @@ function SkippedFiles(props: {
       }}
     />
   );
-}
-
-/** The other days with only the files that are still in the session; days without any drop out. */
-function getOtherDatesWithPresentFiles(
-  otherDates: readonly OtherDate[],
-  presentSourceIds: ReadonlySet<string>,
-): OtherDate[] {
-  return otherDates
-    .map((otherDate) => ({
-      ...otherDate,
-      sourceIds: otherDate.sourceIds.filter((sourceId) => presentSourceIds.has(sourceId)),
-    }))
-    .filter((otherDate) => otherDate.sourceIds.length > 0);
 }

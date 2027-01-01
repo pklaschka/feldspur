@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { DiaryEntryView } from "../../../../../../shared/api/index.ts";
 import { isEscapeBlocked } from "../../../../../commands/index.ts";
 import { announce } from "../../../../../ui/index.ts";
-import type { DiaryPlace } from "../scanPages.ts";
+import type { DiaryPlace } from "../../../model/index.ts";
 
 /** What `useExtraFrame` gives the task “Tagebuch”. */
 export interface ExtraFrame {

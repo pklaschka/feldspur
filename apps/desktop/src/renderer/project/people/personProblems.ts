@@ -2,7 +2,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { isOrcidChecksumValid, normalizeOrcid } from "@feldspur/media/dataset";
-import type { PersonDraft } from "./usePersonDrafts.ts";
+import type { PersonDraft } from "../model/index.ts";
 
 /** Everything that can be wrong with a row, each with the sentence shown below it. The source of `PersonProblem`. */
 export const PERSON_PROBLEM_TEXT = {

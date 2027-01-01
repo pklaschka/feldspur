@@ -4,15 +4,18 @@
  */
 import { Trans } from "@lingui/react/macro";
 import { ErrorNote } from "../../../../errors/index.ts";
-import { useDiaryEntryCreateError, useDiaryEntryCreateMutation } from "../../../../files/index.ts";
+import {
+  useDiaryEntryCreateError,
+  useDiaryEntryCreateMutation,
+  useSessionChangeMutation,
+} from "../../../../files/index.ts";
 import { useAfterLeaving } from "../../../../session/index.ts";
 import { timeline } from "../../store.ts";
-import { useSessionChangeMutation } from "../../useSessionChangeMutation.ts";
 import { useTaskSessionView } from "../taskParts/index.ts";
 import { getScanPageDiaryEntryListHandlers, getScanPageListHandlers } from "./diaryTaskHandlers.ts";
 import { ScanPageDiaryEntryList } from "./diaryEntryList/index.ts";
 import { ScanPageList } from "./ScanPageList.tsx";
-import { getDiaryEntriesAtPlace, getDiaryEntriesWithoutScan, getScanGroups } from "./scanPages.ts";
+import { getDiaryEntriesAtPlace, getDiaryEntriesWithoutScan, getScanGroups } from "../../model/index.ts";
 import { ShownDiaryPlace } from "./ShownDiaryPlace.tsx";
 import { useDiaryPlace } from "./useDiaryPlace.ts";
 import { useExtraFrame } from "./diaryEntryFrames/index.ts";

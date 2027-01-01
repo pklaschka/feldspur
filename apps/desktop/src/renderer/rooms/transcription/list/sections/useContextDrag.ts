@@ -1,5 +1,5 @@
-import { useEffect, useState, type PointerEvent, type RefObject } from "react";
-import { getDroppedContextPosition } from "./contextPositions.ts";
+import { type PointerEvent, type RefObject, useEffect, useState } from "react";
+import { getDroppedContextPosition } from "../../model/index.ts";
 
 /** What the handle of a context row needs: the pointer handlers of the drag. */
 export interface ContextDragHandleProps {

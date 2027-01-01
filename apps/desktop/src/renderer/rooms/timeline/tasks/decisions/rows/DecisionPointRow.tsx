@@ -5,7 +5,7 @@
  * `DecidedRow`); what they share is `DecisionPointSubject` and `RowActions`.
  */
 import type { SessionView, SourceView } from "../../../../../../shared/api/index.ts";
-import type { DecisionPoint, FileDecisionPoint } from "../decisionPoints.ts";
+import type { DecisionPoint, FileDecisionPoint } from "../../../model/index.ts";
 import { ConflictRow } from "./ConflictRow.tsx";
 import { DecidedRow } from "./DecidedRow.tsx";
 import { UncertainRow } from "./UncertainRow.tsx";

@@ -1,5 +1,5 @@
 import type { AppliedVolume } from "@feldspur/core/volume";
-import type { PlayableRecording } from "../../../session/index.ts";
+import type { PlayableRecording } from "../../../model/index.ts";
 import type { AudioSourcePlayerOptions, AudioSourceSound } from "./audioSourcePlayer.ts";
 
 /** What the player needs to know of the session; handed anew whenever the session's view changes. */

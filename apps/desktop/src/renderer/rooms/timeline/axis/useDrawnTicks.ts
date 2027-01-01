@@ -1,6 +1,12 @@
 import { useSyncExternalStore } from "react";
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import { getDrawnTickBlocks, getRulerTicks, getTickBlockRange, type TickBlocks, type TickStep } from "./ruler.ts";
+import {
+  getDrawnTickBlocks,
+  getRulerTicks,
+  getTickBlockRange,
+  type TickBlocks,
+  type TickStep,
+} from "../model/index.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import { type AxisRange, getPlainDateTimeMsAtAxisFraction } from "../../../model/index.ts";
 

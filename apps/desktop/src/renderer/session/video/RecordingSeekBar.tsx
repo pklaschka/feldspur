@@ -5,20 +5,13 @@
 import type { SourceKind } from "@feldspur/core";
 import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { type KeyboardEvent, type PointerEvent, type RefObject, useEffect, useRef } from "react";
 import { toCSSVars, usePaintedCanvas } from "../../ui/index.ts";
-import { getEnvelopeShape } from "../envelope.ts";
+import { formatPercent, getEnvelopeShape, getPlainDateTimeMsAtMediaMs } from "../../model/index.ts";
 import { useVideoLightboxPositionMediaSeconds, type VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 import { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "./recordingSeekKeys.ts";
-import { getRecordingSeekBarTicks } from "./recordingSeekBarTicks.ts";
-import type { SeekBarTranscriptLine } from "./recordingSeekBarTranscriptLines.ts";
-import {
-  clampToRecording,
-  findSeekBarPointerPlace,
-  SeekBarPointerTooltip,
-  usePointedSeekBarPosition,
-} from "./SeekBarPointerTooltip.tsx";
-import { formatPercent, getPlainDateTimeMsAtMediaMs } from "../../model/index.ts";
+import { clampToRecording, getRecordingSeekBarTicks, type SeekBarTranscriptLine } from "../model/index.ts";
+import { findSeekBarPointerPlace, SeekBarPointerTooltip, usePointedSeekBarPosition } from "./SeekBarPointerTooltip.tsx";
 import styles from "./RecordingSeekBar.module.css";
 
 /** Properties of `RecordingSeekBar`. */

@@ -108,3 +108,21 @@ export function getLightboxPictureKey(lightboxPicture: LightboxPicture): string 
 export function hasLightboxPicture(source: Pick<SourceView, "sourceKind" | "isPDF" | "previewable">): boolean {
   return source.isPDF ? source.sourceKind === "diary" : source.previewable;
 }
+
+/**
+ * At which of the pictures the lightbox opens: the page asked for of the file, else the file's first.
+ *
+ * @returns -1 when the file is not among the pictures.
+ */
+export function findOpenedPictureIndex(
+  lightboxPictures: readonly LightboxPicture[],
+  source: SourceView,
+  openedScanPageIndex: number | undefined,
+): number {
+  const openedPageIndex = lightboxPictures.findIndex(
+    (lightboxPicture) =>
+      lightboxPicture.source.id === source.id && lightboxPicture.scanPage.scanPageIndex === openedScanPageIndex,
+  );
+  if (openedPageIndex !== -1) return openedPageIndex;
+  return lightboxPictures.findIndex((lightboxPicture) => lightboxPicture.source.id === source.id);
+}

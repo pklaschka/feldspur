@@ -7,7 +7,7 @@ import { setSessionView, usePlatform } from "../../../platform/index.ts";
 import { announce, LinkButton } from "../../../ui/index.ts";
 import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../textFields/index.ts";
 import { transcription } from "../store.ts";
-import { findNextUnreadImportTranscriptLine } from "./unreadImport.ts";
+import { findNextUnreadImportTranscriptLine } from "../model/index.ts";
 import styles from "./UnreadImportBar.module.css";
 
 /** Properties of `UnreadImportBar`, which stands above the lines of a recording. */

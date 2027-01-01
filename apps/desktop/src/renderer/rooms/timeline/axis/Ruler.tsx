@@ -2,22 +2,22 @@
  * The ruler of the time axis (`Timeline.tsx`): the head of the headers' column, the times above the tracks, and their
  * lines down over all tracks.
  */
-import { formatPlainDateTimeMs, toPlainDateString, type PlainDateTimeMs } from "@feldspur/core/time";
+import { formatPlainDateTimeMs, type PlainDateTimeMs, toPlainDateString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useSyncExternalStore } from "react";
 import { formatDate } from "../../../i18n/index.ts";
-import { isAcrossDays } from "../../../session/index.ts";
-import { toCSSVars } from "../../../ui/index.ts";
-import { formatRulerTick, type TickStep } from "./ruler.ts";
-import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
-import { useDrawnTicks } from "./useDrawnTicks.ts";
 import {
   type AxisRange,
   formatPercent,
   getAxisFraction,
   getPlainDateTimeMsAtAxisFraction,
+  isAcrossDays,
   toHourMinutePlainTimeString,
 } from "../../../model/index.ts";
+import { toCSSVars } from "../../../ui/index.ts";
+import { formatRulerTick, type TickStep } from "../model/index.ts";
+import { type TimelineViewport, TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
+import { useDrawnTicks } from "./useDrawnTicks.ts";
 import styles from "./Ruler.module.css";
 
 /** Properties of `Ruler`. */

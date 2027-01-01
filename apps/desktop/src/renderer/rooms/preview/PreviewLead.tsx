@@ -9,7 +9,7 @@ import type { SessionView } from "../../../shared/api/index.ts";
 import { useCommand } from "../../commands/index.ts";
 import { Switch } from "../../ui/index.ts";
 import { PREVIEW_COMMANDS } from "./commands.ts";
-import { getTimelineRoomAddress } from "./editAddress.ts";
+import { getTimelineRoomAddress } from "./model/index.ts";
 import { ProvisionalEpisodesNote } from "./ProvisionalEpisodesNote.tsx";
 import { preview } from "./store.ts";
 import { UncertainPlacementNote } from "./uncertainPlacementNote/index.ts";

@@ -1,21 +1,21 @@
 /**
  * What the task “Tagebuch” shows, worked out from the session's view
- * (`apps/desktop/src/renderer/rooms/timeline/tasks/diary/scanPages.ts`, `diaryProgress.ts`): scans with their scan pages,
+ * (`apps/desktop/src/renderer/rooms/timeline/model/diary/scanPages.ts`, `diaryProgress.ts`): scans with their scan pages,
  * the place an address names; and the frames of a scan page (`src/renderer/session/scan`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
   CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
-  DIARY_VIEW,
-  DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
   DIARY_ENTRY_REACHING_EDGE,
   DIARY_ENTRY_WITHOUT_SCAN,
+  DIARY_VIEW,
+  DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
   FIRST_DIARY_ENTRY_ON_SCAN_SPREAD,
   IMAGE_SCAN_ID,
   PDF_SCAN_ID,
 } from "../../../../../../src/renderer/gallery/fixtures/timeline-diary-fixture.ts";
 import { SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { countOpenScanPages } from "../../../../../../src/renderer/rooms/timeline/tasks/diary/diaryProgress.ts";
+import { countOpenScanPages } from "../../../../../../src/renderer/rooms/timeline/model/diary/diaryProgress.ts";
 import {
   findDiaryPlace,
   findNeighbourScanPage,
@@ -23,11 +23,11 @@ import {
   getMarginNoteTargets,
   getScanGroups,
   hasFollowingScansOfDevice,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/diary/scanPages.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/diary/scanPages.ts";
 import {
   getDiaryEntryFrameFlagText,
   getDiaryEntryFramesOnScanPage,
-} from "../../../../../../src/renderer/model/diaryEntryFramesOnScanPage.ts";
+} from "../../../../../../src/renderer/model/diaryEntryFrames/diaryEntryFramesOnScanPage.ts";
 
 describe("scan pages of a session", () => {
   it("counts the scan pages that are still open", () => {

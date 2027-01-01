@@ -12,7 +12,7 @@ import {
   getInitialRows,
   getRowsCountingFromFirst,
   toScanPageLabelInputs,
-} from "./pageNumbering.ts";
+} from "../../../model/index.ts";
 import { PageNumberingSheetFooter } from "./PageNumberingSheetFooter.tsx";
 import { PageNumberingTable } from "./PageNumberingTable.tsx";
 import { usePageNumberingSheetPopover } from "./usePageNumberingSheetPopover.ts";

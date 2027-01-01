@@ -8,7 +8,7 @@ import { roundToMultiple } from "@feldspur/core/round";
 import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
-import type { SessionView, SourceView } from "../../../../../shared/api/index.ts";
+import type { SessionView } from "../../../../../shared/api/index.ts";
 import {
   formatDurationDigitsWithDays,
   formatDurationWithDaysAndUnit,
@@ -17,12 +17,7 @@ import {
 } from "../../../../i18n/index.ts";
 import { setPendingUndoMessageText, type UndoMessageText } from "../../../../platform/index.ts";
 import { getDeviceClockState } from "../../../../model/index.ts";
-
-/** The files of a device that lie elsewhere after a change, and how far they moved (later is positive). */
-interface MovedFiles {
-  files: readonly SourceView[];
-  placementChangeDurationMs: number;
-}
+import { findMovedFiles, type MovedFiles } from "../../model/index.ts";
 
 /**
  * Leaves the sentences about a clock that was just synced for the message with “Rückgängig” that follows the step
@@ -72,25 +67,6 @@ function formatClockSentence(deviceLabel: string, aheadOfReferenceMs: number, i1
     ? i18n._(msg`${deviceLabel} geht ${clockOffsetDigits} nach.`)
     : i18n._(msg`${deviceLabel} geht ${clockOffsetDigits} vor.`);
   /* lingui-reset */
-}
-
-/**
- * The files of the device whose place on the axis changed. They all move by the same span, the change of the
- * device's clock; the span is read from the first of them.
- */
-function findMovedFiles(deviceId: string, sessionView: SessionView): MovedFiles {
-  const previousStartBySourceId = new Map(
-    sessionView.placementsBeforeChange.map((placement) => [placement.sourceId, placement.startPlainDateTimeMs]),
-  );
-  const getPlacementChangeDurationMs = (source: SourceView) => {
-    const previousStartPlainDateTimeMs = previousStartBySourceId.get(source.id);
-    if (previousStartPlainDateTimeMs === undefined || source.startPlainDateTimeMs === null) return 0;
-    return source.startPlainDateTimeMs - previousStartPlainDateTimeMs;
-  };
-  const files = sessionView.sources.filter(
-    (source) => source.deviceId === deviceId && getPlacementChangeDurationMs(source) !== 0,
-  );
-  return { files, placementChangeDurationMs: files[0] ? getPlacementChangeDurationMs(files[0]) : 0 };
 }
 
 /**

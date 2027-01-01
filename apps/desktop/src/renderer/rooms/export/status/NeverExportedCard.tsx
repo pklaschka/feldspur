@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from "react";
 import type { SessionExportOverview } from "../../../../shared/api/index.ts";
 import { CommandButton } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
-import type { ExportRoomActions } from "../exportRoomActions.ts";
+import type { ExportRoomActions } from "../model/index.ts";
 import { MontageIdText } from "../montageVideo/index.ts";
 import { DeletedFilesNote, ExportElsewhereNote, NextExportDurationNote } from "./notes/index.ts";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";

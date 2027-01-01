@@ -2,7 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { getSharedTooltipProps, Icon } from "../../../ui/index.ts";
-import type { ExportFileProgressMark } from "./exportFileListRows.ts";
+import type { ExportFileProgressMark } from "../model/index.ts";
 import styles from "./ExportFileProgressMarkSign.module.css";
 
 /** What each mark says, in its tooltip and to screen readers. */

@@ -1,10 +1,7 @@
 import { useRef, useState } from "react";
-import type {
-  DiaryEntryFrameBox,
-  DiaryEntryFrameEditMode,
-  DiaryEntryFrameOutlinesEditing,
-} from "../../../../../session/index.ts";
-import { editDiaryEntryFrameBox, isSameDiaryEntryFrameBox, nudgeDiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
+import type { DiaryEntryFrameBox, DiaryEntryFrameEditMode } from "../../../../../model/index.ts";
+import type { DiaryEntryFrameOutlinesEditing } from "../../../../../session/index.ts";
+import { editDiaryEntryFrameBox, isSameDiaryEntryFrameBox, nudgeDiaryEntryFrameBox } from "../../../model/index.ts";
 
 /** A point on the page as shown: fractions 0 … 1 of its width and height. */
 export interface ScanPagePoint {

@@ -4,10 +4,10 @@ import { useNavigate } from "@tanstack/react-router";
 import type { RefObject } from "react";
 import type { SourceView } from "../../../../../shared/api/index.ts";
 import { announce } from "../../../../ui/index.ts";
-import { TIMELINE_TASK_PATHS } from "../../taskPaths.ts";
-import { useSessionChangeMutation, type SessionChange } from "../../useSessionChangeMutation.ts";
+import { type FileDecisionPoint, TIMELINE_TASK_PATHS } from "../../model/index.ts";
+import { useSessionChangeMutation } from "../../../../files/index.ts";
+import type { SessionChange } from "../../useSessionChangeMutation.ts";
 import type { useDecisionKeyHint } from "./DecisionKeyHint.tsx";
-import type { FileDecisionPoint } from "./decisionPoints.ts";
 import type { DecisionPointActions } from "./rows/index.ts";
 import type { useDecisionPoints } from "./useDecisionPoints.ts";
 

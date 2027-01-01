@@ -5,5 +5,4 @@
  */
 export { createMomentFormatter } from "./momentText.ts";
 export { renderMontageOverlayPNGs } from "./montageOverlayPNGs.ts";
-export { findShotIndexAt, getMontagePreviewMediaBySourceId } from "./shots.ts";
 export { getOverlayFrameAt } from "./overlayFrameAt.ts";

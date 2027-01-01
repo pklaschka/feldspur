@@ -1,5 +1,5 @@
 import { useMatches, useNavigate, useParams } from "@tanstack/react-router";
-import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "./taskPaths.ts";
+import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "./model/index.ts";
 
 /**
  * The room's task that the address shows (`/session/<session>/timeline/<task>`), for what the room does differently

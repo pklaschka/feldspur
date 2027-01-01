@@ -18,19 +18,21 @@ import {
 import {
   PREVIEW_VIEW,
   PREVIEW_VIEW_ALL_CERTAIN,
-  PREVIEW_VIEW_WITHOUT_EPISODES,
   PREVIEW_VIEW_WITH_MISSING_ORIGINALS,
+  PREVIEW_VIEW_WITHOUT_EPISODES,
 } from "../../../../src/renderer/gallery/preview/preview-view-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 import { VIEWER_ACTION_NAMES, type ViewerViewState } from "@feldspur/media/viewer-runtime";
-import { playback, resetRoomStores, type Platform } from "../../../../src/renderer/platform/index.ts";
-import { EMBEDDED_VIEWER_PAGE_ACTION_NAMES } from "../../../../src/renderer/rooms/preview/embeddedViewer/messages.ts";
-import type {
-  EmbeddedViewerToRoomMessage,
-  LoadEmbeddedViewerMessage,
-  RoomToEmbeddedViewerMessage,
+import { playback } from "../../../../src/renderer/platform/playback.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
+import type { Platform } from "../../../../src/renderer/platform/platform.ts";
+import {
+  EMBEDDED_VIEWER_PAGE_ACTION_NAMES,
+  type EmbeddedViewerToRoomMessage,
+  type LoadEmbeddedViewerMessage,
+  type RoomToEmbeddedViewerMessage,
 } from "../../../../src/renderer/rooms/preview/embeddedViewer/messages.ts";
-import { getPlainDateTimeMsAtMontageMs } from "../../../../src/renderer/rooms/preview/montagePosition.ts";
+import { getPlainDateTimeMsAtMontageMs } from "../../../../src/renderer/rooms/preview/model/montagePosition.ts";
 import { preview } from "../../../../src/renderer/rooms/preview/store.ts";
 import type { SessionPreview, SessionView } from "../../../../src/shared/api/index.ts";
 import { click, closeApps, createSessionView, fire, openApp, press, settle } from "../../shell/shell-app.tsx";

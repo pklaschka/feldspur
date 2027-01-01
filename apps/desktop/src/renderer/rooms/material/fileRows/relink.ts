@@ -8,7 +8,6 @@ import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { invalidateProjectOriginals, setSessionView, usePlatform } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import { FILTERS } from "../filter.ts";
 
 /**
  * The two ways out for one source whose original is not at its place: choosing the file in the system's file dialog
@@ -62,9 +61,4 @@ export function useRelink(sessionId: string) {
     acceptNewVersion: (source: SourceView) => acceptNewVersionMutation.mutate(source),
     isPending: relinkMutation.isPending || acceptNewVersionMutation.isPending,
   };
-}
-
-/** Whether Feldspur needs another file for this source: its original is missing, unreadable or changed. */
-export function needsRelink(source: SourceView) {
-  return FILTERS.originalMissing(source) || FILTERS.originalChanged(source);
 }

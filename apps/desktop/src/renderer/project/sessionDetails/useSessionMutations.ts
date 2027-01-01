@@ -6,15 +6,15 @@ import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { NewSessionInput, ProjectInfo, SessionDeletion, SessionPatch } from "../../../shared/api/index.ts";
+import type { NewSessionInput, SessionDeletion, SessionPatch } from "../../../shared/api/index.ts";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import {
   removeSessionQueries,
   setPendingUndoMessageText,
   setProject,
   setSessionView,
-  usePlatform,
   type UndoMessageText,
+  usePlatform,
 } from "../../platform/index.ts";
 
 /**
@@ -50,16 +50,6 @@ export function useSessionMutations() {
     },
   });
   return { createSessionMutation, updateSessionMutation, deleteSessionMutation };
-}
-
-/**
- * The session that `projectAfter` has and `projectBefore` lacks: the one a call just created.
- *
- * @returns Its id, or `undefined` if there is none.
- */
-export function findAddedSessionId(projectBefore: ProjectInfo | null, projectAfter: ProjectInfo): string | undefined {
-  const knownSessionIds = new Set(projectBefore?.sessions.map((session) => session.id));
-  return projectAfter.sessions.find((session) => !knownSessionIds.has(session.id))?.id;
 }
 
 /**

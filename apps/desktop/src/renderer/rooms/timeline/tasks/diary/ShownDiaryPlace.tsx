@@ -3,13 +3,17 @@
  */
 import { useState } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
-import type { useSessionChangeMutation } from "../../useSessionChangeMutation.ts";
+import type { useDiaryEntryCreateMutation, useSessionChangeMutation } from "../../../../files/index.ts";
 import { DiaryEntriesWithoutScanNote } from "./DiaryEntriesWithoutScanNote.tsx";
 import { drawDiaryEntryFrame } from "./diaryTaskHandlers.ts";
 import { PageNumberingSheet } from "./pageNumbering/index.ts";
-import { findNeighbourScanPage, getScanPagesOfScan, hasFollowingScansOfDevice, type DiaryPlace } from "./scanPages.ts";
+import {
+  type DiaryPlace,
+  findNeighbourScanPage,
+  getScanPagesOfScan,
+  hasFollowingScansOfDevice,
+} from "../../model/index.ts";
 import { ScanPageWorkspace, type ScanPageWorkspaceProps } from "./scanPage/index.ts";
-import type { useDiaryEntryCreateMutation } from "../../../../files/index.ts";
 import type { DiaryPlaceInAddress } from "./useDiaryPlace.ts";
 import type { ExtraFrame } from "./diaryEntryFrames/index.ts";
 

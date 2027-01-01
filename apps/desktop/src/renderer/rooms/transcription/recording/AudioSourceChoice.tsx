@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
-import { AudioSourceSelect, getAudioSourceCandidatesOfSession } from "../../../session/index.ts";
+import { AudioSourceSelect } from "../../../session/index.ts";
+import { getAudioSourceCandidatesOfSession } from "../../../model/index.ts";
 import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 
 /** Properties of `AudioSourceChoice`. */

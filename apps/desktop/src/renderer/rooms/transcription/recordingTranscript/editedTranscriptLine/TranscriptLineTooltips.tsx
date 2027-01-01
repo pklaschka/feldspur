@@ -2,7 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { getTooltipProps, Tooltip } from "../../../../ui/index.ts";
-import { getTableKeys } from "../../tableKeys.ts";
+import { getTableKeys } from "../../../../model/index.ts";
 
 /**
  * The tooltips of the controls every transcript line carries, each with its text and whether it says more than its

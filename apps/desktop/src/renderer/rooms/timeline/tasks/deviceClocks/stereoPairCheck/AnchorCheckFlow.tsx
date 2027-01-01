@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { Button } from "../../../../../ui/index.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "../../../store.ts";
-import type { AnchorCheck } from "./useAnchorCheck.ts";
+import type { AnchorCheck } from "../../../model/index.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 
 /** Properties of `AnchorCheckFlow`. */

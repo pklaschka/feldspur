@@ -48,3 +48,8 @@ export function findDeviceAnchor(
 ): AnchorView | null {
   return sessionView.anchors.find((anchor) => findAnchoredDevice(anchor, sessionView)?.id === deviceId) ?? null;
 }
+
+/** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
+export function isSetByHand(anchor: AnchorView): boolean {
+  return anchor.kind === "manual";
+}

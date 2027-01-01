@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId, type ComponentType } from "react";
+import { type ComponentType, useId } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import { getInvokerProps, IconButton, LinkButton } from "../../../../ui/index.ts";
 import { timeline } from "../../store.ts";
-import type { TimelineTaskId } from "../../taskPaths.ts";
+import type { TimelineTaskId } from "../../model/index.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
 import { TaskTabs } from "./TaskTabs.tsx";
 import styles from "./TaskPanelHeader.module.css";

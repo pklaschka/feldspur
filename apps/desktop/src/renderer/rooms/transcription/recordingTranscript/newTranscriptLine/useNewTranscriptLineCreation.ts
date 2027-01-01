@@ -10,9 +10,9 @@ import {
   getNewTranscriptLineDraftWithoutFailedTranscriptLine,
   hasTextOfFailedTranscriptLine,
   type NewTranscriptLine,
-} from "./newTranscriptLineDraft.ts";
+  type NewTranscriptLineDraft,
+} from "../../model/index.ts";
 import { useTranscriptLineChangeFunction, useUnsavedTranscriptLineToast } from "../editedTranscriptLine/index.ts";
-import type { NewTranscriptLineDraft } from "../../model/index.ts";
 
 /** What `useNewTranscriptLineCreation` gives the lines of a recording. */
 export interface NewTranscriptLineCreation {

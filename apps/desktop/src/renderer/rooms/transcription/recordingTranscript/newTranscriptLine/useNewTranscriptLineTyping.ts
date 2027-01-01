@@ -1,20 +1,21 @@
 import { useLingui } from "@lingui/react/macro";
-import { useRef, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useRef } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../../shared/api/index.ts";
 import { announce, hasModifierKey } from "../../../../ui/index.ts";
 import { type RecordingPlayer, useRecordingPlayerValue } from "../../recordingPlayer/index.ts";
 import { transcription } from "../../store.ts";
 import {
   EMPTY_NEW_TRANSCRIPT_LINE_DRAFT,
+  formatTranscriptLineTime,
   getNewTranscriptLine,
+  getNewTranscriptLineAtMediaMs,
   getNewTranscriptLineDraftAfterTranscriptLine,
   getNewTranscriptLineDraftWithSpeakerReturned,
   getNewTranscriptLineDraftWithText,
   type MovedSpeaker,
   type NewTranscriptLine,
-} from "./newTranscriptLineDraft.ts";
-import { getNewTranscriptLineAtMediaMs } from "./newTranscriptLineTime.ts";
-import { formatTranscriptLineTime, type NewTranscriptLineDraft } from "../../model/index.ts";
+  type NewTranscriptLineDraft,
+} from "../../model/index.ts";
 
 /** What `useNewTranscriptLineTyping` gives the row for a new line. */
 export interface NewTranscriptLineTyping {

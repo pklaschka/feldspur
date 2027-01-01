@@ -4,12 +4,7 @@
  * instead of the link “Notiz, auf Wunsch mit Zeitspanne”.
  */
 import { askBeforeLosingText, createRoomStore } from "../../../platform/index.ts";
-import { WHOLE_FILE_RANGE, type SourceNoteRange } from "./sourceNoteRange.ts";
-
-/** What is typed and set for a note but not stored yet. */
-export interface SourceNoteDraft extends SourceNoteRange {
-  text: string;
-}
+import { isSameSourceNoteDraft, type SourceNoteDraft, WHOLE_FILE_RANGE } from "../model/index.ts";
 
 /** The new notes being written. */
 interface NewSourceNoteDraftsState {
@@ -78,8 +73,3 @@ export const newSourceNoteDrafts = createRoomStore<NewSourceNoteDraftsState, New
 askBeforeLosingText(() =>
   Object.values(newSourceNoteDrafts.get().draftBySourceId).some((draft) => draft.text.trim() !== ""),
 );
-
-/** Whether two drafts have the same text and the same range. */
-export function isSameSourceNoteDraft(one: SourceNoteDraft, other: SourceNoteDraft): boolean {
-  return one.text === other.text && one.fromMediaMs === other.fromMediaMs && one.toMediaMs === other.toMediaMs;
-}

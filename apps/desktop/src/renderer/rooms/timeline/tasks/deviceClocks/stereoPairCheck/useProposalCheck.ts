@@ -1,13 +1,7 @@
 import { useEffect } from "react";
-import type { ProposalView, SessionView } from "../../../../../../shared/api/index.ts";
-import { getStereoPair, type StereoPair } from "./stereoPair.ts";
+import type { SessionView } from "../../../../../../shared/api/index.ts";
 import { timeline } from "../../../store.ts";
-
-/** The check of a suggestion by ear: the suggestion and its two recordings as they sound. */
-export interface ProposalCheck {
-  proposal: ProposalView;
-  pair: StereoPair;
-}
+import { findProposalCheck } from "../../../model/index.ts";
 
 /**
  * The suggestion that is listened to in the task panel (“Zur Kontrolle anhören”), as the room's store names it, with
@@ -38,12 +32,4 @@ export function useProposalCheck(sessionView: SessionView, onAccepted: (deviceId
       timeline.send({ type: "endFlow" });
     },
   };
-}
-
-/** A suggestion by the id of its anchor with its pair; `null` when it is gone or its files left the session. */
-export function findProposalCheck(sessionView: SessionView, anchorId: string): ProposalCheck | null {
-  const proposal = sessionView.proposals.find((candidate) => candidate.anchorId === anchorId);
-  // The reference is the suggestion's first file: it sounds in the left ear.
-  const pair = proposal && getStereoPair({ left: proposal.a, right: proposal.b }, sessionView);
-  return proposal && pair ? { proposal, pair } : null;
 }

@@ -4,7 +4,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Collecting, PickKind } from "../../../../shared/api/index.ts";
+import type { PickKind } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { getCollectingQuery, setCollected, setSessionView, usePlatform } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
@@ -59,20 +59,4 @@ export function useCollect() {
         platform.cancelImport(collectingRun.sessionId).catch(showErrorToast);
     },
   };
-}
-
-/** The file name at the end of a path, without its folders; for Windows and POSIX paths. */
-export function getFileName(path: string) {
-  return path.split(/[\\/]/).pop() ?? path;
-}
-
-/**
- * How much of the reading is done, from 0 to 1, by bytes read: the checksums of large videos decide how long
- * collecting takes, not the number of files.
- *
- * @returns `undefined` while files are still being searched for (nobody knows yet how many there are).
- */
-export function getReadingFraction(progress: Collecting["progress"]): number | undefined {
-  if (progress?.phase !== "reading") return undefined;
-  return progress.bytesTotal > 0 ? progress.bytesDone / progress.bytesTotal : progress.done / (progress.total || 1);
 }

@@ -1,13 +1,9 @@
-import { useEffect, type RefObject } from "react";
+import { type RefObject, useEffect } from "react";
 import { onPosition, playback, usePlayback } from "../../../platform/index.ts";
-import {
-  getMediaSecondsAt,
-  isRecordingCovering,
-  keepSilentVideoInStep,
-  type RecordingRange,
-} from "../../../session/index.ts";
+import { isRecordingCovering, type RecordingRange } from "../../../model/index.ts";
+import { keepSilentVideoInStep } from "../../../session/index.ts";
 import { AXIS_PLAYBACK_RATE } from "./axisSounds.ts";
-import { clampToRange } from "../../../model/index.ts";
+import { getShownMediaSeconds } from "../model/index.ts";
 
 /**
  * What a video can show while the playhead stands past its end, each with whether that is its last frame.
@@ -77,23 +73,4 @@ function followPlayhead(
     stopFollowing();
     videoElement.pause();
   };
-}
-
-/**
- * The point of the video to show for a playhead, in seconds from the start of the file: the point under the playhead
- * while that is inside the recording, 0 (the first frame) while it is before it or has no position, and past the end
- * the recording's length (the last frame) or 0.
- *
- * @param recordingRange `null` for a video without a place on the axis: always 0.
- */
-function getShownMediaSeconds(
-  recordingRange: RecordingRange | null,
-  positionPlainDateTimeMs: number | null,
-  showsLastFramePastEnd: boolean,
-): number {
-  if (recordingRange === null || positionPlainDateTimeMs === null) return 0;
-  const isPastEnd = positionPlainDateTimeMs >= recordingRange.endPlainDateTimeMs;
-  if (isPastEnd && !showsLastFramePastEnd) return 0;
-  const shownPlainDateTimeMs = clampToRange(recordingRange, positionPlainDateTimeMs);
-  return getMediaSecondsAt(recordingRange, shownPlainDateTimeMs);
 }

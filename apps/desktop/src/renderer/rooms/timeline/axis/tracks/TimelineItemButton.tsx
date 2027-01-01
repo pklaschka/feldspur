@@ -2,13 +2,12 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { getTooltipProps, toCSSVars } from "../../../../ui/index.ts";
-import type { Envelope } from "../../../../session/index.ts";
+import { type Envelope, formatPercent, hasOpenConflict, isPlacementUncertain } from "../../../../model/index.ts";
 import { ConflictSign } from "./ConflictSign.tsx";
 import { EnvelopeCanvas } from "./EnvelopeCanvas.tsx";
 import { SPACE_PLAYS_ATTRIBUTE } from "../../spaceKey.ts";
 import { ITEM_ID_ATTRIBUTE } from "./itemElement.ts";
-import { formatPercent, hasOpenConflict, isPlacementUncertain } from "../../../../model/index.ts";
-import type { TimelineItem } from "../../model/index.ts";
+import { getLabelRoomItemFraction, type TimelineItem } from "../../model/index.ts";
 import styles from "./TimelineItemButton.module.css";
 
 /** Properties of `TimelineItemButton`. */
@@ -139,15 +138,4 @@ function useTimelineItemNames(item: TimelineItem): { accessibleName: string; vis
         })
       : fileItemName,
   };
-}
-
-/**
- * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what lies
- * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each
- * other.
- */
-function getLabelRoomItemFraction(item: Extract<TimelineItem, { kind: "diaryEntry" }>): number {
-  if (item.lengthAxisFraction <= 0) return 1;
-  const endAxisFraction = item.startAxisFraction + item.lengthAxisFraction;
-  return (endAxisFraction - item.labelStartAxisFraction) / item.lengthAxisFraction;
 }

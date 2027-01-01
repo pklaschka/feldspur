@@ -5,9 +5,14 @@ import type { ReactNode, Ref } from "react";
 import type { ProjectExportDefaults, SessionExportOutcome } from "../../../../shared/api/index.ts";
 import { ErrorNote, getShownError } from "../../../errors/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
-import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
+import {
+  diagnoseExportFailure,
+  DISK_FULL_CODE,
+  type ExportRoomActions,
+  getRepeatedRequest,
+  NOT_ENOUGH_SPACE_CODE,
+} from "../model/index.ts";
 import { RemedyButton } from "./RemedyButton.tsx";
-import { diagnoseExportFailure, DISK_FULL_CODE, NOT_ENOUGH_SPACE_CODE } from "./exportFailureDiagnosis.ts";
 import {
   DismissOutcomeButton,
   ExportBlockedNote,

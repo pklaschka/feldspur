@@ -152,7 +152,8 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   oder eine Datei nach oben schiebst, frage der Reihe nach:
   - Liegt das **Modell** bei dem, was damit arbeitet? Typen und reine Funktionen („Controller“ ist, was zeigt, ändert,
     liest oder sendet) gehören in einen Ordner `model` und hängen von nichts darüber ab (`feldspur/model-files`): was
-    eine Einheit allein braucht in ihren, was mehrere brauchen in den gemeinsamen (`apps/desktop/src/renderer/model`).
+    eine Einheit allein braucht in ihren, was mehrere brauchen in den gemeinsamen (`apps/desktop/src/renderer/model`). Was
+    dort liegen kann, liegt dort, auch wenn es erst eine Stelle braucht: so wird es gefunden statt neu geschrieben.
   - Läuft es **überall**, im Hauptprozess wie in der Oberfläche? Dann endet die Datei auf `.shared.ts` und bleibt bei
     ihrem Thema; der Ordner reicht sie über seine zweite Tür `index.shared.ts` weiter. Sie lädt nur ihresgleichen, nichts
     aus Node, Electron oder dem Browser (`feldspur/shared-files`). In `apps/desktop/src/shared` gilt das für jede Datei.

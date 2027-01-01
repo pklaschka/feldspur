@@ -4,6 +4,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { NothingToExportReason, ProjectExportOutcome } from "../../../shared/api/index.ts";
+import { isNotBegun } from "../model/index.ts";
 
 /** Why a session has nothing to export, after its name. */
 export const NOTHING_TO_EXPORT_TEXT = {
@@ -38,9 +39,4 @@ export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExport
     comment: "Heading of a dialog, and a message: the export of all sessions ended before all were written",
     message: "Nicht alle Einsätze sind fertig geworden",
   });
-}
-
-/** Whether the export folder could not be used at all, so that no session was begun. */
-export function isNotBegun({ exportFolderError, sessions }: ProjectExportOutcome): boolean {
-  return exportFolderError !== null && sessions.every(({ outcome }) => outcome.outcomeKind === "pending");
 }

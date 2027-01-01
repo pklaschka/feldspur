@@ -4,12 +4,17 @@
  */
 import { ErrorNote } from "../../../../../errors/index.ts";
 import { useShowClocksTaskFunction } from "../../../useOpenTask.ts";
-import { useSessionChangeMutation, type SessionChange } from "../../../useSessionChangeMutation.ts";
-import { getLikelyCause } from "./conflictChoices.ts";
+import { useSessionChangeMutation } from "../../../../../files/index.ts";
+import type { SessionChange } from "../../../useSessionChangeMutation.ts";
+import {
+  findDecisionPointOfFile,
+  getDecisionPoints,
+  getLikelyCause,
+  isOpenDecisionPoint,
+} from "../../../model/index.ts";
 import { ConflictDecisionForm } from "./decisionForm/index.ts";
 import { ConflictHeading } from "./ConflictHeading.tsx";
 import type { DecisionPointBodyProps } from "./ConflictInspector.tsx";
-import { findDecisionPointOfFile, getDecisionPoints, isOpenDecisionPoint } from "../decisionPoints.ts";
 import { DistanceLine } from "./DistanceLine.tsx";
 import { EvidenceBand } from "./EvidenceBand.tsx";
 import { LikelyCauseNote } from "./LikelyCauseNote.tsx";

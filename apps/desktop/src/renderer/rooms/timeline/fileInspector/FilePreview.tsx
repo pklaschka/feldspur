@@ -5,12 +5,13 @@ import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { Badge, EnlargeButton, Icon } from "../../../ui/index.ts";
-import { FilePictureLightbox, findRecordingRange, ScanPagePicture } from "../../../session/index.ts";
+import { FilePictureLightbox, ScanPagePicture } from "../../../session/index.ts";
+import { findRecordingRange } from "../../../model/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { TimelineVideoLightbox } from "./TimelineVideoLightbox.tsx";
 import { useVideoAtPlayhead } from "../playback/index.ts";
-import { hasLightboxPicture } from "../../../model/index.ts";
 import styles from "./FilePreview.module.css";
+import { type FileMediaKind, getFileMediaKind } from "../model/index.ts";
 
 /** The room's commands whose keys apply while a photo or scan is in the lightbox; ← and → page there. */
 const COMMANDS_IN_PICTURE_LIGHTBOX = [
@@ -18,17 +19,6 @@ const COMMANDS_IN_PICTURE_LIGHTBOX = [
   TIMELINE_COMMANDS.skipFiveSecondsBack,
   TIMELINE_COMMANDS.skipFiveSecondsForward,
 ];
-
-/** How a file's picture is shown in its sidebar. */
-const FILE_MEDIA_KINDS = {
-  /** A photo or an image scan, or a PDF scan of the diary: the image itself, or its first scan page. */
-  picture: "picture",
-  /** A video, at the frame under the playhead. */
-  video: "video",
-} as const satisfies Record<string, string>;
-
-/** How a file's picture is shown (`FILE_MEDIA_KINDS`). */
-type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
 
 /** How many device pixels wide the first page of a PDF scan is drawn: enough for the sidebar at any window zoom. */
 const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
@@ -164,10 +154,4 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
       onError={() => setHasVideoFailed(true)}
     />
   );
-}
-
-/** How the picture of a file is shown in its sidebar; `null` for a file without one (sound, a document). */
-function getFileMediaKind(source: SourceView): FileMediaKind | null {
-  if (hasLightboxPicture(source)) return "picture";
-  return source.sourceKind === "video" ? "video" : null;
 }

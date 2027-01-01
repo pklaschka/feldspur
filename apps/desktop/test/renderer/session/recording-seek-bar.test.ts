@@ -1,17 +1,17 @@
 /**
  * The times above the seek bar of a recording in the lightbox of a video
- * (`apps/desktop/src/renderer/session/video/recordingSeekBarTicks.ts`), and its transcript lines
+ * (`apps/desktop/src/renderer/session/model/recordingSeekBarTicks.ts`), and its transcript lines
  * (`recordingSeekBarTranscriptLines.ts`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import { getTranscriptLinesOfRecording } from "../../../src/renderer/model/index.ts";
+import { getTranscriptLinesOfRecording } from "../../../src/renderer/model/transcriptLines.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { getSessionPlainDateTimeMs } from "../../../src/renderer/gallery/fixtures/material-fixture.ts";
-import { getRecordingSeekBarTicks } from "../../../src/renderer/session/video/recordingSeekBarTicks.ts";
+import { getRecordingSeekBarTicks } from "../../../src/renderer/session/model/recordingSeekBarTicks.ts";
 import {
   findTranscriptLineNear,
   formatTranscriptLineBeginning,
-} from "../../../src/renderer/session/video/recordingSeekBarTranscriptLines.ts";
+} from "../../../src/renderer/session/model/recordingSeekBarTranscriptLines.ts";
 
 describe("the times above the seek bar of a recording", () => {
   it("are round times of day, two minutes apart for a quarter of an hour", () => {

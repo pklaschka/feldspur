@@ -3,15 +3,14 @@
  * them in step. Together they start after a short warm-up (`JointStart`); a recording the playhead reaches later is
  * loaded in time and comes in right then. No React in here; `usePlayer` moves the playhead and asks frame by frame.
  */
-import { SECOND_DURATION_MS, type PlainDateTimeMs, type MonotonicMs } from "@feldspur/core/time";
+import { type MonotonicMs, type PlainDateTimeMs, SECOND_DURATION_MS } from "@feldspur/core/time";
 import {
   findRecordingsAt,
   findRecordingsNear,
   getMediaSecondsAt,
   type PlayableRecording,
-  releaseSound,
-  type Sound,
-} from "../../../session/index.ts";
+} from "../../../model/index.ts";
+import { releaseSound, type Sound } from "../../../session/index.ts";
 import { type CuableMediaElement, CuedMedia, JointStart, LeadingMedia, StartLatency } from "../../../sound/index.ts";
 
 /** What the axis needs of a media element. `HTMLAudioElement` fits; a test hands in its own. */

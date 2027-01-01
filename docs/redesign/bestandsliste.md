@@ -137,7 +137,7 @@ Abschnitt „Arbeitsbereich und Uhren“.
 | [x] | Textfelder wachsen mit; die Liste läuft der Wiedergabe nach; Zeilen zeichnen nur bei Änderung neu          | `Transcriber.tsx`, `transcriber/Line.tsx`   | `rooms/transcription`                                                                                     |
 | [x] | Übersichtsleiste über die ganze Aufnahme, per Tastatur erreichbar                                          | `transcriber/Scrubber.tsx`                  | `rooms/transcription`, `recording/waveform/WaveformOverview.tsx`; Tastatur über den Regler der Wellenform |
 | [x] | Fremde Zeilen gleichzeitig laufender Aufnahmen stehen dazwischen                                           | `transcriber/OtherLineItem.tsx`, `items.ts` | `rooms/transcription`; `items.ts` wird übernommen                                                         |
-| [x] | Notizen als Band in der Wellenform                                                                         | `Notes.tsx`, `Waveform.tsx`                 | `rooms/transcription`, `recording/waveform/waveformMarks.ts`                                              |
+| [x] | Notizen als Band in der Wellenform                                                                         | `Notes.tsx`, `Waveform.tsx`                 | `rooms/transcription`, `model/recording/waveformMarks.ts`                                                 |
 | [x] | Import fertiger Transkripte, mit Stand in der Detailleiste                                                 | `inspector/Transcript.tsx`                  | `rooms/transcription` (Stand in der Liste links)                                                          |
 
 ## Vorschau (`rooms/preview`, Stufe 7)

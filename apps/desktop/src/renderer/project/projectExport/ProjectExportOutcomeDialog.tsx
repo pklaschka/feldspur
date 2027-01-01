@@ -13,15 +13,13 @@ import { EXPORT_FOLDER_GONE_TEXT } from "../../i18n/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, Note } from "../../ui/index.ts";
 import { ProjectExportOutcomeRow } from "./ProjectExportOutcomeRow.tsx";
-import { getProjectExportOutcomeTitle, isNotBegun } from "./projectExportTexts.ts";
+import { getProjectExportOutcomeTitle } from "./projectExportTexts.ts";
+import { isNotBegun, isReadmeWritten } from "../model/index.ts";
 import { useIsExportRunning } from "./useIsExportRunning.ts";
 import { useProjectExportDefaults } from "./defaults/index.ts";
 import { useProjectExportOutcome } from "./useProjectExportOutcome.ts";
 import { useStartProjectExportFunction } from "./useStartProjectExportFunction.ts";
 import styles from "./ProjectExportOutcomeDialog.module.css";
-
-/** Start of the name of the readme among the files the export wrote on top of the sessions' folders. */
-const README_NAME_START = "LIESMICH";
 
 /**
  * Shows itself as soon as an export of all sessions has ended and until it is closed; then the main process forgets how
@@ -223,9 +221,4 @@ function useFolderLinks() {
     isFolderMissing: showFolderMutation.data === false || showPathToFixMutation.data === false,
     error: showFolderMutation.error ?? openReadmeMutation.error ?? showPathToFixMutation.error,
   };
-}
-
-/** Whether this export wrote the readme that describes all sessions. */
-function isReadmeWritten({ files }: ProjectExportOutcome) {
-  return files.some((fileName) => fileName.startsWith(README_NAME_START));
 }

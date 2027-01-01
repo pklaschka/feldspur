@@ -1,8 +1,8 @@
-import { getRecordingsPlainDateTimeRange, toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
+import { getRecordingsPlainDateTimeRange, type PlainDateTimeMs, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import type { SessionView } from "../../../shared/api/index.ts";
-import { getTimeZones, formatZoneName } from "../../i18n/index.ts";
+import { formatZoneName, getTimeZones } from "../../i18n/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { announce, Button, Dialog, Field, SAVED, SavedMark, Select, TextInput } from "../../ui/index.ts";
 import { ExtraFields } from "./ExtraFields.tsx";
@@ -11,9 +11,9 @@ import { SessionDataset } from "./SessionDataset.tsx";
 import {
   getSessionPatch,
   parseLookbackMinutes,
-  toSessionDetailsDraft,
   type SessionDetailsDraft,
-} from "./sessionDetailsDraft.ts";
+  toSessionDetailsDraft,
+} from "../model/index.ts";
 import { useSessionMutations } from "./useSessionMutations.ts";
 import styles from "./SessionDetailsForm.module.css";
 

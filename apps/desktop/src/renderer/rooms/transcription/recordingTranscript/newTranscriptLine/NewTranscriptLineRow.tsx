@@ -6,7 +6,7 @@ import { Button, Kbd, TextArea, Tooltip, useFieldTooltipHandlers } from "../../.
 import { NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../../textFields/index.ts";
 import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
 import { RecordingPointTime } from "../../subject/index.ts";
-import type { NewTranscriptLine } from "./newTranscriptLineDraft.ts";
+import type { NewTranscriptLine } from "../../model/index.ts";
 import { TranscriptLineSpeakerInput } from "../editedTranscriptLine/index.ts";
 import { useNewTranscriptLineTyping } from "./useNewTranscriptLineTyping.ts";
 import styles from "./NewTranscriptLineRow.module.css";

@@ -1,20 +1,5 @@
 /** Door of `scan`: the pages of a scanned field diary. */
-export {
-  type DiaryEntryFrameBox,
-  getFileDiaryEntryFrameBox,
-  getShownDiaryEntryFrameBox,
-} from "./diaryEntryFrameBox.ts";
-export {
-  DIARY_ENTRY_FRAME_NUDGE_DIRECTIONS,
-  type DiaryEntryFrameEditMode,
-  type DiaryEntryFrameNudgeKey,
-} from "./diaryEntryFrameEditModes.ts";
-export {
-  DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE,
-  DIARY_ENTRY_FRAME_KEY_ATTRIBUTE,
-  findDiaryEntryFrameByKey,
-  getDiaryEntryFrameKey,
-} from "./DiaryEntryFrameOutline.tsx";
+export { DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE, DIARY_ENTRY_FRAME_KEY_ATTRIBUTE } from "./DiaryEntryFrameOutline.tsx";
 export { DiaryEntryFrameOutlines, type DiaryEntryFrameOutlinesEditing } from "./DiaryEntryFrameOutlines.tsx";
 export { FilePictureLightbox } from "./FilePictureLightbox.tsx";
 export { ScanPagePicture, type ScanPagePictureProps } from "./ScanPagePicture.tsx";

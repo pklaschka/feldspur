@@ -3,12 +3,15 @@ import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { SessionView } from "../../../../shared/api/index.ts";
-import { formatMoment, getMinimapMarks, Minimap, type MinimapSeekDirection } from "../../../session/index.ts";
+import { formatMoment, Minimap } from "../../../session/index.ts";
+import { getContentRange, getMinimapMarks, type MinimapSeekDirection } from "../../../model/index.ts";
 import { announce } from "../../../ui/index.ts";
-import { findNextRecordingPoint, findRecordingPointAtPlainDateTimeMs } from "./minimapSeek.ts";
+import {
+  findNextRecordingPoint,
+  findRecordingPointAtPlainDateTimeMs,
+  type TranscriptionSubject,
+} from "../model/index.ts";
 import type { RecordingPlayer } from "../recordingPlayer/index.ts";
-import { getContentRange } from "../../../model/index.ts";
-import type { TranscriptionSubject } from "../model/index.ts";
 import styles from "./TranscriptionMinimap.module.css";
 
 /** Properties of `TranscriptionMinimap`. */

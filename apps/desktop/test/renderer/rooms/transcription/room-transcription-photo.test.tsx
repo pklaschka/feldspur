@@ -15,15 +15,15 @@ import {
 } from "../../../../src/renderer/gallery/transcription/transcription-diary-fixture.ts";
 import {
   DESCRIBED_PHOTO_ID,
-  STACKED_PHOTO_IDS,
   getViewWithChangedSources,
   PHOTO_DESCRIPTION,
   PHOTO_VIEW,
+  STACKED_PHOTO_IDS,
   UNDESCRIBED_PHOTO_ID,
   VIEW_WITH_STACKED_PHOTOS,
 } from "../../../../src/renderer/gallery/transcription/transcription-photo-fixture.ts";
-import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
-import { searchTranscription } from "../../../../src/renderer/rooms/transcription/list/transcriptionSearch.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
+import { searchTranscription } from "../../../../src/renderer/rooms/transcription/model/list/transcriptionSearch.ts";
 import { transcription } from "../../../../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../../../../src/shared/api/index.ts";
 import {

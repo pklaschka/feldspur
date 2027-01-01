@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { SessionView } from "../../../../../../shared/api/index.ts";
 import { timeline } from "../../../store.ts";
-import { type AnchorRefinement, findAnchorRefinement } from "../../../model/index.ts";
+import { type AnchorRefinement, findRefinementById } from "../../../model/index.ts";
 
 /**
  * The anchor that is finely aligned in the task panel (“Feinabgleich”), as the room's store names it: a set anchor,
@@ -21,16 +21,4 @@ export function useAnchorRefinement(sessionView: SessionView): AnchorRefinement 
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
   return anchorRefinement;
-}
-
-/** A set anchor by its id, or the suggestion of that id, as fine alignment sees it; `null` when it cannot be aligned. */
-export function findRefinementById(sessionView: SessionView, anchorId: string): AnchorRefinement | null {
-  const anchor = sessionView.anchors.find((candidate) => candidate.id === anchorId);
-  // How far the clock is off by this anchor alone, as the main process says; with several anchors for one device
-  // the device's offset follows only one of them.
-  if (anchor) return findAnchorRefinement(anchor, sessionView, anchor.anchorOffsetMs);
-  const proposal = sessionView.proposals.find((candidate) => candidate.anchorId === anchorId);
-  return proposal
-    ? findAnchorRefinement({ ...proposal, id: proposal.anchorId }, sessionView, proposal.anchorOffsetMs)
-    : null;
 }

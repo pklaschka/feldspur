@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { ScanPageView, SessionView } from "../../../../../shared/api/index.ts";
-import type { DiaryTaskSearch } from "./diaryTaskSearch.ts";
-import { findDiaryPlace, type DiaryPlace } from "./scanPages.ts";
+import { type DiaryPlace, type DiaryTaskSearch, findDiaryPlace } from "../../model/index.ts";
 
 /** What `useDiaryPlace` gives the task “Tagebuch”. */
 export interface DiaryPlaceInAddress {

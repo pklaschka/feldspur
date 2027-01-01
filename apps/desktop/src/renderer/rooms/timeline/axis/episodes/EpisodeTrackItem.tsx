@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { toCSSVars } from "../../../../ui/index.ts";
 import type { EpisodeEdge } from "../../../../../shared/api/index.ts";
-import { clampEdgePlainDateTimeMs } from "./episodes.ts";
-import { useEdgeMove, type EdgeGripHandlers, type EdgeMoveInput } from "./useEdgeMove.ts";
+import { clampEdgePlainDateTimeMs } from "../../model/index.ts";
+import { type EdgeGripHandlers, type EdgeMoveInput, useEdgeMove } from "./useEdgeMove.ts";
 import { formatPercent, getAxisFraction, toHourMinutePlainTimeString } from "../../../../model/index.ts";
 import styles from "./EpisodeTrackItem.module.css";
 

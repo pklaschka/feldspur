@@ -11,7 +11,7 @@ import type {
   RecordingMediaPlayerOptions,
   RecordingPlayerSession,
 } from "../../../../../src/renderer/rooms/transcription/recordingPlayer/recordingMediaPlayerOptions.ts";
-import type { PlayableRecording } from "../../../../../src/renderer/session/index.ts";
+import type { PlayableRecording } from "../../../../../src/renderer/model/playback/playableRecordings.ts";
 
 /** The open recording: ten minutes, starting at second 1000 of the time axis. */
 const DURATION_MS = 600_000;

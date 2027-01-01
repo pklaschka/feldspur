@@ -1,12 +1,12 @@
 /**
  * The files that lie uncertain, as the lead of the room “Vorschau” counts them
- * (`rooms/preview/uncertainPlacementNote/uncertainPlacements.ts`).
+ * (`rooms/preview/model/uncertainPlacements.ts`).
  */
 import type { SourceKind } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { createSourceView } from "../../../../src/renderer/gallery/fixtures/material-fixture.ts";
-import { findUncertainPlacements } from "../../../../src/renderer/rooms/preview/uncertainPlacementNote/uncertainPlacements.ts";
+import { findUncertainPlacements } from "../../../../src/renderer/rooms/preview/model/uncertainPlacements.ts";
 import type { DeviceView, SessionView, SourceView } from "../../../../src/shared/api/index.ts";
 
 const UNSYNCED_PHONE = createDevice("phone");

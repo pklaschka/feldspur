@@ -1,15 +1,14 @@
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useId, type ReactNode } from "react";
+import { type ReactNode, useEffect, useId } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { Caption } from "../../../ui/index.ts";
 import { focusByAttribute } from "../textFields/index.ts";
 import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { sourceNoteEdits } from "./sourceNoteEdits.ts";
-import { getSourceNotesOfRecording } from "./sourceNoteRange.ts";
+import { getSavedSourceNoteDraft, getSourceNotesOfRecording } from "../model/index.ts";
 import { NEW_SOURCE_NOTE_LINK_ATTRIBUTE, NewSourceNote } from "./NewSourceNote.tsx";
 import { SOURCE_NOTES_ATTRIBUTE, SourceNoteEditor } from "./SourceNoteEditor.tsx";
 import { SourceNoteRow } from "./SourceNoteRow.tsx";
-import { getSavedSourceNoteDraft } from "./useSourceNoteEditing.ts";
 import styles from "./SourceNotes.module.css";
 
 /** Properties of `SourceNotes`. */

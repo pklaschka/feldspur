@@ -7,25 +7,22 @@ import { i18n } from "@lingui/core";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { setLocale } from "../../../../src/renderer/i18n/index.ts";
-import {
-  createExportStandIns,
-  resetRoomStores,
-  type ExportStandInOptions,
-} from "../../../../src/renderer/platform/index.ts";
+import { setLocale } from "../../../../src/renderer/i18n/locale.ts";
+import { createExportStandIns, type ExportStandInOptions } from "../../../../src/renderer/platform/mocks/mockExport.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
 import { formatStaleReason } from "../../../../src/renderer/rooms/export/status/staleReasons/staleReasonText.ts";
 import { formatMomentCitation } from "../../../../src/renderer/rooms/export/citationText.ts";
-import { getExportFileListRows } from "../../../../src/renderer/rooms/export/exportFileList/exportFileListRows.ts";
-import { getExportRoomState, isOnlyTextChanged } from "../../../../src/renderer/rooms/export/exportRoomState.ts";
-import { diagnoseExportFailure } from "../../../../src/renderer/rooms/export/status/exportFailureDiagnosis.ts";
+import { getExportFileListRows } from "../../../../src/renderer/rooms/export/model/exportFileListRows.ts";
+import { getExportRoomState, isOnlyTextChanged } from "../../../../src/renderer/rooms/export/model/exportRoomState.ts";
+import { diagnoseExportFailure } from "../../../../src/renderer/rooms/export/model/exportFailureDiagnosis.ts";
 import type {
-  StaleExportReason,
-  LastSessionExport,
   ExportRun,
+  LastSessionExport,
   OutcomeMatchedExport,
-  SessionExportOutcomeWithoutStartDefaults,
   SessionExportOutcome,
+  SessionExportOutcomeWithoutStartDefaults,
   SessionExportOverview,
+  StaleExportReason,
 } from "../../../../src/shared/api/index.ts";
 import { click, closeApps, getToasts, openApp, settle } from "../../shell/shell-app.tsx";
 

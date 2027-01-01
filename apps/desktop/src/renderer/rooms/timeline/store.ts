@@ -5,8 +5,7 @@
  * Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
-import type { TimelineTaskId } from "./taskPaths.ts";
-import type { PendingAnchor, RememberedViewport, TaskPanelFlow } from "./model/index.ts";
+import type { PendingAnchor, RememberedViewport, TaskPanelFlow, TimelineTaskId } from "./model/index.ts";
 
 /** What the room remembers while a session is open. */
 export interface TimelineState {
@@ -135,22 +134,6 @@ export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): 
  */
 export function hasNoRecordingToPlay(state: TimelineState): boolean {
   return state.taskPanelFlow?.kind === "anchor" && state.anchorFlowPlayedFileId === null;
-}
-
-/**
- * The recordings the axis lets sound: all that can, or the one chosen under “Ton hören von” below a video in the lightbox.
- * Each keeps the volume that applies to it.
- *
- * @param onlyAudibleSourceId The chosen recording (`TimelineState.onlyAudibleSourceId`); `null` for all. One that cannot
- *   sound (it has no place on the axis any more) leaves the axis silent.
- */
-export function getAudibleRecordings<Recording extends { sourceId: string }>(
-  playableRecordings: readonly Recording[],
-  onlyAudibleSourceId: string | null,
-): readonly Recording[] {
-  return onlyAudibleSourceId === null
-    ? playableRecordings
-    : playableRecordings.filter((recording) => recording.sourceId === onlyAudibleSourceId);
 }
 
 /**

@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, what the axis shows of a change to a device's clock
- * (`apps/desktop/src/renderer/rooms/timeline/axis/placementPreview/placementPreview.ts`): the first point of the anchor that is being set,
+ * (`apps/desktop/src/renderer/rooms/timeline/model/axis/placementPreview.ts`): the first point of the anchor that is being set,
  * where the device's files would move, and where they lay before a clock was synced.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../../../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { resetRoomStores } from "../../../../../../src/renderer/platform/index.ts";
+import { resetRoomStores } from "../../../../../../src/renderer/platform/roomStore.ts";
 import {
   getJustSyncedPlacementPreview,
   getPendingAnchorPlacementPreview,
-} from "../../../../../../src/renderer/rooms/timeline/axis/placementPreview/placementPreview.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/axis/placementPreview.ts";
 import { click, closeApps, openApp, type } from "../../../../shell/shell-app.tsx";
 import { getTracks, type TimelineItem } from "../../../../../../src/renderer/rooms/timeline/model/tracks.ts";
 import { getAxisRange } from "../../../../../../src/renderer/model/axisRange.ts";

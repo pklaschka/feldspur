@@ -1,9 +1,9 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 import { KEY_STEP_DURATION_MS, LARGE_KEY_STEP_DURATION_MS, SEEK_KEY_TARGETS } from "../../../../session/index.ts";
 import { transcription } from "../../store.ts";
 import type { RecordingPlayer } from "../../recordingPlayer/index.ts";
 import { WAVEFORM_OVERVIEW_ATTRIBUTE } from "./WaveformOverview.tsx";
-import { getMediaMsAtWaveformFraction, getWaveformWindow } from "./waveformWindow.ts";
+import { getMediaMsAtWaveformFraction, getWaveformWindow } from "../../model/index.ts";
 
 /** The stretch of the recording a press maps onto while the pointer stays down: from edge to edge of what it hit. */
 interface SeekDrag {

@@ -19,20 +19,20 @@
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
-import { getCalendarAxis, formatHourLabel } from "@feldspur/media/field-calendar";
-import { useRef, useState, type RefObject } from "react";
+import { formatHourLabel, getCalendarAxis } from "@feldspur/media/field-calendar";
+import { type RefObject, useRef, useState } from "react";
 import type { OverviewSession } from "../../../../shared/api/index.ts";
 import { useCommandInfo } from "../../../commands/index.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../../../platform/index.ts";
-import { Button, Icon, LinkButton, toCSSVars, Sheet, Switch } from "../../../ui/index.ts";
+import { Button, Icon, LinkButton, Sheet, Switch, toCSSVars } from "../../../ui/index.ts";
 import {
-  getCalendarDays,
-  formatFromDayStartMsLabel,
-  groupSessionsByPlace,
-  getAxisPercent,
   type Axis,
-} from "./calendar.ts";
+  formatFromDayStartMsLabel,
+  getAxisPercent,
+  getCalendarDays,
+  groupSessionsByPlace,
+} from "../../model/index.ts";
 import { CalendarRow } from "./CalendarRow.tsx";
 import { SESSION_COMMANDS } from "../../commands.ts";
 import { FieldCalendarLegend } from "./FieldCalendarLegend.tsx";

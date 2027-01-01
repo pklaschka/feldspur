@@ -4,15 +4,16 @@
  */
 import { formatDuration, SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FocusEvent, type PointerEvent } from "react";
+import { type FocusEvent, type PointerEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { showTooltipAt, toCSSVars, Tooltip } from "../../ui/index.ts";
 import type { VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 import { KEY_STEP_DURATION_MS } from "./recordingSeekKeys.ts";
 import {
+  clampToRecording,
   findTranscriptLineNear,
   formatTranscriptLineBeginning,
   type SeekBarTranscriptLine,
-} from "./recordingSeekBarTranscriptLines.ts";
+} from "../model/index.ts";
 import { formatPercent, getPlainDateTimeMsAtMediaMs } from "../../model/index.ts";
 import styles from "./SeekBarPointerTooltip.module.css";
 
@@ -174,11 +175,6 @@ export function findSeekBarPointerPlace(event: PointerEvent<Element>): SeekBarPo
     recordingFraction: clampToRecording((event.clientX - seekBarBounds.left) / seekBarBounds.width),
     seekBarWidthPx: seekBarBounds.width,
   };
-}
-
-/** A fraction of the recording's length, kept within the recording (0 … 1). */
-export function clampToRecording(recordingFraction: number): number {
-  return Math.min(1, Math.max(0, recordingFraction));
 }
 
 /** What the tooltip says: time of day and position, and below them the beginning of the transcript line pointed at. */

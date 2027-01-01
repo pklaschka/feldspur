@@ -1,8 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { FilterChips } from "../../../../ui/index.ts";
-import { filterDecisionPoints, isOpenDecisionPoint, type DecisionPoint } from "./decisionPoints.ts";
-import { DECISION_POINT_FILTERS, type DecisionPointFilter } from "./decisionsTaskSearch.ts";
+import {
+  DECISION_POINT_FILTERS,
+  type DecisionPoint,
+  type DecisionPointFilter,
+  filterDecisionPoints,
+  isOpenDecisionPoint,
+} from "../../model/index.ts";
 import styles from "./DecisionPointFilters.module.css";
 
 /** The chip without a filter; no kind of decision point is called so. */

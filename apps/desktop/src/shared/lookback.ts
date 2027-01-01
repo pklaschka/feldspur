@@ -1,7 +1,7 @@
 /**
  * The limit of the diary's lookback (“Rückblick”): how far before its noted-at time an entry may reach. Shared so that
  * the fields that take it (`DiaryEntryTimeFields` on the entry card, the dialog “Einsatzdaten” in
- * `renderer/project/sessionDetails/sessionDetailsDraft.ts`) and the main process that stores it (`main/diary/diary.ts`) know the same
+ * `renderer/project/model/sessionDetailsDraft.ts`) and the main process that stores it (`main/diary/diary.ts`) know the same
  * limit.
  */
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";

@@ -4,7 +4,7 @@
  */
 import type { DiaryEntryView } from "../../../../../shared/api/index.ts";
 import { askBeforeLosingText, createRoomStore } from "../../../../platform/index.ts";
-import { getSavedDiaryEntryDraft, isSameDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
+import { type DiaryEntryDraft, getSavedDiaryEntryDraft, isSameDiaryEntryDraft } from "../../model/index.ts";
 
 /** A draft on its way to the project, or one that did not get there. */
 export interface UnsavedDiaryEntryDraft {

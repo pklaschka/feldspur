@@ -20,16 +20,20 @@ import {
   DiaryEntryTileStrip,
   DiaryTranscriptionStepButtons,
   type DiaryTranscriptionSteps,
-  isInSessionTranscript,
   useDiaryTranscriptionSteps,
 } from "./entryNavigation/index.ts";
+import {
+  getDiaryEntryPlaceOnScan,
+  isContextDiaryEntry,
+  isContextTextWithoutScan,
+  isInSessionTranscript,
+} from "../model/index.ts";
 import { DiaryTranscriptionBar } from "./DiaryTranscriptionBar.tsx";
 import { MentionedBy } from "./ReferenceLine.tsx";
 import { DiaryEntryScan } from "./scan/index.ts";
 import { DiaryTranscriptionFooter } from "./DiaryTranscriptionFooter.tsx";
 import { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
 import { ContextTextDeleteButton, useEmptyContextTextRemoval } from "./contextText/index.ts";
-import { getDiaryEntryPlaceOnScan, isContextDiaryEntry, isContextTextWithoutScan } from "../model/index.ts";
 import styles from "./DiaryTranscriptionSheet.module.css";
 
 /** Properties of `DiaryTranscriptionSheet`. */

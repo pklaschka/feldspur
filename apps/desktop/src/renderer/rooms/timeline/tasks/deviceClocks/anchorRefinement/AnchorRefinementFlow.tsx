@@ -1,29 +1,30 @@
 import { Trans } from "@lingui/react/macro";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { SessionView } from "../../../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../../../errors/index.ts";
 import { getEnvelopesQuery, getReadEnvelopeQuery, usePlatform } from "../../../../../platform/index.ts";
-import type { AnchorPlaceEnvelopes } from "./anchorPlace.ts";
-import { AnchorPlaceStrip } from "./anchorPlaceStrip/index.ts";
-import { DeviceClockHelp } from "../DeviceClockHelp.tsx";
 import {
+  type AnchorPlaceEnvelopes,
+  type AnchorRefinement,
   getAnchorRefinementAtPlace,
+  getDraftUncertaintyMs,
+  type RefinementDraft,
   toRefinedAnchorInput,
   VISIBLE_DURATIONS_MS,
   type VisibleDuration,
-} from "./anchorRefinement.ts";
+} from "../../../model/index.ts";
+import { AnchorPlaceStrip } from "./anchorPlaceStrip/index.ts";
+import { DeviceClockHelp } from "../DeviceClockHelp.tsx";
 import { AnchorRefinementControls } from "./AnchorRefinementControls.tsx";
 import { AnchorRefinementResult } from "./AnchorRefinementResult.tsx";
 import { AnchorRefinementWaveforms } from "./waveforms/index.ts";
-import type { Envelope } from "../../../../../session/index.ts";
-import { getDraftUncertaintyMs, type RefinementDraft } from "./refinementDraft.ts";
+import type { Envelope } from "../../../../../model/index.ts";
 import { TaskPanelFlowHeader } from "../../taskParts/index.ts";
 import { useLoudSpotChoice } from "./useLoudSpotChoice.ts";
 import { useRefinementDraft } from "./useRefinementDraft.ts";
-import { useSessionChangeMutation } from "../../../useSessionChangeMutation.ts";
-import type { AnchorRefinement } from "../../../model/index.ts";
+import { useSessionChangeMutation } from "../../../../../files/index.ts";
 import styles from "./AnchorRefinementFlow.module.css";
 
 /** Properties of `AnchorRefinementFlow`. */

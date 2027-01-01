@@ -3,14 +3,14 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type {
-  ProjectExportDefaults,
   ExportFileKind,
   MontagePosition,
+  ProjectExportDefaults,
   SessionExportOverview,
 } from "../../../../shared/api/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
 import { Caption, Checkbox, Icon, Sheet } from "../../../ui/index.ts";
-import type { ExportFileListRow } from "./exportFileListRows.ts";
+import type { ExportFileListRow } from "../model/index.ts";
 import { EXPORT_FILE_PROGRESS_MARK_TEXT, ExportFileProgressMarkSign } from "./ExportFileProgressMarkSign.tsx";
 import { MontageVideoPurpose, SessionTranscriptPurpose, ViewerNeedsVideoNote } from "./ExportFilePurpose.tsx";
 import { ExportFileRow } from "./ExportFileRow.tsx";

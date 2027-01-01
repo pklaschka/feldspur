@@ -22,6 +22,7 @@
 import { attachMiddleButtonPan } from "./middleButtonPan.ts";
 import {
   areAxisPartsTouching,
+  type AxisPart,
   clampPxPerMinute,
   findMiddleOfAllInSight,
   getAxisFractionAtScrollLeft,
@@ -31,16 +32,17 @@ import {
   getScrollablePart,
   getScrolledFraction,
   getScrollLeftPx,
+  getTickStep,
   getViewportStartAxisFraction,
   getWheelZoomFactor,
   getZoomRange,
+  type KeptAxisFraction,
+  type RememberedViewport,
+  type TickStep,
   toSliderFraction,
   WHOLE_AXIS_PART,
-  type AxisPart,
-  type KeptAxisFraction,
   type ZoomRange,
-} from "./axis.ts";
-import { getTickStep, type TickStep } from "./ruler.ts";
+} from "../model/index.ts";
 import {
   type AxisRange,
   clampToRange,
@@ -48,7 +50,6 @@ import {
   getAxisFraction,
   getPlainDateTimeMsAtAxisFraction,
 } from "../../../model/index.ts";
-import type { RememberedViewport } from "../model/index.ts";
 
 /** What the viewport shows right now: its zoom and its visible part. */
 interface TimelineViewState {

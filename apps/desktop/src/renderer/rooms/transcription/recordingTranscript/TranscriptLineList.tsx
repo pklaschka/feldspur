@@ -1,10 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import { useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useId, useRef } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api/index.ts";
 import { Button } from "../../../ui/index.ts";
 import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
 import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
-import type { TranscriptListItem } from "./externalTranscriptItems.ts";
+import type { TranscriptListItem } from "../model/index.ts";
 import {
   TranscriptLineRow,
   TranscriptLineTooltips,

@@ -6,8 +6,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DIARY_ENTRY_WITHOUT_SCAN } from "../../../../../src/renderer/gallery/fixtures/timeline-diary-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "../../../../../src/renderer/gallery/transcription/transcription-fixture.ts";
-import { getDiaryTranscriptionTally } from "../../../../../src/renderer/rooms/transcription/diary/entryNavigation/diaryTranscriptionTally.ts";
-import { getDiaryListItems } from "../../../../../src/renderer/rooms/transcription/list/sections/transcriptionListItems.ts";
+import { getDiaryTranscriptionTally } from "../../../../../src/renderer/rooms/transcription/model/diary/diaryTranscriptionTally.ts";
+import { getDiaryListItems } from "../../../../../src/renderer/rooms/transcription/model/list/transcriptionListItems.ts";
 import type { DiaryEntryView, SessionView } from "../../../../../src/shared/api/index.ts";
 import {
   getDiaryEntryPlaceOnScan,

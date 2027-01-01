@@ -12,16 +12,16 @@ import { TimeEntry } from "../../../../files/index.ts";
 import { TIMELINE_COMMANDS } from "../../commands.ts";
 import { useTaskSessionView } from "../taskParts/index.ts";
 import {
+  type DecisionsTaskSearch,
+  type FileDecisionPoint,
   filterDecisionPoints,
   hasConflictInspector,
   isOpenDecisionPoint,
-  type DecisionPoint,
-  type FileDecisionPoint,
-} from "./decisionPoints.ts";
+  isShownDecisionPoint,
+} from "../../model/index.ts";
 import { DecisionKeyHint, useDecisionKeyHint } from "./DecisionKeyHint.tsx";
 import { DecisionPointFilters } from "./DecisionPointFilters.tsx";
 import { DecisionPointRow } from "./rows/index.ts";
-import type { DecisionsTaskSearch } from "./decisionsTaskSearch.ts";
 import { takeDecisionPointFocusRequest, useDecisionPointFocusSerial } from "./decisionPointFocus.ts";
 import { useDecisionPointActionsMutation } from "./useDecisionPointActionsMutation.ts";
 import { useDecisionPoints } from "./useDecisionPoints.ts";
@@ -162,11 +162,4 @@ function useListFocus(shownDecisionPoint: FileDecisionPoint | null) {
     }
   }, [focusSerial, rowDecisionPointId, isListTarget]);
   return ref;
-}
-
-/** Whether a row is that of the decision point shown; one that waits for a clock is never shown by itself. */
-function isShownDecisionPoint(decisionPoint: DecisionPoint, shownDecisionPoint: FileDecisionPoint | null): boolean {
-  return (
-    shownDecisionPoint !== null && decisionPoint.kind !== "waitsForClock" && decisionPoint.id === shownDecisionPoint.id
-  );
 }

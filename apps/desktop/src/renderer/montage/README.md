@@ -9,15 +9,14 @@ Dokument ohne React. Über die Tür von `session` lüde sie die Stylesheets alle
 deshalb nichts aus anderen Modulen ein, nur Typen aus `shared` und die Pakete, und jeder darf es über `index.ts`
 einbinden (`feldspur/module-boundaries`, Tabelle in `../README.md`).
 
-| Datei                              | Aufgabe                                                                                                                                |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `shots.ts`                         | der laufende Abschnitt an einer Stelle (`findShotIndexAt`), die Aufnahmen, die die Montage spielt (`getMontagePreviewMediaBySourceId`) |
-| `overlayFrameAt.ts`                | die Einblendung an einer Stelle (`getOverlayFrameAt`)                                                                                  |
-| `momentText.ts`                    | Tag, Uhrzeit und Zeitzone eines Moments (`createMomentFormatter`), gleich in Vorschau und Montagevideo                                 |
-| `montageOverlayPNGs.ts`            | die Leisten als PNG, eins je Moment (`renderMontageOverlayPNGs`)                                                                       |
-| `montageOverlay.ts`                | zeichnet die Leisten auf ein Canvas (`createMontageOverlayPainter`)                                                                    |
-| `canvasText.ts`, `overlayStyle.ts` | Text auf dem Canvas kürzen und umbrechen; Farben und Schrift aus den Tokens                                                            |
-| `index.ts`                         | die Tür                                                                                                                                |
+| Datei                              | Aufgabe                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `overlayFrameAt.ts`                | die Einblendung an einer Stelle (`getOverlayFrameAt`)                                                  |
+| `momentText.ts`                    | Tag, Uhrzeit und Zeitzone eines Moments (`createMomentFormatter`), gleich in Vorschau und Montagevideo |
+| `montageOverlayPNGs.ts`            | die Leisten als PNG, eins je Moment (`renderMontageOverlayPNGs`)                                       |
+| `montageOverlay.ts`                | zeichnet die Leisten auf ein Canvas (`createMontageOverlayPainter`)                                    |
+| `canvasText.ts`, `overlayStyle.ts` | Text auf dem Canvas kürzen und umbrechen; Farben und Schrift aus den Tokens                            |
+| `index.ts`                         | die Tür                                                                                                |
 
 `getOverlayFrameAt(montagePreviewShot, montageMs)` liefert Uhrzeit, Art des Abschnitts, die laufenden Videos und die
 Tonquellen ohne eigenes Bild, in ganzen Sekunden ab Beginn des Abschnitts wie im Montagevideo.

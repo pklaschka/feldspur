@@ -1,9 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { announce, getTooltipProps, Select, Tooltip } from "../../ui/index.ts";
-import { getAudioSourceCandidatesOfSession } from "../audioSources.ts";
-import { getFileNameWithoutExtension } from "../../model/index.ts";
+import { getCandidateSources, getFileNameWithoutExtension } from "../../model/index.ts";
 import styles from "./AudioSourceSelect.module.css";
 
 /** Properties of `AudioSourceSelect`. */
@@ -141,11 +140,4 @@ function useAnnounceAudibleSoundFunction(): (audioSourceLabel: string | null) =>
             message: `Ton von ${audioSourceLabel}`,
           }),
     );
-}
-
-/** The other recordings whose sound can be chosen for the shown one, as the files of the session. */
-function getCandidateSources(sessionView: Pick<SessionView, "sources">, source: SourceView): SourceView[] {
-  return getAudioSourceCandidatesOfSession(sessionView, source).flatMap(
-    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
-  );
 }

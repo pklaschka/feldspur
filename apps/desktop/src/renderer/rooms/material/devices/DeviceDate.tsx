@@ -2,16 +2,17 @@
  * The dialog “Datum der Geräteuhr war falsch” of a device: for a clock that stood on a wrong day, as after a battery
  * change or when it was never set.
  */
-import { addDays, countDaysBetween, toPlainDateString } from "@feldspur/core/time";
+import { countDaysBetween } from "@feldspur/core/time";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId, useState, type FormEvent } from "react";
+import { type FormEvent, useId, useState } from "react";
 import type { DeviceView, SessionView } from "../../../../shared/api/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { formatDate } from "../../../i18n/index.ts";
 import { Button, Dialog, Field, LinkButton, TextInput } from "../../../ui/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import styles from "./DeviceDate.module.css";
+import { findPlainDateStringShownByClock } from "../model/index.ts";
 
 /**
  * The dialog “Datum der Geräteuhr war falsch”: says on which day the device's clock puts its first file and asks for
@@ -66,20 +67,6 @@ export function DeviceDate(props: {
       )}
     </Dialog>
   );
-}
-
-/**
- * The day the device's clock showed for its earliest file, before any correction of the day: what the dialog starts
- * from.
- *
- * @returns The calendar day (“2020-01-01”), or `null` if none of the device's files has a time.
- */
-export function findPlainDateStringShownByClock(device: DeviceView, sessionView: SessionView): string | null {
-  const sourceStartPlainDateTimeMsList = sessionView.sources.flatMap((source) =>
-    source.deviceId === device.id && source.startPlainDateTimeMs !== null ? [source.startPlainDateTimeMs] : [],
-  );
-  if (sourceStartPlainDateTimeMsList.length === 0) return null;
-  return toPlainDateString(addDays(Math.min(...sourceStartPlainDateTimeMsList), -device.dateShiftDays));
 }
 
 /** The dialog's form, made anew each time it opens, so it starts from the device as it is now. */

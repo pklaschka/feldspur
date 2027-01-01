@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { DATASET, OVERVIEW } from "../../../src/renderer/gallery/fixtures/overview-fixture.ts";
 import { RESEARCHERS } from "../../../src/renderer/gallery/project/researchers.tsx";
-import { setLocale } from "../../../src/renderer/i18n/index.ts";
-import { isSameDataset } from "../../../src/renderer/project/dataset/DatasetFields.tsx";
+import { setLocale } from "../../../src/renderer/i18n/locale.ts";
+import { isSameDataset } from "../../../src/renderer/project/model/dataset.ts";
 import type { ProjectOverview } from "../../../src/shared/api/index.ts";
 import { click, closeApps, leave, openApp, press, type } from "../shell/shell-app.tsx";
 

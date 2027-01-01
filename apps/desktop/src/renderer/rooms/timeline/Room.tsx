@@ -13,12 +13,12 @@ import { Timeline, TimelineMinimap, useOccupiedRange, useTimelineViewport } from
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { preventPressOnSpaceKeyUp, togglePlaybackOnSpaceKeyDown } from "./spaceKey.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
-import { ConflictInspector, findInspectedDecisionPoint, TaskPanel } from "./tasks/index.ts";
+import { ConflictInspector, TaskPanel } from "./tasks/index.ts";
+import { findInspectedDecisionPoint, getTracks, type Track } from "./model/index.ts";
 import { useTimelinePlayback } from "./playback/index.ts";
 import { FileInspector, useInspectedFile } from "./fileInspector/index.ts";
 import { useOpenTask } from "./useOpenTask.ts";
 import { getAxisRange, getContentRange } from "../../model/index.ts";
-import { getTracks, type Track } from "./model/index.ts";
 import styles from "./Room.module.css";
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */

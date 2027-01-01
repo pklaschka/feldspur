@@ -1,9 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { formatDurationDigits } from "../../../../../../i18n/index.ts";
 import { toCSSVars } from "../../../../../../ui/index.ts";
-import { getRefinementTicks } from "./anchorRefinementTicks.ts";
+import { type AnchorPoint, getRefinementTicks } from "../../../../model/index.ts";
 import { formatPercent } from "../../../../../../model/index.ts";
-import type { AnchorPoint } from "../../../../model/index.ts";
 import styles from "./AnchorRefinementTicks.module.css";
 
 /** Properties of `AnchorRefinementTicks`. */

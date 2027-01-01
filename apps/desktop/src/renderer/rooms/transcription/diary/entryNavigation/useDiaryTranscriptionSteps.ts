@@ -16,9 +16,11 @@ import { useFormatDiaryTranscriptionTallyFunction } from "./DiaryTranscriptionTa
 import type { DiaryEntryDraftHandle } from "../diaryEntryText/index.ts";
 import {
   type DiaryTranscriptionNeighbours,
+  findNextUntranscribedDiaryEntry,
   getDiaryTranscriptionNeighbours,
   getDiaryTranscriptionOrder,
   getUntranscribedDiaryEntries,
+  hasCountedDiaryEntry,
   isContextTextWithoutScan,
 } from "../../model/index.ts";
 
@@ -173,23 +175,4 @@ function useGetLatestSessionViewFunction(renderedSessionView: SessionView): () =
   const queryClient = useQueryClient();
   const { queryKey } = getSessionViewQuery(platform, renderedSessionView.session.id);
   return () => queryClient.getQueryData(queryKey) ?? renderedSessionView;
-}
-
-/** Whether the tally counts anything at all; context texts without a scan do not count. */
-function hasCountedDiaryEntry(diaryTranscriptionOrder: readonly DiaryEntryView[]): boolean {
-  return diaryTranscriptionOrder.some((candidate) => !isContextTextWithoutScan(candidate));
-}
-
-/** The first item not typed up after the open entry in the order; none after it: the first one before it. */
-function findNextUntranscribedDiaryEntry(
-  diaryTranscriptionOrder: readonly DiaryEntryView[],
-  otherUntranscribedDiaryEntries: readonly DiaryEntryView[],
-  diaryEntryId: string,
-): DiaryEntryView | null {
-  const diaryEntryIndex = diaryTranscriptionOrder.findIndex((candidate) => candidate.id === diaryEntryId);
-  return (
-    otherUntranscribedDiaryEntries.find((candidate) => diaryTranscriptionOrder.indexOf(candidate) > diaryEntryIndex) ??
-    otherUntranscribedDiaryEntries[0] ??
-    null
-  );
 }

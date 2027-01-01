@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { playback, useMediaAddress } from "../../../platform/index.ts";
-import { getAudioSourceCandidatesOfSession, type PlayableRecording } from "../../../session/index.ts";
+import {
+  getAppliedVolumeOfSource,
+  getAudioSourceCandidatesOfSession,
+  type PlayableRecording,
+} from "../../../model/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
 import type { AudioSourceSound } from "./audioSourcePlayer.ts";
 import { RecordingMediaPlayer } from "./recordingMediaPlayer.ts";
 import type { RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
-import { applyVolume, getAppliedVolumeOfSource, releaseVolume } from "../../../sound/index.ts";
+import { applyVolume, releaseVolume } from "../../../sound/index.ts";
 
 /**
  * The player for the open recording: one per open recording, held by the room. It starts at the point the room's

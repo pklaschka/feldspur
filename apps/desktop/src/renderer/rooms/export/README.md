@@ -12,8 +12,8 @@ den laufenden Schritt als Schlüssel (`ExportProgress.exportStep`, Liste `EXPORT
 
 **Aufbau:** `Room.tsx` lädt die Übersicht (`SessionExportOverview`) und zeigt Gerippe oder Fehler; `ExportRoomContent`
 setzt Leiste (`ExportFolderBar`), Liste der Dateien (`ExportFileList`) und Statusspalte (`ExportStatusColumn`) zusammen.
-In welchem Zustand der Raum ist, rechnet `exportRoomState.ts` aus Übersicht, laufender Ausgabe und letztem Ausgang; was
-jede Zeile der Liste zeigt, rechnet `exportFileList/exportFileListRows.ts`. Beides ist rein und einzeln getestet
+In welchem Zustand der Raum ist, rechnet `model/exportRoomState.ts` aus Übersicht, laufender Ausgabe und letztem Ausgang; was
+jede Zeile der Liste zeigt, rechnet `model/exportFileListRows.ts`. Beides ist rein und einzeln getestet
 (`apps/desktop/test/renderer/rooms/export/room-export.test.tsx`). Die Karten der Statusspalte liegen in `status/`, eine je Zustand.
 
 **Zustände** (`ExportRoomState`), in dieser Rangfolge: Ausgabe läuft, nichts auszugeben, Ausgabe hat angehalten
@@ -55,9 +55,9 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 | Datei                                                                                                                                  | Aufgabe                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `Room.tsx`, `ExportRoomContent.tsx`                                                                                                    | lädt, setzt zusammen und gibt der Karte den Fokus, wenn eine Ausgabe beginnt oder endet      |
-| `exportRoomState.ts`                                                                                                                   | der eine Zustand des Raums                                                                   |
-| `exportFileList/`: `exportFileListRows.ts`, `exportFileRows.ts`                                                                        | was jede Zeile zeigt; die elf Zeilen mit Gruppe, Zeichen, Name und Zweck                     |
-| `exportFolder/`: `ExportFolderBar.tsx`, `sessionExportFolderPath.ts`                                                                   | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“               |
+| `model/exportRoomState.ts`                                                                                                             | der eine Zustand des Raums                                                                   |
+| `model/exportFileListRows.ts`; `exportFileList/`: `exportFileRows.ts`                                                                  | was jede Zeile zeigt; die elf Zeilen mit Gruppe, Zeichen, Name und Zweck                     |
+| `model/sessionExportFolderPath.ts`; `exportFolder/`: `ExportFolderBar.tsx`                                                             | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“               |
 | `exportFileList/`: `ExportFileList.tsx`, `ExportFileRow.tsx`, `ExportFilePurpose.tsx`, `ExportFileProgressMarkSign.tsx`                | Liste, Zeile, Zweck mit Zahlen, Zeichen für den Stand einer Datei                            |
 | `montageVideo/`: `MontageVideoSettings.tsx`, `MontageAudioMenu.tsx`                                                                    | Auflösung, Bilder je Sekunde, Qualität, Schnitt und Ton an der Zeile „Montagevideo“          |
 | `exportFileList/OriginalsCheckedRow.tsx`                                                                                               | die Zeile „Originale geprüft“ während und direkt nach einer Ausgabe                          |
@@ -66,7 +66,7 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 | `citationText.ts`, `useCitation.ts`                                                                                                    | das Zitat einer Stelle                                                                       |
 | `exportTexts/`: `exportTexts.ts`, `exportStepText.ts`                                                                                  | geschätzte und gebrauchte Dauer, Videoeinstellungen, Namen der Arbeitsschritte               |
 | `useSessionExport.ts`                                                                                                                  | eine Ausgabe starten, verfolgen, abbrechen, ihr Ende schließen                               |
-| `useExportRoomActions.ts`, `exportRoomActions.ts`, `useExportCommands.ts`, `commands.ts`                                               | was Knöpfe, Verweise und Tasten tun, je nach Zustand                                         |
+| `model/sessionExportRequest.ts`; `useExportRoomActions.ts`, `useExportCommands.ts`, `commands.ts`                                      | was Knöpfe, Verweise und Tasten tun, je nach Zustand                                         |
 | `exportFolder/useOneTimeExportFolderActions.ts`                                                                                        | den Ordner für die nächste Ausgabe wählen und wieder aufgeben                                |
 | `useProjectExportDefaults.ts`                                                                                                          | die Vorgaben des Projekts zeigen und ändern                                                  |
 | `exportFolder/`: `useExportFolderCheck.ts`, `ExportFolderCheckLink.tsx`, `FolderCheckDialog.tsx`, `ExportFolderCheckOutcomeDialog.tsx` | „Prüfsummen einer Ausgabe prüfen…“, im Raum immer da, dazu im Hilfe-Menü und im Menü „Datei“ |
@@ -89,7 +89,7 @@ nur einen Bruchteil), `remaining-duration.ts` lässt die gezeigte Zeit herunterz
 springen. Ist noch nichts gelernt und kaum gerechnet, steht dort „Restzeit noch unbekannt“.
 
 **Nach einem Fehler:** Welche Auswege die Karte anbietet, steht in einer Tabelle je Fehlerkennung
-(`exportFailureDiagnosis.ts`); die Knöpfe dazu zeichnet `RemedyButton.tsx`. Ein neuer Fehler ohne Eintrag bekommt
+(`model/exportFailureDiagnosis.ts`); die Knöpfe dazu zeichnet `RemedyButton.tsx`. Ein neuer Fehler ohne Eintrag bekommt
 „Erneut versuchen“. Liegt etwas
 im Ordner im Weg (fremde Datei, offene Datei, fehlende Schreibrechte), steht „Im Ordner zeigen“ dabei. Welche Datei das
 ist, weiß nur der Hauptprozess (`main/export/export-path-to-fix.ts`, `pathToFix` im Ausgang); die Oberfläche nennt ihm nur den

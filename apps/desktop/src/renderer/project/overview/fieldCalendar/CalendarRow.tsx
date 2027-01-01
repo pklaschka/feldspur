@@ -27,7 +27,7 @@ import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../../../shared/api/index.ts";
 import { Checkbox, formatSessionDate, SessionDate, toCSSVars } from "../../../ui/index.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
-import { getPlainDateTimeMsAt, getAxisPercent, type Axis } from "./calendar.ts";
+import { type Axis, getAxisPercent, getPlainDateTimeMsAt } from "../../model/index.ts";
 import { CalendarSessionFacts } from "./CalendarSessionFacts.tsx";
 import styles from "./CalendarRow.module.css";
 

@@ -5,11 +5,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DIARY_ENTRY_ON_IMAGE } from "../../../../../src/renderer/gallery/fixtures/timeline-diary-fixture.ts";
 import {
+  type DiaryEntryDraft,
   getDiaryEntryPatch,
   getShownDiaryEntryMode,
   isTranscribedAfterSaving,
-  type DiaryEntryDraft,
-} from "../../../../../src/renderer/rooms/transcription/diary/diaryEntryText/diaryEntryDraft.ts";
+} from "../../../../../src/renderer/rooms/transcription/model/diary/diaryEntryDraft.ts";
 import type { DiaryEntryMode } from "../../../../../src/shared/api/index.ts";
 
 const SAVED: DiaryEntryDraft = { diaryEntryMode: "scan", shortText: "", fullText: "", title: "" };

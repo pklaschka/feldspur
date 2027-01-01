@@ -2,10 +2,14 @@
  * The frames of the entries on a scan page, each where it is drawn right now.
  */
 import type { RotationDegrees } from "@feldspur/core/model";
-import { getShownDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameBox.ts";
-import type { DiaryEntryFrameNudgeKey } from "./diaryEntryFrameEditModes.ts";
-import { DiaryEntryFrameOutline, getDiaryEntryFrameKey } from "./DiaryEntryFrameOutline.tsx";
-import type { DiaryEntryFrameOnScanPage } from "../../model/index.ts";
+import {
+  type DiaryEntryFrameBox,
+  type DiaryEntryFrameNudgeKey,
+  type DiaryEntryFrameOnScanPage,
+  getDiaryEntryFrameKey,
+  getShownDiaryEntryFrameBox,
+} from "../../model/index.ts";
+import { DiaryEntryFrameOutline } from "./DiaryEntryFrameOutline.tsx";
 
 /** How the frames on a scan page are edited; all boxes are in the coordinates of the page as shown. */
 export interface DiaryEntryFrameOutlinesEditing {

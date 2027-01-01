@@ -7,6 +7,7 @@ import { formatBytes, formatDate, formatExportSize } from "../../i18n/index.ts";
 import { Checkbox, NoValue } from "../../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportSessionRow.module.css";
+import { isSessionChoosable } from "../model/index.ts";
 
 /** What the row says about the session's last export. */
 const EXPORT_STATE_TEXT = {
@@ -89,11 +90,6 @@ export function ProjectExportSessionRow(props: {
       </small>
     </li>
   );
-}
-
-/** Whether a session has something new to write, so that it can be chosen and is from the start. */
-export function isSessionChoosable({ exportState }: SessionInProjectExportOverview): boolean {
-  return exportState === "never" || exportState === "stale";
 }
 
 /** How much an export of the session would write; a dash where that is nothing or not known. */

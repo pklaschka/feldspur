@@ -1,23 +1,31 @@
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useId, useRef, type MouseEvent } from "react";
+import { type MouseEvent, useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import { playback } from "../../../../platform/index.ts";
 import { Playhead } from "../../../../session/index.ts";
 import { AnchorCard, useOpenAnchorId } from "../anchors/index.ts";
 import { CollapsedTimelineTrack } from "./CollapsedTimelineTrack.tsx";
-import { getScanPageCounts, useCurrentDeviceId } from "../../tasks/index.ts";
-import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "../timelineViewport.ts";
-import type { Envelope } from "../../../../session/index.ts";
+import { useCurrentDeviceId } from "../../tasks/index.ts";
+import { type TimelineViewport, TRACK_HEADER_ATTRIBUTE } from "../timelineViewport.ts";
+import { type AxisRange, type Envelope, getPlainDateTimeMsAtAxisFraction } from "../../../../model/index.ts";
 import { EpisodeTrack } from "../episodes/index.ts";
 import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
 import { Ruler } from "../Ruler.tsx";
-import { getOpenTarget, getOpenTargetAddress } from "../../open.ts";
+import {
+  getAnchorIdOnTrack,
+  getItemIdsOnTrack,
+  getOpenTarget,
+  getOpenTargetAddress,
+  getSelectedItemId,
+  getTrackScanPageCounts,
+  isDiaryTrack,
+  type TimelineItem,
+  type Track,
+} from "../../model/index.ts";
 import { TimelineTrack } from "./TimelineTrack.tsx";
 import { useItemFocus } from "./useItemFocus.ts";
 import { useGetPlacementPreview } from "../placementPreview/index.ts";
-import { type AxisRange, getPlainDateTimeMsAtAxisFraction } from "../../../../model/index.ts";
-import type { TimelineItem, Track } from "../../model/index.ts";
 import styles from "./Timeline.module.css";
 
 /** Properties of `Timeline`. */
@@ -171,44 +179,6 @@ function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
     void navigate(getOpenTargetAddress(sessionId, getOpenTarget(item, playback.get().positionPlainDateTimeMs)));
   };
   return { selectedItemId, selectItem, openItem };
-}
-
-/** Which of these items lie on the track, by their ids; `null` for one that lies on another or that there is not. */
-function getItemIdsOnTrack(track: Track, itemIds: { selectedItemId: string | null; tabStopItemId: string | null }) {
-  const isOnTrack = (itemId: string | null) => track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
-  return {
-    selectedItemId: isOnTrack(itemIds.selectedItemId) ? itemIds.selectedItemId : null,
-    tabStopItemId: isOnTrack(itemIds.tabStopItemId) ? itemIds.tabStopItemId : null,
-  };
-}
-
-/** How many scan pages a track of the diary holds, for its header (`getScanPageCounts`); nothing for another track. */
-function getTrackScanPageCounts(track: Track, sessionView: SessionView) {
-  return track.device?.sourceKind === "diary" ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
-}
-
-/** The id of an anchor if a point of it lies on the track, else `null`. */
-function getAnchorIdOnTrack(track: Track, anchorId: string | null): string | null {
-  const isOnTrack = track.anchorPointPlacements.some(({ anchor }) => anchor.id === anchorId);
-  return isOnTrack ? anchorId : null;
-}
-
-/**
- * Whether a track carries the diary, the only kind the axis keeps while the task “Tagebuch” is open: that of a diary,
- * or the track without a device once entries without a scan lie in it (a session without any diary scan,
- * `getTracks`), else the axis would show none of the entries.
- */
-function isDiaryTrack(track: Track) {
-  return (
-    track.device?.sourceKind === "diary" ||
-    (track.device === null && track.timelineItems.some((timelineItem) => timelineItem.kind === "diaryEntry"))
-  );
-}
-
-/** The id of the selected item as the address names it: a file by `source`, a diary entry by `diaryEntry`. */
-function getSelectedItemId(search: { source?: string; diaryEntry?: string }): string | null {
-  if (search.diaryEntry) return `diary-entry-${search.diaryEntry}`;
-  return search.source ?? null;
 }
 
 /**

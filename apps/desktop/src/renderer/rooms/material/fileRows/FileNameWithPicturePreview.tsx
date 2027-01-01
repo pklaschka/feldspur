@@ -8,7 +8,6 @@ import type { SourceView } from "../../../../shared/api/index.ts";
 import { OWN_ESCAPE_PROPS } from "../../../commands/index.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { getTooltipProps } from "../../../ui/index.ts";
-import { canReadOriginal } from "../model/index.ts";
 import styles from "./FileNameWithPicturePreview.module.css";
 
 /**
@@ -75,20 +74,6 @@ export function FileNameWithPicturePreview(props: {
         <figcaption className={styles.fileNameCaption}>{source.fileName}</figcaption>
       </figure>
     </>
-  );
-}
-
-/**
- * Whether a file's name can show a larger preview: a photo or an image scan the browser can draw, whose original is
- * there. A PDF scan would need its page drawn first and a video a frame; the scan has “Groß ansehen” in its menu, both
- * have it on the timeline.
- */
-export function canShowPicturePreview(source: SourceView) {
-  return (
-    source.previewable &&
-    !source.isPDF &&
-    (source.sourceKind === "photo" || source.sourceKind === "diary") &&
-    canReadOriginal(source)
   );
 }
 

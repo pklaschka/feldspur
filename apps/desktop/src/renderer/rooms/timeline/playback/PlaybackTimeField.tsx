@@ -1,11 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useCommand } from "../../../commands/index.ts";
 import { playback, usePlayback } from "../../../platform/index.ts";
 import { hasModifierKey, PlainTimeInput } from "../../../ui/index.ts";
-import { findPlainTimeInAxisRange } from "./findPlainTimeInAxisRange.ts";
+import { findPlainTimeInAxisRange } from "../model/index.ts";
 import { FOCUS_PLAYBACK_TIME_KEY_CODE, TIMELINE_COMMANDS } from "../commands.ts";
 import type { AxisRange } from "../../../model/index.ts";
 import styles from "./PlaybackTimeField.module.css";

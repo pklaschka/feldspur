@@ -7,12 +7,13 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Collecting, ImportResult, SessionView } from "../../../../src/shared/api/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { setLocale } from "../../../../src/renderer/i18n/index.ts";
-import { i18n } from "../../../../src/renderer/i18n/locale.ts";
-import { resetRoomStores, type Platform } from "../../../../src/renderer/platform/index.ts";
-import { getReadingFraction, getFileName } from "../../../../src/renderer/rooms/material/collecting/collect.ts";
+import { i18n, setLocale } from "../../../../src/renderer/i18n/locale.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
+import type { Platform } from "../../../../src/renderer/platform/platform.ts";
+import { getReadingFraction } from "../../../../src/renderer/rooms/material/model/importResult.ts";
+import { getNameInPath } from "../../../../src/renderer/model/fileName.ts";
 import { formatCollectedText } from "../../../../src/renderer/rooms/material/collecting/collectText.ts";
-import { click, closeApps, openApp, settle, getToasts } from "../../shell/shell-app.tsx";
+import { click, closeApps, getToasts, openApp, settle } from "../../shell/shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
 const NO_FILES: SessionView = { ...sessionView, sources: [], allDevices: [], devices: [] };
@@ -70,11 +71,11 @@ describe("progress of collecting", () => {
   });
 
   it("names a file without its folders on Windows and elsewhere", () => {
-    expect([getFileName("C:\\Feld\\Tag 1\\a.wav"), getFileName("/Volumes/Feld/a.wav"), getFileName("a.wav")]).toEqual([
-      "a.wav",
-      "a.wav",
-      "a.wav",
-    ]);
+    expect([
+      getNameInPath("C:\\Feld\\Tag 1\\a.wav"),
+      getNameInPath("/Volumes/Feld/a.wav"),
+      getNameInPath("a.wav"),
+    ]).toEqual(["a.wav", "a.wav", "a.wav"]);
   });
 });
 

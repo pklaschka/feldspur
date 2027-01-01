@@ -5,7 +5,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { MessagePage } from "../../ui/index.ts";
-import { getMaterialRoomAddress, getTimelineRoomAddress } from "./editAddress.ts";
+import { getMaterialRoomAddress, getTimelineRoomAddress } from "./model/index.ts";
 
 /**
  * The message of a session without any file: there is nothing to see yet, with the link “Zum Material”, where the

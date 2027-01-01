@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionInProjectExportOverview } from "../../../shared/api/index.ts";
 import { formatDurationShort, formatExportSize } from "../../i18n/index.ts";
 import styles from "./ProjectExportSummary.module.css";
+import { sumIfKnown } from "../model/index.ts";
 
 /**
  * “2 Einsätze, etwa 3,4 GB, etwa 25 Min.”, or why nothing can start right now. The duration only stands there once this
@@ -69,9 +70,4 @@ function SumWithoutSize(props: { chosenCountText: string; exportDurationMs: numb
       {chosenCountText}, etwa {durationText}
     </Trans>
   );
-}
-
-/** Adds up what is known of every session; `null` as soon as one value is missing. */
-function sumIfKnown(values: readonly (number | null)[]): number | null {
-  return values.reduce<number | null>((sum, value) => (sum === null || value === null ? null : sum + value), 0);
 }

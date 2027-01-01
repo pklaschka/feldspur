@@ -39,7 +39,7 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
   Datum hält beide Formulare auf und sagt es (`sessionDetails/OptionalSessionDateInput.tsx`), weil der Browser es wie ein leeres Feld
   meldet.
 - **Einsatzdaten** (`sessionDetails/SessionDetails.tsx`, das Formular `sessionDetails/SessionDetailsForm.tsx`, Entwurf und Speichern in
-  `sessionDetails/sessionDetailsDraft.ts`, `sessionDetails/ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
+  `model/sessionDetailsDraft.ts`, `sessionDetails/ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
   verlässt; der Fuß sagt „Gespeichert“. „Forschende im Feld“ (`people/PresentResearchers.tsx`) wählt aus den Forschenden des Projekts
   und speichert jede Wahl sofort; wer dabei war, steht bei den Forschenden (`presentSessionIds`). „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
   speichern lässt (kein Name), sagt das Feld. Jedes Speichern ist ein Schritt im Verlauf.
@@ -53,7 +53,7 @@ Projekt ohne Einsatz.
 
 **Übersicht** (`overview/Overview.tsx`): Die Zahlen zählt der Hauptprozess bei jedem Öffnen neu (`getProjectOverviewQuery`).
 
-- **Feldkalender** (`overview/fieldCalendar/FieldCalendar.tsx`, `overview/fieldCalendar/CalendarRow.tsx`, `overview/fieldCalendar/CalendarSessionFacts.tsx`, `overview/fieldCalendar/CalendarMarkSign.tsx`, `overview/fieldCalendar/FieldCalendarLegend.tsx`, `overview/fieldCalendar/calendar.ts`): alle Einsätze untereinander auf einer
+- **Feldkalender** (`overview/fieldCalendar/FieldCalendar.tsx`, `overview/fieldCalendar/CalendarRow.tsx`, `overview/fieldCalendar/CalendarSessionFacts.tsx`, `overview/fieldCalendar/CalendarMarkSign.tsx`, `overview/fieldCalendar/FieldCalendarLegend.tsx`, `model/calendar.ts`): alle Einsätze untereinander auf einer
   Uhrzeit-Achse, auf Wunsch nach Ort gruppiert (gemerkt). Ein Klick in eine Spur öffnet die Zeitachse an dieser Uhrzeit
   (`?plainDateTimeMs=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.

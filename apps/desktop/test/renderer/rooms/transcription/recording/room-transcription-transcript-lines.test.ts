@@ -12,11 +12,11 @@ import {
   getNewTranscriptLineDraftAfterTranscriptLine,
   getNewTranscriptLineDraftWithFailedTranscriptLine,
   getNewTranscriptLineDraftWithoutFailedTranscriptLine,
-  hasTextOfFailedTranscriptLine,
   getNewTranscriptLineDraftWithSpeakerReturned,
   getNewTranscriptLineDraftWithText,
-} from "../../../../../src/renderer/rooms/transcription/recordingTranscript/newTranscriptLine/newTranscriptLineDraft.ts";
-import { getNewTranscriptLineAtMediaMs } from "../../../../../src/renderer/rooms/transcription/recordingTranscript/newTranscriptLine/newTranscriptLineTime.ts";
+  hasTextOfFailedTranscriptLine,
+} from "../../../../../src/renderer/rooms/transcription/model/recordingTranscript/newTranscriptLineDraft.ts";
+import { getNewTranscriptLineAtMediaMs } from "../../../../../src/renderer/rooms/transcription/model/recordingTranscript/newTranscriptLineTime.ts";
 import {
   findTranscriptLineAtPosition,
   formatTranscriptLineTime,

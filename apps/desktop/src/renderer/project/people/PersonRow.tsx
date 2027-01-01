@@ -5,10 +5,10 @@
  */
 import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
-import { useId, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useId } from "react";
 import { announce, Icon, IconButton, TextInput } from "../../ui/index.ts";
 import { findPersonProblem, PERSON_PROBLEM_TEXT, type PersonProblem } from "./personProblems.ts";
-import type { PersonDraft } from "./usePersonDrafts.ts";
+import type { PersonDraft } from "../model/index.ts";
 import styles from "./PersonRow.module.css";
 
 /** Properties of `PersonRow`. */

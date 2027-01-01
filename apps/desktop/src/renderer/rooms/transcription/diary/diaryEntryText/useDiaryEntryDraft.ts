@@ -4,25 +4,21 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
-import type { DiaryEntryView, DiaryEntryMode } from "../../../../../shared/api/index.ts";
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
+import type { DiaryEntryMode, DiaryEntryView } from "../../../../../shared/api/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../../../platform/index.ts";
 import {
+  type DiaryEntryDraft,
+  type DraftTextField,
   getSavedDiaryEntryDraft,
+  getSavedDiaryEntryState,
   getShownDiaryEntryMode,
   isSameDiaryEntryDraft,
   isTranscribedAfterSaving,
-  type DiaryEntryDraft,
-  type DraftTextField,
-} from "./diaryEntryDraft.ts";
+} from "../../model/index.ts";
 import { findUnsavedDiaryEntryDraft } from "./unsavedDiaryEntryDrafts.ts";
-import {
-  getSavedDiaryEntryState,
-  useDiaryEntryDraftSaves,
-  useSavingOnLeaving,
-  type DraftMemory,
-} from "./useDiaryEntryDraftSaves.ts";
-import { useSessionSaveQueue, type SessionSaveQueue } from "./useSessionSaveQueue.ts";
+import { type DraftMemory, useDiaryEntryDraftSaves, useSavingOnLeaving } from "./useDiaryEntryDraftSaves.ts";
+import { type SessionSaveQueue, useSessionSaveQueue } from "./useSessionSaveQueue.ts";
 
 /** What `useDiaryEntryDraft` gives the sheet. */
 export interface DiaryEntryDraftHandle {

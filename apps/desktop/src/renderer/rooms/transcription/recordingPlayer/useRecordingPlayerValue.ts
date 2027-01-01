@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { RecordingPlayer, RecordingPlayerSnapshot } from "./recordingPlayer.ts";
+import type { RecordingPlayer } from "./recordingPlayer.ts";
+import type { RecordingPlayerSnapshot } from "../model/index.ts";
 
 /**
  * Reads one value from the player of the open recording; the component is drawn anew only when that value changes,

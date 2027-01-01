@@ -5,27 +5,26 @@
  * sidebar measures the volume level that “automatisch” goes by. Players and Web Audio are stand-ins that remember
  * where each sound would go.
  */
-import { COMPRESSOR, LIMIT_DB, type AppliedVolume } from "@feldspur/core/volume";
+import { type AppliedVolume, COMPRESSOR, LIMIT_DB } from "@feldspur/core/volume";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toWire } from "@feldspur/core/errors";
 import { createFailure } from "../../../../src/renderer/gallery/errors.tsx";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { playback, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
+import { playback } from "../../../../src/renderer/platform/playback.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
 import {
   connectToEars,
-  getStereoPair,
   setEarVolumes,
-} from "../../../../src/renderer/rooms/timeline/tasks/deviceClocks/stereoPairCheck/stereoPair.ts";
+} from "../../../../src/renderer/rooms/timeline/tasks/deviceClocks/stereoPairCheck/stereoPlayers.ts";
+import { getStereoPair } from "../../../../src/renderer/rooms/timeline/model/stereoPair.ts";
 import type { SessionView, SourceView, VolumeLevelsMeasurement, VolumeView } from "../../../../src/shared/api/index.ts";
 import { click, closeApps, openApp, settleAfter } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
-import { getPlayableRecordings } from "../../../../src/renderer/session/sounds.ts";
 import {
-  applyVolume,
   getAppliedVolumeOfSource,
-  releaseVolume,
-  setListeningGain,
-} from "../../../../src/renderer/sound/volumeRouting.ts";
+  getPlayableRecordings,
+} from "../../../../src/renderer/model/playback/playableRecordings.ts";
+import { applyVolume, releaseVolume, setListeningGain } from "../../../../src/renderer/sound/volumeRouting.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const COMPRESSOR_ON_ROUTE = `compressor ${COMPRESSOR.thresholdDb} dB 1:${COMPRESSOR.ratio}`;

@@ -11,17 +11,12 @@ export {
   getOverviewTickStepDurationMs,
   getPlainDateTimeMsAtAxisFraction,
   getTickPlainDateTimeMsList,
+  isAcrossDays,
+  isAcrossYears,
   toHourMinutePlainTimeString,
 } from "./axisRange.ts";
 export { findAnchoredDevice, findDeviceProposal, getDeviceClockState, getProposedClockState } from "./deviceClock.ts";
-export {
-  type DiaryEntryFrameOnScanPage,
-  findMainScanIdOfDiaryEntry,
-  findScanPageOfDiaryEntryFrame,
-  getDiaryEntryFrameFlagText,
-  getDiaryEntryFramesOnScanPage,
-} from "./diaryEntryFramesOnScanPage.ts";
-export { getFileFormatName, getFileNameWithoutExtension } from "./fileName.ts";
+export { getFileFormatName, getNameInPath, getFileNameWithoutExtension } from "./fileName.ts";
 export {
   acceptsTimeEvidence,
   areEpisodesProvisional,
@@ -31,6 +26,7 @@ export {
 } from "./fileTasks.ts";
 export {
   arePagesOfOnePDF,
+  findOpenedPictureIndex,
   getImageDescriptionOfLightboxPictures,
   getLightboxPictureKey,
   getLightboxPictures,
@@ -56,5 +52,53 @@ export {
   type SearchedPlace,
   shortenTextBefore,
 } from "./searchedPlace.ts";
-export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";
+export { getHighlightedParts, normalizeForComparing, shortenText, splitNormalizedWords } from "./text.ts";
 export { getTranscriptLinesOfRecording } from "./transcriptLines.ts";
+export {
+  DIARY_ENTRY_FRAME_EDIT_MODES,
+  DIARY_ENTRY_FRAME_HANDLES,
+  DIARY_ENTRY_FRAME_NUDGE_DIRECTIONS,
+  type DiaryEntryFrameBox,
+  type DiaryEntryFrameEditMode,
+  type DiaryEntryFrameNudgeKey,
+  type DiaryEntryFrameOnScanPage,
+  findDiaryEntryFrameByKey,
+  findMainScanIdOfDiaryEntry,
+  findScanPageOfDiaryEntryFrame,
+  getDiaryEntryFrameFlagText,
+  getDiaryEntryFrameKey,
+  getDiaryEntryFramesOnScanPage,
+  getFileDiaryEntryFrameBox,
+  getShownDiaryEntryFrameBox,
+  isDiaryEntryFrameNudgeKey,
+  isTurnedSideways,
+} from "./diaryEntryFrames/index.ts";
+export {
+  getMinimapMarks,
+  MINIMAP_SEEK_DIRECTIONS,
+  type MinimapBar,
+  type MinimapDot,
+  type MinimapSeekDirection,
+} from "./minimapMarks.ts";
+export {
+  type Envelope,
+  findRecordingRange,
+  findRecordingsAt,
+  findRecordingsNear,
+  findShotIndexAt,
+  getAppliedVolumeOfSource,
+  getAudioSourceCandidatesOfSession,
+  getCandidateSources,
+  getEnvelopePartShape,
+  getEnvelopeShape,
+  getLoudnessValueAt,
+  getMediaSecondsAt,
+  getMontagePreviewMediaBySourceId,
+  getPlayableRecordings,
+  isAudioSourceAvailable,
+  isRecordingCovering,
+  type PlayableRecording,
+  type RecordingRange,
+} from "./playback/index.ts";
+export { isPlainTimeStringQuery, parsePlainTimeStringRange } from "./searchQuery.ts";
+export { getTableKeys } from "./tableKeys.ts";

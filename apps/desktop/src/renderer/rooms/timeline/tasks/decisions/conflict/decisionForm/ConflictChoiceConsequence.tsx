@@ -4,7 +4,7 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { formatDurationWithUnit, formatUncertainty } from "../../../../../../i18n/index.ts";
-import type { ConflictChoice } from "../conflictChoices.ts";
+import type { ConflictChoice } from "../../../../model/index.ts";
 
 /** Properties of `ConflictChoiceConsequence`. */
 export interface ConflictChoiceConsequenceProps {

@@ -3,18 +3,21 @@
  * text that has not arrived when the sheet is left.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useEffectEvent, type RefObject } from "react";
+import { type RefObject, useEffect, useEffectEvent } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../../shared/api/index.ts";
 import { formatErrorLine } from "../../../../errors/index.ts";
 import { usePlatform, useSaveBeforeWindowCloses } from "../../../../platform/index.ts";
 import { showToast } from "../../../../ui/index.ts";
-import { getDiaryEntryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
+import {
+  type DiaryEntryDraft,
+  getDiaryEntryPatch,
+  getSavedDiaryEntryDraft,
+  getSavedDiaryEntryState,
+  type SavedDiaryEntryState,
+} from "../../model/index.ts";
 import { findUnsavedDiaryEntryDraft, unsavedDiaryEntryDrafts } from "./unsavedDiaryEntryDrafts.ts";
 import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
 import { useShowSubjectFunction } from "../../subject/index.ts";
-
-/** What of an entry the project can change under an open sheet: the fields of the draft, and whether it is typed up. */
-export type SavedDiaryEntryState = DiaryEntryDraft & Pick<DiaryEntryView, "isTranscribed">;
 
 /** What the sheet keeps outside rendering about its draft and the project. */
 export interface DraftMemory {
@@ -127,14 +130,6 @@ export function useSavingOnLeaving(
     void saveKeptDraft();
     return () => void saveOnLeaving();
   }, []);
-}
-
-/** What the project holds of an entry that the sheet follows. */
-export function getSavedDiaryEntryState(diaryEntry: DiaryEntryView): SavedDiaryEntryState {
-  return {
-    ...getSavedDiaryEntryDraft(diaryEntry),
-    isTranscribed: diaryEntry.isTranscribed,
-  };
 }
 
 /** Says that a text did not arrive after its sheet was left, with the way back to it: the sheet still has it. */

@@ -1,19 +1,19 @@
 /**
- * The place in the room “Vorschau” as a session time (`rooms/preview/montagePosition.ts`,
+ * The place in the room “Vorschau” as a session time (`rooms/preview/model/montagePosition.ts`,
  * `rememberedPreviewView.ts`): a position of the montage and the session time it shows, for the montage in real time
  * and for the one that skips the gaps between episodes.
  */
-import { toMilliseconds, toPlainDateTimeMs, type PlainDateTimeMs } from "@feldspur/core/time";
+import { type PlainDateTimeMs, toMilliseconds, toPlainDateTimeMs } from "@feldspur/core/time";
 import { describe, expect, it } from "vite-plus/test";
 import {
   getMontageMsAtPlainDateTimeMs,
   getPlainDateTimeMsAtMontageMs,
-} from "../../../../src/renderer/rooms/preview/montagePosition.ts";
+} from "../../../../src/renderer/rooms/preview/model/montagePosition.ts";
 import {
   getViewAtPlainDateTimeMs,
   toRememberedPreviewView,
   toViewerViewState,
-} from "../../../../src/renderer/rooms/preview/rememberedPreviewView.ts";
+} from "../../../../src/renderer/rooms/preview/model/rememberedPreviewView.ts";
 import type { MontagePreview, MontagePreviewShot } from "../../../../src/shared/api/index.ts";
 
 const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });

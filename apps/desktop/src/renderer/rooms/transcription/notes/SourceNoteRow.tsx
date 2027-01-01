@@ -7,7 +7,7 @@ import { announce, Checkbox, getDescriptionProps } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 import { RecordingPointTime } from "../subject/index.ts";
 import { SearchedText, useIsPlaceHighlighted, useSearchQueryAt } from "../textFields/index.ts";
-import { formatSourceNoteRange, type SourceNoteRange } from "./sourceNoteRange.ts";
+import { formatSourceNoteRange, type SourceNoteRange } from "../model/index.ts";
 import styles from "./SourceNoteRow.module.css";
 
 /** Properties of `SourceNoteRow`. */

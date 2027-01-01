@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, the reckoning of fine alignment (`apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/anchorRefinement.ts`):
+ * Room “Zeitachse”, the reckoning of fine alignment (`apps/desktop/src/renderer/rooms/timeline/model/anchorRefinement/refinementOffset.ts`):
  * which waveform stands still, what the waveforms show, and what a move comes to. The flow in the task panel is tested
  * in `room-timeline-refinement.test.tsx`.
  */
@@ -8,7 +8,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
 import type { AnchorView } from "../../../../../../src/shared/api/index.ts";
 import { SESSION_VIEW } from "../../../../../../src/renderer/gallery/fixtures/session-fixture.ts";
-import { formatDurationDigits } from "../../../../../../src/renderer/i18n/index.ts";
+import { formatDurationDigits } from "../../../../../../src/renderer/i18n/format.ts";
 import {
   clampRefinementOffsetMs,
   getAnchorRefinementAtPlace,
@@ -19,16 +19,16 @@ import {
   isWaveformMoved,
   toRefinedAnchorInput,
   VISIBLE_DURATIONS_MS,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/anchorRefinement.ts";
-import { getRefinementTicks } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/waveforms/anchorRefinementTicks.ts";
-import { getWaveformShape } from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/waveforms/waveformShape.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/refinementOffset.ts";
+import { getRefinementTicks } from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/anchorRefinementTicks.ts";
+import { getWaveformShape } from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/waveformShape.ts";
 import {
   getReachableMediaRange,
   getTilePeakCount,
   getWaveformTileRanges,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/waveforms/waveformTiles.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/waveformTiles.ts";
 import { showsUndoMessage } from "../../../../../../src/renderer/shell/history.ts";
-import { findAnchorRefinement } from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement.ts";
+import { findAnchorRefinement } from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/anchorRefinement.ts";
 
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = SESSION_VIEW.anchors[0]!;

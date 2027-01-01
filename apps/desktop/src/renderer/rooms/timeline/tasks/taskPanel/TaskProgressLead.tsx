@@ -9,9 +9,16 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import { TaskLead } from "../taskParts/index.ts";
-import { TIMELINE_TASK_IDS, TIMELINE_TASK_PATHS, type TimelineTaskId } from "../../taskPaths.ts";
+import {
+  getTimelineDoneCounts,
+  isTaskDone,
+  isTimelineWorkDone,
+  TIMELINE_TASK_IDS,
+  TIMELINE_TASK_PATHS,
+  type TimelineDoneCounts,
+  type TimelineTaskId,
+} from "../../model/index.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
-import { getTimelineDoneCounts, isTaskDone, isTimelineWorkDone, type TimelineDoneCounts } from "./timelineProgress.ts";
 
 /**
  * The sentence of the open task, by how far the task and the room have come:

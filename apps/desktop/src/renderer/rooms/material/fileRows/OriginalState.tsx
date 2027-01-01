@@ -2,9 +2,10 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api/index.ts";
-import { Badge, Icon, LinkButton, type BadgeTone } from "../../../ui/index.ts";
+import { Badge, type BadgeTone, Icon, LinkButton } from "../../../ui/index.ts";
 import styles from "./OriginalState.module.css";
-import { needsRelink, useRelink } from "./relink.ts";
+import { needsRelink } from "../model/index.ts";
+import { useRelink } from "./relink.ts";
 
 /**
  * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the

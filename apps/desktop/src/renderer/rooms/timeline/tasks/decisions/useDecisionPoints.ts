@@ -1,14 +1,14 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import {
-  findAdjacentOpenDecisionPoint,
   type DecisionPointStep,
+  type FileDecisionPoint,
+  findAdjacentOpenDecisionPoint,
   findDecisionPointOfFile,
   findFirstOpenDecisionPoint,
   getDecisionPoints,
   getOpenDecisionPointIdsAfter,
-  type FileDecisionPoint,
-} from "./decisionPoints.ts";
+} from "../../model/index.ts";
 import { requestDecisionPointFocus } from "./decisionPointFocus.ts";
 
 /**

@@ -3,17 +3,20 @@
  * tippst du ab?”, and the text of the chosen entry mode.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
+import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import type { DiaryEntryView } from "../../../../../shared/api/index.ts";
 import { Field, TextArea, TextInput } from "../../../../ui/index.ts";
 import { useIsPlaceHighlighted, useSearchedPlaceSelection, useSearchQueryAt } from "../../textFields/index.ts";
 import { SearchHitInOtherEntryModeNote } from "./SearchHitInOtherEntryModeNote.tsx";
 import { useSearchHitInOtherEntryMode } from "./useSearchHitInOtherEntryMode.ts";
-import { TEXT_FIELD_BY_DIARY_ENTRY_MODE } from "./diaryEntryDraft.ts";
+import {
+  isContextDiaryEntry,
+  isContextTextWithoutScan,
+  isSearchedPlaceBetterInTitle,
+  TEXT_FIELD_BY_DIARY_ENTRY_MODE,
+} from "../../model/index.ts";
 import { DiaryEntryModeChoice } from "./DiaryEntryModeChoice.tsx";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
-import { countSearchedWordsSideBySide } from "../../../../model/index.ts";
-import { isContextDiaryEntry, isContextTextWithoutScan } from "../../model/index.ts";
 import styles from "./DiaryEntryTextFields.module.css";
 
 /** Properties of `DiaryEntryTextFields`. */
@@ -176,13 +179,4 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
   // anew for every entry.
   useEffect(() => focusFieldToTypeIn(), []);
   return { titleRef, textRef };
-}
-
-/**
- * Whether the title is the field to select the searched words in: more of them stand side by side there than in the
- * text.
- */
-function isSearchedPlaceBetterInTitle(title: string, text: string | null, searchQuery: string | null): boolean {
-  if (searchQuery === null) return false;
-  return countSearchedWordsSideBySide(title, searchQuery) > countSearchedWordsSideBySide(text ?? "", searchQuery);
 }

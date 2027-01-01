@@ -15,7 +15,7 @@ import {
   setDeviceOffsetByHand,
   setDeviceStampMeaning,
 } from "../../src/main/time-evidence/device-clock.ts";
-import { splitAheadOfReferenceMs } from "../../src/renderer/rooms/timeline/tasks/deviceClocks/table/deviceClockOffset.ts";
+import { splitAheadOfReferenceMs } from "../../src/renderer/rooms/timeline/model/deviceClocks/deviceClockOffset.ts";
 import { getSessionView } from "../../src/main/view/view.ts";
 import { findAnchoredDevice, getDeviceClockState } from "../../src/renderer/model/deviceClock.ts";
 

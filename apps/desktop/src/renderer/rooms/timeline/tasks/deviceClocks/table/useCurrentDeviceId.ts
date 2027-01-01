@@ -1,6 +1,6 @@
 import { useSearch } from "@tanstack/react-router";
 import type { SessionView } from "../../../../../../shared/api/index.ts";
-import { findCurrentDeviceId } from "../proposals.ts";
+import { findCurrentDeviceId } from "../../../model/index.ts";
 import { timeline } from "../../../store.ts";
 import { useOpenTask } from "../../../useOpenTask.ts";
 

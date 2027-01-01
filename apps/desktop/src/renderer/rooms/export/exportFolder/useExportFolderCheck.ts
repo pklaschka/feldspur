@@ -11,12 +11,13 @@ import { useRouter } from "@tanstack/react-router";
 import type { FolderCheck } from "../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import {
-  getExportFolderCheckRunQuery,
   EXPORT_FOLDER_CHECK_MUTATION_KEY,
+  getExportFolderCheckRunQuery,
   setExportFolderCheckOutcome,
   usePlatform,
 } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
+import { countDeviatingFiles } from "../model/index.ts";
 
 /** By folder: takes the message about its last check away again; does nothing once that is closed. */
 const dismissCheckedToastByFolder = new Map<string, () => void>();
@@ -89,11 +90,6 @@ export function useStartExportFolderCheckFunction() {
       if (!isBusy) checkMutation.mutate({ startPathname: getPathname(), suggestedFolder });
     },
   };
-}
-
-/** How many files of a checked folder differ from its checksum list: changed or missing. */
-export function countDeviatingFiles(folderCheck: FolderCheck) {
-  return folderCheck.changedFileNames.length + folderCheck.missingFileNames.length;
 }
 
 /**

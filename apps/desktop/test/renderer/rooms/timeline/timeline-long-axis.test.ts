@@ -1,6 +1,6 @@
 /**
- * Room “Zeitachse”: what the ruler names on an axis of any length (`rooms/timeline/axis/ruler.ts`), and how an axis wider
- * than the browser can lay out is laid out in part (`rooms/timeline/axis/axis.ts`).
+ * Room “Zeitachse”: what the ruler names on an axis of any length (`rooms/timeline/model/axis/ruler.ts`), and how an axis wider
+ * than the browser can lay out is laid out in part (`rooms/timeline/model/axis/axis.ts`).
  */
 import { addDays, toPlainDateTimeMs } from "@feldspur/core/time";
 import { describe, expect, it } from "vite-plus/test";
@@ -17,8 +17,12 @@ import {
   MAX_LAID_OUT_WIDTH_PX,
   MAX_PX_PER_MINUTE,
   WHOLE_AXIS_PART,
-} from "../../../../src/renderer/rooms/timeline/axis/axis.ts";
-import { formatRulerTick, getRulerTicks, getTickStep } from "../../../../src/renderer/rooms/timeline/axis/ruler.ts";
+} from "../../../../src/renderer/rooms/timeline/model/axis/axis.ts";
+import {
+  formatRulerTick,
+  getRulerTicks,
+  getTickStep,
+} from "../../../../src/renderer/rooms/timeline/model/axis/ruler.ts";
 import {
   type AxisRange,
   getAxisDurationMs,

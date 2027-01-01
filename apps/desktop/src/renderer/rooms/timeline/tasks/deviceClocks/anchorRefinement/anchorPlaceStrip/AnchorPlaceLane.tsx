@@ -1,8 +1,7 @@
-import { type Envelope, getEnvelopePartShape } from "../../../../../../session/index.ts";
+import { type Envelope, formatPercent, getEnvelopePartShape } from "../../../../../../model/index.ts";
 import { toCSSVars, usePaintedCanvas } from "../../../../../../ui/index.ts";
-import { getEmptyViewFractions } from "../anchorRefinement.ts";
+import { getEmptyViewFractions } from "../../../../model/index.ts";
 import type { DevicePixelSize } from "../waveforms/index.ts";
-import { formatPercent } from "../../../../../../model/index.ts";
 import styles from "./AnchorPlaceLane.module.css";
 
 /** Properties of `AnchorPlaceLane`. */

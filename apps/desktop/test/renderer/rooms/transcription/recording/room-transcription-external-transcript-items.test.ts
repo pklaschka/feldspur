@@ -1,16 +1,16 @@
 /**
  * What stands in other tracks while a recording runs, and how it is set between the recording's own lines
- * (`apps/desktop/src/renderer/rooms/transcription/recordingTranscript/externalTranscriptItems.ts`).
+ * (`apps/desktop/src/renderer/rooms/transcription/model/recordingTranscript/externalTranscriptItems.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { getSessionPlainDateTimeMs } from "../../../../../src/renderer/gallery/fixtures/material-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "../../../../../src/renderer/gallery/transcription/transcription-fixture.ts";
 import {
   getConcurrentRecordings,
-  getSameMomentAtMediaMs,
   getExternalTranscriptItems,
+  getSameMomentAtMediaMs,
   getTranscriptListItems,
-} from "../../../../../src/renderer/rooms/transcription/recordingTranscript/externalTranscriptItems.ts";
+} from "../../../../../src/renderer/rooms/transcription/model/recordingTranscript/externalTranscriptItems.ts";
 import type { SessionView, TranscriptLineView } from "../../../../../src/shared/api/index.ts";
 
 /** V-02 runs 10:33:12 to 10:52:16; the recorder A-01 runs all the while, V-03 has ended before. */

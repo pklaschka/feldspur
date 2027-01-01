@@ -2,11 +2,17 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { formatDurationDigits } from "../../../../../i18n/index.ts";
 import { Button, LinkButton } from "../../../../../ui/index.ts";
 import { AnchorPlaceText } from "./AnchorPlaceText.tsx";
-import { getAnchorRefinementAtPlace, getRefinedAnchorOffsetMs, isRefinedPointInFile } from "./anchorRefinement.ts";
-import { clampAnchorPlaceOffsetMs, findAnchorPlaceLimits } from "./anchorPlace.ts";
+import {
+  type AnchorRefinement,
+  clampAnchorPlaceOffsetMs,
+  findAnchorPlaceLimits,
+  getAnchorRefinementAtPlace,
+  getRefinedAnchorOffsetMs,
+  hasUnsavedAnchorChanges,
+  isRefinedPointInFile,
+  type RefinementDraft,
+} from "../../../model/index.ts";
 import { AnchorRefinementOutcome } from "./AnchorRefinementOutcome.tsx";
-import { hasUnsavedAnchorChanges, type RefinementDraft } from "./refinementDraft.ts";
-import type { AnchorRefinement } from "../../../model/index.ts";
 import styles from "./AnchorRefinementResult.module.css";
 
 /** Properties of `AnchorRefinementResult`. */

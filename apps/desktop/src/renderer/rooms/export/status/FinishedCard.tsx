@@ -8,7 +8,7 @@ import { Badge, CommandButton, CommandIconButton, LinkButton, Note } from "../..
 import type { CitedMoment } from "../citationText.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
 import { MontageIdText } from "../montageVideo/index.ts";
-import type { ExportRoomActions } from "../exportRoomActions.ts";
+import type { ExportRoomActions } from "../model/index.ts";
 import { formatTookDuration } from "../exportTexts/index.ts";
 import { StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
 import styles from "./FinishedCard.module.css";

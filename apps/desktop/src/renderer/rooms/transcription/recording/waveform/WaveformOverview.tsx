@@ -1,5 +1,5 @@
 import { usePaintedCanvas } from "../../../../ui/index.ts";
-import type { WaveformMarks } from "./waveformMarks.ts";
+import type { WaveformMarks } from "../../model/index.ts";
 import styles from "./WaveformOverview.module.css";
 
 /** Properties of `WaveformOverview`. */

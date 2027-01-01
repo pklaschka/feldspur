@@ -3,8 +3,8 @@ import { useRef } from "react";
 import type { SessionView } from "../../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
 import { Button } from "../../../../ui/index.ts";
-import { findClearProposals } from "./proposals.ts";
-import { useSessionChangeMutation } from "../../useSessionChangeMutation.ts";
+import { findClearProposals } from "../../model/index.ts";
+import { useSessionChangeMutation } from "../../../../files/index.ts";
 
 /** Properties of `ClearProposalsButton`. */
 export interface ClearProposalsButtonProps {

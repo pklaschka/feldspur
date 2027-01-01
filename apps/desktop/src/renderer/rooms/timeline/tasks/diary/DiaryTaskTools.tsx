@@ -4,7 +4,7 @@ import type { SessionView } from "../../../../../shared/api/index.ts";
 import { useDiaryEntryCreateMutation } from "../../../../files/index.ts";
 import { Button } from "../../../../ui/index.ts";
 import { timeline } from "../../store.ts";
-import { getDiaryReturnRoom, type DiaryTaskSearch } from "./diaryTaskSearch.ts";
+import { type DiaryTaskSearch, getDiaryReturnRoom } from "../../model/index.ts";
 import { useDiaryPlace } from "./useDiaryPlace.ts";
 import styles from "./DiaryTaskTools.module.css";
 

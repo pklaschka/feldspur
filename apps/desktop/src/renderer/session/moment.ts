@@ -4,9 +4,9 @@
  * in different years the year with it (“14.09.2026 12:29”). While nobody knows the session's date
  * (`AxisRange.isDateUnknown`), the time stands alone.
  */
-import { toPlainDateString, toPlainDateTime } from "@feldspur/core/time";
+import { toPlainDateString } from "@feldspur/core/time";
 import { formatDate } from "../i18n/index.ts";
-import { type AxisRange, toHourMinutePlainTimeString } from "../model/index.ts";
+import { type AxisRange, isAcrossDays, isAcrossYears, toHourMinutePlainTimeString } from "../model/index.ts";
 
 /**
  * A moment of a session as its hours and minutes, with the day in front if the session's content lies on several. Day
@@ -29,14 +29,4 @@ export function formatMoment(plainDateTimeMs: number, contentRange: AxisRange, l
 export function formatDateOfMoment(plainDateTimeMs: number, contentRange: AxisRange, locale: string) {
   const plainDateString = toPlainDateString(plainDateTimeMs);
   return formatDate(plainDateString, locale, { isShort: !isAcrossYears(contentRange) });
-}
-
-/** Whether a stretch of time begins on one day and ends on another, and both days are known. */
-export function isAcrossDays({ startPlainDateTimeMs, endPlainDateTimeMs, isDateUnknown }: AxisRange) {
-  return !isDateUnknown && toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
-}
-
-/** Whether a stretch of time begins in one year and ends in another. */
-function isAcrossYears({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange) {
-  return toPlainDateTime(startPlainDateTimeMs).year !== toPlainDateTime(endPlainDateTimeMs).year;
 }

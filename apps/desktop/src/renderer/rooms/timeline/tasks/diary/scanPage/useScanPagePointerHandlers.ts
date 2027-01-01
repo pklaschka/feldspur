@@ -1,22 +1,17 @@
 import type { RotationDegrees } from "@feldspur/core/model";
-import { useState, type PointerEvent } from "react";
+import { type PointerEvent, useState } from "react";
+import { DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE, DIARY_ENTRY_FRAME_KEY_ATTRIBUTE } from "../../../../../session/index.ts";
 import {
-  DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE,
-  DIARY_ENTRY_FRAME_KEY_ATTRIBUTE,
   type DiaryEntryFrameBox,
   type DiaryEntryFrameEditMode,
+  type DiaryEntryFrameOnScanPage,
   findDiaryEntryFrameByKey,
   getDiaryEntryFrameKey,
   getFileDiaryEntryFrameBox,
   getShownDiaryEntryFrameBox,
-} from "../../../../../session/index.ts";
-import {
-  type DiaryEntryFrameEditing,
-  getDiaryEntryFrameBoxBetween,
-  isDiaryEntryFrameBoxLargeEnough,
-  type ScanPagePoint,
-} from "../diaryEntryFrames/index.ts";
-import type { DiaryEntryFrameOnScanPage } from "../../../../../model/index.ts";
+} from "../../../../../model/index.ts";
+import type { DiaryEntryFrameEditing, ScanPagePoint } from "../diaryEntryFrames/index.ts";
+import { getDiaryEntryFrameBoxBetween, isDiaryEntryFrameBoxLargeEnough } from "../../../model/index.ts";
 
 /** What `useScanPagePointerHandlers` needs to know of the scan page shown. */
 interface ScanPagePointerOptions {

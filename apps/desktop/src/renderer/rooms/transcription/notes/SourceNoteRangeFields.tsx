@@ -7,9 +7,9 @@ import {
   formatSourceNoteRange,
   getSourceNoteRangeWithEnd,
   getSourceNoteRangeWithStart,
-  WHOLE_FILE_RANGE,
   type SourceNoteRange,
-} from "./sourceNoteRange.ts";
+  WHOLE_FILE_RANGE,
+} from "../model/index.ts";
 import styles from "./SourceNoteRangeFields.module.css";
 
 /** Properties of `SourceNoteRangeFields`. */

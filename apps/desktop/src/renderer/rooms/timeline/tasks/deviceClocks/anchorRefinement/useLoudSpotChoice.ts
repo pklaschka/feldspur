@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { getWaveformPeaksQuery, usePlatform } from "../../../../../platform/index.ts";
-import { getLoudSpotPeakPlaceOffsetMs, PEAK_BUCKET_COUNT, type LoudSpot } from "./loudSpot.ts";
+import { getLoudSpotPeakPlaceOffsetMs, type LoudSpot, PEAK_BUCKET_COUNT } from "../../../model/index.ts";
 import { AUTOMATIC_ALIGNMENT_MUTATION_KEY, type useRefinementDraft } from "./useRefinementDraft.ts";
 
 /**

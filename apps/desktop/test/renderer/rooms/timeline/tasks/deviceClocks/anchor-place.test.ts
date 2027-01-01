@@ -1,6 +1,6 @@
 /**
  * Room “Zeitachse”, the reckoning of the strip on which fine alignment lets one choose another place for an anchor
- * (`apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/anchorPlace.ts`), where a click lands (`loudSpot.ts`), what the strip
+ * (`apps/desktop/src/renderer/rooms/timeline/model/anchorRefinement/anchorPlace.ts`), where a click lands (`loudSpot.ts`), what the strip
  * draws (`envelope.ts`) and what is kept of the changes (`refinementDraft.ts`). The strip in the task panel is tested
  * in `room-timeline-anchor-place.test.tsx`.
  */
@@ -13,24 +13,24 @@ import {
   getAnchorPlaceStripRange,
   getPlaceOffsetMsAtStripFraction,
   getStripFraction,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/anchorPlace.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/anchorPlace.ts";
 import {
   findLoudSpotNear,
   getLoudSpotPeakPlaceOffsetMs,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/loudSpot.ts";
-import { getEnvelopePartShape, type Envelope } from "../../../../../../src/renderer/session/envelope.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/loudSpot.ts";
+import { type Envelope, getEnvelopePartShape } from "../../../../../../src/renderer/model/playback/envelope.ts";
 import {
-  hasUnsavedAnchorChanges,
   getDraftMovedByHand,
   getDraftUncertaintyMs,
   getDraftWithMatch,
   getDraftWithPlace,
+  hasUnsavedAnchorChanges,
   UNCHANGED_REFINEMENT_DRAFT,
-} from "../../../../../../src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/refinementDraft.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/refinementDraft.ts";
 import {
   type AnchorRefinement,
   findAnchorRefinement,
-} from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement.ts";
+} from "../../../../../../src/renderer/rooms/timeline/model/anchorRefinement/anchorRefinement.ts";
 
 const HOUR_MS = 3_600_000;
 

@@ -4,14 +4,13 @@ import { playback, usePlayback } from "../../../../../platform/index.ts";
 import {
   connectToEars,
   correctRightPlayerTempo,
-  setEarVolumes,
   findPointsInStep,
   getPointsInStep,
+  setEarVolumes,
   setPlayerTime,
   startPlayers,
-  type StereoPair,
-  type StereoPairSide,
-} from "./stereoPair.ts";
+} from "./stereoPlayers.ts";
+import type { StereoPair, StereoPairSide } from "../../../model/index.ts";
 import { timeline } from "../../../store.ts";
 
 /** How `useStereoPairPlayer` lets a pair sound. */

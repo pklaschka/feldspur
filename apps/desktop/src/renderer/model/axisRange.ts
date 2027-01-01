@@ -3,7 +3,13 @@
  * session along the time: the time axis of the room “Zeitachse” and the minimap (`Minimap`). Pure
  * functions without React or DOM. Moments are `PlainDateTimeMs` (date and time at the session's place).
  */
-import { MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
+import {
+  MINUTE_DURATION_MS,
+  toMilliseconds,
+  toPlainDateString,
+  toPlainDateTime,
+  toPlainTimeString,
+} from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api/index.ts";
 
 /** The stretch of time the axis spans. */
@@ -154,4 +160,14 @@ export function getTickPlainDateTimeMsList(axisRange: AxisRange, tickStepDuratio
 /** Hours and minutes of a moment, as the ruler and the minimap write it: “10:00”. */
 export function toHourMinutePlainTimeString(plainDateTimeMs: number) {
   return toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
+}
+
+/** Whether a stretch of time begins on one day and ends on another, and both days are known. */
+export function isAcrossDays({ startPlainDateTimeMs, endPlainDateTimeMs, isDateUnknown }: AxisRange) {
+  return !isDateUnknown && toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
+}
+
+/** Whether a stretch of time begins in one year and ends in another. */
+export function isAcrossYears({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange) {
+  return toPlainDateTime(startPlainDateTimeMs).year !== toPlainDateTime(endPlainDateTimeMs).year;
 }

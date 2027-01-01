@@ -1,10 +1,4 @@
 /** Door of `diaryEntryFrames`: the frames drawn on a scan page, one per entry. */
-export {
-  getContinuationDiaryEntryFrameBox,
-  getDiaryEntryFrameBoxBetween,
-  getExtraDiaryEntryFrameBox,
-  isDiaryEntryFrameBoxLargeEnough,
-} from "./diaryEntryFrameEdit.ts";
 export { DrawnDiaryEntryFrame } from "./DrawnDiaryEntryFrame.tsx";
 export { ExtraFrameNote } from "./ExtraFrameNote.tsx";
 export {

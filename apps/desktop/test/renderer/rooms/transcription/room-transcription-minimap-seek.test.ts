@@ -1,6 +1,6 @@
 /**
  * Where a time asked for on the minimap of the room “Transkription” leads
- * (`apps/desktop/src/renderer/rooms/transcription/minimap/minimapSeek.ts`).
+ * (`apps/desktop/src/renderer/rooms/transcription/model/minimapSeek.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { getSessionPlainDateTimeMs } from "../../../../src/renderer/gallery/fixtures/material-fixture.ts";
@@ -8,7 +8,7 @@ import { TRANSCRIPTION_VIEW } from "../../../../src/renderer/gallery/transcripti
 import {
   findNextRecordingPoint,
   findRecordingPointAtPlainDateTimeMs,
-} from "../../../../src/renderer/rooms/transcription/minimap/minimapSeek.ts";
+} from "../../../../src/renderer/rooms/transcription/model/minimapSeek.ts";
 
 describe("a time asked for on the minimap of the room “Transkription”", () => {
   const findSource = (id: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === id)!;

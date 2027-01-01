@@ -6,7 +6,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { createContext, use, useState, type ReactNode } from "react";
+import { createContext, type ReactNode, use, useState } from "react";
 import { createBugError } from "@feldspur/core/errors";
 import type { ProjectInfo, SessionPatch } from "../../../shared/api/index.ts";
 import { useCommand } from "../../commands/index.ts";
@@ -14,7 +14,8 @@ import { SESSION_COMMANDS } from "../commands.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { DeleteSession } from "./DeleteSession.tsx";
 import { SessionDetails } from "./SessionDetails.tsx";
-import { findAddedSessionId, useSessionMutations } from "./useSessionMutations.ts";
+import { findAddedSessionId } from "../model/index.ts";
+import { useSessionMutations } from "./useSessionMutations.ts";
 
 /** What can be asked for a session; each takes the session's id. */
 export interface SessionActions {

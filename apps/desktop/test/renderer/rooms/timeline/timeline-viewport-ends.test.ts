@@ -6,7 +6,7 @@
 import { addDays, toMilliseconds, toPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { TimelineViewport } from "../../../../src/renderer/rooms/timeline/axis/timelineViewport.ts";
-import { getOccupiedRange } from "../../../../src/renderer/rooms/timeline/axis/tracks/useOccupiedRange.ts";
+import { getOccupiedRange } from "../../../../src/renderer/rooms/timeline/model/axis/occupiedRange.ts";
 import {
   getAxisFraction,
   getAxisRangeAround,

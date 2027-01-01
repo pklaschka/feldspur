@@ -15,9 +15,11 @@ import {
   VIEW_TO_DECIDE,
   VIEW_WITH_GROUP,
 } from "../../../../src/renderer/gallery/timeline/timeline-decisions-fixture.ts";
-import type { Platform } from "../../../../src/renderer/platform/index.ts";
-import { getDecisionPoints } from "../../../../src/renderer/rooms/timeline/tasks/decisions/decisionPoints.ts";
-import { playback, resetOneTimeHints, resetRoomStores } from "../../../../src/renderer/platform/index.ts";
+import type { Platform } from "../../../../src/renderer/platform/platform.ts";
+import { getDecisionPoints } from "../../../../src/renderer/rooms/timeline/model/decisions/decisionPoints.ts";
+import { playback } from "../../../../src/renderer/platform/playback.ts";
+import { resetOneTimeHints } from "../../../../src/renderer/platform/index.ts";
+import { resetRoomStores } from "../../../../src/renderer/platform/roomStore.ts";
 import { click, closeApps, fire, openApp, press, settle, type } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
 

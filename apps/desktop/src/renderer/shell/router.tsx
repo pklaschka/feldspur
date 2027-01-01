@@ -62,7 +62,7 @@ import {
   StartPage,
 } from "./pages/index.ts";
 import { Pending } from "./Pending.tsx";
-import { FIRST_ROOM, findRoom } from "./rooms.ts";
+import { findRoom, FIRST_ROOM } from "./rooms.ts";
 import { parseJumpTargetSearch } from "./search/index.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
@@ -206,7 +206,7 @@ const timelineIndexRoute = createRoute({
   },
 });
 
-// The tasks of the room, in the order of `TIMELINE_TASK_PATHS` in `rooms/timeline/taskPaths.ts`.
+// The tasks of the room, in the order of `TIMELINE_TASK_PATHS` in `rooms/timeline/model/taskPaths.ts`.
 const clocksRoute = createRoute({ getParentRoute: () => timelineRoute, path: "clocks", component: DeviceClockTask });
 const diaryRoute = createRoute({
   getParentRoute: () => timelineRoute,

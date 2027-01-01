@@ -2,7 +2,7 @@ import type { SourceKind } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
 import { toCSSVars } from "../../../../../ui/index.ts";
 import { getEvidenceKindName } from "../../../../../files/index.ts";
-import type { ConflictChoice } from "./conflictChoices.ts";
+import type { ConflictChoice } from "../../../model/index.ts";
 import { toPlainTimeStringWithSeconds } from "../decisionPointText.ts";
 import styles from "./EvidenceBand.module.css";
 

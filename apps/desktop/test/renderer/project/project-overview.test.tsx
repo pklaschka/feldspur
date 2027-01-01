@@ -8,14 +8,14 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT } from "../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { OVERVIEW } from "../../../src/renderer/gallery/fixtures/overview-fixture.ts";
-import { setLocale } from "../../../src/renderer/i18n/index.ts";
+import { setLocale } from "../../../src/renderer/i18n/locale.ts";
 import {
+  formatFromDayStartMsLabel,
+  getAxisPercent,
   getCalendarDays,
   getPlainDateTimeMsAt,
-  formatFromDayStartMsLabel,
   groupSessionsByPlace,
-  getAxisPercent,
-} from "../../../src/renderer/project/overview/fieldCalendar/calendar.ts";
+} from "../../../src/renderer/project/model/calendar.ts";
 import { click, closeApps, createSessionView, openApp, settle } from "../shell/shell-app.tsx";
 
 const HOUR = 3_600_000;

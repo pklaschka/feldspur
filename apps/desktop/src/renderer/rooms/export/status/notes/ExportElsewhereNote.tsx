@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { LastSessionExport } from "../../../../../shared/api/index.ts";
 import { formatDateTime } from "../../../../i18n/index.ts";
 import { LinkButton, Note } from "../../../../ui/index.ts";
-import type { ExportRoomActions } from "../../exportRoomActions.ts";
+import type { ExportRoomActions } from "../../model/index.ts";
 import styles from "./ExportElsewhereNote.module.css";
 
 /**

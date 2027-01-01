@@ -1,5 +1,5 @@
 /**
- * Where the pencil at a line of the session transcript leads (`rooms/preview/editAddress.ts`): to the place where the
+ * Where the pencil at a line of the session transcript leads (`rooms/preview/model/editAddress.ts`): to the place where the
  * line comes into being.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
@@ -8,7 +8,7 @@ import {
   getDecisionsTaskAddress,
   getDeviceClockSyncAddress,
   getEditAddress,
-} from "../../../../src/renderer/rooms/preview/editAddress.ts";
+} from "../../../../src/renderer/rooms/preview/model/editAddress.ts";
 import type { SessionTranscriptEntryOrigin } from "../../../../src/shared/api/index.ts";
 
 const SESSION_ID = "session-1";

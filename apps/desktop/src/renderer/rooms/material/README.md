@@ -10,8 +10,8 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | Datei                                                                                       | Aufgabe                                                                                                                                |
 | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `Room.tsx`                                                                                  | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“                                                   |
-| `Filters.tsx`, `filter.ts`                                                                  | Filter als Chips über der Liste; `FILTERS` ist die Werteliste für `FilterId`                                                           |
-| `devices/`: `DeviceCard.tsx`, `DeviceTally.tsx`, `FoldLabel.tsx`, `devices.ts`              | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr                                                    |
+| `model/filter.ts`; `Filters.tsx`                                                            | Filter als Chips über der Liste; `FILTERS` ist die Werteliste für `FilterId`                                                           |
+| `model/devices.ts`; `devices/`: `DeviceCard.tsx`, `DeviceTally.tsx`, `FoldLabel.tsx`        | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr                                                    |
 | `devices/`: `DeviceMenu.tsx`, `DeviceName.tsx`                                              | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                                                                        |
 | `devices/`: `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx`                        | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                                                                      |
 | `devices/DeviceDate.tsx`                                                                    | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage                                                         |
@@ -66,7 +66,7 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   Ziehen auf ein Gerät ist dasselbe wie „Anderes Gerät“ in der Leiste; ohne Zeiger geht alles über die Leiste.
   Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
 - Während die Auswahl gezogen wird, zeigen Geräte, die keine der gezogenen Dateien enthalten, nur ihre ersten drei
-  Dateien und darunter „noch 4 Videos“ (`splitFilesAtFold` in `devices/devices.ts`), damit jedes Gerät in Reichweite
+  Dateien und darunter „noch 4 Videos“ (`splitFilesAtFold` in `model/devices.ts`), damit jedes Gerät in Reichweite
   des Zeigers liegt und man trotzdem sieht, was darin steckt; ein Gerät mit höchstens drei Dateien bleibt, wie es ist.
   Endet das Ziehen (abgelegt oder abgebrochen), klappen sie wieder auf. Die eingeklappten Zeilen bleiben dabei im
   Dokument (`inert`, `data-folded-away`), die Liste schneidet sie ab: Eine gezogene Zeile, die verschwände, bekäme ihr

@@ -1,6 +1,6 @@
 /**
  * The decision points of the task “Zu entscheiden”
- * (`apps/desktop/src/renderer/rooms/timeline/tasks/decisions/decisionPoints.ts`): what counts as a decision point, in which
+ * (`apps/desktop/src/renderer/rooms/timeline/model/decisions/decisionPoints.ts`): what counts as a decision point, in which
  * order, what the tab counts and where “Nächster Punkt” leads.
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -19,7 +19,7 @@ import {
   findFirstOpenDecisionPoint,
   getDecisionPoints,
   getOpenDecisionPointIdsAfter,
-} from "../../../../src/renderer/rooms/timeline/tasks/decisions/decisionPoints.ts";
+} from "../../../../src/renderer/rooms/timeline/model/decisions/decisionPoints.ts";
 
 const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A" };
 

@@ -73,6 +73,30 @@ export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diary
     .map(({ diaryEntry }) => diaryEntry);
 }
 
+/** Whether an entry is a context text with neither a title nor a word in it. */
+export function isEmptyContextText(diaryEntry: DiaryEntryView) {
+  return isContextTextWithoutScan(diaryEntry) && diaryEntry.title.trim() === "" && diaryEntry.fullText.trim() === "";
+}
+
+/** Whether the tally counts anything at all; context texts without a scan do not count. */
+export function hasCountedDiaryEntry(diaryTranscriptionOrder: readonly DiaryEntryView[]): boolean {
+  return diaryTranscriptionOrder.some((candidate) => !isContextTextWithoutScan(candidate));
+}
+
+/** The first item not typed up after the open entry in the order; none after it: the first one before it. */
+export function findNextUntranscribedDiaryEntry(
+  diaryTranscriptionOrder: readonly DiaryEntryView[],
+  otherUntranscribedDiaryEntries: readonly DiaryEntryView[],
+  diaryEntryId: string,
+): DiaryEntryView | null {
+  const diaryEntryIndex = diaryTranscriptionOrder.findIndex((candidate) => candidate.id === diaryEntryId);
+  return (
+    otherUntranscribedDiaryEntries.find((candidate) => diaryTranscriptionOrder.indexOf(candidate) > diaryEntryIndex) ??
+    otherUntranscribedDiaryEntries[0] ??
+    null
+  );
+}
+
 /** Whether an entry is a context item (it stands in the session transcript without a time). */
 export function isContextDiaryEntry(diaryEntry: DiaryEntryView) {
   return diaryEntry.diaryEntryKind === "context";

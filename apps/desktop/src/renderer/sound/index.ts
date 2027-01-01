@@ -20,7 +20,6 @@ export {
   applyVolume,
   closeSharedAudioContext,
   createVolumeRouting,
-  getAppliedVolumeOfSource,
   releaseVolume,
   setListeningGain,
   type VolumeRouting,

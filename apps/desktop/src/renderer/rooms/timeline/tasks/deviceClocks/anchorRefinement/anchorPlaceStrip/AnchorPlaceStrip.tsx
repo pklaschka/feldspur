@@ -2,15 +2,15 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { IconButton, toCSSVars } from "../../../../../../ui/index.ts";
 import {
+  type AnchorPlaceEnvelopes,
+  type AnchorRefinement,
   findAnchorPlaceLimits,
   getAnchorPlaceFrame,
   getAnchorPlaceStripRange,
-  type AnchorPlaceEnvelopes,
-} from "../anchorPlace.ts";
+  type LoudSpot,
+} from "../../../../model/index.ts";
 import { AnchorPlaceSlider } from "./AnchorPlaceSlider.tsx";
 import { type DevicePixelSize, observeDevicePixelSize } from "../waveforms/index.ts";
-import type { LoudSpot } from "../loudSpot.ts";
-import type { AnchorRefinement } from "../../../../model/index.ts";
 import styles from "./AnchorPlaceStrip.module.css";
 
 /** Properties of `AnchorPlaceStrip`. */

@@ -5,11 +5,15 @@
  */
 import { Plural, Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { useId, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import type { SessionView } from "../../../../shared/api/index.ts";
 import { Badge, getTooltipProps, Tooltip } from "../../../ui/index.ts";
-import { getDecisionsTaskAddress, getDeviceClockSyncAddress } from "../editAddress.ts";
-import { findUncertainPlacements, type UncertainPlacements } from "./uncertainPlacements.ts";
+import {
+  findUncertainPlacements,
+  getDecisionsTaskAddress,
+  getDeviceClockSyncAddress,
+  type UncertainPlacements,
+} from "../model/index.ts";
 import { UnsyncedClockReason } from "./UnsyncedClockReason.tsx";
 import { useLeaveToEditFunction } from "../useLeaveToEditFunction.ts";
 import styles from "./UncertainPlacementNote.module.css";

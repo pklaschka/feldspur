@@ -33,6 +33,11 @@ const ASCII_QUOTATION_MARKS = "\"'`";
 /** An accent typed as a character of its own. */
 const ACCENT_PATTERN = /\p{M}/u;
 
+/** The beginning of a text: all of it up to so many characters, a longer one cut there and ending in “…”. */
+export function shortenText(text: string, maxCharacterCount: number): string {
+  return text.length > maxCharacterCount ? `${text.slice(0, maxCharacterCount).trimEnd()}…` : text;
+}
+
 /** Splits a text into pieces, those that match the query marked (for display). */
 export function getHighlightedParts(text: string, query: string): { text: string; hit: boolean }[] {
   const searchedWordHits = findSearchedWordHits(text, query);

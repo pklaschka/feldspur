@@ -8,7 +8,7 @@ import {
   getRowsWithScanSpread,
   getRowsWithTypedLabel,
   type PageNumberingRow,
-} from "./pageNumbering.ts";
+} from "../../../model/index.ts";
 import { PageNumberingTableHead } from "./PageNumberingTableHead.tsx";
 import styles from "./PageNumberingTable.module.css";
 
