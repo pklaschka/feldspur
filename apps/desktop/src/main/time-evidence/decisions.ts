@@ -1,5 +1,5 @@
 /**
- * Decisions on a file's place: confirming it as it stands (“prüfen”, check), deciding which time evidence holds when
+ * Decisions on a file's place: confirming it as it is (“prüfen”, check), deciding which time evidence applies when
  * evidence conflicts, for one file or several at once, and withdrawing confirmations. Each is stored as evidence of
  * kind “checked” with the state at the time of the decision (`Decision`) and a German sentence for the companion log.
  * Without Electron, so it can be tested directly.
@@ -67,7 +67,7 @@ export function dropChecks(store: ProjectStore, sessionId: Id, sourceId: Id): vo
 }
 
 /**
- * Confirm an uncertain position (“prüfen”, check) as it currently stands on the timeline. The position is recorded as
+ * Confirm an uncertain position (“prüfen”, check) as it currently is on the timeline. The position is recorded as
  * evidence of its own; deleting it withdraws the confirmation. `startPlainDateTimeMs` is the position the researcher
  * saw. If it has moved in the meantime, nothing is confirmed.
  */

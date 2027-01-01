@@ -24,7 +24,7 @@ const DEFAULT_MAX_PEAK_SAMPLE_RATE = 16_000;
 /**
  * The sample rate for a waveform that is drawn (`getDrawnPeakSampleRate`), in Hz: what recorders and cameras store.
  * Decoded at a lower rate, a section loses its high frequencies, and a click of 2 ms consists of nothing else: it
- * would stand at half its height or vanish.
+ * would be drawn at half its height or vanish.
  */
 const DRAWN_PEAK_SAMPLE_RATE = 48_000;
 

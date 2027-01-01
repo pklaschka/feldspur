@@ -19,7 +19,7 @@ export function useFocusReturnToFrame(frameRef: RefObject<HTMLIFrameElement | nu
     };
     const returnFocus = () => {
       const { activeElement } = document;
-      // As the dialog closes, the focus still stands in it, on something that is no longer to be seen.
+      // As the dialog closes, the focus is still in it, on something that is no longer visible.
       const isFocusLost =
         !activeElement || activeElement === document.body || activeElement.closest("dialog:not([open])") !== null;
       if (wasFocusInFrame && isFocusLost) frameRef.current?.contentWindow?.focus();

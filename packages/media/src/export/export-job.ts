@@ -29,7 +29,7 @@ export interface ExportJob {
   appliedVolumes: Map<Id, AppliedVolume | null>;
   exportNames: ExportNames;
   keepableFiles: KeepableFiles;
-  /** What the last export left in this folder; undefined if there was none or everything is to be written anew. */
+  /** What the last export left in this folder; undefined if there was none or everything is to be written again. */
   reusableState: ExportFolderState | undefined;
   /** Checksums of the last export's copies nobody touched since (`getKnownChecksums`). */
   knownChecksums: ReadonlyMap<string, string>;

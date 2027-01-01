@@ -11,7 +11,7 @@ export interface MediaScrubberProps {
   /** Whether the recording has a picture; the step buttons then speak of pictures. */
   isVideo: boolean;
   durationMs: number;
-  /** The point the recording stands at, from its start. */
+  /** The current position in the recording, from its start. */
   atMediaMs: number;
   isPlaying: boolean;
   /** Moves the recording to a point. */

@@ -12,8 +12,8 @@ interface IconProps {
   // generic: always read beside the element, `<Icon name="close" />`
   name: IconName;
   /**
-   * For an icon beside a text that may wrap, both in a flex row with `align-items: baseline`: the icon stands in the
-   * middle of the text's first line, whatever size the type has.
+   * For an icon beside a text that may wrap, both in a flex row with `align-items: baseline`: the icon is in the middle
+   * of the text's first line, whatever size the type has.
    */
   isCenteredOnFirstLine?: boolean;
   className?: string;

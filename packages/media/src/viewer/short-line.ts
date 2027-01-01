@@ -21,7 +21,7 @@ import {
 export interface ShortLine {
   /** The short label at the front, with what it names; `null`: the line has none (episode, gap). */
   shortLabel: { text: string; sourceKind: ShortLabelKind } | null;
-  /** What stands behind the label in a few words, “Foto IMG_0230.jpg”; empty at a transcript line. */
+  /** What follows the label in a few words, “Foto IMG_0230.jpg”; empty at a transcript line. */
   title: string;
   /** What the short form leaves out, in the wording of the session transcript; empty: nothing is left out. */
   details: string;

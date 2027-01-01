@@ -27,7 +27,7 @@ export interface ToastEntry extends ToastInput {
 }
 
 /**
- * What a message can tell, each with the icon that stands before its sentence, so it is not left to the words alone.
+ * What a message can tell, each with the icon shown before its sentence, so it is not left to the words alone.
  */
 export const TOAST_TONE_ICONS = {
   /** Something was done. */

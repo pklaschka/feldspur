@@ -12,8 +12,9 @@ export type RecordingTranscriptFileOutcome =
  * The transcript file the import dialog is about. Asks for one with the system's dialog as soon as the import dialog
  * appears, and again with `chooseFile` (“Andere Datei…”); reads what the file holds and imports nothing.
  *
- * @param sourceId The recording the lines are for: it decides which of them lie behind its end.
- * @param onCancel The first question was cancelled, so there is no file to show; later the file before stays.
+ * @param sourceId The recording the lines are for: it decides which of them are after its end.
+ * @param onCancel The first question was cancelled, so there is no file to show; after that, cancelling keeps the
+ * previous file.
  * @returns `fileOutcome` is `null` until the first file was chosen; `isChoosing` is true while the system's dialog is
  *   open or the file is being read.
  */

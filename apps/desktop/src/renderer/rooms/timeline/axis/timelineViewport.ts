@@ -70,10 +70,10 @@ interface TimelineViewState {
 /** Marks the header of a track inside the scrolling element; the viewport reads the width of the headers from it. */
 export const TRACK_HEADER_ATTRIBUTE = "data-track-header";
 
-/** Where a revealed axis fraction comes to stand: this far into the visible part, from its left edge. */
+/** Where a revealed axis fraction is placed: this far into the visible part, from its left edge. */
 const REVEAL_AT_VISIBLE_AXIS_FRACTION = 0.25;
 
-/** Where an element on the tracks lies, as its inline style says it to the stylesheet (`toCSSVars`). */
+/** Where an element on the tracks is, as its inline style passes it to the stylesheet (`toCSSVars`). */
 const PLACE_PROPERTIES = ["--start-axis-fraction", "--axis-fraction"] as const;
 const PLACED_ELEMENT_SELECTOR = PLACE_PROPERTIES.map((property) => `[style*="${property}:"]`).join(", ");
 
@@ -102,7 +102,7 @@ export class TimelineViewport {
   private scroller: HTMLElement | null = null;
   /** `null`: not zoomed, the axis fills the visible width and keeps doing so when the window changes. */
   private chosenPxPerMinute: number | null;
-  /** Scrolled to once, at the first `attach`; a later one (the element mounted anew) keeps what was in sight. */
+  /** Scrolled to once, at the first `attach`; a later one (the element was remounted) keeps what was in sight. */
   private pendingStartPlainDateTimeMs: number | null;
   /** The part of the axis one can scroll to. */
   private scrollablePart: AxisPart = WHOLE_AXIS_PART;
@@ -119,7 +119,8 @@ export class TimelineViewport {
   /**
    * @param axisRange The stretch of time the axis spans; `setAxisRange` changes it.
    * @param occupiedRange From the first to the last thing on the axis (`getOccupiedRange`).
-   * @param rememberedViewport Where the axis stood when the room was last open; without it the whole axis fits.
+   * @param rememberedViewport Which part of the axis was shown when the room was last open; without it the whole axis
+   * fits.
    */
   constructor(axisRange: AxisRange, occupiedRange: AxisRange, rememberedViewport?: RememberedViewport) {
     this.axisRange = axisRange;
@@ -163,7 +164,7 @@ export class TimelineViewport {
   }
 
   /**
-   * The axis or what lies on it spans another stretch of time (a file moved, a clock was synced); the moment at the
+   * The axis or its content now spans another stretch of time (a file moved, a clock was synced); the moment at the
    * left edge of the visible part stays where it is.
    */
   setAxisRange(axisRange: AxisRange, occupiedRange: AxisRange): void {
@@ -188,7 +189,7 @@ export class TimelineViewport {
     });
   }
 
-  /** Scrolls so that a fraction of the axis stands at the left edge of the visible part. */
+  /** Scrolls so that a fraction of the axis is at the left edge of the visible part. */
   scrollToAxisFraction(startAxisFraction: number): void {
     this.scrollTo({ axisFraction: startAxisFraction, atPx: 0 });
     this.publishViewState();
@@ -196,7 +197,7 @@ export class TimelineViewport {
 
   /**
    * Keeps the playhead in sight wherever it is put, also outside of everything on the axis: one can then scroll as far
-   * as it stands.
+   * as the playhead.
    */
   followPlayhead(playheadPlainDateTimeMs: number): void {
     const axisFraction = getAxisFraction(this.axisRange, playheadPlainDateTimeMs);
@@ -208,7 +209,7 @@ export class TimelineViewport {
   }
 
   /**
-   * Brings a fraction of the axis into the visible part if it is outside: it then stands a quarter in from the left
+   * Brings a fraction of the axis into the visible part if it is outside: it is then placed a quarter in from the left
    * edge, so there is room to see what comes. Does nothing while the fraction is visible.
    */
   revealAxisFraction(axisFraction: number): void {
@@ -221,9 +222,9 @@ export class TimelineViewport {
   }
 
   /**
-   * Brings an element on the tracks into the visible part if it lies outside the part of the axis that is laid out,
-   * where the browser cannot scroll to it. One that is laid out, be it in part, is left to the browser. Bound, to be
-   * handed on.
+   * Brings an element on the tracks into the visible part if it is outside the part of the axis that is laid out, where
+   * the browser cannot scroll to it. One that is laid out, be it in part, is left to the browser. Bound, to be handed
+   * on.
    */
   revealUnlessLaidOut = (element: Element): void => {
     const placedElement = element.closest<HTMLElement>(PLACED_ELEMENT_SELECTOR);
@@ -261,7 +262,10 @@ export class TimelineViewport {
   /** The viewport right now; the same object until something changes. Bound, for `useSyncExternalStore`. */
   getViewState = (): TimelineViewState => this.viewState;
 
-  /** What to hand to the next `TimelineViewport` of this session, so it opens where this one stood. */
+  /**
+   * What to hand to the next `TimelineViewport` of this session, so it opens at the zoom and scroll position this one
+   * had.
+   */
   getRememberedViewport(): RememberedViewport {
     return {
       pxPerMinute: this.chosenPxPerMinute,
@@ -297,7 +301,7 @@ export class TimelineViewport {
     return getAxisWidthPx(this.axisRange, this.getPxPerMinute());
   }
 
-  /** The fraction of the axis that stands `atPx` from the left edge of the visible part right now. */
+  /** The fraction of the axis that is `atPx` from the left edge of the visible part right now. */
   private getAxisFractionAt(atPx: number): number {
     const { viewportStartAxisFraction, viewportLengthAxisFraction } = this.viewState;
     return viewportStartAxisFraction + (atPx / (this.getVisibleWidthPx() || 1)) * viewportLengthAxisFraction;
@@ -321,7 +325,7 @@ export class TimelineViewport {
     };
   }
 
-  /** Measures the viewport anew and tells the listeners if anything changed. */
+  /** Measures the viewport again and tells the listeners if anything changed. */
   private publishViewState(): void {
     if (!this.scroller) return;
     const visiblePart = this.getVisiblePart();
@@ -341,8 +345,8 @@ export class TimelineViewport {
   }
 
   /**
-   * Writes the zoom to the element and scrolls so that `keptAxisFraction` stands `atPx` from the left edge of the
-   * visible part; without it, what stood at the left edge stays there.
+   * Writes the zoom to the element and scrolls so that `keptAxisFraction` is `atPx` from the left edge of the visible
+   * part; without it, what was at the left edge stays there.
    */
   private applyZoom(
     pxPerMinute: number | null,
@@ -383,8 +387,8 @@ export class TimelineViewport {
   }
 
   /**
-   * Scrolls so that a fraction of the axis stands `atPx` from the left edge of the visible part, and lays out another
-   * part of the axis where this one does not reach.
+   * Scrolls so that a fraction of the axis is `atPx` from the left edge of the visible part, and lays out another part
+   * of the axis where this one does not reach.
    */
   private scrollTo({ axisFraction, atPx }: KeptAxisFraction): void {
     const scroller = this.scroller;

@@ -7,8 +7,8 @@ import { Note } from "../../../ui/index.ts";
 import type { RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
 
 /**
- * What stands in the import dialog in place of the form when the chosen file has nothing to import: why it could not
- * be read, or that none of its lines lies inside the recording.
+ * What the import dialog shows instead of the form when the chosen file has nothing to import: why it could not be
+ * read, or that none of its lines falls within the recording.
  */
 export function UnusableFileMessage(props: { fileOutcome: RecordingTranscriptFileOutcome; source: SourceView }) {
   const { fileOutcome, source } = props;

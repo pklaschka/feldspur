@@ -1,7 +1,7 @@
 /**
  * What the ruler of the time axis names at which zoom: every half minute from close by, whole years on an axis over
- * many. Pure functions without React or DOM. Days, weeks, months and years follow the calendar, so a line stands on the
- * first of a month however long the one before it was.
+ * many. Pure functions without React or DOM. Days, weeks, months and years follow the calendar, so a line is on the
+ * first of a month however long the previous month was.
  */
 import {
   type PlainDateTimeMs,
@@ -18,7 +18,7 @@ import { type AxisRange, getTickPlainDateTimeMsList, isAcrossDays } from "../../
 export interface TickStep {
   /** What of the calendar it counts in; `null` for a step within the day. */
   calendarUnit: keyof typeof CALENDAR_STEP_STARTS | null;
-  /** How many of the unit lie between two ticks; 1 within the day. */
+  /** How many of the unit there are between two ticks; 1 within the day. */
   unitCount: number;
   /** How long the step is; for months and years about, as they differ. */
   durationMs: number;
@@ -30,7 +30,7 @@ export interface TickBlocks {
   lastBlockIndex: number;
 }
 
-/** Two ticks stand at least this far apart, so their labels never touch: a time (“10:00”) or a date (“01.01.2027”). */
+/** Two ticks are at least this far apart, so their labels never touch: a time (“10:00”) or a date (“01.01.2027”). */
 const TIME_TICK_MIN_DISTANCE_PX = 64;
 const DATE_TICK_MIN_DISTANCE_PX = 72;
 
@@ -88,7 +88,7 @@ export function getTickStep(pxPerMinute: number): TickStep {
 /**
  * Which ticks the ruler draws: those in sight and some on both sides, however long the axis is. An axis over years has
  * hundreds of thousands of them, and drawing them all made every step of the zoom take up to seconds. Cut into blocks
- * of time, so that scrolling draws anew only when it reaches the next block.
+ * of time, so that scrolling causes a re-render only when it reaches the next block.
  *
  * @param visibleRange From when to when the axis is in sight.
  * @returns The first and last block drawn; `getTickBlockRange` says from when to when they reach.

@@ -101,7 +101,7 @@ export interface SessionExportOverview {
   /** How long the next export takes with what it writes; null until this computer has rendered a montage video. */
   nextExportDurationMs: number | null;
   /**
-   * The last export into the export folder; null: nothing of this session lies there yet. While no export folder is
+   * The last export into the export folder; null: nothing of this session is there yet. While no export folder is
    * chosen, the last export wherever it went.
    */
   lastExport: LastSessionExport | null;
@@ -132,7 +132,7 @@ export interface LastSessionExport {
   sizeBytesByExportFileKind: Partial<Record<ExportFileKind, number>>;
   /** How long it took; null for exports from before v0.6.0. */
   tookDurationMs: number | null;
-  /** Kinds of the files that lie in the folder now, for the links to them (viewer, checksum list, LIESMICH). */
+  /** Kinds of the files that are in the folder now, for the links to them (viewer, checksum list, LIESMICH). */
   exportFileKindsInFolder: ExportFileKind[];
   /** Files of it that are no longer in the folder. */
   missingFileNames: string[];
@@ -215,9 +215,9 @@ export type SessionExportOutcomeWithoutStartDefaults =
       /** For the row “Originale geprüft”. */
       originalsCheckCounts: OriginalsCheckCounts | null;
       /**
-       * The folder of the session's export before this one, if that lies next to `folder` under another name and is
-       * still there: the session was renamed or got another date, or the folder has a name from before v0.6.0. Feldspur
-       * does not delete it. Null: there is none.
+       * The folder of the session's export before this one, if that is next to `folder` under another name and is still
+       * there: the session was renamed or got another date, or the folder has a name from before v0.6.0. Feldspur does
+       * not delete it. Null: there is none.
        */
       formerSessionExportFolder: string | null;
     }
@@ -284,16 +284,16 @@ export interface ProjectExportOutcome {
   /** The chosen sessions, by date. */
   sessions: SessionInProjectExportOutcome[];
   /**
-   * Every chosen session lies in the folder in its current state, and the shared LIESMICH (readme) describes them; only
-   * then is there one.
+   * The folder contains every chosen session in its current state, and the shared LIESMICH (readme) describes them;
+   * there is one only then.
    */
   isComplete: boolean;
   /** Top-level files that were written (LIESMICH, metadata). */
   files: string[];
   /**
    * Why the export folder itself could not be used; null if it could. If every session is `pending`, nothing has
-   * begun: the folder is gone, not writable, or holds files that are not Feldspur's own. Otherwise the sessions stand
-   * as they say, and only the shared LIESMICH and what belongs next to it could not be written.
+   * begun: the folder is gone, not writable, or holds files that are not Feldspur's own. Otherwise each session's own
+   * outcome applies, and only the shared LIESMICH and what belongs next to it could not be written.
    */
   exportFolderError: WireError | null;
   /** For `exportFolderError`: the file or folder in which the person can clear it (`showPathToFix`); otherwise null. */
@@ -361,8 +361,8 @@ const SESSION_EXPORTABILITIES = {
   /** There is only context, nothing on the timeline. */
   onlyContext: true,
   /**
-   * Something lies on the timeline, but the montage would be nothing but left-out pauses: every episode was taken out
-   * by hand. (Recordings in which Feldspur finds no sound form one episode.)
+   * Something is on the timeline, but the montage would be nothing but left-out pauses: every episode was taken out by
+   * hand. (Recordings in which Feldspur finds no sound form one episode.)
    */
   onlyPauses: true,
   /**
@@ -398,7 +398,7 @@ const ONE_TIME_EXPORT_FOLDER_ANSWERS = {
 /** What came of asking for a folder for one export: a key of `ONE_TIME_EXPORT_FOLDER_ANSWERS`. */
 export type OneTimeExportFolderAnswer = keyof typeof ONE_TIME_EXPORT_FOLDER_ANSWERS;
 
-/** How the project's export folder stands on this computer. */
+/** The state of the project's export folder on this computer. */
 const EXPORT_FOLDER_READINESS = {
   ready: true,
   /** Not there: the project comes from another computer, or a drive is unplugged. */
@@ -407,7 +407,7 @@ const EXPORT_FOLDER_READINESS = {
   /** The project has no export folder yet; “Ausgeben” asks for one first. */
   notChosen: true,
 } as const satisfies Record<string, true>;
-/** How the project's export folder stands: a key of `EXPORT_FOLDER_READINESS`. */
+/** The state of the project's export folder: a key of `EXPORT_FOLDER_READINESS`. */
 export type ExportFolderReadiness = keyof typeof EXPORT_FOLDER_READINESS;
 
 /** The exports of an overview that how the session's last export ended (`SessionExportOutcome`) can be about. */
@@ -455,7 +455,7 @@ export type ProjectExportSessionOutcomeKind = keyof typeof PROJECT_EXPORT_SESSIO
 
 /** Whether a session needs exporting, in the dialog “Alle Einsätze ausgeben”. */
 const PROJECT_EXPORT_STATES = {
-  /** Lies in the export folder and matches the session and the defaults. */
+  /** Is in the export folder and matches the session and the defaults. */
   current: true,
   never: true,
   stale: true,

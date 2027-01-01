@@ -12,7 +12,7 @@ export interface ZipEntry {
   content: Buffer;
 }
 
-/** Where a file lies in an archive, as the archive's directory says. */
+/** Where a file is stored in an archive, as the archive's directory says. */
 interface ZipDirectoryEntry {
   method: number;
   packedBytes: number;
@@ -25,7 +25,7 @@ const DIRECTORY_ENTRY_SIGNATURE = 0x02014b50;
 const DIRECTORY_ENTRY_BYTES = 46;
 const DIRECTORY_END_SIGNATURE = 0x06054b50;
 const DIRECTORY_END_BYTES = 22;
-/** Longest comment a ZIP archive may end with; the end of the directory lies before it. */
+/** Longest comment a ZIP archive may end with; the end of the directory comes before it. */
 const MAX_COMMENT_BYTES = 0xffff;
 const METHOD_STORED = 0;
 const METHOD_DEFLATED = 8;

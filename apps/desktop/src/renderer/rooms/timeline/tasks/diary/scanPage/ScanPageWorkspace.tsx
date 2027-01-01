@@ -50,7 +50,7 @@ export interface ScanPageWorkspaceProps {
 /**
  * A scan page with its bar (`ScanPageToolbar`) and its frames (`ScanPageCanvas`). It keeps what belongs to looking at
  * this one page, the zoom and which half of a double page is shown; `ShownDiaryPlace` gives it a new `key` per scan
- * page, so both start anew there. It attaches what the commands of the bar do (`useScanPageCommands`): paging, zooming
+ * page, so both are reset there. It attaches what the commands of the bar do (`useScanPageCommands`): paging, zooming
  * (also `+`, `−`, `0`), turning, the magnifier (L). While “Weiteren Rahmen ziehen” is on, a sentence above the page
  * says so (`ExtraFrameNote`).
  */

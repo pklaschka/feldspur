@@ -113,8 +113,8 @@ export function filterRecordingListItems(
 
 /**
  * The rows under “Tagebuch”: one per scan that is no further image of a page, in the order of the session, and a last
- * one for entries without a scan if there are any. An entry belongs to the scan of its first frame, also
- * when that lies on a further image of the page.
+ * one for entries without a scan if there are any. An entry belongs to the scan of its first frame, even when that is
+ * on a further image of the page.
  */
 export function getDiaryListItems(
   sessionView: Pick<SessionView, "sources" | "diaryEntries" | "scanPages">,

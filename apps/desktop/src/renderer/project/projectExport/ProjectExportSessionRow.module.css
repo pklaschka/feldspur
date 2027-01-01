@@ -15,7 +15,7 @@
     min-inline-size: 0;
   }
 
-  /* Stays readable where the box is off: the row still says how the session stands. */
+  /* Stays readable where the box is off: the row still says what state the session is in. */
   .title {
     color: var(--ink);
     overflow-wrap: anywhere;

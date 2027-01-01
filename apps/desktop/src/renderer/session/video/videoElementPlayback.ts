@@ -1,6 +1,6 @@
 /**
  * The playback of one `<video>` element in the form the lightbox of a video needs (`VideoLightboxPlayback`), for a room
- * that has no playback of its own: the element plays picture and sound itself, and this reports where it stands.
+ * that has no playback of its own: the element plays picture and sound itself, and this reports where it is.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
@@ -22,7 +22,7 @@ export interface VideoElementPlayback extends VideoLightboxPlayback {
 /** What the element reports when its point or its playing changes. */
 const CHANGE_EVENT_TYPES = ["play", "pause", "ended", "seeking", "seeked", "timeupdate", "loadedmetadata"] as const;
 
-/** Makes the playback of a `<video>` element that is attached later (`attach`); until then it stands at 0. */
+/** Makes the playback of a `<video>` element that is attached later (`attach`); until then it is at 0. */
 export function createVideoElementPlayback(): VideoElementPlayback {
   let attachedElement: HTMLVideoElement | null = null;
   let frameRequestId: number | null = null;

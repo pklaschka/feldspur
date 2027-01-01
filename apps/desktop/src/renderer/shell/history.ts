@@ -13,7 +13,7 @@ import { getRoomPlace, type JumpTargetSearch, type RoomPlace } from "./search/in
 
 /**
  * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump
- * target in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&scanPageIndex=`), so it stands
+ * target in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&scanPageIndex=`), so it is kept
  * beside the jump target of every room.
  */
 export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTaskSearch, "scan" | "scanPageIndex"> };

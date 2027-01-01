@@ -99,8 +99,8 @@ export function logImageRefJPEGFailure(store: ProjectStore, imageRefJPEGFailure:
 }
 
 /**
- * The files whose position Feldspur only assumes (status “prüfen”). Diary scans do not count: their entries stand in
- * the session transcript, not they themselves.
+ * The files whose position Feldspur only assumes (status “prüfen”). Diary scans do not count: their entries are in the
+ * session transcript, not the scans themselves.
  */
 function getUncertainPlacementSourceIds({ timelineInput, resolvedTimeline }: SessionTranscript): Set<Id> {
   return new Set(

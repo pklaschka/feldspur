@@ -20,7 +20,7 @@ export const FILE_LINK_TEXT = {
   continues: msg`Setzt fort`,
   /** The recording that continues this one. */
   continuedBy: msg`Fortgesetzt von`,
-  /** The photo on top of the stack this one lies in. */
+  /** The photo on top of the stack this one is in. */
   stackedBelow: msg`Im Stapel von`,
   /** The photos stacked below this one. */
   stackedPhotos: msg`Weitere Fotos im Stapel`,

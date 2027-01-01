@@ -6,7 +6,7 @@ import styles from "./ExportFileRow.module.css";
 /**
  * One row of the list of files in the room “Ausgabe”, as a list item: in front a checkbox or a mark (`lead`), then
  * the icon, the name in bold with the file's ending in monospace and what the file is for, and at the right its size
- * or what the next export does with it. `children` stand below the text, as wide as text and right column together
+ * or what the next export does with it. `children` are shown below the text, as wide as text and right column together
  * (the video settings).
  */
 export function ExportFileRow(props: {
@@ -16,7 +16,7 @@ export function ExportFileRow(props: {
   /** The ending, the fixed name or the format of the file, in monospace; `null`: none. */
   fileEnding: string | null;
   purpose: ReactNode;
-  /** What stands at the right; nothing leaves the column empty. */
+  /** What is shown at the right; without it the column is empty. */
   aside?: ReactNode;
   /** The file is not part of the export: the row steps back. */
   isNotChosen?: boolean;

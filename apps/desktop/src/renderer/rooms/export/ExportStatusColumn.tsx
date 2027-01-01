@@ -47,8 +47,8 @@ export interface ExportStatusColumnProps {
 }
 
 /**
- * The right column of the room “Ausgabe”: the one card that says how the export of the session stands, chosen by the
- * room's state, and below it the small links to the folder of the last export (“Im Viewer ansehen”, “Ordner
+ * The right column of the room “Ausgabe”: the one card that says what state the export of the session is in, chosen by
+ * the room's state, and below it the small links to the folder of the last export (“Im Viewer ansehen”, “Ordner
  * zeigen”) and “Prüfsummen einer Ausgabe prüfen…”, which is always there. The column stays in view while the list of
  * files scrolls; where it is higher than the room, it scrolls along until its end is in view.
  */
@@ -162,7 +162,8 @@ function StoppedCard(
 
 /**
  * The links below the card: what can be done with the folder of the last export, by the room's state, and always the
- * check of a folder against its checksum list. It asks for the folder, so it applies whatever stands with this session.
+ * check of a folder against its checksum list. It asks for the folder, so it is available whatever the state of this
+ * session.
  */
 function LinksOfState(props: ExportStatusColumnProps) {
   const { exportRoomState } = props;

@@ -54,7 +54,7 @@ export function useRecordingPlayer(sessionView: SessionView, source: SourceView 
   useEffect(() => {
     if (player && source) player.updateSession(getRecordingPlayerSession(sessionView, source));
   }, [player, sessionView, source]);
-  // Syncs the room's stores with the player: what it stands at when it pauses, the tempo and the audible recording as
+  // Syncs the room's stores with the player: the point it is at when it pauses, the tempo and the audible recording as
   // they change; as the recording is left (or the room), the player stops and its point is kept.
   useEffect(() => {
     if (!player) return;
@@ -79,11 +79,11 @@ function getRecordingPlayerSession(sessionView: SessionView, source: SourceView)
   };
 }
 
-/** Writes what the player stands at into the room's stores, where it differs from what they hold. */
+/** Writes the player's current state into the room's stores, where it differs from what they hold. */
 function rememberPlayerState(player: RecordingPlayer): void {
   const { sourceId, positionMediaMs, isPlaying, playbackRate, audioSourceId } = player.getSnapshot();
   const remembered = transcription.get();
-  // Not while it plays: the point changes 60 times a second then, and the pause stores where it came to stand.
+  // Not while it plays: the point changes 60 times a second then, and pausing stores the point where it stopped.
   if (!isPlaying && remembered.positionMediaMsBySourceId[sourceId] !== positionMediaMs)
     transcription.send({ type: "rememberPosition", sourceId, positionMediaMs });
   if ((remembered.audioSourceIdBySourceId[sourceId] ?? sourceId) !== audioSourceId)

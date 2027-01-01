@@ -3,7 +3,7 @@
  */
 @layer ui {
   .oneTimeHint {
-    /* How far the icon moves down to stand on the first line of the text. */
+    /* How far the icon moves down to line up with the first line of the text. */
     --icon-drop: 3px;
 
     display: none;

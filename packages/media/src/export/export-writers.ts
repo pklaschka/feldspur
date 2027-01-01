@@ -156,11 +156,11 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
         folder.claim(projectFileName);
       },
     });
-    // Written anew every time, also when all copies stay: its stamp must not be the one of the copy it replaced.
+    // Written again every time, even when all copies stay: its stamp must not be the one of the copy it replaced.
     folder.addCopy(projectFileName);
     log("export", `project file copied: ${projectFileName}`);
   }
-  // “Unverändert übernommen” (kept unchanged) only if copies really lie there and none was newly copied.
+  // “Unverändert übernommen” (kept unchanged) only if copies are really there and none was newly copied.
   const areAllKept = copyResult.files.length > 0 && copyResult.kept.length === copyResult.files.length;
   folder.finish("originals", areAllKept ? "kept" : "done", [
     ...copyResult.files,

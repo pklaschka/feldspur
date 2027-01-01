@@ -1,6 +1,6 @@
 /**
- * What the room “Vorschau” says above the embedded viewer when the preview could not be built anew after a change: the
- * viewer keeps showing the state before, and nothing else in the room would tell.
+ * What the room “Vorschau” says above the embedded viewer when the preview could not be rebuilt after a change: the
+ * viewer keeps showing the state before, and nothing else in the room would say so.
  */
 import { Trans } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";

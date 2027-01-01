@@ -1,6 +1,6 @@
 /*
  * The body of the task “Tagebuch” (`DiaryTask.tsx`): three columns below head and sentence of the task panel, the list of scan
- * pages, the scan page and its entries, each scrolling by itself. In a narrow panel the scan pages lie in one row above
+ * pages, the scan page and its entries, each scrolling by itself. In a narrow panel the scan pages are in one row above
  * the other two.
  */
 @layer app {

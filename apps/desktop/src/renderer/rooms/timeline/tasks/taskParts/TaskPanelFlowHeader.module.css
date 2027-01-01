@@ -5,7 +5,7 @@
 @layer app {
   .taskPanelFlowHeader {
     display: flex;
-    /* As wide as title and quiet word, so what follows in the head of the task panel stands right after them. */
+    /* As wide as title and quiet word, so what follows in the head of the task panel comes right after them. */
     flex: 0 1 auto;
     /* In a narrow task panel the quiet word goes below the title instead of breaking after every word. */
     flex-wrap: wrap;
@@ -40,7 +40,7 @@
     font-size: var(--text-small);
     color: var(--muted);
 
-    /* In the head of the task panel the few words stand whole beside the title, or go below it. */
+    /* In the head of the task panel the few words are on one line beside the title, or go below it. */
     :not([data-whole-head]) > & {
       flex-basis: auto;
     }
@@ -53,7 +53,7 @@
     margin-inline-start: auto;
     anchor-name: --task-panel-help-link;
     font-size: var(--text-small);
-    /* Not underlined, as in the design (`link small how`): it stands in the head line, not in running text. */
+    /* Not underlined, as in the design (`link small how`): it is in the head line, not in running text. */
     text-decoration: none;
 
     &:hover {

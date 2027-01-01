@@ -232,7 +232,7 @@ function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, 
   return { diaryEntry, context };
 }
 
-/** A session where a photo lies in the stack of another one, or (`mainImageId` null) no longer does. */
+/** A session where a photo is in the stack of another one, or (`mainImageId` null) no longer does. */
 function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, mainImageId: string | null): SessionView {
   const photo = sessionView.sources.find((source) => source.id === photoId)!;
   const mainImage = sessionView.sources.find((source) => source.id === mainImageId);
@@ -257,7 +257,7 @@ function getViewWithSource(sessionView: SessionView, sourceId: string, changes: 
   };
 }
 
-/** A session where another image lies on top of its stack and holds the description. */
+/** A session where another image is on top of its stack and has the description. */
 function getViewWithMainImage(sessionView: SessionView, imageId: string): SessionView {
   const mainImage = sessionView.sources.find(
     (source) => source.id === sessionView.sources.find((image) => image.id === imageId)!.mainImageId,

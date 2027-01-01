@@ -91,7 +91,7 @@ export function getEditedPeople(
   };
 }
 
-/** Takes one row out; focus goes on to “Person hinzufügen”, which stands where the row was. */
+/** Takes one row out; focus goes on to “Person hinzufügen”, which is now where the row was. */
 export function getPeopleWithoutRemoved(
   shownPersonDrafts: readonly PersonDraft[],
   personIndex: number,

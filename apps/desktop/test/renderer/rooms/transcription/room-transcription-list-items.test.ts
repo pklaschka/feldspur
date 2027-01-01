@@ -50,7 +50,7 @@ describe("recordings in the list of the room “Transkription”", () => {
     const recordingListItemsByLabel = getRecordingListItems(TRANSCRIPTION_VIEW, "byLabel");
     // Then both sound recordings come first, and the videos by their number
     expect(getLabels(recordingListItemsByLabel)).toEqual(["A-01", "A-02", "V-01", "V-02", "V-03", "V-04", "V-05"]);
-    // And the word “Zeilen” still stands at the first row with lines
+    // And the word “Zeilen” is still shown at the first row with lines
     expect(recordingListItemsByLabel[0]).toMatchObject({ hasTranscriptLineWord: true });
   });
 

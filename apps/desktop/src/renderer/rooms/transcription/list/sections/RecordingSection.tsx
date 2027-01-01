@@ -58,8 +58,8 @@ const MIN_RECORDING_COUNT_FOR_ORDER_CHOICE = 2;
  * The section “Aufnahmen” of the list on the left of the room “Transkription”: one row per sound or video recording
  * with the state of its lines (“360 Zeilen”, “14”, “noch nichts”, “Original fehlt”), and in the heading the switch
  * “2 noch ohne Zeilen”, which narrows the rows to recordings without lines (then “Alle zeigen”). Below the heading
- * “Reihenfolge” chooses whether the rows stand by time or by short label; the choice is kept on this machine. A
- * file name that does not fit is cut in its middle, and the whole name stands in the row's tooltip. Nothing for a
+ * “Reihenfolge” chooses whether the rows are sorted by time or by short label; the choice is kept on this machine. A
+ * file name that does not fit is cut in its middle, and the whole name is in the row's tooltip. Shows nothing for a
  * session without recordings.
  *
  * @param props.openSourceId Id of the recording the room shows; `null` while it shows something else.
@@ -145,7 +145,7 @@ function RecordingListOrderChoice(props: { recordingListOrder: RecordingListOrde
 
 /**
  * The row of one recording, a link that opens it: mark of its kind, short label, file name without its extension (cut
- * in the middle where it does not fit) and state. The whole file name stands in the row's tooltip, which the keyboard
+ * in the middle where it does not fit) and state. The whole file name is in the row's tooltip, which the keyboard
  * reaches too.
  */
 function RecordingRow(props: { sessionId: string; recordingListItem: RecordingListItem; isOpen: boolean }) {

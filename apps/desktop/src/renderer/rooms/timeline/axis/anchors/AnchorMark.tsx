@@ -15,7 +15,7 @@ export interface AnchorMarkProps {
   isOpen: boolean;
   /** Id of the card (`AnchorCard`), which the mark opens as its button. */
   anchorCardId: string;
-  /** Says which anchor the card is to show; keep it stable, or every mark is drawn anew. */
+  /** Says which anchor the card is to show; keep it stable, or every mark re-renders. */
   onOpen: (anchorId: string) => void;
 }
 

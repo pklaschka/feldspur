@@ -4,8 +4,8 @@ import { formatDurationDigits } from "../../../../../i18n/index.ts";
 import type { AnchorPoint } from "../../../model/index.ts";
 
 /**
- * How far into its recording a place lies: “6:10 in A-01”. It names the place an anchor ties where the recording that
- * stands still has no time of day, and stands beside the time of day for screen readers.
+ * How far into its recording a place is: “6:10 in A-01”. It names the place an anchor ties where the fixed recording
+ * has no time of day, and is added to the time of day for screen readers.
  *
  * @param fractionDigits With how many decimals the seconds are written.
  */

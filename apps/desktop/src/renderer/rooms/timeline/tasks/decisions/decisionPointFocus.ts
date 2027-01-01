@@ -1,7 +1,8 @@
 /**
  * Where the focus goes when the selection of the task “Zu entscheiden” jumps to another decision point (a decision was
- * stored, `N` was pressed): onto the sidebar of a contradiction, or onto the row of the list. The one who moves the
- * selection asks for it here; the sidebar and the list each look, once they are drawn anew, whether the wish is theirs.
+ * stored, `N` was pressed): onto the sidebar of a contradiction, or onto the row of the list. Whatever moves the
+ * selection requests the focus here; the sidebar and the list each check, once they have re-rendered, whether the
+ * request is for them.
  */
 import { useSyncExternalStore } from "react";
 

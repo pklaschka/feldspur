@@ -30,7 +30,7 @@ export const LEAVE_DELAY_TOKEN = "--delay-leave";
  * nothing: whoever clicks into a field has seen it. The pointer may move onto the tooltip itself, which then stays
  * until the pointer leaves it.
  *
- * @param tooltipId The id of the `Tooltip`, which stands in the page next to the element.
+ * @param tooltipId The id of the `Tooltip`, which comes right after the element in the page.
  */
 export function useFieldTooltipHandlers(tooltipId: string): FieldTooltipHandlers {
   const delayTimer = useRef<ReturnType<typeof setTimeout>>(undefined);

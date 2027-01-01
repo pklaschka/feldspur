@@ -121,7 +121,7 @@ const MANY_FILES_BY_KIND = {
   photo: { count: 200, deviceId: "camera" },
   audio: { count: 29, deviceId: "recorder" },
 } as const satisfies Record<string, { count: number; deviceId: string }>;
-/** The many files lie one after the other over this much of a field day, from 08:00 on. */
+/** The many files follow one another over this much of a field day, from 08:00 on. */
 const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 
 /** A long day: 708 files, as the large test project holds them (for measuring and for “Harden”). */
@@ -137,9 +137,9 @@ const VIEW_WITH_MANY_FILES: SessionView = {
 const LATER_DAY_OFFSETS_DAYS = [1, 180, 730, 1095] as const;
 
 /**
- * A session whose files lie on days far apart, the last one three years after the first (for measuring too). Without an
- * anchor: with the whole axis in sight, all of the first day lies at one place, and the mark of an anchor would lie
- * over the one file Tab reaches, which axe takes for a target too small. That lasts until one zooms in.
+ * A session whose files fall on days far apart, the last one three years after the first (for measuring too). Without
+ * an anchor: with the whole axis in sight, all of the first day is at one spot, and the mark of an anchor would cover
+ * the one file Tab reaches, which axe takes for a target too small. That lasts until one zooms in.
  */
 const VIEW_OVER_YEARS: SessionView = {
   ...SESSION_VIEW,
@@ -233,7 +233,7 @@ export const TIMELINE_STATES: GalleryState[] = [
     id: "timeline-selected",
     group: "rooms/timeline",
     title: "Time axis with a recording the address points at, and its sidebar",
-    // Not the first video: its bar gets narrow beside the sidebar and lies under an anchor's mark.
+    // Not the first video: its bar gets narrow beside the sidebar and is under an anchor's mark.
     render: showApp(`${ROOM}?source=v4`),
   },
   {
@@ -322,7 +322,7 @@ function createRecordingOnLaterDay(dayOffsetDays: number): SourceView {
   };
 }
 
-/** The id of the recording that lies this many days after the session's own. */
+/** The id of the recording that is this many days after the session's own. */
 function getLaterDayId(dayOffsetDays: number) {
   return `later-day-${dayOffsetDays}`;
 }

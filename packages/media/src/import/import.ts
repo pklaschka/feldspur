@@ -512,8 +512,8 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
 
 /**
  * Does a device write local time into fields marked as UTC? Checkable if the file name also carries a
- * time of day: if the stamp as written lies close to the file name, but not when converted,
- * it is local time. The majority of a device's files decides; without a hint UTC applies.
+ * time of day: if the stamp as written is close to the file name, but not when converted, it is local time. The
+ * majority of a device's files decides; without a hint UTC applies.
  */
 export function isLocalStampLikely(candidates: ImportCandidate[], timeZone: string): boolean {
   const NEAR = toMilliseconds({ minutes: 5 });
@@ -597,7 +597,7 @@ export function applyReread(store: ProjectStore, sessionId: Id, fileMetadataList
 }
 
 /**
- * Build a device's read time evidence anew from the metadata stored with its recordings, without opening a file: for
+ * Rebuild the time evidence read for a device from the metadata stored with its recordings, without opening a file: for
  * a setting that changes how they are read (`Device.stampMeaning`). Recordings without stored metadata (collected with
  * an old version) keep their evidence until “Zeitbelege neu lesen”.
  *
@@ -624,7 +624,7 @@ export function rereadChanges(store: ProjectStore, sessionId: Id, fileMetadataLi
  * Time span of a read file by device time: first time evidence; values marked as UTC in `timeZone`, unless the device
  * recognizably writes local time into it (`local`, as `applyImport` decides for new devices).
  */
-/** Where a read file lies on the timeline by its first piece of time evidence; `null` without evidence. */
+/** Where a read file falls on the timeline by its first piece of time evidence; `null` without evidence. */
 function getCandidatePlainDateTimeRange(
   candidate: ImportCandidate,
   timeZone: string | undefined,

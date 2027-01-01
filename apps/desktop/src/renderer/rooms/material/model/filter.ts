@@ -5,8 +5,8 @@
 import type { SourceView } from "../../../../shared/api/index.ts";
 
 /**
- * The filters in the order they stand in. Each one decides for a file whether it belongs. This list is the source of
- * `FilterId`: a new filter is added here and gets its name in `Filters.tsx`.
+ * The filters in the order they are shown in. Each one decides for a file whether it belongs. This list is the source
+ * of `FilterId`: a new filter is added here and gets its name in `Filters.tsx`.
  */
 export const FILTERS = {
   /** Every file of the session. */

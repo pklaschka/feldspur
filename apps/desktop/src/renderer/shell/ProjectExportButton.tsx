@@ -1,6 +1,6 @@
 /**
- * “Alle Einsätze ausgeben…”: the main button in the head of the overview, with the dialog it opens. It stands here and
- * not in `project`, because the dialog says how much is still open in each session, which only `shell` can count.
+ * “Alle Einsätze ausgeben…”: the main button in the head of the overview, with the dialog it opens. It is here and not
+ * in `project`, because the dialog says how much is still open in each session, which only `shell` can count.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";

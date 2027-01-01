@@ -1,10 +1,10 @@
 /**
  * The place at which an anchor ties its two recordings (“Stelle”), as fine alignment lets one choose another: how far
- * it can go and what the strip above the waveforms shows. Where a click on the strip lands says `loudSpot.ts`. Changing
- * the place moves the points in both recordings alike, so the recordings lie to each other as before.
+ * it can go and what the strip above the waveforms shows. `loudSpot.ts` decides where a click on the strip lands.
+ * Changing the place moves the points in both recordings alike, so the offset between the recordings stays the same.
  *
- * A place is counted as `anchorPlaceOffsetMs`: how far it lies after the place the anchor ties now, in whole ms, the
- * same in both recordings.
+ * A place is given as `anchorPlaceOffsetMs`: how far it is after the place the anchor ties now, in whole ms, the same
+ * in both recordings.
  */
 import type { Envelope } from "../../../../model/index.ts";
 import type { MediaRange } from "./waveformTiles.ts";
@@ -38,7 +38,7 @@ const STRIP_MARGIN_FRACTION = 0.025;
 export const SMALLEST_FRAME_WIDTH_PX = 16;
 
 /**
- * The places the anchor can have: where both recordings run, as they lie to each other now.
+ * The places the anchor can have: where both recordings run, at the current offset between them.
  *
  * @param refinementOffsetMs How far the outline is moved.
  * @returns `null` when the two share no stretch, or when it has no known end because neither length is known.
@@ -48,7 +48,7 @@ export function findAnchorPlaceLimits(
   refinementOffsetMs: number,
 ): AnchorPlaceRange | null {
   const deviceClockMediaMs = deviceClockPoint.atMediaMs + refinementOffsetMs;
-  // Whole ms inside the overlap: the outline may lie at a fraction of one.
+  // Whole ms inside the overlap: the outline may be at a fraction of one.
   const startPlaceOffsetMs = Math.ceil(Math.max(-referencePoint.atMediaMs, -deviceClockMediaMs));
   const endPlaceOffsetMs = Math.floor(
     Math.min(
@@ -70,8 +70,8 @@ export function clampAnchorPlaceOffsetMs(anchorPlaceLimits: AnchorPlaceRange, an
 
 /**
  * What the strip shows from edge to edge: the stretch both recordings shared before the outline was moved and the one
- * they share now, with a little of what lies beside. Counting both keeps the strip still while the outline is dragged a
- * little, and keeps every place on it when it is dragged far.
+ * they share now, with a little margin on both sides. Counting both keeps the strip still while the outline is dragged
+ * a little, and keeps every place on it when it is dragged far.
  */
 export function getAnchorPlaceStripRange(
   unmovedPlaceLimits: AnchorPlaceRange | null,
@@ -92,7 +92,7 @@ export function getAnchorPlaceStripRange(
   };
 }
 
-/** Where a place lies on the strip: 0 at its left edge, 1 at its right edge. */
+/** Where a place is on the strip: 0 at its left edge, 1 at its right edge. */
 export function getStripFraction(stripRange: AnchorPlaceRange, anchorPlaceOffsetMs: number): number {
   return (anchorPlaceOffsetMs - stripRange.startPlaceOffsetMs) / getRangeDurationMs(stripRange);
 }

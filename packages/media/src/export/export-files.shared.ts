@@ -12,7 +12,7 @@ export interface ExportFileProgress {
   /** Name in the session's export folder; `Originale/` for all copies of the originals together. */
   name: string;
   state: ExportFileState;
-  /** Size of what lies in the folder (all copies of the originals together); null while it is not finished. */
+  /** Size of what is in the folder (all copies of the originals together); null while it is not finished. */
   sizeBytes: number | null;
 }
 
@@ -88,7 +88,7 @@ export type ExportFileState = keyof typeof EXPORT_FILE_STATES;
 
 /** What the next export does with a file. */
 export const EXPORT_FILE_NEXT_ACTIONS = {
-  /** Writes it (anew). */
+  /** Writes it (for the first time or again). */
   write: true,
   /** Leaves the one in the folder: it still matches (= „bleibt liegen“). */
   keep: true,
@@ -124,7 +124,7 @@ export function getExportFileKind(fileName: string): ExportFileKind | null {
   return EXPORT_FILE_KIND_BY_NAME_PATTERN.find(([pattern]) => pattern.test(fileName))?.[1] ?? null;
 }
 
-/** Does a file in this state lie completely in the folder, whether just written or kept from the last export? */
+/** Is a file in this state complete in the folder, whether just written or kept from the last export? */
 export function isExportFileInFolder(exportFile: Pick<ExportFileProgress, "state">): boolean {
   return exportFile.state === "done" || exportFile.state === "kept";
 }

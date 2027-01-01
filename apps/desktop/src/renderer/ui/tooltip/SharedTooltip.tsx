@@ -1,8 +1,8 @@
 /**
- * One tooltip for all the pieces of text and marks whose words do not fit or stand elsewhere: a file name that is cut,
- * a mark in a waveform, a row of a long list. Each only carries its words (`getSharedTooltipProps`); the one tooltip of
- * the window (`SharedTooltip`) shows them. So thousands of rows cost no element of their own, and it looks and behaves
- * like every other `Tooltip`, also for the keyboard, which the browser's `title` leaves out.
+ * One tooltip for all the pieces of text and marks whose words do not fit or are not shown there: a file name that is
+ * cut, a mark in a waveform, a row of a long list. Each only carries its words (`getSharedTooltipProps`); the one
+ * tooltip of the window (`SharedTooltip`) shows them. So thousands of rows cost no element of their own, and it looks
+ * and behaves like every other `Tooltip`, also for the keyboard, which the browser's `title` leaves out.
  *
  * Which of the two a control takes: `Tooltip` with `getTooltipProps` where a component draws a tooltip element of its
  * own (a `Button` with only an icon, `TranscriptLineTooltips`), as the browser does the work there;
@@ -36,8 +36,8 @@ export function SharedTooltip() {
 
 /**
  * The attributes that give an element its words in the shared tooltip: `<i {...getSharedTooltipProps(text)} />`. They
- * are for the eye only: whatever a screen reader should hear stands in the element's name or in its
- * description (`getDescriptionProps`).
+ * are for the eye only: whatever a screen reader should read out belongs in the element's name or in its description
+ * (`getDescriptionProps`).
  *
  * @param text The words; a line break in them is kept. Without, the element has no tooltip.
  */

@@ -48,13 +48,13 @@
     font-size: var(--text-small);
     color: var(--muted);
 
-    /* Narrower than this the sentence would stand as a column of single words; then the fields speak for themselves. */
+    /* Narrower than this the sentence would become a column of single words; then the fields speak for themselves. */
     @container (inline-size < 44rem) {
       display: none;
     }
   }
 
-  /* Stands in the hint's place, also in a narrow window. */
+  /* Takes the hint's place, also in a narrow window. */
   .dateError {
     display: flex;
     flex: 0 1 auto;

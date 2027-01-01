@@ -49,9 +49,9 @@ const NEXT_ACTION_TEXT = {
 /**
  * The list of files in the room “Ausgabe”, one sheet: the row “Originale geprüft” (during and after an export), then
  * the three groups “Immer dabei” (with a lock: cannot be left out), “Montagevideo” and “Nachweise”. Each row has a
- * checkbox, and a tick saves at once into the project's defaults; only while an export runs a mark stands there and says
- * how far each file is. After an export that stopped the mark stands behind the name, with what became of the file. A
- * group without rows is left out.
+ * checkbox, and a tick saves at once into the project's defaults; only while an export runs a mark is shown there
+ * instead and says how far each file is. After an export that stopped the mark comes after the name, with what became
+ * of the file. A group without rows is left out.
  */
 export function ExportFileList(props: ExportFileListProps) {
   const { t } = useLingui();
@@ -130,7 +130,7 @@ function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow:
   );
 }
 
-/** What stands behind the name of a row: the outcome of a stopped export, or what the file is for. */
+/** What comes after the name of a row: the outcome of a stopped export, or what the file is for. */
 function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow: ExportFileListRow }) {
   const { t } = useLingui();
   const { exportFileListRow, sessionExportOverview, projectExportDefaults } = props;
@@ -161,7 +161,7 @@ function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow
   return purpose ? t(purpose) : null;
 }
 
-/** What stands behind the name of a row whose export stopped: what became of the file, with its mark. */
+/** What comes after the name of a row whose export stopped: what became of the file, with its mark. */
 function ExportFileOutcome(props: { exportFileListRow: ExportFileListRow; failureReason: string | null }) {
   const { t } = useLingui();
   const exportFileProgressMark = props.exportFileListRow.exportFileProgressMark ?? "notYetWritten";

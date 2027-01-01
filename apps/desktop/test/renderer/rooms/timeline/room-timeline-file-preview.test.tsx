@@ -71,7 +71,7 @@ describe("the picture in a file's sidebar", () => {
     await openSidebarOf(VIDEO.id);
     const video = getSidebar().querySelector("video")!;
 
-    // When: the playhead stands 90 s into the video
+    // When: the playhead is 90 s into the video
     await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
 
     // Then
@@ -336,7 +336,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("leaves playing and skipping to a flow of the task panel that has players of its own", async () => {
-    // Given: an anchor is being set, the playhead stands 90 s into the video, and the video is in the lightbox
+    // Given: an anchor is being set, the playhead is 90 s into the video, and the video is in the lightbox
     await openSidebarOf(VIDEO.id);
     const startPlainDateTimeMs = VIDEO.startPlainDateTimeMs! + 90_000;
     await settleAfter(() => playback.seek(startPlainDateTimeMs));
@@ -420,7 +420,7 @@ describe("the picture in a file's sidebar", () => {
     ${"before its start"} | ${-3_600_000}
     ${"past its end"}     | ${VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs! + 60_000}
   `("plays a video in the lightbox from its start while the playhead is $where", async ({ offsetFromStartMs }) => {
-    // Given: a video in the lightbox, the playhead outside it, so the seek bar stands at one of its ends
+    // Given: a video in the lightbox, the playhead outside it, so the seek bar is at one of its ends
     await openSidebarOf(VIDEO.id);
     await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + offsetFromStartMs));
     await click(getEnlargeButton());
@@ -566,7 +566,7 @@ describe("the picture in a file's sidebar", () => {
     expect(lightbox.textContent).toContain("Striche im Balken: Zeilen im Transkript");
     expect(getMarkText()).toBe("");
 
-    // When: the pointer is a quarter into the seek bar, where no stroke stands
+    // When: the pointer is a quarter into the seek bar, where there is no stroke
     await movePointerTo(350);
     // Then
     expect(getMarkText()).toBe(getPointText(recordingDurationMs / 4));
@@ -596,7 +596,7 @@ describe("the picture in a file's sidebar", () => {
 
     // When: → on the seek bar
     await settleAfter(() => seekBar.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
-    // Then: the mark stands at the playhead
+    // Then: the mark is at the playhead
     expect(getMarkText()).toBe(getPointText(1000));
   });
 
@@ -606,7 +606,7 @@ describe("the picture in a file's sidebar", () => {
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
 
-    // Then: it stands there, cannot be operated, and says why
+    // Then: it is there, cannot be operated, and says why
     const tempoButton = findButton(lightbox, "Tempo 1,0×")!;
     expect(tempoButton.disabled).toBe(false);
     expect(tempoButton.getAttribute("aria-disabled")).toBe("true");
@@ -693,7 +693,7 @@ describe("the picture in a file's sidebar", () => {
     `(
       "goes back to all recordings when the chosen one can no longer be heard: $situation",
       async ({ getSourcesLater }: { getSourcesLater: (sources: SourceView[], lostId: string) => SourceView[] }) => {
-        // Given: a video in the lightbox while the session is read anew, one recording chosen meanwhile
+        // Given: a video in the lightbox while the session is reloaded, one recording chosen meanwhile
         const lostId = OVERLAPPING_RECORDINGS[0]!.id;
         let answerWithSessionView: (sessionView: SessionView) => void = () => {};
         const laterSessionView = new Promise<SessionView>((resolve) => (answerWithSessionView = resolve));
@@ -800,7 +800,7 @@ describe("the picture in a file's sidebar", () => {
     // When: “Erneut laden”
     await click(retryButton);
 
-    // Then: the file is read under another address, behind the sentence, which stands there as before
+    // Then: the file is loaded from another address, behind the sentence, which is still shown as before
     expect(lightbox.querySelector("video")!.src).not.toBe(failedMediaAddress);
     expect(lightbox.querySelector('[role="alert"]')).toBe(trouble);
     expect(trouble.textContent).toBe(troubleText);
@@ -863,7 +863,7 @@ describe("the picture in a file's sidebar", () => {
     const lightbox = getOpenLightbox();
     isFolderGone = true;
 
-    // When: the video cannot be loaded, and the session has been read anew
+    // When: the video cannot be loaded, and the session has been reloaded
     await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
     await settleAfter(() => undefined);
 
@@ -924,7 +924,7 @@ describe("the picture in a file's sidebar", () => {
     // When: past the end
     await settleAfter(() => playback.seek(VIDEO.endPlainDateTimeMs! + 1000));
 
-    // Then: the picture is where the playhead in the seek bar stands
+    // Then: the picture is where the playhead is in the seek bar
     expect(video.currentTime).toBe((VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!) / 1000);
 
     // When: before its start

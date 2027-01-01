@@ -46,7 +46,7 @@ export type BackupIpcErrors = ErrorsOf<typeof E>;
 /** Registers the calls for backups. */
 export function registerBackupsIpc(): void {
   handle(IPC.getBackups, () => autoBackup.getOverview());
-  // “Jetzt sichern” asks nothing: a backup by hand lies in the backup folder like the automatic ones and is kept.
+  // “Jetzt sichern” asks nothing: a backup by hand is stored in the backup folder like the automatic ones and is kept.
   handle(IPC.createBackup, () => {
     const store = requireStore();
     const backupPath = getNextBackupPath(store.path, "manual");

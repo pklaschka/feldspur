@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * The overlays of the montage video (`apps/desktop/src/renderer/montage`): which texts stand where, how large the
+ * The overlays of the montage video (`apps/desktop/src/renderer/montage`): which texts are drawn where, how large the
  * pictures are, and that the color scheme of the computer does not matter. happy-dom draws nothing, so the canvas is a
- * stand-in that notes the texts; every character is 10 pixels wide.
+ * stand-in that records the texts; every character is 10 pixels wide.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -98,7 +98,7 @@ describe("the main area and the bar at the bottom", () => {
       "V-02 Kamera Stativ · C0002.MP4 · 0:12:34",
       "V-03 Handy · C0002.MP4 · 0:12:34",
     ]);
-    // And: each stands at the left of its own cell
+    // And: each is at the left of its own cell
     const cells = getVideoTiles(2, LAYOUT);
     expect(labels.map(({ x }) => x)).toEqual(cells.map((cell) => cell.x + 14));
   });

@@ -19,7 +19,7 @@ const FILTERS = Object.keys(DECISION_POINT_FILTERS) as DecisionPointFilter[];
 /**
  * The row above the list of decision points: the filters as chips, each with its count (“Alle 2”, “Widerspruch 1”,
  * “ohne Uhrzeit 1”, “Entschieden 3”), and at the right end how the list is sorted. Choosing a chip writes `?filter=`
- * into the address; “Alle” takes it out. “unsichere Lage” only stands while there is such a decision point (or it is
+ * into the address; “Alle” takes it out. “unsichere Lage” is only shown while there is such a decision point (or it is
  * chosen).
  */
 export function DecisionPointFilters(props: {

@@ -1,6 +1,6 @@
 /**
  * Whether the dark stage of a `Lightbox` fills the window at the moment. The lightbox can be open in any room, and
- * what lies outside the page has to follow it (the color of the window behind the page, `shell`).
+ * what is outside the page has to follow it (the color of the window behind the page, `shell`).
  */
 import { useSyncExternalStore } from "react";
 
@@ -8,7 +8,7 @@ const shownStageListeners = new Set<() => void>();
 /** How many lightboxes are open: one may open while the one before it is still closing. */
 let shownStageCount = 0;
 
-/** Whether a picture or video is in the lightbox, wherever in the app; draws the component anew when that changes. */
+/** Whether a picture or video is in the lightbox, wherever in the app; re-renders the component when that changes. */
 export function useIsPictureStageShown(): boolean {
   return useSyncExternalStore(subscribeToShownStages, () => shownStageCount > 0);
 }

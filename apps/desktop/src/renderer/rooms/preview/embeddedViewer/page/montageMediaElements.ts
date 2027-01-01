@@ -126,7 +126,7 @@ export class MontageMediaElements {
   }
 
   /**
-   * Shows a moment of the paused montage: each original stands still at its place.
+   * Shows a moment of the paused montage: each original is paused at its place.
    *
    * @param videoCells The cell of each video of `montageMoment.videos`, in the same order; as in the methods below.
    */
@@ -302,7 +302,7 @@ export class MontageMediaElements {
     const videoElement = this.#addMediaElement(this.#stageElement.ownerDocument.createElement("video"));
     videoElement.playsInline = true;
     videoElement.tabIndex = -1;
-    // Where the video stands is the player's doing, not a matter of look: cells in percent of the stage.
+    // The player decides where the video is placed; it is not a matter of look: cells in percent of the stage.
     Object.assign(videoElement.style, { position: "absolute", objectFit: "contain", visibility: "hidden" });
     return videoElement;
   }

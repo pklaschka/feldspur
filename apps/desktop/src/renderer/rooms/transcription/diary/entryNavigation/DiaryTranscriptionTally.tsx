@@ -12,7 +12,7 @@ type TalliedSessionView = Pick<SessionView, "diaryEntries" | "context">;
 
 /**
  * The line that takes the place of “Danach:” once “Fertig” was pressed: “Das Tagebuch ist abgetippt.” and how many
- * entries stand in the session transcript, with text and as scan; context items are counted apart.
+ * entries are in the session transcript, with text and as scan; context items are counted apart.
  */
 export function DiaryTranscriptionTally(props: { sessionView: TalliedSessionView }) {
   const tallySentence = useFormatTallySentence()(props.sessionView);

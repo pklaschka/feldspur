@@ -100,8 +100,8 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
 /**
  * Deletes a time evidence entered by hand or announced, or withdraws a confirmation; evidence read from files can only
  * be switched off. Nothing that rested on the time stays behind: a confirmation of the place it gave goes with it, and
- * a device's clock it had set (`findDeviceSyncedByTimeEvidence`) counts as not synced again. The file then lies by its
- * next best evidence, or has no time.
+ * a device's clock it had set (`findDeviceSyncedByTimeEvidence`) counts as not synced again. The file is then placed by
+ * its next best evidence, or has no time.
  */
 export function removeEvidence(store: ProjectStore, evidenceId: Id): Id {
   const evidence = store.getEvidence(evidenceId);
@@ -214,8 +214,8 @@ function matchesDeviceClockOffset(store: ProjectStore, device: Device, evidence:
     evidence,
   );
   if (clockOffsetFromTime?.clockOffsetUncertaintyMs !== device.clockOffsetUncertaintyMs) return false;
-  // Whole days may lie between: a time evidence typed while the date was unknown has moved to the date of the material
-  // since.
+  // The two may be whole days apart: a time evidence typed while the date was unknown has moved to the date of the
+  // material since.
   return differsByWholeDaysOnly(clockOffsetFromTime.clockOffsetMs, device.clockOffsetMs);
 }
 

@@ -45,13 +45,15 @@
     }
   }
 
-  /* What lies over the tracks without being part of them (the playhead): the second column again, above the items. */
+  /*
+   * What is on top of the tracks without being part of them (the playhead): the second column again, above the items.
+   */
   .playheadLayer {
     position: relative;
     z-index: 1;
     grid-row: 1 / -1;
     grid-column: 2;
-    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    /* Only a part of a long axis is laid out; anything outside that part must not widen it. */
     overflow-x: clip;
     pointer-events: none;
   }
@@ -64,8 +66,8 @@
   }
 
   /*
-   * The zoom changes many times per second. A custom property that inherits would have the browser work out the style
-   * of every item on the tracks anew at each step (measured with 708 files: 38 ms per step, 6 ms without inheriting).
+   * The zoom changes many times per second. A custom property that inherits would make the browser recalculate the
+   * style of every item on the tracks at each step (measured with 708 files: 38 ms per step, 6 ms without inheriting).
    * So only the element it is set on reads it.
    */
   @property --laid-out-width {

@@ -1,7 +1,7 @@
 /**
- * Where files lay before a change, as the main process answers the change (`handleSessionChange` in
+ * Where files were before a change, as the main process reports it in its reply (`handleSessionChange` in
  * `main/ipc/undoable.ts`, `SessionView.placementsBeforeChange`): the reply to a step names the files it moved, with
- * where they lay before; a reply that answers no such step (reading, undo, redo, a change that moved nothing) names
+ * where they were before; a reply that answers no such step (reading, undo, redo, a change that moved nothing) names
  * none.
  */
 import { mkdtempSync, rmSync } from "node:fs";
@@ -96,7 +96,7 @@ describe("the reply to a change of the session", () => {
     // When: the camera's clock is set to go twelve seconds ahead
     const sessionView = await setCameraOffset(12_000);
 
-    // Then: only the video moved, and the reply says where it lay
+    // Then: only the video moved, and the reply says where it was
     expect(sessionView.placementsBeforeChange).toEqual([
       { sourceId: videoId, startPlainDateTimeMs: VIDEO_START_PLAIN_DATE_TIME_MS },
     ]);

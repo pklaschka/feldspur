@@ -98,7 +98,7 @@ describe("Maintaining sources", () => {
     // Then: the GoPro, left empty, is gone
     expect(store.listDevices(session.id).some((device) => device.label === "GoPro")).toBe(false);
 
-    // When: they go to the recorder, they lie there
+    // When: they are moved to the recorder, they belong to it
     moveSources(store, [g1.id, g2.id], rec.id);
     expect(store.getSource(g2.id).deviceId).toBe(rec.id);
 
@@ -108,7 +108,7 @@ describe("Maintaining sources", () => {
 
   it("merges devices and passes on the reference", () => {
     const { session, rec, gopro, g1 } = seed();
-    // When: the recorder is merged into the GoPro, all sources lie there and the GoPro becomes the reference clock
+    // When: the recorder is merged into the GoPro, all sources belong to the GoPro, and it becomes the reference clock
     mergeDevices(store, rec.id, gopro.id);
     expect(store.getSource(g1.id).deviceId).toBe(gopro.id);
     expect(store.listSources(session.id).filter((source) => source.deviceId === gopro.id)).toHaveLength(5);
@@ -322,7 +322,7 @@ describe("treating an image as a diary page or a photo", () => {
     // When: the photo with the additional image becomes a diary page
     store.history.record("Bildart geändert", () => setSourceKind(store, photo.id, "diary"));
     const page = store.getSource(photo.id);
-    // Then: both are called T, lie in the new diary, and the empty phone device is gone
+    // Then: both are called T, are in the new diary, and the empty phone device is gone
     const devices = store.listDevices(session.id);
     expect(devices).toHaveLength(1);
     expect(devices[0]).toMatchObject({ label: "Tagebuch", matchKey: "diary" });
@@ -413,7 +413,7 @@ describe("treating an image as a diary page or a photo", () => {
     });
     // When: it becomes a photo
     setSourceKind(store, scan.id, "photo");
-    // Then: it is called F-001, lies with the photos, and the time from the name counts as evidence
+    // Then: it is called F-001, is with the photos, and the time from the name counts as evidence
     const source = store.getSource(scan.id);
     expect(source.label).toBe("F-001");
     expect(store.getDevice(source.deviceId!).label).toMatch(/^Fotos/);

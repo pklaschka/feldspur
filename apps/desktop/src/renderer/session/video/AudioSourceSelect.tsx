@@ -29,7 +29,7 @@ export interface AudioSourceSelectProps {
   hint: ReactNode;
   /**
    * The sentence below the field while the chosen recording is not what is heard (“A-01 läuft hier nicht. …”);
-   * `undefined` otherwise. It stands in a live region that is always there.
+   * `undefined` otherwise. It is in a live region that is always there.
    */
   notAudibleStatus: ReactNode;
 }

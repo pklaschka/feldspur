@@ -1,7 +1,7 @@
 /**
- * Which stretch of a recording the waveform of the room “Transkription” shows, in which tiles its peaks lie, and which
- * point a place in it means (`apps/desktop/src/renderer/rooms/transcription/model/recording/waveformWindow.ts`); and the
- * marks it draws (`waveformMarks.ts`).
+ * Which stretch of a recording the waveform of the room “Transkription” shows, which tiles hold its peaks, and which
+ * point a place in it means (`apps/desktop/src/renderer/rooms/transcription/model/recording/waveformWindow.ts`); and
+ * the marks it draws (`waveformMarks.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import {

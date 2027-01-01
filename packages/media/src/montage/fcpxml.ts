@@ -36,7 +36,7 @@ export interface FcpxmlOptions {
 
 /**
  * FCPXML text of the montage. Per shot (`MontageShot`) one clip on the main track: the first video or, without video, a
- * gap (`gap`). Further videos lie on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
+ * gap (`gap`). Further videos go on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
  */
 export function createMontageFcpxml(
   sessionTranscript: SessionTranscript,

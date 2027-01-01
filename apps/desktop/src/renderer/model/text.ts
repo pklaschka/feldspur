@@ -7,14 +7,14 @@
 export interface SearchedWordHit {
   /** The word in the form for comparing. */
   searchedWord: string;
-  /** Where it stands in the text as it is, `endIndex` behind its last character. */
+  /** Where it is in the unchanged text, `endIndex` after its last character. */
   startIndex: number;
   endIndex: number;
 }
 
 /**
- * What does not count in comparing, wherever it stands: quotation marks and apostrophes, which people type as " and '
- * where the text has „ “ ” « » ‚ ‘ ’, and the soft hyphen, which nobody sees.
+ * What is ignored when comparing, wherever it is: quotation marks and apostrophes, which people type as " and ' where
+ * the text has „ “ ” « » ‚ ‘ ’, and the soft hyphen, which nobody sees.
  */
 const IGNORED_CHARACTERS_PATTERN = /["'`´„“”‟«»‚‘’‛‹›\u00AD]/gu;
 /**
@@ -53,7 +53,7 @@ export function getHighlightedParts(text: string, query: string): { text: string
   return highlightedParts;
 }
 
-/** Every place where a word of a query stands in a text, word by word; they can overlap. */
+/** Every place where a word of a query occurs in a text, word by word; they can overlap. */
 export function findSearchedWordHits(text: string, query: string): SearchedWordHit[] {
   const searchedWords = new Set(splitNormalizedWords(query));
   if (searchedWords.size === 0) return [];

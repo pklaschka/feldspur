@@ -1,6 +1,6 @@
 /*
  * A row of the list on the left of the room “Transkription” (`ListRowLink.tsx`): mark, short label, name and state in
- * one line; the open one lies raised on paper.
+ * one line; the open one looks like a raised sheet of paper.
  */
 @layer app {
   .listRowLink {

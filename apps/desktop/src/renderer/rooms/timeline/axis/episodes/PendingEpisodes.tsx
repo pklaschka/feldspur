@@ -10,14 +10,15 @@ import { areEpisodesProvisional, isRecording } from "../../../../model/index.ts"
 import styles from "./PendingEpisodes.module.css";
 
 /**
- * What stands on the track lane of the row “Episoden” while sound tracks are not measured yet: without any, that
+ * What is shown on the track lane of the row “Episoden” while sound tracks are not measured yet: without any, that
  * Feldspur measures them first; once there are episodes from some of them, how many are missing. With it the button
  * “Alle Dateien messen” (the same measurement as in the sidebar of a recording) and how far it is. Its reply brings the
- * episodes, and once nothing is missing this goes. What could not be measured is said in a message and keeps this
- * standing. A session without recordings has nothing to measure.
+ * episodes, and once nothing is missing, this component is removed. If something could not be measured, a message says
+ * so and this component stays. A session without recordings has nothing to measure.
  *
- * @param props.onMeasured Everything is measured, so this goes: the focus the button held needs another place. Not
- *   called when the person has gone on working elsewhere meanwhile: measuring takes minutes, and their focus stays.
+ * @param props.onMeasured Everything is measured, so this component is removed: the focus the button held needs another
+ *   place. Not called when the person has gone on working elsewhere meanwhile: measuring takes minutes, and their focus
+ *   stays.
  */
 export function PendingEpisodes(props: { sessionView: SessionView; onMeasured: () => void }) {
   const { t } = useLingui();

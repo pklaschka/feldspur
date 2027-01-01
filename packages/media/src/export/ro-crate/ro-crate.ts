@@ -176,7 +176,8 @@ function addFilesAndSources(
       return [
         describedSource.id,
         add({
-          // Copied along, the source lies in the folder and is a real part of the dataset, otherwise only described.
+          // If copied along, the source is in the folder and a real part of the dataset; otherwise it is only
+          // described.
           "@id": describedSource.copy
             ? toCrateId(describedSource.copy)
             : getFreeId(`#quelle-${toSlug(describedSource.label)}`),

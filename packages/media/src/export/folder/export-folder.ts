@@ -1,7 +1,7 @@
 /**
  * The folder of a running export: writes its files, keeps the list with their states for the UI, and tells the project
- * file what lies in the folder at each moment, so that it knows even if the export ends early. Which files are
- * Feldspur's own and whether someone changed them is the business of its inventory (`export-folder-inventory.ts`).
+ * file what is in the folder at each moment, so that it knows even if the export ends early. Which files are Feldspur's
+ * own and whether someone changed them is the business of its inventory (`export-folder-inventory.ts`).
  *
  * Context: created by `exportSession` (`export.ts`), filled by `export-writers.ts`.
  */
@@ -77,7 +77,7 @@ export class ExportFolder {
     );
   }
 
-  /** What lies in the folder now: finished files of this export, and those of the last one not replaced yet. */
+  /** What is in the folder now: finished files of this export, and those of the last one not replaced yet. */
   getFolderState(): ExportFolderState {
     return this.#inventory.getFolderState();
   }
@@ -107,7 +107,7 @@ export class ExportFolder {
     return knownSizes.reduce((byteSum, sizeBytes) => byteSum + sizeBytes, 0);
   }
 
-  /** Whether a file is one of Feldspur's own that lies in the folder: from the last export, or finished by this one. */
+  /** Whether a file is one of Feldspur's own that is in the folder: from the last export, or finished by this one. */
   isOwnFileInFolder(fileName: string): boolean {
     return this.#inventory.isOwnFileInFolder(fileName);
   }
@@ -131,7 +131,7 @@ export class ExportFolder {
    * (`ExportFolderInventory.claim`).
    *
    * @throws `media/export.foreignFileInFolder` if the person has put a file of that name there meanwhile.
-   * @throws `media/export.changedFileInFolder` if they changed the one of the last export that lies there.
+   * @throws `media/export.changedFileInFolder` if they changed the one of the last export that is there.
    */
   claim(fileName: string): void {
     this.#inventory.claim(fileName);
@@ -143,7 +143,7 @@ export class ExportFolder {
   }
 
   /**
-   * All files of a kind lie complete in the folder.
+   * All files of a kind are complete in the folder.
    *
    * @param fileNames Which ones; by default the planned ones.
    */
@@ -160,7 +160,7 @@ export class ExportFolder {
   }
 
   /**
-   * One file of the kind “originals” lies complete in the folder, while others are still missing: a copy of an original,
+   * One file of the kind “originals” is complete in the folder, while others are still missing: a copy of an original,
    * or the copy of the project file. Its stamp is noted now, also if the kind then counts as kept.
    */
   addCopy(fileName: string): void {
@@ -185,7 +185,7 @@ export class ExportFolder {
       else if (state !== "pending" && !this.#isInFolder(exportFileKind)) this.#setState(exportFileKind, "pending");
   }
 
-  /** Whether all finished files of a kind lie in the folder. */
+  /** Whether all finished files of a kind are in the folder. */
   #isInFolder(exportFileKind: ExportFileKind): boolean {
     return (this.#finishedNamesByExportFileKind.get(exportFileKind) ?? []).every((fileName) =>
       existsSync(this.getPath(fileName)),

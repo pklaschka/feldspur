@@ -23,7 +23,7 @@ const PHONE_FILES = SESSION_VIEW.sources.filter(
   (source) => source.deviceId === "phone" && source.startPlainDateTimeMs !== null,
 );
 
-/** The session once the phone's suggestion is accepted: its clock goes 0:12 ahead, so its files lie 0:12 earlier. */
+/** The session once the phone's suggestion is accepted: its clock is 0:12 ahead, so its files are 0:12 earlier. */
 const VIEW_WITH_SYNCED_PHONE: SessionView = {
   ...SESSION_VIEW,
   devices: SESSION_VIEW.devices.map((device) =>
@@ -264,7 +264,7 @@ describe("the message after the other ways that sync a clock", () => {
   });
 
   it("says how the clock goes and what moved after an anchor is set by two points", async () => {
-    // Given: the photos' clock goes 1:03 behind once the anchor is set, so their files lie 1:03 later
+    // Given: the photos' clock is 1:03 behind once the anchor is set, so their files are 1:03 later
     const cameraFiles = SESSION_VIEW.sources.filter(
       (source) => source.deviceId === "camera" && source.startPlainDateTimeMs !== null,
     );
@@ -303,7 +303,7 @@ describe("the message after the other ways that sync a clock", () => {
   });
 
   it("says how the clock goes and what moved after an anchor is set by a time read in a photo", async () => {
-    // Given: the time read in the photo puts the photos' clock 1:03 behind, so their files lie 1:03 later
+    // Given: the time read in the photo puts the photos' clock 1:03 behind, so their files are 1:03 later
     const cameraFiles = SESSION_VIEW.sources.filter(
       (source) => source.deviceId === "camera" && source.startPlainDateTimeMs !== null,
     );
@@ -358,8 +358,8 @@ function getMessage(previousView: SessionView, sessionView: SessionView) {
 }
 
 /**
- * Where the files lay before a change, as the main process answers it (`placementsBeforeChange`): each file of
- * `previousSources` that lies elsewhere in `sources`.
+ * Where the files were before a change, as the main process returns it (`placementsBeforeChange`): each file of
+ * `previousSources` that is at another time in `sources`.
  */
 function getPlacementsBeforeChange(previousSources: readonly SourceView[], sources: readonly SourceView[]) {
   return previousSources.flatMap((previous) => {

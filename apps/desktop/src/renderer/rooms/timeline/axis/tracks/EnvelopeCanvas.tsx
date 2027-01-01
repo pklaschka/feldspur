@@ -13,9 +13,9 @@ const HEIGHT_PX = 40;
 
 /**
  * The envelope of a recording, behind its label: how loud it is over its length, as a filled curve in the color of
- * its kind. Drawn once at a fixed size and stretched by the style sheet to the length of the bar, so zooming draws
- * nothing anew; a switch between light and dark paints it again in the new color. Shows nothing for an empty
- * envelope. The curve is a picture of the sound only; what it shows is not said to screen readers.
+ * its kind. Drawn once at a fixed size and stretched by the style sheet to the length of the bar, so zooming redraws
+ * nothing; a switch between light and dark repaints it in the new color. Shows nothing for an empty envelope. The curve
+ * is a picture of the sound only; what it shows is not said to screen readers.
  */
 export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envelope: Envelope }) {
   const envelopeShape = getEnvelopeShape(envelope.loudnessValues, MAX_WIDTH_PX);

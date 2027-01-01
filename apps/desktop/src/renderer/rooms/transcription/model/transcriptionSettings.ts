@@ -12,7 +12,10 @@ export interface TranscriptionSettings {
   waveformWindowDurationMs: number;
   /** The tempo of the playback (“Tempo 1,0×”): one of `PLAYBACK_RATES`. */
   playbackRate: number;
-  /** “Andere Spuren zeigen” is on: lines of other recordings, photos and diary entries stand between the own lines. */
+  /**
+   * “Andere Spuren zeigen” is on: lines of other recordings, photos and diary entries are shown between the recording's
+   * own lines.
+   */
   isShowingExternalTranscriptItems: boolean;
   /** In which order the list on the left shows the recordings (“Reihenfolge”). */
   recordingListOrder: RecordingListOrder;

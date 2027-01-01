@@ -1,7 +1,7 @@
 /**
  * The functions of a module that are written as a constant (`const getName = () => …`), for the rule
  * `feldspur/module-functions` (`feldspur.mjs`). At module level a function is a `function`: it exists as soon as the
- * module loads, so it may stand below the code that uses it, and `feldspur/module-order` can put it in its place.
+ * module loads, so it can be below the code that uses it, and `feldspur/module-order` can put it in its place.
  */
 
 /** Statements that start like this read as something else than the expression they are. */
@@ -97,7 +97,7 @@ function getSignatureEnd({ typeParameters, params, returnType, range }) {
   return (returnType ?? params.at(-1) ?? typeParameters)?.range[1] ?? range[0];
 }
 
-/** Where the `=>` of an arrow function stands. */
+/** Where the `=>` of an arrow function is. */
 function getArrowPosition(text, arrowFunction) {
   const signatureEnd = getSignatureEnd(arrowFunction);
   return signatureEnd + text.slice(signatureEnd, arrowFunction.body.range[0]).indexOf("=>");
@@ -114,7 +114,7 @@ function getArrowBodyText(text, arrowFunction) {
   const isInParentheses = removeComments(beforeBody).includes("(");
   if (isInParentheses && (hasComment(beforeBody) || hasComment(behindBody)))
     return `{\nreturn ${text.slice(bodyStart, range[1]).trim()};\n}`;
-  // Without parentheses a comment would end the `return` at its line, so it stands above.
+  // Without parentheses a comment would end the `return` at its line, so it goes above.
   if (hasComment(beforeBody)) return `{\n${beforeBody.trim()}\nreturn ${bodyText};\n}`;
   if (body.type === "UnaryExpression" && body.operator === "void") {
     const run = text.slice(...body.argument.range);

@@ -5,7 +5,7 @@
 @layer app {
   .taskPanel {
     margin-block-start: var(--space-4);
-    /* `container-type`: what stands in the panel measures itself by its width (`AnalysisSearch.module.css`). */
+    /* `container-type`: the contents of the panel are sized by its width (`AnalysisSearch.module.css`). */
     container-type: inline-size;
     background-color: var(--panel);
     border: var(--hairline) solid var(--line);

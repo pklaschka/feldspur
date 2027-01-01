@@ -1,5 +1,5 @@
 /**
- * Where the frame (“Rahmen”) of a diary entry lies on its scan page, in the coordinates of the file and on the page as
+ * Where the frame (“Rahmen”) of a diary entry is on its scan page, in the coordinates of the file and on the page as
  * shown, which may be turned. Everything in relative coordinates 0 … 1 of the page. Pure calculation, tested in
  * `apps/desktop/test/renderer/rooms/timeline/tasks/diary/diary-entry-frame-edit.test.ts`.
  */
@@ -9,7 +9,7 @@ import type { DiaryEntryFrame } from "../../../shared/api/index.ts";
 /** Place and size of a frame on its page, without the page: each a fraction 0 … 1 of the page's width or height. */
 export type DiaryEntryFrameBox = Pick<DiaryEntryFrame, "x" | "y" | "width" | "height">;
 
-/** Per turn of a scan page: where a frame stored in the coordinates of the file lies on the page as shown. */
+/** Per turn of a scan page: where a frame stored in the coordinates of the file is on the page as shown. */
 const SHOWN_DIARY_ENTRY_FRAME_BOX_BY_ROTATION_DEGREES = {
   0: ({ x, y, width, height }) => ({ x, y, width, height }),
   90: ({ x, y, width, height }) => ({ x: 1 - (y + height), y: x, width: height, height: width }),
@@ -37,7 +37,7 @@ export function getShownDiaryEntryFrameBox(
   return SHOWN_DIARY_ENTRY_FRAME_BOX_BY_ROTATION_DEGREES[rotationDegrees](fileDiaryEntryFrameBox);
 }
 
-/** Whether a page turned by `rotationDegrees` lies sideways: its width and height swap places. */
+/** Whether a page turned by `rotationDegrees` is sideways: its width and height swap places. */
 export function isTurnedSideways(rotationDegrees: RotationDegrees) {
   return rotationDegrees % 180 === 90;
 }

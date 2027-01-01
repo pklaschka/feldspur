@@ -1,9 +1,9 @@
 /**
  * Whether a session's date is unknown is stored with it (`FieldSession.isDateUnknown`) and follows from where its
- * recordings lie. So no step may leave it behind (`main/time-evidence/material-date.ts`): every call that changes the project is
- * carried out here through its real IPC handler, undone and redone, and each time the stored value of every session is
- * compared with one worked out afresh. A new call fails the first test until it is listed in `CHANGES` or
- * `CHANNELS_WITHOUT_SESSION`.
+ * recordings are placed. So no step may leave it outdated (`main/time-evidence/material-date.ts`): every call that
+ * changes the project is carried out here through its real IPC handler, undone and redone, and each time the stored
+ * value of every session is compared with one worked out afresh. A new call fails the first test until it is listed in
+ * `CHANGES` or `CHANNELS_WITHOUT_SESSION`.
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,7 +31,7 @@ const folder = mkdtempSync(join(tmpdir(), "feldspur-date-unknown-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
 /** The channels registered as a change to the project (`main/ipc/undoable.ts`). */
 const registeredChangeChannels = vi.hoisted(() => new Set<string>());
-/** What reading files finds, when collecting and when reading them anew. */
+/** What reading files finds, when collecting and when reading them again. */
 const reading = vi.hoisted(() => ({ candidates: [] as ImportCandidate[], evidence: [] as EvidenceDraft[] }));
 
 /** The day the dated recording says. */
@@ -389,7 +389,7 @@ describe("steps outside the undoable calls", () => {
 
 /**
  * Fills the open, empty project with a row of every kind a change can name. Session “Markt” has recordings, photos,
- * scans, anchors and a diary; session “Hafen” has one recording. All files lie by a typed time of day, only the
+ * scans, anchors and a diary; session “Hafen” has one recording. All files are placed by a typed time of day, only the
  * recorder's also by its own time, if `hasDatedRecording`.
  */
 async function createProject({ hasDatedRecording }: { hasDatedRecording: boolean }) {
@@ -552,7 +552,7 @@ function getStoredMarks() {
   );
 }
 
-/** What the mark of every session has to be, worked out afresh from where its recordings lie. */
+/** What the mark of every session has to be, worked out afresh from where its recordings are placed. */
 function computeMarks() {
   const store = requireStore();
   return Object.fromEntries(

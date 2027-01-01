@@ -292,7 +292,7 @@ function useSearchHits(
   const platform = usePlatform();
   const searchWords = useSearchWords();
   const allSessions = project.sessions;
-  // The open session first: what is nearest to the work at hand stands at the top.
+  // The open session first: what is closest to the current work is at the top.
   const searchedSessions =
     searchScope === "session"
       ? allSessions.filter((session) => session.id === openSessionId)

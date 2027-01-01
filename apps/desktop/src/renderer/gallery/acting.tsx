@@ -26,7 +26,7 @@ export type GalleryStep =
   | { leave: string }
   /** Presses with the pointer at a fraction of the element's width, as on a slider. */
   | { press: string; atWidthFraction: number }
-  /** Puts the focus on something the keyboard reaches, which may lie out of sight. */
+  /** Puts the focus on something the keyboard reaches, which may be out of sight. */
   | { focus: string }
   | { dragStart: string }
   /** Needs a `dragStart` before it: the drag carries what that start put into it. */
@@ -37,7 +37,7 @@ export type GalleryStep =
   | { pointAt: string; inlineFraction: number }
   /**
    * Presses a key on an element, as the key of a command: `pressKey` is the character it types (“f”), `atKeyPosition`
-   * where it lies on the keyboard (“KeyF”).
+   * where it is on the keyboard (“KeyF”).
    */
   | { pressKey: string; atKeyPosition: string; on: string };
 
@@ -184,7 +184,7 @@ function pressAtWidthFraction(target: HTMLElement, widthFraction: number): void 
   target.dispatchEvent(new PointerEvent("pointerup", pointerInit));
 }
 
-/** Presses a key on an element: `key` is the character it types, `keyPosition` where it lies on the keyboard. */
+/** Presses a key on an element: `key` is the character it types, `keyPosition` where it is on the keyboard. */
 function pressKey(target: HTMLElement, key: string, keyPosition: string): void {
   target.dispatchEvent(new KeyboardEvent("keydown", { key, code: keyPosition, bubbles: true, cancelable: true }));
 }

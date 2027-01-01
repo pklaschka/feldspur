@@ -21,7 +21,7 @@ export interface DiaryTranscriptionStepButtonsProps {
 
 /**
  * The two buttons that lead through typing up: “Voriger Eintrag” (off at the first entry; its key Mod + Shift + Enter
- * stands only in the key sheet) and the main button “Nächster Eintrag” with its key Mod + Enter on it, which reads
+ * is listed only in the key sheet) and the main button “Nächster Eintrag” with its key Mod + Enter on it, which reads
  * “Fertig” once nothing else waits to be typed up. Both run the room's commands, so button and key do the same.
  */
 export function DiaryTranscriptionStepButtons(props: DiaryTranscriptionStepButtonsProps) {

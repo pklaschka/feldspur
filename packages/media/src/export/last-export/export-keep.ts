@@ -1,8 +1,8 @@
 /**
- * Files an export keeps in the folder instead of writing them anew (= „bleibt liegen“): montage video, document
+ * Files an export keeps in the folder instead of writing them again (= „bleibt liegen“): montage video, document
  * variables and companion log. One is kept only if everything that determines it is as at the last export (its key) and
- * nobody touched the file since (its stamp). Whatever cannot be proven is written anew: a file too many costs time, an
- * outdated one the research.
+ * nobody touched the file since (its stamp). Whatever cannot be proven is written again: one file too many costs time,
+ * an outdated one the research.
  *
  * Context: `export.ts` decides with it and records keys and stamps for the next export (`ExportRecord` in the project
  * file); `export-plan.ts` predicts the same for the list in the room “Ausgabe”.
@@ -41,7 +41,7 @@ export interface KeepableFiles {
 }
 
 /**
- * Files whose stamp is off from the last export's, but which lie there as an export wrote them: the stamp each had when
+ * Files whose stamp is off from the last export's, but which are there as an export wrote them: the stamp each had when
  * it was read (`getFileStampText`), by its name.
  */
 export type VouchedFileStamps = ReadonlyMap<string, string>;
@@ -88,7 +88,7 @@ export function getFileStampText(path: string): string {
  * stamp says. Such a file holds work of the person's (notes in the session transcript, a copy of the project file they
  * went on working in): an export does not replace or remove it, it stops (`media/export.changedFileInFolder`). Stricter
  * than `isFileUntouched` in what it takes for a change: a time that is only a little off makes the export write a file
- * anew, but does not make it the person's.
+ * again, but does not make it the person's.
  *
  * @param stampAtExport The stamp the export noted; undefined if it noted none, and then nothing can be said.
  * @returns false also for a file that is gone.
@@ -109,7 +109,7 @@ export function getSizeBytesFromStamp(fileStamp: string | undefined): number | n
   return Number.isFinite(sizeBytes) ? sizeBytes : null;
 }
 
-/** Whether a file of the last export still lies in the folder exactly as that export left it. */
+/** Whether a file of the last export is still in the folder exactly as that export left it. */
 export function isFileUntouched(outFolder: string, fileName: string, lastExportState: ExportFolderState): boolean {
   const stampAtExport = lastExportState.fileStamps[fileName];
   if (!stampAtExport || stampAtExport === MISSING_FILE_STAMP || !lastExportState.files.includes(fileName)) return false;

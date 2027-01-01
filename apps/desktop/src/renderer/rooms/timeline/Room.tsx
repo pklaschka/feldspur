@@ -32,9 +32,9 @@ const NO_TRACKS: readonly Track[] = [];
  * ruler of times and one track per device (`Timeline`), and below it the task panel with the room's tasks
  * (`TaskPanel`). While the task “Tagebuch” is open, the bar is left out and the axis shows only the diary and the
  * recordings to compare (`focus="diary"`), so the scan below has the height. In a session in which nothing has a
- * position yet, a message that says so and leads to “Material” (`EmptyTimelineMessage`) stands in the place of minimap,
- * bar and axis, and the task panel below it works as ever: an entry without a scan can be made before any file is
- * there (Zuri, 20.12.2026). Reads the session's view itself; the route has loaded it.
+ * position yet, a message that says so and links to “Material” (`EmptyTimelineMessage`) replaces the minimap, bar and
+ * axis, and the task panel below it works as ever: an entry without a scan can be made before any file is there (Zuri,
+ * 20.12.2026). Reads the session's view itself; the route has loaded it.
  */
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -65,8 +65,8 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
   const isDiaryTaskOpen = useOpenTask() === "diary";
   // Both or neither: the viewport comes into being with the first range of the axis.
   const axis = axisRange && viewport ? { axisRange, viewport, tracks } : null;
-  // The children keep their places with or without an axis (an empty place where a part is missing), so the task
-  // panel is never mounted anew.
+  // The children keep their places with or without an axis (an empty place where a part is missing), so the task panel
+  // is never remounted.
   return (
     <div
       className={styles.room}

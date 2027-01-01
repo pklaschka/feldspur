@@ -25,9 +25,9 @@ const IMPORT_HANDBOOK_ANCHOR = "sec-ausgeben";
  * ID with a button that copies it; how a moment is cited, with the citation of the moment looked at last, “Kopieren”
  * and the link into the handbook; how the session transcript gets into f4 and MAXQDA; the main button “Ordner
  * zeigen” and “Im Viewer ansehen”; that the folder can be passed on; and how to export again with other files.
- * Directly after an export a note below the figures names the folder of an earlier one that still lies beside it, or
- * says that this one went into another folder; the cross then closes the card, and the room is about the export
- * folder again.
+ * Directly after an export a note below the figures names the folder of an earlier one that is still beside it, or says
+ * that this one went into another folder; the cross then closes the card, and the room is about the export folder
+ * again.
  *
  * @param props.formerSessionExportFolder The folder an earlier export left beside this one; `null`: none.
  * @param props.isElsewhere The export went into another folder than the export folder this one time.
@@ -181,8 +181,8 @@ function ImportNote(props: { hasMontageVideo: boolean; actions: ExportRoomAction
 }
 
 /**
- * The folder of an earlier export under another name that still lies beside this one, and a link that shows it. It
- * stands out: two folders of the same session side by side are easily mixed up when one is passed on.
+ * The folder of an earlier export under another name that is still beside this one, and a link that shows it. It stands
+ * out: two folders of the same session side by side are easily mixed up when one is passed on.
  */
 function FormerExportFolderNote(props: { formerSessionExportFolder: string }) {
   const platform = usePlatform();

@@ -116,7 +116,7 @@ function MethodsTables(props: { methodsTables: readonly MethodsTable[]; software
   );
 }
 
-/** Stands in the place of the key figures while no session is ticked, and says what to do. */
+/** Takes the place of the key figures while no session is ticked, and says what to do. */
 function NoChosenSessionNote() {
   return (
     <div className={styles.metrics}>
@@ -188,7 +188,7 @@ function CopyStatus(props: { copyOutcome: CopyOutcome }) {
 function MethodsTableView(props: { methodsTable: MethodsTable }) {
   const { methodsTable } = props;
   return (
-    // The caption (“Eingang: Aufzeichnungen aus …”) names the table for screen readers and stands in every copied
+    // The caption (“Eingang: Aufzeichnungen aus …”) names the table for screen readers and is included in every copied
     // version; on the page the two tables follow each other without a line between, as in the design.
     <Table caption={methodsTable.caption} captionHidden dense>
       <thead>

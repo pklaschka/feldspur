@@ -31,7 +31,7 @@
  * `OverlayRenderer` is provided by the main process (`askRendererForOverlays` in
  * `apps/desktop/src/main/export/export-renderer-bridge.ts`); the UI draws them.
  * `planShots` is also the basis for the preview (`montage-preview.ts`), the Resolve edit list (`fcpxml.ts`) and the
- * viewer (`viewer/viewer-data.ts`); it stands in `montage-shots.ts`.
+ * viewer (`viewer/viewer-data.ts`); it is in `montage-shots.ts`.
  */
 import { DEVICE_TRACK_KBPS, MIX_KBPS } from "./montage-size.ts";
 import {
@@ -433,7 +433,7 @@ export async function renderMontage(
   try {
     const doneFrames = new Map<number, number>();
     const partKeys = await Promise.all(parts.map(getPartKey));
-    // What lies in the cache takes no time: it counts as done from the start and not as work.
+    // What is in the cache takes no time: it counts as done from the start and not as work.
     const isPartCached = await Promise.all(partKeys.map((partKey) => isFilePresent(getPartPath(partKey))));
     for (const [partIndex, part] of parts.entries())
       if (isPartCached[partIndex]) doneFrames.set(partIndex, part.endFrame - part.startFrame);
@@ -446,7 +446,7 @@ export async function renderMontage(
       renderWorkProgress.noteFrames(part, frameCount);
     };
     const last = parts.at(-1);
-    // In cards the clock stands still (see `getOverlayFrames`); only otherwise it runs on with the frames.
+    // In cards the clock stops (see `getOverlayFrames`); everywhere else it runs on with the frames.
     const getPlainDateTimeMsAt = (shot: MontageShot, frames: number) =>
       shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + frames * oneFrameMs;
     const endPlainDateTimeMs = last ? getPlainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
@@ -623,12 +623,12 @@ export async function renderMontage(
       ...audio.perDevice.map((deviceAudio) => ({ file: deviceAudio.file, title: deviceAudio.track.title })),
     ];
     const meta = 1 + tracks.length;
-    // If the montage ends without video, its last still stands until the end. Older ffmpeg versions (6.x) read the
-    // duration of this one frame wrongly from the segment; it is therefore stated explicitly once more here. Computed
-    // via the decoding time: the MP4 muxer takes as track length last DTS plus duration, minus first DTS. libx264 of
-    // some builds (e.g. from Homebrew and choco) puts the DTS one frame before the PTS, but a segment of only one still
-    // does not; if the montage begins like that, the image track computed with PTS would come out one frame too short.
-    // Where DTS and PTS are equal everywhere (the app's ffmpeg), nothing changes.
+    // If the montage ends without video, its last still image is shown until the end. Older ffmpeg versions (6.x) read
+    // the duration of this one frame wrongly from the segment; it is therefore stated explicitly once more here.
+    // Computed via the decoding time: the MP4 muxer takes as track length last DTS plus duration, minus first DTS.
+    // libx264 of some builds (e.g. from Homebrew and choco) puts the DTS one frame before the PTS, but a segment of
+    // only one still does not; if the montage begins like that, the image track computed with PTS would come out one
+    // frame too short. Where DTS and PTS are equal everywhere (the app's ffmpeg), nothing changes.
     const tail = parts.at(-1);
     const packets = parts.reduce(
       (frameSum, part) =>
@@ -875,9 +875,9 @@ async function runInPool<T>(
 
 /**
  * Puts the stills of a segment without video in place: the encoder gets `stills` frames back to back (each 1/`fps` s),
- * this bitstream filter then stretches the times to one second per frame. The last frame only stands until the segment
- * ends after `frameCount` frames of 1/`fps` s. That way the segment has exactly the length it would have with `fps`
- * frames per second, and the audio stays on the frame exactly to the sample.
+ * this bitstream filter then stretches the times to one second per frame. The last frame is only shown until the
+ * segment ends after `frameCount` frames of 1/`fps` s. That way the segment has exactly the length it would have with
+ * `fps` frames per second, and the audio stays on the frame exactly to the sample.
  *
  * The decoding time (DTS) keeps its distance to the presentation time instead of being stretched too: libx264 writes it
  * two frames earlier, and stretched that would be two seconds by which the track would come out too short at the end.

@@ -94,7 +94,7 @@ export function TimelineVideoLightbox(props: TimelineVideoLightboxProps) {
       }
       canPlay={playableRecordingRange !== null}
       videoLoadState={videoLoadState}
-      // The picture is mounted anew and loads its file once more.
+      // The picture is remounted and loads its file again.
       onRetry={() => setVideoLoadState("loading")}
       onSearchOriginals={props.onSearchOriginals}
       // Only while it is open: closed, the footer is not shown, and the choice would follow the playhead unseen.
@@ -111,8 +111,7 @@ export function TimelineVideoLightbox(props: TimelineVideoLightboxProps) {
  * “Ton hören von” below the video lightbox: which of the recordings under the playhead the axis lets sound. It opens on
  * “allen Aufnahmen”, the axis as it always plays; “dieser Aufnahme” or another recording that runs at the same time
  * lets that one sound alone, with the volume that applies to it (`onlyAudibleSourceId`). A line below says so while the
- * chosen recording does not run where the playhead stands, since nothing is heard then; not before the playhead has a
- * position.
+ * chosen recording does not run at the playhead, since nothing is heard then; not before the playhead has a position.
  */
 function TimelineAudioSourceChoice({
   sessionView,
@@ -156,8 +155,8 @@ function TimelineAudioSourceChoice({
 
 /**
  * The silent picture of the video in the lightbox, at the frame under the playhead and running along while the axis plays. Once
- * the playhead is past the recording it shows the last frame, where the mark in the seek bar stands. Every time it is
- * mounted it reads the file anew.
+ * the playhead is past the recording it shows the last frame, where the mark in the seek bar is. Every time it is
+ * mounted it reads the file again.
  */
 function VideoAtPlayhead(props: {
   source: SourceView;
@@ -212,8 +211,8 @@ function useOnlyAudibleSourceResetWhenUnavailable(sessionView: SessionView, sour
 }
 
 /**
- * Keeps the skips of the room within the recording while it is in the lightbox: from wherever the playhead stands on the
- * axis they go on from the point the seek bar shows. The room's own skips (`useTimelinePlayback`) would move a playhead
+ * Keeps the skips of the room within the recording while it is in the lightbox: wherever the playhead is on the axis,
+ * they start from the point the seek bar shows. The room's own skips (`useTimelinePlayback`) would move a playhead
  * outside the recording by five seconds, and nothing would move in the seek bar.
  */
 function useSkipCommandsWithinRecording(recordingRange: RecordingRange | null, isInLightbox: boolean): void {
@@ -237,7 +236,7 @@ function useSkipCommandsWithinRecording(recordingRange: RecordingRange | null, i
 
 /**
  * Lets “Abspielen” of the room begin inside the recording while it is in the lightbox: with the playhead before the
- * recording or at or past its end, it plays from the recording's start, as the seek bar, which then stands at one of its
+ * recording or at or past its end, it plays from the recording's start, as the seek bar, which is then at one of its
  * ends, suggests. The room's own command (`useTimelinePlayback`) would play from the playhead, and the axis would sound
  * while neither the picture nor the mark in the seek bar moved.
  */
@@ -262,11 +261,11 @@ function useTogglePlaybackCommandWithinRecording(recordingRange: RecordingRange 
 }
 
 /**
- * The shared playback of the session as the playback of one recording: its point is where the playhead stands in the
+ * The shared playback of the session as the playback of one recording: its point is where the playhead is in the
  * recording (its start while the playhead is before it, its end after it), and seeking moves the playhead.
  *
- * @param recordingRange Where the recording lies on the time axis; `null` for one without a place there, whose
- *   playback stands at its start and does not seek.
+ * @param recordingRange Where the recording is on the time axis; `null` for one without a place there, whose playback
+ * stays at its start and does not seek.
  */
 function getPlayheadPlaybackOfRecording(recordingRange: RecordingRange | null): VideoLightboxPlayback {
   return {

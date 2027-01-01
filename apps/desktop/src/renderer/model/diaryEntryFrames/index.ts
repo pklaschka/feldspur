@@ -1,4 +1,7 @@
-/** Door of `diaryEntryFrames`: the frames (“Rahmen”) of diary entries on a scan page: where they lie, how they can be edited. */
+/**
+ * Door of `diaryEntryFrames`: the frames (“Rahmen”) of diary entries on a scan page: where they are, how they can be
+ * edited.
+ */
 export {
   type DiaryEntryFrameBox,
   getFileDiaryEntryFrameBox,

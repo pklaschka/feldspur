@@ -1,5 +1,5 @@
 /**
- * Which frames (“Rahmen”) of the diary entries lie on a scan page, and what stands on their flags. Pure calculation
+ * Which frames (“Rahmen”) of the diary entries are on a scan page, and what is written on their flags. Pure calculation
  * from the session's view, tested in `apps/desktop/test/renderer/rooms/timeline/tasks/diary/diary-scan-pages.test.ts`.
  */
 import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../shared/api/index.ts";
@@ -12,9 +12,9 @@ export interface DiaryEntryFrameOnScanPage {
   /** The frame itself. */
   frame: DiaryEntryView["frames"][number];
   /**
-   * Where the entry goes on after this frame, if it does: the label of the page its next frame lies on (“↪ weiter auf
-   * S. 4”); `null` when the next frame has no page label; `undefined` when this is its last frame or the next one lies
-   * on this same scan page.
+   * Where the entry continues after this frame, if it does: the label of the page its next frame is on (“↪ weiter auf
+   * S. 4”); `null` when the next frame has no page label; `undefined` when this is its last frame or the next one is on
+   * this same scan page.
    */
   continuedOnDiaryPageLabel: string | null | undefined;
   /** Whether it is asked if the entry goes on after this frame (“↪ S. 4?”): its last frame, and a question is open. */
@@ -53,7 +53,7 @@ export function findMainScanIdOfDiaryEntry(
   return firstFrame ? getMainScanId(sources, firstFrame.sourceId) : null;
 }
 
-/** The scan page a frame lies on; `undefined` for a frame on a scan page the session's view does not list. */
+/** The scan page a frame is on; `undefined` for a frame on a scan page the session's view does not list. */
 export function findScanPageOfDiaryEntryFrame(
   sessionView: SessionView,
   frame: { sourceId: string; scanPageIndex?: number },
@@ -83,7 +83,7 @@ export function findDiaryEntryFrameByKey(
   return frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
 }
 
-/** Whether a scan page is the one a frame lies on. */
+/** Whether a scan page is the one a frame is on. */
 function isOnScanPage(frame: { sourceId: string; scanPageIndex?: number }, scanPage: ScanPageView) {
   return frame.sourceId === scanPage.sourceId && (frame.scanPageIndex ?? 0) === scanPage.scanPageIndex;
 }

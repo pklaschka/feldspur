@@ -47,13 +47,13 @@ const MAX_ZONE_OFFSET_MS = toMilliseconds({ hours: 14 });
  */
 const END_TOLERANCE_MS = toMilliseconds({ seconds: 10 });
 /**
- * Shorter clips do not allow the generous test: start and end lie too close together. For them the narrow test applies
+ * Shorter clips do not allow the generous test: start and end are too close together. For them the narrow test applies
  * ({@link SHORT_START_TOLERANCE_MS}) if file name and stamp both carry UTC (issue #151).
  */
 const MIN_DECIDING_MS = 2 * END_TOLERANCE_MS;
 /**
- * Narrow test for short clips: a device that writes the start hits the name up to the rounding of the seconds. A device
- * that writes the end lies at the end or up to {@link END_TOLERANCE_MS} after it, never clearly before.
+ * Narrow test for short clips: a device that writes the start hits the name up to the rounding of the seconds. If a
+ * device writes the end, its stamp falls at the end or up to {@link END_TOLERANCE_MS} after it, never clearly before.
  */
 const SHORT_START_TOLERANCE_MS = toMilliseconds({ seconds: 1, milliseconds: 500 });
 /** A name exact to the second or better. */
@@ -118,10 +118,9 @@ export function refineClipTimes(
 }
 
 /**
- * Does creation_time match the start or the end according to the file name? If only one of the two carries UTC, a time
- * zone may lie in between: then the distance counts up to whole quarter hours. A name exact to the minute decides as
- * well where only one of the two lies near that minute (“21. Sept. um 11-42” and 11:43:54 after a recording of a
- * minute).
+ * Does creation_time match the start or the end according to the file name? If only one of the two carries UTC, the two
+ * may differ by a time zone: then whole quarter hours in the distance are ignored. A name exact to the minute decides
+ * as well if only one of the two is near that minute (“21. Sept. um 11-42” and 11:43:54 after a recording of a minute).
  */
 export function detectCreationTimeMeaning(
   candidate: Pick<ImportCandidate, "evidence" | "durationMs">,
@@ -130,7 +129,7 @@ export function detectCreationTimeMeaning(
   const name = candidate.evidence.find((evidence) => evidence.evidenceKind === "filename");
   const durationMs = candidate.durationMs;
   if (!creationTime || !name || !durationMs) return null;
-  // How far beside the middle of what the name says the start can lie by the name alone.
+  // How far the start can be from the middle of the time the name gives, going by the name alone.
   const nameToleranceMs = name.uncertaintyMs > EXACT_NAME_UNCERTAINTY_MS ? name.uncertaintyMs : 0;
   const bothHaveEpochMs = creationTime.epochMs != null && name.epochMs != null;
   const creationTimeMinusNameTimeMs = bothHaveEpochMs

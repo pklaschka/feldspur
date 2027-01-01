@@ -22,9 +22,9 @@ const EXPORT_IMAGE_TIME_LIMIT_DURATION_MS = toMilliseconds({ minutes: 2 });
 
 /**
  * Draws for the export what FFmpeg cannot: the overlays of the montage video (text) and the pictures of PDF pages. It
- * shows nothing itself. While it stands, it answers the main process; without it, an export with a montage video waits
- * for the overlays until it gives up. Goes exactly once at the root of the app, below `PlatformProvider` and, where a
- * case replaces them, below `MediaAddressProvider` and `PDFPagePainterProvider`.
+ * shows nothing itself. While it is mounted, it answers the main process; without it, an export with a montage video
+ * waits for the overlays until it gives up. Goes exactly once at the root of the app, below `PlatformProvider` and,
+ * where a case replaces them, below `MediaAddressProvider` and `PDFPagePainterProvider`.
  *
  * @param props.renderMontageOverlayPNGs Draws the overlays; handed in by `shell`, because `platform` does not know the
  *   module `montage`.

@@ -1,8 +1,8 @@
 /**
  * The arithmetic of zooming and scrolling the time axis: how far one can zoom and where a zoom leaves the visible
- * stretch. Which stretch of time the axis spans and where a moment lies on it is in `model` (`axisRange.ts`), which
- * the minimap shares. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and
- * time at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
+ * stretch. Which stretch of time the axis spans and where a moment is on it is in `model` (`axisRange.ts`), which the
+ * minimap shares. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and time at the session's
+ * place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
  */
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { type AxisRange, getAxisDurationMs } from "../../../../model/index.ts";
@@ -34,13 +34,13 @@ export const WHOLE_AXIS_PART: AxisPart = { startAxisFraction: 0, lengthAxisFract
 
 /**
  * The track lanes are laid out at most this wide. Chromium lays out nothing beyond 33.5 million pixels of the screen
- * (2^31 / 64), on a screen with two of them to the CSS pixel half as many CSS pixels: what lies further right piles up
- * there, and the ruler, the lines and the headers go missing. This leaves room for what lies outside the part (up to
- * five times its width, `styles/functions.css`) on a screen with three. Almost six days reach the width at the closest
- * zoom; a longer axis is then laid out in part (`getLaidOutPart`).
+ * (2^31 / 64), on a screen with two of them to the CSS pixel half as many CSS pixels: everything further right piles up
+ * there, and the ruler, the lines and the headers go missing. This leaves room for what is outside the part (up to five
+ * times its width, `styles/functions.css`) on a screen with three. Almost six days reach the width at the closest zoom;
+ * a longer axis is then laid out in part (`getLaidOutPart`).
  */
 export const MAX_LAID_OUT_WIDTH_PX = 2_000_000;
-/** A part laid out anew is this wide: far enough to scroll and zoom for a while before the next one. */
+/** A newly laid out part is this wide: far enough to scroll and zoom for a while before the next one. */
 const NEW_LAID_OUT_WIDTH_PX = 1_000_000;
 /** The next part is laid out before what is in sight comes this close to the end of the present one. */
 const LAID_OUT_MARGIN_PX = 20_000;
@@ -51,14 +51,14 @@ const LAID_OUT_MARGIN_PX = 20_000;
  */
 const END_ROOM_VISIBLE_FRACTION = 0.05;
 /**
- * The room at an end may shrink and grow to these shares of the visible width before it is measured out anew. Each new
- * part costs the style of every item (`TimelineViewport`), so it must not change with every step of the zoom.
+ * The room at an end may shrink and grow to these shares of the visible width before it is recalculated. Each new part
+ * costs the style of every item (`TimelineViewport`), so it must not change with every step of the zoom.
  */
 const SMALLEST_END_ROOM_VISIBLE_FRACTION = 0.03;
 const LARGEST_END_ROOM_VISIBLE_FRACTION = 0.08;
 /**
  * Where everything on the axis is in sight at once, the part one can scroll to is this many times the visible width
- * when measured out anew, and stays until it is `LARGEST_…` times as wide. Just as wide as what is in sight, it would
+ * when it is recalculated, and stays until it is `LARGEST_…` times as wide. Just as wide as what is in sight, it would
  * change with every step of the zoom, which with 700 files takes 60 ms and stutters.
  */
 const ALL_IN_SIGHT_SCROLLABLE_WIDTH_FACTOR = 1.15;
@@ -100,11 +100,11 @@ export function clampPxPerMinute(pxPerMinute: number, zoomRange: ZoomRange) {
 }
 
 /**
- * Where the visible part starts so that a moment stands at a place on screen, for instance under the pointer while
+ * Where the visible part starts so that a moment is at a given place on screen, for instance under the pointer while
  * zooming. It never reaches past either end of the part one can scroll to.
  *
- * @param axisFraction Where the moment lies on the axis (`getAxisFraction`).
- * @param atPx Where it shall stand, counted from the left edge of the visible part of the tracks.
+ * @param axisFraction Where the moment is on the axis (`getAxisFraction`).
+ * @param atPx Where it should be, measured from the left edge of the visible part of the tracks.
  * @param scrollablePart What of the axis one can scroll to (`getScrollablePart`).
  */
 export function getViewportStartAxisFraction(
@@ -159,8 +159,8 @@ export function getScrollablePart(
 }
 
 /**
- * Where everything on the axis is in sight at once, its middle comes to stand in the middle of the visible part,
- * however one got there: there is nothing to look for beside it.
+ * Where everything on the axis is in sight at once, its middle is placed in the middle of the visible part, however one
+ * got there: there is nothing to look for beside it.
  *
  * @param occupiedPart From the first to the last thing on the axis.
  * @returns `null` while there is more on the axis than one sees at this zoom.
@@ -238,7 +238,7 @@ export function getScrolledFraction(visiblePart: AxisPart, scrollablePart: AxisP
   return (visiblePart.startAxisFraction - scrollablePart.startAxisFraction) / hiddenAxisFraction;
 }
 
-/** How far the laid out part must be scrolled so that a fraction of the axis stands at the left edge. */
+/** How far the laid out part must be scrolled so that a fraction of the axis is at the left edge. */
 export function getScrollLeftPx(axisFraction: number, laidOutPart: AxisPart, axisWidthPx: number) {
   return (axisFraction - laidOutPart.startAxisFraction) * axisWidthPx;
 }
@@ -317,7 +317,7 @@ function getPartEndAxisFraction({ startAxisFraction, lengthAxisFraction }: AxisP
   return Math.abs(endAxisFraction - 1) < SAME_PLACE_AXIS_FRACTION ? 1 : endAxisFraction;
 }
 
-/** Whether one place on the axis lies before another or is the same, but for a rounding error. */
+/** Whether one place on the axis is before another or the same, apart from a rounding error. */
 function isAtOrBefore(axisFraction: number, otherAxisFraction: number) {
   return axisFraction <= otherAxisFraction + SAME_PLACE_AXIS_FRACTION;
 }

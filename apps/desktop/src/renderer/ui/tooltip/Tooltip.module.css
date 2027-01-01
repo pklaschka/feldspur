@@ -23,7 +23,7 @@
     text-wrap: balance;
     /* A long file name breaks rather than running out of the tooltip. */
     overflow-wrap: anywhere;
-    /* Words given as one text may stand on several lines (`SharedTooltip.tsx`). */
+    /* Words given as one text may span several lines (`SharedTooltip.tsx`). */
     white-space: pre-line;
     /* The pointer may move onto it, to copy a name or a path from it. */
     user-select: text;

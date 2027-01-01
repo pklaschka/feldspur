@@ -115,8 +115,8 @@ export function moveSources(
 }
 
 /**
- * Before the photo on top of a stack goes: the next image of the stack lies on top instead and holds the description,
- * so the others stay together and nothing written gets lost.
+ * Before the photo on top of a stack is removed: the next image of the stack moves to the top and takes over the
+ * description, so the others stay together and nothing written gets lost.
  */
 function handOverPhotoStack(store: ProjectStore, mainImage: Source): void {
   if (mainImage.sourceKind !== "photo") return;

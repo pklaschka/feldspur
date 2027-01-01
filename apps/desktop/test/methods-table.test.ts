@@ -151,7 +151,7 @@ describe("output per session", () => {
     ${"Echtzeit"} | ${"Länge unklar, 2 Quellen weit weg vom Datum, Echtzeit"}
     ${"Episoden"} | ${"1:30:00, Episoden"}
   `("names for sources far from the date in $montage: $scope (#226)", ({ montage: montageModeLabel, scope }) => {
-    // Given: two sources lie far from the session's date
+    // Given: two sources are far from the session's date
     const summary = createSession(1);
     const far = {
       ...summary,

@@ -91,7 +91,7 @@ th:last-child, td:last-child { padding-right: 0; }
 
 /**
  * How the session transcript gets into f4 and MAXQDA, for both LIESMICH files. “Transkripte mit Zeitmarken” is named
- * because it lies next to the right entry and takes the times of day for time marks (tried out on 24.12.2026).
+ * because it is listed next to the right entry and takes the times of day for time marks (tried out on 24.12.2026).
  */
 export const F4_IMPORT_TEXT =
   "Das Einsatztranskript (.docx) ist ein f4-Transkript. f4 öffnet es direkt, zeigt aber keine Bilder. In MAXQDA wird es im Tab „Import“ unter „Transkripte“ als „f4/f5-Transkript“ importiert, nicht über „Transkripte mit Zeitmarken“: Dort hält MAXQDA auch die Uhrzeiten im Text für Zeitmarken.";
@@ -163,8 +163,8 @@ ${options.software ? `<p>${esc(options.software)}</p>` : ""}
 }
 
 /**
- * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place
- * on narrow screens; short cells (numbers, extensions, montage ID) never wrap.
+ * Table with heading and the lines that belong below it. The heading is above the scroll area so it stays in place on
+ * narrow screens; short cells (numbers, extensions, montage ID) never wrap.
  */
 export function formatTableHtml(table: MethodsTable, id: string): string {
   const formatCell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;

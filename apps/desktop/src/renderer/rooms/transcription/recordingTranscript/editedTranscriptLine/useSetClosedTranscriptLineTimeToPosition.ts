@@ -11,7 +11,7 @@ import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFuncti
  * row. It sets the time mark and moves the focus on to the button of the next line (`goOnToNextTranscriptLineTime`),
  * so Space corrects line after line; while a line is in work, the focus stays in it.
  *
- * @returns The function; the same one from one drawing to the next, so the rows in `memo` are not drawn anew.
+ * @returns The function; the same one from one render to the next, so the rows in `memo` do not re-render.
  */
 export function useSetClosedTranscriptLineTimeToPosition(
   sessionId: string,

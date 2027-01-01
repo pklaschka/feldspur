@@ -22,7 +22,7 @@ import { loadEmbeddedViewer, type LoadedEmbeddedViewer } from "./loadEmbeddedVie
 
 /** The viewer once `load` arrived; `null` before. A document takes one `load`. */
 let loadedEmbeddedViewer: LoadedEmbeddedViewer | null = null;
-/** Whether the column “Kontext” shall be open, said by the room before the viewer stood; `null`: not said. */
+/** Whether the column “Kontext” should be open, as the room said before the viewer was ready; `null`: not said. */
 let isContextWanted: boolean | null = null;
 
 // First of all: a key the app takes closes an open tooltip too.
@@ -34,7 +34,7 @@ window.addEventListener("message", (event: MessageEvent<RoomToEmbeddedViewerMess
   if (event.source !== window.parent || !isMessageFromOwnOrigin(event)) return;
   handleRoomMessage(event.data);
 });
-// The room is left, or the frame starts anew: the playback ends here. Without this every visit's videos would also stay
+// The room is left, or the frame is reloaded: the playback ends here. Without this every visit's videos would also stay
 // in memory for a while.
 window.addEventListener("pagehide", () => loadedEmbeddedViewer?.release());
 sendToRoom({ type: "ready" });

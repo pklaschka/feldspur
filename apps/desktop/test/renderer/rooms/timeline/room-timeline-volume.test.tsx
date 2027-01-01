@@ -205,7 +205,7 @@ describe("listening in the room with the volume of the montage video", () => {
     players.createMediaElementSource.mock.calls.map(([player]) => player as HTMLMediaElement);
 
   it("lets a recording on the axis sound with its gain while the axis plays", async () => {
-    // Given: the recorder is raised by 6 dB, and the playhead stands in it
+    // Given: the recorder is raised by 6 dB, and the playhead is inside its recording
     const sessionView = createViewWithVolume("a1", createVolumeView());
     const recorder = sessionView.sources.find((source) => source.id === "a1")!;
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });

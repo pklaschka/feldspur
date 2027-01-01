@@ -43,8 +43,8 @@ export function ReferenceLine(props: { label: string; children: ReactNode }) {
 }
 
 /**
- * A chip that is a link to a subject of the room: short label and name (a long name is cut with an ellipsis and stands
- * whole in the tooltip), and behind the link an optional control of its own.
+ * A chip that is a link to a subject of the room: short label and name (a long name is cut with an ellipsis and shown
+ * in full in the tooltip), and behind the link an optional control of its own.
  */
 export function ReferenceChip(props: ReferenceChipProps) {
   const { label, subjectName, children } = props;

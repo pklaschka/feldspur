@@ -133,7 +133,7 @@ export function findPointsInStep(leftPlayer: HTMLMediaElement, rightPlayer: HTML
 
 /**
  * Lets the right player catch up with the left one, or wait for it, by a slightly changed tempo while they are a
- * little apart, too little to start both anew (`findPointsInStep`). Call it again and again while the pair sounds.
+ * little apart, too little to restart both (`findPointsInStep`). Call it again and again while the pair sounds.
  */
 export function correctRightPlayerTempo(
   leftPlayer: HTMLMediaElement,
@@ -154,9 +154,9 @@ export function correctRightPlayerTempo(
 }
 
 /**
- * Where both players stand when the other recording is in step with the left player.
+ * The points both players are at when the other recording is in step with the left player.
  *
- * @returns `null` while the left player stands before its starting point (the pair has not sounded yet).
+ * @returns `null` while the left player is before its starting point (the pair has not sounded yet).
  */
 export function getPointsInStep(leftPlayer: HTMLMediaElement, pair: StereoPair) {
   const leftMediaMs = leftPlayer.currentTime * SECOND_DURATION_MS;

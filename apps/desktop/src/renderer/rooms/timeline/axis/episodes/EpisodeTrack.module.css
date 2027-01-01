@@ -1,7 +1,7 @@
 /*
  * The episode track (`EpisodeTrack.tsx`): header and track lane in the two columns of the time axis
- * (`Timeline.module.css`), which the row takes over as a subgrid. What lies on the track lane is placed by its fraction
- * of the axis: `--start-axis-fraction`, `--length-axis-fraction`.
+ * (`Timeline.module.css`), which the row takes over as a subgrid. Everything on the track lane is placed by its
+ * fraction of the axis: `--start-axis-fraction`, `--length-axis-fraction`.
  */
 @layer app {
   .episodeTrack {
@@ -59,15 +59,15 @@
   }
 
   /*
-   * One line for the episodes; what is still to measure stands in a second one below. Gaps, episodes and marks are all
-   * placed by their fraction of this line, so nothing between it and them may be positioned (the list of episodes is
-   * not).
+   * One line for the episodes; what is still to be measured is shown in a second one below. Gaps, episodes and marks
+   * are all placed by their fraction of this line, so nothing between it and them may be positioned (the list of
+   * episodes is not).
    */
   .episodes {
     position: relative;
     flex: none;
     block-size: var(--row-height);
-    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    /* Only a part of a long axis is laid out; anything outside that part must not widen it. */
     overflow-x: clip;
   }
 

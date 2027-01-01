@@ -25,8 +25,9 @@ export interface RunningMediaPosition {
 }
 
 /**
- * Two recordings of the same moment that lie further apart than this are heard as an echo. A sound that is further off
- * is set anew instead of being corrected by its tempo, which would take longer than the short gap of a jump.
+ * Two recordings of the same moment that are further apart than this are heard as an echo. A sound that is further off
+ * jumps to the right point instead of being corrected by its tempo, which would take longer than the short gap of a
+ * jump.
  */
 export const MAX_SOUND_DRIFT_SECONDS = 0.05;
 
@@ -43,7 +44,7 @@ export const SOUND_CORRECTION = {
  */
 const CORRECTION_DURATION_SECONDS = 1;
 
-/** The tempo changes in steps of this fraction, so it is not set anew at every frame. */
+/** The tempo changes in steps of this fraction, so it is not set again at every frame. */
 const TEMPO_CHANGE_STEP_FRACTION = 0.01;
 
 /**

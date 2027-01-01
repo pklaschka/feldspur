@@ -1,6 +1,6 @@
 /**
  * Videos without an audio track (`isRecordingWithSound` in `packages/media/src/import/probe.ts`): measuring the volume levels
- * leaves them out instead of failing at them each time anew. Real files; runs only if ffmpeg is available.
+ * leaves them out instead of failing on them every time. Real files; runs only if ffmpeg is available.
  */
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

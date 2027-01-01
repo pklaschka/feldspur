@@ -207,7 +207,7 @@ describe("choosing files in the list", () => {
   it("lets everything go with Esc, but leaves Esc to an open dialog", async () => {
     await openRoom();
     await click(getCheckbox("v1"));
-    // Given: the dialog for another session lies on top
+    // Given: the dialog for another session is open on top
     await click(getBarButton("Anderer Einsatz"));
     await press({ key: "Escape", code: "Escape" });
     expect(count()).toBe("1 Datei gewählt");
@@ -241,7 +241,7 @@ describe("choosing files in the list", () => {
   });
 
   it("leaves Esc to what lies on top even when the browser closes it before the key reaches the selection", async () => {
-    // Given: the dialog for another session lies on top, and it closes as soon as Esc goes down, as menus do in
+    // Given: the dialog for another session is open on top, and it closes as soon as Esc goes down, as menus do in
     // Electron (the test's DOM knows no popovers)
     await openRoom();
     await click(getCheckbox("v1"));

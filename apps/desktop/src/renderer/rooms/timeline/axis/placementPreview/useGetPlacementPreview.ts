@@ -9,9 +9,9 @@ import { timeline } from "../../store.ts";
 import type { AxisRange } from "../../../../model/index.ts";
 
 /**
- * What each track shows of a change to its device's clock: the anchor that is being set (`AnchorFlow` says it
- * through the room's store), else where the files of a clock that was just synced lay before, as the main process
- * answered the change (`SessionView.placementsBeforeChange`).
+ * What each track shows of a change to its device's clock: the anchor that is being set (`AnchorFlow` passes it on
+ * through the room's store), else where the files of a clock that was just synced were before, as the main process
+ * reported in its reply to the change (`SessionView.placementsBeforeChange`).
  *
  * @param axisRange `null` while nothing in the session has a position; then no track shows any.
  * @returns A function that gives a track its preview; `null` for the tracks that show none, which are nearly all.

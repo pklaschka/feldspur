@@ -1,7 +1,7 @@
 /* What became of one session in “Alle Einsätze ausgeben” (`ProjectExportOutcomeRow.tsx`). */
 @layer app {
   .projectExportOutcomeRow {
-    /* How far the icon moves down to stand on the first line of the sentence. */
+    /* How far the icon moves down to line up with the first line of the sentence. */
     --icon-drop: 3px;
 
     display: flex;

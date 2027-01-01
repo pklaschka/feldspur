@@ -26,10 +26,10 @@ export interface AnchorRefinementControlsProps {
 
 /**
  * The row below the waveforms: how much they show (“Ausschnitt”), how their height is scaled, “Automatisch ausrichten”,
- * and “Anhören”, which plays a short stretch around the moment with the recording that stands still in the left ear
- * and the moved one in the right. Each choice is a group named by its legend (`FieldGroup`). The two players only
- * sound; they live here with their button. A file that cannot be played is named below the row, as in “Zur Kontrolle
- * anhören”, and “Anhören” rests.
+ * and “Anhören”, which plays a short stretch around the moment with the recording that stays still in the left ear and
+ * the moved one in the right. Each choice is a group named by its legend (`FieldGroup`). The two players only sound;
+ * they live here with their button. A file that cannot be played is named below the row, as in “Zur Kontrolle anhören”,
+ * and “Anhören” rests.
  */
 export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
   const { t } = useLingui();
@@ -118,7 +118,7 @@ function ScaleChoice(props: { scale: WaveformScale; onChange: (scale: WaveformSc
 }
 
 /**
- * “Anhören” with its hint and its two players, which only sound: the recording that stands still in the left ear, the
+ * “Anhören” with its hint and its two players, which only sound: the recording that stays still in the left ear, the
  * moved one in the right. A file that cannot be played is named below, and the button rests.
  */
 function ListenControls(props: { anchorRefinement: AnchorRefinement; refinementOffsetMs: number }) {

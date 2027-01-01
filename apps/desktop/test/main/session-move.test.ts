@@ -1,6 +1,6 @@
 /**
- * Moving files into another session (`apps/desktop/src/main/session/session-move.ts`) and the hint that leads there: new
- * files that lie on another day (`otherDates` in `import-tally.ts`). Checked against the main process, without UI.
+ * Moving files into another session (`apps/desktop/src/main/session/session-move.ts`) and the hint that leads there:
+ * new files that fall on another day (`otherDates` in `import-tally.ts`). Checked against the main process, without UI.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

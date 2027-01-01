@@ -364,8 +364,8 @@ describe("new session", () => {
     });
 
     /**
-     * Leaves the date field as Chromium does while only a part of a date stands in it: no value, and `badInput`.
-     * happy-dom does not know that state. The function returned ends it.
+     * Leaves the date field as Chromium does while it contains only part of a date: no value, and `badInput`. happy-dom
+     * does not know that state. The function returned ends it.
      */
     function typeHalfADate(dateInput: HTMLInputElement): (isHalfTyped: boolean) => void {
       let isHalfTyped = true;
@@ -615,7 +615,7 @@ describe("session details", () => {
     expect(menu.map((item) => item.textContent)).toEqual(["Testperson CTC"]);
     await click(menu[0]!);
 
-    // Then: the change is saved at once and C stands with the others
+    // Then: the change is saved at once and C is listed with the others
     expect(setResearcherPresent).toHaveBeenLastCalledWith("p3", "s1", true);
     expect(getPresent()).toEqual(["TA · Testperson A", "TB · Testperson B", "TC · Testperson C"]);
 
@@ -780,7 +780,7 @@ function openDialog() {
   return document.querySelector<HTMLDialogElement>("dialog[open]");
 }
 
-/** The words that lie over the date field of the form for the first session while it is empty. */
+/** The words shown over the date field of the form for the first session while it is empty. */
 function getEmptyDateText() {
   const dateInput = getField("Datum");
   return [...dateInput.parentElement!.querySelectorAll("[aria-hidden='true']")].find((element) => element !== dateInput)

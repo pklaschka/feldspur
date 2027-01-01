@@ -20,12 +20,12 @@ describe("range of a note", () => {
     // Given a start
     const point = getSourceNoteRangeWithStart(WHOLE_FILE_RANGE, 9_000);
     expect(point).toEqual({ fromMediaMs: 9_000, toMediaMs: null });
-    // When the end lies behind it, before it, or on it
-    // Then the earlier point is the start, and the same point twice is a single point
+    // When the end is after it, before it, or on it Then the earlier point is the start, and the same point twice is a
+    // single point
     expect(getSourceNoteRangeWithEnd(point, 12_000)).toEqual({ fromMediaMs: 9_000, toMediaMs: 12_000 });
     expect(getSourceNoteRangeWithEnd(point, 4_000)).toEqual({ fromMediaMs: 4_000, toMediaMs: 9_000 });
     expect(getSourceNoteRangeWithEnd(point, 9_000)).toEqual({ fromMediaMs: 9_000, toMediaMs: null });
-    // And a start set anew behind the end changes places with it
+    // And a start that is set again after the end swaps places with it
     expect(getSourceNoteRangeWithStart({ fromMediaMs: 1_000, toMediaMs: 5_000 }, 8_000)).toEqual({
       fromMediaMs: 5_000,
       toMediaMs: 8_000,

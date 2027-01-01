@@ -7,7 +7,7 @@
  * The montage ID never changes because of a name: researchers cite it from saved exports. A renamed field it hashes
  * gets translated back where the hash is built (`toFrameAsInMontageId`). It does change when the wording of the
  * transcript changes on purpose, as on 26.12.2026 (“Ton A-01 beginnt” for “Audio A-01 beginnt”): then every montage ID
- * here was computed anew.
+ * here was recomputed.
  *
  * The fingerprint may change on purpose; then raise `FINGERPRINT_VERSION` in the same pull request, so older exports
  * say “older version” instead of “content changed”, and update the value here.

@@ -10,10 +10,10 @@ import styles from "./CollapsedTimelineTrack.module.css";
 
 /**
  * One low row of the time axis in the mode `focus="diary"`: every audio and video recording of the session as a thin
- * line where it lies, sound above, video below, in the color of its kind. The row stands also in a session without
- * recordings (empty, so the axis keeps its rows); nothing in it can be clicked or reached by Tab. Screen readers hear
- * one sentence with the number of recordings instead of the lines (“Keine Aufnahme auf der Achse.” without any). Takes
- * the place of the episode track (second row of the grid).
+ * line at its place, sound above, video below, in the color of its kind. The row is also shown in a session without
+ * recordings (empty, so the axis keeps its rows); nothing in it can be clicked or reached by Tab. Screen readers read
+ * out one sentence with the number of recordings instead of the lines (“Keine Aufnahme auf der Achse.” without any).
+ * Takes the place of the episode track (second row of the grid).
  */
 export function CollapsedTimelineTrack({ tracks }: { tracks: readonly Track[] }) {
   const recordings = getComparedRecordings(tracks);

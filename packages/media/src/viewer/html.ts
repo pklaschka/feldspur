@@ -157,7 +157,7 @@ function formatFontCSS(): string {
   ).join("\n");
 }
 
-/** The facts of the session as label and value, as they stand below the timeline. */
+/** The facts of the session as label and value, as they are shown below the timeline. */
 function getFacts(
   { header, plan }: SessionTranscript,
   { app: isApp, mediaFileName }: ViewerOptions,
@@ -181,7 +181,7 @@ function getFacts(
   return [...facts.filter(([, value]) => value.trim()), ...(header.dataset ?? [])];
 }
 
-/** What stands above the first line, one sentence each: day and facts. */
+/** What is shown above the first line, one sentence each: day and facts. */
 function getMeta({ header }: SessionTranscript, facts: readonly [string, string][], isApp: boolean): string[] {
   const { place, contextCount } = header;
   const dateAndPlace = [formatSessionDate(header), place].filter(Boolean).join(", ");

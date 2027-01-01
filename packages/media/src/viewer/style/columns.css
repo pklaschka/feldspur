@@ -1,6 +1,6 @@
 /*
  * The columns of the embedded viewer (design: `.vgrid`, `.vleft`) and the picture in the left one.
- * Part of the viewer's look; `style.ts` says how the layers stand.
+ * Part of the viewer's look; `style.ts` explains the order of the layers.
  */
 @layer design {
   :root {
@@ -15,7 +15,7 @@
     padding: 0 var(--space-6) var(--space-4);
   }
 
-  /* The left column scrolls and cuts off at its edges: room for the focus ring of a control that stands there. */
+  /* The left column scrolls and cuts off at its edges: room for the focus ring of a control that is there. */
   .stage {
     padding-inline: var(--space-1);
     margin-inline: calc(-1 * var(--space-1));
@@ -115,7 +115,7 @@
       order: 1;
     }
 
-    /* Where the bar breaks, the button of the menu “Ansicht” stands at the left: the menu hangs on the bar, so that
+    /* Where the bar breaks, the button of the menu “Ansicht” is at the left: the menu is attached to the bar, so that
        it never reaches out of the window. */
     .bar {
       position: relative;
@@ -249,7 +249,7 @@
     box-shadow: none;
   }
 
-  /* The stage of the playback: the videos lie in shares of the picture; the tags over them stand in
+  /* The stage of the playback: the videos are positioned in percentages of the picture; the tags over them are in
      `stageTags.css`. */
   #video-element {
     position: absolute;

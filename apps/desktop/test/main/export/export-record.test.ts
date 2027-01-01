@@ -1,6 +1,7 @@
 /**
- * The record of the last export while an export writes (`apps/desktop/src/main/export/export-record.ts`): what it says lies in
- * the folder at every moment, so that a cancelled or crashed export neither looks finished nor loses what may stay.
+ * The record of the last export while an export writes (`apps/desktop/src/main/export/export-record.ts`): what it says
+ * is in the folder at every moment, so that a cancelled or crashed export neither looks finished nor loses what may
+ * stay.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -93,7 +94,7 @@ describe("the record of an export that writes", () => {
     // Then
     expect(exportRecordSaver.previousExport).toBeNull();
     expect(store.getExportRecord(sessionId)).toEqual(lastExport);
-    // And: what lies in the new folder is remembered as unfinished, so the next export can go on there
+    // And: what is in the new folder is remembered as unfinished, so the next export can continue there
     expect(store.listExportRecords(sessionId)[0]).toMatchObject({
       folder: join(parentFolder, "neu"),
       files: ["Einsatz.docx"],

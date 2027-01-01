@@ -6,7 +6,7 @@
   .timelineItemButton {
     --start-axis-fraction: 0%;
     --length-axis-fraction: 0%;
-    /* Where a file whose clock was just synced lay before; it moves from there into its place. */
+    /* Where a file whose clock was just synced was before; it moves from there into its place. */
     --previous-start-axis-fraction: var(--start-axis-fraction);
     --kind-color: var(--kind-other);
     --kind-soft-color: var(--panel-2);
@@ -15,7 +15,7 @@
     /* Edge of a diamond; half of it is hung to the left, so its middle sits on the moment. */
     --diamond-size: calc(3 * var(--grid));
     /*
-     * The dashed border of what lies at an assumed place, and the line that marks the noted-at time of a diary entry.
+     * The dashed border of items at an assumed place, and the line that marks the noted-at time of a diary entry.
      */
     --uncertain-line-width: 1.5px;
     --noted-line-width: 2.5px;
@@ -24,9 +24,9 @@
 
     /*
      * However far zoomed out, an item stays something one can see and hit, but it never looks longer than it is: the
-     * bar is as long as the recording (only its two borders as the least), and a hit area of this width lies centred
-     * over it (`::before`). Before, the least width and the padding of the label made short files reach past their
-     * end and past the end of their episode (Zuri's test, 20.12.2026).
+     * bar is as long as the recording (only its two borders as the least), and a hit area of this width is centred over
+     * it (`::before`). Before, the least width and the padding of the label made short files reach past their end and
+     * past the end of their episode (Zuri's test, 20.12.2026).
      */
     --smallest-hit-width: calc(3 * var(--grid));
 
@@ -85,7 +85,7 @@
 
     /*
      * Raised so the focus ring is not hidden under a neighbour. Raised, the item is a stacking context of its own and
-     * its hit area would lie over the neighbour's end, so it shrinks to the bar while the item has the focus.
+     * its hit area would cover the neighbour's end, so it shrinks to the bar while the item has the focus.
      */
     &:focus-visible {
       z-index: 1;
@@ -152,9 +152,9 @@
     border-radius: 0;
 
     /*
-     * The fade lies beneath every entry of the lane (`z-index: -1` in the lane's stacking context, like the hit area):
-     * entries overlap wherever one looks back over the time another was noted, and a later entry's fade drawn on the
-     * entry itself would cover the labels and noted-at lines of the earlier ones (Zuri, 21.12.2026).
+     * The fade is drawn beneath every entry of the lane (`z-index: -1` in the lane's stacking context, like the hit
+     * area): entries overlap wherever one looks back over the time another was noted, and a later entry's fade drawn on
+     * the entry itself would cover the labels and noted-at lines of the earlier ones (Zuri, 21.12.2026).
      */
     &::after {
       position: absolute;
@@ -173,8 +173,8 @@
   }
 
   /*
-   * Where the sign “≠” of an open contradiction stands (`ConflictSign`): over the upper left corner of the file's bar,
-   * above the items and marks of the lane. A photo's diamond has it at its upper left.
+   * Where the sign “≠” of an open contradiction is placed (`ConflictSign`): over the upper left corner of the file's
+   * bar, above the items and marks of the lane. A photo's diamond has it at its upper left.
    */
   .conflictSignPlace {
     --start-axis-fraction: 0%;

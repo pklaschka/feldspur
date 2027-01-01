@@ -58,7 +58,7 @@ describe("the originals of a running montage", () => {
     ${1}         | ${6100}  | ${6.35}        | ${0}            | ${"sets an original that fell behind a little ahead of the playhead"}
     ${4}         | ${5250}  | ${5.1}         | ${-15}          | ${"allows more drift at a higher speed"}
   `("$case", ({ playbackRate, wantedMs, currentSeconds, movedPlayheadMs }) => {
-    // Given: the original runs and stands at 5.1 s
+    // Given: the original runs and is at 5.1 s
     const { montageMediaElements, audioElement } = createPausedRecording();
     const playbackState = { ...RUNNING, playbackRate: playbackRate as number };
     montageMediaElements.update(createMontageMoment(5000), [], playbackState, 0);

@@ -31,18 +31,18 @@ import styles from "./AnchorRefinementFlow.module.css";
 export interface AnchorRefinementFlowProps {
   sessionView: SessionView;
   anchorRefinement: AnchorRefinement;
-  /** Called as the flow is left; `isRefined` says whether the anchor was stored anew. */
+  /** Called as the flow is left; `isRefined` says whether the refined anchor was stored. */
   onClose: (isRefined: boolean) => void;
 }
 
 /**
  * Fine alignment in the task panel (“Feinabgleich”): the two recordings of an anchor as waveforms over each other, the
- * moment under a line in the middle. The filled waveform (the recording whose time is known) stands still, the outline
+ * moment under a line in the middle. The filled waveform (the recording whose time is known) stays still, the outline
  * (the device's) is dragged, or moved with ← and →, until the peaks coincide; “Automatisch ausrichten” lets the main
  * process find the nearest match, “Anhören” plays a short stretch around the moment, one recording in each ear. On the
- * strip above (`AnchorPlaceStrip`) another place of both recordings is chosen where this one is hard to align. The
- * last column says what the changes come to; “Übernehmen” replaces the anchor with the refined one, which the message
- * that follows can undo. Give it `key` by the anchor: every anchor starts unmoved.
+ * strip above (`AnchorPlaceStrip`) another place of both recordings is chosen where this one is hard to align. The last
+ * column says what the changes come to; “Übernehmen” replaces the anchor with the refined one, which the message that
+ * follows can undo. Give it `key` by the anchor: every anchor starts unmoved.
  */
 export function AnchorRefinementFlow({ sessionView, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
   const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("oneSecond");
@@ -128,7 +128,7 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
 }
 
 /**
- * Brings the flow into view as it opens: the task panel lies below the tracks, and in a low window the waveforms and
+ * Brings the flow into view as it opens: the task panel is below the tracks, and in a low window the waveforms and
  * their controls would be out of sight while the title already has the focus.
  *
  * @returns The ref for the element that is to be seen.

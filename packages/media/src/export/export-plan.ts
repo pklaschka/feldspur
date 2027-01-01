@@ -50,8 +50,8 @@ interface LastFolder {
 
 /**
  * One row per kind of file, in the order of `EXPORT_FILE_KINDS`. Sizes come from the files in the folder. Where a
- * montage video or copies of the originals are written anew, the size is null: estimating it is the caller's, because
- * it depends on what this computer learned.
+ * montage video or copies of the originals are written instead of kept, the size is null: estimating it is up to the
+ * caller, because it depends on what this computer learned.
  *
  * “originals” counts as `keep` if every copy can be kept; the copy of the project file next to them is always fresh.
  */
@@ -111,7 +111,7 @@ function planChosenFile(
       ? copies.length > 0 && copies.every((copy) => isCopyInFolder(copy, folder, state))
       : exportFileKind in reusableFileKeys &&
         canKeepFile(exportFileKind as keyof ReusableFileKeys, fileNames[0]!, folder, reusableFileKeys, state);
-  // A video or copies that are created anew can come out much larger or smaller than those in the folder: the caller
+  // A video or copies that are created again can come out much larger or smaller than those in the folder: the caller
   // estimates them.
   const isSizeUnknown = !canBeKept && (exportFileKind === "montageVideo" || exportFileKind === "originals");
   return {
@@ -120,7 +120,10 @@ function planChosenFile(
   };
 }
 
-/** What the next export does with a kind of file that is not chosen: take out what lies there of it. */
+/**
+ * What the next export does with a kind of file that is not chosen: remove the files of that kind that are in the
+ * folder.
+ */
 function planUnchosenFile(
   leftoverPaths: readonly string[],
   isProtected: ProtectionCheck,

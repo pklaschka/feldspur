@@ -264,7 +264,7 @@ export async function getLoadedFrame(page: Page): Promise<Frame> {
 }
 
 /**
- * The frame once it was loaded anew and its session transcript contains a text, as after undo while the room is open.
+ * The frame once it has reloaded and its session transcript contains a text, as after undo while the room is open.
  */
 export async function getFrameShowing(page: Page, text: string): Promise<Frame> {
   await page
@@ -307,7 +307,7 @@ export async function goToPlainTime(frame: Frame, typedText: string): Promise<vo
   await plainTimeField.press("Enter");
 }
 
-/** Waits until the montage has played on by `seconds` from where it stands. */
+/** Waits until the montage has played on by `seconds` from its current position. */
 export async function playOn(frame: Frame, seconds: number): Promise<void> {
   const fromSeconds = (await readViewer(frame)).positionSeconds;
   await frame.waitForFunction(

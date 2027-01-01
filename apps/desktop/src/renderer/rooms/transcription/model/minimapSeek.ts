@@ -12,7 +12,7 @@ import {
 } from "../../../model/index.ts";
 import { getRecordings } from "./subject.ts";
 
-/** A recording and the point in it, in ms from the start of the file, at which it stands at a time. */
+/** A recording and the point in it that belongs to a given time, in ms from the start of the file. */
 export interface RecordingPoint {
   source: SourceView;
   atMediaMs: number;
@@ -55,13 +55,13 @@ export function findRecordingPointAtPlainDateTimeMs(
 }
 
 /**
- * Where a key on the minimap leads that stepped to a time at which no recording runs: on to the nearest recording in
- * the direction of the step, so the arrow keys get across a stretch without recordings. Stepping later lands at the
- * start of the next recording, stepping earlier a minute (one step of the arrow keys) before the end of the one
- * before, or at its start if it is shorter.
+ * Where a key press on the minimap ends up if it stepped to a time at which no recording runs: at the nearest recording
+ * in the direction of the step, so the arrow keys get across a stretch without recordings. Stepping later lands at the
+ * start of the next recording, stepping earlier a minute (one step of the arrow keys) before the end of the previous
+ * one, or at its start if it is shorter.
  *
  * @param plainDateTimeMs The time the key asked for, at which nothing runs.
- * @returns `null` when no recording lies in that direction.
+ * @returns `null` when there is no recording in that direction.
  */
 export function findNextRecordingPoint(
   sessionView: Pick<SessionView, "sources">,

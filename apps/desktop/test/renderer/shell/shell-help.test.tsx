@@ -288,7 +288,7 @@ describe("all keys", () => {
       ["rooms/timeline", [["rooms/timeline.zoomIn"], ["rooms/timeline.zoomOut"]]],
       ["app", [["app.search"]]],
     ]);
-    // With rows and parts: related commands share a row, a part stands under its own heading
+    // With rows and parts: related commands share a row, a part is shown under its own heading
     const keySheet: RoomKeySheetInput = {
       sharedKeySheetRows: [{ commands: [timeline.zoomIn, timeline.zoomOut] }],
       sectionInputs: [{ scope: "rooms/timeline/clocks", heading: msg`Uhren` }],

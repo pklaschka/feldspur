@@ -24,7 +24,7 @@ vi.mock("pdfjs-dist", () => ({
 
 const SCAN_SPREAD_WITH_FIRST_DIARY_ENTRY = `/session/${SESSION_ID}/timeline/diary?scan=${PDF_SCAN_ID}&scanPageIndex=0&diaryEntry=${FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id}`;
 
-/** The view after a further frame of the first entry: it lies on the right page of the double page. */
+/** The view after a further frame of the first entry: it is on the right page of the double page. */
 const VIEW_WITH_EXTRA_FRAME: SessionView = {
   ...DIARY_VIEW,
   diaryEntries: DIARY_VIEW.diaryEntries.map((diaryEntry) =>

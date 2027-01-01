@@ -1,14 +1,14 @@
 /**
  * What a module says about its commands for the sheet “Alle Tasten” (all keys), beyond name and key: which commands
- * share a row, and under which heading the commands of one of its parts stand. Only the shapes live here, so that a
- * room can declare them without knowing `shell`, which draws the sheet (`shell/help/KeySheet.tsx`).
+ * share a row, and under which heading the commands of one of its parts are listed. Only the shapes live here, so that
+ * a room can declare them without knowing `shell`, which draws the sheet (`shell/help/KeySheet.tsx`).
  */
 import type { MessageDescriptor } from "@lingui/core";
 import type { Command, CommandScope } from "./define.ts";
 
 /**
  * A row of the sheet that tells of several commands at once (“← → 1 s zurück, vor”), or of one in other words than
- * its name. A command that stands in no such row gets a row of its own, with its name.
+ * its name. A command that is in no such row gets a row of its own, with its name.
  */
 export interface KeySheetRow {
   /** The commands whose keys the row shows, in this order. */
@@ -30,7 +30,7 @@ export interface KeySheetRow {
 
 /**
  * A section of the sheet as a room declares it: a part of the room with a scope of its own (a task, a sheet), and the
- * heading its commands stand under. The sheet makes a `KeySheetSection` of it (`shell/help/help.ts`).
+ * heading its commands are listed under. The sheet makes a `KeySheetSection` of it (`shell/help/help.ts`).
  */
 export interface KeySheetSectionInput {
   scope: CommandScope;
@@ -49,7 +49,7 @@ export interface RoomKeySheetInput {
   /**
    * What the keyboard does in the room that no row can tell: without a command of the registry behind it (typing
    * anywhere lands in the row for new lines), or on a series of keys (`CommandInput.isOneOfKeySeries`). It closes the
-   * section “In diesem Raum”; `keys` stands where the keys would.
+   * section “In diesem Raum”; `keys` is shown where the keys would be.
    */
   hint?: { keys: MessageDescriptor; label: MessageDescriptor };
 }

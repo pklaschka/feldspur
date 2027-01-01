@@ -24,7 +24,7 @@ afterEach(() => void vi.useRealTimers());
 
 describe("the sounds of the time axis", () => {
   it("begin together, and the playhead with them", () => {
-    // Given: the playhead stands at 10 s
+    // Given: the playhead is at 10 s
     const axis = createAxis();
     axis.startAt(10);
     // When: the first frames pass

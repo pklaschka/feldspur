@@ -1,6 +1,6 @@
 /*
  * Time field (`PlainTimeInput.tsx`): as wide as its time, digits of equal width. The frame is that of every field,
- * and exactly as high as a button, because the field often stands beside one (“Abspielen”, “Eintragen”).
+ * and exactly as high as a button, because the field is often beside one (“Abspielen”, “Eintragen”).
  */
 @layer ui {
   .plainTimeInput {

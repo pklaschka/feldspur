@@ -25,7 +25,7 @@ export interface TimelineItemButtonProps {
   /** Id of the card that says more about the item under the pointer or in focus. */
   hoverCardId: string;
   /**
-   * Where the item lay before its device's clock was synced a moment ago, as a fraction of the axis: it moves from
+   * Where the item was before its device's clock was synced a moment ago, as a fraction of the axis: it moves from
    * there into its place, once. Not given for an item that did not just move.
    */
   previousStartAxisFraction?: number;
@@ -39,7 +39,7 @@ export interface TimelineItemButtonProps {
  * A file whose time evidence contradicts itself and waits for a decision carries the round sign “≠” at its upper left
  * corner (`ConflictSign`), and its name says so.
  * A click selects it, a double click opens it where one goes on working with it. In `memo`,
- * so that selecting one item does not draw the hundreds of others anew.
+ * so that selecting one item does not re-render the hundreds of others.
  */
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
   const { timelineItem, envelope, previousStartAxisFraction } = props;
@@ -80,7 +80,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
         {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
       </button>
       {hasConflictSign && (
-        // Beside the button, not in it: a photo's button is turned into a diamond, and the sign must stand upright.
+        // Beside the button, not in it: a photo's button is turned into a diamond, and the sign must stay upright.
         <span
           className={styles.conflictSignPlace}
           data-shape={timelineItem.kind}
@@ -98,7 +98,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
 function useTimelineItemNames(item: TimelineItem): { accessibleName: string; visibleLabel: string | null } {
   const { t } = useLingui();
   if (item.kind === "diaryEntry") {
-    // An entry lies on the axis only with a noted-at time, so it is there.
+    // An entry is on the axis only if it has a noted-at time, so the time is set here.
     const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
     const diaryEntryLabel = item.diaryEntry.label;
     return {

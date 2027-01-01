@@ -1,6 +1,7 @@
 /**
  * The part after the `?` that only the task “Zu entscheiden” reads (`/session/<session>/timeline/decisions`). Which
- * decision point is open is the room's `?source=` (the file the decision point is about), which stands beside these.
+ * decision point is open is the room's `?source=` (the file the decision point is about), which is used alongside
+ * these.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -26,7 +27,7 @@ export const DECISION_POINT_FILTERS = {
   conflict: msg`Widerspruch`,
   /** Files without a time. */
   untimed: msg`ohne Uhrzeit`,
-  /** Uncertain positions the researcher confirms; the mark only stands while there are any. */
+  /** Uncertain positions the researcher confirms; the mark is only shown while there are any. */
   uncertain: msg`unsichere Lage`,
   /** Decision points already decided, to look at or take back. */
   decided: msg`Entschieden`,

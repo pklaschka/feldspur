@@ -104,7 +104,7 @@ describe("Finding moved originals again", () => {
   });
 
   it("does not assign two identical files to both sources and stops at maxFiles", async () => {
-    // Given: two sources with the same content, only one file lies in the new folder
+    // Given: two sources with the same content, only one file is in the new folder
     const sourceA = createSource("a.wav", "gleich", "audio", "x");
     const sourceB = createSource("b.wav", "gleich", "audio", "y");
     rmSync(sourceA.originalPath);
@@ -115,7 +115,7 @@ describe("Finding moved originals again", () => {
     const found = await findOriginals([sourceA, sourceB], join(folder, "new"));
     expect(found.found).toEqual([{ sourceId: sourceA.id, path: join(folder, "new", "a.wav") }]);
 
-    // When: more files than maxFiles lie in the folder, then the search is reported as truncated
+    // When: more files than maxFiles are in the folder, then the search is reported as truncated
     for (let index = 0; index < 5; index++) writeFileSync(join(folder, "new", `f${index}.txt`), "x");
     expect((await findOriginals([sourceA], join(folder, "new"), { maxFiles: 3 })).truncated).toBe(true);
   });

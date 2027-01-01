@@ -4,8 +4,8 @@
  */
 @layer ui {
   /*
-   * The focus ring stands on the frame, not on the list: the mask of the list would cut a ring away, and a list that
-   * the keyboard scrolls must show where focus is.
+   * The focus ring is on the frame, not on the list: the mask of the list would cut a ring away, and a list that the
+   * keyboard scrolls must show where focus is.
    */
   .scrollList:has(> .list:focus-visible) {
     outline: var(--focus-width) solid var(--accent);

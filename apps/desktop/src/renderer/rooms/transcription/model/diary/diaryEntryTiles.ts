@@ -14,7 +14,7 @@ export type DiaryEntryTileState = DiaryEntryMode | "untranscribed";
 /** One tile of the strip. */
 export interface DiaryEntryTile {
   diaryEntry: DiaryEntryView;
-  /** What stands on the tile: the entry's number on its scan (“31”), or a context item's label (“K 2”). */
+  /** What is written on the tile: the entry's number on its scan (“31”), or a context item's label (“K 2”). */
   tileLabel: string;
   tileState: DiaryEntryTileState;
 }
@@ -31,10 +31,10 @@ export const DIARY_ENTRY_TILE_STATES = [
 ] as const satisfies readonly DiaryEntryTileState[];
 
 /**
- * The tiles for the open entry: all entries of its scan, by the count of “Eintrag 2 von 3”; for an entry without a scan
- * the entries without one; for a context item all context items that have an entry.
+ * The tiles for the open entry: all entries of its scan, in the order counted by “Eintrag 2 von 3”; for an entry
+ * without a scan the entries without one; for a context item all context items that have an entry.
  *
- * @param openTileState How the open entry stands with what is typed and chosen right now; the others are as saved.
+ * @param openTileState The state of the open entry, given what is typed and chosen right now; the others are as saved.
  */
 export function getDiaryEntryTiles(
   sessionView: Pick<SessionView, "sources" | "diaryEntries">,
@@ -57,7 +57,7 @@ export function getDiaryEntryTiles(
   }));
 }
 
-/** The beginning of the text an entry stands with in the session transcript; empty for “Nur Scan”. */
+/** The beginning of the text an entry has in the session transcript; empty for “Nur Scan”. */
 export function getTextBeginning({ diaryEntryMode, shortText, fullText }: DiaryEntryView): string {
   const text = diaryEntryMode === "scan" ? "" : diaryEntryMode === "short" ? shortText : fullText;
   return shortenText(text, TOOLTIP_TEXT_LENGTH);

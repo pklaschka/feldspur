@@ -28,7 +28,7 @@ export function getFileNamesToClear(
     (exportFileKind) => exportNames.fileNamesByExportFileKind.get(exportFileKind) ?? [],
   );
   return [...describingFileNames, ...leftoverFileNames].filter((fileName) => {
-    // Not what the person puts there from now on either: only what lay there at the start is taken out.
+    // What the person puts there from now on stays too: only what was there at the start is taken out.
     if (!folder.isOwnFileInFolder(fileName)) return false;
     if (!isProtected(getOutPath(outFolder, fileName))) return true;
     log("export", `stays because it is an original or the open project file: ${fileName}`);

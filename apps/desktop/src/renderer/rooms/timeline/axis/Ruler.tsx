@@ -160,7 +160,7 @@ function VisibleRange({ axisRange, viewport }: ViewportProps) {
 }
 
 /**
- * From when to when the tracks are in sight, by day and time. It follows zooming and scrolling; React draws anew only
+ * From when to when the tracks are in sight, by day and time. It follows zooming and scrolling; React re-renders only
  * when one of the texts changes.
  */
 function useVisibleRange(axisRange: AxisRange, viewport: TimelineViewport) {
@@ -177,14 +177,14 @@ function useVisibleRange(axisRange: AxisRange, viewport: TimelineViewport) {
   };
 }
 
-/** The day at the left edge of what is in sight; React draws anew only when the day changes. */
+/** The day at the left edge of what is in sight; React re-renders only when the day changes. */
 function useFirstPlainDateInSight(axisRange: AxisRange, viewport: TimelineViewport): string {
   return useSyncExternalStore(viewport.subscribe, () =>
     toPlainDateString(getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getViewState().viewportStartAxisFraction)),
   );
 }
 
-/** Where a tick stands on the axis, for the stylesheet. */
+/** Where a tick is on the axis, for the stylesheet. */
 function getTickPlaceCSSVars(axisRange: AxisRange, tickPlainDateTimeMs: PlainDateTimeMs) {
   return toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) });
 }

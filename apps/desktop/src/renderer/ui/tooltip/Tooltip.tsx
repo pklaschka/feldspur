@@ -19,7 +19,7 @@ export function Tooltip({
 }: {
   id: string;
   describes?: boolean;
-  /** Above its anchor instead of below, where what lies below must stay in sight (the mark over a seek bar). */
+  /** Above its anchor instead of below, where what is below must stay in sight (the mark over a seek bar). */
   side?: "above";
   /**
    * Esc passes it by and goes to the dialog below at once: for a tooltip a script opens in a dialog (the mark over a

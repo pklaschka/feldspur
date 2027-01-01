@@ -95,7 +95,7 @@ describe("points of an anchor set by hand", () => {
   });
 
   it("takes the correction of a clock that is already synced out of what the clock showed", () => {
-    // Given: the tripod's video lies 2:47 earlier than its clock said
+    // Given: the tripod's video is placed 2:47 earlier than its clock said
     const deviceClockPoint = { source: TRIPOD_VIDEO, atMediaMs: 0 };
     const referencePoint = {
       source: RECORDER_AUDIO,
@@ -153,7 +153,8 @@ describe("points of an anchor set by hand", () => {
   });
 
   it("measures whole days too when the device's clock is days off, on the day where the photo lies", () => {
-    // Given: the camera's clock showed 10:19:44 two days before the session, but the photo lies on the session's day
+    // Given: the camera's clock showed 10:19:44 two days before the session, but the photo is placed on the session's
+    // day
     const deviceClockPoint = {
       source: { ...PHOTO, deviceClockStartPlainDateTimeMs: addDays(PHOTO.deviceClockStartPlainDateTimeMs!, -2) },
       atMediaMs: 0,
@@ -267,7 +268,7 @@ describe("“Anker setzen” in the task panel", () => {
   };
 
   it("says what the device's clock showed for a photo that lies by a time typed by hand, not that time", async () => {
-    // Given: the photo lies at 10:30, typed by hand, while the camera's clock showed 10:19:44 for it
+    // Given: the photo is at 10:30, typed by hand, while the camera's clock showed 10:19:44 for it
     const sessionView: SessionView = {
       ...SESSION_VIEW,
       sources: SESSION_VIEW.sources.map((source) =>
@@ -374,7 +375,7 @@ describe("“Anker setzen” in the task panel", () => {
     const slider = getTaskPanel().querySelector<HTMLInputElement>('input[type="range"][aria-label="Stelle in A-01"]')!;
     const photoAtMediaMs = PHOTO.deviceClockStartPlainDateTimeMs! - RECORDER_AUDIO.startPlainDateTimeMs!;
 
-    // When: the same moment lies 1:03 later in the recorder
+    // When: the same moment is 1:03 later in the recorder
     await type(slider, String(photoAtMediaMs + 63_000));
 
     // Then

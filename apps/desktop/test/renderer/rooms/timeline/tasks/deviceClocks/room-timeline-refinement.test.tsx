@@ -169,7 +169,7 @@ describe("fine alignment in the task panel", () => {
     // When: 5 s are visible; without layout the area counts as 600 pixels wide
     await openRefinement({ getWaveformPeaks: getPeaks });
 
-    // Then: the recording that stands still around 6:10, the device's around 1:00
+    // Then: the fixed recording around 6:10, the device's around 1:00
     const getAskedStarts = (sourceId: string) =>
       getPeaks.mock.calls
         .filter(([askedSourceId]) => askedSourceId === sourceId)
@@ -248,7 +248,7 @@ describe("fine alignment in the task panel", () => {
     });
     await settleAfter(() => {});
 
-    // Then: the surface reaches as far up as down, and the outline lies on both of its edges
+    // Then: the surface reaches as far up as down, and the outline is on both of its edges
     const edges = new Set(surfaceEdgesPx);
     expect(edges.size).toBe(2);
     const [topPx, bottomPx] = [...edges] as [number, number];
@@ -282,7 +282,7 @@ describe("fine alignment in the task panel", () => {
   });
 
   it("runs the playhead across the waveforms while “Anhören” sounds, and takes it away afterwards", async () => {
-    // Given: 5 s are visible around 6:10 of the recording that stands still
+    // Given: 5 s are visible around 6:10 of the fixed recording
     await openRefinement();
     const getPlayhead = () => getSlider().querySelector<HTMLElement>("[data-playhead]")!;
     expect(getPlayhead().hidden).toBe(true);
@@ -371,7 +371,7 @@ describe("fine alignment in the task panel", () => {
     // When
     await click(getButton("Automatisch ausrichten"));
 
-    // Then: asked around where the waveform lies, half the view to each side
+    // Then: the search is requested around the waveform's position, half the view to each side
     expect(findAutomaticAlignment).toHaveBeenCalledExactlyOnceWith({
       aSourceId: ANCHOR.a.sourceId,
       positionInAMediaMs: 370_000,
@@ -510,7 +510,7 @@ describe("fine alignment in the task panel", () => {
     // When
     await pressOnSlider("ArrowRight");
 
-    // Then: the middles of the columns lie 0.2 pixels further
+    // Then: the middles of the columns are 0.2 pixels further along
     expect(getFraction(outlineColumnsPx.at(-1)!)).toBeCloseTo(0.7);
     expect(paintedSurfaceCount).toBeGreaterThan(0);
     expect(surfaceColumnsPx).toHaveLength(paintedSurfaceCount);

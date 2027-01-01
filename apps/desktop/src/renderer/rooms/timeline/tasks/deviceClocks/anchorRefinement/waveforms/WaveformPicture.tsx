@@ -21,7 +21,7 @@ export interface WaveformPictureProps {
   visibleDurationMs: number;
   scale: WaveformScale;
   /**
-   * Whether this is the waveform that is dragged: it is drawn as an outline, the one that stands still as a surface.
+   * Whether this is the waveform that is dragged: it is drawn as an outline, the fixed one as a surface.
    */
   isDraggable: boolean;
   /** The size of the area the picture fills. */
@@ -38,7 +38,7 @@ interface WaveformPainting {
   waveformShape: WaveformShape;
   /** How far the waveform is moved to the left from where its grid begins at the picture's edge; may be a fraction. */
   movedColumns: number;
-  /** The dragged waveform is painted as an outline, the one that stands still as a surface. */
+  /** The dragged waveform is painted as an outline, the fixed one as a surface. */
   isDraggable: boolean;
   areaSize: DevicePixelSize;
 }
@@ -55,15 +55,14 @@ const EDGE_MARGIN_CSS_PX = 4;
 
 /**
  * One of the two waveforms of fine alignment, laid over the other in the same area: the sound of a recording around a
- * point, the point in the middle. Both stand on the same middle line and swing the same way, up and down alike: the
- * one that stands still is a filled surface, the dragged one an outline without a filling. So lying right can be seen,
- * the outline then runs along the edge of the surface, and the two are told apart by their form and not by color
- * alone.
+ * point, the point in the middle. Each swings as far up as down, both from the same middle line: the fixed one is a
+ * filled surface, the dragged one an outline without a filling. So one can see when they are aligned, as the outline
+ * then runs along the edge of the surface, and the two are told apart by their form and not by color alone.
  *
  * The picture has exactly the device pixels it covers, and each column shows the loudest sample of its own stretch of
- * the file, decoded for just this part (`getWaveformTileRanges`). It is painted anew as the waveform moves, at the
- * fraction of a pixel it moved: a finished picture that is shifted would blur between two pixels. Fills what it lies
- * in, which must be positioned. Not said to screen readers; the captions and the slider's value are.
+ * the file, decoded for just this part (`getWaveformTileRanges`). It is repainted as the waveform moves, at the
+ * fraction of a pixel it moved: a finished picture that is shifted would blur between two pixels. Fills its parent
+ * element, which must be positioned. Not said to screen readers; the captions and the slider's value are.
  */
 export function WaveformPicture(props: WaveformPictureProps) {
   const { anchorPoint, pointOffsetMs, visibleDurationMs, scale, isDraggable, areaSize, isLoadingHeld } = props;
@@ -103,13 +102,13 @@ export function WaveformPicture(props: WaveformPictureProps) {
 }
 
 /**
- * The shape of the waveform as it is loaded (`getWaveformShape`), reckoned anew only when its tiles, the view or the
+ * The shape of the waveform as it is loaded (`getWaveformShape`), recalculated only when its tiles, the view or the
  * scale change, not with every move.
  *
- * @param view.middleLineMediaMs The point under the middle line as the waveform lies now; `anchorPoint` is where it lay
- *   unmoved.
- * @param view.centerMediaMs That point rounded to whole views. Handed in as a number of its own, which most moves leave
- *   the same: only so the React Compiler keeps the shape.
+ * @param view.middleLineMediaMs The point under the middle line at the waveform's current position; `anchorPoint` is
+ * the point there before it was moved.
+ * @param view.centerMediaMs That point rounded to whole views. Passed in as a separate number, which most moves leave
+ * the same: only then does the React Compiler keep the shape.
  */
 function useWaveformShape(
   anchorPoint: AnchorPoint,

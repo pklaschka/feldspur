@@ -156,7 +156,7 @@ describe("room “Transkription”: photo subject sheet", () => {
   it("takes over the description of the photo before into the empty field", async () => {
     const { setImageDescription, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     await click(findButton("Beschreibung von F-002 übernehmen", getSheet()));
-    // Then the text stands in the field, ready to be changed, and the offer is gone
+    // Then the text is in the field, ready to be changed, and the offer is gone
     expect(getField().value).toBe(PHOTO_DESCRIPTION);
     expect(document.activeElement).toBe(getField());
     expect(findButton("Beschreibung von", getSheet())).toBeUndefined();
@@ -224,7 +224,7 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     await type(getField(), "Noch einmal");
     await click(findButton("Mit F-002 stapeln", getSheet()));
     await act(settle);
-    // Then the text was saved before, and stands in the description of the stack
+    // Then the text was saved first, and is now in the description of the stack
     expect(setImageDescription).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, "Noch einmal");
     expect(setMainImage).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, DESCRIBED_PHOTO_ID);
     expect(history.location.search).toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
@@ -243,7 +243,7 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     await act(settle);
     await click(findButton("Mit F-001 stapeln", getSheet()));
     await act(settle);
-    // Then the stack lies below the photo before it, without another photo having been opened in between
+    // Then the whole stack is stacked with the photo before it, without another photo having been opened in between
     expect(setMainImage.mock.calls[1]![0]).toBe(DESCRIBED_PHOTO_ID);
     expect(history.location.search).toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
     expect(getSheet().querySelector("h3")!.textContent).toMatch(/^Motiv 1 von 12 · Foto [23] von 3$/);
@@ -356,7 +356,7 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     const lightbox = document.querySelector<HTMLElement>("dialog[open]")!;
     isFolderGone = true;
 
-    // When: the picture cannot be loaded, and the session has been read anew
+    // When: the picture cannot be loaded, and the session has been read again
     const lightboxImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
     await settleAfter(() => lightboxImage.dispatchEvent(new Event("error")));
     await settleAfter(() => undefined);
@@ -394,7 +394,7 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(transcription.get().lightboxPicture).toEqual({ sourceId: DESCRIBED_PHOTO_ID, scanPageIndex: 0 });
     isPhotoGone = true;
 
-    // When: the picture cannot be loaded, and the session has been read anew
+    // When: the picture cannot be loaded, and the session has been read again
     const lightboxImage = [...lightbox.querySelectorAll("img")].find((image) => !image.closest("nav"))!;
     await settleAfter(() => lightboxImage.dispatchEvent(new Event("error")));
     await settleAfter(() => undefined);

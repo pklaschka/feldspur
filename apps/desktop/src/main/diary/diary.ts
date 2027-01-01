@@ -5,7 +5,7 @@
  * Called from `ipc/review.ts` (channels `diary:…`), for the room “Transkription” (`src/renderer/rooms/transcription/`)
  * and the task “Tagebuch” of the room “Zeitachse”. Frames (`DiaryEntryFrame`) are stored relative to the page,
  * from 0 to 1, so they do not depend on the image size. An entry's noted-at time determines, via the lookback, where it
- * stands in the chronology (`packages/core/src/resolve.ts`).
+ * appears in the chronology (`packages/core/src/resolve.ts`).
  */
 import {
   contextKey,
@@ -72,8 +72,8 @@ export function createDiaryEntry(
 /**
  * Add a frame to an entry: its continuation on another scan page (“Ja, Rahmen auf S. 4 fortsetzen”), or a further
  * frame on a scan page it already has one on (“Weiteren Rahmen ziehen”). The frames stay in reading order: a frame on a
- * scan page the entry already lies on comes right after the entry's last frame there, before any continuation on a
- * later page; any other frame comes last.
+ * scan page the entry is already on comes right after the entry's last frame there, before any continuation on a later
+ * page; any other frame comes last.
  */
 export function addDiaryEntryFrame(store: ProjectStore, diaryEntryId: Id, sourceId: Id, frame: DiaryEntryFrame): Id {
   const source = requireDiaryScanFile(store, sourceId);

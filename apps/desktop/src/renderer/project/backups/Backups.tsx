@@ -204,7 +204,7 @@ function BackupRow(props: { backup: ListedBackup }) {
   );
 }
 
-/** The box beside the list: when Feldspur backs up, how many stay, and in which folder they lie. */
+/** The box beside the list: when Feldspur backs up, how many are kept, and in which folder they are stored. */
 function BackupScheduleNote(props: { overview: BackupOverview }) {
   const { i18n } = useLingui();
   const { overview } = props;

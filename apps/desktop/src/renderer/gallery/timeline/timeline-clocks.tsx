@@ -1,7 +1,7 @@
 /**
  * States of the gallery for the room “Zeitachse” that are about the task panel with the table of clocks: the menu of
  * a device, an offset typed by hand, the help, the search for suggestions in the audio tracks (running, without a match
- * for a device, and with nothing to compare), and a suggestion that is weak, stands beside an estimate, is accepted,
+ * for a device, and with nothing to compare), and a suggestion that is weak, is shown beside an estimate, is accepted,
  * listened to, or cannot be played. Listed by `timeline.tsx` among the room's states.
  */
 import type { SessionView } from "../../../shared/api/index.ts";
@@ -39,7 +39,9 @@ const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
   proposals: SESSION_VIEW.proposals.map((proposal) => ({ ...proposal, confidence: 0.3 })),
 };
 
-/** “Uhr stimmt” for the phone, for which the search then found an offset: the suggestion stands beside the estimate. */
+/**
+ * “Uhr stimmt” for the phone, for which the search then found an offset: the suggestion is shown beside the estimate.
+ */
 const VIEW_WITH_PROPOSAL_BESIDE_ESTIMATE: SessionView = {
   ...SESSION_VIEW,
   devices: SESSION_VIEW.devices.map((device) =>

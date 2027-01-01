@@ -87,7 +87,7 @@
       display: block;
     }
 
-    /* Nothing found: the sentence stands in the place of the list. */
+    /* Nothing found: the sentence is shown in place of the list. */
     &[data-state="nothing"] {
       padding: var(--space-4) var(--space-5) var(--space-5);
 

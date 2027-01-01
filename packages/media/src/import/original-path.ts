@@ -17,7 +17,7 @@ const WINDOWS_DRIVE = /^[a-z]:$/i;
  * “/Users/mara/Feld/Rekorder/ZOOM0004.WAV” → “Rekorder/ZOOM0004.WAV”, always with “/”, also for a Windows path.
  *
  * @param originalPath The path as the project stores it, from whichever system it was collected on.
- * @returns Only the file name if it lies directly on a drive or in the user's own folder: that folder is the user name.
+ * @returns Only the file name if it is directly on a drive or in the user's own folder: that folder is the user name.
  */
 export function formatShortOriginalPath(originalPath: string): string {
   // A path from the root by “/” is none of Windows: there “\” may be part of a name.

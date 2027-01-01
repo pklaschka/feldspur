@@ -287,7 +287,7 @@ describe("importing a transcript", () => {
       speaker: " B1 ",
     });
 
-    // Then: the lines stand in the order of their time, only the imported ones are marked
+    // Then: the lines are in the order of their time, only the imported ones are marked
     expect(imported).toMatchObject({ transcriptLineCount: 2, droppedTranscriptLineCount: 1 });
     expect(getTranscriptLineRows(imported.sessionView)).toEqual([
       [4_000, "B1", "Drei Meter.", true],
@@ -425,7 +425,7 @@ function getTranscriptLineRows(sessionView: SessionView) {
   ]);
 }
 
-/** The lines in the project as it stands now. */
+/** The lines currently stored in the project. */
 function getStoredTranscriptLineRows() {
   const store = requireStore();
   return store

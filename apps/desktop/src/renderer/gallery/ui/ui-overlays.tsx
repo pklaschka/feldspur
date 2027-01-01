@@ -1,6 +1,6 @@
 /**
- * States of what lies above the page: dialog, menu and the short message
- * with “Rückgängig” (undo). Each is shown open, as the check and the screenshots need it. Sample texts are made up.
+ * States of what is shown above the page: dialog, menu and the short message with “Rückgängig” (undo). Each is shown
+ * open, as the check and the screenshots need it. Sample texts are made up.
  */
 import { useEffect, useRef, useState } from "react";
 import { defineCommands, useCommand } from "../../commands/index.ts";

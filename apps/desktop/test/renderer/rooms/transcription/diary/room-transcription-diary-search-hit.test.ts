@@ -1,6 +1,6 @@
 /**
- * Which of the searched words the diary transcription sheet does not show, because they stand in the entry mode of the
- * entry that is not chosen (`rooms/transcription/model/diary/searchHitInOtherEntryMode.ts`).
+ * Which of the searched words the diary transcription sheet does not show, because they are in the entry mode that is
+ * not chosen for the entry (`rooms/transcription/model/diary/searchHitInOtherEntryMode.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { DiaryEntryDraft } from "../../../../../src/renderer/rooms/transcription/model/diary/diaryEntryDraft.ts";

@@ -76,7 +76,7 @@ describe("Counting the scan pages of a PDF scan", () => {
     expect(uncountablePDFSha256).toEqual(new Set([scans[2]!.sha256]));
     // When: asked again, then nothing is left to count
     expect(await countMissingScanPages(store, sessionId, uncountablePDFSha256)).toBe(0);
-    // When: the first original is replaced by another file, then its count is read anew
+    // When: the first original is replaced by another file, then its count is read again
     createPDFScan("S01.pdf", 3);
     store.updateSource(scans[0]!.id, { sha256: "9".padStart(64, "0") });
     expect(await countMissingScanPages(store, sessionId, uncountablePDFSha256)).toBe(1);

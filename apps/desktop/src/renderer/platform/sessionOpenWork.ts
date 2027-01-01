@@ -17,8 +17,8 @@ interface SessionOpenWorkSummary {
 }
 
 /**
- * Tells every room below it what is open in the session. Without it nothing counts as open, so a room can also stand
- * on its own (tests, the state gallery).
+ * Tells every room below it what is open in the session. Without it nothing is open, so a room can also be shown on its
+ * own (tests, the state gallery).
  */
 export const SessionOpenWorkProvider = createContext<SessionOpenWorkSummary>({
   openCountByRoomId: {},

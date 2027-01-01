@@ -27,9 +27,8 @@ const FOLLOW_GAP_DURATION_MS = toMilliseconds({ seconds: 3 });
 
 /**
  * Detect follow-up recordings after collecting: same device, same kind, and
- * (a) the metadata time of the next file lies at the end of the previous one, or
- * (b) GoPro chapters (GX01xxxx → GX02xxxx). Sets only where nothing is set yet.
- * Returns the number of newly chained files.
+ * (a) the metadata time of the next file falls at the end of the previous one, or (b) GoPro chapters (GX01xxxx →
+ * GX02xxxx). Sets only where nothing is set yet. Returns the number of newly chained files.
  */
 export function linkFollowUps(store: ProjectStore, sessionId: string): number {
   const sources = store

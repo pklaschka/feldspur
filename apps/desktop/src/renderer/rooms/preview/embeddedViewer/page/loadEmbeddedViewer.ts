@@ -26,7 +26,7 @@ import {
 } from "./viewerPage.ts";
 import { addViewerStyle } from "./viewerStyle.ts";
 
-/** What the page can do with the viewer once it stands; one entry per message of the room after `load`. */
+/** What the page can do with the viewer once it is ready; one entry per message of the room after `load`. */
 export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
   /** Gives back what the page holds (originals, sound, pictures), as it goes away. */
   release: () => void;
@@ -115,7 +115,7 @@ function setTooltips(
   for (const control of frameDocument.querySelectorAll<HTMLElement>("[data-viewer-action]")) {
     const tooltip = tooltipByViewerAction[control.dataset.viewerAction as EmbeddedViewerActionName];
     if (!tooltip) continue;
-    // The parts first: a tooltip that is open is written anew as soon as the title changes.
+    // The parts first: a tooltip that is open is rewritten as soon as the title changes.
     control.dataset.tooltipParts = JSON.stringify(tooltip.tooltipParts);
     control.title = tooltip.text;
   }

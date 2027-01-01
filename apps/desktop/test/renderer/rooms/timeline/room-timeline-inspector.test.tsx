@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, the sidebar of the selected file (`apps/desktop/src/renderer/rooms/timeline/fileInspector/FileInspector.tsx`):
- * where the file lies and why, its time evidence with a switch per line, and the original file.
+ * where the file is placed and why, its time evidence with a switch per line, and the original file.
  */
 import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -184,7 +184,7 @@ describe("the sidebar of the selected file", () => {
     // When: the address selects the second video
     await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
 
-    // Then: the sidebar names it and says where it lies, why, and what each piece of evidence states
+    // Then: the sidebar names it and says where it is placed, why, and what each piece of evidence states
     const inspector = getInspector()!;
     expect(inspector.querySelector("h2")!.textContent).toBe(VIDEO.fileName);
     expect(inspector.textContent).toContain("Kamera Stativ ·");

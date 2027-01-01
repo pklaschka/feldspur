@@ -1,6 +1,6 @@
 import { type DriftCorrection, getCorrectedPlaybackRate } from "../sound/index.ts";
 
-/** Where a silent video is to stand. */
+/** Where a silent video should be. */
 export interface SilentVideoTarget {
   /** Point in the file, in seconds. */
   positionMediaSeconds: number;
@@ -11,9 +11,9 @@ export interface SilentVideoTarget {
 }
 
 /**
- * A silent picture further than this from where the playback puts it is set anew. That is far wider than for a sound
- * (`MAX_SOUND_DRIFT_SECONDS`), although one sees lips and sound apart well before: a jump in a large video takes long
- * and would lead to the next one. Below it, the tempo brings the picture back in step.
+ * A silent picture further than this from where the playback puts it jumps to that point. That is far wider than for a
+ * sound (`MAX_SOUND_DRIFT_SECONDS`), although one sees lips and sound apart well before: a jump in a large video takes
+ * long and would lead to the next one. Below it, the tempo brings the picture back in step.
  */
 const MAX_SILENT_VIDEO_DRIFT_SECONDS = 0.25;
 
@@ -25,9 +25,9 @@ const SILENT_VIDEO_CORRECTION = {
 } as const satisfies DriftCorrection;
 
 /**
- * Keeps a silent `<video>` in step with a playback whose sound comes from elsewhere: lets it run along or stand,
- * slightly faster or slower while it is a little off, and puts it at the point where it is further off. Call it at
- * every report of that playback; it sets the tempo of the video.
+ * Keeps a silent `<video>` in step with a playback whose sound comes from elsewhere: plays or pauses it, runs it
+ * slightly faster or slower while it is a little off, and moves it to the right point when it is further off. Call it
+ * at every report of that playback; it sets the tempo of the video.
  */
 export function keepSilentVideoInStep(
   video: HTMLVideoElement,

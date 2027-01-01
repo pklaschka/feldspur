@@ -95,7 +95,7 @@ export function useStartExportFolderCheckFunction() {
 /**
  * The message after a check ended while the person was at another place: “Ordner geprüft: alle 8 Dateien unverändert.”
  * or how many differ, with “Ansehen”. It stays until it is closed or the same folder has been
- * checked anew: nothing else holds the result.
+ * checked again: the result is kept nowhere else.
  *
  * @param onShow Opens the result as a dialog.
  */

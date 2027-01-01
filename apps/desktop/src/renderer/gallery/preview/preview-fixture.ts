@@ -2,7 +2,8 @@
  * What the main process answers for the room “Vorschau” (preview), for the state gallery and tests: the session of the
  * designs `vorschau` and `vorschau-kontext` and four others. The answers are real ones: the files come from
  * `scripts/gallery-preview-fixture.ts`, which asks `getSessionPreview` of the main process on made-up projects. Never
- * edit them by hand; `vpx --import ./scripts/raw-imports.mjs --import ./scripts/electron-stand-in.mjs scripts/gallery-preview-fixture.ts` writes them anew.
+ * edit them by hand; `vpx --import ./scripts/raw-imports.mjs --import ./scripts/electron-stand-in.mjs
+ * scripts/gallery-preview-fixture.ts` regenerates them.
  */
 import type { SessionPreview } from "../../../shared/api/index.ts";
 import type { Platform } from "../../platform/index.ts";
@@ -15,7 +16,7 @@ import sessionPreview from "./preview-fixture.json" with { type: "json" };
 
 /**
  * The session of the designs in real time: 09:57 to 13:42, three episodes, four devices with material, two context
- * items, nine photos that lie uncertain. Position 10:41:07 is 0:44:07 of 3:45:00, as the designs show it.
+ * items, nine photos whose place is uncertain. Position 10:41:07 is 0:44:07 of 3:45:00, as the designs show it.
  */
 export const SESSION_PREVIEW = sessionPreview as SessionPreview;
 

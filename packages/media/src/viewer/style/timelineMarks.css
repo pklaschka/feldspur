@@ -1,7 +1,7 @@
 /*
  * The lower part of the time line's sheet: photos and diary, the playhead, the legend and the facts (design: `.vleg`,
  * `.vmeta`).
- * Part of the viewer's look; `style.ts` says how the layers stand.
+ * Part of the viewer's look; `style.ts` explains the order of the layers.
  */
 @layer design {
   :root {

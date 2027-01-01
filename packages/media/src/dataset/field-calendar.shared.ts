@@ -4,7 +4,7 @@
  * of source, never for a quantity.
  *
  * The times are wall-clock times at the session's place (PlainDateTimeMs). The axis converts them to the time of day,
- * so days with different dates lie on top of each other.
+ * so days with different dates line up.
  *
  * Context: overview of all sessions. The marks per session are computed by `packages/media/src/export/documents/methods-numbers.ts`
  * (`getCalendarMarks`) in the main process. The UI draws the field calendar from them
@@ -69,20 +69,20 @@ const CALENDAR_MARK_KIND_FILL: Record<CalendarMarkKind, string> = {
 
 const esc = escapeHtml;
 
-/** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
+/** Does the time point (`plainDateTimeMs`) fall on the session's day or in the night before or after? */
 export function isNearDate(plainDateString: string, plainDateTimeMs: PlainDateTimeMs): boolean {
   const fromDayStartMs = getFromDayStartMs(plainDateString, plainDateTimeMs);
   return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
 }
 
-/** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
+/** Sources on the timeline that are far from the session's date (diary entries count with their page). */
 export function countFarFromDate(sessionTranscript: SessionTranscript): number {
   const { timelineInput, resolvedTimeline } = sessionTranscript;
   const date = timelineInput.session.date;
   let farCount = 0;
   for (const source of timelineInput.sources) {
     const placement = source.mainImageId ? undefined : resolvedTimeline.placements.get(source.id);
-    // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
+    // Only what is completely outside: a recording across the edge appears clipped in the field calendar.
     if (
       placement &&
       (getFromDayStartMs(date, placement.endPlainDateTimeMs) < NEAR_FROM ||
@@ -94,8 +94,8 @@ export function countFarFromDate(sessionTranscript: SessionTranscript): number {
 }
 
 /**
- * Marks of a session. Diary entries stand at the noted-at time, as shown in the session transcript. What lies far from
- * the date (see `countFarFromDate`) stays outside; ranges reaching across the edge are clipped there.
+ * Marks of a session. Diary entries are placed at the noted-at time, as shown in the session transcript. What is far
+ * from the date (see `countFarFromDate`) is left out; ranges reaching across the edge are clipped there.
  */
 export function getCalendarMarks(sessionTranscript: SessionTranscript): CalendarMark[] {
   const { timelineInput, resolvedTimeline } = sessionTranscript;
@@ -134,7 +134,7 @@ export function getCalendarMarks(sessionTranscript: SessionTranscript): Calendar
       startPlainDateTimeMs: diaryEntryPlacement.notedAtPlainDateTimeMs,
       endPlainDateTimeMs: diaryEntryPlacement.notedAtPlainDateTimeMs,
     });
-  // Ranges first so points lie on top; otherwise by time.
+  // Ranges first so points are drawn on top; otherwise by time.
   return marks
     .flatMap(clipMark)
     .sort(
@@ -156,7 +156,7 @@ export function getFromDayStartMs(plainDateString: string, plainDateTimeMs: Plai
 
 /**
  * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two
- * hours wide. Without marks 8 to 18, so the rows do not stand empty in nowhere.
+ * hours wide. Without marks 8 to 18, so empty rows still have an axis.
  */
 export function getCalendarAxis(days: CalendarDay[]): {
   startFromDayStartMs: number;

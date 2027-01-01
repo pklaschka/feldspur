@@ -1,6 +1,6 @@
 /*
  * A main sheet with an explaining box and a sentence (`WithAside.tsx`): beside a form as a narrow column, below a
- * table as a row. The block measures itself: only where it is wide enough do form and column stand side by side.
+ * table as a row. The block measures itself: only where it is wide enough are form and column side by side.
  */
 @layer app {
   .withAside {

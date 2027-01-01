@@ -23,9 +23,9 @@ export function getExportStatusQuery(platform: Platform, sessionId: string) {
 
 /**
  * Everything the room “Ausgabe” shows of a session while no export of it runs. Marked as out of date like
- * `getExportStatusQuery`; it also says what lies in the export folder, which changes without Feldspur, so whoever
- * shows it asks anew each time (`staleTime: 0`) and meanwhile shows the last answer. With it the list “Offen” asks again,
- * so that it says the same as the room.
+ * `getExportStatusQuery`; it also says what is in the export folder, which changes without Feldspur, so whoever shows
+ * it asks again each time (`staleTime: 0`) and meanwhile shows the last answer. With it the list “Offen” asks again, so
+ * that it says the same as the room.
  */
 export function getSessionExportOverviewQuery(platform: Platform, sessionId: string) {
   return queryOptions({
@@ -39,8 +39,8 @@ export function getSessionExportOverviewQuery(platform: Platform, sessionId: str
 }
 
 /**
- * What the dialog “Alle Einsätze ausgeben” shows before it starts. Its key lies below that of the overview, so undo
- * and redo ask for it again; whoever shows it asks anew each time.
+ * What the dialog “Alle Einsätze ausgeben” shows before it starts. Its key is nested under that of the overview, so
+ * undo and redo ask for it again; whoever shows it asks again each time.
  */
 export function getProjectExportOverviewQuery(platform: Platform) {
   return queryOptions({

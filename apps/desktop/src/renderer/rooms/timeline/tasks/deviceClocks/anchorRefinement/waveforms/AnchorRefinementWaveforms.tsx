@@ -37,7 +37,7 @@ export interface AnchorRefinementWaveformsProps {
 interface WaveformPlaceProps {
   anchorPoint: AnchorPoint;
   visibleDurationMs: number;
-  /** Whether this is the waveform that is dragged, not the one that stands still. */
+  /** Whether this is the waveform that is dragged, not the fixed one. */
   isDraggable: boolean;
 }
 
@@ -49,13 +49,13 @@ const UNMEASURED_AREA_SIZE: DevicePixelSize = { widthPx: 600, heightPx: 160, pix
 
 /**
  * The two waveforms of fine alignment laid over each other in one area, with the line of the moment through its
- * middle: the recording that stands still is a filled surface, the device's an outline over it (`WaveformPicture`), so
- * the outline runs along the edge of the surface once both lie right. The area is a slider that moves the outline
- * (drag it, or ← and →; Shift goes ten times as far). A caption in the upper corner names the recording that stands
- * still, one in the lower corner the dragged one; where a recording has not begun yet or is over, its half is hatched
- * and its caption says so, as it does when the waveform cannot be computed. A small mark in the lower half stays where
- * the outline lay before; while “Anhören” sounds, the playhead runs across both. Time marks below the area say how much
- * time it shows (`AnchorRefinementTicks`).
+ * middle: the fixed recording is a filled surface, the device's an outline over it (`WaveformPicture`), so the outline
+ * runs along the edge of the surface once both are aligned. The area is a slider that moves the outline (drag it, or ←
+ * and →; Shift goes ten times as far). A caption in the upper corner names the fixed recording, one in the lower corner
+ * the dragged one; where a recording has not begun yet or is over, its half is hatched and its caption says so, as it
+ * does when the waveform cannot be computed. A small mark in the lower half stays where the outline was before; while
+ * “Anhören” sounds, the playhead runs across both. Time marks below the area say how much time it shows
+ * (`AnchorRefinementTicks`).
  */
 export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps) {
   const { anchorRefinement, refinementOffsetMs, visibleDurationMs, onMove } = props;
@@ -91,7 +91,7 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
           <div className={styles.momentLine} />
           <ListenPlayhead referencePoint={referencePoint} visibleDurationMs={visibleDurationMs} />
         </div>
-        {/* Beside the slider, not in it: what lies inside a slider is not read out. */}
+        {/* Beside the slider, not in it: screen readers do not read out what is inside a slider. */}
         <WaveformCaption anchorPoint={referencePoint} {...captionView} isDraggable={false} />
         <WaveformCaption anchorPoint={refinedDeviceClockPoint} {...captionView} isDraggable />
       </div>
@@ -104,7 +104,10 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
   );
 }
 
-/** Both waveforms as they lie to each other now: the one that stands still, and over it the outline that is moved. */
+/**
+ * Both waveforms in their current position relative to each other: the fixed one, and over it the outline that is
+ * moved.
+ */
 function WaveformPictures(props: Omit<AnchorRefinementWaveformsProps, "onMove"> & { areaSize: DevicePixelSize }) {
   const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, isLoadingHeld, areaSize } = props;
   const view = { visibleDurationMs, scale, isLoadingHeld, areaSize };
@@ -148,8 +151,8 @@ function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isDraggable }
 }
 
 /**
- * What stands in the corner of a waveform's half: a patch drawn like the waveform (filled or an outline), its recording
- * (in the color of its kind, as on the time axis), the device, whether the waveform stands still or is dragged, and
+ * What is shown in the corner of a waveform's half: a patch drawn like the waveform (filled or an outline), its
+ * recording (in the color of its kind, as on the time axis), the device, whether the waveform is fixed or dragged, and
  * where the view reaches beyond the recording or, instead, that the waveform cannot be computed.
  *
  * @param props.visibleColumnCount How many device pixels wide the picture is, as `WaveformPicture` loads it.
@@ -227,9 +230,9 @@ function OutsideRecordingNote({ anchorPoint, visibleDurationMs }: Omit<WaveformP
 }
 
 /**
- * Where one listens while “Anhören” sounds: the playhead across both waveforms, at the point of the recording that
- * stands still which the shared playback has reached (the dragged recording sounds in step with it). Shows nothing
- * while nothing plays, outside the visible stretch, and for a recording without a place on the time axis.
+ * Where one listens while “Anhören” sounds: the playhead across both waveforms, at the point of the fixed recording
+ * that the shared playback has reached (the dragged recording sounds in step with it). Shows nothing while nothing
+ * plays, outside the visible stretch, and for a recording without a place on the time axis.
  */
 function ListenPlayhead(props: { referencePoint: AnchorPoint; visibleDurationMs: number }) {
   const { source, atMediaMs } = props.referencePoint;
@@ -243,8 +246,8 @@ function ListenPlayhead(props: { referencePoint: AnchorPoint; visibleDurationMs:
 }
 
 /**
- * Where the outline lay before it was moved: a small mark in the lower half that moves with the waveform. Gone while
- * nothing moved.
+ * Where the outline was before it was moved: a small mark in the lower half that moves with the waveform. Not shown
+ * while nothing has been moved.
  */
 function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurationMs: number }) {
   const { t } = useLingui();

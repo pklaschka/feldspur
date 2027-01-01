@@ -77,7 +77,7 @@ export function withUnreadableMedia(render: () => ReactNode): () => ReactNode {
  * Waveform peaks in place of a real sound track: a clap in quiet hiss with words after it, the same sound for every
  * file, so two waveforms have something to lay over each other.
  *
- * @param soundInFile.loudMomentMediaMs Where the clap lies, in ms from the start of the file.
+ * @param soundInFile.loudMomentMediaMs Where the clap is, in ms from the start of the file.
  * @param soundInFile.loudness How loud the file recorded it all, 0 … 1: a recorder that is turned down stays far below
  *   a camera.
  */

@@ -19,7 +19,7 @@
   }
 
   .parts {
-    /* The parts stand close together, and their list scrolls before it pushes the note's buttons away. */
+    /* The parts are close together, and their list scrolls before it pushes the note's buttons away. */
     --part-gap: 2px;
     --max-height: 10rem;
 

@@ -60,7 +60,7 @@ export function ChoiceDialog(props: ChoiceDialogProps) {
   );
 }
 
-/** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
+/** The dialog's form, recreated each time it opens, so nothing is chosen at first. */
 function ChoiceForm(props: ChoiceDialogProps & { id: string }) {
   const [chosenValue, setChosenValue] = useState<string | null>(null);
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);

@@ -65,13 +65,13 @@ describe("room “Transkription”: playback column", () => {
       // Given an address with V-02 at 8:22
       // When the room opens there
       await openRoom("source=v2&at=502000");
-      // Then the medium stands at that point and does not play
+      // Then the media element is at that point and does not play
       expect(getPositionMediaMs()).toBe(502_000);
       expect(players.play).not.toHaveBeenCalled();
-      // And the head and the time below the picture say what is open and where it stands
+      // And the head and the time below the picture say what is open and at which point it is
       expect(getPane().querySelector("header")!.textContent).toBe("V-02C0002.MP4Kamera Stativ");
       expect(getPane().querySelector("figcaption")!.textContent).toBe("10:41:34 Stelle 8:22");
-      // And the playhead of the minimap stands at that time
+      // And the playhead of the minimap is at that time
       expect(playback.get().positionPlainDateTimeMs).toBe(V2_START_PLAIN_DATE_TIME_MS + 502_000);
       expect(getMinimap().getAttribute("aria-valuetext")).toBe("10:41");
     });
@@ -84,7 +84,7 @@ describe("room “Transkription”: playback column", () => {
       expect(getPositionMediaMs()).toBe(0);
       // When it is opened again without a point in the address
       await settleAfter(() => history.push(`${ROOM}?source=v2`));
-      // Then it stands there again
+      // Then it is at that point again
       expect(getPositionMediaMs()).toBe(100_000);
     });
   });
@@ -94,12 +94,12 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2&at=502000");
       // When “Abspielen” is clicked
       await click(getButton("Abspielen"));
-      // Then the medium plays from a second before, and the button offers to pause
+      // Then the media element plays from a second before, and the button offers to pause
       expect(players.isPlaying(getMedium())).toBe(true);
       expect(getPositionMediaMs()).toBe(501_000);
       // When “Anhalten” is clicked
       await click(getButton("Anhalten"));
-      // Then it stands, and the point is kept for the next visit
+      // Then it is paused, and the point is kept for the next visit
       expect(players.isPlaying(getMedium())).toBe(false);
       expect(getButton("Abspielen")).toBeDefined();
       expect(transcription.get().positionMediaMsBySourceId.v2).toBe(501_000);
@@ -231,7 +231,7 @@ describe("room “Transkription”: playback column", () => {
       expect(players.isPlaying(getLightboxVideo()!)).toBe(true);
       // When the space bar is pressed in the lightbox
       await pressInLightbox(" ", "Space");
-      // Then both stand
+      // Then both are paused
       expect(players.isPlaying(getMedium())).toBe(false);
       expect(players.isPlaying(getLightboxVideo()!)).toBe(false);
       expect(getLightboxButton("Abspielen")).toBeDefined();
@@ -268,7 +268,7 @@ describe("room “Transkription”: playback column", () => {
       vi.spyOn(seekBar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
       // When pressed in its middle
       await fire(seekBar, new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true }));
-      // Then the playback stands in the middle of the 19:04
+      // Then the playback is in the middle of the 19:04
       expect(getPositionMediaMs()).toBe(572_000);
     });
 
@@ -327,7 +327,7 @@ describe("room “Transkription”: playback column", () => {
       isFolderGone = true;
       // When the room's player gives up
       await fire(getMedium(), new Event("error"));
-      // Then the session is read anew, and the lightbox says what the room now knows
+      // Then the session is read again, and the lightbox says what the room now knows
       const trouble = getLightbox()!.querySelector('[role="alert"]')!;
       expect(trouble.textContent).toContain("V-02 lässt sich nicht abspielen.");
       expect(trouble.textContent).toContain("Feldspur findet das Original nicht.");
@@ -428,7 +428,7 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2&at=502000");
       // When the pointer goes down in the middle of the waveform
       await pressPointerOnWaveform("pointerdown", 0.5);
-      // Then the playback stands 15 s after the left edge
+      // Then the playback is 15 s after the left edge
       expect(getPositionMediaMs()).toBe(509_500);
       // When it is dragged to the right edge and on beyond it
       await pressPointerOnWaveform("pointermove", 1);
@@ -450,7 +450,7 @@ describe("room “Transkription”: playback column", () => {
 
     it("fetches the peaks in tiles of the chosen window duration, and anew for another one", async () => {
       await openRoom("source=v2&at=502000");
-      // 8:22 with 30 s shown lies in the tile from 8:00 to 8:30; the neighbours are fetched too
+      // 8:22 with 30 s shown is in the tile from 8:00 to 8:30; the neighbours are fetched too
       const getRequestedTiles = () =>
         getWaveformPeaks.mock.calls.map(([, fromMediaMs, toMediaMs]) => [fromMediaMs, toMediaMs]);
       expect(getRequestedTiles().slice(-4)).toEqual([
@@ -576,9 +576,9 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2&at=502000");
       expect(getPane().querySelector("progress")).not.toBeNull();
       expect(getButton("Abspielen").disabled).toBe(true);
-      // When the medium has read its header
+      // When the media element has read its header
       await fire(getMedium(), new Event("loadedmetadata"));
-      // Then it stands at the point of the address and can play
+      // Then it is at the point of the address and can play
       expect(getPane().querySelector("progress")).toBeNull();
       expect(getPositionMediaMs()).toBe(502_000);
       expect(getButton("Abspielen").disabled).toBe(false);

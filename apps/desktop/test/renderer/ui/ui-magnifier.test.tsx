@@ -119,7 +119,7 @@ describe("the lens once the pointer has left the picture", () => {
     const { lens } = await mountMagnifier();
     await movePointer(picture, "pointermove", { clientX: 200, clientY: 200 });
 
-    // When: after the scroll, the page around lies under the pointer
+    // When: after the scroll, the page around the picture is under the pointer
     vi.spyOn(document, "elementFromPoint").mockReturnValue(document.body);
     await interact(() => document.dispatchEvent(new Event("scroll")));
 
@@ -149,7 +149,7 @@ describe("the lens at the spot the keyboard is at", () => {
     await update({ keyboardPoint: { x: 0.25, y: 0.5 } });
     expect(getLensPoint(lens)).toEqual({ x: "25%", y: "50%" });
 
-    // When, Then: the keyboard leaves the picture, and the pointer still stands over it
+    // When, Then: the keyboard leaves the picture, and the pointer is still over it
     await update({ keyboardPoint: null });
     expect(lens.hidden).toBe(false);
     expect(getLensPoint(lens)).toEqual({ x: "75%", y: "25%" });
@@ -171,8 +171,8 @@ describe("the lens at the spot the keyboard is at", () => {
 });
 
 /**
- * Puts the picture's place with the picture on the page, the magnifier still off. Whatever lies at a spot of the
- * window is told by where the pointer was moved last (happy-dom knows no layout).
+ * Puts the picture's place with the picture on the page, the magnifier still off. What is at a spot of the window
+ * depends on where the pointer was last moved (happy-dom knows no layout).
  */
 async function addPicture(): Promise<HTMLImageElement> {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(PICTURE_BOUNDS as DOMRect);

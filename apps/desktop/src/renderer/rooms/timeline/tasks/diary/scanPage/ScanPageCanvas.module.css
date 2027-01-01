@@ -1,7 +1,7 @@
 /*
- * The scan page with its frames (`ScanPageCanvas.tsx`). `.stage` scrolls and is the measure: at zoom 1 the page is as
- * large as fits into it. `.sideClip` cuts a double page to one half when only that is shown; inside it lies the page
- * as shown (`ShownScanPage`), turned, on which the frames lie in percent.
+ * The scan page with its frames (`ScanPageCanvas.tsx`). `.stage` scrolls and sets the size: at zoom 1 the page is as
+ * large as fits into it. `.sideClip` cuts a double page to one half when only that is shown; inside it is the page as
+ * shown (`ShownScanPage`), turned, on which the frames are placed in percent.
  */
 @layer app {
   .scanPageCanvas {

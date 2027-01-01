@@ -88,7 +88,8 @@ export interface DeviceClockState {
   /**
    * How far the device's clock runs ahead of the reference clock, in ms (negative = behind): the known offset
    * (“synced”) or the suggested one (“proposed”). Both include the whole days by which the clock's date was corrected
-   * (`DeviceView.dateShiftDays`), so this is how far what the clock showed lies from the reference clock.
+   * (`DeviceView.dateShiftDays`), so this is the whole difference between what the clock showed and the reference
+   * clock.
    */
   aheadOfReferenceMs: number | null;
   /** How many anchors tie the device's recordings to others (“synced” only). */
@@ -126,12 +127,12 @@ export interface DeviceView {
   timestampsAreUTC: boolean;
   /** Time zone the device clock is set to; null = as the session. */
   timeZone: string | null;
-  /** Days added to everything the device clock shows because it stood on a wrong day; 0 = none. */
+  /** Days added to everything the device clock shows because it was set to a wrong day; 0 = none. */
   dateShiftDays: number;
   /** What the creation time of the device's recordings means, as settled; “auto” = by file names and overlaps. */
   stampMeaning: StampMeaning;
   /**
-   * How the creation time of the device's recordings is read right now: “end” if their evidence lies at the end of
+   * How the creation time of the device's recordings is read right now: “end” if their evidence is placed at the end of
    * the file, “start” if at the start; null if the device has no recording with such a time.
    */
   detectedStampMeaning: Exclude<StampMeaning, "auto"> | null;
@@ -197,5 +198,5 @@ const DEVICE_CLOCK_STATES = {
   none: true,
 } as const satisfies Record<string, true>;
 
-/** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
+/** The state of a device's clock: a key of `DEVICE_CLOCK_STATES`. */
 type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;

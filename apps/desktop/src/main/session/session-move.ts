@@ -155,7 +155,7 @@ function cutTiesToStayingFiles(
 }
 
 /**
- * Times typed while nobody knew the date of the session they come from (`TimeEvidence.isDateUnknown`) lie on that
+ * Times typed while nobody knew the date of the session they come from (`TimeEvidence.isDateUnknown`) fall on that
  * session's stand-in day: they move to the day the target has. There their date stays unknown unless the target's
  * material says the date. If the date of the session they come from was set by hand, they were meant on that day and
  * keep it.
@@ -185,8 +185,8 @@ function moveTimesWithUnknownDateToTargetDate(
 }
 
 /**
- * Diary entries follow their pages: an entry whose frames all lie on moved pages moves, one with frames on both
- * sides keeps those that stay. Entries without a scan stay.
+ * Diary entries follow their pages: an entry whose frames are all on moved pages moves, one with frames on both sides
+ * keeps those that stay. Entries without a scan stay.
  *
  * @returns The entries that moved.
  */

@@ -16,14 +16,14 @@ import { type DiaryEntryDraft, TEXT_FIELD_BY_DIARY_ENTRY_MODE } from "./diaryEnt
 /** The entry modes that have a text. */
 export type DiaryEntryTextMode = Exclude<DiaryEntryMode, "scan">;
 
-/** Where the words of a search hit stand that the sheet does not show. */
+/** Where the words of a search hit are when the sheet does not show them. */
 export interface SearchHitInOtherEntryMode {
   /** The entry mode whose text holds them. */
   diaryEntryTextMode: DiaryEntryTextMode;
   /** The searched words to mark there: all of them, or those that only this text has. */
   searchQuery: string;
   /**
-   * The text around the place where the most of them stand side by side, cut at whole words, with “…” where it was cut.
+   * The text around the place where most of them are side by side, cut at whole words, with “…” where it was cut.
    */
   excerpt: string;
 }
@@ -40,9 +40,9 @@ const EXCERPT_SIDE_CHARACTER_COUNT = 40;
 
 /**
  * Finds the text of an entry mode that is not chosen where it shows the hit better than the sheet does: more of the
- * searched words stand side by side there, or it holds words that title and text shown lack.
+ * searched words are side by side there, or it holds words that are missing from the title and text shown.
  *
- * @param draft The texts as they stand in the sheet, with the entry mode chosen.
+ * @param draft The texts as they are in the sheet, with the entry mode chosen.
  * @param searchQuery What was typed into the search.
  * @returns `null` when the sheet shows the hit as well as any other entry mode would.
  */
@@ -65,8 +65,7 @@ export function findSearchHitInOtherEntryMode(
 }
 
 /**
- * Whether the title is the field to select the searched words in: more of them stand side by side there than in the
- * text.
+ * Whether the title is the field to select the searched words in: more of them are side by side there than in the text.
  */
 export function isSearchedPlaceBetterInTitle(title: string, text: string | null, searchQuery: string | null): boolean {
   if (searchQuery === null) return false;

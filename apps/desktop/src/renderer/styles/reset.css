@@ -92,7 +92,7 @@ video {
   block-size: auto;
 }
 
-/* Controls take the type and color of where they stand instead of the system's. */
+/* Controls take the type and color of their surroundings instead of the system's. */
 button,
 input,
 select,

@@ -26,7 +26,7 @@ export interface ShownScanPagePictureProps {
    * the dark stage of the lightbox, where a light sheet would flash up between two pictures.
    */
   hasTransparentBackground?: boolean;
-  /** What lies on the page in percent of it, such as the frames of the entries. */
+  /** What is on top of the page, placed in percent of it, such as the frames of the entries. */
   children?: ReactNode;
 }
 
@@ -41,7 +41,7 @@ const ESTIMATED_SCAN_SPREAD_ASPECT_RATIO = 1.414;
 
 /**
  * A scan page turned clockwise by its `rotationDegrees`, as wide as its parent and as high as its proportions make
- * it. Whatever comes as `children` lies on it and is placed in percent of the page as shown.
+ * it. Whatever comes as `children` is on top of it and is placed in percent of the page as shown.
  */
 export function ShownScanPagePicture(props: ShownScanPagePictureProps) {
   const { rotationDegrees } = props.scanPage;

@@ -7,8 +7,9 @@ import styles from "./ExportFolderCheckLink.module.css";
 
 /**
  * The link below the status card that checks a folder against its checksum list (“Prüfsummen einer Ausgabe
- * prüfen…”): any folder, whatever the session's own export is like. While a check runs, “Prüft 3 von 8 Dateien …” with “Abbrechen” stands in its place;
- * that also holds after a change of room or session, since the run belongs to the main process.
+ * prüfen…”): any folder, whatever the session's own export is like. While a check runs, “Prüft 3 von 8 Dateien …” with
+ * “Abbrechen” takes its place; this also applies after a change of room or session, since the run belongs to the main
+ * process.
  */
 export function ExportFolderCheckLink(props: {
   exportFolderCheckRun: ExportFolderCheckRun | null;

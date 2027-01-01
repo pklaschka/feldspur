@@ -1,7 +1,7 @@
 /**
  * Tries to break the room “Vorschau” in the built desktop app: held keys, a session of a fraction of a second, one
- * over midnight, damaged files, special characters in the search, undo in quick succession while the preview is built
- * anew, quick changes of room and session, dialogs over the frame, a change of language. Needs ffmpeg on the path.
+ * over midnight, damaged files, special characters in the search, undo in quick succession while the preview is
+ * rebuilt, quick changes of room and session, dialogs over the frame, a change of language. Needs ffmpeg on the path.
  * Run like `smoke.e2e.ts`:
  *
  *   vp run build && xvfb-run -a vpx test/e2e/preview-resilience.e2e.ts
@@ -383,7 +383,7 @@ function createSession(title: string, filePaths: string[]): Promise<string> {
   );
 }
 
-/** Opens the preview of a session anew, so what was prepared over the bridge is seen. */
+/** Opens the preview of a session and reloads the page, so that it shows what was prepared over the bridge. */
 async function openPreviewOf(sessionId: string) {
   await goTo(sessionId);
   await page.reload();

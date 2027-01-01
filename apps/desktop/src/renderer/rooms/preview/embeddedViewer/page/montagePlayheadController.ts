@@ -1,14 +1,14 @@
 /**
- * Controls the playhead of the montage player: where in the montage the playback stands, in ms from its start. It draws
+ * Controls the playhead of the montage player: where in the montage the playback is, in ms from its start. It draws
  * nothing (the visible mark is `#playhead` of the viewer). The playhead runs by the time the controller is told
- * (`performance.now()` of the page), never by a media element: the originals are kept in step with it.
- * Pure, without a timer of its own; the player advances it at every frame (`montagePreviewPlayer.ts`).
+ * (`performance.now()` of the page), never by a media element: the originals are kept in step with it. Pure, without a
+ * timer of its own; the player advances it at every frame (`montagePreviewPlayer.ts`).
  */
 import type { MonotonicMs } from "@feldspur/core/time";
 
 /**
- * Starts, stops and moves the playhead of a montage of a given length. The playhead stands at the start and is paused
- * until it is started.
+ * Starts, stops and moves the playhead of a montage of a given length. The playhead is at the start and is paused until
+ * it is started.
  */
 export class MontagePlayheadController {
   readonly #durationMs: number;

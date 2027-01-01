@@ -26,10 +26,10 @@ export type ExportRoomState =
   | { roomStateKind: "stopped"; sessionExportOutcome: StoppedSessionExportOutcome }
   /**
    * The next export goes into another folder this one time; it has not started yet. `hasEarlierExport`: an earlier export of
-   * the session lies there already.
+   * the session is there already.
    */
   | { roomStateKind: "oneTime"; oneTimeExportFolder: string; hasEarlierExport: boolean }
-  /** Nothing of the session lies in the export folder yet; another folder may hold an earlier export. */
+  /** Nothing of the session is in the export folder yet; another folder may hold an earlier export. */
   | { roomStateKind: "neverExported" }
   /** The last export no longer matches, or files of it are missing in the folder. */
   | { roomStateKind: "stale"; lastExport: LastSessionExport }

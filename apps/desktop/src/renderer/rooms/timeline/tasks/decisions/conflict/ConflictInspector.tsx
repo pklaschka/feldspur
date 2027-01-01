@@ -1,8 +1,8 @@
 /**
  * The sidebar of a contradiction in the task “Zu entscheiden” (design `zeitachse-pruefen`): the pieces of time
- * evidence side by side, what probably causes the contradiction, and the decision. It stands where the sidebar of a
- * file stands otherwise, in three states: open, decided, and to be looked at anew. The open and the to be looked at
- * anew are `OpenConflict` (own file); the decided one is `DecidedConflict` here.
+ * evidence side by side, what probably causes the contradiction, and the decision. It is shown where the sidebar of a
+ * file is otherwise, in three states: open, decided, and to be looked at again. `OpenConflict` (own file) shows the
+ * first and the third state, `DecidedConflict` here the second.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
@@ -45,10 +45,10 @@ export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kin
  * (`FileInspector`) and wider: a mark for its state, the file, a sentence on what is the matter, the times the pieces
  * of evidence name on a band, their distance, the probable cause with the button that sets it right for the device, and
  * “Welche Uhrzeit gilt?” (`ConflictDecisionForm`). A decided decision point shows what applies with its reason and
- * “Entscheidung zurücknehmen”; one to be looked at anew says what changed. After a decision the selection moves on to
- * the next open decision point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it;
- * from the reason being typed Esc leads to the sidebar first. Give it the decision point's id as `key`, so the form
- * starts fresh for each decision point.
+ * “Entscheidung zurücknehmen”; one to be looked at again says what changed. After a decision the selection moves on to
+ * the next open decision point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it; from
+ * the reason being typed Esc leads to the sidebar first. Give it the decision point's id as `key`, so the form starts
+ * fresh for each decision point.
  */
 export function ConflictInspector({ decisionPoint, sessionView, onClose }: ConflictInspectorProps) {
   const { t } = useLingui();
@@ -78,7 +78,7 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
       {decisionPoint.kind === "decided" ? (
         <DecidedConflict decisionPoint={decisionPoint} choices={choices} sessionView={sessionView} />
       ) : (
-        // A new state starts the form afresh: open again after a decision was taken back, or to be looked at anew.
+        // A new state resets the form: open again after a decision was taken back, or to be looked at again.
         <OpenConflict
           key={source.conflict.state}
           decisionPoint={decisionPoint}

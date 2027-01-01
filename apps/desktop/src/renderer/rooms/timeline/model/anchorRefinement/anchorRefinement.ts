@@ -7,7 +7,7 @@ import { findAnchoredDevice, isRecording } from "../../../../model/index.ts";
 /** An anchor (or a suggestion for one) as fine alignment sees it. */
 export interface AnchorRefinement {
   anchorId: string;
-  /** The point in the recording whose time is known: its waveform stands still. */
+  /** The point in the recording whose time is known: its waveform stays still. */
   referencePoint: AnchorPoint;
   /** The point in the recording of the device whose clock the anchor sets: its waveform is moved. */
   deviceClockPoint: AnchorPoint;
@@ -15,9 +15,9 @@ export interface AnchorRefinement {
   deviceClockEndName: AnchorEndName;
   /** The device whose clock the anchor sets. */
   device: DeviceView;
-  /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
+  /** How far the device's clock is off with the anchor as it is, before any move; `null` if that is not known. */
   previousAnchorOffsetMs: number | null;
-  /** ± how exactly the anchor hits the moment as it stands, in ms (`AnchorView.uncertaintyMs`). */
+  /** ± how exactly the current anchor hits the moment, in ms (`AnchorView.uncertaintyMs`). */
   previousUncertaintyMs: number;
   note: string;
 }
@@ -25,7 +25,7 @@ export interface AnchorRefinement {
 /**
  * What fine alignment needs to know of an anchor or a suggestion.
  *
- * @param previousAnchorOffsetMs How far the device's clock is off as the anchor stands.
+ * @param previousAnchorOffsetMs How far the device's clock is off with the anchor as it is.
  * @returns `null` when one of the two files is gone, is no recording, or the device the anchor sets is not known.
  */
 export function findAnchorRefinement(

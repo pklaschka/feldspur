@@ -1,7 +1,7 @@
 /**
  * Moving a finished file to its place while the montage is rendered. On Windows a file ffmpeg has just written can stay
  * locked for a moment after ffmpeg ended (the virus scanner reads it); that must not make the export fail. Used by
- * `montage-video.ts`, which moves segments and audio tracks into the cache: whatever lies there under its name is taken
+ * `montage-video.ts`, which moves segments and audio tracks into the cache: whatever is there under its name is taken
  * as complete by every later export, so half a file must never get that name.
  */
 import { toMilliseconds } from "@feldspur/core/time";

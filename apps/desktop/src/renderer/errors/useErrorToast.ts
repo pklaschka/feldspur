@@ -18,7 +18,7 @@ interface ErrorToastOptions {
    * gespeichert.”).
    */
   lead?: string;
-  /** One way on, such as to the place where what was typed still stands. */
+  /** One way forward, such as to the place where the typed text still is. */
   action?: ToastInput["action"];
 }
 
@@ -29,7 +29,7 @@ interface ErrorToastOptions {
  * with „Erneut versuchen“ (`UnsavedChangesBandContext`).
  *
  * @returns `showErrorToast(error)`; `error` is whatever a `catch` or a failed call delivers. It takes nothing else, so
- *   it can stand directly as `onError`.
+ * it can be passed directly as `onError`.
  */
 export function useErrorToast(options: ErrorToastOptions = {}): (error: unknown) => void {
   // Not taken apart in the parameter with a default value: the React Compiler leaves such a function out.

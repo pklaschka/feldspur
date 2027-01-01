@@ -24,9 +24,12 @@ const SIGHT_MARGIN_PX = 400;
  * sight while an export keeps the machine busy.
  */
 const OVERDUE_DURATION_MS = toMilliseconds({ minutes: 1 });
-/** So often a picture that does not come is asked for again; then its place stays empty until it is scrolled to anew. */
+/**
+ * How often a picture that does not arrive is asked for again; after that its place stays empty until it is scrolled to
+ * again.
+ */
 const OVERDUE_LIMIT_COUNT = 2;
-/** What stands in place of a picture the room could not draw. */
+/** What is shown in place of a picture the room could not draw. */
 const NO_PICTURE_TEXT = "[Bild lässt sich hier nicht zeigen, siehe Originaldatei]";
 
 /**
@@ -62,7 +65,7 @@ export function requestImageRefJPEGsInSight(frameDocument: Document, sendToRoom:
           sendToRoom({ type: "imageRefJPEGNoLongerNeeded", imageRefIndex });
       }
     },
-    // `scrollMargin`, not `rootMargin`: the pictures lie in lists that scroll by themselves inside the page, and those
+    // `scrollMargin`, not `rootMargin`: the pictures are in lists that scroll by themselves inside the page, and those
     // cut off what the margin around the page would add.
     { scrollMargin: `${SIGHT_MARGIN_PX}px` } as IntersectionObserverInit,
   );

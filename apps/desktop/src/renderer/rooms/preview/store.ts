@@ -18,8 +18,8 @@ export interface PreviewState {
   /** The column “Kontext” is open. */
   isShowingContext: boolean;
   /**
-   * How the montage is listened to (speed, volume, solo, mute): the frame starts anew with every change of the session
-   * and every visit of the room, and the sound shall not jump back to full volume then. `null`: never changed.
+   * How the montage is listened to (speed, volume, solo, mute): the frame is reloaded with every change of the session
+   * and every visit of the room, and the sound should not jump back to full volume then. `null`: never changed.
    */
   viewerPlaybackSettings: ViewerPlaybackSettings | null;
   /**

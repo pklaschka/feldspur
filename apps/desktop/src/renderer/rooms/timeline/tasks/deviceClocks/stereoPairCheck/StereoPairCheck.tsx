@@ -40,10 +40,9 @@ const EAR_TEXTS = {
 /**
  * The pane “Zur Kontrolle anhören” in the task panel, as `ProposalCheckFlow` (a suggestion) and `AnchorCheckFlow` (a
  * set anchor) share it: two recordings sound together, the reference in the left ear and the other in the right.
- * Beside the picture of the recording (a video shows it) stand what is listened to, which recording is in which
- * ear, and the flow's buttons. A file that cannot be played is named, in a live region that is always there. The
- * heading takes the focus as the pane appears; it sits below the title “Zur Kontrolle anhören” (`h2`) in the head
- * of the task panel.
+ * Beside the picture of the recording (shown for a video) are what is listened to, which recording is in which ear, and
+ * the flow's buttons. A file that cannot be played is named, in a live region that is always there. The heading takes
+ * the focus as the pane appears; it sits below the title “Zur Kontrolle anhören” (`h2`) in the head of the task panel.
  */
 export function StereoPairCheck(props: StereoPairCheckProps) {
   const { pair, pairPlayer, unplayableConsequenceSentence } = props;
@@ -116,9 +115,9 @@ export function StereoPairCheckHeader() {
 
 /**
  * The two players of the pane, one per recording of the pair. The reference only sounds; the other recording shows its
- * picture when it is a video, with its name in the lower left corner and, while Feldspur only assumes where it lies
- * (as long as a suggestion is not accepted), “Lage unsicher” in the lower right. Both allow `crossOrigin`, so each can
- * be routed to one ear.
+ * picture when it is a video, with its name in the lower left corner and, while Feldspur only assumes its position (as
+ * long as a suggestion is not accepted), “Lage unsicher” in the lower right. Both allow `crossOrigin`, so each can be
+ * routed to one ear.
  */
 function StereoPairCheckPlayers(props: {
   pair: StereoPair;

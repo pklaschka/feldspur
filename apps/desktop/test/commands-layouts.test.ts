@@ -49,7 +49,7 @@ const CODES = [
   "Quote",
 ];
 
-/** Stands in `LAYOUTS` for a dead key, which only puts an accent on the next letter; the browser calls it `Dead`. */
+/** Represents a dead key in `LAYOUTS`, which only adds an accent to the next letter; the browser calls it `Dead`. */
 const DEAD_KEY = "◌";
 
 const LAYOUTS: Record<string, string> = {

@@ -85,8 +85,8 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
 }
 
 /**
- * A point in time as short display text: the time of day if it lies today, otherwise the calendar day. The list of
- * recent projects shows with it when each was last opened.
+ * A point in time as short display text: the time of day if it is today, otherwise the calendar day. The list of recent
+ * projects uses it to show when each was last opened.
  *
  * @param instantString Point in time as ISO text with offset, as the main process stores it.
  * @param locale UI language (`i18n.locale`).

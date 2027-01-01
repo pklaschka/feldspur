@@ -79,8 +79,8 @@ export const NAV_COMMANDS = defineCommands("app", {
 });
 
 /**
- * How the commands that apply everywhere stand on the sheet “Alle Tasten”: the five rooms in one row (Mod 1 … Mod 5),
- * undo and redo in one, and the sheet itself as “Diese Übersicht”.
+ * How the commands that apply everywhere are listed on the sheet “Alle Tasten”: the five rooms in one row (Mod 1 … Mod
+ * 5), undo and redo in one, and the sheet itself as “Diese Übersicht”.
  */
 export const SHARED_APP_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
   { commands: Object.values(ROOM_COMMANDS), isKeySeries: true },

@@ -13,7 +13,7 @@ import { findJumpTargetPlainDateTimeMs, type JumpTargetSearch } from "./jumpTarg
  * or stays paused, as it was. Call it in the page of a room, below the session's page that clears the playback when
  * the session changes.
  *
- * @param sessionId The open session, whose view says where its files and episodes lie.
+ * @param sessionId The open session, whose view says where its files and episodes are.
  * @param isRoomOpen False where the address names no room: then nothing asks for the session's view.
  */
 export function useSeekToJumpTarget(sessionId: string, isRoomOpen: boolean): void {

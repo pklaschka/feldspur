@@ -1,6 +1,6 @@
 /**
- * The originals of the whole project, for the page “Originaldateien” in “Projekt und Datensatz”: per folder how the
- * files stand, which originals are missing, unreadable or have changed, and a full check of all of them. Without
+ * The originals of the whole project, for the page “Originaldateien” in “Projekt und Datensatz”: the state of the files
+ * per folder, which originals are missing, unreadable or have changed, and a full check of all of them. Without
  * Electron, so it can be tested directly; checking a single session and relinking live in `originals.ts`.
  *
  * When the last full check ran is kept in memory per open project, like the checksums themselves: it is not research
@@ -39,7 +39,7 @@ export async function checkProjectOriginals(
   return getProjectOriginals(store);
 }
 
-/** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
+/** The state of the project's originals, from the quick check (and the checksums known from earlier checks). */
 export function getProjectOriginals(store: ProjectStore): ProjectOriginals {
   const sources = getAllSources(store);
   const checks = getQuickFileChecks(sources);

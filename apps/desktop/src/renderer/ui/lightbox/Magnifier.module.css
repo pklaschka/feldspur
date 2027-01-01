@@ -1,6 +1,6 @@
 /*
  * The lens (`Magnifier.tsx`): a round canvas over the picture, its middle at `--lens-x`, `--lens-y` (percent of the
- * area it lies in), written by the component while the pointer moves.
+ * area it is in), written by the component while the pointer moves.
  */
 @layer ui {
   .magnifier {

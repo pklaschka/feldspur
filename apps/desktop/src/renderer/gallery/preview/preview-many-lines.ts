@@ -7,7 +7,7 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { formatHms } from "@feldspur/media/methods-table";
 import type { SessionPreview } from "../../../shared/api/index.ts";
 
-/** The place of an added line: how far behind the line before the gap it stands, and its number among the added ones. */
+/** The place of an added line: how far after the line before the gap it comes, and its number among the added ones. */
 interface AddedLinePlace {
   addedIndex: number;
   offsetDurationMs: number;
@@ -25,8 +25,8 @@ const MADE_UP_SPEAKERS = ["I: ", "B1: ", "B2: "];
 
 /**
  * A preview with `addedLineCount` more transcript lines than `sessionPreview`, evenly spread between the two
- * neighbouring lines of a recording that lie furthest apart. Each added line has its place in the montage, its time
- * of day and its origin, like a real one. Runs in a browser (it reads the skeleton as a document).
+ * neighbouring lines of a recording that are furthest apart. Each added line has its place in the montage, its time of
+ * day and its origin, like a real one. Runs in a browser (it reads the skeleton as a document).
  */
 export function createManyLinesSessionPreview(sessionPreview: SessionPreview, addedLineCount: number): SessionPreview {
   const { sessionTranscriptEntryOrigins } = sessionPreview;
@@ -62,7 +62,7 @@ export function createManyLinesSessionPreview(sessionPreview: SessionPreview, ad
 }
 
 /**
- * The two neighbouring transcript lines of one recording that lie furthest apart: the added lines go between them.
+ * The two neighbouring transcript lines of one recording that are furthest apart: the added lines go between them.
  *
  * @returns Their indices in `sessionTranscriptEntryOrigins`; `null` when no recording has two lines.
  */
@@ -105,7 +105,7 @@ function setText(sessionTranscriptLine: Element, selector: string, text: string)
   if (part) part.textContent = text;
 }
 
-/** Numbers the lines in the order they stand in, as `sessionTranscriptEntryOrigins` counts them. */
+/** Numbers the lines in the order they appear in, as `sessionTranscriptEntryOrigins` counts them. */
 function numberLines(skeleton: DocumentFragment): void {
   skeleton
     .querySelectorAll("li.transcript-line")

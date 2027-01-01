@@ -496,12 +496,12 @@ export class ProjectStore {
     return this.getSource(id);
   }
 
-  /** Hand an anchor over to another session; both of its sources must lie there. */
+  /** Hand an anchor over to another session; both of its sources must be there. */
   rehomeAnchor(id: Id, sessionId: Id): void {
     this.db.update(schema.anchors).set({ sessionId }).where(eq(schema.anchors.id, id)).run();
   }
 
-  /** Hand a diary entry over to another session; the pages its frames lie on must be there. */
+  /** Hand a diary entry over to another session; the pages its frames are on must be there. */
   rehomeDiaryEntry(id: Id, sessionId: Id): void {
     this.db.update(schema.diaryEntries).set({ sessionId }).where(eq(schema.diaryEntries.id, id)).run();
   }

@@ -37,8 +37,8 @@ const LANE_MARGIN_CSS_PX = 2;
 
 /**
  * One recording on the strip of the places (`AnchorPlaceStrip`): how loud it is over the whole stretch both share,
- * drawn as in the waveforms below, the one that stands still as a surface, the dragged one as a line; hatched where it
- * is not running. Not said to screen readers.
+ * drawn as in the waveforms below, the fixed one as a surface, the dragged one as a line; hatched where it is not
+ * running. Not said to screen readers.
  */
 export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
   const { envelope, fromMediaMs, toMediaMs, durationMs, isDraggable, stripSize } = props;
@@ -76,7 +76,7 @@ export function AnchorPlaceLane(props: AnchorPlaceLaneProps) {
   );
 }
 
-/** Paints a lane in the canvas's text color: a surface that stands on the lower edge, or a line. */
+/** Paints a lane in the canvas's text color: a surface that rises from the lower edge, or a line. */
 function paintLane(
   canvasElement: HTMLCanvasElement,
   renderingContext: CanvasRenderingContext2D,

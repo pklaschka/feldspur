@@ -1,6 +1,6 @@
 /*
  * One row of the list of files (`ExportFileRow.tsx`): a grid of lead (checkbox or mark), icon, text and right
- * column; what stands below spans text and right column.
+ * column; what is below spans text and right column.
  */
 @layer app {
   .exportFileRow {

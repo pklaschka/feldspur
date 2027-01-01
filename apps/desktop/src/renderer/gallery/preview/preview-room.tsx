@@ -1,6 +1,6 @@
 /**
- * States of the gallery for the room “Vorschau” (preview): the room as it opens and with the column “Kontext”, what
- * stands in the viewer's place (placeholder, error, the two messages), the sessions that show less (an original gone,
+ * States of the gallery for the room “Vorschau” (preview): the room as it opens and with the column “Kontext”, what is
+ * shown in the viewer's place (placeholder, error, the two messages), the sessions that show less (an original gone,
  * nothing uncertain, one device), and the note in the lead in each of its wordings. The main process's answers are the
  * real ones of `preview-fixture.ts`; the page in the frame is the viewer itself. Listed by `states.tsx`.
  */
@@ -64,7 +64,9 @@ const MANY_LINES_COUNT = 3000;
 /** How often the gallery looks whether the embedded viewer shows the preview, in ms. */
 const LOOK_DURATION_MS = 20;
 
-/** The frames in which the column was opened: the app may subscribe anew meanwhile, and a second run would close it. */
+/**
+ * The frames in which the column was opened: the app may subscribe again meanwhile, and a second run would close it.
+ */
 const framesWithContextOpened = new WeakSet<HTMLIFrameElement>();
 
 /** The preview with very many lines, made when the state is first shown. */
@@ -296,7 +298,7 @@ function showParallelVideosRoom(hours: number, minutes: number) {
 /**
  * The room “Vorschau” with a session's view and the answers of the main process that go with it.
  *
- * @param address Where the room opens; the designs stand at 10:41:07 (`ROOM_AT_DESIGN_TIME`).
+ * @param address Where the room opens; the designs are at 10:41:07 (`ROOM_AT_DESIGN_TIME`).
  * @param getMediaAddress Where each original is found; by default something playable or a picture for every one.
  */
 function showPreviewRoom(

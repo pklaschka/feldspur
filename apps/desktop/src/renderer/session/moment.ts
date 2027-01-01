@@ -1,16 +1,16 @@
 /**
- * How a moment of a session reads where the whole session is shown in one line. Most sessions lie on one day, and the
- * time alone says enough; one that goes past midnight needs the day in front (“14.09. 12:29”), and one whose files lie
- * in different years the year with it (“14.09.2026 12:29”). While nobody knows the session's date
- * (`AxisRange.isDateUnknown`), the time stands alone.
+ * How a moment of a session reads where the whole session is shown in one line. Most sessions fall on one day, and the
+ * time alone says enough; one that goes past midnight needs the day in front (“14.09. 12:29”), and one whose files fall
+ * in different years needs the year too (“14.09.2026 12:29”). While nobody knows the session's date
+ * (`AxisRange.isDateUnknown`), only the time is shown.
  */
 import { toPlainDateString } from "@feldspur/core/time";
 import { formatDate } from "../i18n/index.ts";
 import { type AxisRange, isAcrossDays, isAcrossYears, toHourMinutePlainTimeString } from "../model/index.ts";
 
 /**
- * A moment of a session as its hours and minutes, with the day in front if the session's content lies on several. Day
- * and time stay on one line (a no-break space).
+ * A moment of a session as its hours and minutes, with the day in front if the session's content spans several. Day and
+ * time stay on one line (a no-break space).
  *
  * @param contentRange From when to when the session's content reaches (`getContentRange`).
  */
@@ -22,7 +22,7 @@ export function formatMoment(plainDateTimeMs: number, contentRange: AxisRange, l
 }
 
 /**
- * The day of a moment: “14.09.”, with its year if the session's content lies in several (“14.09.2026”).
+ * The day of a moment: “14.09.”, with its year if the session's content spans several (“14.09.2026”).
  *
  * @param contentRange From when to when the session's content reaches (`getContentRange`).
  */

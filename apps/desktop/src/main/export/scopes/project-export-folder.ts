@@ -5,7 +5,7 @@
  * keeps it honest: it never creates one, but renews the one that is there, or takes it away when it no longer holds.
  * The session folders themselves are written by `session-export.ts`.
  *
- * The person chose this folder, so other things may lie in it. Feldspur recognises its own top by the LIESMICH and
+ * The person chose this folder, so other things may be in it. Feldspur recognises its own top by the LIESMICH and
  * touches nothing that the LIESMICH does not speak for.
  */
 import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -44,7 +44,7 @@ export interface ProjectFolderTopOptions {
   softwareRef?: { version: string; url: string };
 }
 
-/** The state of a session's last export, if it lies in the export folder. */
+/** The state of a session's last export, if it is in the export folder. */
 interface ExportInFolder {
   /** Key figures of the session with the settings of the next export. */
   methodsSummary: MethodsSessionSummary;
@@ -77,8 +77,8 @@ export function isTopOfOtherProject(store: ProjectStore, folder: string): boolea
 }
 
 /**
- * What an export of all sessions would write at the top of `folder` but must not, because a file of that name lies
- * there that did not come from one: the person's own LIESMICH, metadata or copy of the project file.
+ * What an export of all sessions would write at the top of `folder` but must not, because there is already a file of
+ * that name that did not come from one: the person's own LIESMICH, metadata or copy of the project file.
  *
  * @returns The name of the first such file; null if the top is free or Feldspur's own.
  */
@@ -113,7 +113,7 @@ export function removeProjectFolderTop(store: ProjectStore, folder: string): voi
   }
 }
 
-/** Whether a session's last export lies in `folder` and matches the session and the settings as they are now. */
+/** Whether a session's last export is in `folder` and matches the session and the settings as they are now. */
 export function getExportInFolder(
   store: ProjectStore,
   session: FieldSession,
@@ -143,7 +143,7 @@ export function getExportInFolder(
 }
 
 /**
- * Writes the top of the export folder once every session it describes lies in it: the LIESMICH, on request the metadata
+ * Writes the top of the export folder once every session it describes is in it: the LIESMICH, on request the metadata
  * (RO-Crate), and with the originals a copy of the project file. The LIESMICH comes first, because it is what tells
  * later that the others are Feldspur's own.
  *
@@ -220,9 +220,9 @@ export function createProjectFolderTopGuard(store: ProjectStore, folder: string,
     log("export", `shared readme taken out of ${folder}: a session in it is exported anew`);
   };
   /**
-   * After the export: writes the top anew if there was one and every session in the folder is current. What goes
-   * wrong here does not make the session's export fail; the folder then has no shared LIESMICH, like after an export
-   * of all sessions that did not finish.
+   * After the export: rewrites the top if there was one and every session in the folder is current. What goes wrong
+   * here does not make the session's export fail; the folder then has no shared LIESMICH, like after an export of all
+   * sessions that did not finish.
    */
   const restoreTop = async (): Promise<void> => {
     if (!hadTop) return;

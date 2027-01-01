@@ -33,7 +33,7 @@ export interface LabelledScan {
   scanPages: readonly ScanPageLabelInput[];
 }
 
-/** Half of a double page a frame lies on; “both” = it reaches clearly across the fold. */
+/** Half of a double page a frame is on; “both” = it reaches clearly across the fold. */
 export type ScanSpreadSide = "left" | "right" | "both";
 
 /** The parts of a label that can be counted on; null for a label without a number at the end (“Umschlag”, “12a”). */
@@ -42,11 +42,11 @@ interface CountableLabel {
   firstNumber: number;
   /** The second number of a range; null for a single page. */
   lastNumber: number | null;
-  /** What stands before the second number of a range (“A” in “A1–A2”); empty if nothing. */
+  /** What comes before the second number of a range (“A” in “A1–A2”); empty if nothing. */
   lastPrefix: string;
 }
 
-/** Where counting goes on: what stands before the number and the next number; null = counting stopped. */
+/** Where counting continues: what comes before the number and the next number; null = counting stopped. */
 type NextDiaryPage = { prefix: string; diaryPageNumber: number } | null;
 
 /**
@@ -196,7 +196,7 @@ export function getScanPageCount(
   return scanPageCount === undefined ? null : Math.max(1, scanPageCount);
 }
 
-/** On which half of a double page does the frame lie? */
+/** On which half of a double page is the frame? */
 export function getScanSpreadSide(frame: { x: number; width: number }): ScanSpreadSide {
   if (frame.x + frame.width <= 0.5 + FOLD_SLACK) return "left";
   if (frame.x >= 0.5 - FOLD_SLACK) return "right";
@@ -204,8 +204,8 @@ export function getScanSpreadSide(frame: { x: number; width: number }): ScanSpre
 }
 
 /**
- * The label of the page a frame lies on: entered by hand on the frame, otherwise the scan page's label, on a double
- * page the half the frame lies on.
+ * The label of the page a frame is on: entered by hand on the frame, otherwise the scan page's label, on a double page
+ * the half the frame is on.
  *
  * @returns null if the scan page is not counted and the frame has no page number of its own.
  */

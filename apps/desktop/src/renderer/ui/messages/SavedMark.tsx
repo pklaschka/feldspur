@@ -18,9 +18,9 @@ export const SAVED = msg({
 });
 
 /**
- * The word “Gespeichert” with a tick. It lights up with every save, also when it stood there already, so that a second
- * save is seen like the first. Keep it mounted between saves: a mark that appears anew cannot tell a new save from an
- * old one.
+ * The word “Gespeichert” with a tick. It lights up with every save, even if it was there already, so that a second save
+ * is seen like the first. Keep it mounted between saves: a mark that has just been mounted cannot tell a new save from
+ * an old one.
  *
  * @param props.savedAt When the last save was sent (ms since 1970); changes with every save.
  * @param props.isShown Whether the last save has arrived.

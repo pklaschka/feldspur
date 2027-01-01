@@ -29,7 +29,7 @@ export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExport
       comment: "Heading of a dialog, and a message: the export of all sessions could not begin; why follows",
       message: "Die Ausgabe hat nicht begonnen",
     });
-  // An error of the folder afterwards: only what stands on top of the sessions' folders is missing.
+  // An error of the folder afterwards: only what comes in addition to the sessions' folders is missing.
   if (projectExportOutcome.exportFolderError)
     return msg({
       comment: "Heading of a dialog, and a message: all sessions are exported, but not the readme they share",

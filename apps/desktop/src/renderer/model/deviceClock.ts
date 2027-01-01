@@ -1,14 +1,14 @@
 /**
- * How a device's clock stands, as every part of the UI says it: the room “Material” in the head of a device, the room
- * “Zeitachse” in the head of its track and in the table of clocks. It is read off the project's state (the session's
- * view), so it lives here and not in one of the rooms, which do not know each other. The words are written where
- * they are shown. The type `DeviceClockState` lives in `shared/api/clocks.ts`, so that `ui` can show it.
+ * The state of a device's clock, as every part of the UI shows it: the room “Material” in the head of a device, the
+ * room “Zeitachse” in the head of its track and in the table of clocks. It is read off the project's state (the
+ * session's view), so it lives here and not in one of the rooms, which do not know each other. The words are written
+ * where they are shown. The type `DeviceClockState` lives in `shared/api/clocks.ts`, so that `ui` can show it.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api/index.ts";
 
 /**
- * How a device's clock stands.
+ * The state of a device's clock.
  *
  * @param sessionView The session; it knows which devices need a sync, the anchors and the open suggestions.
  */
@@ -16,7 +16,7 @@ export function getDeviceClockState(device: DeviceView, sessionView: SessionView
   const noOffset = { aheadOfReferenceMs: null, anchorCount: 0 };
   if (device.isReference) return { kind: "reference", ...noOffset };
   if (!sessionView.devices.some((deviceToSync) => deviceToSync.id === device.id)) return { kind: "none", ...noOffset };
-  // A clock that stood on a wrong day is off by those days too. The correction is what is added to what the clock
+  // A clock that was set to the wrong day is off by those days too. The correction is what is added to what the clock
   // shows, hence the minus; the stored offset and a suggestion are both measured after the correction.
   const dateShiftDurationMs = toMilliseconds({ days: device.dateShiftDays });
   if (device.offsetMs !== null) {

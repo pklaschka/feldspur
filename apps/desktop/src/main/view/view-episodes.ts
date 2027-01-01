@@ -1,6 +1,6 @@
 /**
  * The session's episodes in its view (`view.ts`): the stretches in which recordings run (`EpisodeView`) and the gaps
- * between them with what else lies there (`GapView`). Only when the session shows episodes and its audio tracks are
+ * between them with what else is there (`GapView`). Only when the session shows episodes and its audio tracks are
  * analysed.
  */
 import type { Id, PlainDateTimeMs } from "@feldspur/core";

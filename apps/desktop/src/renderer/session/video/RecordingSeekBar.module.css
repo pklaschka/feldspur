@@ -14,7 +14,7 @@
     --grip-size: calc(3 * var(--grid));
     /* How far the playhead, with the grip at its top, reaches above the times. */
     --playhead-rise: var(--grid);
-    /* The strokes of the transcript lines stand on the lower edge of the bar. */
+    /* The strokes of the transcript lines are at the lower edge of the bar. */
     --marks-height: calc(2 * var(--grid));
 
     position: relative;
@@ -57,7 +57,7 @@
   }
 
   .tick {
-    /* Set by the component: where the time stands, in percent of the recording. */
+    /* Set by the component: where the time is shown, in percent of the recording. */
     --tick-fraction: 0%;
 
     position: absolute;

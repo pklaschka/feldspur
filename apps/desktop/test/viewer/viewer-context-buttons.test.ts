@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Diary lines in the viewer (`packages/media/src/viewer/html.ts`, `runtime.ts`): the buttons to the context stand
- * right after the entry's own text, before its margin notes, and the search still finds the margin notes. In the
- * app's DOM stand-in, because the viewer's script runs in a browser.
+ * Diary lines in the viewer (`packages/media/src/viewer/html.ts`, `runtime.ts`): the buttons to the context come right
+ * after the entry's own text, before its margin notes, and the search still finds the margin notes. In the app's DOM
+ * stand-in, because the viewer's script runs in a browser.
  */
 import { ProjectStore } from "@feldspur/core";
 import { contextKey } from "@feldspur/core/resolve";

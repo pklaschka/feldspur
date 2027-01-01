@@ -1,7 +1,7 @@
 /**
- * The stretch of time a session's axis spans and where a moment lies on it, as every place needs it that draws the
- * session along the time: the time axis of the room “Zeitachse” and the minimap (`Minimap`). Pure
- * functions without React or DOM. Moments are `PlainDateTimeMs` (date and time at the session's place).
+ * The stretch of time a session's axis spans and where a moment is on it, for every place that draws the session over
+ * time: the time axis of the room “Zeitachse” and the minimap (`Minimap`). Pure functions without React or DOM. Moments
+ * are `PlainDateTimeMs` (date and time at the session's place).
  */
 import {
   MINUTE_DURATION_MS,
@@ -17,8 +17,8 @@ export interface AxisRange {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
   /**
-   * Nobody knows the session's date yet (`FieldSession.isDateUnknown`): the times lie on the day the session
-   * was created on, which no text may name (`formatMoment`).
+   * Nobody knows the session's date yet (`FieldSession.isDateUnknown`): the times fall on the day the session was
+   * created on, which no text may name (`formatMoment`).
    */
   isDateUnknown?: boolean;
 }
@@ -26,8 +26,8 @@ export interface AxisRange {
 /** Room before the first and after the last file, so nothing sticks to the edge. */
 const RANGE_MARGIN_DURATION_MS = toMilliseconds({ minutes: 2 });
 /**
- * An axis longer than this gets a share of its length as room instead: drawn as a whole, two minutes of it are less
- * than a pixel, and what lies at its two ends would be cut off.
+ * An axis longer than this gets a share of its length as its margin instead: drawn as a whole, two minutes of it are
+ * less than a pixel, and what is at its two ends would be cut off.
  */
 const LONG_RANGE_DURATION_MS = toMilliseconds({ days: 2 });
 const LONG_RANGE_MARGIN_FRACTION = 0.01;
@@ -106,7 +106,7 @@ export function getAxisDurationMs(axisRange: AxisRange) {
 }
 
 /**
- * Where a moment lies on the axis, as a fraction of its length: 0 at its start, 1 at its end. Moments outside give
+ * Where a moment is on the axis, as a fraction of its length: 0 at its start, 1 at its end. Moments outside give
  * fractions outside 0 … 1.
  */
 export function getAxisFraction(axisRange: AxisRange, plainDateTimeMs: number) {
@@ -118,7 +118,7 @@ export function getPlainDateTimeMsAtAxisFraction(axisRange: AxisRange, axisFract
   return axisRange.startPlainDateTimeMs + axisFraction * getAxisDurationMs(axisRange);
 }
 
-/** The moment itself, or the nearer end of the range where it lies outside. */
+/** The moment itself, or the nearer end of the range if it is outside. */
 export function clampToRange(range: AxisRange, plainDateTimeMs: number) {
   return Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
 }

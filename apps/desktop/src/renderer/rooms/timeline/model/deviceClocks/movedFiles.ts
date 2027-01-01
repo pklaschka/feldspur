@@ -1,6 +1,6 @@
 import type { SessionView, SourceView } from "../../../../../shared/api/index.ts";
 
-/** The files of a device that lie elsewhere after a change, and how far they moved (later is positive). */
+/** The files of a device that are elsewhere on the axis after a change, and how far they moved (later is positive). */
 export interface MovedFiles {
   files: readonly SourceView[];
   placementChangeDurationMs: number;

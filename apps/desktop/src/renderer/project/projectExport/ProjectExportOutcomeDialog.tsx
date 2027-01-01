@@ -39,7 +39,7 @@ export function ProjectExportOutcomeDialog() {
 
 /**
  * The dialog itself, for a result that is there. “Erneut ausgeben” and “Trotzdem ausgeben” start another export of the
- * same sessions, which closes the dialog; those that lie in the folder in their current state stay untouched.
+ * same sessions, which closes the dialog; those whose current state is in the folder already stay untouched.
  */
 function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExportOutcome; onClose: () => void }) {
   const { i18n } = useLingui();
@@ -188,7 +188,7 @@ function OutcomeActions(props: {
   );
 }
 
-/** What stands below the sessions about the readme they share; nothing where the folder's error says it already. */
+/** What is said below the sessions about the readme they share; nothing where the folder's error already says it. */
 function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
   const { projectExportOutcome } = props;
   if (projectExportOutcome.exportFolderError) return null;

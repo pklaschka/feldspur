@@ -1,8 +1,8 @@
 /**
  * One media element that joins a playhead on time. It is cued first: paused, at the point of its file where it is to
  * come in, with the file loaded. It starts when the playhead gets there, and from then on its tempo keeps it in step.
- * One that is too far off (its file stalled, say) is cued anew a little ahead of the playhead and comes in again on
- * time, instead of jumping after the playhead and landing late by however long the jump took.
+ * One that is too far off (its file stalled, say) is cued again a little ahead of the playhead and comes back in on
+ * time, instead of jumping to the playhead and arriving late by however long the jump took.
  */
 import { SECOND_DURATION_MS, toMilliseconds, type MonotonicMs } from "@feldspur/core/time";
 import { getCorrectedPlaybackRate, MAX_SOUND_DRIFT_SECONDS, SOUND_CORRECTION } from "./driftCorrection.ts";
@@ -25,7 +25,7 @@ export interface MediaTarget {
 
 /** What a cued media element does, each from its cue on. */
 const CUE_STATUSES = {
-  /** Stands at its point and waits for the playhead. */
+  /** Is paused at its point and waits for the playhead. */
   waiting: "waits for the playhead",
   /** `play()` was called, but nothing has been heard yet. */
   starting: "was started",
@@ -39,7 +39,7 @@ type CueStatus = keyof typeof CUE_STATUSES;
 /** `HTMLMediaElement.HAVE_FUTURE_DATA`: enough is loaded to play on from here. */
 const READY_STATE_FUTURE_DATA = 3;
 
-/** An element cued anew while the playback runs waits at least this far ahead of the playhead, in seconds. */
+/** An element cued again while the playback runs waits at least this far ahead of the playhead, in seconds. */
 const MIN_CUE_LEAD_SECONDS = 0.25;
 /** … and at most this far: a drive that had to wake up says nothing about the next time. */
 const MAX_CUE_LEAD_SECONDS = 2;
@@ -136,8 +136,8 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
   }
 
   /**
-   * Keeps it with the playhead while that runs: starts it on time, corrects its tempo, cues it anew when it is too far
-   * off (what `update` means: `index.ts`).
+   * Keeps it in step with the playhead while that runs: starts it on time, corrects its tempo, cues it again when it is
+   * too far off (what `update` means: `index.ts`).
    */
   update(mediaTarget: MediaTarget): void {
     if (this.isUnplayable) return;
@@ -164,7 +164,9 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
       this.#startTimer = setTimeout(() => this.start(playbackRate), startDelayMs);
   }
 
-  /** Brings a running element that has drifted back in step: by its tempo, or cued anew when it is too far off. */
+  /**
+   * Brings a running element that has drifted back in step: by its tempo, or by cueing it again when it is too far off.
+   */
   #correctDrift(mediaTarget: MediaTarget): void {
     const { mediaElement } = this;
     if (mediaElement.paused) {
@@ -184,7 +186,7 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
     if (mediaElement.playbackRate !== correctedPlaybackRate) mediaElement.playbackRate = correctedPlaybackRate;
   }
 
-  /** Cues it anew as far ahead of the playhead as its file will probably take to load. */
+  /** Cues it again, as far ahead of the playhead as its file will probably take to load. */
   #cueAhead({ mediaSeconds, playbackRate, nowMonotonicMs }: MediaTarget): void {
     const expectedLoadSeconds = (this.#lastLoadSeconds ?? 0) * CUE_LEAD_MARGIN_FACTOR;
     const cueLeadSeconds = Math.min(MAX_CUE_LEAD_SECONDS, Math.max(MIN_CUE_LEAD_SECONDS, expectedLoadSeconds));

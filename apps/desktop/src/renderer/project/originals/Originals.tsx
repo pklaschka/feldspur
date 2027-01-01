@@ -1,7 +1,7 @@
 /**
- * The part “Originaldateien” of “Projekt und Datensatz”: where the originals of every session lie and how they stand.
- * Feldspur only reads them; checking reads every file in full, searching recognises files by checksum, and only
- * relinking or taking a changed file as the new version changes the project (both can be undone).
+ * The part “Originaldateien” of “Projekt und Datensatz”: where the originals of every session are stored and what state
+ * they are in. Feldspur only reads them; checking reads every file in full, searching recognises files by checksum, and
+ * only relinking or taking a changed file as the new version changes the project (both can be undone).
  *
  * The values come from the main process (`apps/desktop/src/main/originals/project-originals.ts`).
  */

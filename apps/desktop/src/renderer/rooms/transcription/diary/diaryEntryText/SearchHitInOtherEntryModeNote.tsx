@@ -1,5 +1,5 @@
 /**
- * The note above the text of the diary transcription sheet for a search hit that lies in the entry mode not chosen.
+ * The note above the text of the diary transcription sheet for a search hit in the text of the entry mode not chosen.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -10,7 +10,7 @@ import { SearchedText } from "../../textFields/index.ts";
 import type { DiaryEntryTextMode, SearchHitInOtherEntryMode } from "../../model/index.ts";
 import styles from "./SearchHitInOtherEntryModeNote.module.css";
 
-/** Per entry mode that has a text, the words of the note when the hit lies in it. */
+/** Per entry mode that has a text, the words of the note when the hit is in that text. */
 const NOTE_TEXTS = {
   short: {
     sentence: msg({
@@ -39,9 +39,9 @@ const NOTE_TEXTS = {
 } as const satisfies Record<DiaryEntryTextMode, { sentence: MessageDescriptor; chooseLabel: MessageDescriptor }>;
 
 /**
- * Says in which entry mode the word found stands, shows it marked in its sentence, and offers to choose that entry
- * mode. The sheet does not change the entry mode by itself: what is chosen stands in the session transcript. Announced
- * as it appears, since the focus is elsewhere.
+ * Says which entry mode contains the word found, shows it marked in its sentence, and offers to choose that entry mode.
+ * The sheet does not change the entry mode by itself: the chosen one decides what the session transcript contains.
+ * Announced as it appears, since the focus is elsewhere.
  *
  * @param props.onChoose Chooses the entry mode that holds the hit.
  */

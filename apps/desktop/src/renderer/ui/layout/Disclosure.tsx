@@ -6,15 +6,18 @@ import styles from "./Disclosure.module.css";
 export interface DisclosureProps {
   /** What the folded part is about; always visible, a press on it unfolds. */
   label: ReactNode;
-  /** A few words at the end of the line that say how things stand inside, so one need not unfold to know. */
+  /**
+   * A few words at the end of the line that sum up the state of what is inside, so there is no need to unfold it to
+   * know.
+   */
   summary?: ReactNode;
   /** The part that unfolds. */
   children: ReactNode;
 }
 
 /**
- * A line that unfolds what lies below it: details one seldom needs, with a few words in the line that say how they
- * stand. The browser's `<details>`: it brings the keyboard, the state for a screen reader and the search in the page.
+ * A line that unfolds what is below it: details that are seldom needed, with a few words in the line that sum up their
+ * state. The browser's `<details>`: it brings the keyboard, the state for a screen reader and the search in the page.
  */
 export function Disclosure({ label, summary, children }: DisclosureProps) {
   return (

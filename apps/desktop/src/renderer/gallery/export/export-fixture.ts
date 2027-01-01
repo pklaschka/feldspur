@@ -133,7 +133,7 @@ export const CURRENT_EXPORT: LastSessionExport = {
   montageIdChange: { videoBlocks: false, textBlock: false },
 };
 
-/** The session as it is right after an export: everything lies in the folder and matches. */
+/** The session as it is right after an export: everything is in the folder and matches. */
 export const CURRENT_OVERVIEW: ExportStandInOptions["sessionExportOverview"] = {
   montageId: "FS-53SQ-NM6H-MSXX",
   plannedExportFiles: createPlannedExportFiles(CHOSEN_EXPORT_FILE_KINDS),
@@ -186,7 +186,7 @@ export function createPlannedExportFiles(keptExportFileKinds: readonly ExportFil
   });
 }
 
-/** The files of a running or ended export: the first `doneCount` lie in the folder, the next has `nextState`. */
+/** The files of a running or ended export: the first `doneCount` are in the folder, the next has `nextState`. */
 export function createExportFiles(doneCount: number, nextState: ExportFileState): ExportFileProgress[] {
   return CHOSEN_EXPORT_FILE_KINDS.map((exportFileKind, index) => ({
     exportFileKind,

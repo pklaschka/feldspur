@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Vorschau” (preview): the lead, the states that stand in the embedded viewer's place, and the connection to the
+ * Room “Vorschau” (preview): the lead, the states shown in place of the embedded viewer, and the connection to the
  * frame. The page inside the frame is not loaded here; a stand-in takes its place: the test says what the frame would
  * say (`sayFromFrame`) and reads what the room sent it (`getSentMessages`).
  */
@@ -317,7 +317,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
       type: "viewChanged",
       viewerViewState: createViewerViewState(600),
     });
-    // Then: the room remembers it as session time, and the shared playback stands there without playing
+    // Then: the room remembers it as session time, and the shared playback is at that time without playing
     const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 600);
     expect(preview.get().rememberedPreviewView).toEqual({
       positionPlainDateTimeMs,
@@ -361,7 +361,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
 
   it("switches to the montage that skips the gaps and keeps the session time", async () => {
     const { frameStandIn } = await openRoomWithFrame();
-    // Given: the frame stands at 0:44:07 of the montage in real time
+    // Given: the frame is at 0:44:07 of the montage in real time
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(44 * 60 + 7),
@@ -369,7 +369,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
     const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 44 * 60 + 7);
     // When: “Zwischenzeiten überspringen” is turned on
     await click(getGapSwitch());
-    // Then: the frame is started anew, since the other montage has another content
+    // Then: the frame is reloaded, since the other montage has different content
     expect(frameStandIn.location.reload).toHaveBeenCalledTimes(1);
     // When: the new frame is ready
     await sayFromFrame(frameStandIn, { type: "ready" });
@@ -642,7 +642,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
       await settle();
     });
     await sayFromFrame(frameStandIn, view);
-    // Then: the frame is started anew and gets nothing yet; nothing is remembered for the second session
+    // Then: the frame is reloaded and gets nothing yet; nothing is remembered for the second session
     expect(frameStandIn.location.reload).toHaveBeenCalledTimes(1);
     await sayFromFrame(frameStandIn, { type: "ready" });
     expect(getLoadMessages(frameStandIn)).toHaveLength(1);
@@ -778,7 +778,7 @@ describe("room “Vorschau”: a picture that fails", () => {
         sessionId === SESSION_ID ? Promise.resolve(SESSION_PREVIEW) : new Promise(() => {}),
     });
     await askForPicture(frameStandIn);
-    // When: another session opens in the same room, and the frame is started anew
+    // When: another session opens in the same room, and the frame is reloaded
     await act(async () => {
       history.push("/session/session-2/preview");
       await settle();
@@ -861,7 +861,7 @@ describe("room “Vorschau”: the pencil and the way back", () => {
 
   it("writes the place into the room's address before leaving, so going back finds it", async () => {
     const { frameStandIn, history } = await openRoomWithFrame();
-    // Given: the frame stands at 0:10:00 and has reported it
+    // Given: the frame is at 0:10:00 and has reported it
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(600),
@@ -893,7 +893,7 @@ describe("room “Vorschau”: the pencil and the way back", () => {
 
   it("comes back to the very line that was left, with what was searched for and the section of the time line", async () => {
     const { frameStandIn, history } = await openRoomWithFrame();
-    // Given: the frame stands at a photo's line, which is the current one
+    // Given: the frame is at a photo's line, which is the current one
     const sessionTranscriptEntryIndex = findLineIndex("source", true);
     const viewerViewState = {
       ...createViewerViewState(600),

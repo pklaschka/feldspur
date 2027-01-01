@@ -9,7 +9,7 @@
     position: relative;
     block-size: calc(var(--stroke-height) + 1lh);
     padding-block-start: var(--stroke-height);
-    /* Lies under the inside of the area above, not under its frame. */
+    /* As wide as the inside of the area above, without its frame. */
     margin-inline: var(--hairline);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
@@ -25,7 +25,7 @@
     white-space: nowrap;
     translate: -50% 0;
 
-    /* The stroke stands above the time, in its middle: exactly at the mark. */
+    /* The stroke is above the time, at its middle: exactly at the mark. */
     &::before {
       position: absolute;
       inset-block-end: 100%;

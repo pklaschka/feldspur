@@ -15,13 +15,13 @@ import styles from "./PlaybackTimeField.module.css";
  * (digits are enough, “1036” is 10:36) and Enter puts the playhead there. The command `focusPlaybackTime` (`G`) puts
  * the focus into it with what it shows selected, so typing replaces it, also from within the field. Enter keeps the
  * focus here, for another time; Esc leaves the field, and a time not confirmed with Enter is dropped. Empty while the
- * playhead stands nowhere.
+ * playhead has no position.
  *
  * @param props.onLeave Called on Esc: puts the focus where the keys of the room apply again.
  */
 export function PlaybackTimeField({ axisRange, onLeave }: { axisRange: AxisRange; onLeave: () => void }) {
   const { t } = useLingui();
-  // Read by the second, so the field is drawn anew once per second and not with every frame.
+  // Read in whole seconds, so the field re-renders once per second and not with every frame.
   const positionPlainTimeString = usePlayback((state) =>
     state.positionPlainDateTimeMs === null ? "" : toPlainTimeString(state.positionPlainDateTimeMs),
   );

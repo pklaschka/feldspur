@@ -36,7 +36,7 @@ describe("Project folder LIESMICH", () => {
         ],
       }),
     );
-    // Then: the column stands after the folder, and the second day has a dash in it
+    // Then: the column comes after the folder, and the second day has a dash in it
     expect(html).toContain(
       '<th scope="col">Ordner</th><th scope="col">Forschende im Feld</th><th scope="col">Montage-ID</th>',
     );

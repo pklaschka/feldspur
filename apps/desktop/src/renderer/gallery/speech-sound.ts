@@ -9,7 +9,7 @@ import type { Peaks } from "@feldspur/core/waveform";
 
 /** How a device recorded the sound (`createSpeechPeaks`). */
 export interface SpeechRecording {
-  /** Where the sound's moment 0 lies in the file, in ms from its start: right in a click of `CLICK_DURATION_MS`. */
+  /** Where the sound's moment 0 is in the file, in ms from its start: right in a click of `CLICK_DURATION_MS`. */
   soundStartMediaMs: number;
   /** How long the file is, in ms: before and after it there is nothing. */
   durationMs: number;

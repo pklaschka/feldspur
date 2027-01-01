@@ -1,8 +1,8 @@
 /**
  * What f4 and MAXQDA make of the session transcript (`packages/media/src/export/documents/f4-transcript.ts`), imitated on the finished
  * .docx. f4, as seen in an export of 24.12.2026: every line break begins a paragraph, images are left out, an early colon
- * ends the name of a speaker, and a time mark counts at the end of a paragraph behind some text. MAXQDA: what stands
- * behind a time mark belongs to the next line.
+ * ends the name of a speaker, and a time mark counts at the end of a paragraph behind some text. MAXQDA: what follows a
+ * time mark belongs to the next line.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscriptDocx } from "../../../src/export/documents/docx.ts";
@@ -103,7 +103,8 @@ describe("Session transcript in f4", () => {
     expect(f4Paragraphs.slice(f4Paragraphs.indexOf("Chronologie") + 2)).toEqual([
       "B1: Seit wann?",
       "I: Wirklich?",
-      // Typed otherwise than the speaker's name: whether f4 knows it as “I” is open, so the name of the line stands.
+      // Typed differently from the speaker's name: f4 may not recognize it as “I”, so the name of the line is put in
+      // front.
       "B1: I : Um 10:40?",
       "B1: Ja.",
       // Nobody speaks as “Gast” in this session transcript: f4 would count a speaker Feldspur does not know.
@@ -111,7 +112,7 @@ describe("Session transcript in f4", () => {
       "I: Gut. (A-01, 10:41:09 Uhr) #00:00:30-0#",
       "I: Danke.",
       "B1: Gern. (A-01, 10:41:09 Uhr) #00:00:40-0#",
-      // What a diary entry says is no transcript: there the name of the entry stands.
+      // What a diary entry says is no transcript: the name of the entry is put in front there.
       "Tagebuch T-01 · S. 3: Volltext: Gespräch",
       "Tagebuch T-01 · S. 3: I: Wirklich? (Block: A5, Testperson A, 10:42 Uhr, notiert, bezieht sich auf ca. 10:27–10:42 Uhr) #00:01:00-0#",
       "Ende: Ende der Montage",
@@ -152,7 +153,7 @@ describe("Session transcript in f4", () => {
       extra: { "Treff 9:45": "Tor 2\n10:00 Halle", Wetter: "sonnig" },
     });
     const f4Paragraphs = toF4Paragraphs(await getDocxParagraphs(sessionTranscript));
-    // Then: only names we chose stand before a colon
+    // Then: only names we chose come before a colon
     expect(findF4Misreadings(f4Paragraphs, ["B1", "Treff 9.45", "Wetter"])).toEqual([]);
     expect(f4Paragraphs).toEqual(
       expect.arrayContaining([

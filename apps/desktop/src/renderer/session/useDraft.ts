@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 
-/** What a field last handed to `save`: the value, and the text that stood in the field at that moment. */
+/** What a field last handed to `save`: the value, and the text that was in the field at that moment. */
 interface SentText {
   text: string;
   draft: string;

@@ -9,10 +9,10 @@ const ACTIVE_TRANSCRIPT_LINE_ATTRIBUTE = "data-active";
 
 /**
  * Marks the active line and lets the list of lines run along with the playback. The active line is the last one at or
- * before the point of the playback, whether it plays or stands; its row carries `data-active`. While it plays, the list
- * rolls so that row stays in view, unless the keyboard focus is in the list or `isFollowing` is off (the person rolled
- * the list themselves); while it stands, `useListScrollToTranscriptLines` rolls after a jump. The mark is set on the two rows concerned
- * straight in the document, from the player's reports: no line is drawn anew for it.
+ * before the point of the playback, whether it plays or is paused; its row carries `data-active`. While it plays, the
+ * list scrolls so that row stays in view, unless the keyboard focus is in the list or `isFollowing` is off (the person
+ * scrolled the list themselves); while it is paused, `useListScrollToTranscriptLines` scrolls after a jump. The mark is
+ * set on the two rows concerned directly in the document, from the player's reports: no line re-renders for it.
  *
  * @param listRef The scrolling element that holds the rows.
  * @param transcriptLines The lines of the open recording, sorted by their time mark.

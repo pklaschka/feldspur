@@ -26,7 +26,7 @@ const DEVICE_DIALOG_KEYS = {
   devicePersonDialog: "devicePersonDialog",
   /** The time zone of its clock and how its UTC timestamps are read. */
   deviceClockDialog: "deviceClockDialog",
-  /** The day its clock stood on, if that was wrong. */
+  /** The day its clock showed, if that was wrong. */
   deviceDateDialog: "deviceDateDialog",
   /** Putting its files under another device. */
   deviceMergeDialog: "deviceMergeDialog",

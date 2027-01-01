@@ -41,7 +41,7 @@ const PAGE_NUMBERING_LINK_SELECTOR = 'main button[aria-haspopup="dialog"]:not([c
 /** The button “Lupe” above the scan: the one toggle button with a key (the flags of the frames are toggles too). */
 const MAGNIFIER_BUTTON_SELECTOR = "main button[aria-pressed][aria-keyshortcuts]";
 
-/** Where the pointer stands on the scan page under the magnifier, as a fraction of the page's width. */
+/** Where the pointer is on the scan page under the magnifier, as a fraction of the page's width. */
 const POINTED_PAGE_FRACTION = 0.7;
 
 /** The link “Weiteren Rahmen ziehen” on the card of the selected entry: the one toggle button in the card. */

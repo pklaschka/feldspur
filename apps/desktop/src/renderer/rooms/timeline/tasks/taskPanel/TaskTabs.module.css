@@ -1,6 +1,6 @@
 /*
  * The tabs of the task panel (`TaskTabs.tsx`): the row itself looks like a segmented choice (`SegmentedNav` from `ui`);
- * here only where it stands in the head line and what its tooltips add.
+ * here only its place in the head line and what its tooltips add.
  */
 @layer app {
   /* Stays whole at the start of the head line: where the line gets narrow, tools and help go below it. */

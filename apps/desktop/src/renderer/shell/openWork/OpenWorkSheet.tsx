@@ -1,6 +1,6 @@
 /**
  * The list “Offen” of a session (`OpenWorkSheet`), with its parts: a row per open work item (`OpenWorkItemRow`) and a
- * row per note of the researcher (`NoteRow`). The parts exist only within the list and stand here with it.
+ * row per note of the researcher (`NoteRow`). The parts are used only within the list, so they are in the same file.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -16,7 +16,7 @@ import { getRoomPlace, getRoomPlaceAddress } from "../search/index.ts";
 import type { OpenWorkOfSession } from "./useOpenWork.ts";
 import styles from "./OpenWorkSheet.module.css";
 
-/** The stress marks of an open work item's sentence: what stands between `<0>` and `</0>` is drawn bold. */
+/** The stress marks of an open work item's sentence: what is between `<0>` and `</0>` is drawn bold. */
 const STRESS_MARK = /<0>(.*?)<\/0>/;
 
 /**

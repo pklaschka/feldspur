@@ -75,7 +75,7 @@ export function SessionMove(props: {
   );
 }
 
-/** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
+/** The dialog's form, recreated each time it opens, so nothing is chosen at first. */
 function SessionChoiceForm(props: {
   id: string;
   sources: readonly SourceView[];

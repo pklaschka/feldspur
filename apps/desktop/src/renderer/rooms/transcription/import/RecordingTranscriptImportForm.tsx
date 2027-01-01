@@ -199,7 +199,7 @@ function UntimedTranscriptLinesNote(props: { preview: RecordingTranscriptImportP
   );
 }
 
-/** Warns that some lines lie behind the end of the recording: a sign that the file belongs to another one. */
+/** Warns that some lines are after the end of the recording: a sign that the file belongs to another one. */
 function DroppedTranscriptLinesNote(props: { preview: RecordingTranscriptImportPreview; source: SourceView }) {
   const { t } = useLingui();
   const { droppedTranscriptLineCount } = props.preview;

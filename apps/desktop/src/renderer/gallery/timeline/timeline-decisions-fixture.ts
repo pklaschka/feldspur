@@ -1,15 +1,15 @@
 /**
  * The sessions of the gallery for the task “Zu entscheiden” of the room “Zeitachse”: decision points as the design
- * `zeitachse-pruefen` shows them, the same after V-03 was decided, a decision to look at anew, a group of similar
- * contradictions, and nothing left to decide. Shared by the states in `timeline-decisions.tsx` and
- * the tests of the task. All made up.
+ * `zeitachse-pruefen` shows them, the same after V-03 was decided, a decision to look at again, a group of similar
+ * contradictions, and nothing left to decide. Shared by the states in `timeline-decisions.tsx` and the tests of the
+ * task. All made up.
  */
 import type { EvidenceKind } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
 import type { DecisionView, DeviceView, EvidenceView, SessionView, SourceView } from "../../../shared/api/index.ts";
 import { createSourceView, getSessionPlainDateTimeMs, SESSION_VIEW } from "../fixtures/index.ts";
 
-/** How far the metadata of V-03 lie behind its file name: the video's length, 7:28. */
+/** How much later the metadata time of V-03 is than the one in its file name: the video's length, 7:28. */
 const CONFLICT_DIFFERENCE_MS = toMilliseconds({ minutes: 7, seconds: 28 });
 
 /** The three photos of the phone whose place was confirmed. */
@@ -107,7 +107,7 @@ export const VIEW_STALE: SessionView = {
 /** How many videos of the action camera share one contradiction. */
 const GROUP_SIZE = 40;
 
-/** Videos of an action camera set to the wrong hour: file name and metadata lie an hour apart in each. */
+/** Videos of an action camera set to the wrong hour: file name and metadata are an hour apart in each. */
 const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoIndex) => {
   const startPlainDateTimeMs = getSessionPlainDateTimeMs(11, videoIndex, 5);
   const video = createSourceView({
@@ -197,7 +197,9 @@ function createFileNameAndMetadata(source: SourceView): EvidenceView[] {
   ];
 }
 
-/** A piece of evidence that names `startPlainDateTimeMs` as the file's start, compared with where the file lies. */
+/**
+ * A piece of evidence that names `startPlainDateTimeMs` as the file's start, compared with where the file is placed.
+ */
 function createComparedEvidence(
   source: SourceView,
   given: { id: string; evidenceKind: EvidenceKind; startPlainDateTimeMs: number; chosen?: boolean },

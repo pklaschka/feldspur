@@ -83,8 +83,8 @@ function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
 }
 
 /**
- * Devices of one researcher as the list names them: a device is created anew in every session, so those with the same
- * name and kind count as one, with the sessions it was carried in.
+ * Devices of one researcher as the list names them: every session creates its own devices, so those with the same name
+ * and kind count as one, with the sessions it was carried in.
  */
 function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
   const groups = new Map<string, ResearcherView["devices"][number]>();

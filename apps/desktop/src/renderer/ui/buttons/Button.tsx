@@ -71,7 +71,7 @@ const VARIANTS = {
   default: styles.plain,
   /** The one action a view is about; once per view. */
   primary: styles.primary,
-  /** No border until hovered: for actions that stand back, in rows and bars. */
+  /** No border until hovered: for less prominent actions, in rows and bars. */
   ghost: styles.ghost,
   /** Something waits for a decision. */
   attention: styles.attention,

@@ -19,7 +19,7 @@
       background-color: var(--panel-2);
       box-shadow: none;
 
-      /* The heading of a box that only explains stands back, as in the design: a caption, not a title. */
+      /* The heading of a box that only explains is less prominent, as in the design: a caption, not a title. */
       & .heading {
         font-family: var(--font-ui);
         font-size: var(--text-label);

@@ -142,7 +142,7 @@ function NoScanMessage({ isContext }: { isContext: boolean }) {
 }
 
 /**
- * Which of the entry's frames is shown, at first its first one, with the scan and the scan page it lies on (each
+ * Which of the entry's frames is shown, at first its first one, with the scan and the scan page it is on (each
  * `undefined` without a scan).
  */
 function useShownFrame(sessionView: SessionView, diaryEntry: DiaryEntryView) {

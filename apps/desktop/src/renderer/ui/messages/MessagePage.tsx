@@ -17,7 +17,7 @@ export interface MessagePageProps {
   children: ReactNode;
 }
 
-/** Where a message page stands, each with the element it is. */
+/** Where a message page can be, each with the element it is rendered as. */
 const MESSAGE_PAGE_ELEMENTS = {
   /** No frame is around the message: it is the main content of the window. */
   main: "main",

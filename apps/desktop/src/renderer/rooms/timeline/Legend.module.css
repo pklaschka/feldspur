@@ -74,7 +74,7 @@
   }
 
   /* The term holds the sample too (a `<dl>` group takes only `<dt>` and `<dd>`): it covers the whole entry as a
-     subgrid, the sample in the first column over both lines, the name after it; the meaning lies in its second line. */
+     subgrid, the sample in the first column over both lines, the name after it; the meaning is in its second line. */
   .name {
     display: grid;
     grid-template-rows: subgrid;

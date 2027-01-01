@@ -160,8 +160,8 @@ export function getSessionEpisodes(
 }
 
 /**
- * The episodes for a montage. If recordings lie on the timeline but none of them counts as an episode, because their
- * sound is even throughout and passes for a pause (rain, a fan), the montage would show nothing of them: then the
+ * The episodes for a montage. If there are recordings on the timeline but none of them counts as an episode, because
+ * their sound is even throughout and passes for a pause (rain, a fan), the montage would show nothing of them: then the
  * recordings count as they ran, without pauses. What was cut out by hand stays out.
  */
 export function getMontageEpisodes(

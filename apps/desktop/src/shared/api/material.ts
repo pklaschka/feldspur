@@ -59,7 +59,7 @@ export interface SourceView {
   correctionMs: number;
   /**
    * Which clock the position's time comes from (`Placement.clock`, `packages/core/src/resolve.ts`): "device" = what the
-   * device's clock showed, corrected by its offset, so the file moves when the clock is synced anew; "reference" = a
+   * device's clock showed, corrected by its offset, so the file moves when the clock is synced again; "reference" = a
    * time that already is reference time (entered, announced, from an anchor, a diary note), which a new offset leaves
    * where it is. null = no position yet.
    */
@@ -172,7 +172,7 @@ export interface VolumeLevelsMeasurement {
 /** Decision on conflicting time evidence (`decidePlacement`). */
 export interface DecideInput {
   sourceId: string;
-  /** Evidence that should apply; null = confirm the position as it stands. */
+  /** Evidence that should apply; null = confirm the current position. */
   evidenceId: string | null;
   /** Position that was seen; if it has moved, nothing is stored. */
   expectedStartPlainDateTimeMs: number;
@@ -244,7 +244,7 @@ export interface Collecting {
 
 /**
  * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
- * without a time of day, stands before the chronology (issue #108). Context is not an open issue.
+ * without a time of day, listed before the chronology (issue #108). Context is not an open issue.
  */
 // union: the states of the time resolution (`PlacementStatus`), plus the one state only the view knows
 type SourcePlacementStatus = PlacementStatus | "context";

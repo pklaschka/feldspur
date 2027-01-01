@@ -111,8 +111,8 @@ interface SessionExportSurroundings {
 
 /**
  * Exports one session as the running export. If the export folder holds the shared LIESMICH (readme) of an earlier
- * export of all sessions, that is taken away before the first file changes, and written anew if afterwards every
- * session in the folder is current again.
+ * export of all sessions, that is taken away before the first file changes, and rewritten if afterwards every session
+ * in the folder is current again.
  *
  * @returns How it ended, also when it failed.
  * @throws `main/export-run.exportRunning` while another export runs.

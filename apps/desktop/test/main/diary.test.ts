@@ -67,7 +67,7 @@ describe("Typing up the diary", () => {
     expect(toPlainTimeString(first!.lookbackRange!.startPlainDateTimeMs)).toBe("14:00:00");
     expect(toPlainTimeString(second!.lookbackRange!.startPlainDateTimeMs)).toBe("14:08:00"); // 15 Min. Standard
     expect(second!.shortText).toBe("Streit am Käsestand");
-    // Then: the page stands from the first to the last noted-at time
+    // Then: the page spans the first to the last noted-at time
     const page = sessionView.sources.find((source) => source.id === p1.id)!;
     expect(toPlainTimeString(page.startPlainDateTimeMs!)).toBe("14:05:00");
     expect(toPlainTimeString(page.endPlainDateTimeMs!)).toBe("14:23:00");
@@ -79,7 +79,7 @@ describe("Typing up the diary", () => {
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).diaryEntry;
     addDiaryEntryFrame(store, diaryEntry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
     patchDiaryEntry(store, diaryEntry.id, { notedAtPlainTimeString: "15:00" });
-    // Then: it names both pages, and page 2 also lies on the axis
+    // Then: it names both pages, and page 2 is also on the axis
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.diaryEntries[0]!.frames.map((frame) => frame.sourceId)).toEqual([p1.id, p2.id]);
     expect(sessionView.sources.find((source) => source.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
@@ -97,7 +97,7 @@ describe("Typing up the diary", () => {
     addDiaryEntryFrame(store, diaryEntry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
     // When: a further frame is drawn for it on the right half of page 1
     addDiaryEntryFrame(store, diaryEntry.id, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 });
-    // Then: it stands between the two, in reading order
+    // Then: it is between the two, in reading order
     const frames = getSessionView(store, session.id).diaryEntries[0]!.frames;
     expect(frames.map((frame) => [frame.sourceId, frame.x])).toEqual([
       [p1.id, 0.05],
@@ -119,7 +119,7 @@ describe("Typing up the diary", () => {
     // When: the first scan is labelled as double page 11–12 and the numbering is counted on
     setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isScanSpread: null }]);
     continueScanPageNumbering(store, p1.id);
-    // Then: left comes before right, each with the half of the double page it stands on
+    // Then: left comes before right, each with the half of the double page it is on
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.frames[0]!.diaryPageLabel])).toEqual(
       [

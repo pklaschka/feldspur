@@ -1,6 +1,6 @@
 /**
  * Playback of the montage from the originals, for the embedded viewer: plays the recordings at the places where they
- * would stand in the montage video, with tags over the picture that say what runs. Nothing is rendered.
+ * would be in the montage video, with tags over the picture that say what runs. Nothing is rendered.
  *
  * To the viewer's script the playback looks like a `<video>` (`videoStandIn.ts`). Inside, a playhead of its own sets
  * the pace (`montagePlayheadController.ts`), and the media elements of the originals are kept in step with it
@@ -41,10 +41,10 @@ export interface MontagePreviewPlayer extends ViewerHost {
 
 /** What brings the originals and the tags on the stage to the playhead. */
 interface StageSync {
-  /** Brings picture, sound and tags to where the playhead stands now. */
+  /** Brings picture, sound and tags to where the playhead is now. */
   syncStage: () => void;
   /**
-   * Begins the warm-up where the playhead stands: it is held there until the originals start together. Only while the
+   * Begins the warm-up where the playhead is: it is held there until the originals start together. Only while the
    * playhead plays.
    */
   startStage: () => void;
@@ -64,8 +64,8 @@ const SYNC_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 const PREPARATION_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /**
- * Builds the stage (video cells, audio sources, tags over the picture) and returns the playback. It stands at the
- * start of the montage and never starts playing by itself.
+ * Builds the stage (video cells, audio sources, tags over the picture) and returns the playback. It is at the start of
+ * the montage and never starts playing by itself.
  */
 export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): MontagePreviewPlayer {
   const frameWindow = input.stageElement.ownerDocument.defaultView ?? window;
@@ -119,7 +119,7 @@ function createStageSync(
 ): StageSync {
   const { stageElement, montagePreview, montageOriginals, onUnplayable } = input;
   const montageStage = new MontageStage(stageElement, montagePreview);
-  /** What stands on the stage now: the moment, the cells of its videos, and how it is to run and sound. */
+  /** What is on the stage now: the moment, the cells of its videos, and how it is to run and sound. */
   const readStage = () => {
     const montageMoment = getMontageMomentAt(montagePreview, montagePlayheadController.positionMontageMs);
     const { isPlaying, playbackRate } = montagePlayheadController;

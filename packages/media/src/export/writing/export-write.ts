@@ -16,13 +16,13 @@ import { log } from "../../log.ts";
 interface WriteViaPartFileOptions {
   abortSignal?: AbortSignal;
   /**
-   * Called when the part file is complete and lies on the drive, right before each attempt to give it its name; what
-   * throws here keeps it from that. Between two attempts the person may have saved the file that lies there.
+   * Called when the part file is complete and on the drive, right before each attempt to give it its final name; an
+   * error thrown here prevents that. Between two attempts the person may have saved the file that is already there.
    */
   beforeReplacing?: () => void | Promise<void>;
 }
 
-/** What marks a part file; it stands before the extension, because ffmpeg recognizes the format by the extension. */
+/** What marks a part file; it comes before the extension, because ffmpeg recognizes the format by the extension. */
 const PART_FILE_MARK = ".feldspur-teil";
 
 /** Errors of a file briefly held by another program (virus scanner, sync client, network drive). */
@@ -49,8 +49,8 @@ export function getOutPath(outFolder: string, name: string): string {
 }
 
 /**
- * Creates a file via its part file. If `writePartFile` fails or is cancelled, what lay at `path` before stays as it was
- * and no part file is left.
+ * Creates a file via its part file. If `writePartFile` fails or is cancelled, the file that was at `path` before stays
+ * as it was and no part file is left.
  */
 export async function writeViaPartFile(
   path: string,
@@ -115,7 +115,7 @@ async function replaceFile(
   }
 }
 
-/** Waits until a file really lies on the drive, so that a power loss after renaming does not leave an empty file. */
+/** Waits until a file is really on the drive, so that a power loss after renaming does not leave an empty file. */
 async function flushFile(path: string): Promise<void> {
   const fileHandle = await open(path, "r+");
   try {

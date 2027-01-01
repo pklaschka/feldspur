@@ -36,8 +36,8 @@ export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<st
 }
 
 /**
- * The sources `ids` (the newly added ones) that lie on another day than the session, by day: a card with two days
- * of material was probably meant for two sessions. Files without a time say nothing and are left out.
+ * The sources `ids` (the newly added ones) that fall on another day than the session, by day: a card with two days of
+ * material was probably meant for two sessions. Files without a time say nothing and are left out.
  *
  * @param sessionPlainDateString The session's calendar day, “2026-09-14”.
  */
@@ -63,7 +63,7 @@ export function findOtherDates(
 
 /**
  * What reading could not find out about the files that were taken over, each with the source its file became or already
- * was (same checksum), so that the UI can tell whether the finding still stands. Files with the same content are one
+ * was (same checksum), so that the UI can tell whether the finding still applies. Files with the same content are one
  * file in the session, so each finding about it is said once, with the name of the first of them.
  *
  * @param plannedFiles What reading found, file by file.

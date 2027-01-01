@@ -23,7 +23,7 @@ export function ProjectPage() {
 }
 
 /**
- * An address below `/project` that names no part: the message stands where the part would be, beside the navigation.
+ * An address below `/project` that names no part: the message is shown where the part would be, beside the navigation.
  */
 export function ProjectPartNotFound() {
   return <NotFound inFrame />;

@@ -107,8 +107,8 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     if (autoStart) playback.play();
     else playback.pause();
   });
-  // Keeps the two in step: by the tempo of the right one while they are a little apart, else both start anew at points
-  // that lie together.
+  // Keeps the two in step: by the tempo of the right one while they are a little apart, otherwise by restarting both at
+  // points that belong together.
   const correctPairDrift = useEffectEvent(() => {
     if (!leftPlayer || !rightPlayer) return;
     const points = findPointsInStep(leftPlayer, rightPlayer, pair);

@@ -198,7 +198,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", ()
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
     expect(readdirSync(day.outFolder)).not.toContain(MANIFEST_NAME);
     expect(getRecord().isIncomplete).toBe(true);
-    // Then: the one after it goes through, and writes the video anew
+    // Then: the one after it goes through, and rewrites the video
     const actionsOfNextExport = getNextActions(day, settings);
     await exportDay(day, settings);
     expect(actionsOfNextExport.montageVideo).toBe("write");
@@ -237,7 +237,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", ()
   );
 
   it("stops the next export at a copy of an original that someone changes while the others are copied", async () => {
-    // Given: an export during which the person draws on the copy of the photo, once it lies there
+    // Given: an export during which the person draws on the copy of the photo, once it is there
     let photoCopyName: string | undefined;
     await exportDay(day, WITH_LIST, {
       onFolderStateChange: (folderState) => {

@@ -21,7 +21,7 @@ describe("the day in the session transcript", () => {
   });
 
   it("is left out while nobody knows the session's date, in the timeline and the facts too", () => {
-    // Given: a recording past midnight that lies only by a time of day typed before the day was known
+    // Given: a recording past midnight that is placed only by a time of day typed before the day was known
     const bodyHtml = getBodyHtml(Date.UTC(2026, 8, 14, 23, 45), true, { isDateUnknown: true });
     // Then
     expect(getDayTexts(bodyHtml)).toEqual([]);

@@ -15,7 +15,7 @@
   }
 
   .path {
-    /* On the line of heading and link: the text sets the baseline, the icon only stands at its middle. */
+    /* On the line of heading and link: the text sets the baseline, the icon is only centered on the line. */
     display: inline-flex;
     gap: var(--space-1);
     align-items: baseline;

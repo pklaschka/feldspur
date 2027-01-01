@@ -28,7 +28,7 @@ const pendingRequests = new Map<number, { resolve: (value: unknown) => void; rej
 const BRIDGE_TIMEOUT_MINUTES = 2;
 /** The same as a duration. */
 const BRIDGE_TIMEOUT_DURATION_MS = toMilliseconds({ minutes: BRIDGE_TIMEOUT_MINUTES });
-/** How long a page that was just loaded anew may take for a picture before it is asked again: it may not listen yet. */
+/** How long a page that was just reloaded may take for a picture before it is asked again: it may not listen yet. */
 const RELOADED_PAGE_TIMEOUT_DURATION_MS = toMilliseconds({ seconds: 10 });
 
 /** Pages that went away, per window: each entry counts how often its page crashed, was reloaded or closed. */
@@ -40,8 +40,8 @@ const windowPageGoneListeners = new Set<(webContents: WebContents) => void>();
 let nextRequestId = 1;
 
 /**
- * Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). A page that is loaded anew meanwhile is
- * asked again: an export without montage video goes on through a reload and must not lose a picture to it.
+ * Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). A page that is reloaded meanwhile is asked
+ * again: an export without montage video continues through a reload and must not lose a picture to it.
  */
 export function askRendererForImageRefJPEGs(webContents: WebContents, abortSignal: AbortSignal) {
   const askForImageRefJPEG = (source: { fileName: string }, imageRef: ImageRef, timeoutDurationMs?: number) =>
@@ -86,8 +86,8 @@ export function registerOverlayBridge(): void {
 
 /**
  * Has the UI draw the overlays, in chunks so the IPC messages stay small. Once the page has gone away, the montage
- * video ends with `surfaceGone`, also if nothing was asked of it at that moment: a page that has just been loaded anew
- * may not listen yet, and the request would wait for nothing.
+ * video ends with `surfaceGone`, also if nothing was asked of it at that moment: a page that has just been reloaded may
+ * not listen yet, and the request would wait for nothing.
  */
 export function askRendererForOverlays(webContents: WebContents, abortSignal: AbortSignal): OverlayRenderer {
   const askForChunk = (overlayHeader: OverlayHeader, frames: OverlayFrame[], format: MontageFormat) =>

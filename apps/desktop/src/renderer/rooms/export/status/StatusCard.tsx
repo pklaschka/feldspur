@@ -1,6 +1,6 @@
 /**
- * The frame of the card in the right column of the room “Ausgabe”, and the small parts its cards are made of. One
- * card stands there at a time and says how the export of the session stands; which one, the room's state decides.
+ * The frame of the card in the right column of the room “Ausgabe”, and the small parts its cards are made of. One card
+ * is shown there at a time and says what state the export of the session is in; the room's state decides which one.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode, Ref } from "react";
@@ -86,7 +86,7 @@ export function StatusCardNote(props: { className?: string; children: ReactNode 
  * A section of a status card with a small heading (`<h3>`, “Montage-ID dieses Stands”, “Seitdem geändert”) and what
  * follows it.
  *
- * @param props.captionDetail Stands behind the heading in the same line, set off with a dot; not part of the heading.
+ * @param props.captionDetail Comes after the heading on the same line, set off with a dot; not part of the heading.
  */
 export function StatusCardSection(props: { caption: ReactNode; captionDetail?: ReactNode; children: ReactNode }) {
   return (
@@ -111,7 +111,7 @@ export function StatusCardActions(props: { children: ReactNode }) {
  * The last of the actions of a card about an export that failed, was held or was cancelled: closes the card without
  * exporting anything, and the room shows the last export of the session again. It says “Abbrechen” on a card that
  * failed or was held, and “Verstanden” on that of a cancelled export: there nothing is left to cancel, and nothing
- * opened that could be closed. It stands in the place of a cross at the card's corner (Zuri, 26.12.2026).
+ * opened that could be closed. It takes the place of a cross at the card's corner (Zuri, 26.12.2026).
  */
 export function DismissOutcomeButton(props: { isExportCancelled?: boolean; onDismiss: () => void }) {
   return (

@@ -1,7 +1,7 @@
 /**
  * Brings the selected words of a text field into view, also where the field is as tall as its text and only the room
  * around it scrolls: the browser then brings the field into view as a whole, at its first line. No API tells where a
- * character of a `<textarea>` lies, so a hidden copy that ends with the selection is measured.
+ * character of a `<textarea>` is, so a hidden copy that ends with the selection is measured.
  *
  * @param field A field in the page whose selection holds the words.
  */
@@ -18,7 +18,7 @@ export function scrollToFieldSelection(field: HTMLTextAreaElement | HTMLInputEle
   field.style.scrollMarginBlock = "";
 }
 
-/** How high a text stands in a field, from the field's upper edge to the end of the text's last line, in CSS pixels. */
+/** The height of a text in a field, from the field's upper edge to the end of the text's last line, in CSS pixels. */
 function measureTextHeightPx(field: HTMLTextAreaElement, text: string): number {
   const fieldCopy = field.cloneNode() as HTMLTextAreaElement;
   fieldCopy.removeAttribute("id");

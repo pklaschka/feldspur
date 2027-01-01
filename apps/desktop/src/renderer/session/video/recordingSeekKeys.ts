@@ -9,7 +9,7 @@ export const KEY_STEP_DURATION_MS = toMilliseconds({ seconds: 1 });
 /** How far ← and → move the playback with Shift, in ms. */
 export const LARGE_KEY_STEP_DURATION_MS = toMilliseconds({ seconds: 5 });
 
-/** The keys of the slider and the point each asks for, from the point the playback stands at and the step. */
+/** The keys of the slider and the point each asks for, based on the point the playback is at and the step. */
 export const SEEK_KEY_TARGETS = {
   ArrowLeft: ({ positionMediaMs }, stepDurationMs) => positionMediaMs - stepDurationMs,
   ArrowDown: ({ positionMediaMs }, stepDurationMs) => positionMediaMs - stepDurationMs,

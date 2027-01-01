@@ -5,9 +5,9 @@
 import type { DeviceView, SessionView, SourceView } from "../../shared/api/index.ts";
 
 /**
- * Whether Feldspur only assumes where a file lies: the time axis draws it dashed (hollow for a photo) until its
+ * Whether Feldspur only assumes where a file is placed: the time axis draws it dashed (hollow for a photo) until its
  * device's clock is synced or the researcher confirms the place. A file without a place at all (`unplaced`) is not
- * uncertain, it lies nowhere.
+ * uncertain, it is not on the axis.
  */
 export function isPlacementUncertain(source: SourceView): boolean {
   return source.placementStatus === "check";

@@ -43,7 +43,7 @@ type SeekBarPointing =
 interface PointedSeekBarPosition {
   /** The position, in ms from the start of the file. */
   mediaMs: number;
-  /** How far from it the mark of a transcript line may stand to count as pointed at, in ms. */
+  /** How far from it the mark of a transcript line may be to count as pointed at, in ms. */
   transcriptLineMarkReachDurationMs: number;
 }
 
@@ -58,7 +58,7 @@ interface SeekBarPointerPlace {
 /** How far beside the mark of a transcript line the pointer may be to point at that line, in CSS pixels. */
 const TRANSCRIPT_LINE_MARK_REACH_PX = 4;
 /**
- * How far from the playhead a transcript line's mark may stand to count as pointed at by the keyboard: half a step of ←
+ * How far from the playhead a transcript line's mark may be to count as pointed at by the keyboard: half a step of ←
  * and →.
  */
 const KEYBOARD_TRANSCRIPT_LINE_MARK_REACH_DURATION_MS = KEY_STEP_DURATION_MS / 2;
@@ -108,7 +108,7 @@ export function SeekBarPointerTooltip(props: SeekBarPointerTooltipProps) {
 
 /**
  * Which position of the seek bar is pointed at: the one under the pointer while it is over the seek bar, and for the
- * keyboard the one the playback stands at while the seek bar has the focus or is moved by its keys.
+ * keyboard the one the playback is at while the seek bar has the focus or is moved by its keys.
  *
  * @returns `seekBarPointing` for the `SeekBarPointerTooltip`, `followPointer` for the seek bar's pointer moves,
  *   `pointAtPlayhead` for its keys, and the further handlers to spread on the seek bar.
@@ -209,9 +209,9 @@ function PointedSeekBarPositionText(props: {
 }
 
 /**
- * Where the playhead stands, in ms from the start of the file, for the tooltip of the keyboard: exactly while the
- * playback is paused, so the tooltip stands on the playhead and finds the transcript line marked there; in whole
- * seconds while it plays, so the seek bar is drawn anew once a second and not with every frame.
+ * Where the playhead is, in ms from the start of the file, for the tooltip of the keyboard: exactly while the playback
+ * is paused, so the tooltip is at the playhead and finds the transcript line marked there; in whole seconds while it
+ * plays, so the seek bar re-renders once a second and not with every frame.
  */
 function usePlayheadMediaMs(playback: VideoLightboxPlayback): number {
   return useSyncExternalStore(playback.subscribe, () => {

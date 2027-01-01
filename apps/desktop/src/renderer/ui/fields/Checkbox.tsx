@@ -1,6 +1,7 @@
 /**
  * Checkbox and radio buttons: choices that apply together with the form around them (where a change applies at once,
- * use `Switch`). Native controls, drawn in `Checkbox.module.css`; the label stands behind the control and is part of the target.
+ * use `Switch`). Native controls, drawn in `Checkbox.module.css`; the label comes after the control and is part of the
+ * target.
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import styles from "./Checkbox.module.css";

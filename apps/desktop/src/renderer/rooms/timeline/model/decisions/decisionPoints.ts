@@ -23,7 +23,7 @@ export type DecisionPoint =
       group: ConflictGroupView | null;
       /** All files of the decision point: one, or those of the group that still wait. */
       sources: readonly SourceView[];
-      /** How far the times lie apart, without sign: the list sorts by it. */
+      /** How far apart the times are, without sign: the list sorts by it. */
       distanceMs: number;
     }
   | { kind: "untimed"; id: string; source: SourceView }
@@ -43,14 +43,18 @@ export type InspectedDecisionPoint = Extract<DecisionPoint, { kind: "conflict" |
  * are what “Nächster Punkt” steps through.
  */
 const DECISION_POINT_KINDS = {
-  /** Time evidence of a file names different times, or did so anew since a decision; also several files as a group. */
+  /**
+   * Time evidence of a file names different times, or has come to do so again since a decision; also several files as a
+   * group.
+   */
   conflict: { isOpen: true },
   /** A file without a time of day. */
   untimed: { isOpen: true },
   /** A file whose place is uncertain for a reason no clock settles: the researcher looks and confirms it. */
   uncertain: { isOpen: true },
   /**
-   * Files that lie uncertain until their device's clock is synced: the task “Uhren” settles them, so they do not count.
+   * Files whose place is uncertain until their device's clock is synced: the task “Uhren” settles them, so they do not
+   * count.
    */
   waitsForClock: { isOpen: false },
   /** A file whose place the researcher decided or confirmed; kept to look at and to take back. */

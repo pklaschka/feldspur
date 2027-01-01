@@ -113,7 +113,8 @@ function StaleReasonList(props: { lastExport: LastSessionExport; sessionId: stri
 }
 
 /**
- * The link “Trotzdem alles neu schreiben” with its tooltip: exports everything anew, also the montage video.
+ * The link “Trotzdem alles neu schreiben” with its tooltip: exports everything from scratch, including the montage
+ * video.
  *
  * @param props.renderDurationMs How long rendering the montage video takes; `null`: not known, the tooltip leaves it
  *   out.

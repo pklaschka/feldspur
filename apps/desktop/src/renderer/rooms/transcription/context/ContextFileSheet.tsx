@@ -1,6 +1,6 @@
 /**
- * The sheet of a file kept as context in the room “Transkription”: a photo, a PDF or a scan that stands in the
- * session transcript without a time. The design shows no screen for it; it follows the diary transcription sheet.
+ * The sheet of a file kept as context in the room “Transkription”: a photo, a PDF or a scan that appears in the session
+ * transcript without a time. The design shows no screen for it; it follows the diary transcription sheet.
  */
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -185,7 +185,7 @@ function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
   };
 }
 
-/** Whether the title is where the search found something; the words may stand only in the text the file holds. */
+/** Whether the title is where the search found something; the words may be only in the text the file holds. */
 function holdsSearchedWord(title: string, searchQuery: string | null) {
   return searchQuery !== null && countSearchedWordsSideBySide(title, searchQuery) > 0;
 }

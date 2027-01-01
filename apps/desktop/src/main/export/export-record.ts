@@ -1,8 +1,8 @@
 /**
- * The record of a session's export into a folder in the project file (`ExportRecord`), kept while an export writes: from the
- * first file on it counts as incomplete, with every file it says what lies in the folder, and only the finished export
- * makes it complete. So neither a cancel nor an error nor a crash leaves a mixed folder as “aktuell” (current), and the
- * next export still knows what it may leave there.
+ * The record of a session's export into a folder in the project file (`ExportRecord`), kept while an export writes:
+ * from the first file on it is marked incomplete, with every file it is updated to say what is in the folder, and only
+ * the finished export marks it complete. So neither a cancel nor an error nor a crash leaves a mixed folder as
+ * “aktuell” (current), and the next export still knows what it may leave there.
  *
  * It cannot be undone and is not research data: stored outside the history in the project file.
  */
@@ -67,7 +67,7 @@ export function createExportRecordSaver(store: ProjectStore, exportStart: Export
     previousExport,
     /** The first file is about to change: from now on the folder holds an unfinished export. */
     noteWriting: () => saveIncomplete(previousExport ?? EMPTY_FOLDER_STATE),
-    /** What lies in the folder now, from this export and the one before (`onFolderStateChange` of the exporter). */
+    /** What is in the folder now, from this export and the one before (`onFolderStateChange` of the exporter). */
     noteFolderState: (exportFolderState: ExportFolderState) => {
       try {
         saveIncomplete(exportFolderState);

@@ -97,8 +97,8 @@ function useTagEntries(value: readonly string[], onChange: (tags: string[]) => v
   const { t } = useLingui();
   // What is being typed and is no mark yet. It is part of `value` from the first letter on.
   const [typedText, setTypedText] = useState("");
-  // Whether what is being typed stands at the end of `value`. Not when it repeats an entry: then `value` holds only
-  // the marks, and its last one must not be taken for the typing.
+  // Whether what is being typed is at the end of `value`. Not when it repeats an entry: then `value` holds only the
+  // marks, and its last one must not be taken for the typing.
   const [isTypedTextCounted, setIsTypedTextCounted] = useState(false);
   const typedTag = typedText.trim().replace(/\s+/g, " ");
   const tags = isTypedTextCounted && typedTag && value.at(-1) === typedTag ? value.slice(0, -1) : [...value];

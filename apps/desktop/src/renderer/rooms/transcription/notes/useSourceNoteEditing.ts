@@ -14,7 +14,7 @@ import { type AfterSourceNoteSaving, sourceNoteEdits } from "./sourceNoteEdits.t
 import { useSourceNoteChange } from "./useSourceNoteChange.ts";
 
 /**
- * A stored note while it stands as fields (`sourceNoteEdits`): what is typed and set stays a draft until the project
+ * A stored note while it is open as fields (`sourceNoteEdits`): what is typed and set stays a draft until the project
  * has it, and a stored value from elsewhere (undo) takes the draft's place. What is not stored when the fields
  * disappear with their recording is stored then.
  *

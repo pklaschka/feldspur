@@ -1,8 +1,9 @@
 /**
  * Room “Ausgabe” (export): the folder a session is written into. At the top the bar “Ausgabeordner”, below it two
- * columns: on the left the sheet with the list of files and the video settings, on the right the card that says how
- * the export stands (never exported, stale, running, finished, failed …) with the links below it. This file fetches
- * the data, chooses the state (`exportRoomState.ts`) and puts the parts together; `ExportRoomContent.tsx` draws them.
+ * columns: on the left the sheet with the list of files and the video settings, on the right the card that says what
+ * state the export is in (never exported, stale, running, finished, failed …) with the links below it. This file
+ * fetches the data, chooses the state (`exportRoomState.ts`) and puts the parts together; `ExportRoomContent.tsx` draws
+ * them.
  */
 import { Trans } from "@lingui/react/macro";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
@@ -14,10 +15,10 @@ import { ExportRoomContent } from "./ExportRoomContent.tsx";
 import styles from "./Room.module.css";
 
 /**
- * The room “Ausgabe” of a session. While it asks what it shows, a placeholder stands in the columns' place; if that
- * fails, the error. The last answer stays while the room asks again (after every change of the session or the
- * defaults, and each time it opens, since the folder changes without Feldspur). Reads the session's view itself; the
- * route has loaded it.
+ * The room “Ausgabe” of a session. While it asks what it shows, a placeholder takes the columns' place; if that fails,
+ * the error does. The last answer stays while the room asks again (after every change of the session or the defaults,
+ * and each time it opens, since the folder changes without Feldspur). Reads the session's view itself; the route has
+ * loaded it.
  */
 export function ExportRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();

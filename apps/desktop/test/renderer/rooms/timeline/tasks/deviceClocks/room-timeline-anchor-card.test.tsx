@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, set anchors on the time axis (`apps/desktop/src/renderer/rooms/timeline`): where their marks
- * lie, what the card of an anchor says, and deleting an anchor from it.
+ * Room “Zeitachse”, set anchors on the time axis (`apps/desktop/src/renderer/rooms/timeline`): where their marks are,
+ * what the card of an anchor says, and deleting an anchor from it.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AnchorView, DeviceView, SessionView } from "../../../../../../src/shared/api/index.ts";
@@ -64,7 +64,7 @@ describe("the points of set anchors on the tracks", () => {
   });
 
   it("lets each point say where on the axis the other one lies, apart when the anchor disagrees with the clocks", () => {
-    // Given: the camera's point lies a minute later than the recorder's, as with an overdetermined clock
+    // Given: the camera's point is a minute later than the recorder's, as with an overdetermined clock
     const sessionView = {
       ...SESSION_VIEW,
       anchors: [createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } })],

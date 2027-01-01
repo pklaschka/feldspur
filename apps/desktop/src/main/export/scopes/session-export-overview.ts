@@ -52,7 +52,7 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
   const montageFormat = getMontageFormat(exportSettings);
   const { montageId } = sessionTranscript.header;
 
-  // 3. Find the last export: the one in the target folder, and the newest one if that lies elsewhere.
+  // 3. Find the last export: the one in the target folder, and the newest one if that is elsewhere.
   const { recordInFolder, recordElsewhere } = findLastExportRecords(store, sessionId, sessionExportFolder);
 
   // 4. Put together what the room shows, with estimates for the next export and the last one compared with the session.
@@ -113,7 +113,7 @@ export function getNextSessionExport(
   // The defaults keep the choice of audio tracks while the montage video is off; `settings` does not.
   const montageVideoBytes = sizeEstimate.video + (projectExportDefaults.deviceTracks ? sizeEstimate.deviceTracks : 0);
   const originalsBytes = countOriginalsBytes(sessionTranscript.timelineInput.sources);
-  // The plan knows what lies in the folder; what does not lie there yet is estimated here.
+  // The plan knows what is in the folder; what is not there yet is estimated here.
   const estimatedBytes: Partial<Record<PlannedExportFile["exportFileKind"], number>> = {
     montageVideo: montageVideoBytes,
     originals: originalsBytes,
@@ -213,8 +213,8 @@ function getSizeBytesByExportFileKind(exportRecord: ExportRecord): LastSessionEx
 }
 
 /**
- * The session's last export into the export folder, and its last one at all if that went elsewhere: a folder the person
- * chose anew holds nothing of the session yet, whatever lies in the one before.
+ * The session's last export into the export folder, and its last one at all if that went elsewhere: a newly chosen
+ * folder contains nothing of the session yet, whatever is in the previous one.
  */
 function findLastExportRecords(store: ProjectStore, sessionId: string, sessionExportFolder: string | null) {
   const newestRecord = store.getExportRecord(sessionId);

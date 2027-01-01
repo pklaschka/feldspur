@@ -53,10 +53,10 @@ export interface FileRowProps {
 /**
  * One row of a device's table of files: a box to choose it, short label, file name (for a photo or an image scan with
  * a larger preview while the pointer rests on it or the keyboard is on the box, `FileNameWithPicturePreview`), length,
- * position on the timeline, what that position rests on, how the original stands, and the file's menu (`FileMenu`). A
- * file without a time of day and one whose time evidence is in conflict say so with a badge; the one without a time
- * also offers what to do about it (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the
- * columns are fixed there.
+ * position on the timeline, what that position is based on, the state of the original, and the file's menu
+ * (`FileMenu`). A file without a time of day and one whose time evidence is in conflict say so with a badge; the one
+ * without a time also offers what to do about it (`UntimedLinks`). Use it inside the `<tbody>` of the table in
+ * `DeviceCard`; the columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { source } = props;
@@ -209,7 +209,7 @@ function BasisCell(props: { source: SourceView; linkedFileLabel: string; session
         </span>
       )}
       {basisText && i18n._(basisText)}
-      {/* Only a file that lies by its device's clock moves with the clock's offset, as the main process says. */}
+      {/* Only a file placed by its device's clock moves with the clock's offset, as the main process says. */}
       {source.placementClock === "device" && source.correctionMs !== 0 && (
         <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">
           , Uhr korrigiert
@@ -221,7 +221,7 @@ function BasisCell(props: { source: SourceView; linkedFileLabel: string; session
   );
 }
 
-/** Where the file lies on the timeline: a time of day, a range, or why it has none. */
+/** Where the file is on the timeline: a time of day, a range, or why it has none. */
 function PlacementCell(props: { source: SourceView }) {
   const { placementStatus, startPlainDateTimeMs, endPlainDateTimeMs } = props.source;
   if (placementStatus === "context") {

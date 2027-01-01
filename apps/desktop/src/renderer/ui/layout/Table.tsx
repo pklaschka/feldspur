@@ -3,7 +3,7 @@
  * `<table>` (Modern Web Guidance, “responsive-table”), so screen readers tell row and column; the content is plain
  * `<thead>`, `<tbody>`, `<tr>`, `<th>` and `<td>`, which get their look here.
  *
- * - Numbers and times stand right-aligned with `data-align="end"` on the cell.
+ * - Numbers and times are right-aligned with `data-align="end"` on the cell.
  * - The chosen row carries `aria-current="true"`; what chooses it is a button or link inside the row.
  * - With `maxHeight` the table scrolls inside itself and keeps its head in view. It is then a named region; while it
  *   really scrolls, the keyboard reaches it in order to scroll it.

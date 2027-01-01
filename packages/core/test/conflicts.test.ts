@@ -38,7 +38,7 @@ describe("rounding and uncertainty", () => {
   });
 
   it("2: a rounded-up minute is rounding, not a contradiction", () => {
-    // When: the metadata lie in the same minute, the file name fits
+    // When: the metadata fall in the same minute, the file name fits
     const ok = createPhoto(
       [
         { id: "exif", evidenceKind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 58) },
@@ -47,7 +47,7 @@ describe("rounding and uncertainty", () => {
       known,
     );
     expect(getVerdict(ok.of("name"))).toBe("agrees");
-    // When: the metadata lie 8 s after the minute, it is rounding, not a contradiction
+    // When: the metadata are 8 s after the minute, it is rounding, not a contradiction
     const scenario = createPhoto(
       [
         { id: "exif", evidenceKind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 33, 8) },

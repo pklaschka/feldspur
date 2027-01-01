@@ -134,7 +134,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   `(
     "shows a search hit in the full text while “$chosenEntryMode” is chosen, and selects the word once the entry mode is chosen",
     async ({ chosenEntryMode, shownText }) => {
-      // Given: the search finds a word of the full text, but the entry stands with another form
+      // Given: the search finds a word of the full text, but the entry is shown in another form
       const { history, patchDiaryEntry } = await openSheet(
         OPEN_DIARY_ENTRY_ID,
         getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
@@ -150,7 +150,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
       await settleAfter(() => history.push(history.location.href, createDiarySearchHitState("feuerwehr brunnen")));
       await press({ key: "Shift" });
 
-      // Then: the word stands in a note, and nothing is changed by itself
+      // Then: the word is shown in a note, and nothing is changed by itself
       const getMarks = () => [...getSheet().querySelectorAll("mark")].map((mark) => mark.textContent);
       expect(getSheet().textContent).toContain("Der Treffer steht im Volltext:");
       expect(getMarks()).toEqual(["Brunnen"]);
@@ -169,7 +169,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   );
 
   it("selects the whole phrase of a search, and points to the entry mode where it stands together", async () => {
-    // Given: the words stand apart in “Volltext”, which is chosen, and side by side in “Kurzform”
+    // Given: the words are apart in “Volltext”, which is chosen, and side by side in “Kurzform”
     const { history } = await openSheet(
       OPEN_DIARY_ENTRY_ID,
       getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
@@ -185,7 +185,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     // When
     await settleAfter(() => history.push(history.location.href, createDiarySearchHitState("tür farben der")));
 
-    // Then: the field selects what stands together there, the note shows the better place
+    // Then: the field selects the words that are together there, the note shows the better place
     expect(getSelectedText()).toBe("der Tür");
     expect(getSheet().textContent).toContain("Der Treffer steht in der Kurzform:Skizze: Farben der Tür");
 
@@ -227,7 +227,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it("Esc belongs to what lies open on top and leaves the text field only with the next press", async () => {
-    // Given: something lies open on top while the text has the focus
+    // Given: something is open on top while the text has the focus
     await openSheet();
     const dialog = document.createElement("dialog");
     dialog.setAttribute("open", "");
@@ -502,7 +502,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it("opens the scan in the lightbox as in the other rooms: at the page of the frame, with the scan's pages to page through", async () => {
-    // Given: T-02 · 2, whose first frame lies on the first scan page and whose second on the next
+    // Given: T-02 · 2, whose first frame is on the first scan page and whose second on the next
     await openSheet();
 
     // When

@@ -130,7 +130,7 @@ function useProjectChangeAdoption(
   const { diaryEntryMode, shortText, fullText, title, isTranscribed } = diaryEntry;
   // Takes over the entry from the project unless it is what this sheet stored.
   const adoptProjectChange = useEffectEvent(() => {
-    // From the cache, not from the last rendering: that one may lie one own save behind.
+    // From the cache, not from the last rendering: that one may be one of our own saves behind.
     const sessionView = queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey);
     const latestDiaryEntry = sessionView?.diaryEntries.find((candidate) => candidate.id === diaryEntry.id);
     if (!latestDiaryEntry) return;

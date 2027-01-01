@@ -65,7 +65,7 @@ export function MaterialVideoLightbox({ source, sessionView, onClose, onSearchOr
       recordingDurationMs={loadedDurationMs ?? source.durationMs ?? 0}
       canPlay={canPlay}
       videoLoadState={videoLoadState}
-      // The picture is mounted anew and loads its file once more.
+      // The picture is remounted and loads its file again.
       onRetry={() => setVideoLoadState("loading")}
       onSearchOriginals={onSearchOriginals}
     >
@@ -82,7 +82,7 @@ export function MaterialVideoLightbox({ source, sessionView, onClose, onSearchOr
   );
 }
 
-/** The picture of the video, which plays with its own sound. Every time it is mounted it reads the file anew. */
+/** The picture of the video, which plays with its own sound. Every time it is mounted it reads the file again. */
 function VideoWithOwnPlayback(props: {
   source: SourceView;
   videoPlayback: VideoElementPlayback;

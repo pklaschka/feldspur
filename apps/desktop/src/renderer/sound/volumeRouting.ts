@@ -39,7 +39,7 @@ const LIMITER = { ratio: 20, kneeDb: 0, attackSeconds: 0.005, releaseSeconds: 0.
 
 /**
  * The routing of each player that `applyVolume` handed to Web Audio. Kept after `releaseVolume` as well: Web Audio
- * takes a player only once in its life, so a released player that sounds again is connected anew through it.
+ * accepts a player only once in its life, so a released player that plays again is reconnected through it.
  */
 const routingsByPlayer = new WeakMap<HTMLMediaElement, PlayerRouting>();
 
@@ -132,7 +132,7 @@ export function applyVolume(player: HTMLMediaElement, appliedVolume: AppliedVolu
 
 /**
  * Sets how loud a player is heard, on top of the volume of its recording. Behind the routing and not with the player's
- * own `volume`, which lies before it: there the compressor and the limiter would make up for most of it, and a raised
+ * own `volume`, which comes before it: there the compressor and the limiter would make up for most of it, and a raised
  * recording would stay as loud until the sound falls below their threshold.
  *
  * Call it after `applyVolume`, which decides whether the player has a routing.

@@ -49,7 +49,7 @@
     user-select: none;
   }
 
-  /* Where one is stands next to the thumbnail pager, the keys at the window's edge. */
+  /* The number of the current picture is next to the thumbnail pager, the keys are at the window's edge. */
   .footerEnd {
     display: flex;
     grid-row: 1;

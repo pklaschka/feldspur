@@ -138,7 +138,7 @@ describe("the start of several sounds together", () => {
     expect(media.map((medium) => medium.playCount)).toEqual([0, 0]);
     // When: it is loaded
     const hasBegun = runUntil(300, () => jointStart.update(performance.now()), media);
-    // Then: both run, and stand at the same point
+    // Then: both run, and are at the same point
     expect(hasBegun).toBe(true);
     expect(media.map((medium) => medium.playCount)).toEqual([1, 1]);
     expect(fast.medium.currentTime).toBe(slow.medium.currentTime);

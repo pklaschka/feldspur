@@ -139,7 +139,7 @@ describe("The answer for the room “Vorschau”", () => {
   });
 });
 
-/** Adds a file of a device; with a time of day it lies there, in reference time or by the clock of its device. */
+/** Adds a file of a device; with a time of day it is placed there, in reference time or by the clock of its device. */
 function addSource(
   id: string,
   sourceKind: "audio" | "photo" | "diary",

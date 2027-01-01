@@ -16,7 +16,9 @@ import { getPhotosOfSubject, getPhotoSubjects } from "./photoSubjectOrder.ts";
 export interface TranscriptionSubjectSearch {
   /** Id of a recording to transcribe, of a photo (also one below another in a stack), or of a file kept as context. */
   source?: string;
-  /** Point in the recording in ms from the start of the file, at which the playback stands on arrival. */
+  /**
+   * Point in the recording in ms from the start of the file, that the playback jumps to when this address is opened.
+   */
   at?: number;
   /** Id of a diary entry to type up; a context item with an entry (a frame, or a text without a scan) is one too. */
   diaryEntry?: string;

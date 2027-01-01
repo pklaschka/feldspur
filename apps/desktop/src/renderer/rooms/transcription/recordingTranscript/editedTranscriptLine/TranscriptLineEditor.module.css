@@ -1,6 +1,6 @@
 /*
  * The fields of the edited line (`TranscriptLineEditor.tsx`), in the row's columns for speaker and text; the buttons
- * stand below the text at its right end.
+ * are below the text at its right end.
  */
 @layer app {
   .transcriptLineEditor {

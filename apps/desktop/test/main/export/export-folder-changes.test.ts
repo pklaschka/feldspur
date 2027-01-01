@@ -1,6 +1,6 @@
 /**
  * “Ausgeben” (export) step while folders and names change (`apps/desktop/src/main/export/export-folder.ts`): what the person
- * put into a folder stays, what lies in other export folders stays, and every place of the UI speaks of the same last
+ * put into a folder stays, what is in other export folders stays, and every place in the UI refers to the same last
  * export. Needs ffmpeg, otherwise skipped.
  */
 import {
@@ -297,7 +297,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
 
   it("never stops on the way through export, export again, cancelled export, renamed session, export again", async () => {
     const exportSettings = { ...SETTINGS, originals: true, roCrate: true };
-    /** Cancels once the first file of the export lies in the folder. */
+    /** Cancels once the first file of the export is in the folder. */
     const cancelExport = async () => {
       const { webContents } = openExportWindow(setWindow, (exportRun) => {
         if (exportRun?.exportProgress?.exportFiles?.some(({ state }) => state === "done")) abortExport();

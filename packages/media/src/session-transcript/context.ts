@@ -112,7 +112,7 @@ export function getLabelledContextItems(
         images: source.sourceKind === "photo" ? [source, ...furtherImages].map(toImageRef) : [],
       };
     }
-    // Otherwise a diary entry. Device and person come from the scan its first frame lies on.
+    // Otherwise a diary entry. Device and person come from the scan its first frame is on.
     const diaryEntry = diaryEntries.get(item.diaryEntryId!)!;
     const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
     const scan = first?.mainImageId ? sourceById.get(first.mainImageId) : first;

@@ -215,7 +215,7 @@ describe("another export folder", () => {
   });
 
   it("says what it deletes in a folder that holds an export the project does not remember", async () => {
-    // Given: Feldspur's files lie in the folder without a record, for example from before it kept one per folder
+    // Given: Feldspur's files are in the folder without a record, for example from before it kept one per folder
     const { plannedExportFiles } = CURRENT_OVERVIEW as { plannedExportFiles: { exportFileKind: string }[] };
     await openRoom({
       projectExportDefaults: { readme: false },

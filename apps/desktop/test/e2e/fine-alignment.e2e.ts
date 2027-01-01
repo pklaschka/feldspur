@@ -211,7 +211,7 @@ async function clickOnStrip(soundPlaceMs: number) {
   await placeSlider.click({ position: { x: clapPx + CLICK_BESIDE_PX, y: height / 2 } });
 }
 
-/** Waits until the strip stands at a clap of the sound recording. */
+/** Waits until the strip is at a clap of the sound recording. */
 async function waitForPlace(clapMs: number) {
   const readPlaceMs = async () => FIRST_ANCHOR_DIFFERENCE_MS + Number(await placeSlider.getAttribute("aria-valuenow"));
   const deadlineMs = performance.now() + PLACE_TIMEOUT_MS;

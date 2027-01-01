@@ -6,7 +6,7 @@
  * original that is not at its place or does not play.
  *
  * The tags are elements of the page, not part of the picture: they keep one size for reading, however large the
- * picture is, also in full screen. Their look stands with the viewer's
+ * picture is, also in full screen. Their look is defined with the viewer's
  * (`packages/media/src/viewer/style/stageTags.css`).
  */
 import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "@feldspur/media/clock-word";
@@ -178,7 +178,7 @@ export class MontageStage {
   }
 
   /**
-   * What stands on the stage while no video runs: the card of a skipped gap with its text, or that there is only
+   * What is shown on the stage while no video runs: the card of a skipped gap with its text, or that there is only
    * sound (with the recordings that sound at the bottom left) or no recording at all.
    */
   #createElementsWithoutPicture(

@@ -60,7 +60,7 @@ export function DecisionsTask() {
 
 /**
  * The filters, the list of decision points with what its rows do (`useDecisionPointActionsMutation`), the key hint and
- * the dialog “Uhrzeit eintragen”. An error of a change stands above the list until the next change.
+ * the dialog “Uhrzeit eintragen”. The error of a failed change is shown above the list until the next change.
  */
 function DecisionPointList({ sessionView, decisionPointNavigation }: DecisionPointListProps) {
   const { t } = useLingui();

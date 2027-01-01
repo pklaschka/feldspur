@@ -4,9 +4,9 @@
  * the export.
  *
  * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a range of plain times
- * in ms since midnight of each session's own date, so 10:00 stands at the same place in every row even though the
- * days differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place
- * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.startFromDayStartMs`, 100 % is
+ * in ms since midnight of each session's own date, so 10:00 is at the same place in every row even though the days
+ * differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place in the
+ * track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.startFromDayStartMs`, 100 % is
  * `axis.endFromDayStartMs`.
  *
  * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/dataset/field-calendar.shared.ts`), with their
@@ -17,7 +17,7 @@
  *
  * **Columns:** the list (`.days` in `FieldCalendar.module.css`) sets the grid with named lines (`tick`, `day`,
  * `track`, `facts`); every row spans it and takes its columns over as a subgrid (`CalendarRow.module.css`). That keeps
- * the hours above in line with every track. Below 50rem track and facts stand under the day.
+ * the hours above in line with every track. Below 50rem track and facts are below the day.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -54,7 +54,7 @@ interface CalendarRowProps {
  * One session's row in the field calendar of the overview: a tick that decides whether the session counts in the key
  * figures, its day and name (a link into the session), the track that shows what was recorded when on the shared
  * clock axis, and the counted facts with the state of the export. A click into the track opens the session's timeline
- * at that time of day. Must stand in the list of `FieldCalendar`, whose columns it takes over.
+ * at that time of day. Must be placed in the list of `FieldCalendar`, whose columns it takes over.
  *
  * @param props See `CalendarRowProps`.
  */
@@ -161,7 +161,7 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
     const endAxisPercent = isRecording
       ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.endPlainDateTimeMs))
       : undefined;
-    // Marks have no identity of their own; the list is drawn anew as a whole.
+    // Marks have no identity of their own; the list is redrawn as a whole.
     return (
       <CalendarMarkSign
         key={markIndex}

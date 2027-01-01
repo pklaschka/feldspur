@@ -1,6 +1,6 @@
 /**
- * The mask of the time-of-day field (`apps/desktop/src/shared/plain-time-string.ts`): what stands in the field while typing, where
- * the caret stays during a correction, what a finished entry becomes and how the arrow keys step.
+ * The mask of the time-of-day field (`apps/desktop/src/shared/plain-time-string.ts`): what the field shows while
+ * typing, where the caret stays during a correction, what a finished entry becomes and how the arrow keys step.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {

@@ -152,7 +152,7 @@ function EpisodeTrackHeader({
 }
 
 /**
- * Where a stretch of time lies on the track lane, cut to the axis: `--start-axis-fraction` and `--length-axis-fraction`
+ * Where a stretch of time is on the track lane, cut to the axis: `--start-axis-fraction` and `--length-axis-fraction`
  * for the stylesheet.
  */
 function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {

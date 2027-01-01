@@ -7,7 +7,7 @@ import styles from "./EnteredTimeEvidenceList.module.css";
 
 /**
  * The line “Schon eingetragen” of the dialog “Uhrzeit eintragen”: the time evidence someone entered for the file so
- * far, each piece with how exact it is and a button that deletes it. The one the file's place rests on stands first.
+ * far, each piece with how exact it is and a button that deletes it. The one the file's place is based on comes first.
  * Renders nothing while there is none.
  */
 export function EnteredTimeEvidenceList(props: { source: SourceView; onDelete: (evidenceId: string) => void }) {

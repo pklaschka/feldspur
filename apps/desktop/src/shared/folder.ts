@@ -4,7 +4,7 @@
  * for the export folder in the UI, which does not.
  */
 
-/** Where the home folders lie on macOS and Linux; `Shared` belongs to nobody. */
+/** Where the home folders are on macOS and Linux; `Shared` belongs to nobody. */
 const UNIX_HOME_FOLDER = /^\/(?:Users|home)\/(?!Shared(?:\/|$))[^/]+(?=\/|$)/;
 
 /**

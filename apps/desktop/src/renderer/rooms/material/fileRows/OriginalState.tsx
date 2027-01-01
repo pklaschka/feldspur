@@ -8,7 +8,7 @@ import { needsRelink } from "../model/index.ts";
 import { useRelink } from "./relink.ts";
 
 /**
- * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
+ * The state of an original, in words, and whether that is worth a badge. The quick check knows no more than this; the
  * full check with checksums is the button “Originale prüfen”.
  */
 const ORIGINAL_STATE = {
@@ -27,9 +27,9 @@ const ORIGINAL_STATE = {
 } as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
 
 /**
- * How the original of a file stands (“unverändert”, “fehlt”), as a badge when that needs a look, and then with the
- * link that chooses the file: the column “Original” of the files' table and the file's details. In a narrow table the
- * badge stands alone.
+ * The state of a file's original (“unverändert”, “fehlt”), as a badge when that needs a look, and then with the link
+ * that chooses the file: the column “Original” of the files' table and the file's details. In a narrow table the badge
+ * is shown alone.
  */
 export function OriginalState(props: { source: SourceView; sessionId: string }) {
   const { i18n } = useLingui();

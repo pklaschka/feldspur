@@ -24,7 +24,7 @@ import styles from "./DeviceCard.module.css";
 /** Properties of `DeviceCard`. */
 export interface DeviceCardProps extends FileChoiceProps {
   group: DeviceGroup;
-  /** The session the device belongs to: its anchors and suggestions say how the device's clock stands. */
+  /** The session the device belongs to: its anchors and suggestions say what state the device's clock is in. */
   sessionView: SessionView;
   /** Id of the file the address points at; its row is marked. */
   currentSourceId: string | undefined;
@@ -62,7 +62,7 @@ interface FileTableProps extends FileChoiceProps {
 }
 
 /**
- * A device of the session with its files. The head, one line, names the device, says how its clock stands
+ * A device of the session with its files. The head, one line, names the device, says what state its clock is in
  * (`DeviceClockStatus`) and what it holds; the button “⋯” opens the device's menu (`DeviceMenu`), whose “Umbenennen”
  * turns the name into a field. Below it a table lists the files (`FileRow`); a long row of photos is folded down to
  * those that need a look, and a link shows them all. The chosen files can be dropped on another device, whose head then
@@ -189,7 +189,7 @@ function FilesBelowFoldLine({ filesBelowFold }: { filesBelowFold: readonly Liste
 }
 
 /**
- * Beside a device's name: how its clock stands, what it holds, and who carried it. While chosen files hover over the
+ * Beside a device's name: the state of its clock, what it holds, and who carried it. While chosen files hover over the
  * device (`draggedSourcesOverDevice`), the clock stays and the rest gives way to what letting go does.
  */
 function DeviceFacts(props: {

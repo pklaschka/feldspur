@@ -32,7 +32,7 @@
   /* A mark: a stroke in its color, the kind and time right of it. */
   .mark {
     --mark-color: var(--warn);
-    /* Set by the script: where the mark stands along the band. */
+    /* Set by the script: where the mark is along the band. */
     --mark-position: 0%;
 
     position: absolute;

@@ -20,8 +20,8 @@
       /*
        * In a narrow window (1024 px: the smallest one, zoomed in) offset and buttons give way, so “Abgleich” keeps
        * room; what no longer fits in a cell wraps there (`.fields`, `.actions`). The device keeps its width: “Abgleich”
-       * then shows only its marks, and a name of usual length stays whole. On the table, as a container answers only
-       * for what lies inside it.
+       * then shows only its marks, and a name of usual length stays whole. Set on the table, as a container query only
+       * applies to what is inside the container.
        */
       @container (inline-size < 56rem) {
         --offset-column-width: calc(46 * var(--grid));
@@ -98,7 +98,7 @@
         border: 0;
       }
 
-      /* Name and offset share the first line; the offset stands at its end. */
+      /* Name and offset share the first line; the offset is at its end. */
       & tbody th {
         flex: 1 1 auto;
       }

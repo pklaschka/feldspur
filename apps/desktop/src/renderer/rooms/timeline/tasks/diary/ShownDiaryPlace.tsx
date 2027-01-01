@@ -36,10 +36,10 @@ export interface ShownDiaryPlaceProps {
 }
 
 /**
- * For a scan page its workspace (`ScanPageWorkspace`, anew per scan page) and, while it is open, the sheet
+ * For a scan page its workspace (`ScanPageWorkspace`, recreated for each scan page) and, while it is open, the sheet
  * “Seitenzählung von …” of its scan; for the entries without a scan a sentence (`DiaryEntriesWithoutScanNote`). Keeps
- * across scan pages what does not belong to one: the magnifier stays on until it is switched off, and the sheet stays
- * open within its scan. A frame drawn becomes a new entry or a further frame (`drawDiaryEntryFrame`).
+ * what does not belong to a single scan page when paging: the magnifier stays on until it is switched off, and the
+ * sheet stays open within its scan. A frame drawn becomes a new entry or a further frame (`drawDiaryEntryFrame`).
  */
 export function ShownDiaryPlace(props: ShownDiaryPlaceProps) {
   const { sessionView, place, diaryPlace, extraFrame, changeMutation } = props;

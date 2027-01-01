@@ -21,8 +21,8 @@ export function findShotIndexAt(shots: readonly MontagePreviewShot[], montageMs:
 }
 
 /**
- * The recordings a montage plays, by source id, in the order they first appear; each as it stands in the first shot it
- * runs in.
+ * The recordings a montage plays, by source id, in the order they first appear; each as it is in the first shot it runs
+ * in.
  */
 export function getMontagePreviewMediaBySourceId({
   shots,

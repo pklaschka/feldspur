@@ -4,11 +4,11 @@ import { type AxisRange, formatPercent, getAxisFraction } from "../model/index.t
 import styles from "./Playhead.module.css";
 
 /**
- * The playhead: a line at the moment the shared playback stands at, over whatever it is laid on (the tracks, the
- * minimap). It moves up to 60 times per second, so it follows the playback store directly and writes its place to its
- * own element; React does not draw anew. Hidden while the playback stands nowhere or outside `axisRange`, and, with
- * `onlyWhilePlaying`, while nothing plays (fine alignment, where the line only says where one listens). With
- * `positionPlainDateTimeMs` it stands at that moment instead of the playback's (`null`: hidden), as for a diary entry
+ * The playhead: a line at the current moment of the shared playback, over whatever it is placed on (the tracks, the
+ * minimap). It moves up to 60 times per second, so it follows the playback store directly and writes its position to
+ * its own element; React does not re-render. Hidden while the playback has no position or is outside `axisRange`, and,
+ * with `onlyWhilePlaying`, while nothing plays (fine alignment, where the line only shows which point is being heard).
+ * With `positionPlainDateTimeMs` it is at that moment instead of the playback's (`null`: hidden), as for a diary entry
  * that is open while nothing plays.
  */
 export function Playhead(props: {

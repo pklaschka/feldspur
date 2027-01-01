@@ -5,17 +5,17 @@
  *
  * What the two programs make of a line sets its form:
  * - A time mark at the end of a line says where the next line begins, so each line carries the mark of the one after it.
- * - MAXQDA counts everything behind a time mark to the next line, so the images of a line stand before it.
- * - f4 leaves images out and cuts off a time mark at the front of a line, so source and time stand between the last image
- *   and the time mark.
- * - f4 takes everything before an early colon as the speaker, and how early it has to stand is not known. So every line
- *   begins with a short head and a colon, and no time of day stands before it.
+ * - MAXQDA assigns everything after a time mark to the next line, so the images of a line come before it.
+ * - f4 leaves images out and cuts off a time mark at the front of a line, so source and time are placed between the
+ *   last image and the time mark.
+ * - f4 takes everything before an early colon as the speaker, and how early it has to come is not known. So every line
+ *   begins with a short head and a colon, and no time of day comes before it.
  * - f4 makes a paragraph of its own of every line break within a line and looks for a speaker there again. So after a line
- *   break the head stands once more wherever a colon follows: in the text, in the parenthesis or in the time mark. The
- *   rule for the whole document: a paragraph as f4 sees it has no colon, or it begins with a name we chose and a colon.
- *   A speaker of the session transcript typed at the front of such a line (a dialogue within one transcript line) is
- *   such a name, so that line stays as it is.
- * - Times of day in the text (“10:40:56”) are not taken for time marks as long as they stand without “#”.
+ * break the head is repeated wherever a colon follows: in the text, in the parenthesis or in the time mark. The rule
+ *   for the whole document: a paragraph as f4 sees it has no colon, or it begins with a name we chose and a colon. A
+ *   speaker of the session transcript typed at the front of such a line (a dialogue within one transcript line) is such
+ *   a name, so that line stays as it is.
+ * - Times of day in the text (“10:40:56”) are not taken for time marks as long as they are written without “#”.
  *
  * Context: `docx.ts` writes these lines into the Word file. Viewer, edit list and montage ID do not use them.
  */
@@ -30,7 +30,7 @@ import {
 /** One line of a text with line breaks: for f4 a paragraph of its own. */
 export interface F4TextLine {
   text: string;
-  /** Whether the head and a colon stand before it once more, because f4 would look for a speaker in it otherwise. */
+  /** Whether the head and a colon are repeated before it, because f4 would look for a speaker in it otherwise. */
   isHeadRepeated: boolean;
 }
 
@@ -42,7 +42,7 @@ export interface F4TranscriptLine {
   textLines: F4TextLine[];
   /**
    * “(A-01, 10:40:56 Uhr)”: source and time of day; empty at the end of the montage. Below images it is a paragraph of
-   * its own for f4, so the head stands before it once more.
+   * its own for f4, so the head is repeated before it.
    */
   reference: string;
 }
@@ -99,7 +99,7 @@ export function formatF4Title(title: string): string {
 }
 
 /**
- * The speakers of a session transcript as they stand before the colon of their lines (`F4TranscriptLine.head`); lines
+ * The speakers of a session transcript as they appear before the colon of their lines (`F4TranscriptLine.head`); lines
  * without a speaker add none.
  */
 export function getF4SpeakerHeads(entries: readonly SessionTranscriptEntry[]): ReadonlySet<string> {
@@ -143,7 +143,7 @@ export function toF4TranscriptLine(entry: SessionTranscriptEntry, speakerHeads: 
  * paragraph for a speaker; so the form is described in words and not shown as “#hh:mm:ss-z#”. A time mark with digits
  * would count as one of the document.
  *
- * @param isMontageVideoIncluded Whether the montage video lies in the same folder.
+ * @param isMontageVideoIncluded Whether the montage video is in the same folder.
  */
 export function getTimeMarkGuide(isMontageVideoIncluded: boolean): string[] {
   return [
@@ -156,10 +156,10 @@ export function getTimeMarkGuide(isMontageVideoIncluded: boolean): string[] {
 }
 
 /**
- * A name as it can stand before the colon: that colon is the only one up to there, since f4 ends the speaker at the
+ * A name as it can appear before the colon: that colon is the only one up to there, since f4 ends the speaker at the
  * first. “Gast 10:40” becomes “Gast 10.40”.
  *
- * @param nameIfEmpty What stands there if nothing is left of the name.
+ * @param nameIfEmpty What is written there if nothing is left of the name.
  */
 function toF4Head(name: string, nameIfEmpty: string) {
   return (
@@ -194,9 +194,9 @@ function toSingleLine(text: string) {
  *
  * @param labelPattern The labels Feldspur itself writes at the beginning of a line of this text (“Bildbeschreibung: ”):
  *   there f4 already finds a name.
- * @param speakerHeads The speakers of the session transcript as they stand before the colon. A line of a dialogue typed
- *   into one transcript line (“I: Wirklich?” within a line of B1) begins with one of them: f4 reads the right speaker
- *   there, and “B1: I: Wirklich?” would name the wrong one.
+ * @param speakerHeads The speakers of the session transcript as they appear before the colon. A line of a dialogue
+ *   typed into one transcript line (“I: Wirklich?” within a line of B1) begins with one of them: f4 reads the right
+ *   speaker there, and “B1: I: Wirklich?” would name the wrong one.
  * @param isTimeMarkAfterText Whether source, time and time mark follow in the last line. They hold colons, so that line
  *   needs a name even if its text has none.
  */
@@ -226,7 +226,7 @@ function toF4TextLines(
     });
 }
 
-/** “10:42 (notiert)” becomes “10:42, notiert”, since it stands in parentheses itself. */
+/** “10:42 (notiert)” becomes “10:42, notiert”, since it is in parentheses itself. */
 function toTextWithoutParentheses(text: string) {
   return text.replace(/\s*\(/g, ", ").replaceAll(")", "");
 }
@@ -236,7 +236,7 @@ function formatContextDetailsForDocument(details: string) {
   return toTextWithoutTimeMarks(toContextDetailsWithClockWord(details, "document"));
 }
 
-/** Head and text of a transcript line: the speaker stands at the front of `body`, the recording in `head`. */
+/** Head and text of a transcript line: the speaker is at the front of `body`, the recording in `head`. */
 function getHeadAndText(entry: SessionTranscriptEntry) {
   const { head, body, speaker, diaryDeviceAndPersonName } = entry;
   if (entry.kind === "line")

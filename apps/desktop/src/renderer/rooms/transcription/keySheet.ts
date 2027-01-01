@@ -1,5 +1,5 @@
 /**
- * How the commands of the room “Transkription” stand on the sheet “Alle Tasten”: the headings of its parts, whose
+ * How the commands of the room “Transkription” are listed on the sheet “Alle Tasten”: the headings of its parts, whose
  * commands are registered in scopes of their own (`commands.ts`), and that typing works without a click.
  */
 import { msg } from "@lingui/core/macro";

@@ -1,7 +1,7 @@
 /**
  * What each row of the list of files shows in a state of the room “Ausgabe”: a checkbox or a mark for how far the
- * file is, and what stands at the right (size, or what the next export does with it). Pure, from the room's state
- * and the session's overview; the texts are written by the rows.
+ * file is, and what is shown at the right (size, or what the next export does with it). Pure, from the room's state and
+ * the session's overview; the texts are written by the rows.
  */
 import { EXPORT_FILE_KINDS } from "@feldspur/media/export-files";
 import type {
@@ -19,7 +19,7 @@ export interface ExportFileListRow {
   exportFileKind: ExportFileKind;
   /** Whether the defaults include the file. */
   isChosen: boolean;
-  /** A checkbox stands in front of the row; otherwise, while an export runs, the mark. */
+  /** A checkbox is shown in front of the row; otherwise, while an export runs, the mark. */
   isChoosable: boolean;
   /** How far the file of a running or stopped export is; `null`: no export has something to say about it. */
   exportFileProgressMark: ExportFileProgressMark | null;
@@ -185,7 +185,7 @@ function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLast
   });
 }
 
-/** The rows while the last export matches: what lies in the folder with its size, and what could be added. */
+/** The rows while the last export matches: what is in the folder with its size, and what could be added. */
 function getCurrentRows(
   plannedExportFiles: readonly PlannedExportFile[],
   { sizeBytesByExportFileKind }: LastSessionExport,
@@ -198,8 +198,8 @@ function getCurrentRows(
 }
 
 /**
- * The rows while the project knows of no export in the folder. Files of Feldspur may lie there all the same, for example
- * from a copy of the project; what the export deletes of them is said, everything else is new to the folder.
+ * The rows while the project knows of no export in the folder. Files of Feldspur may be there all the same, for example
+ * from a copy of the project; the rows say which of them the export deletes; everything else is new to the folder.
  */
 function getFirstExportRows(plannedExportFiles: readonly PlannedExportFile[]): ExportFileListRow[] {
   return getChoiceRows(plannedExportFiles, false).map((choiceRow, rowIndex) =>

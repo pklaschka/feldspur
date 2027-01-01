@@ -37,7 +37,7 @@
     }
   }
 
-  /* The switch stands at the end of the line; after a wrap at the end of its own. */
+  /* The switch is at the end of the line; after a wrap at the end of its own. */
   .gapSwitch {
     display: flex;
     flex-wrap: wrap;

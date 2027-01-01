@@ -1,6 +1,6 @@
 /*
  * The ruler above the tracks (`Ruler.tsx`): its head in the column of the track headers, the times beside it, and their
- * lines down over all tracks. It lies in the grid of the time axis (`Timeline.module.css`).
+ * lines down over all tracks. It is placed in the grid of the time axis (`Timeline.module.css`).
  */
 @layer app {
   .ruler {
@@ -59,7 +59,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The lines of the times, drawn once over all tracks and below what lies on them: the whole second column. */
+  /* The lines of the times, drawn once over all tracks and below the items on them: the whole second column. */
   .gridLines {
     position: relative;
     grid-row: 1 / -1;

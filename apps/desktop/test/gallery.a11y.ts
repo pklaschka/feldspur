@@ -60,7 +60,7 @@ const STEP_TIMEOUT_MS = 5000;
 /** How far in the text of an entry may start in a menu without icons: the padding of the entry, with some leeway. */
 const MAX_MENU_TEXT_INSET_PX = 12;
 
-/** Least contrast of the outline of a control to what lies behind it (WCAG 2.2, 1.4.11). */
+/** Least contrast of the outline of a control to what is behind it (WCAG 2.2, 1.4.11). */
 const MIN_OUTLINE_CONTRAST = 3;
 
 /** How long the embedded viewer may take to show the preview before the state counts as not reached. */
@@ -353,16 +353,18 @@ async function findLayoutProblems(page: Page): Promise<string[]> {
 }
 
 /**
- * The filter chips whose outline does not stand out from what lies behind them. axe checks the contrast of text only,
- * and the soft grounds of the chips are about as light as the ground of a room, so nothing but the border shows where
- * a chip ends. Colors are read from a drawn pixel, as the browser reports them in several notations.
+ * The filter chips whose outline does not stand out from what is behind them. axe checks the contrast of text only, and
+ * the soft grounds of the chips are about as light as the ground of a room, so nothing but the border shows where a
+ * chip ends. Colors are read from a drawn pixel, as the browser reports them in several notations.
  *
  * @returns The problems found, one sentence each.
  */
 async function findFaintChips(page: Page): Promise<string[]> {
   return page.evaluate((minContrast) => {
     const pixel = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
-    /** What one sees where `colors` lie over each other, the lowest first: red, green, blue and alpha, 0 to 255. */
+    /**
+     * What one sees where `colors` are painted over each other, the lowest first: red, green, blue and alpha, 0 to 255.
+     */
     const drawOver = (...colors: string[]) => {
       pixel.clearRect(0, 0, 1, 1);
       for (const color of colors) {

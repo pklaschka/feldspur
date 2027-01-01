@@ -1,6 +1,6 @@
 /*
  * The context as the third sheet (design: `.kx`) and the enlarged picture.
- * Part of the viewer's look; `style.ts` says how the layers stand.
+ * Part of the viewer's look; `style.ts` explains the order of the layers.
  */
 @layer design {
   :root {
@@ -136,7 +136,7 @@
       border-radius: var(--radius-row);
     }
 
-    /* A picture the app is still drawing: the sentence after it stands in its place. */
+    /* A picture the app is still drawing: the sentence after it is shown in its place. */
     & img:not([src]),
     & .picture-pending {
       display: none;

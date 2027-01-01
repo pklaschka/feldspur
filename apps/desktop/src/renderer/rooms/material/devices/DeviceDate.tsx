@@ -1,5 +1,5 @@
 /**
- * The dialog “Datum der Geräteuhr war falsch” of a device: for a clock that stood on a wrong day, as after a battery
+ * The dialog “Datum der Geräteuhr war falsch” of a device: for a clock that showed the wrong day, as after a battery
  * change or when it was never set.
  */
 import { countDaysBetween } from "@feldspur/core/time";
@@ -69,7 +69,7 @@ export function DeviceDate(props: {
   );
 }
 
-/** The dialog's form, made anew each time it opens, so it starts from the device as it is now. */
+/** The dialog's form, recreated each time it opens, so it starts from the device as it is now. */
 function DateCorrectionForm(props: {
   id: string;
   clockPlainDateString: string;

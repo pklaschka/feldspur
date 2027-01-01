@@ -12,7 +12,7 @@
     color: var(--muted);
   }
 
-  /* The short label in a frame, as it later stands at a device. */
+  /* The short label in a frame, as it later appears next to a device. */
   .shortLabel {
     /* Wide enough for two letters, so most labels are frames of the same size. */
     --short-min-width: 3rem;

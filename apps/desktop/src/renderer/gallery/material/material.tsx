@@ -295,7 +295,7 @@ function filter(position: number) {
   return `main fieldset label:nth-of-type(${position}) input`;
 }
 
-/** The main process is collecting into the session and stands at `progress` (or still searches for files). */
+/** The main process is collecting into the session and is at `progress` (or still searches for files). */
 function getCollectingCalls(progress: Collecting["progress"]): Partial<Platform> {
   return { getCollecting: async () => ({ sessionId: SESSION_ID, progress, cancelling: false }) };
 }

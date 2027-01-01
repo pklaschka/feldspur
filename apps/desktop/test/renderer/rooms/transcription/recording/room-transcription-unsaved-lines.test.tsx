@@ -106,7 +106,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
     expect(getEditedTextField().value).toBe("Zweite Fassung.");
     await settleAfter(accept);
     await pressKey({ key: "Escape" });
-    // Then the text was stored once and stands in the line
+    // Then the text was stored once and is shown in the line
     expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(1);
     expect(getTranscriptLineText("second").textContent).toBe("Zweite Fassung.");
   });
@@ -142,7 +142,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
     expect(getTranscriptLineText("second").textContent).toBe("Neu.");
     // When “Erneut versuchen” runs the first again
     await click(getButtonOfPage("Erneut versuchen"));
-    // Then the newer text stands
+    // Then the newer text is kept
     expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(2);
     expect(getTranscriptLineText("second").textContent).toBe("Neu.");
   });
@@ -353,7 +353,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
     // When the storage still refuses it, then closing says that not everything is saved
     backend.updateTranscriptLine.mockRejectedValueOnce(createChangeNotSavedError());
     expect(await closeWindow()).toBe(false);
-    // When it takes it again, then nothing stands in the way
+    // When the storage accepts changes again, then the window can close
     expect(await closeWindow()).toBe(true);
     expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(3);
     expect(backend.updateTranscriptLine).toHaveBeenLastCalledWith("second", { text: "Von der Platte abgewiesen." });

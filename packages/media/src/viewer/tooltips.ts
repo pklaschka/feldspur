@@ -26,7 +26,8 @@ export interface KeyTooltip {
  * The exported file embeds the function by its source text, so it must not know anything from outside.
  */
 export function attachTooltips(): void {
-  // Without popovers a tooltip could not lie over dialogs and the full screen: the browser keeps showing the titles.
+  // Without popovers a tooltip could not be shown on top of dialogs and the full screen: the browser keeps showing the
+  // titles.
   if (!("showPopover" in HTMLElement.prototype)) return;
   // The same delays as in the app (`--delay-interest` and `--delay-leave` in `styles/tokens.css`).
   const INTEREST_DELAY_MS = 500;
@@ -35,7 +36,7 @@ export function attachTooltips(): void {
   const GAP_PX = 8;
   /** Distance the tooltip keeps from the edge of the window, in px. */
   const EDGE_PX = 4;
-  /** From this width on the tooltip stands at the pointer: the middle of a long recording may lie out of sight. */
+  /** From this width on the tooltip is placed at the pointer: the middle of a long recording may be out of sight. */
   const WIDE_ELEMENT_PX = 240;
 
   const bubble = document.createElement("div");
@@ -124,7 +125,8 @@ export function attachTooltips(): void {
     // Only now, and again if need be: the app fills the page after this function has run.
     if (!bubble.isConnected) document.body.append(bubble);
     fillBubble(explainedElement);
-    // On the timeline the row below lies right under it: there the pointer goes through, so S and M stay in reach.
+    // On the timeline the row below is right under the tooltip: there the pointer passes through it, so S and M stay in
+    // reach.
     bubble.style.pointerEvents = explainedElement.closest(".timeline") ? "none" : "";
     if (!bubble.matches(":popover-open")) bubble.showPopover();
     placeBubble(explainedElement);

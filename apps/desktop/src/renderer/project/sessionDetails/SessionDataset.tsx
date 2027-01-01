@@ -1,8 +1,8 @@
 /**
  * The dataset details in a session's details (#206): what this session says differently from the project. Usually
  * nothing does, so the part starts as one line that names what applies from the project; “Für diesen Einsatz ändern”
- * opens the fields. An empty field counts as in the project and shows the project's entry in grey. Below the fields,
- * project and session together as they will stand in this session's export.
+ * opens the fields. An empty field means “as in the project” and shows the project's entry in grey. Below the fields,
+ * project and session together as they will appear in this session's export.
  */
 import { Trans } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
@@ -16,7 +16,7 @@ import styles from "./SessionDataset.module.css";
  * The part “Angaben zum Datensatz” of the dialog “Einsatzdaten”: what this session says differently from the
  * project's dataset details. It starts as one line that names what applies from the project; “Für diesen Einsatz
  * ändern” opens the fields, in which an empty field means “as in the project”. Below the fields a preview shows
- * project and session together, as they will stand in this session's export.
+ * project and session together, as they will appear in this session's export.
  *
  * @param props.sessionDataset The session's own details as typed.
  * @param props.savedAt When the last save of the session arrived (ms since 1970), 0 before; lets the preview settle.

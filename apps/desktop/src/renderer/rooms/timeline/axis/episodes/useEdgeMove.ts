@@ -10,13 +10,13 @@ import {
 } from "../../model/index.ts";
 import { type AxisRange, getPlainDateTimeMsAtAxisFraction } from "../../../../model/index.ts";
 
-/** What `useEdgeMove` needs to know about the episode and the axis it lies on. */
+/** What `useEdgeMove` needs to know about the episode and the axis it is on. */
 export interface EdgeMoveInput {
   episode: EpisodeView;
   axisRange: AxisRange;
   viewport: TimelineViewport;
   /**
-   * Called when a boundary was let go at a new place, with where it lay and where it lies now.
+   * Called when a boundary was dropped at a new place, with its old and its new position.
    *
    * @returns A promise that settles when the session's view has the new episodes, or when the move failed. It never
    *   rejects: the caller shows a failed move itself (`EpisodeTrack` with an error toast).

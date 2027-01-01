@@ -5,7 +5,10 @@ import type { RowProps } from "./DecisionPointRow.tsx";
 import { RowActionButton, RowActionLink, RowActions } from "./RowActions.tsx";
 import { RowSentence } from "./RowSentence.tsx";
 
-/** Files that lie uncertain until their device's clock is synced; not to be opened, the task “Uhren” settles them. */
+/**
+ * Files whose place is uncertain until their device's clock is synced; they cannot be opened, the task “Uhren” settles
+ * them.
+ */
 export function WaitingRow({ decisionPoint, onClockIsRight, onShowClocks }: RowProps<"waitsForClock">) {
   const { i18n } = useLingui();
   const fileCount = decisionPoint.sources.length;

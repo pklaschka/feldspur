@@ -6,7 +6,7 @@ import type { ExportRoomActions } from "../../model/index.ts";
 import styles from "./ExportElsewhereNote.module.css";
 
 /**
- * That the last export lies in another folder and stays there: when it was, where, and a link that shows the folder.
+ * Says that the last export is in another folder and stays there: when it was, where, and a link that shows the folder.
  */
 export function ExportElsewhereNote(props: { exportElsewhere: LastSessionExport; actions: ExportRoomActions }) {
   const { i18n } = useLingui();

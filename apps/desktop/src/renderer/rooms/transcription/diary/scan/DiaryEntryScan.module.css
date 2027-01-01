@@ -11,7 +11,7 @@
     min-block-size: 0;
   }
 
-  /* What lies in it measures itself against its size (`cqi`, `cqb`). */
+  /* Its contents are sized relative to it (`cqi`, `cqb`). */
   .tray {
     display: flex;
     flex: 1;

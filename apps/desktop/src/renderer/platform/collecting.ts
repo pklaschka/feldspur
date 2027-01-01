@@ -1,7 +1,7 @@
 /**
  * Collecting in the TanStack Query cache: the collecting run and, per session, how the last one ended.
- * Both lie outside any component, so progress and “Abbrechen” are still there after a switch of room or session, and
- * the bar on the left can show them everywhere.
+ * Both are kept outside any component, so progress and “Abbrechen” are still there after a switch of room or session,
+ * and the bar on the left can show them everywhere.
  *
  * The collecting run belongs to the main process, like the project itself: it says the state in full whenever it
  * changes, `followCollecting` puts each report into the cache for the whole app, and components read the cache.
@@ -22,7 +22,7 @@ export type Collected =
    */
   | {
       kind: "done";
-      /** As reading found them; the room shows those that still stand. */
+      /** As reading found them; the room shows those that still apply. */
       warnings: ImportedFileWarning[];
       skipped: WireError | null;
       /** Paths of the skipped files and folders, to try them again. */

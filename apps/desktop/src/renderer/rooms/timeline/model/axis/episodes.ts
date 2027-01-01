@@ -24,13 +24,13 @@ const SHORTEST_EPISODE_DURATION_MS = toMilliseconds({ seconds: 1 });
 /** Which way each arrow key moves a boundary along the axis. */
 const DIRECTION_BY_KEY: Readonly<Record<string, 1 | -1>> = { ArrowLeft: -1, ArrowRight: 1 };
 
-/** The point on the axis at which one boundary of an episode lies. */
+/** The point on the axis at which one boundary of an episode is. */
 export function getEdgePlainDateTimeMs(episode: EpisodeView, edge: EpisodeEdge): number {
   return episode[EPISODE_EDGE_FIELDS[edge]];
 }
 
 /**
- * Keeps a boundary where it may lie: on the axis, and on its own side of the episode's other boundary.
+ * Keeps a boundary where it may be: on the axis, and on its own side of the episode's other boundary.
  *
  * @param plainDateTimeMs Where the boundary is asked to go.
  * @returns The nearest point it may go to.

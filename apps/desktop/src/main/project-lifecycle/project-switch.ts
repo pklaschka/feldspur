@@ -54,7 +54,7 @@ export async function openProjectFromOutside(path: string): Promise<void> {
   }
 }
 
-/** Loads the page anew, with the project that is open now. */
+/** Reloads the page, with the project that is open now. */
 function reloadPage(): void {
   const window = getMainWindow();
   if (window && !window.isDestroyed()) replaceOutdatedWindowPage(window);

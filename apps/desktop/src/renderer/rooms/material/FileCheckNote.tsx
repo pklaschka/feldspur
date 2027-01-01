@@ -20,7 +20,7 @@ import styles from "./FileCheckNote.module.css";
  * it passed over and why, and what is still open; after a failure, the error. Shows nothing when there is nothing to
  * say.
  *
- * @param props.sources All files of the session; their `file` says how each original stands.
+ * @param props.sources All files of the session; their `file` gives the state of each original.
  * @param props.outcome How the last check or search ended; `null` when it was read or nothing ran.
  * @param props.onDismiss Takes the outcome away.
  * @param props.isBusy A check or search runs; the note then offers no second one.
@@ -86,8 +86,8 @@ export function FileCheckNote(props: {
 
 /**
  * The note while originals are missing or changed, one line in the quiet red of the design (`material`): the sentence
- * that counts them, a short addition, and the neutral button “Originale suchen…” at the end. A search's findings stand
- * below that line.
+ * that counts them, a short addition, and the neutral button “Originale suchen…” at the end. A search's findings are
+ * shown below that line.
  */
 function NotAtPlaceNote(props: {
   missingCount: number;

@@ -63,7 +63,7 @@ describe("Viewer: the script as the HTML file embeds it", () => {
     // When: the text between the page's script tags runs, where only the browser's globals exist. A name taken from
     // the module around `runViewer`, `readMp4Audio` or `attachTooltips` would be unknown here.
     new Function(getViewerScript())();
-    // Then: the viewer stands
+    // Then: the viewer is set up
     expect(document.getElementById("video-duration")!.textContent).toBe(" von 0:00:00");
     // And: it reads a file with the reader embedded beside it
     expect(await getViewer().grant(new File(["no video"], "Markt.mp4"), null)).toBe(false);
@@ -137,7 +137,7 @@ describe("Viewer: a video the browser remembers (“Erneut freigeben”)", () =>
     };
     // When
     document.getElementById("track-control-allow-again")!.click();
-    // Then: the wizard stands at the step that grants a video
+    // Then: the wizard is at the step that grants a video
     const wizard = document.querySelector<HTMLDialogElement>("#track-control")!;
     await vi.waitFor(() => expect(wizard.open).toBe(true));
     expect(wizard.dataset.at).toBe("2");
@@ -172,7 +172,7 @@ class WebKitAudioData {
 
 describe("Viewer: own playback of a device track", () => {
   it("starts the sound where the video is, also where closed audio data forget their time (Safari)", async () => {
-    // Given: an output whose clock stands at 100 s, and a video at 10 s
+    // Given: an output whose clock is at 100 s, and a video at 10 s
     const output = stubSoundOutput();
     // When
     await hearDeviceAlone();

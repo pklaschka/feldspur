@@ -325,7 +325,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     // When: another export folder is chosen
     const anotherOut = createExportFolder(folder, `anderswo-${testCount}`);
     setDefaults({ exportFolder: anotherOut, originals: true });
-    // Then: nothing of the session lies there, and the export before is named as the one elsewhere
+    // Then: nothing of the session is there, and the previous export is named as the one elsewhere
     expect(getSessionExportOverview(store, sessionId)).toMatchObject({
       sessionExportFolder: { parentFolder: anotherOut },
       lastExport: null,

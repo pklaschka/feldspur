@@ -309,7 +309,7 @@ async function waitForWindowBackgroundColor(cssColor: string): Promise<void> {
   throw new Error(`The window is ${windowHexColor}, ${cssColor} in the page ${pageHexColor}`);
 }
 
-/** The video in the lightbox, or what stands in its place. */
+/** The video in the lightbox, or what is shown in its place. */
 function getLightbox() {
   return page.getByRole("dialog");
 }

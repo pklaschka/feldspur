@@ -1,6 +1,6 @@
 /**
  * One row of a list of people (`PeopleField.tsx`): name, for contributors the role, ORCID iD, the button that removes the row, and below it what
- * is wrong with the row. The fields, the button and the sentence stand here together because they exist only as
+ * is wrong with the row. The fields, the button and the sentence are kept together here because they exist only as
  * parts of the row and share its stylesheet.
  */
 import type { I18n } from "@lingui/core";

@@ -54,7 +54,7 @@
 
   /* The line of a full hour. */
   .hourLine {
-    /* Where the hour stands, as a percentage of the axis; set by the script. */
+    /* Where the hour is, as a percentage of the axis; set by the script. */
     --hour-axis-percent: 0%;
 
     position: absolute;

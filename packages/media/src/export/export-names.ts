@@ -39,7 +39,7 @@ const FOLDER_NAME_REST = /^(?<sessionSuffix>-\d+)?(?:_episoden)?(?: \(\d+\))?$/;
 
 /**
  * Name of each kind of file in the session's export folder, in the order the export writes them: first the small files
- * that are always included, so that they already lie in the folder if the long montage video fails; at the end the
+ * that are always included, so that they are already in the folder if the long montage video fails; at the end the
  * files that describe all others. `Originale/` stands for all copies of the originals and the project file next to
  * them.
  */
@@ -73,7 +73,7 @@ export function getExportNames(
   const copies = hasOriginals
     ? planOriginals(sessionTranscript.timelineInput.sources, sessionTranscript.timelineInput.devices)
     : [];
-  // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
+  // With the originals also the project file (Zuri 27.11.2026): raw material and working state are then in one place.
   const projectFileName = hasOriginals && options.hasProjectFile ? getProjectFileName(store) : null;
   const originalsNames = [...copies.map((copy) => copy.path), ...(projectFileName ? [projectFileName] : [])];
   return {
@@ -112,7 +112,7 @@ export function toSafeName(text: string): string {
 export function formatTitleForFileName(title: string): string {
   const hyphenatedTitle = title
     .normalize("NFC")
-    // An apostrophe stands inside a word: “Zuris’” is not two words.
+    // An apostrophe is part of a word: “Zuris’” is not two words.
     .replace(/['’‘ʼ]/gu, "")
     // Variation selectors count as marks, but belong to the emoji that go too.
     .replace(/[\u{FE00}-\u{FE0F}]/gu, "")

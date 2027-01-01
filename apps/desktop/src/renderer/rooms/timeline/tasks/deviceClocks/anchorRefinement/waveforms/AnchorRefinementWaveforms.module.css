@@ -1,14 +1,14 @@
 /*
  * The two waveforms of fine alignment laid over each other (`AnchorRefinementWaveforms.tsx`): the area that is dragged,
  * the pictures of both waveforms in it, the hatching where a recording has not begun or is over, the line of the moment
- * through its middle, the mark of where the dragged waveform lay before, and a caption in each half.
+ * through its middle, the mark of where the dragged waveform was before, and a caption in each half.
  */
 @layer app {
   .anchorRefinementWaveforms {
     position: relative;
   }
 
-  /* What is dragged: both waveforms lie in it, one over the other. */
+  /* What is dragged: it holds both waveforms, one over the other. */
   .waveformArea {
     --waveform-area-height: calc(42 * var(--grid));
 
@@ -24,8 +24,8 @@
   }
 
   /*
-   * The part of the view in which a recording has not begun yet or is over: hatched in the half its caption stands in,
-   * the upper one for the recording that stands still, the lower one for the dragged one.
+   * The part of the view in which a recording has not begun yet or is over: hatched in the half that has its caption,
+   * the upper one for the fixed recording, the lower one for the dragged one.
    */
   .outsideRecording {
     --outside-area-fraction: 0%;
@@ -51,7 +51,7 @@
     }
   }
 
-  /* Where both waveforms stand on: they swing from this line to both sides. */
+  /* The center line of both waveforms: they swing from it to both sides. */
   .middleLine {
     position: absolute;
     inset-block-start: calc(50% - var(--hairline) / 2);
@@ -73,7 +73,7 @@
     background-color: var(--ink);
   }
 
-  /* Where the dragged waveform lay before: a dashed line down the lower half, in the color of the waveform. */
+  /* Where the dragged waveform was before: a dashed line down the lower half, in the color of the waveform. */
   .previousAlignmentMark {
     --mark-area-fraction: 50%;
     --mark-width: 1.5px;
@@ -85,7 +85,7 @@
     border-inline-start: var(--mark-width) dashed var(--accent);
   }
 
-  /* Names the waveform that stands still, in the upper corner; the dragged one's caption stands in the lower corner. */
+  /* Names the fixed waveform, in the upper corner; the dragged one's caption is in the lower corner. */
   .caption {
     position: absolute;
     inset-block-start: var(--space-2);
@@ -105,7 +105,7 @@
     }
   }
 
-  /* A patch drawn like its waveform: filled for the one that stands still, an outline for the dragged one. */
+  /* A patch drawn like its waveform: filled for the fixed one, an outline for the dragged one. */
   .captionPatch {
     --patch-width: var(--space-3);
     --patch-height: var(--space-2);

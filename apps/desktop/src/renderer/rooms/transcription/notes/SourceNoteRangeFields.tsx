@@ -22,9 +22,9 @@ interface SourceNoteRangeFieldsProps {
 
 /**
  * “Zeitspanne” of a note: “Von: hier” and “Bis: hier” each take the point heard right now. A button whose point is set
- * shows it (“Von 10:47”), takes the point heard anew when pressed again, and has × beside it. Without “Von” the note
- * is about the whole file, so “Bis” waits for it, and removing “Von” removes both. While the original is missing,
- * nothing is heard: the buttons are off and a sentence says why.
+ * shows it (“Von 10:47”), takes the point heard at that moment when pressed again, and has × beside it. Without “Von”
+ * the note is about the whole file, so “Bis” waits for it, and removing “Von” removes both. While the original is
+ * missing, nothing is heard: the buttons are off and a sentence says why.
  */
 export function SourceNoteRangeFields(props: SourceNoteRangeFieldsProps) {
   const isOriginalMissing = props.source.file === "missing";
@@ -111,7 +111,7 @@ function SourceNoteRangePoint(props: {
   /** The words on the button: “Von: hier”, or “Von 10:47” once set. */
   text: string;
   isDisabled: boolean;
-  /** The point is set: the button takes it anew, and × removes it. */
+  /** The point is set: the button sets it again, and × removes it. */
   isSet: boolean;
   /** Name of ×. */
   removeLabel: string;
@@ -156,7 +156,7 @@ function SourceNoteRangePoint(props: {
 
 /**
  * The point heard right now, in whole ms from the start of the file. A function for the click handlers of both buttons:
- * it asks the player of the open recording anew at each press. Nothing is read or kept when this module loads.
+ * it asks the player of the open recording at each press. Nothing is read or kept when this module loads.
  */
 function getAudibleMediaMs(player: RecordingPlayer): number {
   return Math.round(player.getSnapshot().positionMediaMs);

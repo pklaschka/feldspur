@@ -12,7 +12,7 @@ export interface TextWidths {
   getPartWidthPx: (startIndex: number, endIndex: number) => number;
 }
 
-/** What stands in the place of the characters left out. */
+/** What replaces the characters left out. */
 export const ELLIPSIS = "…";
 
 /**

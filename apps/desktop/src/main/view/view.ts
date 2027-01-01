@@ -28,7 +28,7 @@ import { getLookbackMinutes } from "../../shared/lookback.ts";
 /**
  * Load a session, compute the time resolution and prepare it as views for the UI.
  *
- * @param previousStartPlainDateTimeMsBySourceId Where the session's files lay before the change the view answers, by
+ * @param previousStartPlainDateTimeMsBySourceId Where the session's files were before the change the view answers, by
  *   source id (`handleSessionChange`); empty for a view that answers no change of the session's files.
  */
 export function getSessionView(

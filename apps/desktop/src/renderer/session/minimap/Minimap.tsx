@@ -21,14 +21,16 @@ import { SeekableMinimapLine } from "./SeekableMinimapLine.tsx";
 import styles from "./Minimap.module.css";
 
 /**
- * Properties of `Minimap`: either a click on the minimap sets the time, or what lies on the minimap takes the pointer.
+ * Properties of `Minimap`: either a click on the minimap sets the time, or what is on top of the minimap handles the
+ * pointer.
  */
 export type MinimapProps = MinimapContentProps &
   (
     | {
         /**
-         * Is told the time a click, or a key on the minimap, asks for; it may lie where nothing was recorded. A key
-         * that steps from where the minimap stands (the arrows, Page Up and Page Down) also says which way it stepped.
+         * Receives the time that a click or a key on the minimap asks for; possibly one where nothing was recorded. A
+         * key that steps from the minimap's current time (the arrows, Page Up and Page Down) also says which way it
+         * stepped.
          */
         onSeek: (plainDateTimeMs: number, direction?: MinimapSeekDirection) => void;
         children?: undefined;
@@ -37,7 +39,7 @@ export type MinimapProps = MinimapContentProps &
     | {
         onSeek?: undefined;
         /**
-         * What lies over the marks, such as the frame around the part the time axis shows; placed in axis fractions.
+         * What is on top of the marks, such as the frame around the part the time axis shows; placed in axis fractions.
          */
         children: ReactNode;
         /** A press anywhere on the line, on `children` too. */
@@ -59,8 +61,8 @@ interface MinimapContentProps {
    */
   episodes: readonly MinimapEpisode[] | null;
   /**
-   * Where the playhead stands, `null` for nowhere. Left out, the playhead follows the shared playback by itself,
-   * without React drawing anew at every step; that is the way while something can play.
+   * Where the playhead is, `null` for nowhere. Left out, the playhead follows the shared playback by itself, without a
+   * React re-render at every step; use this while something can play.
    */
   positionPlainDateTimeMs?: number | null;
 }
@@ -68,7 +70,7 @@ interface MinimapContentProps {
 /** What the minimap needs of an episode: its number as the key, and from when to when it reaches. */
 type MinimapEpisode = Pick<EpisodeView, "index" | "startPlainDateTimeMs" | "endPlainDateTimeMs">;
 
-/** A minimap without episodes; one list for every drawing, so the marks are not drawn anew. */
+/** A minimap without episodes; the same list for every render, so the marks do not re-render. */
 const NO_EPISODES: readonly MinimapEpisode[] = [];
 
 /** Midnight is a multiple of this in `PlainDateTimeMs`; the tick there names the day that begins. */
@@ -79,7 +81,7 @@ const DAY_DURATION_MS = toMilliseconds({ days: 1 });
  * along the lower edge per episode, the hours as ticks, the playhead and, in front, from when to when the session
  * reaches (with the days, if it goes past midnight). It spans the same stretch of time as the time axis
  * (`getAxisRange`). With `onSeek` the minimap is a slider: a click or the arrow keys set the time. Without it,
- * `children` lie over the marks and the caller handles the pointer, as the frame on the minimap of the room
+ * `children` are on top of the marks and the caller handles the pointer, as the frame on the minimap of the room
  * “Zeitachse”.
  */
 export function Minimap(props: MinimapProps) {
@@ -143,7 +145,7 @@ export function Minimap(props: MinimapProps) {
 
 /**
  * What the minimap draws of the session: the hours, one mark per file and one stroke per episode. Kept apart and in
- * `memo`, so that nothing of it is drawn anew while the playhead or what lies on the minimap moves.
+ * `memo`, so that none of it re-renders while the playhead or what is on top of the minimap moves.
  */
 const MinimapMarks = memo(function MinimapMarks({
   bars,
@@ -198,7 +200,7 @@ const MinimapMarks = memo(function MinimapMarks({
   );
 });
 
-/** The hours along the minimap; at midnight the day that begins, with its year only if the content lies in several. */
+/** The hours along the minimap; at midnight the day that begins, with its year only if the content spans several. */
 function MinimapTicks({ axisRange, contentRange }: { axisRange: AxisRange; contentRange: AxisRange }) {
   const { i18n } = useLingui();
   return getTickPlainDateTimeMsList(axisRange, getOverviewTickStepDurationMs(axisRange)).map((tickPlainDateTimeMs) => (

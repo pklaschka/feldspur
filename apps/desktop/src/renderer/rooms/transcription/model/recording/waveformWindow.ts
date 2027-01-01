@@ -2,25 +2,25 @@
  * Which stretch of a recording the waveform of the room “Transkription” shows around the point of the playback, and
  * in which tiles its peaks are fetched. Pure, tested in `apps/desktop/test/renderer/rooms/transcription/recording/room-transcription-waveform-window.test.ts`.
  */
-/** The stretch of a recording the waveform shows, and where the mark of the playback stands in it. */
+/** The stretch of a recording the waveform shows, and where the mark of the playback is in it. */
 export interface WaveformWindow {
   /** The left edge, in ms from the start of the file. */
   fromMediaMs: number;
   /** The right edge, in ms from the start of the file; always `waveformWindowDurationMs` after the left one. */
   toMediaMs: number;
-  /** Where the mark stands between the left edge (0) and the right one (1). */
+  /** Where the mark is between the left edge (0) and the right one (1). */
   markFraction: number;
 }
 
-/** Where in the waveform the mark of the playback stands while the recording reaches beyond both edges. */
+/** Where in the waveform the mark of the playback is while the recording reaches beyond both edges. */
 const WAVEFORM_MARK_FRACTION = 0.25;
 
 /**
- * The stretch the waveform shows: the mark of the playback stands at a quarter of the width and the sound runs through
- * below it. Near the start and the end of the file the stretch stops at the file's edge and the mark wanders instead.
- * A recording shorter than the window starts at the left edge; behind its end the rest stays empty.
+ * The stretch the waveform shows: the mark of the playback stays at a quarter of the width and the sound moves past
+ * below it. Near the start and the end of the file the stretch stops at the file's edge and the mark moves instead. A
+ * recording shorter than the window starts at the left edge; after its end the rest stays empty.
  *
- * @param positionMediaMs Where the playback stands, in ms from the start of the file.
+ * @param positionMediaMs The current point of the playback, in ms from the start of the file.
  * @param waveformWindowDurationMs How much time the waveform shows (“Ausschnitt”).
  * @param recordingDurationMs Length of the recording.
  */
@@ -42,11 +42,12 @@ export function getWaveformWindow(
 }
 
 /**
- * The tiles whose peaks the waveform holds for the window shown. Each tile is as long as the window; the tiles lie edge
- * to edge from the start of the file, so their peaks are fetched once and found again. Besides the tiles the window
- * touches, the neighbour on each side is named too, so its peaks are there before the playback reaches it.
+ * The tiles whose peaks the waveform holds for the window shown. Each tile is as long as the window; the tiles follow
+ * each other without gaps from the start of the file, so their peaks are fetched once and can be reused. Besides the
+ * tiles the window touches, the neighbour on each side is included too, so its peaks are there before the playback
+ * reaches it.
  *
- * @returns The tiles' numbers, counted from 0 at the start of the file, in order; none lies beyond the file's end.
+ * @returns The tiles' numbers, counted from 0 at the start of the file, in order; none is beyond the file's end.
  */
 export function getWaveformTileIndices(
   waveformWindow: Pick<WaveformWindow, "fromMediaMs" | "toMediaMs">,

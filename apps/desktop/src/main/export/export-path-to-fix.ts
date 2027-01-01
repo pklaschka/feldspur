@@ -59,7 +59,10 @@ export async function showPathInFileManager(path: string): Promise<boolean> {
   return existsSync(folder) && (await shell.openPath(folder)) === "";
 }
 
-/** Where a file that an error names by its name lies: beside the path of the cause, which may be a part file. */
+/**
+ * The path of a file that an error names only by its file name: next to the path of the cause, which may be a part
+ * file.
+ */
 function getPathOfFileNamedInError(error: FeldspurError, fileName: string, folders: StoppedExportFolders): string {
   const causePath = getCausePath(error);
   return join(causePath ? dirname(causePath) : (folders.sessionExportFolder ?? folders.targetExportFolder), fileName);

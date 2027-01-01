@@ -17,7 +17,7 @@ describe("dragging with the middle mouse button", () => {
     const press = pointer("pointerdown", 1, 500, 300);
     tracks.dispatchEvent(press);
     tracks.dispatchEvent(pointer("pointermove", -1, 550, 320));
-    // Then: the view follows the pointer, so earlier times and what lies above come into view
+    // Then: the view follows the pointer, so earlier times and what is above come into view
     expect(press.defaultPrevented).toBe(true);
     expect(tracks.scrollLeft).toBe(350);
     expect(page.scrollTop).toBe(280);

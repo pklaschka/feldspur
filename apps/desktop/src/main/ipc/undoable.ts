@@ -34,10 +34,10 @@ export function handleUndoableChange<C extends CallChannel>(
 /**
  * Register an IPC call that changes one session, as one undo step: `change` returns the id of the changed session, and
  * the UI gets that session's new view as the reply (what `useSessionChangeMutation` in the renderer expects). The most
- * common form of `handleUndoableChange`. The view says which files the step moved and where they lay before
- * (`SessionView.placementsBeforeChange`), read from the project as it stood before the step
- * (`History.readBeforeLastStep`), so the UI need not remember an older view. A session whose date follows its
- * material gets the day of its earliest recording in the same step (`updateSessionDateFromMaterial`).
+ * common form of `handleUndoableChange`. The view says which files the step moved and where they were before
+ * (`SessionView.placementsBeforeChange`), read from the project as it was before the step
+ * (`History.readBeforeLastStep`), so the UI need not remember an older view. A session whose date follows its material
+ * gets the day of its earliest recording in the same step (`updateSessionDateFromMaterial`).
  */
 export function handleSessionChange<C extends SessionChangeChannel>(
   channel: C,
@@ -50,7 +50,7 @@ export function handleSessionChange<C extends SessionChangeChannel>(
     // Counted without reading the project file, so a file that cannot be written fails in the step itself, which names
     // it (`core/db/save.changeNotSaved`).
     const recordedStepCount = store.history.getRecordedStepCount();
-    // A change can place a recording anew; a date that follows the material moves within the same step.
+    // A change can give a recording a new place; a date that follows the material moves within the same step.
     const sessionId = store.history.record(text, () => {
       const changedSessionId = change(store, ...args);
       updateSessionDateFromMaterial(store, changedSessionId);
@@ -67,9 +67,9 @@ export function handleSessionChange<C extends SessionChangeChannel>(
   });
 }
 
-/** Where the session's files lie, by source id; files without a place are missing. */
+/** Where the session's files are on the timeline, by source id; files without a place are missing. */
 function getStartPlainDateTimeMsBySourceId(store: ProjectStore, sessionId: string): Map<Id, PlainDateTimeMs> {
-  // A step can create the session it answers; before it, there was nothing to lie anywhere.
+  // A step can create the session it returns; before it, there were no files with a place.
   if (!store.listSessions().some((session) => session.id === sessionId)) return new Map();
   const { placements } = resolveTimeline(store.loadResolveInput(sessionId));
   return new Map([...placements].map(([sourceId, placement]) => [sourceId, placement.startPlainDateTimeMs]));

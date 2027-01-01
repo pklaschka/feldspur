@@ -36,7 +36,7 @@ const MediaMs = z.number().int().nonnegative();
 
 /**
  * Role of a source or a diary entry: “timeline” = belongs on the timeline (chronology); “context” = deliberately
- * without a time of day, applies to the whole day (map, list of people, interim summary) and stands in the session
+ * without a time of day, applies to the whole day (map, list of people, interim summary) and is listed in the session
  * transcript before the first timestamp. Time evidence and noted-at time stay stored but are dormant.
  */
 export const Role = z.enum(["timeline", "context"]);
@@ -181,9 +181,9 @@ export const Device = z.object({
   /** Own file name pattern, e.g. "REC_YYYYMMDD_hhmm". */
   filenamePattern: z.string().nullable().default(null),
   /**
-   * The device clock stood on a wrong day (reset after a battery change, never set): this many days are added to
-   * everything it shows. Real day minus shown day; the time of day stays. Independent of the clock offset, which
-   * says how far the clock is off once the day is right.
+   * The device clock showed a wrong day (reset after a battery change, never set): this many days are added to
+   * everything it shows. Real day minus shown day; the time of day stays. Independent of the clock offset, which says
+   * how far the clock is off once the day is right.
    */
   dateShiftDays: z.number().int().default(0),
   /**
@@ -244,7 +244,7 @@ export const Source = z.object({
   /** Free text on when a context item was made (“am Vorabend”, the evening before). Only evidence, no position. */
   contextMade: z.string().default(""),
   /**
-   * What an image file shows, in words (“Bildbeschreibung”); empty = none. Stands with the image in the session
+   * What an image file shows, in words (“Bildbeschreibung”); empty = none. Is written with the image in the session
    * transcript, so it can be searched for, and serves as its alternative text.
    */
   imageDescription: z.string().default(""),
@@ -285,7 +285,7 @@ export type Decision = z.infer<typeof Decision>;
  * `packages/core/src/resolve.ts`). The values are stored in the project file (`time_evidence.clock`).
  */
 export const EvidenceClock = z.enum([
-  /** The device's own clock, corrected by its offset; a position from it moves when the clock is synced anew. */
+  /** The device's own clock, corrected by its offset; a position from it moves when the clock is synced again. */
   "device",
   /**
    * Reference time: the session's time against which device clocks are synced. Such a time needs no clock offset
@@ -373,8 +373,8 @@ export const DiaryEntryMode = z.enum(["scan", "short", "full"]);
 export type DiaryEntryMode = z.infer<typeof DiaryEntryMode>;
 
 /**
- * A diary entry (= „Tagebucheintrag“). Scan pages and diary entries are two different things: a diary entry lies as one
- * or more frames on one or more scan pages, a scan page can carry several diary entries.
+ * A diary entry (= „Tagebucheintrag“). Scan pages and diary entries are two different things: a diary entry consists of
+ * one or more frames on one or more scan pages, a scan page can carry several diary entries.
  */
 export const DiaryEntry = z.object({
   id: Id,
@@ -384,7 +384,7 @@ export const DiaryEntry = z.object({
     .array(
       z.object({
         sourceId: Id,
-        /** Scan page (= „Scanseite“) the frame lies on: the page of a PDF scan, from 0; always 0 for images. */
+        /** Scan page (= „Scanseite“) the frame is on: the page of a PDF scan, from 0; always 0 for images. */
         scanPageIndex: z.number().int().nonnegative().default(0),
         x: z.number().min(0).max(1).default(0),
         y: z.number().min(0).max(1).default(0),
@@ -417,16 +417,16 @@ export const DiaryEntry = z.object({
   contextRefs: z.array(z.string()).default([]),
   /**
    * Set for a margin note (= „Randnotiz“): the entry with a time it belongs to. A margin note has no noted-at time of
-   * its own, does not lie on the timeline and is no context item; the session transcript shows it below its entry.
-   * null = an entry of its own (see `getDiaryEntryKind`).
+   * its own, is not on the timeline and is no context item; the session transcript shows it below its entry. null = an
+   * entry of its own (see `getDiaryEntryKind`).
    */
   marginNoteOfDiaryEntryId: Id.nullable().default(null),
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
   isEndConfirmed: z.boolean().default(false),
   /**
-   * It is decided how much of the entry stands as text (= „abgetippt“): its entry mode was chosen or its text typed.
-   * `diaryEntryMode` alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work
-   * state only: it is not part of the export.
+   * Whether it has been decided how much of the entry is given as text (= „abgetippt“): its entry mode was chosen or
+   * its text typed. `diaryEntryMode` alone cannot say it, because “scan” is also the default of an entry nobody has
+   * looked at yet. Work state only: it is not part of the export.
    */
   isTranscribed: z.boolean().default(false),
 });
@@ -436,11 +436,11 @@ export type DiaryEntry = z.infer<typeof DiaryEntry>;
  * Kind of a diary entry (= „Art des Eintrags“), derived from what is stored (`getDiaryEntryKind`), not stored itself.
  */
 export const DiaryEntryKind = z.enum([
-  /** „Mit Uhrzeit“: stands on the timeline at its noted-at time (or counts as open while it has none). */
+  /** „Mit Uhrzeit“: is on the timeline at its noted-at time (or counts as open while it has none). */
   "timed",
   /** „Kontext“: stands for itself, without a time, before the chronology (`role` “context”). */
   "context",
-  /** „Randnotiz“: belongs to a diary entry with a time and stands below it in the session transcript. */
+  /** „Randnotiz“: belongs to a diary entry with a time and is shown below it in the session transcript. */
   "marginNote",
 ]);
 export type DiaryEntryKind = z.infer<typeof DiaryEntryKind>;
@@ -644,9 +644,9 @@ export const ExportFingerprint = z.object({
 export type ExportFingerprint = z.infer<typeof ExportFingerprint>;
 
 /**
- * One key per file an export may leave in the folder instead of writing it anew (= „bleibt liegen“): SHA-256 over
+ * One key per file an export may leave in the folder instead of writing it again (= „bleibt liegen“): SHA-256 over
  * everything that determines the file. null: not part of the export, or written by a version without keys; such a file
- * is written anew.
+ * is written again.
  */
 export const ReusableFileKeys = z.object({
   montageVideo: z.string().nullable().default(null),

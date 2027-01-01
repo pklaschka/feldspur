@@ -4,7 +4,7 @@ import { getMontageIdBlocks } from "../model/index.ts";
 
 /**
  * The montage ID of a state, large and spaced, as the cards of the room “Ausgabe” show it. With `previousMontageId`
- * the blocks that differ from it stand in the accent color, and screen readers are told which ones changed.
+ * the blocks that differ from it are shown in the accent color, and screen readers are told which ones changed.
  *
  * @param props.previousMontageId The ID of the last export; empty or missing: nothing is marked.
  */

@@ -1,7 +1,7 @@
 /**
- * Stored notes that stand as fields, by the note's id: what is typed and set lives here until the project has it, so a
- * save that fails loses nothing, even if another note or another recording was opened meanwhile. A note has its fields
- * open exactly as long as it has an entry here.
+ * Stored notes that are open as fields, by the note's id: what is typed and set lives here until the project has it, so
+ * a save that fails loses nothing, even if another note or another recording was opened meanwhile. A note has its
+ * fields open exactly as long as it has an entry here.
  */
 import { askBeforeLosingText, createRoomStore } from "../../../platform/index.ts";
 import { isSameSourceNoteDraft, type SourceNoteDraft, type SourceNoteEdit } from "../model/index.ts";

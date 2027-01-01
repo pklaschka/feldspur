@@ -62,8 +62,8 @@ export interface MethodsSessionSummary {
     /** Is the montage video exported too? */
     video: boolean;
     /**
-     * Sources that lie far from the session's date (#226). Then the length of the
-     * montage video in real time is hardly the intended one either.
+     * Sources that are far from the session's date (#226). Then the length of the montage video in real time is hardly
+     * the intended one either.
      */
     farFromDate: number;
   };

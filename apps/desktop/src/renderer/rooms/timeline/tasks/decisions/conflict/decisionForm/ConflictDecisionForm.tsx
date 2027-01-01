@@ -22,7 +22,7 @@ import styles from "./ConflictDecisionForm.module.css";
 /** Properties of `ConflictDecisionForm`. */
 export interface ConflictDecisionFormProps {
   decisionPoint: Extract<DecisionPoint, { kind: "conflict" }>;
-  /** What the reason field starts with: the reason of the earlier decision when it is looked at anew. */
+  /** What the reason field starts with: the reason of the earlier decision when it is looked at again. */
   initialReason?: string;
   choices: readonly ConflictChoice[];
   sessionView: SessionView;
@@ -34,7 +34,7 @@ export interface ConflictDecisionFormProps {
  * “Welche Uhrzeit gilt?” in the sidebar of a contradiction: each piece of evidence as a choice with what it would do
  * to the file's place, “Keine der beiden” (then a time is entered by hand), a reason for the accompanying log, and
  * “Entscheidung festhalten” (`Mod+Enter`, also from the reason field). A group is decided for all its files alike
- * unless the box is cleared. “Anhören” plays the axis from where the file lies. Starts with the piece the place rests
+ * unless the box is cleared. “Anhören” plays the axis from where the file starts. Starts with the piece the place rests
  * on now; an error stays below the buttons.
  */
 export function ConflictDecisionForm(props: ConflictDecisionFormProps) {

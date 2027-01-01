@@ -5,14 +5,14 @@ import styles from "./TaskPanelFlowHeader.module.css";
 
 /** Properties of `TaskPanelFlowHeader`. */
 export interface TaskPanelFlowHeaderProps {
-  /** The title of the flow: the heading of its pane (`h2`, under which the pane's own headings stand). */
+  /** The title of the flow: the heading of its pane (`h2`, under which the pane's own headings are nested). */
   title: ReactNode;
   /** A quiet word beside the title: what to look at, or what to do. */
   hint: ReactNode;
   /**
    * Leaves the flow for the table of clocks. With it the header is the whole head of the task panel: “Uhren” leads
    * back, the title takes the focus as it appears, and “Wie funktioniert das?” (`Help`) is at the end. Without it the
-   * header stands inside the head of the task panel, whose tabs lead back.
+   * header is inside the head of the task panel, whose tabs lead back.
    */
   onBack?: () => void;
   /**

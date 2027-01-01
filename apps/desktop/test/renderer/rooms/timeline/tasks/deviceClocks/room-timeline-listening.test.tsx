@@ -26,7 +26,7 @@ const ANCHOR = SESSION_VIEW.anchors[0]!;
 
 describe("the two recordings of a suggestion", () => {
   it("start the same span before the moment the suggestion names", () => {
-    // When: the moment lies at 22:20 of the reference and 0:20 of the phone's video
+    // When: the moment is at 22:20 of the reference and 0:20 of the phone's video
     const pair = getStereoPair(toStereoPairPoints(PROPOSAL), SESSION_VIEW)!;
 
     // Then: five seconds before it in both
@@ -35,7 +35,7 @@ describe("the two recordings of a suggestion", () => {
   });
 
   it("start at the beginning of the file that does not reach back that far", () => {
-    // Given: the moment lies two seconds into the phone's video
+    // Given: the moment is two seconds into the phone's video
     const proposal = { ...PROPOSAL, b: { ...PROPOSAL.b, atMediaMs: 2_000 } };
 
     // When
@@ -151,7 +151,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     // When
     await openListening();
 
-    // Then: the name stands in one corner of the picture, “Lage unsicher” beside it
+    // Then: the name is in one corner of the picture, “Lage unsicher” beside it
     const picture = getRoom().querySelector("figure")!;
     expect(picture.querySelector("figcaption")!.textContent).toBe("V-03 · Handy Testperson A");
     expect(picture.querySelector("strong")!.textContent).toBe("Lage unsicher");
@@ -184,7 +184,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(rightPlayer.currentTime).toBe(15);
     expect(leftPlayer.crossOrigin).toBe("anonymous");
     expect(rightPlayer.crossOrigin).toBe("anonymous");
-    // And: the red line stands where the reference starts
+    // And: the red line is where the reference starts
     const { startPlainDateTimeMs } = SESSION_VIEW.sources.find((source) => source.id === "a1")!;
     expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs! + 1_335_000);
   });
@@ -237,7 +237,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
   });
 
   it("keeps the time axis silent: the shared playback plays the pair alone", async () => {
-    // When: the playhead stands on two recordings of the axis, and the playback runs
+    // When: the playhead is on two recordings of the axis, and the playback runs
     await openListening();
 
     // Then: only the two players of the pane were started
@@ -425,7 +425,7 @@ describe("listening to a set anchor", () => {
   });
 
   it("lets both recordings sound from the anchor's moment, as far back as both reach", async () => {
-    // When: the anchor lies at the very start of the camera's video
+    // When: the anchor is at the very start of the camera's video
     await openAnchorCheck();
 
     // Then: no lead-in, the recorder from 6:10

@@ -5,7 +5,7 @@
  *
  * Where focus lands on opening is said by the content: the control with `data-autofocus` gets it (the first field of a
  * form, the safe answer of a question that deletes something). Without one, the heading takes it, not the first
- * control: that would be the cross, whose tooltip would then stand open as if it were the answer. (`autofocus` on the
+ * control: that would be the cross, whose tooltip would then be open as if it were the answer. (`autofocus` on the
  * `<dialog>` itself would say the same, but Chromium still hands focus on to the first control.)
  */
 import { useLingui } from "@lingui/react/macro";
@@ -25,13 +25,13 @@ export interface DialogProps {
   /** One or two sentences under the heading, read together with the name. */
   description?: ReactNode;
   /**
-   * Buttons at the lower right, in a footer with a surface of its own below a line; the one that goes on stands last.
+   * Buttons at the lower right, in a footer with a surface of its own below a line; the one that continues comes last.
    */
   actions?: ReactNode;
   /**
    * A link that explains something about the dialog, at the start of the footer opposite the buttons, such as “Welche
-   * Formate gehen?”. Only shown together with `actions`; what the link opens floats at it (`ExplanationPopover`) or
-   * stands in the content.
+   * Formate gehen?”. Only shown together with `actions`; what the link opens floats at it (`ExplanationPopover`) or is
+   * in the content.
    */
   explanationLink?: ReactNode;
   /**
@@ -57,7 +57,7 @@ export interface DialogProps {
   isTextOnly?: boolean;
   /**
    * Class for the `<dialog>` itself: the one named after the caller's file. What it usually sets, such as
-   * `--content-gap`, stands with examples at `Dialog`.
+   * `--content-gap`, is described with examples at `Dialog`.
    */
   className?: string;
   children?: ReactNode;
@@ -93,9 +93,9 @@ const SIZES = {
 /**
  * A modal dialog with heading, content and buttons. Its caller writes only what differs; these are the usual cases.
  *
- * **Spacing.** The parts of the content already stand one below the other. How far apart says `--content-gap`, set in
- * the class named after the caller's file; without it the gap is `--space-3`. The caller needs no element around its
- * content for this.
+ * **Spacing.** The parts of the content are already placed one below the other. The gap between them is
+ * `--content-gap`, set in the class named after the caller's file; without it the gap is `--space-3`. The caller needs
+ * no element around its content for this.
  *
  * ```tsx
  * <Dialog className={styles.keySheet} …>
@@ -107,7 +107,7 @@ const SIZES = {
  * }
  * ```
  *
- * **A form.** The button that submits stands in `actions`, outside the form, and finds it by its id. The form is a
+ * **A form.** The button that submits goes in `actions`, outside the form, and finds it by its id. The form is a
  * component of its own that is only there while the dialog is open, so it starts afresh each time. Its fields are laid
  * out through the class of the dialog, the form needs none.
  *

@@ -27,8 +27,8 @@ interface WaveformView {
  * Loads the peaks around a point, fine enough for a column per device pixel.
  *
  * @returns The loaded tiles in the order of the file. While a tile that is in view still loads (another view was
- *   chosen, or the waveform was dragged far), what was shown last, so the waveform does not blink away: peaks say
- *   where they lie, whatever view they were loaded for.
+ * chosen, or the waveform was dragged far), what was shown last, so the waveform does not blink away: peaks carry their
+ * position in the file, whatever view they were loaded for.
  */
 export function useWaveformTiles(
   source: AnchorPoint["source"],

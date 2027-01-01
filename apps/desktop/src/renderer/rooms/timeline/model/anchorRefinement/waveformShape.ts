@@ -1,6 +1,5 @@
 /**
- * How a waveform of fine alignment stands in its picture: the height of every pixel column, scaled for its own
- * recording.
+ * How a waveform of fine alignment is drawn: the height of every pixel column, scaled for its own recording.
  */
 import { getPeakLevel, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
 import { type MediaRange, overlapsMediaRange } from "./waveformTiles.ts";
@@ -11,13 +10,13 @@ import { type MediaRange, overlapsMediaRange } from "./waveformTiles.ts";
  * between two columns of the screen.
  */
 export interface WaveformColumnGrid {
-  /** Where column 0 begins, in ms from the start of the file; may lie before it. */
+  /** Where column 0 begins, in ms from the start of the file; may be before it. */
   originMediaMs: number;
   /** How much time a column covers. */
   columnDurationMs: number;
 }
 
-/** How high a waveform stands in a run of columns of its grid. */
+/** How high a waveform is in a run of columns of its grid. */
 export interface WaveformShape {
   /** The column of the grid that `columnLevels` begins with; may be negative. */
   firstColumn: number;
@@ -43,9 +42,9 @@ const SHOWN_LEVEL_RANGE_DB = 50;
  * of no other: a click of two milliseconds stays a peak however long the visible stretch is, and a pause between two
  * syllables stays a valley. Nothing is smoothed.
  *
- * Each recording is scaled by itself, by the loudest sound of what can come into view: a quiet recorder stands as high
- * as a loud camera, and a bang further away does not press down what one is looking at. Near silence is raised only so
- * far (`QUIETEST_FULL_HEIGHT_DB`).
+ * Each recording is scaled by itself, by the loudest sound of what can come into view: a quiet recorder is drawn as
+ * high as a loud camera, and a bang further away does not flatten what one is looking at. Near silence is raised only
+ * so far (`QUIETEST_FULL_HEIGHT_DB`).
  *
  * @param tiles The peaks that are loaded (`getWaveformTileRanges`), in the order of the file; columns between and
  *   beside them stay empty.
@@ -79,9 +78,9 @@ export function getPeakAmplitude(peaks: Peaks, peakIndex: number): number {
 }
 
 /**
- * Raises each column to the loudest sample (as its magnitude) of the peaks that fall into it. A peak counts for the one
- * column its middle lies in, so no value spreads to its neighbours. Only a peak that is wider than a column, from a
- * coarser view that is still shown while the finer one loads, counts for every column whose middle it covers.
+ * Raises each column to the loudest sample (as its magnitude) of the peaks that fall into it. A peak counts only for
+ * the column its middle falls in, so no value spreads to its neighbours. Only a peak that is wider than a column, from
+ * a coarser view that is still shown while the finer one loads, counts for every column whose middle it covers.
  */
 function gatherColumnAmplitudes(
   tile: Peaks,
@@ -104,7 +103,7 @@ function gatherColumnAmplitudes(
   }
 }
 
-/** Where a point of the file lies on the grid, in columns; the fraction says where within its column. */
+/** Where a point of the file is on the grid, in columns; the fraction says where within its column. */
 function toGridColumns(mediaMs: number, { originMediaMs, columnDurationMs }: WaveformColumnGrid): number {
   return (mediaMs - originMediaMs) / columnDurationMs;
 }

@@ -303,7 +303,7 @@ describe("page of the embedded viewer: what the room asks of it", () => {
 
 describe("page of the embedded viewer: playing", () => {
   it("runs on without frames, as in a covered window, and ends at the end of the montage", () => {
-    // Given: Chromium draws no frames, and the montage stands two seconds before its end
+    // Given: Chromium draws no frames, and the montage is two seconds before its end
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
     const { viewerHandle } = loadPage();
     const timerCountBefore = vi.getTimerCount();
@@ -311,7 +311,7 @@ describe("page of the embedded viewer: playing", () => {
     const durationSeconds = SESSION_PREVIEW.montagePreview.durationMs / 1000;
     viewerHandle.seek(durationSeconds - 2);
     viewerHandle.run("togglePlayback");
-    // When / Then: it still plays a second later, and stands at the end after two
+    // When / Then: it still plays a second later, and is at the end after two
     vi.advanceTimersByTime(1000);
     expect(viewerHandle.state.isPlaying).toBe(true);
     vi.advanceTimersByTime(1500);
@@ -458,7 +458,10 @@ function findLine(
   };
 }
 
-/** The viewer lays its time line out anew a frame after the column “Kontext” opened or closed: lets that happen. */
+/**
+ * Waits for the viewer to lay out its timeline again, which it does a frame after the column “Kontext” opened or
+ * closed.
+ */
 function waitForTimelineLayout() {
   return new Promise((resolve) => requestAnimationFrame(resolve));
 }

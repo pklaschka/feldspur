@@ -1,7 +1,7 @@
 /**
- * What lies on the time axis and in which track: one track per device, with its recordings, photos and diary entries
- * at their fraction of the axis. Pure functions over the session's view; positions come computed from the main process
- * and are only turned into fractions here.
+ * What is on the time axis and in which track: one track per device, with its recordings, photos and diary entries at
+ * their fraction of the axis. Pure functions over the session's view; positions come computed from the main process and
+ * are only turned into fractions here.
  */
 import { type PlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 import type {
@@ -33,15 +33,15 @@ export type TimelineItem =
       startAxisFraction: number;
       lengthAxisFraction: number;
       /**
-       * From where on the entry's label has room: the entry's start, or the noted-at line of the entry noted before it
-       * where that lies within this entry. Entries overlap wherever one looks back over the time another was noted.
+       * Where the room for the entry's label starts: the entry's start, or the noted-at line of the entry noted before
+       * it if that is within this entry. Entries overlap wherever one looks back over the time another was noted.
        */
       labelStartAxisFraction: number;
     };
 
 /**
- * One point of a set anchor as it lies on a track: the moment the anchor ties, in the track of the device whose file
- * the point lies in. Both points of an anchor lie at the same place of the axis once the clocks are set by it.
+ * One point of a set anchor as it is placed on a track: the moment the anchor ties, in the track of the device whose
+ * file the point is in. Both points of an anchor are at the same place of the axis once the clocks are set by it.
  */
 export interface AnchorPointPlacement {
   /** Unique among all points on the axis. */
@@ -49,29 +49,29 @@ export interface AnchorPointPlacement {
   anchor: AnchorView;
   /** Short labels of the anchor's two files (“A-01”, “V-02”), in the anchor's order; “?” for a file that is gone. */
   fileLabels: readonly [string, string];
-  /** The moment as this point's file places it on the axis: its start plus where the point lies in it. */
+  /** The moment as this point's file places it on the axis: its start plus where the point is in it. */
   momentPlainDateTimeMs: PlainDateTimeMs;
-  /** Where on the axis the point lies (`getAxisFraction`). */
+  /** Where on the axis the point is (`getAxisFraction`). */
   axisFraction: number;
-  /** The track this point lies on, counted from the top of the axis. */
+  /** The track this point is on, counted from the top of the axis. */
   trackIndex: number;
   /**
-   * The track the anchor's other point lies on, which is where the line between the two leads; `null` when the other
-   * point lies on no track.
+   * The track the anchor's other point is on, which is where the line from this point to the other one ends; `null`
+   * when the other point is not on any track.
    */
   otherPointTrackIndex: number | null;
   /**
-   * Where on the axis the anchor's other point lies (`getAxisFraction`); `null` with `otherPointTrackIndex`. It differs
+   * Where on the axis the anchor's other point is (`getAxisFraction`); `null` with `otherPointTrackIndex`. It differs
    * from `axisFraction` when the anchor disagrees with the clocks, as in an overdetermined clock.
    */
   otherPointAxisFraction: number | null;
 }
 
-/** A track of the time axis: a device with what lies on it. */
+/** A track of the time axis: a device with the items on its track. */
 export interface Track {
   /** `null` gathers the files that belong to no device. */
   device: DeviceView | null;
-  /** How the device's clock stands, for the head of the track; `null` for the files without a device. */
+  /** The state of the device's clock, for the head of the track; `null` for the files without a device. */
   deviceClockState: DeviceClockState | null;
   /** All files of the device, with or without a position. */
   sources: SourceView[];
@@ -87,7 +87,7 @@ type ComparedRecording = Extract<TimelineItem, { kind: "recording" }>;
 /** A diary entry as an item on a track. */
 type DiaryEntryItem = Extract<TimelineItem, { kind: "diaryEntry" }>;
 
-/** Where an item stands on the axis: its track, and its place among the items of that track. */
+/** Where an item is on the axis: its track, and its place among the items of that track. */
 interface ItemPlace {
   tracks: readonly Track[];
   trackIndex: number;
@@ -157,8 +157,8 @@ export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track
       Number(b.isReference) - Number(a.isReference) ||
       TRACK_RANK_BY_KIND[a.sourceKind] - TRACK_RANK_BY_KIND[b.sourceKind],
   );
-  // Entries without a scan belong to no file: they lie in the track of the (first) diary, or, in a session without a
-  // diary device, in the track of the files without a device, which then shows even without files.
+  // Entries without a scan belong to no file: they are placed in the track of the (first) diary, or, in a session
+  // without a diary device, in the track of the files without a device, which is then shown even without files.
   const diaryDeviceId = devices.find((device) => device.sourceKind === "diary")?.id ?? null;
   const getTrack = (device: DeviceView | null): Track => {
     const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
@@ -193,7 +193,7 @@ export function getMinimapMarksOfTracks(tracks: readonly Track[]) {
   );
 }
 
-/** The recordings of all tracks, sound first: sound lies above video in the row, as in the design. */
+/** The recordings of all tracks, sound first: sound is above video in the row, as in the design. */
 export function getComparedRecordings(tracks: readonly Track[]): ComparedRecording[] {
   const recordings = tracks.flatMap((track) =>
     track.timelineItems.filter((timelineItem): timelineItem is ComparedRecording => timelineItem.kind === "recording"),
@@ -203,7 +203,7 @@ export function getComparedRecordings(tracks: readonly Track[]): ComparedRecordi
   );
 }
 
-/** Which of these items lie on the track, by their ids; `null` for one that lies on another or that there is not. */
+/** Which of these items are on the track, by their ids; `null` for one that is on another track or does not exist. */
 export function getItemIdsOnTrack(
   track: Track,
   itemIds: { selectedItemId: string | null; tabStopItemId: string | null },
@@ -215,7 +215,7 @@ export function getItemIdsOnTrack(
   };
 }
 
-/** The id of an anchor if a point of it lies on the track, else `null`. */
+/** The id of an anchor if one of its points is on the track, else `null`. */
 export function getAnchorIdOnTrack(track: Track, anchorId: string | null): string | null {
   const isOnTrack = track.anchorPointPlacements.some(({ anchor }) => anchor.id === anchorId);
   return isOnTrack ? anchorId : null;
@@ -223,8 +223,8 @@ export function getAnchorIdOnTrack(track: Track, anchorId: string | null): strin
 
 /**
  * Whether a track carries the diary, the only kind the axis keeps while the task “Tagebuch” is open: that of a diary,
- * or the track without a device once entries without a scan lie in it (a session without any diary scan,
- * `getTracks`), else the axis would show none of the entries.
+ * or the track without a device once entries without a scan are in it (a session without any diary scan, `getTracks`),
+ * else the axis would show none of the entries.
  */
 export function isDiaryTrack(track: Track) {
   return (
@@ -240,8 +240,8 @@ export function getSelectedItemId(search: { source?: string; diaryEntry?: string
 }
 
 /**
- * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what lies
- * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each
+ * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what comes
+ * after the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each
  * other.
  */
 export function getLabelRoomItemFraction(item: Extract<TimelineItem, { kind: "diaryEntry" }>): number {
@@ -273,8 +273,8 @@ export function findItemIdForKey(tracks: readonly Track[], fromItemId: string, k
 }
 
 /**
- * A file as an item of its track; `null` for files without a position, for diary scans (their entries stand in) and for
- * the further images of a stack of photos, which lie exactly where the one on top lies.
+ * A file as an item of its track; `null` for files without a position, for diary scans (their entries are shown
+ * instead) and for the further images of a stack of photos, which are exactly where the one on top is.
  */
 function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
   if (source.startPlainDateTimeMs === null || source.sourceKind === "diary" || source.mainImageId !== null) return null;
@@ -331,7 +331,7 @@ function getDiaryEntryItems(
   }));
 }
 
-/** Where a diary entry's noted-at line stands: the end of the time it looks back on. */
+/** Where a diary entry's noted-at line is: the end of the time it looks back on. */
 function getEndAxisFraction(diaryEntryItem: DiaryEntryItem) {
   return diaryEntryItem.startAxisFraction + diaryEntryItem.lengthAxisFraction;
 }
@@ -384,8 +384,8 @@ function getTracksWithAnchorPointPlacements(
 }
 
 /**
- * Whether both points of an anchor lie on the same track at the same moment, as when it ties two files of one device
- * and agrees with its clock: two marks would lie on top of each other, so the track shows one. Apart, each keeps its
+ * Whether both points of an anchor are on the same track at the same moment, as when it ties two files of one device
+ * and agrees with its clock: two marks would be on top of each other, so the track shows one. Apart, each keeps its
  * mark, as where the anchor disagrees with the clock.
  */
 function isOnePlace(points: readonly { trackIndex: number; momentPlainDateTimeMs: PlainDateTimeMs }[]): boolean {

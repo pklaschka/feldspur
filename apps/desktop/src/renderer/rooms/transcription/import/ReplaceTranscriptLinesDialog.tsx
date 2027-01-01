@@ -20,8 +20,8 @@ export interface ReplaceTranscriptLinesDialogProps {
 }
 
 /**
- * The question before an import takes the place of the lines a recording has: “38 Zeilen von V-02 ersetzen?”. Lies
- * above the import dialog, which stays open behind it; the focus starts on “Abbrechen”, the safe answer.
+ * The question before an import replaces the lines a recording has: “38 Zeilen von V-02 ersetzen?”. Opens above the
+ * import dialog, which stays open behind it; the focus starts on “Abbrechen”, the safe answer.
  */
 export function ReplaceTranscriptLinesDialog(props: ReplaceTranscriptLinesDialogProps) {
   const { t } = useLingui();

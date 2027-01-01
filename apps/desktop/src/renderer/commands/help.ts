@@ -6,9 +6,10 @@ import { msg } from "@lingui/core/macro";
 import { defineCommands } from "./define.ts";
 
 /**
- * Help that is the same everywhere; all three stand in the help menu at the “?” of every header
- * (`shell/help/HelpMenu.tsx`), and the shell attaches what they do (`shell/help/Help.tsx`). They live here, not in `shell`, so
- * that a room can lead to them too, such as the legend of the time axis to the handbook, without knowing the shell.
+ * Help that is the same everywhere; all three are in the help menu at the “?” of every header
+ * (`shell/help/HelpMenu.tsx`), and the shell attaches what they do (`shell/help/Help.tsx`). They live here, not in
+ * `shell`, so that a room can lead to them too, such as the legend of the time axis to the handbook, without knowing
+ * the shell.
  */
 export const HELP_COMMANDS = defineCommands("app", {
   handbook: {

@@ -94,7 +94,7 @@ describe("Dataset details", () => {
     ];
     // When: they are stored as text
     const text = formatContributors(contributors);
-    // Then: the role follows a tab; whoever has none stands there as `formatPeople` writes it
+    // Then: the role follows a tab; a contributor without a role is written the way `formatPeople` writes people
     expect(text).toBe(
       "Jo Muster, 0000-0002-1825-0097\tSeminarleitung\nKim Beispiel\tDozentin Ethnologie\nToni Ost (Universität Beispielstadt)",
     );
@@ -404,7 +404,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       temporalCoverage: "2026-09-14T08:16:30.500Z/2026-09-14T08:20:00.500Z",
     });
     expect(root).not.toHaveProperty("conditionsOfAccess");
-    // And: the montage ID stands there as a node of its own
+    // And: the montage ID is there as a node of its own
     expect(findNode((root.identifier as { "@id": string })["@id"])).toMatchObject({
       "@type": "PropertyValue",
       value: createTestSessionTranscript().header.montageId,

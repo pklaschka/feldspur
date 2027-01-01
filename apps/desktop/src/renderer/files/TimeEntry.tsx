@@ -40,10 +40,10 @@ const PRECISIONS = ["approx", "near", "rough"] as const satisfies readonly Preci
 
 /**
  * The dialog “Uhrzeit eintragen”: shows the file with what is known about when it was made, and asks for a time of
- * day, where it comes from and how precise it is. “Eintragen” saves as one undo step and closes; the file then lies
- * at that time on the timeline, marked as entered by hand. A file that may leave the chronology can be kept as
- * context instead. Time evidence entered before stands above the fields, each with a button that deletes it and closes
- * the dialog. Open while `source` is given; the form starts fresh every time.
+ * day, where it comes from and how precise it is. “Eintragen” saves as one undo step and closes; the file is then
+ * placed at that time on the timeline, marked as entered by hand. A file that may leave the chronology can be kept as
+ * context instead. Time evidence entered earlier is shown above the fields, each with a button that deletes it and
+ * closes the dialog. Open while `source` is given; the form starts fresh every time.
  *
  * @param props.source The file to give a time; `undefined` keeps the dialog closed.
  */
@@ -108,7 +108,7 @@ export function TimeEntry(props: { source: SourceView | undefined; sessionView: 
   );
 }
 
-/** The dialog's form, made anew each time it opens. */
+/** The dialog's form, recreated each time it opens. */
 function TimeEntryForm(props: {
   id: string;
   source: SourceView;
@@ -240,7 +240,7 @@ function OriginAndPrecisionChoices(props: {
   );
 }
 
-/** What entering the time leads to, in one sentence: where the file will lie and how the log will name it. */
+/** The effect of entering the time, in one sentence: where the file will be placed and how the log will name it. */
 function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; precision: Precision }) {
   const { i18n } = useLingui();
   const { plainTimeString } = props;

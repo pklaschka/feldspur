@@ -122,7 +122,7 @@ export function Timeline(props: TimelineProps) {
 }
 
 /**
- * What lies above the tracks: the ruler, then the episode track of a session that forms episodes, or, while the task
+ * What is above the tracks: the ruler, then the episode track of a session that forms episodes, or, while the task
  * “Tagebuch” is open, the row “Aufnahmen, zum Vergleich” with the recordings of all tracks.
  */
 function RowsAboveTracks(props: TimelineProps) {
@@ -187,7 +187,7 @@ function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
  */
 function getSeekToPointer(viewport: TimelineViewport, axisRange: AxisRange) {
   return (event: MouseEvent<HTMLDivElement>) => {
-    // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
+    // Not from a header: its menu covers the track lanes when open, and choosing from it is not a click on the axis.
     if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
     const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
     if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));

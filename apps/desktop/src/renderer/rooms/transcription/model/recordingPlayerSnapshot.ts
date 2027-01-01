@@ -3,7 +3,7 @@
 export interface RecordingPlayerSnapshot {
   /** The recording that is open. */
   sourceId: string;
-  /** Where the playback stands (“Stelle”), in ms from the start of the file. */
+  /** The current point of the playback (“Stelle”), in ms from the start of the file. */
   positionMediaMs: number;
   /**
    * Where the stretch heard up to `positionMediaMs` begins, in ms from the start of the file: the point the playback

@@ -109,8 +109,8 @@ export function isSameDiaryEntryFrameBox(firstBox: DiaryEntryFrameBox, secondBox
  * left page, where reading goes on; the person then drags it into shape.
  *
  * @param lastFileDiaryEntryFrameBox The entry's last frame, in the coordinates of its file.
- * @param lastScanPage The scan page that frame lies on.
- * @param nextScanPage The scan page the entry goes on on.
+ * @param lastScanPage The scan page that frame is on.
+ * @param nextScanPage The scan page the entry continues on.
  * @returns The new frame in the coordinates of the next page's file, as it is stored.
  */
 export function getContinuationDiaryEntryFrameBox(
@@ -170,7 +170,7 @@ export function getExtraDiaryEntryFrameBox(
   );
 }
 
-/** The middle of a frame, where the magnifier stands while the keyboard is on the frame's flag. */
+/** The middle of a frame, where the magnifier is shown while the keyboard is on the frame's flag. */
 export function getCenter(box: DiaryEntryFrameBox) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }

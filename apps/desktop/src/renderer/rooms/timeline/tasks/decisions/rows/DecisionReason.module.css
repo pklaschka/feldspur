@@ -1,5 +1,5 @@
 /*
- * The reason in the row of a decided point (`DecisionReason.tsx`): it stands back behind what applies.
+ * The reason in the row of a decided point (`DecisionReason.tsx`): it is less prominent than what applies.
  */
 @layer app {
   .decisionReason {

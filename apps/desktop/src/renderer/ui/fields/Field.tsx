@@ -44,7 +44,7 @@ interface ControlAttributes {
 
 const FieldContext = createContext<FieldConnection | null>(null);
 
-/** How label and control stand to each other, each with its class in `Field.module.css`; the usual one needs none. */
+/** How label and control are arranged, each with its class in `Field.module.css`; the usual one needs none. */
 const LAYOUTS = {
   /** The label above its control: the layout of `.field` itself. */
   stack: undefined,
@@ -88,8 +88,8 @@ export function Field(props: FieldProps) {
 
 /**
  * Several controls under one label, where `Field` holds exactly one: the people of a dataset, a list of free fields.
- * Laid out like a `Field`, so both stand in the same columns of a form. It is a `<fieldset>` named by its `<legend>`,
- * the elements HTML has for exactly this; every control inside needs a name of its own (`aria-label`).
+ * Laid out like a `Field`, so both are in the same columns of a form. It is a `<fieldset>` named by its `<legend>`, the
+ * elements HTML has for exactly this; every control inside needs a name of its own (`aria-label`).
  *
  * @param props.hint Lasting help below the controls; read out as the description of the group.
  * @param props.layout As for `Field`: `row` puts the label to the left in a fixed column.
@@ -138,7 +138,7 @@ export function useFieldAttributes(own: ControlAttributes = {}): ControlAttribut
 function useAnnouncedError(present: boolean) {
   const element = useRef<HTMLParagraphElement>(null);
   const last = useRef<string | null>(null);
-  // Syncs the live region with the error text as it stands in the page after each drawing.
+  // Syncs the live region with the error text as it is in the page after each render.
   useEffect(() => {
     const text = present ? (element.current?.textContent ?? "") : "";
     // First run: remember what is there without reading it out.

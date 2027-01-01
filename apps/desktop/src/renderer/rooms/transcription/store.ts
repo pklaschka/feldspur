@@ -1,9 +1,9 @@
 /**
  * State of the room “Transkription” that is not part of the project. Two stores:
  *
- * - `transcription`: what the room remembers while a session is open (what was open last, where each recording stands,
- *   drafts of new lines, what the list on the left shows, which line is being edited). Cleared when the session
- *   switches (`resetRoomStores`), except for the drafts: they are typed text no one else holds, and stay across
+ * - `transcription`: what the room remembers while a session is open (what was open last, the playback position in each
+ *   recording, drafts of new lines, what the list on the left shows, which line is being edited). Cleared when the
+ *   session switches (`resetRoomStores`), except for the drafts: they are typed text no one else holds, and stay across
  *   restarts too (`storedNewTranscriptLineDrafts.ts`).
  * - `transcriptionSettings`: how one likes to listen and read (`transcriptionSettings.ts`). It holds across sessions
  *   and restarts on this machine (`readStored`/`writeStored`), so it cannot live in the store above, which goes back to
@@ -44,8 +44,8 @@ export interface TranscriptionState {
    */
   lastSubjectSearch: TranscriptionSubjectSearch | null;
   /**
-   * Where the playback stood in each recording when it was left, in ms from the start of the file, by the recording's
-   * id. A recording opens there again; an address with `?at=` goes before it.
+   * Where the playback was in each recording when it was left, in ms from the start of the file, by the recording's id.
+   * A recording opens there again; an address with `?at=` takes precedence.
    */
   positionMediaMsBySourceId: Record<string, number>;
   /**
@@ -61,7 +61,7 @@ export interface TranscriptionState {
   isShowingWholeScanPage: boolean;
   /** The section “Fotos” of the list on the left shows a row per photo instead of the line that counts them. */
   isPhotoSectionExpanded: boolean;
-  /** What stands in the field “Im Transkript suchen”; from two characters on the list shows hits. */
+  /** The text in the field “Im Transkript suchen”; from two characters on the list shows hits. */
   transcriptSearchQuery: string;
   /**
    * The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. Survives a session
@@ -103,7 +103,7 @@ export interface TranscriptionState {
 export type TranscriptionEvent =
   /** A subject was opened: the room opens it again when the address names none. */
   | { type: "rememberSubject"; subjectSearch: TranscriptionSubjectSearch }
-  /** The playback of a recording stood here as it was left, or is to start here when it opens. */
+  /** The playback of a recording was here when it was left, or should start here when it opens. */
   | { type: "rememberPosition"; sourceId: string; positionMediaMs: number }
   /** Another recording's sound is chosen for a recording; `audioSourceId` equal to `sourceId`: its own again. */
   | { type: "setAudioSource"; sourceId: string; audioSourceId: string }
@@ -179,7 +179,7 @@ export const transcription = createRoomStore<TranscriptionState, TranscriptionEv
   ({ newTranscriptLineDraftBySourceId }) => ({ newTranscriptLineDraftBySourceId }),
 );
 
-/** Under which name the settings lie in `localStorage`. */
+/** The key the settings are stored under in `localStorage`. */
 const SETTINGS_STORAGE_KEY = "feldspur.transcription.settings";
 
 /**

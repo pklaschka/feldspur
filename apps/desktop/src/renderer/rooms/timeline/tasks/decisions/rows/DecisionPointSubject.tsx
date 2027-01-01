@@ -6,7 +6,7 @@ import styles from "./DecisionPointSubject.module.css";
 export interface DecisionPointSubjectProps {
   /** The file the decision point is about (the first of a group). */
   source: SourceView;
-  /** What stands in the place of the file's short label, such as “40 Videos” for a group. */
+  /** What is shown instead of the file's short label, such as “40 Videos” for a group. */
   label?: string;
   isOpen: boolean;
   onOpen: () => void;

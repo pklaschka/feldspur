@@ -320,7 +320,7 @@ describe("reading the project as it stood before the last step", () => {
     });
     const changeLogBefore = store.history.getChangeLog();
 
-    // When: the project is read as it stood before the step
+    // When: the project is read as it was before the step
     const before = store.history.readBeforeLastStep(() => ({
       label: store.getDevice(device.id).label,
       sourceIds: store.listSources(device.sessionId).map((listedSource) => listedSource.id),
@@ -368,7 +368,7 @@ describe("reading the project as it stood before the last step", () => {
     store.history.record("Zweiter Name", () => store.updateDevice(device.id, { label: "Kamera" }));
     store.history.undo();
 
-    // When: the project is read as it stood before the first rename, the last step left to undo
+    // When: the project is read as it was before the first rename, the last step left to undo
     const labelBefore = store.history.readBeforeLastStep(() => store.getDevice(device.id).label);
 
     // Then

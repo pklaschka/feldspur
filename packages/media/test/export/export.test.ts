@@ -446,7 +446,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     store.updateSession(sessionId, { extra: session.extra });
     expect(getHeader().montageId).toBe(before.montageId);
 
-    // When: a photo lies one second later, then the first two blocks change (and the text with them)
+    // When: a photo is one second later, then the first two blocks change (and the text with them)
     const photo = findSource("IMG_20260914_101630.jpg");
     const evidences = store.listEvidence(sessionId).filter((evidence) => evidence.sourceId === photo.id);
     expect(evidences.length).toBeGreaterThan(0);

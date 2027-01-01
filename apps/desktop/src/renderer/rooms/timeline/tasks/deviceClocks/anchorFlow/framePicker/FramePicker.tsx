@@ -26,8 +26,8 @@ export interface FramePickerProps {
 
 /**
  * A file in which a point is picked: a photo shows itself and has only the one point; a recording shows its picture
- * (sound alone shows a sign for it) above a `MediaScrubber`, and the point is where it stands. The file's short name
- * and file name stand in a corner. Give it `key` by the file: a new player for each.
+ * (sound alone shows a sign for it) above a `MediaScrubber`, and the point is its current position. The file's short
+ * name and file name are shown in a corner. Give it `key` by the file: a new player for each.
  *
  * A recording plays through the shared playback, as in fine alignment: while it is the one the shared playback plays
  * (`isPlayedByPlayback`), it sounds while the playback runs, so “Abspielen” above the axis and the space bar play and

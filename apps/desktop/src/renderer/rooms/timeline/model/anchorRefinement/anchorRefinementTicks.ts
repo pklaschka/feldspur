@@ -1,14 +1,14 @@
 /**
- * The time marks under the waveforms of fine alignment: which points of the recording that stands still are marked,
- * and which of them carry their time.
+ * The time marks under the waveforms of fine alignment: which points of the recording that stays still are marked, and
+ * which of them are labelled with their time.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 
 /** A time mark under the waveforms. */
 export interface RefinementTick {
-  /** The marked point of the recording that stands still, in ms from the start of its file. */
+  /** The marked point of the recording that stays still, in ms from the start of its file. */
   atMediaMs: number;
-  /** Where the mark stands, as a fraction of the area from its left edge. */
+  /** Where the mark is, as a fraction of the area from its left edge. */
   areaFraction: number;
   /** Whether there is room for its time. */
   hasLabel: boolean;
@@ -19,7 +19,7 @@ const TICK_STEP_DURATIONS_MS = [10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 
   toMilliseconds({ milliseconds }),
 );
 
-/** Two marks lie at least this far apart, in CSS pixels: a time with hundredths and a gap fit between them. */
+/** Two marks are at least this far apart, in CSS pixels: a time with hundredths and a gap fit between them. */
 const TICK_MIN_DISTANCE_PX = 64;
 
 /** A mark closer than this to an edge, in CSS pixels, stays without its time, which would be cut off. */

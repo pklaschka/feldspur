@@ -1,6 +1,6 @@
 /*
  * Tag field (`TagInput.tsx`): the tags and the input share one frame, which looks like any other field (the frame of
- * `Input.tsx`). `.tagInput` lays out what stands inside it.
+ * `Input.tsx`). `.tagInput` lays out what is inside it.
  */
 @layer ui {
   .tagInput {

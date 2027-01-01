@@ -1,8 +1,8 @@
 /**
- * How the dataset details stand in the head of the session transcript and the viewer: the same lines the export
- * writes (`getDatasetLines` in `packages/media/src/dataset/dataset.shared.ts`), in the export's own wording, which stays German until
- * the stage “Englisch”. In a session's details it shows project and session together and marks what holds for this
- * session only. After a save the lines lie sage green for a moment (`useSettle`).
+ * How the dataset details appear in the head of the session transcript and the viewer: the same lines the export writes
+ * (`getDatasetLines` in `packages/media/src/dataset/dataset.shared.ts`), in the export's own wording, which stays
+ * German until the stage “Englisch”. In a session's details it shows project and session together and marks what
+ * applies to this session only. After a save the lines are tinted sage green for a moment (`useSettle`).
  */
 import { useRef } from "react";
 import { Trans } from "@lingui/react/macro";
@@ -12,13 +12,14 @@ import { Badge, useSettle } from "../../ui/index.ts";
 import styles from "./DatasetPreview.module.css";
 
 /**
- * Preview of the dataset details as they will stand in the head of the session transcript and the viewer: the same
+ * Preview of the dataset details as they will appear in the head of the session transcript and the viewer: the same
  * lines the export writes, in the export's wording. Shown next to the dataset form of the project and in a session's
- * details; there it shows project and session together and marks the lines that hold for this session only. After a
+ * details; there it shows project and session together and marks the lines that apply to this session only. After a
  * save the lines are tinted for a moment, as a sign that the entry arrived.
  *
  * @param props.dataset The details in the form, saved or not.
- * @param props.projectDataset In a session's details: the project's details the session's lie on top of.
+ * @param props.projectDataset In a session's details: the project's details, which are overridden by those of the
+ * session.
  * @param props.savedAt When the last save arrived (ms since 1970), 0 before; each change lets the lines settle once.
  */
 export function DatasetPreview(props: { dataset: DatasetInfo; projectDataset?: DatasetInfo; savedAt: number }) {

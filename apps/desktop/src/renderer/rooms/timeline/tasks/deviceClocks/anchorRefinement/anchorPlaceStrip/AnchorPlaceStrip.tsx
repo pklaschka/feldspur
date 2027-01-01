@@ -17,7 +17,7 @@ import styles from "./AnchorPlaceStrip.module.css";
 export interface AnchorPlaceStripProps {
   /** Id for the strip itself, the slider, so the focus can be brought to it. */
   sliderId: string;
-  /** The anchor as it stands; the chosen place is counted from its own. */
+  /** The anchor as it is stored; the chosen place is measured from the anchor's own place. */
   anchorRefinement: AnchorRefinement;
   anchorPlaceOffsetMs: number;
   refinementOffsetMs: number;
@@ -29,7 +29,7 @@ export interface AnchorPlaceStripProps {
   onChooseLoudSpot: (loudSpot: LoudSpot) => void;
 }
 
-/** How large the strip is and where it stands in its row; the pixels are CSS pixels, the size is in device pixels. */
+/** How large the strip is and where it is in its row; the pixels are CSS pixels, the size is in device pixels. */
 interface StripLayout {
   stripSize: DevicePixelSize;
   stripLeftPx: number;
@@ -43,10 +43,10 @@ const UNMEASURED_STRIP_LAYOUT: StripLayout = {
 
 /**
  * The row above the waveforms of fine alignment in which one chooses the place the anchor ties (“Stelle”): a strip with
- * the whole stretch both recordings share, and ‹ › to go a view earlier or later. The recordings keep how they lie to
- * each other; only the place at which one looks, listens and aligns moves. A wedge leads from the
- * frame on the strip (`AnchorPlaceSlider`) down to the edges of the waveforms. Shows nothing for recordings that share
- * no stretch or whose lengths are not known.
+ * the whole stretch both recordings share, and ‹ › to go a view earlier or later. The recordings keep their position
+ * relative to each other; only the place at which one looks, listens and aligns moves. A wedge leads from the frame on
+ * the strip (`AnchorPlaceSlider`) down to the edges of the waveforms. Shows nothing for recordings that share no
+ * stretch or whose lengths are not known.
  */
 export function AnchorPlaceStrip(props: AnchorPlaceStripProps) {
   const { anchorRefinement, anchorPlaceOffsetMs, refinementOffsetMs, visibleDurationMs, onChoosePlace } = props;
@@ -118,7 +118,7 @@ function PlaceStepButton(props: { className: string; label: string; isAtLimit: b
 }
 
 /**
- * The size of the strip and where it stands in its row, which the pictures, the frame and the wedge need in pixels.
+ * The size of the strip and where it is in its row, which the pictures, the frame and the wedge need in pixels.
  *
  * @returns The layout, and the ref callback for the strip's element.
  */

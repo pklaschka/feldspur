@@ -25,7 +25,7 @@ describe("comparing dataset details", () => {
 });
 
 describe("“Projekt und Datensatz”", () => {
-  // The stand-in keeps what was saved, as the project does: the overview is asked anew after every step.
+  // The stand-in keeps what was saved, as the project does: the overview is requested again after every step.
   const openPage = async (dataset: Dataset = {}) => {
     let stored = dataset;
     const setProjectDataset = vi.fn(async (next: Dataset) => (stored = next));
@@ -285,7 +285,7 @@ function getNamedInput(name: string) {
 function getButton(name: string) {
   return [...getScope().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
 }
-/** An entry of the menu “Person aus „Forschende“ hinzufügen”, by its name (the short label stands after it). */
+/** An entry of the menu “Person aus „Forschende“ hinzufügen”, by its name (the short label comes after it). */
 function getMenuItem(name: string) {
   return [...getScope().querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) =>
     item.textContent.startsWith(name),

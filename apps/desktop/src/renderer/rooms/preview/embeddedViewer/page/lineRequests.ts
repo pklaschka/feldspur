@@ -47,7 +47,7 @@ export function attachLineRequests(input: LineRequestsInput): LineRequests {
     const sessionTranscriptEntryIndex = Number(sessionTranscriptLine.dataset.i);
     if (!Number.isInteger(sessionTranscriptEntryIndex)) return null;
     input.pause();
-    // Back in the room this line shall stand there as the current one, also when another one was playing.
+    // Back in the room, this line should be the current one, even if another one was playing.
     if (sessionTranscriptLine.getAttribute("aria-current") !== "true")
       viewerHandle.seek(getSessionTranscriptLinePositionSeconds(sessionTranscriptLine), {
         shouldFollow: true,

@@ -14,9 +14,9 @@ import { TRIPOD_ROW_SELECTOR } from "./timeline-clocks.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 import type { GalleryState } from "../galleryState.ts";
 
-/** What differs between the states: where the anchor lies and how long both recordings share. */
+/** What differs between the states: where the anchor is and how long the two recordings overlap. */
 interface FineAlignmentScene {
-  /** How far into the tripod camera's first video the anchor lies. */
+  /** How far into the tripod camera's first video the anchor is. */
   cameraAnchorMediaMs: number;
   /** The length of that video, if not that of the session. */
   cameraDurationMs?: number;
@@ -80,7 +80,7 @@ const CONTROLS_ROW_SELECTOR = "main div:has(> audio)";
 /** “Automatisch ausrichten”, the first button of that row. */
 const ALIGN_AUTOMATICALLY_STEP: GalleryStep = { click: `${CONTROLS_ROW_SELECTOR} > button:first-of-type` };
 
-/** Where the groups of choices stand in that row, counted from 1. */
+/** The positions of the groups of choices in that row, counted from 1. */
 const CHOICE_GROUP_POSITIONS = { visibleDuration: 1, scale: 2 } as const;
 
 /** The strip of the places above the waveforms. */
@@ -207,7 +207,7 @@ function getFineAlignmentCalls(scene: FineAlignmentScene): Partial<Platform> {
   };
   const recorder: SpeechRecording = {
     ...RECORDER_SOUND,
-    // Where the same sound lies in the recorder's file, seen from the anchor as it should be.
+    // Where the same sound is in the recorder's file, measured from where the anchor should be.
     soundStartMediaMs: ANCHOR.a.atMediaMs + camera.soundStartMediaMs - ANCHOR_ERROR_MS - scene.cameraAnchorMediaMs,
     durationMs: getDurationMs(ANCHOR.a.sourceId),
   };

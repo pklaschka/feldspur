@@ -1,6 +1,6 @@
 /**
- * What the frame of the room “Vorschau” shows: hands it the session's preview once its page is ready, and starts it
- * anew when the preview, the volumes or the originals changed.
+ * What the frame of the room “Vorschau” shows: hands it the session's preview once its page is ready, and reloads it
+ * when the preview, the volumes or the originals changed.
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SessionPreview } from "../../../../shared/api/index.ts";
@@ -17,8 +17,8 @@ export interface FrameContent {
   /** The preview the frame was given; `null` while it has none. Ask when a message arrives, not while rendering. */
   getShownSessionPreview: () => SessionPreview | null;
   /**
-   * Aborts as soon as the document in the frame goes away: it is started anew, or the room is left. For work that takes
-   * a while and answers this document alone.
+   * Aborts as soon as the document in the frame goes away: it is reloaded, or the room is left. For work that takes a
+   * while and answers this document alone.
    */
   getReloadSignal: () => AbortSignal;
   /** The page in the frame is ready: hands it the preview, now or as soon as there is one. */
@@ -75,7 +75,7 @@ export function useFrameContent(
     if (isAwayEditing) preview.send({ type: "returnFromEditing" });
   };
 
-  /** Starts the frame anew: its script attaches to its document once, so new content needs a new document. */
+  /** Reloads the frame: its script attaches to its document once, so new content needs a new document. */
   const reloadFrame = () => {
     frameState.current = EMPTY_FRAME;
     reloadController.current.abort();
@@ -86,8 +86,8 @@ export function useFrameContent(
   };
 
   /**
-   * Brings the frame to the preview the room has: loads it into a waiting frame, or starts a frame anew that shows
-   * another.
+   * Brings the frame to the preview the room has: loads it into a waiting frame, or reloads a frame that shows another
+   * one.
    */
   const syncFrameWithSessionPreview = useEffectEvent(() => {
     const { shownSessionPreview, shownLoadKey, isWaitingForLoad } = frameState.current;
@@ -146,7 +146,7 @@ function useFrameFocus(frameRef: EmbeddedViewerConnectionInput["frameRef"]) {
   };
 }
 
-/** Keeps the tooltips of a frame that stands in step with those of the app; `load` brings the first ones. */
+/** Keeps the tooltips of a loaded frame in step with those of the app; `load` brings the first ones. */
 function useFrameTooltips(
   tooltipByViewerAction: EmbeddedViewerConnectionInput["tooltipByViewerAction"],
   isLoaded: boolean,
@@ -156,7 +156,7 @@ function useFrameTooltips(
   const sendTooltips = useEffectEvent(() => sendToEmbeddedViewer({ type: "setTooltips", tooltipByViewerAction }));
   const tooltipsKey = JSON.stringify(tooltipByViewerAction);
   // Syncs the tooltips in the frame with the language of the app and the keyboard layout, both of which can change (the
-  // layout also arrives late) while the frame stands.
+  // layout also arrives late) while the frame is loaded.
   useEffect(() => {
     if (isLoaded) sendTooltips();
   }, [isLoaded, tooltipsKey]);

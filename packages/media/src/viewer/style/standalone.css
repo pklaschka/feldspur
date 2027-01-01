@@ -1,7 +1,7 @@
 /*
- * What only the exported HTML file shows, and what only the app's frame hides: the file stands alone in a browser
- * window, without the frame of the app around it. Hangs on `data-viewer-variant` at the root (`standalone` or
- * `embedded`). Part of the viewer's look; `style.ts` says how the layers stand.
+ * What only the exported HTML file shows, and what only the app's frame hides: the file is shown on its own in a
+ * browser window, without the frame of the app around it. Hangs on `data-viewer-variant` at the root (`standalone` or
+ * `embedded`). Part of the viewer's look; `style.ts` explains the order of the layers.
  */
 @layer design {
   /* ───── The HTML file: a page of its own ───── */
@@ -20,8 +20,8 @@
   }
 
   /* “Schriftgröße” in the menu “Ansicht” (`--font-scale`, set by the script): the text of the session transcript and
-     of the context grows, the controls around them stay. The sizes that follow from the base size are counted anew
-     here, as the tokens count them at the root. Without a choice the scale is 1 and nothing changes. */
+     of the context grows, the controls around them stay. The sizes that follow from the base size are calculated again
+     here, as the tokens calculate them at the root. Without a choice the scale is 1 and nothing changes. */
   .scroll,
   .context-list {
     --text-body: calc(var(--text-body-unscaled) * var(--font-scale));
@@ -55,7 +55,7 @@
       flex-wrap: wrap;
       gap: var(--space-3);
       row-gap: 0;
-      /* Title, day and place stand on one line of writing; the symbol in the middle of it. */
+      /* Title, day and place share one baseline; the symbol is centred in the line. */
       align-items: baseline;
       min-block-size: var(--head-line);
       padding: var(--space-2) var(--space-6);
@@ -90,7 +90,7 @@
       }
     }
 
-    /* In place of a video that does not lie beside the file. */
+    /* In place of a video that is not next to the file. */
     & .video-missing {
       gap: var(--space-2);
       padding: var(--space-5);
@@ -173,7 +173,7 @@
     --time-column-width: calc(var(--line-time-mark-width) * var(--font-scale));
   }
 
-  /* The device tracks' own line: what is heard stands on the sheet, not under the playhead. */
+  /* The device tracks' own line: what is heard is shown on the sheet, not under the playhead. */
   .lanes-header .timeline-label:last-child {
     gap: var(--space-2);
     padding-inline-start: var(--space-2);
@@ -233,7 +233,7 @@
           border-color: var(--accent);
         }
 
-        /* The flag of the old look: the dot alone says where one stands. */
+        /* The flag of the old look: the dot alone marks the current step. */
         &::after {
           display: none;
         }
@@ -301,7 +301,7 @@
 
   /* ───── In the app ───── */
   [data-viewer-variant="embedded"] {
-    /* The title stands in the head of the app, and the app plays the originals itself: no video file can be missing. */
+    /* The title is in the head of the app, and the app plays the originals itself: no video file can be missing. */
     & .title,
     & .video-missing {
       display: none;
@@ -374,7 +374,7 @@
       display: none;
     }
 
-    /* The facts of the session, which on the screen stand under the time line. */
+    /* The facts of the session, which on the screen are under the time line. */
     .meta {
       display: grid;
       padding-inline: 0;

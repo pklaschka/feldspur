@@ -1,5 +1,5 @@
 /**
- * The body of the sidebar of a contradiction that waits for a decision, or whose decision is to be looked at anew
+ * The body of the sidebar of a contradiction that waits for a decision, or whose decision is to be looked at again
  * (`ConflictInspector`): sentence, band, distance, probable cause, and the form that decides it.
  */
 import { ErrorNote } from "../../../../../errors/index.ts";

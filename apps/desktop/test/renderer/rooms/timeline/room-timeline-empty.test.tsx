@@ -2,7 +2,7 @@
 /**
  * Room “Zeitachse” of a session without any file (Zuri, 20.12.2026): below “Noch liegt nichts auf der Zeitachse.” the
  * task panel with its three tasks, each with its empty state, and an entry without a scan that can be made at once and,
- * once it has a time, lies on the axis.
+ * once it has a time, is on the axis.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -85,7 +85,7 @@ describe("room “Zeitachse” of a session without files", () => {
     // When
     await click(getButton("Eintrag ohne Scan"));
 
-    // Then: the entry stands in the group “Ohne Scan”, the focus in its “Notiert um”; the axis is still empty
+    // Then: the entry is in the group “Ohne Scan”, the focus in its “Notiert um”; the axis is still empty
     expect(createDiaryEntryWithoutScan).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
     expect(getTaskPanel()!.querySelector("h3")!.textContent).toBe("Ohne Scan");
     expect(getDiaryEntryCard()!.getAttribute("aria-label")).toBe("Eintrag T · 1");
@@ -96,7 +96,7 @@ describe("room “Zeitachse” of a session without files", () => {
     await type(getFieldOfCard("Notiert um"), "1040");
     await leave(getFieldOfCard("Notiert um"));
 
-    // Then: the axis shows the entry, and the task panel is the same element, not made anew
+    // Then: the axis shows the entry, and the task panel is the same element, not recreated
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(NEW_DIARY_ENTRY.id, { notedAtPlainTimeString: "10:40" });
     expect(getMain().textContent).not.toContain("Noch liegt nichts auf der Zeitachse.");
     expect(getMain().querySelector(`[data-item-id="diary-entry-${NEW_DIARY_ENTRY.id}"]`)).not.toBeNull();

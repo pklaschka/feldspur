@@ -1,6 +1,6 @@
 /**
- * Files that lie uncertain, and the session of the designs with only those uncertain, for the note in the lead of the
- * room “Vorschau” (`preview-room.tsx`).
+ * Files whose place is uncertain, and the session of the designs with only those uncertain, for the note in the lead of
+ * the room “Vorschau” (`preview-room.tsx`).
  */
 import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { createSourceView, getSessionPlainDateTimeMs } from "../fixtures/index.ts";
@@ -51,7 +51,7 @@ export function getViewWithUncertain(uncertainSources: SourceView[]): SessionVie
   };
 }
 
-/** A file whose place follows the unsynced clock of “Fotos Marktstand”, so it lies uncertain. */
+/** A file whose place follows the unsynced clock of “Fotos Marktstand”, so it is uncertain. */
 function createUncertainSource(given: Pick<SourceView, "id" | "label" | "sourceKind" | "fileName">) {
   return createSourceView({
     ...given,

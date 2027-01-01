@@ -103,7 +103,7 @@
   .sheet {
     --sheet-width: 22px;
     --sheet-height: 30px;
-    /* A single page stands in the middle of the room a double page takes. */
+    /* A single page is centered in the space a double page takes. */
     --sheet-margin: calc(var(--sheet-width) / 2);
     --fold-start: 49%;
     --fold-end: 51%;

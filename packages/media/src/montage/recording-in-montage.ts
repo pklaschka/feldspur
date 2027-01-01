@@ -1,7 +1,7 @@
 /**
- * Where a recording stands in the montage, also if the montage leaves out its beginning or all of it. A montage runs
- * from the first to the last episode or event; idle time (= „Leerlauf“) outside of that makes it no longer. A recording
- * that lies there is still part of the session: the session transcript (`session-transcript-entries.ts`) and the
+ * Where a recording is in the montage, even if the montage leaves out its beginning or all of it. A montage runs from
+ * the first to the last episode or event; idle time (= „Leerlauf“) outside of that does not make it longer. A recording
+ * that falls there is still part of the session: the session transcript (`session-transcript-entries.ts`) and the
  * companion log (`companion-log.ts`) name it and say why it cannot be heard.
  */
 import type { MontagePlan, Placement } from "@feldspur/core";
@@ -23,8 +23,8 @@ const MONTAGE_OMISSIONS = {
 export type MontageOmission = keyof typeof MONTAGE_OMISSIONS;
 
 /**
- * The position in the montage video for a time of day within a recording. What lies before the montage begins stands at
- * its beginning, what lies after its end stands at its end.
+ * The position in the montage video for a time of day within a recording. A time before the montage begins gives its
+ * beginning, a time after its end gives its end.
  *
  * @returns null if there is no montage at all.
  */

@@ -1,6 +1,7 @@
 /**
- * How a device's clock is read (`apps/desktop/src/main/time-evidence/device-clock.ts`): a clock that stood on a wrong day, and
- * whether the creation time of its recordings means their start or their end. Checked against the main process.
+ * How a device's clock is read (`apps/desktop/src/main/time-evidence/device-clock.ts`): a clock that was set to a wrong
+ * day, and whether the creation time of its recordings means their start or their end. Checked against the main
+ * process.
  */
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";

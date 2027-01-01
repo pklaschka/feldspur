@@ -3,7 +3,7 @@
  * room's ground; the sheet holds the scan on the left and the text on the right.
  */
 @layer app {
-  /* The part right of the list; what lies in it measures itself against its size (`cqi`, `cqb`). */
+  /* The part right of the list; its contents are sized relative to it (`cqi`, `cqb`). */
   .diaryTranscriptionSheet {
     flex: 1;
     min-block-size: 0;

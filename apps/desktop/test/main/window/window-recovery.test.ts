@@ -1,6 +1,7 @@
 /**
- * The window coming back after its page crashed or hung (`apps/desktop/src/main/window/window-recovery.ts`): the page is loaded
- * anew once by itself, a second crash and a hanging page are the person's decision, and each is noted in the log file.
+ * The window coming back after its page crashed or hung (`apps/desktop/src/main/window/window-recovery.ts`): the page
+ * reloads by itself once, a second crash and a hanging page are the person's decision, and each is noted in the log
+ * file.
  */
 import { EventEmitter } from "node:events";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

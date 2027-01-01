@@ -137,9 +137,9 @@ async function main() {
 }
 
 /**
- * Reference session of `minutes` length: audio throughout. The videos lie at the start, in a section of the video share of
- * that length: video A runs its first three quarters, video B from the middle to the end, so for one quarter
- * both run. After that only the audio runs, as on a field day on which the camera only runs at times.
+ * Reference session of `minutes` length: audio throughout. The videos are at the start, in a section of the video share
+ * of that length: video A runs its first three quarters, video B from the middle to the end, so for one quarter both
+ * run. After that only the audio runs, as on a field day on which the camera only runs at times.
  */
 function makeMaterial() {
   const done = join(raw, `.done-${minutes}-${montagePercentWithVideo}`);

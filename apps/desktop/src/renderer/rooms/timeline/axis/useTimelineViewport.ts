@@ -28,8 +28,8 @@ export function useTimelineViewport(
   const endPlainDateTimeMs = axisRange?.endPlainDateTimeMs;
   const occupiedStartPlainDateTimeMs = occupiedRange?.startPlainDateTimeMs;
   const occupiedEndPlainDateTimeMs = occupiedRange?.endPlainDateTimeMs;
-  // Syncs the viewport (outside React, it owns zoom and scroll position) with the axis and what lies on it: a file
-  // placed or removed widens or narrows both without losing where the researcher looks.
+  // Syncs the viewport (outside React, it owns zoom and scroll position) with the axis and its content: a file placed
+  // or removed widens or narrows both without losing where the researcher looks.
   useEffect(() => {
     if (!viewport || startPlainDateTimeMs === undefined || endPlainDateTimeMs === undefined) return;
     if (occupiedStartPlainDateTimeMs === undefined || occupiedEndPlainDateTimeMs === undefined) return;

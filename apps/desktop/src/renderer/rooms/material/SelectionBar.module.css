@@ -1,6 +1,6 @@
 /*
  * The bar shown while files are chosen (`SelectionBar.tsx`): `.selectionBar` is the soft band with the count, the
- * buttons, “Auswahl aufheben” and the hint in one line. Where it stands and that it sticks is the room's business
+ * buttons, “Auswahl aufheben” and the hint in one line. The room decides where it is placed and that it sticks
  * (`.selectionBarPlace` in `Room.module.css`, which is also the container `selection-bar` asked below).
  */
 @layer app {

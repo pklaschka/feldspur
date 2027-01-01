@@ -1,7 +1,8 @@
 /**
  * The tabs of the task panel: one link per task of the room, as in the head of a session the rooms are. Each task has
  * its own address (`/session/<session>/timeline/<task>`), so the tabs are navigation, not an ARIA tab list (Modern
- * Web Guidance, “tabs”: no tab pattern for page navigation). `TaskTab` is a part of the row and stands here with it.
+ * Web Guidance, “tabs”: no tab pattern for page navigation). `TaskTab` is a part of the row and is defined here with
+ * it.
  */
 import { useLingui } from "@lingui/react/macro";
 import { createLink } from "@tanstack/react-router";
@@ -18,11 +19,11 @@ const TaskLink = createLink(SegmentedLink);
 
 /**
  * The room's tasks as a row of links (“Uhren 2 | Tagebuch 3 | Zu entscheiden 2”): each with the number of what is still
- * open in it, a tooltip that says so before the task's key, and marked while its task is shown. Stands at the start of
+ * open in it, a tooltip that says so before the task's key, and marked while its task is shown. Shown at the start of
  * the head of the task panel (`TaskPanelHeader`).
  *
- * @param props.onShowClocks While a flow of “Uhren” stands in the place of the table (listening to a suggestion): no
- *   tab is marked, and “Uhren” leads back to the table. `undefined` while the task itself is shown.
+ * @param props.onShowClocks While a flow of “Uhren” is shown instead of the table (listening to a suggestion): no tab
+ *   is marked, and “Uhren” leads back to the table. `undefined` while the task itself is shown.
  */
 export function TaskTabs(props: { sessionView: SessionView; onShowClocks?: () => void }) {
   const { t } = useLingui();

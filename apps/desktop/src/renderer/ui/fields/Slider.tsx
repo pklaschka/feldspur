@@ -27,7 +27,7 @@ export interface SliderProps {
   valueText?: string;
   /** Icon in front of the track that says what the slider sets. */
   icon?: IconName;
-  /** The `<input>` itself, for writing its value without drawing anew. */
+  /** The `<input>` itself, for writing its value without a re-render. */
   ref?: Ref<HTMLInputElement>;
   className?: string;
 }

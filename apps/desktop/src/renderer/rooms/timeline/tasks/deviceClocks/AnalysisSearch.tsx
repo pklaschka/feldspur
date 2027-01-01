@@ -14,10 +14,10 @@ export interface AnalysisSearchProps {
 }
 
 /**
- * “Vorschläge aus den Tonspuren suchen” in the head of the task panel. The button starts the audio analysis; while
- * it runs for this session, the audio track in hand, a bar and “Abbrechen” stand in its place. While another
+ * “Vorschläge aus den Tonspuren suchen” in the header of the task panel. The button starts the audio analysis; while it
+ * runs for this session, the current audio track, a progress bar and “Abbrechen” are shown in its place. While another
  * session's audio tracks are compared the button rests, since one analysis runs at a time; it stays reachable by
- * keyboard so that its tooltip can say why. Focus on the one that goes moves on to the one that comes.
+ * keyboard so that its tooltip can say why. When one replaces the other, the focus moves along to the new one.
  */
 export function AnalysisSearch({ sessionId, currentRun, onStart, onCancel }: AnalysisSearchProps) {
   const ownRun = currentRun?.sessionId === sessionId ? currentRun : null;

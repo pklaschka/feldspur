@@ -13,8 +13,8 @@ import styles from "./JumpOriginBar.module.css";
 
 /**
  * A slim line with the way back to the recording a jump came from (a row of another track between the lines, or
- * “Läuft gleichzeitig”), and the point its playback stood at, where it opens again. It stays while one goes on from
- * the target, until it is used or hidden, or the recording is opened otherwise. Draws nothing without a jump.
+ * “Läuft gleichzeitig”), and the point its playback was at, where it opens again. It stays while one goes on from the
+ * target, until it is used or hidden, or the recording is opened otherwise. Draws nothing without a jump.
  */
 export function JumpOriginBar({ sessionView }: { sessionView: SessionView }) {
   const { t } = useLingui();

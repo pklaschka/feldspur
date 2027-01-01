@@ -1,5 +1,6 @@
 /**
- * Context (issue #108): sources and diary entries that deliberately stand without a time of day before the chronology.
+ * Context (issue #108): sources and diary entries that are deliberately listed before the chronology, without a time of
+ * day.
  *
  * Context is a role, not a separate record: switching changes one field; time evidence, noted-at time, title and
  * references stay. The order is stored as the desired position (`contextOrder`); which number an item carries is

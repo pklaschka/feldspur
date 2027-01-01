@@ -141,7 +141,7 @@ try {
     await assertInSight("ZOOM0001.m4a");
     await getItem("ZOOM0001.m4a").press("End");
     await assertInSight("ZOOM0003.m4a");
-    // Not at an end: there the view stops, and the pointer comes to stand elsewhere.
+    // Not at an end: there the view stops, and the pointer ends up over something else.
     await getItem("ZOOM0002.m4a").focus();
     await assertInSight("ZOOM0002.m4a");
     const boxBefore = (await getItem("ZOOM0002.m4a").boundingBox())!;
@@ -208,7 +208,7 @@ async function scrollAxisBy(window: Page, scrollPx: number): Promise<void> {
   }, scrollPx);
 }
 
-/** Fails unless the heads of the tracks stand at the left and the ruler names something in sight, with its lines. */
+/** Fails unless the heads of the tracks are at the left and the ruler names something in sight, with its lines. */
 async function assertAxisIsDrawn(where: string): Promise<void> {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const { headOffsetsPx, tickTexts, lineCount } = await readAxis(page);

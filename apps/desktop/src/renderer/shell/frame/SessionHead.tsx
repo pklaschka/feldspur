@@ -36,8 +36,7 @@ export function SessionHead(props: { session: FieldSession; room: string }) {
   return (
     <header className={styles.sessionHead}>
       <div className={styles.headerLine}>
-        {/* Date, name, place and “Einsatzdaten …” stand on one baseline of text, whatever their sizes
-            (Zuri, 15 Dec). */}
+        {/* Date, name, place and “Einsatzdaten …” share one text baseline, whatever their sizes (Zuri, 15 Dec). */}
         <div className={styles.sessionIdentity}>
           {!isNaming && (
             <p className={styles.sessionDate}>

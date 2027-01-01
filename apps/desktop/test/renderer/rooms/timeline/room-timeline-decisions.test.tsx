@@ -450,7 +450,7 @@ describe("task “Zu entscheiden”", () => {
     // When
     await press({ key: "Enter", code: "Enter", ctrlKey: true });
 
-    // Then: the place is confirmed as it lies, and the next uncertain place is open
+    // Then: the place is confirmed as it is, and the next uncertain place is open
     const firstStart = VIEW_TO_DECIDE.sources.find((source) => source.id === firstId)!.startPlainDateTimeMs;
     expect(confirmPlacement).toHaveBeenLastCalledWith(firstId, firstStart);
     expect(history.location.search).toContain(`source=${secondId}`);

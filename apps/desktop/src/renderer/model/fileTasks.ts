@@ -9,7 +9,7 @@ import type { SessionView, SourceView } from "../../shared/api/index.ts";
 /** The kinds of recordings: sound and video. */
 const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);
 
-/** Which choice about context (= „Kontext“) the menu of a file offers, by how the file stands to the chronology. */
+/** Which choice about context (= „Kontext“) the menu of a file offers, by how the file relates to the chronology. */
 export const CONTEXT_CHOICE = {
   /** It is context now and can come back. */
   back: "back",
@@ -72,9 +72,9 @@ export function acceptsTimeEvidence(source: Pick<SourceView, "sourceKind" | "mai
 }
 
 /**
- * The files of the same device that stand right before and after a file by name and have a time of day. A camera
- * numbers its files in the order it took them, so the two times frame when a file without one was taken. Either is
- * null when the device has no such file on that side.
+ * The files of the same device that come right before and after a file by name and have a time of day. A camera numbers
+ * its files in the order it took them, so the two times frame when a file without one was taken. Either is null when
+ * the device has no such file on that side.
  */
 export function getTimedNeighbours(
   source: SourceView,

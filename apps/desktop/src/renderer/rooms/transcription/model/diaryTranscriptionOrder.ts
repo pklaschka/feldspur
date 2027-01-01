@@ -1,6 +1,6 @@
 /**
  * The order in which the room “Transkription” leads through typing up (“Nächster Eintrag”, “Danach:”), what counts as
- * done, and where an entry stands in it. Pure calculation from the session's view, tested in
+ * done, and where an entry is in it. Pure calculation from the session's view, tested in
  * `apps/desktop/test/renderer/rooms/transcription/diary/room-transcription-diary-transcription-order.test.ts`.
  */
 import type { DiaryEntryView, SessionView } from "../../../../shared/api/index.ts";
@@ -97,7 +97,7 @@ export function findNextUntranscribedDiaryEntry(
   );
 }
 
-/** Whether an entry is a context item (it stands in the session transcript without a time). */
+/** Whether an entry is a context item (it is in the session transcript without a time). */
 export function isContextDiaryEntry(diaryEntry: DiaryEntryView) {
   return diaryEntry.diaryEntryKind === "context";
 }

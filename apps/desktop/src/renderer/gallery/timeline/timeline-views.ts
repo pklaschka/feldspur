@@ -26,7 +26,7 @@ export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
       b: proposal.b,
     })),
   ],
-  // Its clock goes twelve seconds ahead, so its files lie twelve seconds earlier than before.
+  // Its clock is twelve seconds fast, so its files are twelve seconds earlier than before.
   sources: SESSION_VIEW.sources.map((source) =>
     source.deviceId === "phone" && source.startPlainDateTimeMs !== null && source.endPlainDateTimeMs !== null
       ? {
@@ -36,7 +36,7 @@ export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
         }
       : source,
   ),
-  // The main process says where they lay before (`placementsBeforeChange`); the axis draws them there as outlines.
+  // The main process says where they were before (`placementsBeforeChange`); the axis draws them there as outlines.
   placementsBeforeChange: SESSION_VIEW.sources.flatMap((source) =>
     source.deviceId === "phone" && source.startPlainDateTimeMs !== null
       ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
@@ -47,17 +47,17 @@ export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
 
 /** How far the photos' clock runs behind: what the anchor between V-01 and F-009 says, as in the design. */
 const CAMERA_ANCHOR_OFFSET_MS = -63_000;
-/** Where in V-01 the moment of F-009 lies: 10:20:47, 12:37 after the video's start at 10:08:10. */
+/** Where in V-01 the moment of F-009 is: 10:20:47, 12:37 after the video's start at 10:08:10. */
 const CAMERA_ANCHOR_REFERENCE_MEDIA_MS = 757_000;
 
 /**
  * The session once every clock is synced: the phone by its accepted suggestion, the photos by an anchor set by hand.
- * Read anew, so it names no files that just moved.
+ * Loaded again, so it names no files that just moved.
  */
 export const VIEW_WITH_EVERY_CLOCK_SYNCED: SessionView = getViewWithCameraAnchored(
   {
     ...VIEW_WITH_ACCEPTED_PROPOSAL,
-    // Its suggestion accepted, the phone's video lies where its clock says, no longer to be checked.
+    // With its suggestion accepted, the phone's video is where its clock says and no longer needs checking.
     sources: VIEW_WITH_ACCEPTED_PROPOSAL.sources.map((source) =>
       source.deviceId === "phone"
         ? { ...source, placementStatus: "ok", conflict: SESSION_VIEW.sources[0]!.conflict }
@@ -76,11 +76,11 @@ const DECIDED_SOURCE_IDS = new Set(["v3", "f14", "f1", "f2", "f3"]);
 
 /**
  * The session after an anchor set by hand tied the photo F-009 to the same moment in V-01: the photos' clock is synced,
- * and the photos lie 1:03 later than before.
+ * and the photos are 1:03 later than before.
  *
  * @param sessionView The session before the anchor was set.
- * @param isAnswerToChange Whether this is the view that answers setting the anchor: it then names where the photos lay
- *   before, which the axis draws as outlines (`placementsBeforeChange`); a view read later names nothing.
+ * @param isAnswerToChange Whether this is the view that answers setting the anchor: it then names where the photos were
+ * before, which the axis draws as outlines (`placementsBeforeChange`); a view read later names nothing.
  */
 export function getViewWithCameraAnchored(sessionView: SessionView, isAnswerToChange: boolean): SessionView {
   const cameraSources = sessionView.sources.filter(

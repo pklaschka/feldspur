@@ -103,7 +103,7 @@ export interface ScanPageView {
   hasNoDiaryEntry: boolean;
   /** Entries with a frame on this page, in reading order. */
   diaryEntryIds: string[];
-  /** Of `diaryEntryIds`, those only continued here (their first frame lies on an earlier page). */
+  /** Of `diaryEntryIds`, those only continued here (their first frame is on an earlier page). */
   continuedDiaryEntryIds: string[];
   state: ScanPageState;
 }
@@ -118,8 +118,7 @@ export interface DiaryEntryContinuation {
 }
 
 /**
- * A transcript line; `plainDateTimeMs`: where it lies on the timeline (date and time of day), once the source is
- * placed.
+ * A transcript line; `plainDateTimeMs`: where it is on the timeline (date and time of day), once the source is placed.
  */
 export interface TranscriptLineView {
   id: string;
@@ -174,7 +173,7 @@ export interface DiaryEntryView {
   fullText: string;
   /**
    * The frames, each on its scan, in the order they were drawn. `diaryPageNumber` = notebook page number entered by
-   * hand on the frame, null = none; `diaryPageLabel` = the label of the page the frame lies on (by hand, or from the
+   * hand on the frame, null = none; `diaryPageLabel` = the label of the page the frame is on (by hand, or from the
    * scan's numbering, on a double page the half), null = not counted.
    */
   frames: (DiaryEntryFrame & { sourceId: string; diaryPageNumber: number | null; diaryPageLabel: string | null })[];
@@ -188,7 +187,10 @@ export interface DiaryEntryView {
   marginNoteIds: string[];
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“). */
   isEndConfirmed: boolean;
-  /** It is decided how much of the entry stands as text (= „abgetippt“): scan only, short form or full text. */
+  /**
+   * Whether it has been decided how much of the entry is typed up as text (= „abgetippt“): scan only, short form or
+   * full text.
+   */
   isTranscribed: boolean;
   /**
    * Short label as on the time axis: scan and which of its entries this is in reading order (“T-02 · 2”), for context
@@ -211,7 +213,7 @@ export interface DiaryEntryView {
   contextPosition: number | null;
 }
 
-/** A context item: deliberately without a time of day, stands in the session transcript before the first time mark. */
+/** A context item: deliberately without a time of day, listed in the session transcript before the first time mark. */
 export interface ContextView {
   /** “entry:<id>” or “source:<id>”. */
   key: string;

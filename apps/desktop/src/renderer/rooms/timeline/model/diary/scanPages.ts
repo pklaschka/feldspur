@@ -25,7 +25,7 @@ export type DiaryPlace =
       kind: "scanPage";
       scan: SourceView;
       scanPage: ScanPageView;
-      /** Where the scan page stands among those of its scan, counted from 1 (“Scanseite 1 von 5”). */
+      /** The position of the scan page among those of its scan, counted from 1 (“Scanseite 1 von 5”). */
       numberInScan: number;
       /** How many scan pages the scan has. */
       scanPageCount: number;
@@ -84,10 +84,10 @@ export function getDiaryEntriesWithoutScan(sessionView: SessionView): DiaryEntry
 
 /**
  * The place the task shows for an address: the scan page it names (`?scan=&scanPageIndex=`); else that of the selected
- * entry (`?diaryEntry=`: the page its first frame lies on, or “Ohne Scan” for an entry without one); else the first
- * scan page that is still open; else the first one; else the entries without a scan.
+ * entry (`?diaryEntry=`: the page its first frame is on, or “Ohne Scan” for an entry without one); else the first scan
+ * page that is still open; else the first one; else the entries without a scan.
  *
- * @param search What stands after the `?`: the task's own values and the room's selected entry.
+ * @param search The values after the `?`: the task's own values and the room's selected entry.
  * @returns `null` when the session has neither a diary scan nor an entry without one.
  */
 export function findDiaryPlace(

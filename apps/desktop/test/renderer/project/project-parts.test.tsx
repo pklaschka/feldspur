@@ -25,7 +25,7 @@ describe("moments and sizes", () => {
   });
 
   it("writes sizes in the unit that fits", () => {
-    // Between number and unit stands whatever blank the language asks for.
+    // Between number and unit is whatever space character the language calls for.
     const normalizeSpaces = (text: string) => text.replace(/\s/g, " ");
     expect(normalizeSpaces(formatBytes(4_210_000, "de"))).toBe("4,2 MB");
     expect(normalizeSpaces(formatBytes(880_000, "en"))).toBe("880 kB");

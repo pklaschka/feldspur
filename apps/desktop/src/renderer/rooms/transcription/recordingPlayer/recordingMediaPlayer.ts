@@ -28,8 +28,8 @@ const HIDDEN_WINDOW_UPDATE_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds:
 const READY_STATE_WITH_METADATA = 1;
 
 /**
- * The player of one open recording. It stands at the point it was made with until it is sent elsewhere; a point asked
- * for before the media element is ready is kept and applied once it is. `updateSession` hands it every new view of the
+ * The player of one open recording. It stays at the point it was created with until it is sent elsewhere; a point asked
+ * for before the media element is ready is kept and applied once it is. `updateSession` passes it every new view of the
  * session. `dispose` stops everything and lets go of the media element, and leaves the player usable, so a component
  * may attach again after it. Its members are bound: `player.subscribe` can be handed on as it is.
  */
@@ -47,7 +47,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   /** Where the playback was last sent to; `listeningStartMediaMs` of the snapshot. */
   #listeningStartMediaMs: number;
   /**
-   * Where the playback stood before it stepped back on resuming; `null` once it is back there or was sent elsewhere.
+   * Where the playback was before it stepped back on resuming; `null` once it is back there or was sent elsewhere.
    */
   #resumedAtMediaMs: number | null = null;
   #isPlaying = false;
@@ -188,14 +188,14 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#refresh();
   }
 
-  /** While playing: starts anew from the point where the media element was put, with the sound that is chosen now. */
+  /** While playing: restarts from the point where the media element was put, with the sound that is chosen now. */
   #startAgain(): void {
     if (this.#isPlaying && this.#mediaElement) this.#startMediaElement(this.#mediaElement);
   }
 
   /**
-   * Starts the media element from where it stands: together with another recording's sound where that runs, else at
-   * once.
+   * Starts the media element from its current point: together with another recording's sound if that recording runs
+   * there, otherwise at once.
    */
   #startMediaElement(mediaElement: HTMLMediaElement): void {
     this.#audioSourcePlayer.pause();
@@ -236,8 +236,8 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   }
 
   /**
-   * Where the picture stands, for another recording's sound; `null` without a place on the time axis. Read from the
-   * media element itself: `#positionMediaMs` is rounded.
+   * Where the picture is, for another recording's sound; `null` without a place on the time axis. Read from the media
+   * element itself: `#positionMediaMs` is rounded.
    */
   #getPicturePosition(): PicturePosition | null {
     const { startPlainDateTimeMs } = this.#session;
@@ -364,8 +364,8 @@ export class RecordingMediaPlayer implements RecordingPlayer {
 
   /**
    * Paused from outside (a media key, the system): the player follows. Its own pause has cleared `#isPlaying`, and
-   * during the warm-up the media element is meant to stand. The media element reports a pause a moment late: where it
-   * plays again by then, the report is out of date.
+   * during the warm-up the media element is meant to be paused. The media element reports a pause a moment late: if it
+   * is playing again by then, the report is out of date.
    */
   #followOutsidePause(mediaElement: HTMLMediaElement): void {
     if (mediaElement.paused && !this.#audioSourcePlayer.isWarmingUp) this.pause();

@@ -1,13 +1,13 @@
 /**
  * The session's view for the states and tests of the room “Vorschau”: the session of the designs `vorschau` and
  * `vorschau-kontext`, to go with the main process's answers in `preview-fixture.ts`. It is the sample session
- * (`fixtures/session-fixture.ts`) with what the designs show on top: three episodes, and nine photos of “Fotos Marktstand” that lie
- * uncertain because that device's clock is not synced.
+ * (`fixtures/session-fixture.ts`) with what the designs show on top: three episodes, and nine photos of “Fotos
+ * Marktstand” whose place is uncertain because that device's clock is not synced.
  */
 import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { getSessionPlainDateTimeMs, SESSION_VIEW } from "../fixtures/index.ts";
 
-/** The device whose nine photos lie uncertain in the designs. */
+/** The device whose nine photos have an uncertain place in the designs. */
 const MARKET_STALL_CAMERA_ID = "camera";
 
 /**

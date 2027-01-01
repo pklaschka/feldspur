@@ -25,7 +25,7 @@ const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A" };
 
 describe("decision points of “Zu entscheiden”", () => {
   it("finds in the sample session the contradiction of V-03, the photo without a time and the photos that wait for their clock", () => {
-    // Given: the photos of the unsynced camera lie uncertain, as the main process marks them
+    // Given: the photos of the unsynced camera have uncertain places, as the main process marks them
     const sessionView = createView(
       SESSION_VIEW.sources.map((source) =>
         source.deviceId === "camera" && source.startPlainDateTimeMs !== null

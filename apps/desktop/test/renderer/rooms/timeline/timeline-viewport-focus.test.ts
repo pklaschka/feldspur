@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, focus on an axis that is laid out only in part (`rooms/timeline/axis/timelineViewport.ts`): what lies
+ * Room “Zeitachse”, focus on an axis that is laid out only in part (`rooms/timeline/axis/timelineViewport.ts`): what is
  * outside that part is brought into view, what reaches into it stays where it is, also under a click.
  */
 import { toPlainDateTimeMs } from "@feldspur/core/time";

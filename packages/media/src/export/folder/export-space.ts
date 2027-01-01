@@ -25,7 +25,7 @@ export interface SpaceNeed {
   forWhat: ExportSpaceNeed | null;
 }
 
-/** The drive a folder lies on, with its free space. */
+/** The drive a folder is on, with its free space. */
 export interface DriveSpace {
   driveId: string;
   freeBytes: number;
@@ -72,7 +72,7 @@ export async function ensureSpace(
 
 /**
  * What a montage video needs: itself in the export folder, its segments in the cache and the uncompressed sound of all
- * tracks in the working folder. What already lies in the cache counts as reusable; if it is not, the export still ends
+ * tracks in the working folder. What is already in the cache counts as reusable; if it is not, the export still ends
  * with an understandable error, only later.
  *
  * @param options.sizeFactor What this computer learned about the size of the image; 1 without it.

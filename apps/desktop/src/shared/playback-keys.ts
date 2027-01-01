@@ -1,5 +1,5 @@
 /**
- * The function keys that play and skip, the same in every room. They stand here because the rooms register them
+ * The function keys that play and skip, the same in every room. They are defined here because the rooms register them
  * (`commands.ts` of each), the key binding reserves them, and the page inside the frame of the preview, which has a
  * window of its own, has to know them too. The exported HTML file has keys of its own (`viewer/runtime.ts`): in a
  * browser F3 and F5 are find and reload.

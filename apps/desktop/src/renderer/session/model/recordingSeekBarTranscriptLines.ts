@@ -5,17 +5,17 @@
 import type { TranscriptLineView } from "../../../shared/api/index.ts";
 import { shortenText } from "../../model/index.ts";
 
-/** A transcript line as the seek bar knows it: where its stroke stands, and what the mark at the pointer says of it. */
+/** A transcript line as the seek bar knows it: where its stroke is, and what the mark at the pointer says about it. */
 export type SeekBarTranscriptLine = Pick<TranscriptLineView, "atMediaMs" | "speaker" | "text">;
 
 /** The mark at the pointer names at most this many characters of a line's text; the rest is cut (“…”). */
 const TRANSCRIPT_LINE_BEGINNING_MAX_CHARACTER_COUNT = 60;
 
 /**
- * The transcript line whose stroke a point of the seek bar lies on: the nearest one within reach.
+ * The transcript line whose stroke is at a point of the seek bar: the nearest one within reach.
  *
  * @param pointedMediaMs The point, in ms from the start of the file.
- * @param reachDurationMs How far from the point a line's stroke may stand, in ms.
+ * @param reachDurationMs How far from the point a line's stroke may be, in ms.
  * @returns `null` where no stroke is within reach.
  */
 export function findTranscriptLineNear(

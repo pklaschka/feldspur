@@ -4,7 +4,7 @@
  * live regions of their own, so two messages never talk over each other in different corners of the page.
  *
  * Uses `ariaNotify` of the platform (Modern Web Guidance, “persistent-toast-notifications”). Where it is missing (tests
- * in happy-dom), one visually hidden live region at the end of the page stands in.
+ * in happy-dom), one visually hidden live region at the end of the page is used instead.
  */
 
 type Notifying = Document & { ariaNotify?: (text: string, options?: { priority: AnnouncePriority }) => void };

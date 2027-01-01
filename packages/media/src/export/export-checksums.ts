@@ -1,8 +1,8 @@
 /**
  * The checksums of an export: which ones it knows without reading a file again, and what its checksum list
- * (`manifest-sha256.txt`) says. The list names every file as Feldspur wrote it, never as it lies there after the
- * person saved it: otherwise the next export would take their work for Feldspur's and replace it
- * (`findChangedFile` in `export-check.ts` believes the list).
+ * (`manifest-sha256.txt`) says. The list names every file as Feldspur wrote it, never as it is after the person saved
+ * it: otherwise the next export would take their work for Feldspur's and replace it (`findChangedFile` in
+ * `export-check.ts` believes the list).
  *
  * Context: the writers (`export-writers.ts`) note checksums on the way and write the list last.
  */
@@ -74,7 +74,7 @@ export async function getChecksumListText(exportJob: ExportJob): Promise<string>
     const checksum =
       knownChecksum ?? (await computeFileSha256(folder.getPath(fileName), { abortSignal: exportOptions.abortSignal }));
     // The montage video or the copy of the project file, saved by someone while this export went on: what Feldspur
-    // wrote is gone, and the list must not vouch for what lies there now (`checksumByFileName`).
+    // wrote is gone, and the list must not vouch for what is there now (`checksumByFileName`).
     if (knownChecksum === undefined && folder.isChanged(fileName))
       log("export", `not in the checksum list, changed since it was written: ${fileName}`);
     else lines.push(`${checksum}  ${fileName}`);

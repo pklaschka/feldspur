@@ -1,5 +1,5 @@
 /*
- * One waveform of fine alignment (`WaveformPicture.tsx`): a picture that fills the area it lies in, laid out at exactly
+ * One waveform of fine alignment (`WaveformPicture.tsx`): a picture that fills its parent element, laid out at exactly
  * the device pixels it has. Its text color is the color the waveform is painted in.
  */
 @layer app {
@@ -13,7 +13,7 @@
     inline-size: var(--picture-width);
     max-inline-size: none;
     block-size: var(--picture-height);
-    /* The waveform that stands still: a calm surface, in the color of text. */
+    /* The fixed waveform: a calm surface, in the color of text. */
     color: var(--ink-2);
     pointer-events: none;
 

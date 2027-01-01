@@ -11,7 +11,7 @@ import { createRemainingDurationCountdown, type ExportWorkload, getExportTimePro
 
 /** Which part of the running export one session is: the whole of it, or a stretch of an export of all sessions. */
 export interface ExportRunStretch {
-  /** Where the bar stands when the session starts, and how much of it the session fills; shares of the whole bar. */
+  /** Where the bar is when the session starts, and how much of it the session fills; shares of the whole bar. */
   startFraction: number;
   lengthFraction: number;
   /** How long everything after this session takes; null while it cannot be said. */
@@ -104,7 +104,7 @@ export function createExportProgress(
       isStopped = true;
       if (countdownTimer !== null) clearInterval(countdownTimer);
     },
-    /** Start and end of a step reach the window at once, what lies between them only now and then. */
+    /** Start and end of a step reach the window at once, everything in between only now and then. */
     reportStep: (exportStep: ExportStep, done: number, total: number) =>
       report(
         { exportStep, done, total },

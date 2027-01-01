@@ -18,18 +18,18 @@ import styles from "./TimelineTrack.module.css";
 /** Properties of `TimelineTrack`. */
 export interface TimelineTrackProps {
   track: Track;
-  /** Id of the selected item, if it lies on this track. */
+  /** Id of the selected item, if it is on this track. */
   selectedItemId: string | null;
-  /** Id of the item Tab reaches, if it lies on this track. */
+  /** Id of the item Tab reaches, if it is on this track. */
   tabStopItemId: string | null;
-  /** Selects an item; keep it stable, or every row is drawn anew. */
+  /** Selects an item; keep it stable, or every row re-renders. */
   onSelect: (item: TimelineItem) => void;
   /** Opens an item (double click); keep it stable as well. */
   onOpen: (item: TimelineItem) => void;
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
   hoverCardId: string;
-  /** Id of the anchor whose card is open, if one of its points lies on this track. */
+  /** Id of the anchor whose card is open, if one of its points is on this track. */
   openAnchorId: string | null;
   /** Id of the card of an anchor (`AnchorCard`), which the marks open. */
   anchorCardId: string;
@@ -52,11 +52,11 @@ export interface TimelineTrackProps {
 }
 
 /**
- * One track of the time axis: in front the header with the device (icon of its kind, name, how its clock stands),
+ * One track of the time axis: in front the header with the device (icon of its kind, name, the state of its clock),
  * then the track lane with everything of the device that has a position, and over it the marks of the anchors that tie
  * its files (`AnchorMark`). The header stays in place while the track lane scrolls. A diary says how many entries it
- * holds instead of a clock; files without a device share a track “Ohne Gerät”. In `memo`: selecting an item draws only
- * the tracks of the old and the new one anew.
+ * holds instead of a clock; files without a device share a track “Ohne Gerät”. In `memo`: selecting an item re-renders
+ * only the tracks of the old and the new one.
  */
 export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackProps) {
   const { track } = props;
@@ -107,7 +107,7 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
 
 /**
  * The header of a track, which stays in place while the track lane scrolls: the icon of the device's kind, its name,
- * and how its clock stands (for a diary: its entries and scan pages, `DiaryTrackSummary`).
+ * and the state of its clock (for a diary: its entries and scan pages, `DiaryTrackSummary`).
  */
 function TimelineTrackHeader(props: { track: Track; scanPageCount: number; openScanPageCount: number }) {
   const { device, deviceClockState } = props.track;

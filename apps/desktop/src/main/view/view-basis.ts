@@ -94,8 +94,8 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
 }
 
 /**
- * The scan page a frame lies on: the main file of a further image, and the page of the frame. Beyond the counted
- * pages of a PDF (pages not counted yet) the label is counted on from what is entered.
+ * The scan page a frame is on: the main file of a further image, and the page of the frame. Beyond the counted pages of
+ * a PDF (pages not counted yet) the label is counted on from what is entered.
  */
 export function getLabelledScanPageOf(
   basis: SessionViewBasis,

@@ -3,8 +3,8 @@ import type { RunningOriginal } from "./montageMoment.ts";
 
 /**
  * Gives each running original a media element: the one that plays it already, else a free one, so an original that runs
- * on from one shot to the next is not loaded anew. Where two elements hold the same original (one plays it, the other
- * waits at its place in the next shot), it gets the one that stands nearer to where it is to be.
+ * on from one shot to the next is not loaded again. Where two elements hold the same original (one plays it, the other
+ * waits at its place in the next shot), it gets the one whose position is nearer to where it should be.
  *
  * @param mediaElements The elements there are; where they are not enough, new ones are added to them.
  * @param createElement Makes a new element.

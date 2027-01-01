@@ -24,7 +24,7 @@ export interface LoadEmbeddedViewerMessage {
   /** Where to open; `null`: at the start. Positions in seconds of the montage, as the viewer counts. */
   viewerViewState: ViewerViewState | null;
   /**
-   * The focus goes to the current line of the session transcript once the view stands: the room was left through the
+   * The focus goes to the current line of the session transcript once the view is ready: the room was left through the
    * pencil or “Uhr abgleichen” and is open again. Otherwise the frame leaves the focus where it is.
    */
   takesFocusAtCurrentLine: boolean;
@@ -86,7 +86,7 @@ export type EmbeddedViewerToRoomMessage =
    * `topLine`.
    */
   | { type: "editRequested"; sessionTranscriptEntryIndex: number }
-  /** “Uhr abgleichen” at a line whose file lies uncertain; the index as for `editRequested`. */
+  /** “Uhr abgleichen” at a line whose file has an uncertain place; the index as for `editRequested`. */
   | { type: "deviceClockSyncRequested"; sessionTranscriptEntryIndex: number }
   /** “Im Material zeigen” in the note on originals that are not at their place. */
   | { type: "missingOriginalsRequested" }

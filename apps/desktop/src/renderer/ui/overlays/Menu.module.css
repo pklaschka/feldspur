@@ -68,7 +68,7 @@
         translate: 0 calc(-1 * var(--opening-slide));
       }
 
-      /* The tooltip of an icon-only menu button would lie on the open list; the list says more than the name. */
+      /* The tooltip of an icon-only menu button would cover the open list; the list says more than the name. */
       & + [popover="hint"] {
         display: none;
       }

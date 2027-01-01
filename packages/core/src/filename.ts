@@ -110,7 +110,7 @@ const MONTH_NAMES: readonly (readonly string[])[] = [
 ];
 
 /**
- * A name without a year only counts if the metadata lie this close to it. That leaves room for any time zone; a file
+ * A name without a year is only used if the metadata are this close to it. That leaves room for any time zone; a file
  * exported days later gets no time from its name, since its year would be a guess.
  */
 const MAX_YEARLESS_DISTANCE_MS = toMilliseconds({ hours: 24 });
@@ -166,7 +166,7 @@ export function parseYearlessTimeFromFilename(
     const monthIndex = MONTH_NAMES.findIndex((names) => names.includes(monthName.toLowerCase()));
     const hourOfDay = toHourOfDay(Number(hour), dayHalf);
     if (monthIndex < 0 || hourOfDay === null) continue;
-    // Around New Year the metadata can lie in the year before or after.
+    // Around New Year the metadata can fall in the year before or after.
     for (const year of [metadataYear, metadataYear - 1, metadataYear + 1]) {
       const filenameTime = toResult(
         { Y: String(year), M: String(monthIndex + 1), D: day, h: String(hourOfDay), m: minute },

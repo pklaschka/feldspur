@@ -2,8 +2,8 @@
  * Text on one line that is cut in its middle where it does not fit: “PXL_2026…2412.mp4”. For names whose end tells
  * them apart, such as file names with a running number and an extension. The stylesheet alone can only cut the start in
  * a box of its own, and what is left over behind its last whole character then looks like a space in the name; so the
- * cut is measured (`truncateMiddle.ts`). The whole text stands in the page, unseen but for screen readers and as the
- * measure; what is seen is drawn over it.
+ * cut is measured (`truncateMiddle.ts`). The whole text is in the page, invisible, for screen readers and as the
+ * measure; the visible text is drawn over it.
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../cx.ts";

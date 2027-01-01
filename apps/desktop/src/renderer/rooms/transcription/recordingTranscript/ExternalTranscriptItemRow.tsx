@@ -12,7 +12,7 @@ import styles from "./ExternalTranscriptItemRow.module.css";
 /** Properties of `ExternalTranscriptItemRow`. */
 export interface ExternalTranscriptItemRowProps {
   sessionId: string;
-  /** The open recording, at whose point the item stands. */
+  /** The open recording, at whose point the item is shown. */
   source: SourceView;
   externalTranscriptItem: ExternalTranscriptItem;
 }
@@ -116,7 +116,7 @@ function RecordingStartRow(props: {
   );
 }
 
-/** What stands in every such row: its time, the short label of where it comes from in that kind's color, its text. */
+/** What every such row shows: its time, the short label of where it comes from in that kind's color, its text. */
 function ExternalTranscriptItemCells(props: { time: ReactNode; label: string; sourceKind: SourceKind; text: string }) {
   return (
     <>
@@ -217,7 +217,7 @@ function rememberJumpOrigin(source: SourceView) {
 }
 
 /**
- * Whether two rows show the same thing: the parts of the item are compared, the item itself is built anew each time.
+ * Whether two rows show the same thing: the parts of the item are compared, the item itself is recreated each time.
  */
 function isSameExternalTranscriptItemRow(
   before: ExternalTranscriptItemRowProps,

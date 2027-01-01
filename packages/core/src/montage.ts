@@ -6,7 +6,7 @@
  *   session transcript, not in the video).
  * Overlapping sources do not lengthen anything, everything follows the time of day.
  * After the last event (photo, scan, diary entry) the video keeps running for at least one minute, so
- * its position lies safely inside the video and does not fall on the last frame.
+ * its position is safely inside the video and does not fall on the last frame.
  *
  * Part of the export: `packages/media/src/session-transcript/session-transcript.ts` plans with it and enters the positions as timestamps
  * into the session transcript; montage video, viewer and edit list follow the same plan. Only computing happens here
@@ -192,7 +192,7 @@ export function planMontage(
   const last = segments.at(-1);
   if (last && extra > 0) {
     // Separate segment at the end, so the end of the session and the end of the video stay distinguishable. In real
-    // time the clock keeps running in it, with episodes the clock stands still as on a card.
+    // time the clock keeps running in it, with episodes it stops, as on a card.
     const gap: Gap = {
       startPlainDateTimeMs: last.endPlainDateTimeMs,
       endPlainDateTimeMs: last.endPlainDateTimeMs + (montageMode === "realtime" ? extra : 0),

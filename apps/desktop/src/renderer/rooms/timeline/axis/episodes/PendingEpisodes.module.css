@@ -1,6 +1,6 @@
 /*
- * What stands in the row “Episoden” while sound tracks are to be measured (`PendingEpisodes.tsx`). It stays beside the header while the
- * axis scrolls sideways; the header is as wide as in `Timeline.module.css`.
+ * What is shown in the row “Episoden” while sound tracks are to be measured (`PendingEpisodes.tsx`). It stays beside
+ * the header while the axis scrolls sideways; the header is as wide as in `Timeline.module.css`.
  */
 @layer app {
   .pendingEpisodes {

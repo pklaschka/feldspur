@@ -29,7 +29,7 @@ export interface DatasetPerson {
 
 /**
  * A contributor (= „Mitwirkende“): a person, optionally with the role in which they contributed. The role never is part
- * of the name: the name identifies the person in the metadata, and only there does the role stand on its own.
+ * of the name: the name identifies the person in the metadata, and only there is the role given on its own.
  */
 export interface DatasetContributor extends DatasetPerson {
   /** The role in the researchers' own words, e.g. “Seminarleitung”; missing if none is entered. */
@@ -95,7 +95,7 @@ export interface ExportDescription {
     montageId: string;
     montageModeLabel: string;
   };
-  /** Start and end of the montage as UTC (ISO 8601); null if nothing lies on the timeline. */
+  /** Start and end of the montage as UTC (ISO 8601); null if nothing is on the timeline. */
   start: string | null;
   end: string | null;
   devices: DescribedDevice[];
@@ -144,8 +144,8 @@ export const DATASET_FIELDS: readonly { key: keyof DatasetInfo; label: string }[
 const PROJECT_KEY = "dataset";
 
 /**
- * Stands between a contributor and their role in the stored text. No stored name holds a tab: `formatPeople` turns
- * every whitespace into a space, and migration 32 of the project file did so for older files.
+ * Separates a contributor from their role in the stored text. No stored name holds a tab: `formatPeople` turns every
+ * whitespace into a space, and migration 32 of the project file did so for older files.
  */
 const CONTRIBUTOR_ROLE_SEPARATOR = "\t";
 
@@ -303,7 +303,7 @@ export function mergeDataset(project: DatasetInfo | null | undefined, session: D
 
 /**
  * People one per line; an ORCID iD anywhere in the line is recognized and taken out of the name, together with the
- * parentheses it stood in. Other parentheses stay: “Jo Muster (Universität Beispielstadt)” is a name with an addition.
+ * parentheses it was in. Other parentheses stay: “Jo Muster (Universität Beispielstadt)” is a name with an addition.
  */
 export function parsePeople(text: string | undefined): DatasetPerson[] {
   return (text ?? "")
@@ -359,7 +359,7 @@ export function formatContributors(contributors: readonly DatasetContributor[]):
 
 /**
  * The entered details as pairs “field: text” for the LIESMICH, in the order of `DATASET_FIELDS` and with their line
- * breaks: as entered, only the role of a contributor stands in parentheses after the name.
+ * breaks: as entered, only the role of a contributor is added in parentheses after the name.
  */
 export function getEnteredDatasetFields(dataset: DatasetInfo): [label: string, text: string][] {
   const clean = cleanDataset(dataset);

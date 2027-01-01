@@ -44,18 +44,18 @@ export interface ViewerHost {
 
 /**
  * How the montage sounds and how fast it plays in the viewer: speed, volume, and the device tracks switched to S and
- * M. Whether it plays and where it stands is not part of it.
+ * M. Whether it is playing and at which position is not part of it.
  */
 export interface ViewerPlaybackSettings {
   /** 1 is real time. */
   playbackRate: number;
-  /** Where the slider stands, 0 … 1. */
+  /** Position of the slider, 0 … 1. */
   volume: number;
   /** All sound is off. */
   isMuted: boolean;
   /**
    * Names of the device tracks switched to solo (`ViewerData.lanes[].title`). Names and not places: after a change of
-   * the session a track can stand elsewhere. Two devices of the same name are switched together.
+   * the session a track can be in a different place. Two devices of the same name are switched together.
    */
   soloTrackTitles: string[];
   /** Names of the device tracks switched to mute. */
@@ -82,7 +82,7 @@ export interface ViewerViewState {
    * always mean the last of them.
    */
   currentSessionTranscriptEntryIndex: number | null;
-  /** What stands in the search field of the session transcript, as typed; empty: nothing is searched for. */
+  /** The text in the search field of the session transcript, as typed; empty: nothing is searched for. */
   searchText: string;
   /** The section of the timeline that is zoomed in on, in seconds of the montage; `null`: the whole montage. */
   visibleTimelineRange: { fromSeconds: number; toSeconds: number } | null;
@@ -108,7 +108,7 @@ export interface ViewerHandle {
    *
    * @param deviceTrackIndex Only for `soloTrack` and `muteTrack`: the device track of the timeline, counted from 0.
    *   With it `soloTrack` lets only this track be heard (as the digit keys do). Without it both apply to the track
-   *   that has the focus or lies under the pointer.
+   * that has the focus or is under the pointer.
    * @returns `false` if there was nothing to do (e.g. `soloTrack` without a track under the pointer).
    */
   run: (actionName: ViewerActionName, deviceTrackIndex?: number) => boolean;
@@ -190,8 +190,8 @@ export const VIEWER_ACTION_NAMES = {
 export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
 
 /**
- * `data-action` of the button “Uhr abgleichen” at a line that lies uncertain. Only in the app, and nothing the script
- * does itself: the page of the room “Vorschau” (preview) gets the click and leads to the clock.
+ * `data-action` of the button “Uhr abgleichen” on a line whose position is uncertain. Only in the app, and nothing the
+ * script does itself: the page of the room “Vorschau” (preview) receives the click and takes the person to the clock.
  */
 export const DEVICE_CLOCK_SYNC_ACTION_NAME = "syncDeviceClock";
 
@@ -222,7 +222,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * episode would then still count as the card before it.
    */
   const toMontageMs = (seconds: number) => Math.round(seconds * 1000);
-  /** Session time (`plainDateTimeMs`) at a position of the video (s); in a card it stands still. */
+  /** Session time (`plainDateTimeMs`) at a position of the video (s); in a card it does not advance. */
   const getPlainDateTimeMsAt = (seconds: number) => {
     const montageMs = toMontageMs(seconds);
     const segment =
@@ -375,8 +375,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * A text as the search compares it: without case, accents and quotation marks, “ß” as “ss” (as the searches of the
    * app do), the space that does not break before “Uhr” as the one people type. Unlike the app's search, which looks
    * for the words one by one and leaves out the punctuation around them, the search here takes what is typed as one
-   * phrase. One letter can become two or none, so `starts` and `ends` say for each character where its letter stands in
-   * the text.
+   * phrase. One letter can become two or none, so `starts` and `ends` say for each character where its letter is in the
+   * text.
    */
   interface SearchableText {
     folded: string;
@@ -412,7 +412,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return searchableText;
   }
   /**
-   * Where the search text stands in `text`, the text of `node`, as ranges that `highlight` colors.
+   * Where the search text occurs in `text`, the text of `node`, as ranges that `highlight` colors.
    *
    * **Do not wrap the matches in `<mark>` elements, and never replace text nodes of a line once it is there.** That
    * crashed the whole window (December 2026, Electron 45.3.2, exit code 5), and only sometimes:
@@ -425,11 +425,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * - Such a program need not be a screen reader. On the Mac where it was found, a grammar checker and a dictation
    *   program were running, and no VoiceOver.
    *
-   * To see it: put text nodes into such lines anew while they scroll fast, with the app started with
+   * To see it: replace the text nodes in such lines while they scroll fast, with the app started with
    * `--force-renderer-accessibility=complete`. Changing the `data` of a text node did no harm, nor did replacing text
    * where `content-visibility` was not used. Switching off Chromium's feature `AccessibilityBlockFlowIterator` is said
-   * to only move the crash (https://github.com/github/app/issues/3200), and switching off accessibility would lock
-   * out people who need it. `viewer-actions.test.ts` checks that a search leaves the nodes alone,
+   * to only move the crash (https://github.com/github/app/issues/3200), and switching off accessibility would lock out
+   * people who need it. `viewer-actions.test.ts` checks that a search leaves the nodes alone,
    * `preview-resilience.e2e.ts` searches in the running app with accessibility on.
    */
   function findMatches(node: HTMLElement, text: string): Range[] {
@@ -456,7 +456,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function highlight(name: "search-match" | "current-search-match", matches: Range[]) {
     if (!("highlights" in CSS)) return;
     const highlighted = new Highlight(...matches);
-    // The current match lies in one of the others and stands above it.
+    // The current match is also one of the other matches and is drawn on top of it.
     highlighted.priority = name === "current-search-match" ? 1 : 0;
     CSS.highlights.set(name, highlighted);
   }
@@ -641,7 +641,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     diaryEntryReferredRangeBar.style.width = formatPercent(
       (diaryEntryReferredRange.m1 - diaryEntryReferredRange.m0) / 1000,
     );
-    // The entry's own times: the edges of the bar may lie on a card, where the time of day stands still.
+    // The entry's own times: the edges of the bar may fall on a card, where the time of day does not advance.
     diaryEntryReferredRangeBar.title = `Tagebucheintrag bezieht sich auf ${toPlainTimeString(diaryEntryReferredRange.c0, false)}–${toPlainTimeString(diaryEntryReferredRange.c1, false)}${CLOCK_WORD}`;
     getElement("marks").append(diaryEntryReferredRangeBar);
   }
@@ -755,7 +755,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const controllable = lanes.filter((laneRow) => laneRow.lane.audio > 0);
   // Device tracks exist only if the video has them (from two devices with audio).
   getElement("track-control-button").hidden = controllable.length < 2;
-  // In the app “Zu hören: …” stands in the legend; with a single audio track there is nothing to say.
+  // In the app “Zu hören: …” is shown in the legend; with a single audio track there is nothing to say.
   if (host) getElement("mix-state").parentElement!.hidden = controllable.length < 2;
 
   const seekSlider = getElement<HTMLInputElement>("seek");
@@ -859,7 +859,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       grid.append(line, labelElement);
     }
   }
-  /** Measures the timeline anew (after resizing, full screen, expanding and collapsing) and redraws. */
+  /** Measures the timeline again (after resizing, full screen, expanding and collapsing) and redraws. */
   function layoutTimeline() {
     const timelineRect = timeline.getBoundingClientRect();
     const trackRect = episodeTrack.parentElement!.parentElement!.getBoundingClientRect();
@@ -1028,7 +1028,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const playButton = getElement("play");
     playButton.setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
     if (!host) {
-      // The app gives its own tooltip. The parts first: an open tooltip is written anew as soon as the title changes.
+      // The app gives its own tooltip. The parts first: an open tooltip is rewritten as soon as the title changes.
       playButton.dataset.tooltipParts = on ? '["Anhalten ", ["Leertaste"]]' : '["Abspielen ", ["Leertaste"]]';
       playButton.title = on ? "Anhalten (Leertaste)" : "Abspielen (Leertaste)";
     }
@@ -1079,7 +1079,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     keepInView();
     requestAnimationFrame(tick);
   }
-  /** How far (s) a position to restore may lie before its current line: shots begin on whole frames, lines do not. */
+  /** How far (s) a position to restore may be before its current line: shots begin on whole frames, lines do not. */
   const FRAME_ROUNDING_SECONDS = 0.05;
   /** A view was restored: its place in the text holds, also when the fonts arrive after it. */
   let isViewRestored = false;
@@ -1197,7 +1197,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   const getOffsetInScroller = (item: HTMLElement) =>
     item.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-  /** Where the current line stands while following: a good quarter below the top edge. */
+  /** Where the current line is kept while following: a good quarter below the top edge. */
   const getFollowOffset = () => Math.max(scroller.clientHeight * 0.28, 76);
   /** Counts the calls of `scrollLineTo`, so that one still adjusting notices that a later one took over. */
   let lastScrollLineRun = 0;
@@ -1235,7 +1235,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (!item) return;
     const top = getOffsetInScroller(item);
     const height = scroller.clientHeight;
-    // Only shift when the line leaves the calm area: that way the text stands still most of the time.
+    // Only shift when the line leaves the calm area: that way the text does not move most of the time.
     if (!always && top > Math.max(height * 0.12, 70) && top + item.offsetHeight < height * 0.7) return;
     const want = getFollowOffset();
     // Do not animate long distances: across estimated heights a smooth scroll lands off target and would have to
@@ -1247,7 +1247,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (Math.abs(wantedScrollTop - scroller.scrollTop) < 1) return;
     scrollSmoothlyTo(item, want);
   }
-  /** The line smooth scrolling is on its way to, and how far (px) below the top edge of the text it shall stand. */
+  /** The line smooth scrolling is on its way to, and how far (px) below the top edge of the text it should end up. */
   let scrollTarget: { lineElement: HTMLElement; want: number } | null = null;
   function scrollSmoothlyTo(item: HTMLElement, want: number) {
     if (reducedMotion.matches) return scrollLineTo(item, want);
@@ -1373,11 +1373,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const plainTimeInput = getElement<HTMLInputElement>("current-plain-time");
   /**
    * What the field shows. “running”: the running time, without the focus. “held”: someone is in the field, the text
-   * stands still. “typed”: a time was typed and not gone to yet. “runningInFocus”: the running time again although the
-   * field has the focus (`togglePlaybackFromPlainTime`).
+   * does not change. “typed”: a time was typed and not gone to yet. “runningInFocus”: the running time again although
+   * the field has the focus (`togglePlaybackFromPlainTime`).
    *
    * Not told by `document.activeElement`: that stays the field while another window is in front, and the time would
-   * stand still.
+   * stop.
    */
   let plainTimeFieldState: "running" | "held" | "typed" | "runningInFocus" = "running";
   function setPlainTimeError(text: string) {
@@ -1393,9 +1393,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   /**
    * The session time a typed time of day means (`PlainDateTimeMs`): on every day the session touches there can be one,
-   * and the first from the current position on counts, otherwise the first of all. What lies in a skipped gap counts
-   * only if no other day shows this time. A minute typed without seconds means everything within it: if the session,
-   * or an episode after a skipped gap, begins some seconds into it, that beginning is meant.
+   * and the first from the current position on counts, otherwise the first of all. A time in a skipped gap is used only
+   * if no other day shows this time. A minute typed without seconds means everything within it: if the session, or an
+   * episode after a skipped gap, begins some seconds into it, that beginning is meant.
    */
   function findTypedPlainDateTimeMs(typedPlainTime: { fromDayStartMs: number; precisionDurationMs: number }) {
     const { fromDayStartMs, precisionDurationMs } = typedPlainTime;
@@ -1420,8 +1420,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return reachable.find((candidate) => candidate >= now) ?? reachable[0];
   }
   /**
-   * Whether a time of day outside the session lies nearer to its start than to its end. Past midnight both are
-   * possible: for a session from 22:00 to 02:00, 21:00 lies before it and 03:00 after it.
+   * Whether a time of day outside the session is nearer to its start than to its end. Past midnight both are possible:
+   * for a session from 22:00 to 02:00, 21:00 is before it and 03:00 after it.
    */
   function isNearerToStart(fromDayStartMs: number, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
     const getPlainDateTimeMsOnDateOf = (plainDateTimeMs: number) =>
@@ -1460,8 +1460,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       // The message about the time typed before does not fit any more.
       hideToast();
       const targetSeconds = getSecondsAtPlainDateTimeMs(targetPlainDateTimeMs);
-      // A line may begin within the typed second (a photo named after its second lies in the middle of it): the line
-      // that shows this time is meant, not the one before it.
+      // A line may begin within the typed second (a photo named after its second is in the middle of it): the line that
+      // shows this time is meant, not the one before it.
       const lineInThatSecond = entries.find((entry) => entry.time >= targetSeconds && entry.time < targetSeconds + 1);
       seek(lineInThatSecond?.time ?? targetSeconds, { shouldFollow: true });
       const reachedPlainDateTimeMs = getPlainDateTimeMsAt(state.time);
@@ -1493,7 +1493,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   /**
    * The whole time is selected, so the next digit replaces it. The next click into the field keeps it so: a caret in
    * the full field (eight characters are all it takes) would leave typing without any effect, and Enter would go to
-   * the time that already stood there. Only a second click places the caret.
+   * the time that was already there. Only a second click places the caret.
    */
   let isWholePlainTimeSelected = false;
   function selectWholePlainTime() {
@@ -1654,7 +1654,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("fullscreen").addEventListener("click", toggleFullscreen);
   document.addEventListener("fullscreenchange", () => {
     getElement("fullscreen").setAttribute("aria-label", document.fullscreenElement ? "Vollbild verlassen" : "Vollbild");
-    // In full screen only what is inside the video stage is drawn: a message has to stand there to be read.
+    // In full screen only what is inside the video stage is drawn: a message has to be placed there to be read.
     (document.fullscreenElement ? videoStage : getElement("sheet")).append(getElement("toast"));
     requestAnimationFrame(layoutTimeline);
   });
@@ -1709,8 +1709,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   /** The browser offers to switch the video's audio tracks itself, but does not do it (`switchBrowserTrack`). */
   let isBrowserSwitchingBroken = false;
   /**
-   * Whether the browser switches the video's audio tracks itself. Asked anew each time: WebKit fills the list step by
-   * step, also after the video has reported its length.
+   * Whether the browser switches the video's audio tracks itself. Checked again each time: WebKit fills the list step
+   * by step, also after the video has reported its length.
    */
   function hasBrowserTracks() {
     const trackCount = getNativeTracks()?.length ?? 0;
@@ -1930,7 +1930,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     else if (isSoundExpected(active, videoSeconds)) active.silentCheckCount++;
     if (active.silentCheckCount < MAX_SILENT_CHECK_COUNT) return true;
     active.silentCheckCount = 0;
-    // The next try decodes anew.
+    // The next try decodes from scratch.
     active.cache.clear();
     active.decodedBlocks.clear();
     hearAllTracks();
@@ -2120,7 +2120,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("mix-reset").addEventListener("click", hearAllTracks);
   /**
    * Solo or mute from the keyboard. With `givenLaneIndex` (digit keys) only that track is heard; without it the key
-   * applies to the device track that has the focus or lies under the pointer, whichever came last.
+   * applies to the device track that has the focus or is under the pointer, whichever came last.
    */
   function switchTrack(set: Set<number>, givenLaneIndex?: number) {
     const focusedRow = document.activeElement?.closest<HTMLElement>(".lane");
@@ -2436,8 +2436,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     )
       ? "none"
       : "block";
-    // Invalid value, so `updateForPosition` determines the current line anew (visibility may have changed). It no
-    // longer knows the line that was current: that one gives up the mark here.
+    // Invalid value, so `updateForPosition` determines the current line again (visibility may have changed). It no
+    // longer knows the line that was current, so that line loses its mark here.
     entries[state.currentIndex]?.lineElement.removeAttribute("aria-current");
     state.currentIndex = -2;
     updateForPosition();
@@ -2709,7 +2709,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   applyMix();
   updateForPosition();
   isOpening = false;
-  // At the very beginning the text stays at its top: there stand the details of the session.
+  // At the very beginning the text stays at its top: the details of the session are there.
   const scrollToOpenedPosition = () => {
     if (state.time === 0) return;
     state.scriptScrollUntil = performance.now() + 500;

@@ -3,7 +3,7 @@
 // has no field for that; this script adds it in the finished index.html. It changes only the output in _site,
 // no source files (otherwise `quarto preview` would keep re-rendering).
 // - citation_issue: Zotero takes the date as “issue”.
-// - BibTeX in the section “Zitat”: number = {Stand: …}.
+// - BibTeX in the section “Zitat”: `number = {Stand: …}`.
 // - “Bitte zitieren Sie …”: in APA style as in Zotero. The bibliography keeps its style.
 // The date is the same as at the top of the page: the day of the build.
 const outFolder = Deno.env.get("QUARTO_PROJECT_OUTPUT_DIR") ?? "_site";
@@ -36,7 +36,7 @@ replace(
   "BibTeX-Titel",
 );
 
-// Citation suggestion in APA style: surname, initials (year). Title (Stand: …). URL
+// Citation suggestion in APA style: `surname, initials (year). Title (Stand: …). URL`
 // citation_author is “first name(s) surname”.
 const names = meta("citation_author").split(" ");
 const surname = names.pop()!;

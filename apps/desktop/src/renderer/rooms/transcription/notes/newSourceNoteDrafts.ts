@@ -29,8 +29,8 @@ type NewSourceNoteDraftsEvent =
   /** The new note was given up. */
   | { type: "closeNewSourceNote"; sourceId: string }
   /**
-   * The new note was stored. A text typed on meanwhile stays; `isShown`: the fields still stand on the page, so the
-   * link that comes back takes the focus.
+   * The new note was stored. Text typed in the meantime stays; `isShown`: the fields are still on the page, so the link
+   * that comes back takes the focus.
    */
   | { type: "newSourceNoteStored"; sourceId: string; storedDraft: SourceNoteDraft; isShown: boolean }
   /** The recording was left: nothing that appears later takes the focus on this account. */

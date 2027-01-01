@@ -12,7 +12,7 @@
   }
 
   /*
-   * How many files lie in the folder, and at the other end the remaining time. The first may wrap, the second always
+   * How many files are in the folder, and at the other end the remaining time. The first may wrap, the second always
    * has the same width, so nothing moves when it changes or is not known yet.
    */
   .runningFigures {

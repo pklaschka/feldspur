@@ -1,6 +1,6 @@
 /**
  * The overview of a project without sessions (#196): the form for the first session, and beside it a preview of how
- * the session will stand in the header and the rooms that follow.
+ * the session will look in the header and the rooms that follow.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { NewSessionInput } from "../../../shared/api/index.ts";
@@ -17,7 +17,7 @@ export interface RoomOutlook {
 }
 
 /**
- * The empty state of a project: the form on the left, on the right how the session will stand in the header and the
+ * The empty state of a project: the form on the left, on the right how the session will look in the header and the
  * rooms that follow. In a narrow window the preview moves below the form.
  *
  * @param props.rooms The rooms of a session in their order, as an outlook on the work ahead.
@@ -45,8 +45,8 @@ export function FirstSession(props: { rooms: readonly RoomOutlook[] }) {
 }
 
 /**
- * How the session will stand in the header, in the header's own type, and below it the rooms. The header line is
- * hidden from screen readers: it only repeats what the fields say.
+ * How the session will look in the header, in the header's own type, and below it the rooms. The header line is hidden
+ * from screen readers: it only repeats what the fields say.
  */
 function HeadPreview(props: { draft: NewSessionInput; rooms: readonly RoomOutlook[] }) {
   const { i18n, t } = useLingui();

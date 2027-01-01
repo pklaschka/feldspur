@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, the task “Tagebuch” with what lies around the scan: the narrow time axis while the task is open
+ * Room “Zeitachse”, the task “Tagebuch” with what surrounds the scan: the narrow time axis while the task is open
  * (`focus="diary"`), the sheet “Seitenzählung”, the magnifier, the way back to typing up, and switching the session
  * without leaving the task.
  */
@@ -84,7 +84,7 @@ describe("task “Tagebuch”: around the scan", () => {
     // When
     await openApp(SCAN_SPREAD, PROJECT, { getSession: async () => viewWithoutRecordings });
 
-    // Then: the row stands, empty, and tells screen readers that no recording lies on the axis
+    // Then: the row is there, empty, and tells screen readers that no recording is on the axis
     const comparisonRow = [...getTimeline().querySelectorAll("h3")].find(
       (heading) => heading.textContent === "Aufnahmen, zum Vergleich",
     );
@@ -353,7 +353,7 @@ describe("task “Tagebuch”: around the scan", () => {
   });
 
   it("Esc closes a sheet that lies over the scan before the magnifier", async () => {
-    // Given: the magnifier is on, and something lies on top
+    // Given: the magnifier is on, and something is open on top
     await openDiaryTask(SCAN_SPREAD);
     await press({ key: "l", code: "KeyL" });
     const dialog = document.createElement("dialog");

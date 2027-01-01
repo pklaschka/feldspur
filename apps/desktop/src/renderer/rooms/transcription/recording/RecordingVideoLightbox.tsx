@@ -45,7 +45,8 @@ const PLAYBACK_RATE_COMMANDS = [TRANSCRIPTION_COMMANDS.slowDown, TRANSCRIPTION_C
  * or whose original is not at its place, says so on the stage, with “Erneut laden” and the way to “Originaldateien”.
  */
 export function RecordingVideoLightbox({ open, onClose, sessionView, source, player }: RecordingVideoLightboxProps) {
-  // A missing original counts as unplayable: the room learns of it while the video is in the lightbox (the view is read anew).
+  // A missing original is treated as unplayable: the room can find out about it while the video is in the lightbox
+  // (when the view is reloaded).
   const videoLoadState = useRecordingPlayerValue(player, ({ status }) =>
     status === "missing" ? "unplayable" : status,
   );
@@ -75,9 +76,9 @@ export function RecordingVideoLightbox({ open, onClose, sessionView, source, pla
 }
 
 /**
- * The silent second picture of the recording: it stands at the player's point, runs along while the player plays, at
- * its tempo; while the player still waits for another recording's sound, it waits too. Without controls of its own; a
- * click plays or pauses like a click on the small picture.
+ * The silent second picture of the recording: it is at the player's point and plays along with the player, at its
+ * tempo; while the player still waits for another recording's sound, it waits too. Without controls of its own; a click
+ * plays or pauses like a click on the small picture.
  */
 function VideoFollowingPlayer({ source, player }: Pick<RecordingVideoLightboxProps, "source" | "player">) {
   const getMediaAddress = useMediaAddress();

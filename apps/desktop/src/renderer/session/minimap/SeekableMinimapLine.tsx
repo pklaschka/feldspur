@@ -18,7 +18,7 @@ export interface SeekableMinimapLineProps {
   axisRange: AxisRange;
   /** From when to when the session's content reaches; a click beside it counts as its nearer end. */
   contentRange: AxisRange;
-  /** As in `Minimap`: the time it stands at, `null` for none; left out, it follows the shared playback. */
+  /** As in `Minimap`: the time it is at, `null` for none; left out, it follows the shared playback. */
   positionPlainDateTimeMs: number | null | undefined;
   /** As in `Minimap`: the time asked for, and for a key that steps, which way it stepped. */
   onSeek: (plainDateTimeMs: number, direction?: MinimapSeekDirection) => void;
@@ -31,7 +31,7 @@ const STEP_DURATION_MS = toMilliseconds({ minutes: 1 });
 /** How far Page Up and Page Down go. */
 const LARGE_STEP_DURATION_MS = toMilliseconds({ minutes: 10 });
 
-/** The keys that step from the time the minimap stands at: how far, and which way. */
+/** The keys that step from the minimap's current time: how far, and which way. */
 const STEP_KEYS = {
   ArrowLeft: { stepDurationMs: STEP_DURATION_MS, direction: "earlier" },
   ArrowDown: { stepDurationMs: STEP_DURATION_MS, direction: "earlier" },
@@ -42,8 +42,8 @@ const STEP_KEYS = {
 } as const satisfies Record<string, { stepDurationMs: number; direction: MinimapSeekDirection }>;
 
 /**
- * The keys that go to an end of the session's content, whatever the minimap stands at, and which way it goes on from
- * there: the session may begin with something other than a recording, and Home then means the first one.
+ * The keys that go to an end of the session's content, whatever the minimap's current time, and which way to search on
+ * from there: the session may begin with something other than a recording, and Home then means the first one.
  */
 const END_KEYS = {
   Home: { rangeEnd: "startPlainDateTimeMs", direction: "later" },
@@ -52,9 +52,9 @@ const END_KEYS = {
 
 /**
  * The line of the `Minimap` as a slider over the times of the session: a click asks for the time under the pointer, ←
- * and → go a minute, Page Up and Page Down ten, Home and End to the ends of the session. It only asks (`onSeek`); where
- * it stands is said by the position alone. A key that steps also says which way, so whoever answers can carry on across
- * a stretch it does not take.
+ * and → go a minute, Page Up and Page Down ten, Home and End to the ends of the session. It only asks (`onSeek`); a
+ * click or a key does not move it by itself, only a changed position does. A key that steps also says which way, so
+ * whoever answers can carry on across a stretch it does not take.
  */
 export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
   const { t } = useLingui();
@@ -107,10 +107,10 @@ export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
 }
 
 /**
- * Says to assistive technology which time the slider stands at. While something plays the position changes up to 60
- * times per second, so it is written to the element directly, and only when the minute read out changes.
+ * Tells assistive technology which time the slider is at. While something plays the position changes up to 60 times per
+ * second, so it is written to the element directly, and only when the minute read out changes.
  *
- * @param positionPlainDateTimeMs The time it stands at, `null` for none; `undefined`: the shared playback's.
+ * @param positionPlainDateTimeMs The time it is at, `null` for none; `undefined`: the shared playback's.
  * @returns The ref for the slider.
  */
 function useSliderValueFollowingPosition(

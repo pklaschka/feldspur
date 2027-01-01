@@ -1,5 +1,6 @@
 /*
- * The anchor of the mark above the seek bar of a recording (`SeekBarPointerTooltip.tsx`), which stands in `.recordingSeekBar`.
+ * The anchor of the mark above the seek bar of a recording (`SeekBarPointerTooltip.tsx`), which is inside
+ * `.recordingSeekBar`.
  */
 @layer app {
   /* Where the pointer is over the seek bar: nothing to see, the mark above the seek bar is anchored here. */

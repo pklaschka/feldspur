@@ -12,9 +12,9 @@ const TYPING_REACTION_DURATION_MS = toMilliseconds({ seconds: 1, milliseconds: 5
 
 /**
  * The time mark of a line whose first character is typed now: `TYPING_REACTION_DURATION_MS` before the point heard; at
- * a faster tempo more of the recording goes by meanwhile, so the lead grows with it. It never reaches back behind
- * what was heard: not before the point the playback was last sent to (whoever jumps to a point and types there means
- * that point), and it stays 1 ms after the line before, so lines stand in the order they are typed.
+ * a faster tempo more of the recording goes by meanwhile, so the lead grows with it. It never goes back before what was
+ * heard: not before the point the playback was last sent to (whoever jumps to a point and types there means that
+ * point), and it stays 1 ms after the line before, so lines stay in the order they are typed.
  *
  * @param transcriptLines The recording's lines, those on their way into the project included, sorted by time mark.
  * @returns The time mark in whole ms from the start of the file.

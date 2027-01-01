@@ -68,7 +68,7 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
   it("second analysis uses the cache", async () => {
     // When: analysed once more
     const result = await analyzeSession(store, sessionId);
-    // Then: no file is rendered anew
+    // Then: no file is rendered again
     expect(result.analyzed).toBe(0);
     // After the confirmation nothing is open any more.
     expect(store.listAnchors(sessionId).filter((anchor) => anchor.proposed)).toHaveLength(0);

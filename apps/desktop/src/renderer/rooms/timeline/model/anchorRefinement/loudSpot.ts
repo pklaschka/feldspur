@@ -18,7 +18,7 @@ import type { MediaRange } from "./waveformTiles.ts";
 import type { AnchorPoint } from "../anchorPoints.ts";
 import type { AnchorRefinement } from "./anchorRefinement.ts";
 
-/** A loud spot of one of the two recordings, as far as its envelope tells; its peak lies in the range. */
+/** A loud spot of one of the two recordings, as far as its envelope tells; its peak is within the range. */
 export interface LoudSpot extends MediaRange {
   sourceId: string;
   /** Where the recording is at the place the anchor ties now, the outline's move included. */
@@ -60,9 +60,9 @@ const PEAK_AMPLITUDE_FRACTION = 0.9;
 /**
  * Finds the loud spot a click on the strip means: a pixel can stand for many seconds, so it is looked for within a few
  * pixels of the pointer. It is always a spot of one recording, never one between the two: as long as they are not
- * aligned, the same bang lies at two places. The recording that stands still goes first, and among its loud spots one
- * the other recording heard as well, as far off as the anchor may be; the device's recording counts where the first has
- * none. Between equals the nearest is taken.
+ * aligned, the same bang is at two places. The recording that stays still is searched first, and among its loud spots
+ * one that the other recording has as well (no further off than the anchor may be) is preferred; the device's recording
+ * is used where the first has none. Between equals the nearest is taken.
  *
  * @param pointed.pointedPlaceOffsetMs The place under the pointer.
  * @param pointed.pxDurationMs How much time a pixel of the strip stands for.
@@ -123,7 +123,7 @@ function findLoudSpotOf(
     anchorPlaceLimits: AnchorPlaceRange;
     pointedPlaceOffsetMs: number;
     searchDurationMs: number;
-    /** How far off the same bang may lie in the other recording. */
+    /** How far off the same bang may be in the other recording. */
     toleranceDurationMs: number;
   },
 ): LoudSpot | null {

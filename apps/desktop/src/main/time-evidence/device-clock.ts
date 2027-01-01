@@ -1,6 +1,6 @@
 /**
- * How a device's clock is read, as far as someone has to say it: how far it is off (typed by hand), that it stood on
- * a wrong day, and whether the creation time in its recordings means their start or their end. Called from
+ * How a device's clock is read, as far as someone has to say it: how far it is off (typed by hand), that it was set to
+ * the wrong day, and whether the creation time in its recordings means their start or their end. Called from
  * `ipc/sync.ts` (channels `device:set-offset`, `device:set-date-shift`, `device:set-stamp-meaning`). The clock's time
  * zone is set there directly.
  */
@@ -19,8 +19,8 @@ export type DeviceClockErrors = ErrorsOf<typeof E>;
 const MAX_DATE_SHIFT_DAYS = 36_525;
 
 /**
- * Say by how many days a device's clock stood on the wrong day; 0 takes the correction back. Everything the clock
- * shows moves by whole days, the times of day stay.
+ * Say by how many days a device's clock was off; 0 takes the correction back. Everything the clock shows moves by whole
+ * days, the times of day stay.
  *
  * @param correctionDays Real day minus the day the clock showed.
  * @returns The session id.
@@ -69,8 +69,8 @@ export function setDeviceOffsetByHand(
 
 /**
  * Settle what the creation time in a device's recordings means: their start, their end, or (“auto”) what file names
- * and overlaps suggest. The time evidence read from the recordings is built anew from the stored metadata, and the
- * setting holds for everything collected from the device later.
+ * and overlaps suggest. The time evidence read from the recordings is rebuilt from the stored metadata, and the setting
+ * applies to everything collected from the device later.
  *
  * @returns The session id.
  */

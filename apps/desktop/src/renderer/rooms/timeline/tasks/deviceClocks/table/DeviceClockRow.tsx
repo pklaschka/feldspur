@@ -56,7 +56,7 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
     props;
   const deviceClockState = getDeviceClockState(device, sessionView);
   const proposal = findDeviceProposal(device, sessionView);
-  // A clock synced a moment ago lets its row lie sage green for a moment, also as the row comes back from a flow.
+  // The row of a clock that was just synced is sage green for a moment, also when the row comes back from a flow.
   const row = useRef<HTMLTableRowElement>(null);
   useSettle(row, isJustSynced ? device.offsetMs : null, true);
   // Syncs the focus with the request to take it: the row's menu button gets it.

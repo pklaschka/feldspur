@@ -71,7 +71,7 @@ function useOriginalChanges() {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const { t } = useLingui();
-  /** After a change to one file: its session's view, the page anew, and a message. */
+  /** After a change to one file: updates its session's view, reloads the page's data, and shows a message. */
   const showOriginalChange = (sessionView: SessionView | null, text: string) => {
     if (!sessionView) return; // the file dialog was cancelled
     setSessionView(queryClient, sessionView.session.id, sessionView);

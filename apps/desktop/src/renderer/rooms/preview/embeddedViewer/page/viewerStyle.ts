@@ -4,7 +4,7 @@
  */
 import { VIEWER_CSS } from "@feldspur/media/viewer-style";
 
-/** Adds the viewer's rules to the document. They stand in cascade layers, so the tokens of the page win over them. */
+/** Adds the viewer's rules to the document. They are in cascade layers, so the tokens of the page win over them. */
 export function addViewerStyle(frameDocument: Document): void {
   const style = frameDocument.createElement("style");
   style.dataset.viewerStyle = "";

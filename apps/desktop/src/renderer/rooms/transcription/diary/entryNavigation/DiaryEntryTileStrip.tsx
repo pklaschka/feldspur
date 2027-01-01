@@ -23,7 +23,7 @@ export interface DiaryEntryTileStripProps {
   sessionView: SessionView;
   /** The open entry. */
   diaryEntry: DiaryEntryView;
-  /** How it stands with what is typed and chosen right now. */
+  /** The state of the open entry's tile, given what is typed and chosen right now. */
   openTileState: DiaryEntryTileState;
   /** Saves the open entry and opens another one. */
   onOpenDiaryEntry: (diaryEntryId: string) => void;
@@ -51,15 +51,15 @@ const TILE_STATE_TEXTS = {
   }),
 } as const satisfies Record<DiaryEntryTileState, MessageDescriptor>;
 
-/** How many tiles stand in a row once there are more than that: then they are narrow and carry no number. */
+/** How many tiles are in a row once there are more than that: then they are narrow and carry no number. */
 const NARROW_TILE_COUNT_PER_ROW = 50;
 
 /**
  * One tile per entry of the open scan (or per context item), filled as far as it is typed up: “Volltext” whole,
  * “Kurzform” half, “Nur Scan” empty, not typed up yet empty with a broken edge; the open one has a strong edge. A click
- * saves and opens an entry. At the end stands what the fillings mean, which is also how many there are of each. The
- * strip is one stop for Tab, at the open entry; the arrow keys go along it. More than 50 entries stand in rows of 50
- * narrow tiles without numbers, each row with the number of its first entry in front, so the whole scan stays in sight.
+ * saves and opens an entry. A legend at the end explains the fillings and says how many there are of each. The strip is
+ * one stop for Tab, at the open entry; the arrow keys go along it. More than 50 entries are shown in rows of 50 narrow
+ * tiles without numbers, each row with the number of its first entry in front, so the whole scan stays in sight.
  */
 export function DiaryEntryTileStrip(props: DiaryEntryTileStripProps) {
   const { diaryEntry } = props;
@@ -111,7 +111,7 @@ export function DiaryEntryTileStrip(props: DiaryEntryTileStripProps) {
 function TileButton(props: {
   tile: DiaryEntryTile;
   isContext: boolean;
-  /** Too narrow for its number, which then stands in name and tooltip only. */
+  /** Too narrow for its number, which is then only in the name and the tooltip. */
   isNarrow: boolean;
   isOpen: boolean;
   onOpenDiaryEntry: (diaryEntryId: string) => void;
@@ -170,7 +170,7 @@ function TileLegend({ tiles }: { tiles: readonly DiaryEntryTile[] }) {
   );
 }
 
-/** What the strip is called for screen readers, by which entries stand in it. */
+/** What the strip is called for screen readers, depending on which entries it shows. */
 function useTileStripName(diaryEntry: DiaryEntryView): string {
   const { t } = useLingui();
   if (isContextDiaryEntry(diaryEntry))

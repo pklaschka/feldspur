@@ -16,13 +16,16 @@ export interface ConflictDecisionButtonsProps {
   isDecisionPending: boolean;
   /** The main button was pressed; `isMouseClick` is false for a press by keyboard. */
   onRecord: (isMouseClick: boolean) => void;
-  /** Where the file lies, from where “Anhören” plays the axis; `null` hides “Anhören” (a photo, or no place yet). */
+  /**
+   * Where the file starts on the axis; “Anhören” plays from there; `null` hides “Anhören” (a photo, or no place yet).
+   */
   listenFromPlainDateTimeMs: number | null;
 }
 
 /**
  * “Entscheidung festhalten” (with its key `Mod+Enter`, command `recordDecision`; “Uhrzeit eintragen” while “Keine der
- * beiden” is picked) and, for a recording with a place, “Anhören”, which plays the time axis from where the file lies.
+ * beiden” is picked) and, for a recording with a place, “Anhören”, which plays the time axis from where the file
+ * starts.
  */
 export function ConflictDecisionButtons(props: ConflictDecisionButtonsProps) {
   const { listenFromPlainDateTimeMs } = props;

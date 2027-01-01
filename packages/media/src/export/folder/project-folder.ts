@@ -2,9 +2,9 @@
  * Project folder (issue #209, stage 7 of the overall concept #202): “Alle Einsätze ausgeben…” (export all sessions) in
  * the overview writes the
  * chosen sessions into a shared folder, one subfolder per session, as the export of a session writes it.
- * Above them lies a LIESMICH (readme) with the tables across all sessions, the field calendar and the list of folders
- * with their
- * montage IDs. That way the table in the paper and the folder in the archive count the same thing.
+ * At the top of that folder is a LIESMICH (readme) with the tables across all sessions, the field calendar and the list
+ * of folders with their montage IDs. That way the table in the paper and the folder in the archive count the same
+ * thing.
  *
  * Only the text of the LIESMICH is produced here, without file access. The main process writes and checks the sessions
  * (`apps/desktop/src/main/export/scopes/project-export.ts`); the metadata of the project folder is built by
@@ -75,8 +75,8 @@ export interface ProjectFolder {
   /** Further subfolders from earlier exports that this description does not cover. */
   others: string[];
   /**
-   * Name of the copy of the project file in the project folder, if it was exported with the originals. It lies once
-   * for all sessions at the top of the folder, not in every session folder.
+   * Name of the copy of the project file in the project folder, if it was exported with the originals. It is stored
+   * once for all sessions at the top of the folder, not in every session folder.
    */
   projectFile?: string;
 }

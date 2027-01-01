@@ -1,15 +1,15 @@
 /*
  * Field (`Field.tsx`): a label, its control, and below it the error and the hint. Stacked by default; with
- * `.row` beside `.field` the label stands to the left in a fixed column, as in the forms of “Projekt und Datensatz”.
- * On a page that names itself as the container `form-page` (`WithAside.module.css`) it moves above the control where
- * the page is too narrow for both.
+ * `.row` beside `.field` the label is to the left in a fixed column, as in the forms of “Projekt und Datensatz”. On a
+ * page that names itself as the container `form-page` (`WithAside.module.css`) it moves above the control where the
+ * page is too narrow for both.
  */
 @layer ui {
   .field {
-    /* In a row: the column of the labels, and how far a label moves down to stand on the control's first line. */
+    /* In a row: the column of the labels, and how far a label moves down to line up with the control's first line. */
     --label-width: 10.25rem;
     --label-drop: 5px;
-    /* How far the error's icon moves down to stand on the first line of its text. */
+    /* How far the error's icon moves down to line up with the first line of its text. */
     --icon-drop: 3px;
 
     display: flex;

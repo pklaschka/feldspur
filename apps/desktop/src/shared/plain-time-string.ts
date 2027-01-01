@@ -1,7 +1,7 @@
 /**
- * The mask of the normalized field (`PlainTimeInput.tsx`) as pure functions: what stands in the field after a
- * keystroke, where the caret belongs, what a finished entry means and how the arrow keys step. The value is always text
- * (“hh:mm” or “hh:mm:ss”), never a number; what the time means on the timeline is decided by whoever uses the field.
+ * The mask of the normalized field (`PlainTimeInput.tsx`) as pure functions: what the field contains after a keystroke,
+ * where the caret belongs, what a finished entry means and how the arrow keys step. The value is always text (“hh:mm”
+ * or “hh:mm:ss”), never a number; what the time means on the timeline is decided by whoever uses the field.
  */
 
 /** Options of the normalized mask. */
@@ -35,9 +35,9 @@ export function getPlainTimeStringLength(options: PlainTimeStringOptions = {}) {
  * stays and the caret keeps its place: “15:00” with the 5 deleted is “1:00” (not “10:0”), and typing 6 then gives
  * “16:00”. A digit typed into a full part overwrites the following one.
  *
- * @param input What stands in the field after the keystroke, before the mask (the `value` of the input's change event).
- * @param caret Index in `input` before which the caret stands after the keystroke (the input's `selectionStart`).
- *   Left out, the caret is at the end, as when typing a time from left to right.
+ * @param input What the field contains after the keystroke, before the mask (the `value` of the input's change event).
+ * @param caret Index in `input` before which the caret is after the keystroke (the input's `selectionStart`). Left out,
+ *   the caret is at the end, as when typing a time from left to right.
  * @param options Whether the field takes seconds.
  * @returns `value`: the text the field shows now. `caret`: index in `value` before which the caret belongs, so the
  *   caller can put it there (`setSelectionRange`) instead of letting it jump to the end.
@@ -75,7 +75,7 @@ export function maskPlainTimeString(
  * Checks and completes a finished entry: “10” becomes “10:00”, “930” becomes “09:30”, “10:5” becomes “10:05”; with
  * seconds also “103045” becomes “10:30:45”. Empty stays empty; a time that does not exist (25:00, 10:75) gives `null`.
  *
- * @param input The entry as it stands in the field when it is left, with or without separators.
+ * @param input The text in the field when the focus leaves it, with or without separators.
  * @param options Whether seconds are allowed; without it an entry with seconds is no time.
  * @returns The time as “hh:mm” or “hh:mm:ss” (with seconds only when they were typed), "" for an empty entry, `null`
  *   for an entry that is no time.
@@ -137,8 +137,8 @@ export function stepPlainTimeString(value: string, minutes: number, options: Pla
 /**
  * A correction in the middle of the field: every part is treated on its own, the colons stay where they are.
  *
- * @param input What stands in the field after the keystroke, before the mask; it holds at least one separator.
- * @param caret Index in `input` before which the caret stands after the keystroke.
+ * @param input What the field contains after the keystroke, before the mask; it holds at least one separator.
+ * @param caret Index in `input` before which the caret is after the keystroke.
  * @param parts How many parts the field has: 2 for “hh:mm”, 3 for “hh:mm:ss”.
  * @returns `value`: the masked text. `caret`: index in `value` before which the caret belongs.
  */
@@ -166,14 +166,14 @@ function maskInside(input: string, caret: number, parts: number): { value: strin
 
 /**
  * One part of a time (hours, minutes or seconds) while a correction is made in the middle of the field: brings it
- * down to at most two digits and tells where the caret stands inside it.
+ * down to at most two digits and tells where the caret is inside it.
  *
- * @param part The text between two separators as it stands in the field, such as “156” after a 6 was typed into “15”.
+ * @param part The text between two separators as the field contains it, such as “156” after a 6 was typed into “15”.
  * @param from Index in the whole input at which `part` begins.
- * @param caret Index in the whole input before which the caret stands (as `selectionStart`), also when it is outside
- *   this part.
- * @returns `digits`: the part's digits, two at most. `mark`: how many of them stand before the caret, or -1 when the
- *   caret is not in this part. `to`: index in the whole input at which the part ends (where its separator stands).
+ * @param caret Index in the whole input before which the caret is (as `selectionStart`), also when it is outside this
+ *   part.
+ * @returns `digits`: the part's digits, two at most. `mark`: how many of them are before the caret, or -1 when the
+ *   caret is not in this part. `to`: index in the whole input at which the part ends (where its separator is).
  */
 function fitPart(part: string, from: number, caret: number): { digits: string; mark: number; to: number } {
   let digits = "";

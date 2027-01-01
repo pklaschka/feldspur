@@ -10,7 +10,7 @@ import type { SessionTranscriptEntry } from "./session-transcript-model.shared.t
 /** The word on the screen: behind a space that does not break, so that it never stands alone on the next line. */
 export const CLOCK_WORD_ON_SCREEN = "\u00a0Uhr";
 
-/** Where a text is shown, with the word as it stands there and the times of day that get it. */
+/** Where a text is shown, with the word as it is written there and the times of day that get it. */
 const CLOCK_WORD_PLACES = {
   /** The Word file: every time, except the first of a span: “10:27–10:42” gets one “Uhr”, at its end. */
   document: { clockWord: " Uhr", plainTimePattern: /\d{2}:\d{2}(?::\d{2})?(?!–?\d|:)/g },

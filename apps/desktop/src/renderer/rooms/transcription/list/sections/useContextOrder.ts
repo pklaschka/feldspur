@@ -29,7 +29,7 @@ export function useContextOrder(
   const contextKeyToFocus = useRef<string | null>(null);
   const contextOrder = contextItems.map((context) => context.key).join(" ");
   // Syncs the keyboard focus with the new order: the row that was moved by keyboard is a moved node of the page and
-  // may have lost the focus on the way, so it gets it back once the rows stand in their new order.
+  // may have lost the focus on the way, so it gets it back once the rows are in their new order.
   useEffect(() => {
     if (contextKeyToFocus.current === null) return;
     const movedRow = [...document.querySelectorAll(`[${CONTEXT_KEY_ATTRIBUTE}]`)].find(

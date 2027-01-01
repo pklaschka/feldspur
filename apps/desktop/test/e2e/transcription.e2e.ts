@@ -97,7 +97,7 @@ try {
   });
 
   await step("F4 plays and pauses the time axis, and F9 skips five seconds", async () => {
-    // Given: the task “Uhren”, where the time under the playhead stands above the axis
+    // Given: the task “Uhren”, where the time under the playhead is shown above the axis
     await page
       .getByRole("region", { name: "Arbeitsbereich" })
       .getByRole("link", { name: /^Uhren/ })
@@ -145,7 +145,7 @@ try {
     await transcript.getByRole("textbox", { name: "Neue Zeile" }).click();
     await page.keyboard.type("B1: Guten Morgen am Stand.");
     await page.keyboard.press("Enter");
-    // Then: the line stands in the list with its speaker, and the playback runs on
+    // Then: the line is in the list with its speaker, and the playback keeps running
     await transcript.getByRole("listitem", { name: /B1: Guten Morgen am Stand\.$/ }).waitFor();
     await playback.getByRole("button", { name: "Anhalten" }).waitFor();
     // When: F4, with the focus still in the text field
@@ -220,7 +220,7 @@ try {
     const readPositionSeconds = () => page.evaluate(() => document.querySelector("video")!.currentTime);
     await transcript.getByRole("textbox", { name: "Neue Zeile" }).click();
     const startSeconds = await readPositionSeconds();
-    // When: F9, then the picture stands five seconds later; when F8, then where it was
+    // When: F9, then the picture is five seconds later; when F8, then it is back where it was
     for (const [key, expectedSeconds] of [
       ["F9", startSeconds + 5],
       ["F8", startSeconds],
@@ -267,7 +267,7 @@ try {
       );
       await page.keyboard.press("F4");
       await isPaused();
-      // When: F8, then F9, then the picture stands five seconds later
+      // When: F8, then F9, then the picture is five seconds later
       await page.keyboard.press("F8");
       const startSeconds = await readPositionSeconds();
       await page.keyboard.press("F9");
@@ -436,7 +436,7 @@ try {
       const waveform = playback.getByRole("slider", { name: "Stelle in der Aufnahme" });
       const box = (await waveform.boundingBox())!;
       const lengthSeconds = await page.evaluate(() => document.querySelector("video")!.duration);
-      // When: the strip at its lower edge is pressed in the middle, then the picture stands in the middle of the file
+      // When: the strip at its lower edge is pressed in the middle, then the picture is at the middle of the file
       await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2);
       await waitForPosition(lengthSeconds / 2 - 1, lengthSeconds / 2 + 1);
       // When: the pointer goes down in the waveform and is dragged a third of its width to the right

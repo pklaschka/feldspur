@@ -1,7 +1,7 @@
 /**
  * Adjusting episodes by hand (`apps/desktop/src/main/session/episodes.ts`): dragging a boundary on the timeline and a short
  * episode around a loud spot are stored as stretches in the recordings running there, counted from the start of each
- * file, so they move along when the clocks are synced anew. Checked against the main process without UI.
+ * file, so they move along when the clocks are synced again. Checked against the main process without UI.
  */
 import { createHash } from "node:crypto";
 import { ProjectStore } from "@feldspur/core";

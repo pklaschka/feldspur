@@ -27,7 +27,7 @@ export function useStartProjectExportFunction(): (request: ProjectExportRequest)
     mutationFn: (request: ProjectExportRequest) => platform.exportProject(request),
     onMutate: () => setProjectExportOutcome(queryClient, null),
     onSuccess: (projectExportOutcome) => {
-      // Null: the folder dialog was cancelled and nothing started; what the last export came to stands again.
+      // Null: the folder dialog was cancelled and nothing started; the outcome of the last export is shown again.
       if (!projectExportOutcome) return askForOutcome();
       setProjectExportOutcome(queryClient, projectExportOutcome);
     },

@@ -35,7 +35,7 @@ const TONES = {
   warn: { icon: "warning", look: styles.warn },
   /** Something failed. */
   bad: { icon: "warning", look: styles.bad },
-  /** Something stands. */
+  /** Something is in order. */
   good: { icon: "check", look: styles.good },
 } as const satisfies Record<string, { icon: IconName; look: string | undefined }>;
 

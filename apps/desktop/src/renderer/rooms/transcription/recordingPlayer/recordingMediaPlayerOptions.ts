@@ -2,7 +2,7 @@ import type { AppliedVolume } from "@feldspur/core/volume";
 import type { PlayableRecording } from "../../../model/index.ts";
 import type { AudioSourcePlayerOptions, AudioSourceSound } from "./audioSourcePlayer.ts";
 
-/** What the player needs to know of the session; handed anew whenever the session's view changes. */
+/** What the player needs to know of the session; passed in again whenever the session's view changes. */
 export interface RecordingPlayerSession {
   /** Length of the open recording in ms; `null` while only the file itself can tell. */
   recordingDurationMs: number | null;
@@ -31,8 +31,8 @@ export interface RecordingMediaPlayerOptions extends Pick<AudioSourcePlayerOptio
   /** Takes a player out of the audio graph as it goes (`releaseVolume` of `sound`). */
   releaseVolume: (player: HTMLMediaElement | AudioSourceSound) => void;
   /**
-   * Told the moment on the time axis the playback stands at, at every change, for the shared playhead; not called
-   * for a recording without a place there.
+   * Called at every change with the moment on the time axis the playback is at, for the shared playhead; not called for
+   * a recording without a place there.
    */
   reportPlainDateTimeMs: (positionPlainDateTimeMs: number) => void;
 }

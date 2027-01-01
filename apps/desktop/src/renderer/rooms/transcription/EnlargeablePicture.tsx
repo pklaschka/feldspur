@@ -7,7 +7,7 @@ import styles from "./EnlargeablePicture.module.css";
 
 /** Properties of `EnlargeablePicture`. */
 export interface EnlargeablePictureProps {
-  /** The picture as it stands in its sheet. */
+  /** The picture as it is shown in its sheet. */
   children: ReactNode;
   /** The file the picture is of, and which of its pages: where the lightbox opens. */
   lightboxPicture: TranscriptionLightboxPicture;

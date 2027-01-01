@@ -23,10 +23,10 @@ export interface ExtraFrame {
 const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]";
 
 /**
- * Holds which entry gets the next frame drawn on the scan page shown. It holds only for the scan page where it was
+ * Keeps which entry gets the next frame drawn on the scan page shown. It applies only to the scan page where it was
  * switched on and while the entry still has a frame there: paging on, deleting the entry or undoing its frame ends it
- * by itself. Esc ends it, unless something lies on top, the magnifier is on (Esc ends that first) or a field
- * has the focus.
+ * automatically. Esc ends it, unless something is open on top, the magnifier is on (Esc ends that first) or a field has
+ * the focus.
  *
  * Esc is not a command here: in the room “Zeitachse” Esc already is `closeFileInspector`, and one key may serve only
  * one command of a scope (`defineCommands`). Like a drag on the axis (`useEdgeMove`), this is a short state of the
