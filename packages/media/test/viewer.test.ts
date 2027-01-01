@@ -427,7 +427,9 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       // Then: nothing refers to the app, or to a place where the text is only shown in a wide window
       expect(body).not.toContain("wie in Feldspur");
       expect(body).toContain("Das Einsatztranskript lässt sich auch ohne Video lesen.");
-      expect(body).toContain("<kbd>↓</kbd> oder die Knöpfe « »</dt>");
+      expect(body).toContain(
+        "<dt><kbd>↑</kbd>, <kbd>↓</kbd></dt><dd>Zur Zeile davor, danach. Auch mit den Knöpfen « »</dd>",
+      );
     });
 
     it("names the keys for episodes only in a session that has some", () => {
