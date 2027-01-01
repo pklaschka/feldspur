@@ -265,7 +265,9 @@ describe("the card of a set anchor", () => {
     // Then
     const card = findAnchorCard()!;
     expect(card.querySelector("h2")!.textContent).toBe("Anker: A-01 = V-01");
-    expect(card.textContent).toContain("Derselbe Moment um 10:08:10 Uhr, am Klatschen erkannt, auf 0,1\u00a0s genau.");
+    expect(card.textContent).toContain(
+      "Derselbe Moment um 10:08:10 Uhr, an gleichen Geräuschen erkannt, auf 0,1\u00a0s genau.",
+    );
     expect(card.textContent).toContain("Daraus folgt: Kamera Stativ geht 2:47 vor.");
     expect(getAnchorMarks().map((mark) => mark.getAttribute("aria-expanded"))).toEqual(["true", "true"]);
     expect(history.location.search).toContain(`anchor=${ANCHOR.id}`);
@@ -273,7 +275,8 @@ describe("the card of a set anchor", () => {
 
   it.each`
     kind                   | sentence
-    ${"audio-correlation"} | ${"über die Tonspur gefunden,"}
+    ${"sharp-sound"}       | ${"an gleichen Geräuschen erkannt,"}
+    ${"audio-correlation"} | ${"an gleichen Geräuschen erkannt,"}
     ${"manual"}            | ${"von Hand gezeigt,"}
   `("says of an anchor of the kind $kind: $sentence", async ({ kind, sentence }) => {
     // Given
@@ -290,8 +293,8 @@ describe("the card of a set anchor", () => {
 
   it.each`
     kind                   | note                             | matchingSharpSoundCount | noteLine
-    ${"sharp-sound"}       | ${""}                            | ${3}                    | ${"3 Klatscher passen zusammen"}
-    ${"sharp-sound"}       | ${""}                            | ${1}                    | ${"Ein Klatscher passt zusammen"}
+    ${"sharp-sound"}       | ${""}                            | ${3}                    | ${"3 kurze, laute Geräusche passen zusammen"}
+    ${"sharp-sound"}       | ${""}                            | ${1}                    | ${"Ein kurzes, lautes Geräusch passt zusammen"}
     ${"audio-correlation"} | ${""}                            | ${null}                 | ${"Tonspuren stimmen überein"}
     ${"sharp-sound"}       | ${"2 Klatscher passen zusammen"} | ${null}                 | ${"2 Klatscher passen zusammen"}
     ${"sharp-sound"}       | ${"Tür fällt zu"}                | ${3}                    | ${"Tür fällt zu"}
@@ -346,7 +349,7 @@ describe("the card of a set anchor", () => {
       await click(getAnchorMarks()[0]);
 
       // Then
-      expect(findAnchorCard()!.textContent).toContain(`am Klatschen erkannt, ${precisionClause}`);
+      expect(findAnchorCard()!.textContent).toContain(`an gleichen Geräuschen erkannt, ${precisionClause}`);
     },
   );
 
@@ -436,7 +439,7 @@ describe("the card of a set anchor", () => {
     // Then
     expect(getAnchorMarks()).toHaveLength(0);
     expect(findAnchorCard()!.textContent).toContain(
-      "Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf 0,1\u00a0s genau.",
+      "Derselbe Moment in beiden Dateien, an gleichen Geräuschen erkannt, auf 0,1\u00a0s genau.",
     );
   });
 

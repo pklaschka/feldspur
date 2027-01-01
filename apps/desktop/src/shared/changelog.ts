@@ -114,7 +114,7 @@ export const FIELD_LABEL = {
   /** Whether the date of a session follows its material. */
   is_date_following_material: "Datum aus dem Material",
   /** How many sharp sounds matched for an anchor suggested from sharp sounds. */
-  matching_sharp_sound_count: "Passende Klatscher",
+  matching_sharp_sound_count: "Passende Geräusche",
   /** How a scan page is called in the notebook. */
   own_diary_page_label: "Seite im Tagebuch",
   /** Whether a scan page shows a double page. */

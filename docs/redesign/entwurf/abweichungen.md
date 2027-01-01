@@ -208,7 +208,8 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 ### Karte des Ankers (`anker-detail`)
 
 - **130 · „Anker löschen“ in derselben Zeile.** Entwurf: „Anker löschen“ steht in einer eigenen Zeile unter „Anhören“ und „Fein abgleichen“. App: „Anker löschen“ steht in derselben Zeile wie „Anhören“ und „Fein abgleichen“, rechts abgesetzt.
-- **131 · Notizzeile auf der Karte des Ankers.** Entwurf: Keine Notizzeile. App: Zeile „3 Klatscher passen zusammen“. Grund: Die Notiz gab es schon; sie kommt jetzt aus Werten.
+- **131 · Notizzeile auf der Karte des Ankers.** Entwurf: Keine Notizzeile. App: Zeile „3 kurze, laute Geräusche passen zusammen“. Grund: Die Notiz gab es schon; sie kommt jetzt aus Werten.
+- **Kein Klatschen mehr** (entschieden am 28.12.2026). Entwurf: Die Erklärung hinter „Wie funktioniert das?“ nennt als Beispiel für einen Anker ein Klatschen und hat zwei Absätze. App: Sie nennt einen Satz oder eine Tür, die zufällt, und endet mit einem dritten Absatz, dem Tipp für den nächsten Einsatz. Die Karte sagt von jedem gefundenen Anker „an gleichen Geräuschen erkannt“. Grund: Feldspur erkennt jedes kurze, laute Geräusch.
 - **132 · Bereich zum Anhören eines gesetzten Ankers.** Entwurf: Nur die Einstiege gezeichnet. App: Bereich wie „Zur Kontrolle anhören“ des Vorschlags, mit „Fertig“ statt „Übernehmen/Verwerfen“.
 
 ### Feinabgleich (`zeitachse-fein`)

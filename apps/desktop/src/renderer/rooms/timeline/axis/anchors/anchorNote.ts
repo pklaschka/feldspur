@@ -10,7 +10,7 @@ import type { AnchorView } from "../../../../../shared/api/index.ts";
 
 /**
  * Formats the note line of an anchor: its own note if it has one, otherwise what the audio analysis found
- * (“3 Klatscher passen zusammen”, “Tonspuren stimmen überein”).
+ * (“3 kurze, laute Geräusche passen zusammen”, “Tonspuren stimmen überein”).
  *
  * @param i18n The catalog of the UI language.
  * @returns An empty string for an anchor set by hand without a note, and for one found from sharp sounds without a
@@ -28,8 +28,8 @@ export function formatAnchorNote(
         comment:
           "On the card of an anchor found by matching sounds: how many short, loud sounds in the two recordings agree on the same moment",
         message: plural(matchingSharpSoundCount, {
-          one: "Ein Klatscher passt zusammen",
-          other: "# Klatscher passen zusammen",
+          one: "Ein kurzes, lautes Geräusch passt zusammen",
+          other: "# kurze, laute Geräusche passen zusammen",
         }),
       }),
     );

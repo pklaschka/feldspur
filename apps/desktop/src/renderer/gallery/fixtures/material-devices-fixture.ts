@@ -46,7 +46,7 @@ export const ANCHORS: AnchorView[] = [
     id: "anchor-1",
     kind: "sharp-sound",
     note: "",
-    // The card of the anchor says it: “3 Klatscher passen zusammen”.
+    // The card of the anchor says it: “3 kurze, laute Geräusche passen zusammen”.
     matchingSharpSoundCount: 3,
     conflictDifferenceMs: null,
     // The anchor is the tripod camera's only one, so it is off by what the device says.

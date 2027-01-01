@@ -945,8 +945,8 @@ msgstr "{listedCount, plural, one {Folder checked: the one file is unchanged.} o
 
 #. On the card of an anchor found by matching sounds: how many short, loud sounds in the two recordings agree on the same moment
 #: apps/desktop/src/renderer/rooms/timeline/axis/anchors/anchorNote.ts
-msgid "{matchingSharpSoundCount, plural, one {Ein Klatscher passt zusammen} other {# Klatscher passen zusammen}}"
-msgstr "{matchingSharpSoundCount, plural, one {One clap matches} other {# claps match}}"
+msgid "{matchingSharpSoundCount, plural, one {Ein kurzes, lautes Geräusch passt zusammen} other {# kurze, laute Geräusche passen zusammen}}"
+msgstr "{matchingSharpSoundCount, plural, one {One short, loud sound matches} other {# short, loud sounds match}}"
 
 #. The place an anchor ties, for a recording whose time of day is not known; {mediaPlaceDigits}: how far into the recording, like 6:10; {referenceLabel}: short label of the recording
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/mediaPlaceText.ts
@@ -4115,13 +4115,8 @@ msgstr "The viewer needs the montage video."
 
 #. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/axis/anchors/AnchorCard.tsx
-msgid "Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf {anchorPrecision} genau."
-msgstr "The same moment in both files, recognized by a clap, to within {anchorPrecision}."
-
-#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s
-#: apps/desktop/src/renderer/rooms/timeline/axis/anchors/AnchorCard.tsx
-msgid "Derselbe Moment in beiden Dateien, über die Tonspur gefunden, auf {anchorPrecision} genau."
-msgstr "The same moment in both files, found through the audio track, to within {anchorPrecision}."
+msgid "Derselbe Moment in beiden Dateien, an gleichen Geräuschen erkannt, auf {anchorPrecision} genau."
+msgstr "The same moment in both files, recognized by matching sounds, to within {anchorPrecision}."
 
 #. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/axis/anchors/AnchorCard.tsx
@@ -4140,13 +4135,8 @@ msgstr "The same moment with a known time"
 
 #. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/axis/anchors/AnchorCard.tsx
-msgid "Derselbe Moment um <0><1>{plainTimeString}</1> Uhr</0>, am Klatschen erkannt, auf {anchorPrecision} genau."
-msgstr "The same moment at <0><1>{plainTimeString}</1></0>, recognized by a clap, to within {anchorPrecision}."
-
-#. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
-#: apps/desktop/src/renderer/rooms/timeline/axis/anchors/AnchorCard.tsx
-msgid "Derselbe Moment um <0><1>{plainTimeString}</1> Uhr</0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
-msgstr "The same moment at <0><1>{plainTimeString}</1></0>, found through the audio track, to within {anchorPrecision}."
+msgid "Derselbe Moment um <0><1>{plainTimeString}</1> Uhr</0>, an gleichen Geräuschen erkannt, auf {anchorPrecision} genau."
+msgstr "The same moment at <0><1>{plainTimeString}</1></0>, recognized by matching sounds, to within {anchorPrecision}."
 
 #. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/axis/anchors/AnchorCard.tsx
@@ -6890,8 +6880,8 @@ msgstr "Each field session gets a subfolder in it, with its date and name."
 
 #. Explanation of syncing clocks, first paragraph. “Referenzuhr” and “Anker” are set bold.
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/DeviceClockHelp.tsx
-msgid "Jedes Gerät hat seine eigene Uhr, und keine geht genau. Eine gilt als <0>Referenzuhr</0>, meist der Audiorekorder. Jedes andere Gerät braucht einen <1>Anker</1>: einen Moment, der in zwei Quellen vorkommt, etwa ein Klatschen oder ein Satz."
-msgstr "Every device has its own clock, and none is exact. One counts as the <0>reference clock</0>, usually the audio recorder. Every other device needs an <1>anchor</1>: a moment that occurs in two sources, such as a clap or a sentence."
+msgid "Jedes Gerät hat seine eigene Uhr, und keine geht genau. Eine gilt als <0>Referenzuhr</0>, meist der Audiorekorder. Jedes andere Gerät braucht einen <1>Anker</1>: einen Moment, der in zwei Quellen vorkommt, etwa ein Satz oder eine Tür, die zufällt."
+msgstr "Every device has its own clock, and none is exact. One counts as the <0>reference clock</0>, usually the audio recorder. Every other device needs an <1>anchor</1>: a moment that occurs in two sources, such as a sentence or a door slamming shut."
 
 #. Link after the sentence that the originals were not read in full yet
 #: apps/desktop/src/renderer/project/originals/Originals.tsx
@@ -8872,8 +8862,8 @@ msgstr "Place, optional"
 
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
-msgid "Passende Klatscher"
-msgstr "Matching claps"
+msgid "Passende Geräusche"
+msgstr "Matching sounds"
 
 #. Name of the progress bar while “Alle Dateien messen” measures the recordings of the session
 #: apps/desktop/src/renderer/rooms/timeline/playback/volume/VolumeLevelsMeasurementProgress.tsx
@@ -10014,6 +10004,11 @@ msgstr "Text and references"
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Textfeld verlassen, der Text bleibt"
 msgstr "Leave the text field, keep the text"
+
+#. Explanation of syncing clocks, third paragraph: how to record next time so that the clocks are easy to sync. “Einsatz” is a session in the field.
+#: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/DeviceClockHelp.tsx
+msgid "Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt ein Gerät keine Uhrzeit mit, wiederhole das nach jedem Wechsel der Speicherkarte."
+msgstr "Tip for your next field session: as soon as you start each device, let it run together with the others for a moment while you say the date, the time, the place and who is there. That makes the clocks easy to sync. If a device does not record the time, do this again after every change of the memory card."
 
 #. Label of the field on the card of a diary entry of the kind “Kontext”: its title in the session transcript
 #. Label of the title field of a context item in its sheet
