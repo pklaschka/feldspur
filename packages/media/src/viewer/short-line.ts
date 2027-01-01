@@ -36,7 +36,7 @@ type ShortLabelKind = Extract<Source["sourceKind"], "audio" | "video" | "photo" 
  * The short form of a line.
  *
  * @param diaryEntryLabelById The label of each diary entry as the app writes it (“T-02 · 2”), by the entry's id.
- * @returns `null` for a line that stays in its full wording: a sync signal, a diary entry without a label.
+ * @returns `null` for a line that stays in its full wording, such as a diary entry without a label.
  */
 export function getShortLine(
   sessionTranscript: SessionTranscript,

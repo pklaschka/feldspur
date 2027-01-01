@@ -1341,7 +1341,6 @@ function compareContextLocations(a: ContextLocation, b: ContextLocation): number
 function getAnchorLabel(kind: SyncAnchor["kind"]): string {
   switch (kind) {
     case "sharp-sound":
-      return "Sync-Signal";
     case "audio-correlation":
       return "Tonspur-Vergleich";
     case "manual":

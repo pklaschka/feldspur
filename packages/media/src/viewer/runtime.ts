@@ -356,8 +356,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     };
   });
   const hiddenKinds = new Set<string>();
-  // Start of a recording, sync note and card share one toggle (“Aufnahmebeginn, Uhrenabgleich, Zwischenzeiten”).
-  const GROUP_OF: Record<string, string> = { start: "tech", sync: "tech", card: "tech" };
+  // Start of a recording and card share one toggle (“Aufnahmebeginn, Zwischenzeiten”).
+  const GROUP_OF: Record<string, string> = { start: "tech", card: "tech" };
   const isVisible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
   entries.forEach((entry, entryIndex) =>
     entry.lineElement.addEventListener("click", (event) => {
@@ -466,7 +466,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     ["line", "Mitschrift", "var(--ink-2)"],
     ["diary", "Tagebuch", "var(--session-transcript-diary-color)"],
     ["photo", "Fotos", "var(--session-transcript-photo-color)"],
-    ["tech", "Aufnahmebeginn, Uhrenabgleich, Zwischenzeiten", "var(--session-transcript-start-color)"],
+    ["tech", "Aufnahmebeginn, Zwischenzeiten", "var(--session-transcript-start-color)"],
   ];
   for (const [group, label, color] of GROUPS) {
     const count = entries.filter((entry) => (GROUP_OF[entry.kind] ?? entry.kind) === group).length;

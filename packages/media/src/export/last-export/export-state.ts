@@ -191,9 +191,13 @@ export type ChangedFileDetail = keyof typeof CHANGED_FILE_DETAIL_COLUMNS;
  * ID, so the third part of the ID is new for every session with a sound recording (accepted before the first release,
  * Zuri, 26.12.2026). 12: a recording that begins before the montage or after its end (idle time there does not make the
  * montage longer) is listed in the session transcript and says that the montage leaves it out; so do its transcript
- * lines and sharp sounds. The third part of the montage ID is new for these sessions, all others keep theirs.
+ * lines and sync signals. The third part of the montage ID is new for these sessions, all others keep theirs.
+ * 13: an anchor found from sharp sounds is no line of its own in the session transcript any more (“Sync-Signal”): the
+ * line said how a clock was synced, not what happened in the field. Where such an anchor places a recording, “Zeit:” and
+ * the companion log name it like every other one found in the audio tracks (“Tonspur-Vergleich mit V-02”). The third
+ * part of the montage ID is new for sessions with such an anchor, all others keep theirs.
  */
-export const FINGERPRINT_VERSION = 12;
+export const FINGERPRINT_VERSION = 13;
 
 /** The settings that describe the montage video: they only count with a montage video then and now. */
 const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([

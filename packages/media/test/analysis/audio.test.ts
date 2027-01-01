@@ -51,7 +51,7 @@ describe("Idle gaps", () => {
   });
 });
 
-describe("Sync signals", () => {
+describe("Sharp sounds", () => {
   it("recognizes sharp sounds, but not even speech", () => {
     // Given: 30 s silence with a sharp sound at 0:10, then 30 s of even speech
     const envelope = getEnvelopeWithSharpSound(

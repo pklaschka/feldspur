@@ -13,10 +13,9 @@ import type { PlainDateTimeMs, PlainDateTimeRange } from "@feldspur/core/time";
  * - photo: photo
  * - diary: diary entry
  * - line: line of a transcription (transcript)
- * - sync: confirmed sharp sound (anchor)
  * - end: end of the montage
  */
-export type SessionTranscriptKind = "card" | "episode" | "start" | "photo" | "diary" | "line" | "sync" | "end";
+export type SessionTranscriptKind = "card" | "episode" | "start" | "photo" | "diary" | "line" | "end";
 
 /** Image section for the document: whole photo or frame on a scan page. */
 export interface ImageRef {
@@ -34,8 +33,8 @@ export interface ImageRef {
 export type SessionTranscriptEntryOrigin =
   /** Start of a recording, or a photo; `id`: the source. */
   | { kind: "source"; id: Id; isPhoto: boolean; plainDateTimeMs: PlainDateTimeMs }
-  /** Transcript line, or a confirmed sharp sound (sync); `id`: the source, `atMediaMs`: the position in it. */
-  | { kind: "line" | "sync"; id: Id; atMediaMs: number; plainDateTimeMs: PlainDateTimeMs }
+  /** Transcript line; `id`: the source, `atMediaMs`: the position in it. */
+  | { kind: "line"; id: Id; atMediaMs: number; plainDateTimeMs: PlainDateTimeMs }
   /** `id`: the diary entry, not its source: only the entry says which place on a scan is meant. */
   | { kind: "diary"; id: Id; plainDateTimeMs: PlainDateTimeMs }
   /** Head of an episode; `plainDateTimeMs` is its start. `episodeNumber` counts from 1, in order of time. */

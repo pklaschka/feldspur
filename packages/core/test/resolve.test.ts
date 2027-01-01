@@ -89,7 +89,7 @@ describe("time resolution: special cases", () => {
     // Then: it is placed 5 s before the sharp sound via the anchor
     expect(toPlainTimeString(pl.startPlainDateTimeMs)).toBe("10:40:25");
     expect(pl.basis.kind).toBe("anchor");
-    expect(pl.basis.detail).toBe("Sync-Signal mit V-02");
+    expect(pl.basis.detail).toBe("Tonspur-Vergleich mit V-02");
     expect(pl.status).toBe("ok");
   });
 

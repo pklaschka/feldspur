@@ -222,7 +222,6 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       ${"Ankunft, Stände bauen"}   | ${"diary"}  | ${"Diesen Eintrag in der Transkription bearbeiten"}
       ${"IMG_20260914_101630.jpg"} | ${"source"} | ${"Dieses Foto in der Transkription öffnen"}
       ${"ZOOM0001.m4a"}            | ${"source"} | ${"Diese Aufnahme auf der Zeitachse zeigen"}
-      ${"Klatschen in"}            | ${"sync"}   | ${"Den Anker dieser Aufnahme auf der Zeitachse zeigen"}
     `("the pencil on “$line” says: $hint", ({ line, kind, hint }) => {
       const { sessionTranscript, parts } = getAppParts();
       const lineIndex = sessionTranscript.entries.findIndex((entry) => entry.body.includes(line as string));

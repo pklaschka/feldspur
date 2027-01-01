@@ -8,8 +8,8 @@ import type { SessionTranscriptEntryOrigin } from "../../../../shared/api/index.
 /**
  * The address the pencil at a line leads to, by the line's origin
  * (`SessionPreview.sessionTranscriptEntryOrigins`): a transcript line and a diary entry open in the room
- * “Transkription”, as does a photo (image description and stack live there); the start of a recording, a sync signal
- * and the head of an episode are shown on the time axis, in its task “Uhren”.
+ * “Transkription”, as does a photo (image description and stack live there); the start of a recording and
+ * the head of an episode are shown on the time axis, in its task “Uhren”.
  */
 export function getEditAddress(sessionId: string, origin: SessionTranscriptEntryOrigin) {
   if (origin.kind === "diary") return getTranscriptionAddress(sessionId, { diaryEntry: origin.id });
@@ -18,10 +18,7 @@ export function getEditAddress(sessionId: string, origin: SessionTranscriptEntry
     return origin.isPhoto
       ? getTranscriptionAddress(sessionId, { source: origin.id })
       : getDeviceClocksTaskAddress(sessionId, { source: origin.id });
-  const placeInRecording = { source: origin.id, at: origin.atMediaMs };
-  return origin.kind === "line"
-    ? getTranscriptionAddress(sessionId, placeInRecording)
-    : getDeviceClocksTaskAddress(sessionId, placeInRecording);
+  return getTranscriptionAddress(sessionId, { source: origin.id, at: origin.atMediaMs });
 }
 
 /**
@@ -56,6 +53,6 @@ function getTranscriptionAddress(sessionId: string, search: { source?: string; a
 }
 
 /** Address of the task “Uhren” of the time axis of a session with what is to be shown there. */
-function getDeviceClocksTaskAddress(sessionId: string, search: { source?: string; at?: number; episode?: number }) {
+function getDeviceClocksTaskAddress(sessionId: string, search: { source?: string; episode?: number }) {
   return { to: "/session/$sessionId/timeline/clocks", params: { sessionId }, search } as const;
 }

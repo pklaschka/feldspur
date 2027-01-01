@@ -43,12 +43,6 @@ describe("the pencil at a line of the session transcript", () => {
       search: { source: "v2" },
     },
     {
-      line: "a sync signal",
-      origin: { kind: "sync", id: "a1", atMediaMs: 4_000, plainDateTimeMs },
-      place: DEVICE_CLOCKS_TASK,
-      search: { source: "a1", at: 4_000 },
-    },
-    {
       line: "the head of an episode",
       origin: { kind: "episode", episodeNumber: 2, plainDateTimeMs, endPlainDateTimeMs: plainDateTimeMs },
       place: DEVICE_CLOCKS_TASK,

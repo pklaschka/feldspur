@@ -129,9 +129,8 @@
     }
   }
 
-  /* What only frames the talk (a recording begins, a signal, the end) and the gaps between episodes: dimmed. */
+  /* What only frames the talk (a recording begins, the end) and the gaps between episodes: dimmed. */
   .kind-start,
-  .kind-sync,
   .kind-end,
   .kind-card {
     font-size: var(--text-small);

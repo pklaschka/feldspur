@@ -52,7 +52,6 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
   start: "2A52BE",
   photo: "8A4FBF",
   diary: "A8571F",
-  sync: "107A5F",
 };
 /**
  * Color of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color.
