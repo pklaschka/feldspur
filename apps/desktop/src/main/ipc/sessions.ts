@@ -8,6 +8,7 @@
  * `scanPaths`/`applyImport` from `packages/media` and `../material/sources.ts`, `../session/session.ts`.
  */
 import { dialog } from "electron";
+import type { ProjectStore } from "@feldspur/core";
 import { applyImport, countMissingScanPages, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { getNativeText, getParentWindow } from "../window/index.ts";
 import { handle } from "./handle.ts";
@@ -38,7 +39,7 @@ import {
 import { getExportingSessionId } from "../export/index.ts";
 import { changeWithDateFromMaterial } from "../time-evidence/index.ts";
 import { createSession, moveSourcesToSession, type SessionTarget, updateSessionDetails } from "../session/index.ts";
-import { linkFollowUps, setFollows } from "../project/index.ts";
+import { chainRecordings, linkGoProChapters, separateRecordings, setFollows } from "../project/index.ts";
 import {
   setImageDescription,
   setMainImage,
@@ -154,10 +155,13 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
   requireStillOpen(store);
   if ("cancelled" in scanOutcome) return scanOutcome;
   const { plan, skipped, skippedPaths } = scanOutcome;
-  const importResult = changeWithDateFromMaterial(store, sessionId, () => {
+  const { importResult, linkedGoProChapterCount } = changeWithDateFromMaterial(store, sessionId, () => {
     const appliedImport = applyImport(store, sessionId, plan);
-    linkFollowUps(store, sessionId);
-    return appliedImport;
+    const appliedSourceIds = new Set(appliedImport.sources.map((addedSource) => addedSource.id));
+    return {
+      importResult: appliedImport,
+      linkedGoProChapterCount: linkGoProChapters(store, sessionId, appliedSourceIds),
+    };
   });
   // Collecting moved originals again relinks them (same checksum = same file).
   const relinked = relinkDuplicates(
@@ -174,6 +178,7 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
     otherDates: findOtherDates(sessionView.sources, addedIds, sessionView.session.date),
     duplicates: importResult.duplicates.length - relinked,
     relinked,
+    linkedGoProChapterCount,
     warnings: getImportedFileWarnings(sessionView.sources, plan),
     // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
     skipped: skipped.length
@@ -303,6 +308,17 @@ function registerSourceArrangementIpc(): void {
     "Folgeaufnahme gesetzt",
     (store, sourceId: string, previousSourceId: string | null) => setFollows(store, sourceId, previousSourceId),
   );
+  handleSessionChange(
+    IPC.chainRecordings,
+    (store, sourceIdsInOrder: string[]) =>
+      `${NOTIFYING_STEP.recordingsChained}: ${getFirstAndLastLabel(store, sourceIdsInOrder)}`,
+    (store, sourceIdsInOrder: string[]) => chainRecordings(store, sourceIdsInOrder),
+  );
+  handleSessionChange(
+    IPC.separateRecordings,
+    (store, sourceIds: string[]) => `${NOTIFYING_STEP.recordingsSeparated}: ${getFirstAndLastLabel(store, sourceIds)}`,
+    (store, sourceIds: string[]) => separateRecordings(store, sourceIds),
+  );
 }
 
 /** Arranging devices (`../material/sources.ts`): renaming, merging, removing and assigning the person who carried one. */
@@ -326,4 +342,12 @@ function registerDeviceArrangementIpc(): void {
   handleSessionChange(IPC.setDevicePerson, "Person zugeordnet", (store, deviceId: string, personId: string | null) =>
     setDevicePerson(store, deviceId, personId),
   );
+}
+
+/** The short labels of the first and the last of several files, for the name of a step: “A-01 bis A-08”. */
+function getFirstAndLastLabel(store: ProjectStore, sourceIds: readonly string[]): string {
+  const [firstLabel, lastLabel] = [...sourceIds.slice(0, 1), ...sourceIds.slice(-1)].map(
+    (sourceId) => store.getSource(sourceId).label,
+  );
+  return `${firstLabel} bis ${lastLabel}`;
 }

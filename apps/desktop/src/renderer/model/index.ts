@@ -20,6 +20,7 @@ export { getFileFormatName, getNameInPath, getFileNameWithoutExtension } from ".
 export {
   acceptsTimeEvidence,
   areEpisodesProvisional,
+  compareFileNames,
   getContextChoice,
   getTimedNeighbours,
   isRecording,

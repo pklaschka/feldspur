@@ -21,4 +21,5 @@ export {
   splitFilesAtFold,
 } from "./devices.ts";
 export { countFilterMatches, type FilterId, FILTERS, getOfferedFilters, needsRelink } from "./filter.ts";
+export { getRecordingsToChain, getRecordingsToSeparate, type RecordingsToChain } from "./recordingChain.ts";
 export { getOpenWarnings, getOtherDatesWithPresentFiles, getReadingFraction } from "./importResult.ts";

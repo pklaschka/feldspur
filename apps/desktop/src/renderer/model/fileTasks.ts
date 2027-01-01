@@ -32,6 +32,18 @@ export function isRecording(source: SourceView) {
 }
 
 /**
+ * Compares two file names for sorting, in the order a device numbers its files.
+ *
+ * @returns Negative if `fileName` comes first, positive if `otherFileName` does, 0 if they count as the same.
+ * @example compareFileNames("REC2.WAV", "REC10.WAV") // negative
+ * @example compareFileNames("IMG_0010.jpg", "IMG_0009.jpg") // positive
+ * @example compareFileNames("C0001.MP4", "C0001.MP4") // 0
+ */
+export function compareFileNames(fileName: string, otherFileName: string): number {
+  return FILE_NAME_ORDER.compare(fileName, otherFileName);
+}
+
+/**
  * Whether the episodes of a session can still change because the sound tracks are not all measured yet: only that pass
  * finds the quiet stretches the episodes are cut at. Without recordings there is nothing to measure.
  */
@@ -83,7 +95,7 @@ export function getTimedNeighbours(
   const hasTime = (other: SourceView) => other.startPlainDateTimeMs !== null && other.placementStatus !== "context";
   const sameDeviceFiles = sessionView.sources
     .filter((other) => other.deviceId === source.deviceId && (other.id === source.id || hasTime(other)))
-    .toSorted((a, b) => FILE_NAME_ORDER.compare(a.fileName, b.fileName));
+    .toSorted((a, b) => compareFileNames(a.fileName, b.fileName));
   const ownIndex = sameDeviceFiles.findIndex((other) => other.id === source.id);
   return { before: sameDeviceFiles[ownIndex - 1] ?? null, after: sameDeviceFiles[ownIndex + 1] ?? null };
 }

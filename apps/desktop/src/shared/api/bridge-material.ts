@@ -106,6 +106,15 @@ export interface MaterialApi {
   /** Mark a recording as the continuation of prevId; null detaches it. */
   setFollows(sourceId: string, prevId: string | null): Promise<SessionView>;
   /**
+   * Chain several recordings (one undo step with a message): each continues the one before it. What the first one
+   * continued stays; a recording outside that continued one of them continues the last one.
+   */
+  chainRecordings(sourceIdsInOrder: string[]): Promise<SessionView>;
+  /**
+   * Separate recordings of one chain from each other (one undo step with a message); links to other recordings stay.
+   */
+  separateRecordings(sourceIds: string[]): Promise<SessionView>;
+  /**
    * Set a device's offset from the reference clock by hand; null = offset unknown. With `dateShiftDays`, the
    * correction of the clock's date (`DeviceView.dateShiftDays`) is set in the same step: the whole days of an offset
    * typed as “1 T 0:12”.

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Choosing several files in the room “Material” (`apps/desktop/src/renderer/rooms/material/SelectionBar.tsx`): the
+ * Choosing several files in the room “Material” (`apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx`): the
  * boxes in the rows and above a device's files, the bar that appears, and what it does to all chosen files at once.
  */
 import { act } from "react";
@@ -360,6 +360,54 @@ describe("the bar of chosen files", () => {
   });
 });
 
+describe("chaining the chosen recordings", () => {
+  it("chains them in their order as one step, and the message names them and offers the way back", async () => {
+    // Given: two recordings of the recorder
+    const { calls, addStep } = createHistoryCalls("Aufnahmen aneinandergehängt: A-01 bis A-02");
+    const chainRecordings = vi.fn(async (_ids: string[]) => {
+      addStep();
+      return sessionView;
+    });
+    await openRoom({ ...calls, chainRecordings });
+    // When: chosen in the other order
+    await click(getCheckbox("a2"));
+    expect(getBarButton("Aneinanderhängen")).toBeUndefined();
+    await click(getCheckbox("a1"));
+    await click(getBarButton("Aneinanderhängen"));
+    await act(settle);
+    // Then
+    expect(chainRecordings).toHaveBeenCalledExactlyOnceWith(["a1", "a2"]);
+    expect(getBar()).toBeNull();
+    expect(document.querySelector("[data-toast]")!.textContent).toMatch(
+      /2 Aufnahmen aneinandergehängt: A-01, A-02\..*geordnet nach der Uhrzeit\..*Rückgängig/,
+    );
+  });
+
+  it("separates recordings that are in one chain already, and says which have no time of day now", async () => {
+    // Given: V-05 continues V-04
+    const sources = sessionView.sources.map((source) =>
+      source.id === "v5" ? { ...source, continuesSourceId: null, startPlainDateTimeMs: null } : source,
+    );
+    const { calls, addStep } = createHistoryCalls("Aufnahmen voneinander gelöst: V-04 bis V-05");
+    const separateRecordings = vi.fn(async (_ids: string[]) => {
+      addStep();
+      return { ...sessionView, sources };
+    });
+    await openRoom({ ...calls, separateRecordings });
+    // When
+    await click(getCheckbox("v5"));
+    await click(getCheckbox("v4"));
+    expect(getBarButton("Aneinanderhängen")).toBeUndefined();
+    await click(getBarButton("Voneinander lösen"));
+    await act(settle);
+    // Then
+    expect(separateRecordings).toHaveBeenCalledExactlyOnceWith(["v4", "v5"]);
+    expect(document.querySelector("[data-toast]")!.textContent).toMatch(
+      /2 Aufnahmen voneinander gelöst: V-04, V-05\..*Eine davon hat jetzt keine Uhrzeit\./,
+    );
+  });
+});
+
 describe("dragging the chosen files", () => {
   it("marks a drag from a chosen row as one of the chosen files", async () => {
     await openRoom();
@@ -553,6 +601,16 @@ function openRoomWithChangedFile(sourceId: string, changedFields: Partial<Source
 function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
   return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 }
+
+/** The history as the main process says it: once `addStep` is called, its newest step is `stepLabel`. */
+function createHistoryCalls(stepLabel: string) {
+  let serial = 0;
+  return {
+    addStep: () => void serial++,
+    calls: { getHistoryState: async () => ({ undo: serial ? stepLabel : null, redo: null, serial }) },
+  };
+}
+
 /** A click with Shift held, as the browser reports it to the box. */
 function shiftClick(element: Element) {
   return fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));

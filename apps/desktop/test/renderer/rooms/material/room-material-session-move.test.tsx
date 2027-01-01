@@ -107,6 +107,7 @@ describe("files of another day after collecting", () => {
     found: TALLY,
     warnings: [],
     skipped: null,
+    linkedGoProChapterCount: 0,
     skippedPaths: [],
     otherDates: [{ plainDateString: "2026-09-15", sourceIds }],
     sessionView,
