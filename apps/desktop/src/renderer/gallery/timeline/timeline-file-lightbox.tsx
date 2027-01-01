@@ -202,7 +202,7 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
           getSession: async () => VIEW_WITH_EVIDENCE,
           showSourceInFolder: () =>
             Promise.reject(
-              createFailure("main/file-manager.originalNotFound", "expected", {
+              createFailure("main/file-manager.originalNotFound", "missing", {
                 label: "F-009",
                 path: "/Volumes/Feld/2026-09-14/IMG_0229.jpg",
               }),
