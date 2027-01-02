@@ -182,6 +182,8 @@ try {
     // When undo and redo are pressed without a click anywhere, then they act on the stack and not on the text field
     await page.keyboard.press("Control+Z");
     await page.getByRole("heading", { name: "Motiv 2 von 2", exact: true }).waitFor();
+    // The sheet shows the undone state a moment before the history offers the step again.
+    await page.locator("header").getByRole("button", { name: /^Wiederholen/, disabled: false }).first().waitFor();
     await page.keyboard.press("Control+Shift+Z");
     await page.getByRole("heading", { name: "Motiv 1 von 1 · Foto 2 von 2" }).waitFor();
     await page.getByRole("button", { name: "Nach oben legen" }).click();
