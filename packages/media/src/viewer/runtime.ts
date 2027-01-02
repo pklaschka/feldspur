@@ -1141,6 +1141,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // Line someone chose (index in `entries`), −1 = none. Several lines can begin at the same time; the position alone
   // would always mean the last of them, and « could never get past it.
   let chosenLineIndex = -1;
+  /** How far apart overlapping seeks are kept: too little to see or hear. */
+  const OVERLAPPING_SEEK_SHIFT_SECONDS = 0.0001;
+  /** After this many overlapping seeks the shifts start over, so the video is off by less than a millisecond. */
+  const OVERLAPPING_SEEK_SHIFT_COUNT = 10;
   let overlappingSeekCount = 0;
   /**
    * Puts the video at `state.time`. Chromium can lose a seek back to the point it is still on its way to, and the
@@ -1148,8 +1152,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    */
   function seekVideo() {
     if (state.missing || video.readyState === 0) return;
-    if (video.seeking) overlappingSeekCount = (overlappingSeekCount + 1) % 10;
-    video.currentTime = state.time + (video.seeking ? overlappingSeekCount / 10_000 : 0);
+    if (video.seeking) overlappingSeekCount = (overlappingSeekCount + 1) % OVERLAPPING_SEEK_SHIFT_COUNT;
+    const shiftSeconds = video.seeking ? overlappingSeekCount * OVERLAPPING_SEEK_SHIFT_SECONDS : 0;
+    video.currentTime = state.time + shiftSeconds;
   }
   /** Jumps to position `seconds`. */
   function seek(seconds: number, { shouldFollow = false, lineIndex = -1 }: SeekOptions = {}) {

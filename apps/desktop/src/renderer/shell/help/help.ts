@@ -101,10 +101,10 @@ export function getKeySheetSections(
     ...sectionInput,
     rows: sectionInput.keySheetRows ?? getRowsOfScope(sectionInput.scope, sharedKeySheetRows),
   }));
-  const commandsToldByParts = new Set(partSections.flatMap(({ rows }) => rows.flatMap(getCommandsToldByKeySheetRow)));
+  const commandsInSections = new Set(partSections.flatMap(({ rows }) => rows.flatMap(getCommandsToldByKeySheetRow)));
   const roomScope: CommandScope = `rooms/${room.id}`;
   const remainingRows = getRowsOfScope(roomScope, sharedKeySheetRows).filter(
-    (row) => !row.commands.some((command) => commandsToldByParts.has(command)),
+    (row) => !row.commands.some((command) => commandsInSections.has(command)),
   );
   const roomSections = [{ scope: roomScope, heading: ROOM_HEADING, rows: remainingRows, hint }, ...partSections].filter(
     (keySheetSection) => keySheetSection.rows.length > 0,

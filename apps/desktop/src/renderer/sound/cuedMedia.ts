@@ -264,7 +264,7 @@ export class StartLatency {
 /**
  * Whether an element is to keep its pitch at a corrected tempo. At real time it is not: Chromium falls back by about
  * 20 ms when it begins to preserve the pitch, more than most of the drifts that are to be corrected, and without it a
- * change of a few percent for about a second is hardly heard. At any other chosen tempo it preserves the pitch already.
+ * change of a few percent for a few seconds is hardly audible. At any other chosen tempo it preserves the pitch already.
  *
  * @example
  * shouldPreservePitch(1, 1.02) // false: a correction at real time
