@@ -16,6 +16,7 @@ import {
 } from "../../../src/renderer/shell/help/help.ts";
 import { ROOMS, type RoomEntry } from "../../../src/renderer/shell/rooms.ts";
 import type { CitationLookup, ProjectInfo } from "../../../src/shared/api/index.ts";
+import { formatDialogsHtml } from "../../../../../packages/media/src/viewer/dialogs-html.ts";
 import { createFieldSession } from "../../../src/renderer/gallery/fixtures/session-fixture.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
@@ -243,8 +244,13 @@ describe("all keys", () => {
     ${"transcription"} | ${"5 s zurück"}                                         | ${[["F8"], ["F3"]]}
     ${"transcription"} | ${"5 s vor"}                                            | ${[["F9"], ["F5"]]}
     ${"preview"}       | ${"Abspielen oder anhalten"}                            | ${[["Leertaste"], ["F4"]]}
-    ${"preview"}       | ${"5 Sekunden zurück"}                                  | ${[["←"], ["F8"], ["F3"]]}
-    ${"preview"}       | ${"5 Sekunden vor"}                                     | ${[["→"], ["F9"], ["F5"]]}
+    ${"preview"}       | ${"5 s zurück, vor"}                                    | ${[["←"], ["F8"], ["F3"], ["→"], ["F9"], ["F5"]]}
+    ${"preview"}       | ${"30 s zurück, vor"}                                   | ${[["J"], ["L"]]}
+    ${"preview"}       | ${"Nächste, vorige Episode"}                            | ${[["N"], ["Umschalt", "N"]]}
+    ${"preview"}       | ${"Langsamer, schneller"}                               | ${[["F7"], ["Umschalt", "F7"]]}
+    ${"preview"}       | ${"Zeitachse vergrößern, verkleinern"}                  | ${[["+"], ["−"]]}
+    ${"preview"}       | ${"Nur diese Spur hören, von oben gezählt"}             | ${[["1"], ["9"]]}
+    ${"preview"}       | ${"Wieder alle Spuren hören"}                           | ${[["0"]]}
   `("names $rowKeys for “$rowName” in the room $roomId", async ({ roomId, rowName, rowKeys }) => {
     await openApp(`/session/s1/${roomId}`, PROJECT);
     await press({ key: "F1", code: "F1" });
@@ -255,9 +261,9 @@ describe("all keys", () => {
     const room: RoomEntry | undefined = ROOMS.find((roomEntry) => roomEntry.id === roomId);
     // Given: every scope of the room, also one that its sheet forgot to name
     const isInRoom = (scope: string) => scope === `rooms/${roomId}` || scope.startsWith(`rooms/${roomId}/`);
-    const expectedIds = ALL_COMMANDS.filter(
-      (command) => command.keys.length > 0 && !command.isOneOfKeySeries && isInRoom(command.scope),
-    ).map((command) => command.id);
+    const expectedIds = ALL_COMMANDS.filter((command) => command.keys.length > 0 && isInRoom(command.scope)).map(
+      (command) => command.id,
+    );
     // When
     const { roomSections } = getKeySheetSections(ALL_COMMANDS, room, SHARED_APP_KEY_SHEET_ROWS);
     // Then
@@ -265,6 +271,25 @@ describe("all keys", () => {
       roomSection.rows.flatMap((row) => getCommandsToldByKeySheetRow(row).map((command) => command.id)),
     );
     expect(toldIds.toSorted()).toEqual(expectedIds.toSorted());
+  });
+
+  it("shows the keys of “Vorschau” in the sections of the exported HTML file", async () => {
+    // Given: the headings of its list of keys
+    const exportedDialogsHtml = formatDialogsHtml({
+      mediaFileName: "montage.mp4",
+      hasContext: true,
+      hasEpisodes: true,
+      isApp: false,
+    });
+    const exportedKeysHtml = exportedDialogsHtml.slice(exportedDialogsHtml.indexOf('id="keyboard-shortcuts"'));
+    const exportedHeadings = [...exportedKeysHtml.matchAll(/<h3>(.+?)<\/h3>/g)];
+    // When
+    const { roomSections } = getKeySheetSections(
+      ALL_COMMANDS,
+      ROOMS.find((room) => room.id === "preview"),
+    );
+    // Then
+    expect(roomSections.map(({ heading }) => heading.message)).toEqual(exportedHeadings.map((match) => match[1]));
   });
 
   it("puts the keys of the open room first and leaves out other rooms and commands without a key", () => {

@@ -1906,11 +1906,6 @@ msgstr "− 5 s"
 msgid "0,2 s"
 msgstr "0,2 s"
 
-#. Sheet “Alle Tasten”, room “Vorschau”, in the column of the keys: the digit keys 1 to 9 and the digit 0
-#: apps/desktop/src/renderer/shell/rooms.ts
-msgid "1 … 9, 0"
-msgstr "1 … 9, 0"
-
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/AnchorRefinementControls.tsx
 msgid "1 s"
@@ -1951,6 +1946,11 @@ msgstr "2 Aufnahmen an der roten Linie"
 msgid "30 s"
 msgstr "30 s"
 
+#. Sheet “Alle Tasten”, room “Vorschau”, after the keys J and L: they skip 30 seconds back or on
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "30 s zurück, vor"
+msgstr "30 s zurück, vor"
+
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
 msgid "30 Sekunden vor"
@@ -1981,6 +1981,8 @@ msgid "5 s zurück"
 msgstr "5 s zurück"
 
 #. Key bar below the transcript, behind the keys F8 and F9: they move the playback 5 seconds back and on
+#. Sheet “Alle Tasten”, room “Vorschau”, after the keys ← and →: they skip five seconds back or on
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "5 s zurück, vor"
 msgstr "5 s zurück, vor"
@@ -2111,6 +2113,11 @@ msgstr "Abspielen"
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Abspielen oder anhalten"
 msgstr "Abspielen oder anhalten"
+
+#. Heading on the sheet “Alle Tasten”, room “Vorschau”: keys that play and go to another time
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Abspielen und springen"
+msgstr "Abspielen und springen"
 
 #. Command in the room “Transkription” and line of the key bar below the transcript: starts playing the open recording, or pauses it
 #. Key bar below the transcript, behind the key F4: what it does while transcribing
@@ -2807,7 +2814,9 @@ msgstr "Ansehen"
 msgid "Ansehen, wie alles zusammenkommt"
 msgstr "Ansehen, wie alles zusammenkommt"
 
+#. Heading on the sheet “Alle Tasten”, room “Vorschau”: keys that change what is shown (the view)
 #. Title of a menu in the application menu (menu bar)
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
 #: apps/desktop/src/renderer/shell/nativeMenu/menu.ts
 msgid "Ansicht"
 msgstr "Ansicht"
@@ -7348,6 +7357,11 @@ msgstr "Länge"
 msgid "Langsamer"
 msgstr "Langsamer"
 
+#. Sheet “Alle Tasten”, room “Vorschau”, after the keys F7 and Shift F7: they change the playback speed
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Langsamer, schneller"
+msgstr "Langsamer, schneller"
+
 #. Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”
 #: apps/desktop/src/renderer/project/start/Start.tsx
 msgid "Lässt sich ein Projekt nicht öffnen?"
@@ -7720,6 +7734,11 @@ msgstr "Mit anderem Gerät zusammenlegen"
 msgid "Mit anderem Gerät zusammenlegen…"
 msgstr "Mit anderem Gerät zusammenlegen…"
 
+#. Sheet “Alle Tasten”, room “Vorschau”, after the keys S and M: they act on the device track under the mouse pointer; M pressed anywhere else switches the whole sound off and on
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Mit dem Zeiger über einer Gerätespur: nur diese Spur hören, diese Spur stumm. Sonst schaltet M den ganzen Ton."
+msgstr "Mit dem Zeiger über einer Gerätespur: nur diese Spur hören, diese Spur stumm. Sonst schaltet M den ganzen Ton."
+
 #: apps/desktop/src/renderer/project/projectExport/defaults/ProjectExportDefaultsPage.tsx
 msgid "Mit diesen Vorgaben gibst du in der Übersicht alle Einsätze in einem Zug aus."
 msgstr "Mit diesen Vorgaben gibst du in der Übersicht alle Einsätze in einem Zug aus."
@@ -7893,6 +7912,11 @@ msgstr "Nächste Scanseite"
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Nächste Zeile"
 msgstr "Nächste Zeile"
+
+#. Sheet “Alle Tasten”, room “Vorschau”, after the keys N and Shift N
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Nächste, vorige Episode"
+msgstr "Nächste, vorige Episode"
 
 #. Command and main button of the diary transcription sheet in the room “Transkription”: stores the text and goes on to the next diary entry
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
@@ -8510,10 +8534,10 @@ msgstr "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
 msgid "Nur der Name ist nötig. Alles hier kannst du später ändern."
 msgstr "Nur der Name ist nötig. Alles hier kannst du später ändern."
 
-#. Sheet “Alle Tasten”, room “Vorschau”, after “1 … 9, 0”: a digit lets only the device track with that number be heard, 0 all of them again
-#: apps/desktop/src/renderer/shell/rooms.ts
-msgid "Nur diese Spur hören; 0: alle hören"
-msgstr "Nur diese Spur hören; 0: alle hören"
+#. Sheet “Alle Tasten”, room “Vorschau”, after the keys 1 … 9: a digit lets only the device track with that number (counted from the top) be heard
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Nur diese Spur hören, von oben gezählt"
+msgstr "Nur diese Spur hören, von oben gezählt"
 
 #. Dataset preview: marks a line that holds for this session only
 #: apps/desktop/src/renderer/project/dataset/DatasetPreview.tsx
@@ -10104,6 +10128,11 @@ msgstr "Text der Zeile"
 msgid "Text des Eintrags"
 msgstr "Text des Eintrags"
 
+#. Sheet “Alle Tasten”, room “Vorschau”, after the key T: whether the session transcript scrolls along while the montage plays
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Text läuft mit: an, aus"
+msgstr "Text läuft mit: an, aus"
+
 #. Button in the sheet of a context item that is only a text: asks, then deletes the item
 #: apps/desktop/src/renderer/rooms/transcription/diary/contextText/ContextTextRemoval.tsx
 msgid "Text löschen…"
@@ -10113,6 +10142,11 @@ msgstr "Text löschen…"
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
 msgid "Text ohne Scan."
 msgstr "Text ohne Scan."
+
+#. Heading on the sheet “Alle Tasten”, room “Vorschau”: keys for the session transcript and its search
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Text und Suche"
+msgstr "Text und Suche"
 
 #. Name of the right half of the diary transcription sheet, read out only: how much is typed up, the text itself, the references and the buttons that lead on
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionSheet.tsx
@@ -10152,10 +10186,12 @@ msgstr "Titel und Text verschwinden aus dem Kontext. Das lässt sich rückgängi
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
+#. Heading on the sheet “Alle Tasten”, room “Vorschau”: keys for the sound of the device tracks
 #. Montage video: label of the choices on its sound
 #: apps/desktop/src/renderer/project/overview/fieldCalendar/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/project/projectExport/defaults/ProjectExportDefaultsVideo.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
 msgid "Ton"
 msgstr "Ton"
 
@@ -11321,6 +11357,11 @@ msgstr "Wie im Projekt: {projectDatasetText}"
 msgid "Wie viel tippst du ab?"
 msgstr "Wie viel tippst du ab?"
 
+#. Sheet “Alle Tasten”, room “Vorschau”, after the key 0, below the row of the keys 1 … 9
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Wieder alle Spuren hören"
+msgstr "Wieder alle Spuren hören"
+
 #. Link in the dialog for a wrong date: puts the day the device's clock showed into the field
 #: apps/desktop/src/renderer/rooms/material/devices/DeviceDate.tsx
 msgid "Wieder das Datum der Geräteuhr nehmen"
@@ -11549,6 +11590,11 @@ msgstr "Zeitachse · Zu entscheiden"
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Zeitachse vergrößern"
 msgstr "Zeitachse vergrößern"
+
+#. Sheet “Alle Tasten”, room “Vorschau”, after the keys + and −
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Zeitachse vergrößern, verkleinern"
+msgstr "Zeitachse vergrößern, verkleinern"
 
 #. Sheet “Alle Tasten”, room “Zeitachse”, after the keys + and −; while the task “Tagebuch” is open they zoom the scan instead
 #: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
@@ -11779,6 +11825,11 @@ msgstr "Zu dieser Rolle fehlt der Name."
 msgid "Zu einer Uhrzeit springen"
 msgstr "Zu einer Uhrzeit springen"
 
+#. Sheet “Alle Tasten”, room “Vorschau”, after the key G: it leads to the field for a time of day, where digits and Enter go there (1305 is 13:05)
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Zu einer Uhrzeit springen, etwa 1305, dann Enter"
+msgstr "Zu einer Uhrzeit springen, etwa 1305, dann Enter"
+
 #. Sheet “Alle Tasten”, room “Zeitachse”, after the key G: it leads to the field for a time of day, where digits and Enter move the playhead (1432 is 14:32); the field is not there while the task “Tagebuch” is open
 #: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
 msgid "Zu einer Uhrzeit springen, etwa 1432, dann Enter. Nicht in der Aufgabe „Tagebuch“."
@@ -11953,6 +12004,11 @@ msgstr "Zur Übersicht"
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
 msgid "Zur vorigen Zeile"
 msgstr "Zur vorigen Zeile"
+
+#. Sheet “Alle Tasten”, room “Vorschau”, after the keys ↑ and ↓: they go to the previous or next line of the session transcript
+#: apps/desktop/src/renderer/rooms/preview/keySheet.ts
+msgid "Zur vorigen, nächsten Zeile"
+msgstr "Zur vorigen, nächsten Zeile"
 
 #. Button in the message “Eine Zeile von V-02 ist nicht gespeichert.”: leads to the transcript line, where the typed text still stands
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/editedTranscriptLine/useUnsavedTranscriptLineToast.ts

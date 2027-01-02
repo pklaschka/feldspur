@@ -67,7 +67,7 @@ function RoomKeysColumn({ roomSections }: { roomSections: readonly KeySheetSecti
   return (
     <div className={styles.column}>
       {roomSections.map((roomSection) => (
-        <KeySheetSectionRows key={roomSection.scope} keySheetSection={roomSection} />
+        <KeySheetSectionRows key={roomSection.heading.id} keySheetSection={roomSection} />
       ))}
     </div>
   );

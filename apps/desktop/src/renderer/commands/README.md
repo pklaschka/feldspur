@@ -78,8 +78,9 @@ Paare stehen mit Grund in `INTENDED_KEY_SHARINGS` (`shell/commands.ts`).
 ## Blatt „Alle Tasten“
 
 Das Blatt (`shell/help/KeySheet.tsx`) liest die angemeldeten Befehle. Was ein Modul darüber hinaus sagt, hat seine Form in
-`sheet.ts`: Zeilen, die mehrere Befehle zusammenfassen (`KeySheetRow`, etwa „← → 1 s zurück, vor“), und Teile mit
-eigenem Bereich und eigener Überschrift (`KeySheetSectionInput`, die Aufgaben der Zeitachse). Ein Raum gibt beides in
+`sheet.ts`: Zeilen, die mehrere Befehle zusammenfassen (`KeySheetRow`, etwa „← → 1 s zurück, vor“), und Abschnitte mit
+eigener Überschrift (`KeySheetSectionInput`): ein Teil des Raums mit eigenem Bereich (die Aufgaben der Zeitachse) oder
+ausgewählte Zeilen des Raums selbst (`keySheetRows`, „Ton“ in der Vorschau). Ein Raum gibt beides in
 `RoomEntry.keySheet` an (`RoomKeySheetInput`), dazu einen Hinweis (`hint`) auf das, was keine Zeile von Befehlen ist;
 ohne Angabe bekommt jeder Befehl seines Bereichs eine eigene Zeile.
 

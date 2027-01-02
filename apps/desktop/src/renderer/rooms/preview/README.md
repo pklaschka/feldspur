@@ -188,8 +188,12 @@ Die Tasten gehören den Befehlen des Raums (`commands.ts`), nicht der Seite: die
 (`page/keyForwarding.ts`): sie löst ihn als Ereignis am `<body>` der App aus, und was ein Befehl dort nimmt, ist im
 Rahmen verbraucht. Was beim Tippen im Suchfeld, an Knöpfen und Reglern im Rahmen bleibt, steht dort als Regel. Am Mac
 kommen Menükürzel nicht als Taste, sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/nativeMenu/menu.ts`) schaut
-dafür in den Rahmen hinein. Die Ziffern `1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine
-Zeile (`keySheet.hint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
+dafür in den Rahmen hinein. Die Ziffern `1` bis `9` und `0` sind zehn Befehle
+ohne Eintrag im Menü (`isOneOfKeySeries`).
+
+Das Blatt „Alle Tasten“ zeigt die Tasten des Raums in denselben vier Abschnitten und in derselben Reihenfolge wie die
+ausgegebene HTML-Datei (`?`): „Abspielen und springen“, „Ton“, „Ansicht“, „Text und Suche“. Gegensätzliche Tasten teilen
+sich eine Zeile. Was sich in `keySheet.ts` ändert, gehört auch in `packages/media/src/viewer/dialogs-html.ts`.
 
 F4 (Abspielen, neben der Leertaste) sowie F8, F9, F3 und F5 (5 Sekunden zurück und vor, neben ← und →) gelten auch beim
 Tippen im Suchfeld und solange im Rahmen ein Bild groß oder ein Dialog offen ist. F3, F4 und F5 gibt es nur im Raum, nicht

@@ -54,9 +54,9 @@ export interface CommandInput {
    */
   appliesOverPopover?: boolean;
   /**
-   * One of a series of like keys (the digits 1 to 9 for the device tracks of the preview). Such a command has no row
-   * of its own on the “Alle Tasten” (all keys) sheet, where the room tells of the series in one row (the `hint` of
-   * `RoomEntry.keySheet`), and no entry in the application menu.
+   * One of a series of like keys (the digits 1 to 9 for the device tracks of the preview). Such a command has no entry
+   * in the application menu. On the “Alle Tasten” (all keys) sheet the room tells of the series in one row
+   * (`KeySheetRow.isKeySeries`).
    */
   isOneOfKeySeries?: boolean;
 }

@@ -130,7 +130,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   gilt über das Menü „Datei“ auch auf der Startseite, weil der geprüfte Ordner zu keinem Projekt gehören muss.
   „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`): im Raum zwei Spalten, links die Befehle des offenen Raums
   (Bereich `rooms/<id>`) und darunter die seiner Teile mit eigener Überschrift (`RoomEntry.keySheet`, die Aufgaben
-  der Zeitachse, das Bearbeiten einer Zeile in der Transkription), rechts die für überall (`SHARED_APP_KEY_SHEET_ROWS` fasst Verwandtes in eine Zeile), der gelbe Hinweis zu
+  der Zeitachse, das Bearbeiten einer Zeile in der Transkription, die vier Abschnitte der Vorschau), rechts die für überall (`SHARED_APP_KEY_SHEET_ROWS` fasst Verwandtes in eine Zeile), der gelbe Hinweis zu
   Buchstabentasten und im Fuß der Satz zu Tab; was nicht angemeldet ist, steht nicht auf dem Blatt, außer der Zeile
   zu Esc und `keySheet.hint`. Ein Test hält fest, dass jede Taste eines Raums genau einmal vorkommt. „Spickblatt
   drucken“ kommt mit Stufe 10. Das Handbuch öffnet
