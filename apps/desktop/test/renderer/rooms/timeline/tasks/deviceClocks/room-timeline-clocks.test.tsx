@@ -469,7 +469,7 @@ describe("table of clocks", () => {
     expect(paragraphs[0]).toContain("etwa ein Satz oder eine Tür, die zufällt.");
     // And: the third paragraph says how to record so that the clocks are easy to sync
     expect(paragraphs[2]).toBe(
-      "Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt ein Gerät keine Uhrzeit mit, wiederhole das nach jedem Wechsel der Speicherkarte.",
+      "Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt ein Gerät keine Uhrzeit mit, wiederhole das bei jeder Aufnahme.",
     );
   });
 

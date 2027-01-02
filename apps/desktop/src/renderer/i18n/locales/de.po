@@ -10121,8 +10121,8 @@ msgstr "Textfeld verlassen, der Text bleibt"
 
 #. Explanation of syncing clocks, third paragraph: how to record next time so that the clocks are easy to sync. “Einsatz” is a session in the field.
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/DeviceClockHelp.tsx
-msgid "Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt ein Gerät keine Uhrzeit mit, wiederhole das nach jedem Wechsel der Speicherkarte."
-msgstr "Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt ein Gerät keine Uhrzeit mit, wiederhole das nach jedem Wechsel der Speicherkarte."
+msgid "Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt ein Gerät keine Uhrzeit mit, wiederhole das bei jeder Aufnahme."
+msgstr "Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt ein Gerät keine Uhrzeit mit, wiederhole das bei jeder Aufnahme."
 
 #. Label of the field on the card of a diary entry of the kind “Kontext”: its title in the session transcript
 #. Label of the title field of a context item in its sheet

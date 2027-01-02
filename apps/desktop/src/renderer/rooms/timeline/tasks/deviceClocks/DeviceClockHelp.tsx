@@ -36,7 +36,7 @@ export function DeviceClockHelp({ id }: { id: string }) {
         <Trans comment="Explanation of syncing clocks, third paragraph: how to record next time so that the clocks are easy to sync. “Einsatz” is a session in the field.">
           Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen
           und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt
-          ein Gerät keine Uhrzeit mit, wiederhole das nach jedem Wechsel der Speicherkarte.
+          ein Gerät keine Uhrzeit mit, wiederhole das bei jeder Aufnahme.
         </Trans>
       </p>
     </TaskHelp>
