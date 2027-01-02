@@ -25,7 +25,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `collecting/OtherDates.tsx`                                                                 | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz?                                                                 |
 | `fileDialogs/`: `SessionMove.tsx`, `useSessionMoveMutation.ts`                              | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                                                                                |
 | `collecting/CollectingCard.tsx`                                                             | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar                                                                               |
-| `selection/`: `SelectionBar.tsx`, `RecordingChainButton.tsx`, `recordingChainText.ts`       | die Leiste über den gewählten Dateien; „Aneinanderhängen“ und „Voneinander lösen“ samt Meldung                                                        |
+| `selection/`: `SelectionBar.tsx`, `RecordingChainButton.tsx`, `recordingChainText.ts`       | die Leiste über den gewählten Dateien; „Als Folgeaufnahmen markieren“ und „Nicht mehr als Folgeaufnahmen markieren“ samt Meldung                      |
 | `file-check.ts`                                                                             | Originale prüfen und suchen (`useFileCheck`)                                                                                                          |
 | `fileRows/relink.ts`                                                                        | eine Datei für ein Original wählen (`useRelink`)                                                                                                      |
 | `RunningFileCheck.tsx`, `FileCheckNote.tsx`                                                 | Fortschritt beim Prüfen und Suchen; Hinweis zu fehlenden Originalen und Ergebnis                                                                      |
@@ -35,7 +35,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
 Details einer Datei (Aufnahme, ohne Uhrzeit, Tagebuchseite, Zeitbelege, eingetragene Uhrzeiten, kleinstes Fenster, Datum noch offen), leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
-abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, zwei Aufnahmen aneinanderhängen und lösen, Ziehen (Beginn, über einem Gerät); Menü eines Geräts,
+abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, zwei Aufnahmen als Folgeaufnahmen markieren und die Markierung aufheben, Ziehen (Beginn, über einem Gerät); Menü eines Geräts,
 Umbenennen, Person zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum,
 Zusammenlegen; Menü einer Datei (Foto, Aufnahme), Foto groß, anderes Gerät, Seite wählen, Fortsetzung wählen, in anderen
 Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebnis einer Suche.
@@ -70,11 +70,11 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   Nach einem Schritt aus der Leiste ist sie weg, und der Fokus steht auf dem Kästchen der ersten betroffenen Datei, die
   noch in der Liste ist, sonst auf dem Hauptbereich (`fileRows/focusFirstFileRow.ts`).
   Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
-- Mehrere Aufnahmen hängt die Leiste auf einmal aneinander („Aneinanderhängen“, `model/recordingChain.ts`): ab zwei
+- Mehrere Aufnahmen verkettet die Leiste auf einmal („Als Folgeaufnahmen markieren“, `model/recordingChain.ts`): ab zwei
   Aufnahmen einer Art von einem Gerät setzt danach jede die davor fort (Folgeaufnahmen). Die Reihenfolge kommt aus den
   Anfangszeiten, wenn die Geräteuhr sie für jede zeigt oder jede eine Lage hat, die nicht von der Aufnahme davor kommt,
   sonst aus den Nummern der Dateinamen; die Meldung nennt sie. Was schon mit anderen verknüpft war, bleibt es: Die erste behält die Aufnahme davor, eine nicht gewählte
-  danach setzt jetzt die letzte fort. Sind die gewählten schon eine Kette, steht dort „Voneinander lösen“. Die Dateien
+  danach setzt jetzt die letzte fort. Sind die gewählten schon eine Kette, steht dort „Nicht mehr als Folgeaufnahmen markieren“. Die Dateien
   ohne Gerät bekommen den Knopf nicht, sie können von verschiedenen stammen. Von selbst verknüpft Feldspur beim
   Einsammeln nur GoPro-Kapitel, nur neue und nur, wo die Namen eindeutig sind: Was jemand gelöst hat, bleibt gelöst. Die Meldung nach dem Einsammeln
   sagt es (#410).

@@ -392,7 +392,7 @@ describe("the bar of chosen files", () => {
 describe("chaining the chosen recordings", () => {
   it("chains them in their order as one step, and the message names them and offers the way back", async () => {
     // Given: two recordings of the recorder
-    const { calls, addStep } = createHistoryCalls("Aufnahmen aneinandergehängt: A-01 bis A-02");
+    const { calls, addStep } = createHistoryCalls("Als Folgeaufnahmen markiert: A-01 bis A-02");
     const chainRecordings = vi.fn(async (_ids: string[]) => {
       addStep();
       return sessionView;
@@ -400,15 +400,15 @@ describe("chaining the chosen recordings", () => {
     await openRoom({ ...calls, chainRecordings });
     // When: they are chosen in reverse order
     await click(getCheckbox("a2"));
-    expect(getBarButton("Aneinanderhängen")).toBeUndefined();
+    expect(getBarButton("Als Folgeaufnahmen markieren")).toBeUndefined();
     await click(getCheckbox("a1"));
-    await click(getBarButton("Aneinanderhängen"));
+    await click(getBarButton("Als Folgeaufnahmen markieren"));
     await act(settle);
     // Then
     expect(chainRecordings).toHaveBeenCalledExactlyOnceWith(["a1", "a2"]);
     expect(getBar()).toBeNull();
     expect(document.querySelector("[data-toast]")!.textContent).toMatch(
-      /2 Aufnahmen aneinandergehängt: A-01, A-02\..*geordnet nach der Uhrzeit\..*Rückgängig/,
+      /2 Aufnahmen als Folgeaufnahmen markiert: A-01, A-02\..*geordnet nach der Uhrzeit\..*Rückgängig/,
     );
   });
 
@@ -417,7 +417,7 @@ describe("chaining the chosen recordings", () => {
     const sources = sessionView.sources.map((source) =>
       source.id === "v5" ? { ...source, continuesSourceId: null, startPlainDateTimeMs: null } : source,
     );
-    const { calls, addStep } = createHistoryCalls("Aufnahmen voneinander gelöst: V-04 bis V-05");
+    const { calls, addStep } = createHistoryCalls("Nicht mehr als Folgeaufnahmen markiert: V-04 bis V-05");
     const separateRecordings = vi.fn(async (_ids: string[]) => {
       addStep();
       return { ...sessionView, sources };
@@ -426,13 +426,13 @@ describe("chaining the chosen recordings", () => {
     // When
     await click(getCheckbox("v5"));
     await click(getCheckbox("v4"));
-    expect(getBarButton("Aneinanderhängen")).toBeUndefined();
-    await click(getBarButton("Voneinander lösen"));
+    expect(getBarButton("Als Folgeaufnahmen markieren")).toBeUndefined();
+    await click(getBarButton("Nicht mehr als Folgeaufnahmen markieren"));
     await act(settle);
     // Then
     expect(separateRecordings).toHaveBeenCalledExactlyOnceWith(["v4", "v5"]);
     expect(document.querySelector("[data-toast]")!.textContent).toMatch(
-      /2 Aufnahmen voneinander gelöst: V-04, V-05\..*Eine davon hat jetzt keine Uhrzeit\./,
+      /2 Aufnahmen nicht mehr als Folgeaufnahmen markiert: V-04, V-05\..*Eine davon hat jetzt keine Uhrzeit\./,
     );
   });
 });

@@ -65,7 +65,7 @@ describe("the message after collecting", () => {
 
   it("says that GoPro chapters were linked and where to undo it", () => {
     expect(formatCollectedText({ ...TAKEN, goProChapterLinkCount: 2 }, i18n)).toContain(
-      " 2 GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und klick auf „Voneinander lösen“.",
+      " 2 GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und klick auf „Nicht mehr als Folgeaufnahmen markieren“.",
     );
   });
 });

@@ -145,14 +145,14 @@ describe("the message after the step", () => {
     const getLead = (count: number) =>
       getRecordingsChainedText({ recordingsInOrder: recordings.slice(0, count), isOrderedByStartTime: false }, i18n)
         .lead;
-    expect(getLead(3)).toBe("3 Aufnahmen aneinandergehängt: A-01, A-02, A-03.");
-    expect(getLead(8)).toBe("8 Aufnahmen aneinandergehängt: A-01 bis A-08.");
+    expect(getLead(3)).toBe("3 Aufnahmen als Folgeaufnahmen markiert: A-01, A-02, A-03.");
+    expect(getLead(8)).toBe("8 Aufnahmen als Folgeaufnahmen markiert: A-01 bis A-08.");
   });
 
   it("says nothing more after separating when every recording has a time of its own", () => {
     const recordings = ["A-01", "A-02"].map((label) => createRecording(label, { startPlainDateTimeMs: 1000 }));
     expect(getRecordingsSeparatedText(recordings, i18n)).toMatchObject({
-      lead: "2 Aufnahmen voneinander gelöst: A-01, A-02.",
+      lead: "2 Aufnahmen nicht mehr als Folgeaufnahmen markiert: A-01, A-02.",
       text: "",
     });
   });

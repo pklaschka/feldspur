@@ -36,7 +36,7 @@ export function RecordingChainButton(props: {
 }
 
 /**
- * The button “Aneinanderhängen”: each recording then continues the one before it, like the files of a recorder that
+ * The button “Als Folgeaufnahmen markieren”: each recording then continues the one before it, like the files of a recorder that
  * splits long recordings. The message afterwards names them in their order.
  */
 function ChainRecordingsButton(props: { recordingsToChain: RecordingsToChain; onChange: ChangeSession }) {
@@ -47,14 +47,14 @@ function ChainRecordingsButton(props: { recordingsToChain: RecordingsToChain; on
   return (
     <Button size="sm" onClick={() => onChange((platform) => platform.chainRecordings(chainedIds), showChainedMessage)}>
       <Trans comment="Button in the bar of chosen files: the chosen recordings become one chain, each continuing the one before without a gap, as a recorder splits a long recording">
-        Aneinanderhängen
+        Als Folgeaufnahmen markieren
       </Trans>
     </Button>
   );
 }
 
 /**
- * The button “Voneinander lösen” for recordings in one chain. The message afterwards names them and says how many have
+ * The button “Nicht mehr als Folgeaufnahmen markieren” for recordings in one chain. The message afterwards names them and says how many have
  * no time of day without the chain.
  *
  * @param props.recordings The chosen recordings in the order of their chain.
@@ -72,7 +72,7 @@ function SeparateRecordingsButton(props: { recordings: readonly SourceView[]; on
       onClick={() => props.onChange((platform) => platform.separateRecordings(separatedIds), showSeparatedMessage)}
     >
       <Trans comment="Button in the bar of chosen files: the chosen recordings are one chain, each continuing the one before; afterwards they no longer do">
-        Voneinander lösen
+        Nicht mehr als Folgeaufnahmen markieren
       </Trans>
     </Button>
   );

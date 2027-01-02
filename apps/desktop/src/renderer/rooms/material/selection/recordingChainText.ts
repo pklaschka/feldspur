@@ -21,8 +21,8 @@ export function getRecordingsChainedText(recordingsToChain: RecordingsToChain, i
         comment:
           "First sentence of the message after several recordings were chained, each now continuing the one before; {recordingLabels}: their short labels in order, “A-01, A-02” or “A-01 bis A-08”",
         message: plural(recordingCount, {
-          one: `Eine Aufnahme aneinandergehängt: ${recordingLabels}.`,
-          other: `# Aufnahmen aneinandergehängt: ${recordingLabels}.`,
+          one: `Eine Aufnahme als Folgeaufnahme markiert: ${recordingLabels}.`,
+          other: `# Aufnahmen als Folgeaufnahmen markiert: ${recordingLabels}.`,
         }),
       }),
     ),
@@ -47,8 +47,8 @@ export function getRecordingsSeparatedText(separatedRecordings: readonly SourceV
         comment:
           "First sentence of the message after chained recordings were separated again; {recordingLabels}: their short labels in order, “A-01, A-02” or “A-01 bis A-08”",
         message: plural(recordingCount, {
-          one: `Eine Aufnahme voneinander gelöst: ${recordingLabels}.`,
-          other: `# Aufnahmen voneinander gelöst: ${recordingLabels}.`,
+          one: `Eine Aufnahme nicht mehr als Folgeaufnahme markiert: ${recordingLabels}.`,
+          other: `# Aufnahmen nicht mehr als Folgeaufnahmen markiert: ${recordingLabels}.`,
         }),
       }),
     ),

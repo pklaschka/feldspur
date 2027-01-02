@@ -56,7 +56,7 @@ describe("chaining recordings", () => {
     const sessionView = await call<SessionView>(IPC.chainRecordings, recordingIds);
     // Then: the reply already contains the links
     expect(getLinks(sessionView)).toEqual(["A-02 → A-01", "A-03 → A-02"]);
-    expect(await getUndoLabel()).toBe("Aufnahmen aneinandergehängt: A-01 bis A-03");
+    expect(await getUndoLabel()).toBe("Als Folgeaufnahmen markiert: A-01 bis A-03");
 
     // When
     await call(IPC.undo);
@@ -66,7 +66,7 @@ describe("chaining recordings", () => {
 
   it("names both of two recordings, as the message in the room does", async () => {
     await call(IPC.chainRecordings, addRecordings(2));
-    expect(await getUndoLabel()).toBe("Aufnahmen aneinandergehängt: A-01, A-02");
+    expect(await getUndoLabel()).toBe("Als Folgeaufnahmen markiert: A-01, A-02");
   });
 });
 
@@ -95,7 +95,7 @@ describe("separating recordings", () => {
     const sessionView = await call<SessionView>(IPC.separateRecordings, recordingIds);
     // Then
     expect(getLinks(sessionView)).toEqual([]);
-    expect(await getUndoLabel()).toBe("Aufnahmen voneinander gelöst: A-01 bis A-03");
+    expect(await getUndoLabel()).toBe("Nicht mehr als Folgeaufnahmen markiert: A-01 bis A-03");
 
     // When
     await call(IPC.undo);
