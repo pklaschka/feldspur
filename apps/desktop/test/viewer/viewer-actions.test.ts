@@ -877,6 +877,7 @@ describe("Viewer: clicks on the video", () => {
     clickVideo(2);
     getElement("video").dispatchEvent(new MouseEvent("dblclick", { bubbles: true, detail: 2 }));
   };
+  const getPlaybackActionSign = () => document.querySelector<HTMLElement>(".playback-action-sign");
   const showViewerWithFullscreen = () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { video } = showViewer();
@@ -926,6 +927,30 @@ describe("Viewer: clicks on the video", () => {
     finishDoubleClick();
     // Then
     expect(playbackEventNames).toEqual(["pause", "play"]);
+  });
+
+  it("shows at once whether the click plays or pauses, for the eye only, until the sign has faded", () => {
+    showViewerWithFullscreen();
+    for (const playbackAction of ["play", "pause"]) {
+      // When
+      clickVideo(1);
+      // Then: the sign does not wait for a possible second press
+      expect(getPlaybackActionSign()!.dataset.playbackAction).toBe(playbackAction);
+      expect(getPlaybackActionSign()!.getAttribute("aria-hidden")).toBe("true");
+      // When
+      vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+      getPlaybackActionSign()!.dispatchEvent(new Event("animationend"));
+      // Then
+      expect(getPlaybackActionSign()).toBeNull();
+    }
+  });
+
+  it("leaves no sign behind when a second press makes it a double click", () => {
+    showViewerWithFullscreen();
+    clickVideo(1);
+    finishDoubleClick();
+    vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+    expect(getPlaybackActionSign()).toBeNull();
   });
 
   it("takes a quick third and fourth click for a second double click", () => {

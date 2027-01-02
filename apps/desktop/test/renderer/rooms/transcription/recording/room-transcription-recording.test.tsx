@@ -250,6 +250,37 @@ describe("room “Transkription”: playback column", () => {
       expect(players.isPlaying(getMedium())).toBe(true);
     });
 
+    it("shows at once whether the click plays or pauses, for the eye only, until the sign has faded", async () => {
+      await openRoom("source=v2&at=502000");
+      for (const playbackAction of ["play", "pause"]) {
+        // When
+        await clickVideo(1);
+        // Then: the sign does not wait for a possible second press
+        expect(getPlaybackActionSign()!.dataset.playbackAction).toBe(playbackAction);
+        expect(getPlaybackActionSign()!.getAttribute("aria-hidden")).toBe("true");
+        // When
+        await waitLongerThanForSecondPress();
+        await fire(getPlaybackActionSign()!, new Event("animationend", { bubbles: true }));
+        // Then
+        expect(getPlaybackActionSign()).toBeNull();
+      }
+    });
+
+    it("leaves no sign behind when a second press makes it a double click", async () => {
+      await openRoom("source=v2&at=502000");
+      await clickVideo(1);
+      await finishDoubleClick();
+      await waitLongerThanForSecondPress();
+      expect(getPlaybackActionSign()).toBeNull();
+    });
+
+    it("shows no sign on a recording that cannot be played, where the click has no effect", async () => {
+      await openRoom("source=v2&at=502000");
+      await fire(getMedium(), new Event("error"));
+      await clickVideo(1);
+      expect(getPlaybackActionSign()).toBeNull();
+    });
+
     it("takes a quick third and fourth click for a second double click", async () => {
       await openRoom("source=v2&at=502000");
       for (const clickCount of [1, 2, 3, 4]) await clickVideo(clickCount);
@@ -320,6 +351,16 @@ describe("room “Transkription”: playback column", () => {
       expect(players.isPlaying(getMedium())).toBe(false);
       expect(players.isPlaying(getLightboxVideo()!)).toBe(false);
       expect(getLightboxButton("Abspielen")).toBeDefined();
+    });
+
+    it("plays and pauses with a click on the video, with the same sign as on the small picture", async () => {
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      for (const playbackAction of ["play", "pause"]) {
+        await click(getLightboxVideo());
+        expect(players.isPlaying(getMedium())).toBe(playbackAction === "play");
+        expect(getPlaybackActionSign()!.dataset.playbackAction).toBe(playbackAction);
+      }
     });
 
     it("goes five seconds back and on with the buttons below the video", async () => {
@@ -707,6 +748,11 @@ function getEnlargeButton() {
 }
 
 /** The second `<video>` of the recording, in the lightbox; `null` while that is closed. */
+/** The brief sign on a video that says whether the click on it plays or pauses. */
+function getPlaybackActionSign() {
+  return document.querySelector<HTMLElement>("[data-playback-action]");
+}
+
 function getLightboxVideo() {
   return getLightbox()?.querySelector<HTMLVideoElement>("video") ?? null;
 }

@@ -44,3 +44,11 @@ const RECORDING_PLAYER_STATUSES = {
 
 /** State of a recording's media element: a key of `RECORDING_PLAYER_STATUSES`. */
 export type RecordingPlayerStatus = keyof typeof RECORDING_PLAYER_STATUSES;
+
+/** Whether playing or pausing has an effect at the moment: pausing always does, playing only once the media element is ready. */
+export function canTogglePlayback({
+  isPlaying,
+  status,
+}: Pick<RecordingPlayerSnapshot, "isPlaying" | "status">): boolean {
+  return isPlaying || status === "ready";
+}

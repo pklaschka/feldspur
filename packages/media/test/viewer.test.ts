@@ -355,6 +355,17 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(read("../src/viewer/tokens.css")).toBe(read("../../../apps/desktop/src/renderer/styles/tokens.css"));
     });
 
+    it("shows a click on the video with the same sign as the app: its rules differ only in layer and class name", () => {
+      const getRules = (path: string) => {
+        const css = readFileSync(join(import.meta.dirname, path), "utf8");
+        return css.slice(css.indexOf("@layer"));
+      };
+      const appRules = getRules("../../../apps/desktop/src/renderer/session/video/PlaybackActionSign.module.css");
+      expect(getRules("../src/viewer/style/playbackActionSign.css")).toBe(
+        appRules.replace("@layer app", "@layer design").replace(".playbackActionSign", ".playback-action-sign"),
+      );
+    });
+
     it("loads nothing: no address in the look but embedded fonts", () => {
       const sessionTranscript = createSessionTranscript(store, sessionId);
       const { css } = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
