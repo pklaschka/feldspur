@@ -10,7 +10,11 @@ import { showAfterSteps, showApp } from "../acting.tsx";
 import { createFailure } from "../errors.tsx";
 import { SESSION_ID } from "../fixtures/index.ts";
 import { WindowFrame } from "../stage/index.ts";
-import { withPlayableRecordings } from "../timeline/index.ts";
+import { MediaAddressProvider } from "../../platform/index.ts";
+import { withHeldPlaybackActionSign } from "./heldPlaybackActionSign.tsx";
+// 320 × 180: the large view has to enlarge it.
+import LOW_RESOLUTION_VIDEO_ADDRESS from "../recording-still.webm?inline";
+import { getSilentRecordingAddress, withPlayableRecordings } from "../timeline/index.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 import { DESIGN_VOLUME, getSpeechLikePeaks, showRoomWithPlayableRecordings } from "./transcription-playback.tsx";
 import type { GalleryState } from "../galleryState.ts";
@@ -19,12 +23,23 @@ const ROOM = `/session/${SESSION_ID}/transcription`;
 
 /** The playback column: the one section inside the room's right part. */
 const RECORDING_PANE_SELECTOR = "main section section";
-/** “Abspielen”: the first button of the column that runs a command with a key. */
-const PLAYBACK_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} button[aria-keyshortcuts]:not(:disabled, [aria-disabled="true"])`;
+/** “Abspielen” or “Anhalten” by its key, in the column and in the lightbox, while it can be pressed. */
+const ENABLED_PLAYBACK_BUTTON_SELECTOR = 'button[aria-keyshortcuts~="F4"]:not(:disabled, [aria-disabled="true"])';
+/** “Abspielen” of the column by its key, once the recording can be played. */
+const PLAYBACK_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} ${ENABLED_PLAYBACK_BUTTON_SELECTOR}`;
+/** The video of the column, once it can be played. */
+const PLAYABLE_VIDEO_SELECTOR = `${RECORDING_PANE_SELECTOR}:has(${ENABLED_PLAYBACK_BUTTON_SELECTOR}) figure video`;
+/** The video in the lightbox, once it can be played. */
+const LIGHTBOX_VIDEO_SELECTOR = `dialog[open]:has(${ENABLED_PLAYBACK_BUTTON_SELECTOR}) video`;
 /** “Groß ansehen” in the corner of the video: the one button of the column that opens a dialog. */
 const ENLARGE_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} figure button[aria-haspopup="dialog"]`;
 /** The choice “Ton hören von”. */
 const AUDIO_SOURCE_SELECT_SELECTOR = `${RECORDING_PANE_SELECTOR} select`;
+
+/** The videos of the session. */
+const VIDEO_IDS = new Set(
+  TRANSCRIPTION_VIEW.sources.filter((source) => source.sourceKind === "video").map((source) => source.id),
+);
 
 /** The two notes of the design on V-02: one with a time range around the point shown, one ticked off on a point. */
 const NOTES: SourceNoteView[] = [
@@ -80,6 +95,11 @@ const REPORTS_OF_LOADING = ["loadedmetadata"] as const;
 const REPORTS_OF_STOPPING = ["ended", "pause"] as const;
 
 const SHOW_VIDEO = showRecording("source=v2&at=502000");
+/** The same without players of its own (`showLowResolutionVideo` brings them). */
+const SHOW_ROOM_WITH_VIDEO = showApp(`${ROOM}?source=v2`, {
+  getSession: async () => RECORDING_VIEW,
+  getWaveformPeaks: getSpeechLikePeaks,
+});
 
 /** The states of the playback column, in the order of the overview. */
 export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
@@ -114,6 +134,32 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     title:
       "Video with long names and without a time of day in the lightbox: the seek bar counts the file's own time, the top line gives way",
     render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], showRecording("source=v2&at=502000", LONG_NAMES_VIEW)),
+  },
+  {
+    id: "transcription-recording-video-lightbox-low-resolution",
+    group: "rooms/transcription",
+    title: "Video of low resolution (320 × 180) in the lightbox: as large as the room allows",
+    render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], showLowResolutionVideo),
+  },
+  {
+    id: "transcription-recording-video-click-plays",
+    group: "rooms/transcription",
+    title: "A click on the video plays it: the brief sign “play” in its middle",
+    render: withHeldPlaybackActionSign(showAfterSteps([{ click: PLAYABLE_VIDEO_SELECTOR }], showLowResolutionVideo)),
+  },
+  {
+    id: "transcription-recording-video-lightbox-click-pauses",
+    group: "rooms/transcription",
+    title: "A click on the playing video in the lightbox pauses it: the brief sign “pause” in its middle",
+    render: withHeldPlaybackActionSign(
+      withMediaReportsHeldBack(
+        REPORTS_OF_STOPPING,
+        showAfterSteps(
+          [{ click: PLAYBACK_BUTTON_SELECTOR }, { click: ENLARGE_BUTTON_SELECTOR }, { click: LIGHTBOX_VIDEO_SELECTOR }],
+          showLowResolutionVideo,
+        ),
+      ),
+    ),
   },
   {
     id: "transcription-recording-audio",
@@ -187,6 +233,13 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
 /** The room with a recording open, its players able to play and its waveform drawn from made-up peaks. */
 function showRecording(search: string, sessionView: SessionView = RECORDING_VIEW) {
   return showRoomWithPlayableRecordings(`${ROOM}?${search}`, { getSession: async () => sessionView });
+}
+
+/** The room with V-02 open, a video with a real picture of low resolution; sound recordings stay silent. */
+function showLowResolutionVideo(): ReactNode {
+  const getAddress = (sourceId: string) =>
+    VIDEO_IDS.has(sourceId) ? LOW_RESOLUTION_VIDEO_ADDRESS : getSilentRecordingAddress();
+  return <MediaAddressProvider value={getAddress}>{SHOW_ROOM_WITH_VIDEO()}</MediaAddressProvider>;
 }
 
 /**

@@ -110,6 +110,7 @@
 
   /* A container, so that a picture under the magnifier can be as large as the room (`100cqi`, `100cqb`). */
   .content {
+    position: relative;
     display: grid;
     flex: 1;
     /* One cell as large as the room and no larger: a row of its own height would grow with a wide video. */
@@ -122,16 +123,21 @@
 
     /*
      * Never larger than the room, in either direction, so nothing is cut (contain); the lens of the magnifier, a canvas
-     * of its own hidden from assistive technology, keeps its round shape. In the room's own units: a
-     * percentage of the height would not hold a video back whose width alone fits.
+     * of its own hidden from assistive technology, keeps its round shape.
      */
     & img,
-    & canvas:not([aria-hidden="true"]),
-    & video {
+    & canvas:not([aria-hidden="true"]) {
       max-inline-size: 100cqi;
       max-block-size: 100cqb;
       object-fit: contain;
       border-radius: var(--radius-row);
+    }
+
+    /* As large as the room, whatever its resolution; `contain` keeps its proportions. */
+    & video {
+      inline-size: 100cqi;
+      block-size: 100cqb;
+      object-fit: contain;
     }
   }
 

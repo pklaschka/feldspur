@@ -1,5 +1,7 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { useEffect, useRef, type MouseEvent } from "react";
+import type { PlaybackActionSignControl } from "../../../session/index.ts";
+import { canTogglePlayback } from "../model/index.ts";
 import type { RecordingPlayer } from "../recordingPlayer/index.ts";
 
 /** The event handlers for the `<video>`. */
@@ -25,11 +27,16 @@ const SECOND_PRESS_WAIT_DURATION_MS = toMilliseconds({ milliseconds: 200 });
  * nothing left to do and does not undo it. If the second press comes too late, the first click has already toggled the
  * playback, and the second click toggles it back.
  *
+ * The sign on the video does not wait: it answers the first click at once, and the second press removes it. A click that
+ * cannot do anything, because the recording is not ready to play yet, shows none.
+ *
  * @param player The player of the video.
+ * @param playbackActionSign Shows on the video whether the click plays or pauses it.
  * @param onDoubleClick Called for a double click; the playback state is then as it was before.
  */
 export function useVideoClickHandlers(
   player: Pick<RecordingPlayer, "getSnapshot" | "togglePlayback">,
+  playbackActionSign: Pick<PlaybackActionSignControl, "showSign" | "hideSign">,
   onDoubleClick: () => void,
 ): VideoClickHandlers {
   const waitingClickTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -38,7 +45,9 @@ export function useVideoClickHandlers(
   useEffect(() => () => clearTimeout(waitingClickTimerRef.current), []);
   return {
     onMouseDown: (event) => {
-      if (isSecondClick(event)) clearTimeout(waitingClickTimerRef.current);
+      if (!isSecondClick(event)) return;
+      clearTimeout(waitingClickTimerRef.current);
+      playbackActionSign.hideSign();
     },
     onClick: (event) => {
       if (isSecondClick(event)) {
@@ -48,7 +57,10 @@ export function useVideoClickHandlers(
       }
       clearTimeout(waitingClickTimerRef.current);
       hasFirstClickToggledRef.current = false;
-      const isToPlay = !player.getSnapshot().isPlaying;
+      const snapshot = player.getSnapshot();
+      if (!canTogglePlayback(snapshot)) return;
+      const isToPlay = !snapshot.isPlaying;
+      playbackActionSign.showSign(isToPlay ? "play" : "pause");
       waitingClickTimerRef.current = setTimeout(() => {
         if (player.getSnapshot().isPlaying === isToPlay) return;
         hasFirstClickToggledRef.current = true;

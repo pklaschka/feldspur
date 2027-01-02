@@ -20,6 +20,7 @@ import COLUMNS_CSS from "./style/columns.css?raw";
 import CONTEXT_CSS from "./style/context.css?raw";
 import GROUND_CSS from "./style/ground.css?raw";
 import LINE_PICTURES_CSS from "./style/linePictures.css?raw";
+import PLAYBACK_ACTION_SIGN_CSS from "./style/playbackActionSign.css?raw";
 import PLAYBACK_BAR_CSS from "./style/playbackBar.css?raw";
 import SESSION_TRANSCRIPT_BAR_CSS from "./style/sessionTranscriptBar.css?raw";
 import STAGE_TAGS_CSS from "./style/stageTags.css?raw";
@@ -35,6 +36,7 @@ const DESIGN_CSS_FILES = [
   GROUND_CSS,
   COLUMNS_CSS,
   STAGE_TAGS_CSS,
+  PLAYBACK_ACTION_SIGN_CSS,
   PLAYBACK_BAR_CSS,
   TIMELINE_CSS,
   TIMELINE_MARKS_CSS,

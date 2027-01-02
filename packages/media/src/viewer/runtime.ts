@@ -1022,6 +1022,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (Math.abs(video.currentTime - state.time) > 0.3) video.currentTime = state.time;
   }
   video.addEventListener("loadedmetadata", takeVideoMetadata);
+  const PLAYBACK_ICONS = {
+    play: '<path d="M4.5 2.5v11l9-5.5z"/>',
+    pause: '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>',
+  };
   function setPlayingUI(on: boolean) {
     state.isPlaying = on;
     getElement("video").dataset.playing = String(on);
@@ -1032,9 +1036,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       playButton.dataset.tooltipParts = on ? '["Anhalten ", ["Leertaste"]]' : '["Abspielen ", ["Leertaste"]]';
       playButton.title = on ? "Anhalten (Leertaste)" : "Abspielen (Leertaste)";
     }
-    getElement("play-icon").innerHTML = on
-      ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>'
-      : '<path d="M4.5 2.5v11l9-5.5z"/>';
+    getElement("play-icon").innerHTML = PLAYBACK_ICONS[on ? "pause" : "play"];
   }
   // Playing always goes through the <video>; `state.isPlaying` and the audio playback follow its events below.
   function setPlaying(on: boolean) {
@@ -1355,13 +1357,33 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // app does the same in its room “Transkription”; `useVideoClickHandlers.ts` explains why a click waits for a second
   // press.
   const SECOND_PRESS_WAIT_DURATION_MS = 200;
+  let shownPlaybackActionSign: HTMLElement | null = null;
+  function hidePlaybackActionSign() {
+    shownPlaybackActionSign?.remove();
+    shownPlaybackActionSign = null;
+  }
+  /**
+   * Shows briefly, in the middle of the video, whether a click plays or pauses it (in the app: `PlaybackActionSign`). Each
+   * click gets a new element, so its animation starts from the beginning.
+   */
+  function showPlaybackActionSign(playbackAction: keyof typeof PLAYBACK_ICONS) {
+    hidePlaybackActionSign();
+    shownPlaybackActionSign = createElement("span", "playback-action-sign");
+    shownPlaybackActionSign.setAttribute("aria-hidden", "true");
+    shownPlaybackActionSign.dataset.playbackAction = playbackAction;
+    shownPlaybackActionSign.innerHTML = `<svg viewBox="0 0 16 16">${PLAYBACK_ICONS[playbackAction]}</svg>`;
+    shownPlaybackActionSign.addEventListener("animationend", hidePlaybackActionSign);
+    getElement("video").append(shownPlaybackActionSign);
+  }
   let waitingVideoClickTimer = 0;
   let hasFirstVideoClickToggled = false;
   // `detail` keeps counting rapid clicks, so every even count is the second one of a double click.
   const isSecondClick = ({ detail: clickCount }: MouseEvent) => clickCount > 0 && clickCount % 2 === 0;
   const isOnMissingVideo = (event: MouseEvent) => !!(event.target as HTMLElement).closest(".video-missing");
   getElement("video").addEventListener("mousedown", (event) => {
-    if (isSecondClick(event)) clearTimeout(waitingVideoClickTimer);
+    if (!isSecondClick(event)) return;
+    clearTimeout(waitingVideoClickTimer);
+    hidePlaybackActionSign();
   });
   getElement("video").addEventListener("click", (event) => {
     if (isOnMissingVideo(event)) return;
@@ -1373,6 +1395,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     clearTimeout(waitingVideoClickTimer);
     hasFirstVideoClickToggled = false;
     const isToPlay = !state.isPlaying;
+    showPlaybackActionSign(isToPlay ? "play" : "pause");
     waitingVideoClickTimer = setTimeout(() => {
       if (state.isPlaying === isToPlay) return;
       hasFirstVideoClickToggled = true;
