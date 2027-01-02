@@ -92,7 +92,8 @@ describe("the originals of a running montage", () => {
     montageMediaElements.startMoment(createMontageMoment(5000), [], RUNNING, 0);
     montageMediaElements.updateWarmUp(1000);
     Object.defineProperty(audioElement, "seeking", { value: true });
-    montageMediaElements.update(createMontageMoment(5000), [], RUNNING, 1000);
+    // The start is late by now, so the original is put at a point ahead: that is the jump under way.
+    montageMediaElements.update(createMontageMoment(5200), [], RUNNING, 1200);
     const { currentTime: cuedSeconds } = audioElement;
     montageMediaElements.update(createMontageMoment(8000), [], RUNNING, 4000);
     expect(audioElement.currentTime).toBe(cuedSeconds);

@@ -38,7 +38,11 @@ Klingen zwei Aufnahmen desselben Moments mehr als etwa 40 bis 50 ms auseinander,
   mit: Sie zu halten (`preservesPitch`), wirft Chromium beim Umschalten um etwa 20 ms zurück, mehr als die meisten
   Abweichungen. Bei jedem anderen gewählten Tempo bleibt die Tonhöhe gleich.
 - **Neu ansetzen**: Ab 50 ms (`MAX_SOUND_DRIFT_SECONDS`) hält sie an, wartet ein Stück vor der Marke und setzt dort
-  pünktlich wieder ein. Ein Sprung im laufenden Ton käme um seine eigene Dauer zu spät an.
+  pünktlich wieder ein. Ein Sprung im laufenden Ton käme um seine eigene Dauer zu spät an. Gleich nach einem Start, solange sie
+  noch nicht im Gleichlauf war, gilt das erst ab 100 ms: Neu ansetzen hält auch das Bild für eine Viertelsekunde an.
+- **Noch offen**: Auf einem Mac setzte in der „Vorschau“ rund jedes fünfte Video, das während des Abspielens beginnt,
+  gleich nach seinem Beginn neu an (Bildschirmaufnahme vom 02.01.2027, PR #453). Warum es dort mehr als 50 ms
+  danebenlag, ist nicht geklärt; unter Linux kam es nicht vor. Die 100 ms vermeiden das stehende Bild, nicht die Abweichung selbst.
 
 ```mermaid
 stateDiagram-v2

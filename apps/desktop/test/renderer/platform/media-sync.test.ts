@@ -139,6 +139,28 @@ describe("a cued sound", () => {
     expect(Math.abs(second.currentTime - 0.5)).toBeLessThan(0.02);
   });
 
+  it.each`
+    case                                   | startLatencyMs | stallDurationMs
+    ${"was started 80 ms too early"}       | ${0}           | ${0}
+    ${"counts as not loaded for a moment"} | ${80}          | ${60}
+  `("that $case as it begins gets in step by its tempo and never stops", (testCase) => {
+    // Given: a sound that is due in half a second, started 80 ms before that
+    const { startLatencyMs, stallDurationMs } = testCase as Record<string, number>;
+    const medium = new MockMedium({ startLatencyMs: startLatencyMs! });
+    const cuedMedia = new CuedMedia(medium, new StartLatency(0.08));
+    cuedMedia.cueAt(0, 0);
+    const { jumpCount } = medium;
+    const dueAtMs = performance.now() + 500;
+    const getWantedSeconds = () => (performance.now() - dueAtMs) / 1000;
+    // When: it was just started, and three and a half seconds pass
+    runFor(450, () => cuedMedia.update(getTarget(getWantedSeconds())), [medium]);
+    medium.stall(stallDurationMs!);
+    runFor(3500, () => cuedMedia.update(getTarget(getWantedSeconds())), [medium]);
+    // Then
+    expect(medium).toMatchObject({ playCount: 1, jumpCount });
+    expect(Math.abs(medium.currentTime - getWantedSeconds())).toBeLessThan(0.01);
+  });
+
   it("whose file stalls comes in again on time, a little later, once it can play on", () => {
     // Given: a running sound whose file takes 100 ms to load
     const { medium, cuedMedia } = createRunningMedium({ loadDurationMs: 100 });
