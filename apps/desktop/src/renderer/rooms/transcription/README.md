@@ -134,6 +134,10 @@ von Fotos, die dasselbe zeigen. Ein Motiv hat die Uhrzeit des obersten Fotos und
 steht. Gespeichert ist ein Stapel wie ein weiteres Bild einer Tagebuchseite (`Source.mainImageId`);
 was dabei mit Beschreibungen und Uhrzeiten geschieht, steht in `apps/desktop/src/main/diary/page-images.ts`.
 
+Wer ein Foto öffnet, steht gleich im Text. Bekommt das offene Foto nur ein anderes Motiv (gestapelt, gelöst, rückgängig
+gemacht), geht der Fokus auf die Hälfte mit dem Text, nicht ins Feld (`useWasPhotoOpenBefore.ts`): Dort gilt `Strg+Z` dem
+Stapel, im Feld gälte es dem Getippten.
+
 | Datei                                                                                                                                                                              | Was                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PhotoSubjectSheet.tsx`                                                                                                                                                            | das Blatt; darin Leiste (`…Bar`), Bild (`PhotoPicture`), Knöpfe (`…StepButtons`), Zeile darunter (`…Footer`)                                                                                                                                                                                                         |
