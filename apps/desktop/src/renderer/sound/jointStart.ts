@@ -1,6 +1,7 @@
 /**
  * The warm-up before several cued media elements start together: none begins before all can play on, and the playhead
- * waits until they are heard. That takes a moment after “Abspielen”, but then all of them begin as one.
+ * waits until they are heard. That takes a moment after “Abspielen”, but then all of them begin as one. What begins
+ * shortly after them is loaded in the same time, so the playhead does not have to wait again.
  */
 import { toMilliseconds, type MonotonicMs } from "@feldspur/core/time";
 import type { CuedMedia } from "./cuedMedia.ts";
@@ -14,6 +15,7 @@ const MAX_WARM_UP_DURATION_MS = toMilliseconds({ milliseconds: 500 });
 /** The start of some cued media elements together, from the cue to the first sound. */
 export class JointStart {
   readonly #cuedMedia: readonly CuedMedia[];
+  readonly #upcomingMedia: readonly CuedMedia[];
   readonly #playbackRate: number;
   readonly #endsAtMonotonicMs: MonotonicMs;
   #hasStarted = false;
@@ -22,12 +24,20 @@ export class JointStart {
    * @param cuedMedia The elements to start, each at its cue. One alone starts at once: there is nothing to be in step
    *   with.
    * @param nowMonotonicMs The time now (`performance.now()`); the warm-up counts from here.
+   * @param upcomingMedia Elements that the playhead reaches shortly after, each at its cue: they are waited for until
+   *   they are loaded, but not started.
    */
-  constructor(cuedMedia: readonly CuedMedia[], playbackRate: number, nowMonotonicMs: MonotonicMs) {
+  constructor(
+    cuedMedia: readonly CuedMedia[],
+    playbackRate: number,
+    nowMonotonicMs: MonotonicMs,
+    upcomingMedia: readonly CuedMedia[] = [],
+  ) {
     this.#cuedMedia = cuedMedia;
+    this.#upcomingMedia = upcomingMedia;
     this.#playbackRate = playbackRate;
     this.#endsAtMonotonicMs = nowMonotonicMs + MAX_WARM_UP_DURATION_MS;
-    if (cuedMedia.length === 1) this.#startAll(cuedMedia);
+    if (cuedMedia.length === 1 && upcomingMedia.length === 0) this.#startAll(cuedMedia);
   }
 
   /**
@@ -41,7 +51,10 @@ export class JointStart {
     const playableMedia = this.#cuedMedia.filter((cuedMedia) => !cuedMedia.isUnplayable);
     if (!this.#hasStarted) {
       const loadedMedia = playableMedia.filter((cuedMedia) => cuedMedia.isLoaded);
-      if (loadedMedia.length < playableMedia.length && !isTimeUp) return false;
+      const isAllLoaded =
+        loadedMedia.length === playableMedia.length &&
+        this.#upcomingMedia.every((cuedMedia) => cuedMedia.isLoaded || cuedMedia.isUnplayable);
+      if (!isAllLoaded && !isTimeUp) return false;
       this.#startAll(loadedMedia);
     }
     for (const cuedMedia of playableMedia) cuedMedia.updateStartStatus(nowMonotonicMs);

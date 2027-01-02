@@ -4,11 +4,12 @@
  * montage starts an original, when it leaves one alone, and how it keeps it at the playhead. The DOM stand-in plays
  * nothing; `paused`, `ended`, `seeking`, `readyState` and `play` are set by hand.
  */
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   MontageMediaElements,
   type MontagePlaybackState,
 } from "../../../../src/renderer/rooms/preview/embeddedViewer/page/montageMediaElements.ts";
+import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
 import type { MontageMoment } from "../../../../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
 
 const RUNNING: MontagePlaybackState = {
@@ -24,7 +25,12 @@ const PAUSED: MontagePlaybackState = { ...RUNNING, isPlaying: false };
 /** `HTMLMediaElement.HAVE_ENOUGH_DATA`, written out because happy-dom has no such constants. */
 const HAVE_ENOUGH_DATA = 4;
 
-afterEach(() => vi.restoreAllMocks());
+let players: ReturnType<typeof standInForPlayersAndWebAudio>;
+beforeEach(() => void (players = standInForPlayersAndWebAudio()));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("the originals of a running montage", () => {
   it.each`
@@ -124,6 +130,26 @@ describe("the originals of a running montage", () => {
     expect(upcomingElement).toMatchObject({ currentTime: 60, paused: true });
   });
 
+  it("lets the playhead wait for an original that begins shortly after “Abspielen” until it is loaded", () => {
+    // Given: the recording starts at 5 s, and half a second later the next shot plays it from 60 s on
+    const { stageElement, montageMediaElements, audioElement, play } = createPausedRecording();
+    const upcomingMoment = { montageMoment: createMontageMoment(60_000, 1), untilDurationMs: 500 };
+    vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(0);
+    // When
+    montageMediaElements.startMoment(createMontageMoment(5000), [], RUNNING, 0, upcomingMoment);
+    // Then: its element waits at its place, and nothing plays yet
+    expect(stageElement.querySelectorAll("audio")[1]!.currentTime).toBe(60);
+    expect(montageMediaElements.updateWarmUp(100)).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+    // When: it is loaded
+    vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(HAVE_ENOUGH_DATA);
+    montageMediaElements.updateWarmUp(200);
+    // Then
+    expect(play).toHaveBeenCalledTimes(1);
+    audioElement.currentTime = 5.02;
+    expect(montageMediaElements.updateWarmUp(220)).toBe(true);
+  });
+
   it("loads nothing for the next shot when the original runs on into it", () => {
     const { stageElement, montageMediaElements } = createPausedRecording();
     const upcomingMoment = { montageMoment: createMontageMoment(8010, 1), untilDurationMs: 3000 };
@@ -144,12 +170,12 @@ describe("the originals of a running montage", () => {
   });
 
   it.each`
-    isMuted  | audibleAudioTrackIndices | muted    | case
-    ${false} | ${null}                  | ${false} | ${"lets it be heard in the mix"}
-    ${false} | ${new Set([1])}          | ${false} | ${"lets it be heard when its device track is listened to alone"}
-    ${false} | ${new Set([2])}          | ${true}  | ${"mutes it when another device track is listened to alone"}
-    ${true}  | ${null}                  | ${true}  | ${"mutes it with the sound off"}
-  `("$case", ({ isMuted, audibleAudioTrackIndices, muted }) => {
+    isMuted  | audibleAudioTrackIndices | route                            | case
+    ${false} | ${null}                  | ${["destination"]}               | ${"lets it be heard in the mix"}
+    ${false} | ${new Set([1])}          | ${["destination"]}               | ${"lets it be heard when its device track is listened to alone"}
+    ${false} | ${new Set([2])}          | ${["gain ×0.00", "destination"]} | ${"silences it when another device track is listened to alone"}
+    ${true}  | ${null}                  | ${["gain ×0.00", "destination"]} | ${"silences it with the sound off"}
+  `("$case", ({ isMuted, audibleAudioTrackIndices, route }) => {
     const { montageMediaElements, audioElement } = createPausedRecording();
     montageMediaElements.update(
       createMontageMoment(5000),
@@ -161,7 +187,9 @@ describe("the originals of a running montage", () => {
       },
       0,
     );
-    expect(audioElement.muted).toBe(muted);
+    expect(players.getRouteOf(audioElement)).toEqual(route);
+    // And: the element's own sound stays on, because its position would jump if that went off or on
+    expect(audioElement).toMatchObject({ muted: false, volume: 1 });
   });
 
   it("gives back what is loaded when the page goes away", () => {

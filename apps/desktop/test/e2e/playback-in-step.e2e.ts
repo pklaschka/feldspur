@@ -2,7 +2,7 @@
  * Several recordings that sound together stay in step, in the built desktop app: in the room “Zeitachse” and in the
  * room “Vorschau”, from “Abspielen” on, for a recording that begins while it plays, and after a jump. It measures how
  * far apart the recordings are, each at the place the time axis gives it. Pressing the key fast leaves nothing playing
- * that should not. Needs ffmpeg on the path. Run like `smoke.e2e.ts`:
+ * that should not, and listening to one device alone leaves the others running in step. Needs ffmpeg on the path. Run like `smoke.e2e.ts`:
  *
  *   vp run build && xvfb-run -a vpx test/e2e/playback-in-step.e2e.ts
  */
@@ -12,6 +12,7 @@ import {
   consoleErrors,
   createRecording,
   expectThat,
+  getLoadedFrame,
   getRooms,
   goToPlainTime,
   launch,
@@ -21,9 +22,12 @@ import {
 } from "./previewWalk.ts";
 import { step } from "../step.ts";
 
-/** What the page keeps for measuring: every media element that was made for a sound of the time axis. */
+/** What the page keeps for measuring. */
 interface MeasuredWindow {
+  /** Every media element that was made for a sound of the time axis. */
   axisSounds: HTMLMediaElement[];
+  /** Names of the events by which a recording of the room “Vorschau” halted or jumped. */
+  interruptions: string[];
 }
 
 /**
@@ -121,6 +125,29 @@ try {
       await expectInStep(frame, startSecondsBySourceId, 3);
       await goToPlainTime(frame, "100030");
       await expectInStep(frame, startSecondsBySourceId, 3);
+    },
+  );
+
+  await step(
+    "In the room “Vorschau” no recording halts or jumps as one listens to one device after another",
+    async () => {
+      const frame = await getLoadedFrame(page);
+      await frame.evaluate(() => {
+        const measuredWindow = window as unknown as MeasuredWindow;
+        measuredWindow.interruptions = [];
+        // These events do not bubble: they are caught on their way down.
+        for (const eventName of ["pause", "seeking"])
+          document.addEventListener(eventName, () => measuredWindow.interruptions.push(eventName), { capture: true });
+      });
+      // When: the first device alone, the third alone, and all again
+      for (const key of ["1", "3", "3"]) {
+        await frame.locator("body").press(key);
+        await page.waitForTimeout(500);
+      }
+      // Then
+      await expectInStep(frame, startSecondsBySourceId, 3);
+      const interruptions = await frame.evaluate(() => (window as unknown as MeasuredWindow).interruptions);
+      expectThat(interruptions.length === 0, `The recordings were interrupted: ${interruptions.join()}`);
     },
   );
 

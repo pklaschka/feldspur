@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Frame, type Page } from "playwright-core";
 import { step } from "../step.ts";
+import { trackListeningGains, type WindowWithListeningGains } from "./listeningGain.ts";
 
 /** What the test reads from the frame in one go. */
 interface FrameReading {
@@ -58,6 +59,7 @@ const app: ElectronApplication = await electron.launch({
   cwd: join(import.meta.dirname, "../.."),
   env,
 });
+await app.context().addInitScript(trackListeningGains);
 const page = await app.firstWindow();
 page.on("console", (message) => message.type() === "error" && logs.push(message.text()));
 page.on("pageerror", (error) => logs.push(String(error)));
@@ -307,6 +309,7 @@ function readFrame(frame: Frame): Promise<FrameReading> {
   return frame.evaluate(() => {
     const viewerState = (window as unknown as { feldspur: { state: { time: number; isPlaying: boolean } } }).feldspur
       .state;
+    const { getListeningGain } = window as unknown as WindowWithListeningGains;
     const currentLine = document.querySelector<HTMLElement>('#scroll li[aria-current="true"]');
     return {
       positionSeconds: viewerState.time,
@@ -317,7 +320,7 @@ function readFrame(frame: Frame): Promise<FrameReading> {
           tagName: mediaElement.tagName,
           address: mediaElement.currentSrc,
           currentTime: mediaElement.currentTime,
-          isAudible: !mediaElement.muted && mediaElement.volume > 0,
+          isAudible: getListeningGain(mediaElement) > 0,
           width: mediaElement instanceof HTMLVideoElement ? mediaElement.videoWidth : 0,
         })),
       currentLineIndex: currentLine?.dataset.i ?? "",

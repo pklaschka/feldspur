@@ -124,7 +124,7 @@ describe("the routing of a player through its volume", () => {
     expect(players.createMediaElementSource).toHaveBeenCalledTimes(1);
   });
 
-  it("turns a raised sound down behind the limiter, and any other at the player itself", () => {
+  it("turns every sound down in Web Audio, a raised one behind the limiter", () => {
     // Given: one player that is raised, one that sounds as in the file
     const raisedPlayer = document.createElement("audio");
     applyVolume(raisedPlayer, { gainDb: 6, isVolumeCompressed: false });
@@ -136,8 +136,9 @@ describe("the routing of a player through its volume", () => {
 
     // Then: before the limiter it would make up for part of it
     expect(players.getRouteOf(raisedPlayer)).toEqual(["gain ×2.00", LIMITER_ON_ROUTE, "gain ×0.25", "destination"]);
-    expect(raisedPlayer.volume).toBe(1);
-    expect(plainPlayer.volume).toBe(0.25);
+    expect(players.getRouteOf(plainPlayer)).toEqual(["gain ×0.25", "destination"]);
+    // And: the players themselves are left alone, because their own volume at 0 would make their position jump
+    expect([raisedPlayer.volume, plainPlayer.volume]).toEqual([1, 1]);
   });
 
   it("takes a released player out of the audio graph", () => {
