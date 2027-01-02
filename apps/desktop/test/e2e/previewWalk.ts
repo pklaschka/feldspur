@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Frame, type Page } from "playwright-core";
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import type { FeldspurApi, SessionView } from "../../src/shared/api/index.ts";
+import { trackListeningGains, type WindowWithListeningGains } from "./listeningGain.ts";
 
 /** The running app and its window. */
 export interface RunningApp {
@@ -102,6 +103,7 @@ export async function launch(chromiumSwitches: string[] = []): Promise<RunningAp
     },
   });
   await app.context().addInitScript(listenBeforeLoudspeakers);
+  await app.context().addInitScript(trackListeningGains);
   const page = await app.firstWindow();
   page.on("console", (message) => message.type() === "error" && consoleErrors.push(message.text()));
   page.on("pageerror", (error) => consoleErrors.push(String(error)));
@@ -278,6 +280,7 @@ export async function getFrameShowing(page: Page, text: string): Promise<Frame> 
 export function readViewer(frame: Frame): Promise<ViewerReading> {
   return frame.evaluate(() => {
     const viewerState = (window as unknown as { feldspur: ViewerHandle }).feldspur.state;
+    const { getListeningGain } = window as unknown as WindowWithListeningGains;
     const currentLine = document.querySelector<HTMLElement>('#transcript li[aria-current="true"]');
     const listBox = document.getElementById("scroll")!.getBoundingClientRect();
     const lineBox = currentLine?.getBoundingClientRect();
@@ -294,7 +297,7 @@ export function readViewer(frame: Frame): Promise<ViewerReading> {
           tagName: mediaElement.tagName,
           sourceId: mediaElement.dataset.sourceId ?? "",
           currentTime: mediaElement.currentTime,
-          isMuted: mediaElement.muted || mediaElement.volume === 0,
+          isMuted: getListeningGain(mediaElement) === 0,
         })),
     };
   });

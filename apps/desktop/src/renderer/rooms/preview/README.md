@@ -114,13 +114,19 @@ Die Abspielmarke läuft nach der Uhr der Seite, die Originale werden ihr nachgef
 des Fensters (damit die Marke gleitet) und alle 100 ms ein Abgleich mit den Originalen. Nur der zweite läuft weiter, wenn
 das Fenster minimiert oder verdeckt ist; wer nur zuhört, hört die nächste Aufnahme trotzdem rechtzeitig. Ein Sprung im
 Original, der noch läuft, wird nicht wiederholt, und der nächste zielt um seine Dauer voraus: Auf einer langsamen
-Festplatte folgte sonst Sprung auf Sprung.
+Festplatte folgte sonst Sprung auf Sprung. Beginnt ein neuer Abschnitt, wird schon mit dem nächsten Bild des Fensters
+abgeglichen (`syncStageInNewShot`): Ein Video, das während der Wiedergabe einsetzt, ist von seinem ersten Bild an zu
+sehen.
 
 Mehrere Originale laufen im Gleichlauf wie auf der Zeitachse (`sound`, Regeln in `sound/README.md`): Nach
 „Abspielen“ und nach einem Sprung beginnen sie gemeinsam, und die Marke wartet so lange, höchstens eine halbe Sekunde
 (`hold` und `letGo` in `montagePlayheadController.ts`). Für den Viewer läuft die Wiedergabe da schon. Die Originale des
 nächsten Abschnitts laden fünf Sekunden vorher in freien Elementen (`findUpcomingMoment`); läuft ein Original über die
-Grenze weiter, behält es sein Element (`assignElements.ts`).
+Grenze weiter, behält es sein Element (`assignElements.ts`). Beginnt der nächste Abschnitt innerhalb einer Sekunde nach
+„Abspielen“ oder einem Sprung, wartet die Marke auch, bis seine Originale geladen sind, in derselben halben Sekunde.
+
+Solo und Stumm ändern nur die Verstärkung in Web Audio (`setListeningGain`). Die Elemente selbst sind nie stumm, sonst
+spränge bei jedem Wechsel der Tonspur das Bild.
 
 ## Viele Aufnahmen zugleich
 

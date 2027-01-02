@@ -7,6 +7,9 @@
  * A media element can be handed to Web Audio only once in its life, and only when it was loaded with
  * `crossOrigin="anonymous"`; otherwise it stays silent. So the routing of a player stays with its element
  * (`applyVolume`), and a player that never needed one is left alone.
+ *
+ * Players that are to run in step all go through Web Audio or none does: from `play()` to the first sound it takes a
+ * player about 85 ms on its own, but next to nothing in Web Audio (measured in the app on Linux).
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { type AppliedVolume, COMPRESSOR, LIMIT_DB, toGain } from "@feldspur/core/volume";
@@ -103,7 +106,7 @@ export function closeSharedAudioContext(): void {
  * Lets a player sound with the volume that applies to its recording. The first call with a volume hands the player to
  * Web Audio, later calls change what its routing does (and connect it again after `releaseVolume`); calling it again
  * with the same volume costs nothing, so it may be called at every frame. A player whose sound stays unchanged and
- * that was never routed is left alone.
+ * that was never routed is left alone, unless `setListeningGain` routes it.
  *
  * The player must have been loaded with `crossOrigin="anonymous"`, and must not be routed by anyone else.
  *
@@ -114,35 +117,24 @@ export function applyVolume(player: HTMLMediaElement, appliedVolume: AppliedVolu
   if (knownRouting) {
     connectToLoudspeakers(knownRouting);
     knownRouting.volumeRouting.setAppliedVolume(appliedVolume);
-    return;
-  }
-  if (!appliedVolume) return;
-  sharedAudioContext ??= new AudioContext();
-  const audioContext = sharedAudioContext;
-  const playerRouting = {
-    mediaSource: audioContext.createMediaElementSource(player),
-    volumeRouting: createVolumeRouting(audioContext, appliedVolume),
-  };
-  connectToLoudspeakers(playerRouting);
-  // A context made without a click right before it waits; playing is what wakes it.
-  player.addEventListener("play", () => void audioContext.resume());
-  if (!player.paused) void audioContext.resume();
-  routingsByPlayer.set(player, playerRouting);
+  } else if (appliedVolume) createPlayerRouting(player, appliedVolume);
 }
 
 /**
- * Sets how loud a player is heard, on top of the volume of its recording. Behind the routing and not with the player's
- * own `volume`, which comes before it: there the compressor and the limiter would make up for most of it, and a raised
- * recording would stay as loud until the sound falls below their threshold.
+ * Sets how loud a player is heard, on top of the volume of its recording; 0 silences it. Safe while the player runs in
+ * step with others: its position stays exact. Hands the player to Web Audio if `applyVolume` has not.
  *
- * Call it after `applyVolume`, which decides whether the player has a routing.
+ * It is done behind the routing and not at the player itself (`volume`, `muted`), for two reasons:
+ * - A player whose own sound is off runs by another clock in Chromium. Its position jumps by about 45 ms each time the
+ *   sound goes off or on, and the picture with it.
+ * - The compressor and the limiter come after the player's own `volume` and would make up for most of it: a raised
+ *   recording would stay as loud until the sound falls below their threshold.
  *
  * @param listeningGain Factor for the sound, 0 … 1.
  */
 export function setListeningGain(player: HTMLMediaElement, listeningGain: number): void {
-  const playerRouting = routingsByPlayer.get(player);
-  if (playerRouting) playerRouting.volumeRouting.outputNode.gain.value = listeningGain;
-  player.volume = playerRouting ? 1 : listeningGain;
+  const playerRouting = routingsByPlayer.get(player) ?? createPlayerRouting(player, null);
+  playerRouting.volumeRouting.outputNode.gain.value = listeningGain;
 }
 
 /**
@@ -155,6 +147,22 @@ export function releaseVolume(player: HTMLMediaElement): void {
   if (!playerRouting) return;
   playerRouting.mediaSource.disconnect();
   playerRouting.volumeRouting.outputNode.disconnect();
+}
+
+/** Hands a player to Web Audio, which can be done only once in its life, and connects it to the loudspeakers. */
+function createPlayerRouting(player: HTMLMediaElement, appliedVolume: AppliedVolume | null): PlayerRouting {
+  sharedAudioContext ??= new AudioContext();
+  const audioContext = sharedAudioContext;
+  const playerRouting = {
+    mediaSource: audioContext.createMediaElementSource(player),
+    volumeRouting: createVolumeRouting(audioContext, appliedVolume),
+  };
+  connectToLoudspeakers(playerRouting);
+  // A context made without a click right before it waits; playing is what wakes it.
+  player.addEventListener("play", () => void audioContext.resume());
+  if (!player.paused) void audioContext.resume();
+  routingsByPlayer.set(player, playerRouting);
+  return playerRouting;
 }
 
 /**
