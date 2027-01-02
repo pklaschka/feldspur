@@ -109,7 +109,7 @@ describe("a file of the session", () => {
     // Then
     expect(getToasts()).toEqual([expect.stringContaining(SHOWN_PATH)]);
     expect(getToasts()[0]).toContain("V-02: Die Originaldatei liegt nicht mehr an ihrem Ort.");
-    expect(getToasts()[0]).toContain("„Originaldatei wählen…“");
+    expect(getToasts()[0]).toContain("wähle im Raum „Material“ im Menü der Datei „Originaldatei wählen…“");
     expect(getSession).toHaveBeenCalledOnce();
   });
 });

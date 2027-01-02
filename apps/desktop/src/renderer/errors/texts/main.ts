@@ -290,7 +290,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: msg({
       comment:
         "{searchedPath}: where the original was; “Originaldatei wählen…” is an entry in the menu of the file in the room “Material”",
-      message: `Gesucht unter ${searchedPath}. Schließ das Laufwerk an, oder nimm im Raum „Material“ im Menü der Datei „Originaldatei wählen…“.`,
+      message: `Gesucht unter ${searchedPath}. Schließ das Laufwerk an, oder wähle im Raum „Material“ im Menü der Datei „Originaldatei wählen…“.`,
     }),
   }),
 

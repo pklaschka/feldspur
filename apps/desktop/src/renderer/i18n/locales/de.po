@@ -894,8 +894,8 @@ msgstr "{foundCount} von {fileCount}"
 
 #. Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone
 #: apps/desktop/src/renderer/rooms/material/collecting/collectText.ts
-msgid "{goProChapterLinkCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und nimm „Voneinander lösen“.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und nimm „Voneinander lösen“.}}"
-msgstr "{goProChapterLinkCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und nimm „Voneinander lösen“.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und nimm „Voneinander lösen“.}}"
+msgid "{goProChapterLinkCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und klick auf „Voneinander lösen“.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und klick auf „Voneinander lösen“.}}"
+msgstr "{goProChapterLinkCount, plural, one {Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und klick auf „Voneinander lösen“.} other {# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und klick auf „Voneinander lösen“.}}"
 
 #. Search: beside a session's name above its hits; #: how many hits it has
 #: apps/desktop/src/renderer/shell/search/SearchResults.tsx
@@ -6314,8 +6314,8 @@ msgstr "Gesucht unter {searchedFolderPath}."
 
 #. {searchedPath}: where the original was; “Originaldatei wählen…” is an entry in the menu of the file in the room “Material”
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Gesucht unter {searchedPath}. Schließ das Laufwerk an, oder nimm im Raum „Material“ im Menü der Datei „Originaldatei wählen…“."
-msgstr "Gesucht unter {searchedPath}. Schließ das Laufwerk an, oder nimm im Raum „Material“ im Menü der Datei „Originaldatei wählen…“."
+msgid "Gesucht unter {searchedPath}. Schließ das Laufwerk an, oder wähle im Raum „Material“ im Menü der Datei „Originaldatei wählen…“."
+msgstr "Gesucht unter {searchedPath}. Schließ das Laufwerk an, oder wähle im Raum „Material“ im Menü der Datei „Originaldatei wählen…“."
 
 #. After a file or folder could not be shown in the file manager because it is gone; {searchedPath}: where it was
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -8179,8 +8179,8 @@ msgstr "nichts zu schreiben"
 
 #. Message after searching the audio tracks: nothing was compared, because the device with the reference clock has no recording with sound; {deviceLabel}: its name
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorSearchIssueMessage.ts
-msgid "Nichts zu vergleichen: {deviceLabel} ist die Referenzuhr und hat keine Aufnahme mit Ton. Nimm ein Gerät mit Ton als Referenzuhr, oder setz Anker von Hand."
-msgstr "Nichts zu vergleichen: {deviceLabel} ist die Referenzuhr und hat keine Aufnahme mit Ton. Nimm ein Gerät mit Ton als Referenzuhr, oder setz Anker von Hand."
+msgid "Nichts zu vergleichen: {deviceLabel} ist die Referenzuhr und hat keine Aufnahme mit Ton. Wähle ein Gerät mit Ton als Referenzuhr, oder setz Anker von Hand."
+msgstr "Nichts zu vergleichen: {deviceLabel} ist die Referenzuhr und hat keine Aufnahme mit Ton. Wähle ein Gerät mit Ton als Referenzuhr, oder setz Anker von Hand."
 
 #. Message after searching the audio tracks: nothing was compared, because every clock is synced by an anchor; what to do to search again
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorSearchIssueMessage.ts
@@ -8238,8 +8238,8 @@ msgstr "noch etwa {remainingDuration}"
 
 #. In “Anker setzen” when no recording has a synced clock yet
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorFlow/ReferencePointPane.tsx
-msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
-msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
+msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Wähle „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder mach eines zur Referenzuhr."
+msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Wähle „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder mach eines zur Referenzuhr."
 
 #. Room “Ausgabe”, bar at the top, while the project has no export folder
 #: apps/desktop/src/renderer/rooms/export/exportFolder/ExportFolderBar.tsx

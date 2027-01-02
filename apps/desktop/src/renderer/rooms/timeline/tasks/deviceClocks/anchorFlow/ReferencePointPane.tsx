@@ -172,8 +172,8 @@ function RecordingTimeAtPoint({ referencePoint }: { referencePoint: AnchorPoint 
     </>
   ) : (
     <Trans comment="In “Anker setzen” when no recording has a synced clock yet">
-      Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät
-      mit Ton ab oder nimm eines als Referenzuhr.
+      Noch hat keine Aufnahme eine abgeglichene Uhr. Wähle „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät
+      mit Ton ab oder mach eines zur Referenzuhr.
     </Trans>
   );
 }
