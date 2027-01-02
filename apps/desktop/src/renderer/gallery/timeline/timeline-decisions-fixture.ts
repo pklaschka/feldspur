@@ -215,6 +215,8 @@ function createComparedEvidence(
     own: false,
     derived: false,
     uncertaintyMs: toMilliseconds({ seconds: 1 }),
+    observedPlainDateTimeMs: given.startPlainDateTimeMs,
+    deviceClockOffsetMs: 0,
     compare: {
       evidenceId: given.id,
       evidenceKind: given.evidenceKind,

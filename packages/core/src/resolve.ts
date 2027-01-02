@@ -895,6 +895,17 @@ export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): Time
 }
 
 /**
+ * How far the clock a piece of evidence was read off runs ahead of the reference clock (negative: behind). The file's
+ * place corrects the evidence by it, and the view tells the UI, also where the place rests on something else.
+ *
+ * @param deviceClock The clock of the file's device (`ResolveResult.deviceClocks`); `undefined` without a device.
+ * @returns 0 for evidence that states the true time already, and while the clock is not synced.
+ */
+export function getDeviceClockOffsetMs(evidence: TimeEvidence, deviceClock: DeviceClock | undefined): number {
+  return evidence.clock === "device" ? (deviceClock?.offsetMs ?? 0) : 0;
+}
+
+/**
  * The id of the evidence an anchor yields for a recording without a time of its own. It is derived again each time and
  * never stored.
  *
@@ -1046,7 +1057,7 @@ function getCandidates(
         };
       }
       const known = clock?.offsetMs != null;
-      const offset = clock?.offsetMs ?? 0;
+      const offset = getDeviceClockOffsetMs(evidenceItem, clock);
       // If the offset was computed from exactly this evidence, its reading error cancels out.
       const offsetUnc =
         clock?.viaEvidenceId === evidenceItem.id

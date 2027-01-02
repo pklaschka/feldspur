@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { restoreFromWire } from "@feldspur/core/errors";
-import { toMilliseconds } from "@feldspur/core/time";
+import { parsePlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type IpcReply, type SessionView } from "../../src/shared/api/index.ts";
 
@@ -67,6 +67,22 @@ describe("chaining recordings", () => {
   it("names both of two recordings, as the message in the room does", async () => {
     await call(IPC.chainRecordings, addRecordings(2));
     expect(await getUndoLabel()).toBe("Aufnahmen aneinandergehängt: A-01, A-02");
+  });
+});
+
+describe("the time evidence of chained recordings", () => {
+  it("still says what the device showed and how far its clock is off", async () => {
+    // Given: two recordings of a recorder that runs 3 s ahead, the second with the time it showed
+    const recordingIds = addRecordings(2);
+    const observedPlainDateTimeMs = parsePlainDateTimeMs("2026-09-14 09:35:12");
+    addRecorderTime(recordingIds[1]!, observedPlainDateTimeMs, toMilliseconds({ seconds: 3 }));
+    // When: the second is joined to the first
+    const sessionView = await call<SessionView>(IPC.chainRecordings, recordingIds);
+    // Then: what its metadata state belongs to the file, not to the link
+    const followUp = sessionView.sources.find((source) => source.id === recordingIds[1])!;
+    expect(followUp.evidence).toMatchObject([
+      { evidenceKind: "metadata", observedPlainDateTimeMs, deviceClockOffsetMs: toMilliseconds({ seconds: 3 }) },
+    ]);
   });
 });
 
@@ -138,6 +154,23 @@ function addRecordings(recordingCount: number): string[] {
       durationMs: toMilliseconds({ minutes: 1 }),
     });
     return recording.id;
+  });
+}
+
+/** Gives a recording the time its recorder showed at the start, and the recorder a clock that runs ahead. */
+function addRecorderTime(recordingId: string, plainDateTimeMs: number, clockOffsetMs: number): void {
+  const store = requireStore();
+  const recording = store.getSource(recordingId);
+  store.updateDevice(recording.deviceId!, { clockOffsetMs, offsetBasis: "manual" });
+  store.addEvidence({
+    sourceId: recordingId,
+    evidenceKind: "metadata",
+    clock: "device",
+    atMediaMs: 0,
+    plainDateTimeMs,
+    uncertaintyMs: toMilliseconds({ seconds: 1 }),
+    detail: "",
+    raw: "",
   });
 }
 

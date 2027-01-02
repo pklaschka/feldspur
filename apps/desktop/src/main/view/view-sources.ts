@@ -5,6 +5,7 @@
  */
 import {
   getAppliedGainDb,
+  getDeviceClockOffsetMs,
   getVolumeSetting,
   isAnchorEvidenceId,
   type ConflictSummary,
@@ -143,6 +144,7 @@ function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): Vo
 
 /** A file's time evidence, stored and derived, each compared with the one its place rests on; that one first. */
 function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Placement | undefined): EvidenceView[] {
+  const deviceClock = source.deviceId ? basis.resolvedTimeline.deviceClocks.get(source.deviceId) : undefined;
   return (basis.evidenceBySourceId.get(source.id) ?? [])
     .map((evidence) => ({
       id: evidence.id,
@@ -154,6 +156,8 @@ function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Pl
         evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken" || evidence.evidenceKind === "checked",
       derived: isAnchorEvidenceId(evidence.id),
       uncertaintyMs: evidence.uncertaintyMs,
+      observedPlainDateTimeMs: evidence.plainDateTimeMs,
+      deviceClockOffsetMs: getDeviceClockOffsetMs(evidence, deviceClock),
       compare: placement?.comparison.find((comparison) => comparison.evidenceId === evidence.id) ?? null,
     }))
     .sort((a, b) => Number(b.chosen) - Number(a.chosen));

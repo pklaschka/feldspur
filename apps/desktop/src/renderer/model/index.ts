@@ -42,7 +42,6 @@ export {
   findBasisFile,
   getEnteredPlainTimeString,
   getEvidenceInListOrder,
-  getEvidenceTimes,
   isEnteredTimeEvidence,
 } from "./placementEvidence.ts";
 export {

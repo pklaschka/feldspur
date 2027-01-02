@@ -201,6 +201,10 @@ export interface EvidenceView {
   /** Derived from an anchor, not stored. */
   derived: boolean;
   uncertaintyMs: number;
+  /** Date and time it states; for one read off the device's clock, as the device showed it. */
+  observedPlainDateTimeMs: number;
+  /** How far the device's clock runs ahead (negative: behind); 0 for a time not read off it, or while it is unsynced. */
+  deviceClockOffsetMs: number;
   /**
    * Comparison with the position used; null for sources without a comparison of their own (follow-up recording, part of
    * a page).

@@ -72,6 +72,7 @@ export const VIEW_WITH_ENTERED_TIMES: SessionView = {
         createEvidence(source, { id: "ev-v2-metadata", evidenceKind: "metadata", chosen: false, enabled: true }),
         {
           ...mistakenTime,
+          observedPlainDateTimeMs: mistakenPlainDateTimeMs,
           compare: {
             ...mistakenTime.compare!,
             startPlainDateTimeMs: mistakenPlainDateTimeMs,
@@ -275,22 +276,25 @@ function createEvidence(
 ): EvidenceView {
   const startPlainDateTimeMs = source.startPlainDateTimeMs!;
   const uncertaintyMs = given.evidenceKind === "metadata" ? 1000 : 60_000;
+  // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
+  const correctionMs = given.evidenceKind === "metadata" ? source.correctionMs : 0;
+  const observedPlainDateTimeMs = startPlainDateTimeMs - correctionMs;
   return {
     ...given,
     raw: "",
     own: given.evidenceKind !== "metadata",
     derived: false,
     uncertaintyMs,
+    observedPlainDateTimeMs,
+    deviceClockOffsetMs: 0 - correctionMs,
     compare: {
       evidenceId: given.id,
       evidenceKind: given.evidenceKind,
       startPlainDateTimeMs,
       uncertaintyMs,
-      // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
-      evidencePlainDateTimeMs:
-        given.evidenceKind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
+      evidencePlainDateTimeMs: observedPlainDateTimeMs,
       convertedFromUTC: false,
-      correctionMs: given.evidenceKind === "metadata" ? source.correctionMs : 0,
+      correctionMs,
       differenceMs: 0,
       allowedMs: uncertaintyMs,
       verdict: given.chosen ? "chosen" : "agrees",
