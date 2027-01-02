@@ -8,6 +8,7 @@ import { CuedMedia, StartLatency } from "../../../src/renderer/sound/cuedMedia.t
 import { getCorrectedPlaybackRate, SOUND_CORRECTION } from "../../../src/renderer/sound/driftCorrection.ts";
 import { JointStart } from "../../../src/renderer/sound/jointStart.ts";
 import { LeadingMedia } from "../../../src/renderer/sound/leadingMedia.ts";
+import { seekMediaElement } from "../../../src/renderer/sound/seekMediaElement.ts";
 
 /** A frame at 60 pictures per second, rounded. */
 const FRAME_DURATION_MS = 16;
@@ -32,6 +33,28 @@ describe("the tempo that corrects a drift", () => {
       typeof getCorrectedPlaybackRate
     >[0];
     expect(getCorrectedPlaybackRate(runningMediaPosition, SOUND_CORRECTION)).toBeCloseTo(playbackRate as number, 6);
+  });
+});
+
+describe("seeking", () => {
+  it("goes exactly to the point asked for while no other seek is under way", () => {
+    const medium = new MockMedium();
+    seekMediaElement(medium, 12);
+    seekMediaElement(medium, 12);
+    expect(medium.currentTime).toBe(12);
+  });
+
+  it("never sends an element back to the very point it is on its way to, which Chromium can lose", () => {
+    // Given: a file so slow that every seek overlaps the one before
+    const medium = new MockMedium({ loadDurationMs: 1000 });
+    // When: F9 and F8 in turn
+    const reachedSeconds = [12, 7, 12, 7, 12, 7].map((mediaSeconds) => {
+      seekMediaElement(medium, mediaSeconds);
+      return medium.currentTime;
+    });
+    // Then: every seek has a point of its own, at most a millisecond beside the one asked for
+    expect(new Set(reachedSeconds).size).toBe(reachedSeconds.length);
+    expect(reachedSeconds.map((seconds) => Math.round(seconds * 100) / 100)).toEqual([12, 7, 12, 7, 12, 7]);
   });
 });
 

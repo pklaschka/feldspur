@@ -3,6 +3,7 @@
  * that has no playback of its own: the element plays picture and sound itself, and this reports where it is.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { seekMediaElement } from "../../sound/index.ts";
 import type { VideoLightboxPlayback } from "./videoLightboxPlayback.ts";
 
 /** The playback of a `<video>` element: what the lightbox follows, and what its buttons and keys do. */
@@ -44,9 +45,8 @@ export function createVideoElementPlayback(): VideoElementPlayback {
     const { duration: durationSeconds } = attachedElement;
     const positionMediaSeconds = Math.max(0, positionMediaMs / SECOND_DURATION_MS);
     // A file that reports no length (a stream without an end) has no end to keep to; the browser goes as far as it can.
-    attachedElement.currentTime = Number.isFinite(durationSeconds)
-      ? Math.min(durationSeconds, positionMediaSeconds)
-      : positionMediaSeconds;
+    const endMediaSeconds = Number.isFinite(durationSeconds) ? durationSeconds : Infinity;
+    seekMediaElement(attachedElement, Math.min(endMediaSeconds, positionMediaSeconds));
     report();
   };
   return {

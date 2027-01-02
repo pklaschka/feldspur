@@ -1104,7 +1104,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const secondsUntilChosenLine = (entries[chosenLineIndex]?.time ?? positionSeconds) - positionSeconds;
     const isJustBeforeChosenLine = secondsUntilChosenLine > 0 && secondsUntilChosenLine <= FRAME_ROUNDING_SECONDS;
     state.time = clamp(isJustBeforeChosenLine ? positionSeconds + secondsUntilChosenLine : positionSeconds);
-    if (!state.missing && video.readyState > 0) video.currentTime = state.time;
+    seekVideo();
     keepInView();
     // Determine the current line; it does not scroll there yet.
     updateForPosition();
@@ -1141,11 +1141,21 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // Line someone chose (index in `entries`), −1 = none. Several lines can begin at the same time; the position alone
   // would always mean the last of them, and « could never get past it.
   let chosenLineIndex = -1;
+  let overlappingSeekCount = 0;
+  /**
+   * Puts the video at `state.time`. Chromium can lose a seek back to the point it is still on its way to, and the
+   * picture then stays as it was: seeks that overlap are kept a fraction of a millisecond apart.
+   */
+  function seekVideo() {
+    if (state.missing || video.readyState === 0) return;
+    if (video.seeking) overlappingSeekCount = (overlappingSeekCount + 1) % 10;
+    video.currentTime = state.time + (video.seeking ? overlappingSeekCount / 10_000 : 0);
+  }
   /** Jumps to position `seconds`. */
   function seek(seconds: number, { shouldFollow = false, lineIndex = -1 }: SeekOptions = {}) {
     state.time = clamp(seconds);
     chosenLineIndex = lineIndex;
-    if (!state.missing && video.readyState > 0) video.currentTime = state.time;
+    seekVideo();
     keepInView();
     // First determine the current line, then follow: otherwise the text scrolls to the previous line.
     updateForPosition();

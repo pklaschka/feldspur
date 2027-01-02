@@ -16,6 +16,7 @@ export { type CuableMediaElement, CuedMedia, type MediaTarget, StartLatency } fr
 export { type DriftCorrection, getCorrectedPlaybackRate, SOUND_CORRECTION } from "./driftCorrection.ts";
 export { JointStart } from "./jointStart.ts";
 export { LeadingMedia } from "./leadingMedia.ts";
+export { seekMediaElement } from "./seekMediaElement.ts";
 export {
   applyVolume,
   closeSharedAudioContext,

@@ -97,7 +97,7 @@ describe("the originals of a running montage", () => {
     montageMediaElements.update(createMontageMoment(8000), [], RUNNING, 4000);
     expect(audioElement.currentTime).toBe(cuedSeconds);
     montageMediaElements.showMoment(createMontageMoment(8000), [], PAUSED);
-    expect(audioElement.currentTime).toBe(8);
+    expect(audioElement.currentTime).toBeCloseTo(8, 3);
   });
 
   it.each`

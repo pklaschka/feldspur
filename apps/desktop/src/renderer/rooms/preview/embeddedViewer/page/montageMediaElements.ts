@@ -14,6 +14,7 @@ import {
   CuedMedia,
   JointStart,
   LeadingMedia,
+  seekMediaElement,
   setListeningGain,
   StartLatency,
 } from "../../../../sound/index.ts";
@@ -152,7 +153,7 @@ export class MontageMediaElements {
     )) {
       const wantedSeconds = runningOriginal.atMediaMs / SECOND_DURATION_MS;
       if (Math.abs(mediaElement.currentTime - wantedSeconds) > PAUSED_DRIFT_SECONDS)
-        mediaElement.currentTime = wantedSeconds;
+        seekMediaElement(mediaElement, wantedSeconds);
     }
     for (const cuedMedia of this.#cuedMediaByElement.values()) cuedMedia.stop();
   }

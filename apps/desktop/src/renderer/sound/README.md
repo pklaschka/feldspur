@@ -4,13 +4,14 @@ Wie laut eine Aufnahme klingt und wie mehrere Aufnahmen im Gleichlauf bleiben, o
 eingebetteten Viewers (`rooms/preview/embeddedViewer/page`) spielt damit, und sie läuft in einem eigenen Rahmen und darf
 beides nicht laden.
 
-| Datei                | Was sie tut                                                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `volumeRouting.ts`   | die Lautstärke einer Aufnahme als Knoten von Web Audio (`applyVolume`), die Lautstärke beim Abhören (`setListeningGain`)             |
-| `cuedMedia.ts`       | ein Medienelement, das an seiner Stelle vorgemerkt steht (`CuedMedia`), und wie lange es bis zum ersten Ton braucht (`StartLatency`) |
-| `jointStart.ts`      | gemeinsamer Start mehrerer Elemente (`JointStart`)                                                                                   |
-| `leadingMedia.ts`    | die Aufnahme, nach der sich die Marke und die übrigen richten (`LeadingMedia`)                                                       |
-| `driftCorrection.ts` | Ausgleich einer Abweichung über das Tempo (`getCorrectedPlaybackRate`)                                                               |
+| Datei                 | Was sie tut                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `volumeRouting.ts`    | die Lautstärke einer Aufnahme als Knoten von Web Audio (`applyVolume`), die Lautstärke beim Abhören (`setListeningGain`)             |
+| `cuedMedia.ts`        | ein Medienelement, das an seiner Stelle vorgemerkt steht (`CuedMedia`), und wie lange es bis zum ersten Ton braucht (`StartLatency`) |
+| `jointStart.ts`       | gemeinsamer Start mehrerer Elemente (`JointStart`)                                                                                   |
+| `leadingMedia.ts`     | die Aufnahme, nach der sich die Marke und die übrigen richten (`LeadingMedia`)                                                       |
+| `seekMediaElement.ts` | an eine Stelle springen, auch mehrmals schnell nacheinander (`seekMediaElement`)                                                     |
+| `driftCorrection.ts`  | Ausgleich einer Abweichung über das Tempo (`getCorrectedPlaybackRate`)                                                               |
 
 ## Gleichlauf
 

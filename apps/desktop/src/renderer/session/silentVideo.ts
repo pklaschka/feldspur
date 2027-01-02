@@ -1,4 +1,4 @@
-import { type DriftCorrection, getCorrectedPlaybackRate } from "../sound/index.ts";
+import { type DriftCorrection, getCorrectedPlaybackRate, seekMediaElement } from "../sound/index.ts";
 
 /** Where a silent video should be. */
 export interface SilentVideoTarget {
@@ -35,7 +35,7 @@ export function keepSilentVideoInStep(
 ): void {
   const driftSeconds = video.currentTime - positionMediaSeconds;
   const isFarOff = Math.abs(driftSeconds) > MAX_SILENT_VIDEO_DRIFT_SECONDS;
-  if (isFarOff) video.currentTime = positionMediaSeconds;
+  if (isFarOff) seekMediaElement(video, positionMediaSeconds);
   const isCorrectable = isPlaying && !isFarOff && !video.paused;
   const correctedPlaybackRate = isCorrectable
     ? getCorrectedPlaybackRate(

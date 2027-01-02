@@ -7,6 +7,7 @@
  */
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import { getPlainDateTimeMsAtMediaMs, isRecordingCovering, type PlayableRecording } from "../../../model/index.ts";
+import { seekMediaElement } from "../../../sound/index.ts";
 import { AudioSourcePlayer, type PicturePosition } from "./audioSourcePlayer.ts";
 import type { RecordingMediaPlayerOptions, RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
@@ -183,7 +184,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#positionMediaMs = this.#clampToRecording(positionMediaMs);
     this.#listeningStartMediaMs = Math.min(this.#listeningStartMediaMs, this.#positionMediaMs);
     if (this.#mediaElement && this.#mediaStatus === "ready")
-      this.#mediaElement.currentTime = this.#positionMediaMs / SECOND_DURATION_MS;
+      seekMediaElement(this.#mediaElement, this.#positionMediaMs / SECOND_DURATION_MS);
     this.#startAgain();
     this.#refresh();
   }
@@ -376,10 +377,8 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#mediaStatus = "ready";
     if (Number.isFinite(mediaElement.duration))
       this.#mediaDurationMs = Math.round(mediaElement.duration * SECOND_DURATION_MS);
-    this.#positionMediaMs = this.#clampToRecording(this.#positionMediaMs);
-    mediaElement.currentTime = this.#positionMediaMs / SECOND_DURATION_MS;
     mediaElement.playbackRate = this.#playbackRate;
-    this.#refresh();
+    this.#moveTo(this.#positionMediaMs);
   }
 
   #giveUpMediaElement = (): void => {

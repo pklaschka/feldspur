@@ -6,6 +6,7 @@
  */
 import { SECOND_DURATION_MS, toMilliseconds, type MonotonicMs } from "@feldspur/core/time";
 import { getCorrectedPlaybackRate, MAX_SOUND_DRIFT_SECONDS, SOUND_CORRECTION } from "./driftCorrection.ts";
+import { seekMediaElement } from "./seekMediaElement.ts";
 
 /** What is needed of a media element. `HTMLAudioElement` and `HTMLVideoElement` fit; a test hands in its own. */
 export type CuableMediaElement = Pick<
@@ -117,7 +118,7 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
     this.#cuedMediaSeconds = mediaSeconds;
     this.#cuedAtMonotonicMs = nowMonotonicMs;
     this.#lastLoadSeconds = null;
-    if (this.mediaElement.currentTime !== mediaSeconds) this.mediaElement.currentTime = mediaSeconds;
+    if (this.mediaElement.currentTime !== mediaSeconds) seekMediaElement(this.mediaElement, mediaSeconds);
   }
 
   /** Starts it from its cue now, loaded or not. */
