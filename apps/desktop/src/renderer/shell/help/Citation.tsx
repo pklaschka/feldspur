@@ -7,8 +7,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useRef } from "react";
-import type { CitationInfo } from "../../../shared/api/index.ts";
-import { ALL_VERSIONS_DOI, getCitationParts, type CitationInput } from "../../../shared/citation.ts";
+import { getCitationInput, getCitationParts, type CitationInput } from "../../../shared/citation.ts";
 import { HELP_COMMANDS } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { getCitationQuery, usePlatform } from "../../platform/index.ts";
@@ -110,13 +109,4 @@ function useCitationLookupMutation(onFound: () => void): LookupMutation {
       onFound();
     },
   });
-}
-
-/** What the citation names: version, release date, and the DOI of this version or, until it is known, of all. */
-function getCitationInput(citationInfo: CitationInfo): CitationInput {
-  return {
-    version: citationInfo.version,
-    releasePlainDateString: citationInfo.releasePlainDateString,
-    doi: citationInfo.versionDoi?.doi ?? ALL_VERSIONS_DOI,
-  };
 }

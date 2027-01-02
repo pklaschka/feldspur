@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../../../src/shared/api/index.ts";
 import { MontagePlayheadController } from "../../../../src/renderer/rooms/preview/embeddedViewer/page/montagePlayheadController.ts";
-import { getMontageMomentAt } from "../../../../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
+import { getMontageMomentAt } from "../../../../src/renderer/rooms/preview/model/montageMoment.ts";
 
 describe("playhead of the montage player", () => {
   it("stands at the start, paused, until it is started", () => {

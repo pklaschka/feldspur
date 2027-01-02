@@ -7,7 +7,12 @@
 import { type PlainDateTimeMs, toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api/index.ts";
 import type { TranscriptionSearchMark } from "../../rooms/transcription/index.ts";
-import { normalizeForComparing, parsePlainTimeStringRange, splitNormalizedWords } from "../../model/index.ts";
+import {
+  hasTranscriptionSheet,
+  normalizeForComparing,
+  parsePlainTimeStringRange,
+  splitNormalizedWords,
+} from "../../model/index.ts";
 import type { JumpTargetKind, JumpTargetSearch } from "./jumpTarget.ts";
 
 /** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
@@ -146,7 +151,7 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
     })),
   imageDescription: (sessionView) =>
     sessionView.sources
-      .filter((source) => source.imageDescription !== "" && isDescribable(sessionView, source))
+      .filter((source) => source.imageDescription !== "" && hasTranscriptionSheet(source, sessionView))
       .map((source) => ({
         kind: "imageDescription",
         source: source.id,
@@ -290,11 +295,6 @@ export function searchSessions(
     hitGroups.push({ sessionId: session.id, hits: sessionHits.hits, total: sessionHits.total });
   }
   return { groups: hitGroups, total };
-}
-
-/** Whether “Transkription” has a sheet for the image: a photo, or an image kept as context, but no diary scan. */
-function isDescribable(sessionView: SessionView, image: SessionView["sources"][number]) {
-  return image.sourceKind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
 }
 
 /**

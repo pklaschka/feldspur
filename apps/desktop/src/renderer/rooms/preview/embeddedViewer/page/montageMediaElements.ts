@@ -1,13 +1,13 @@
 /**
  * The media elements of the montage player: the originals themselves, kept in step with the player's
  * playhead. The `<video>` elements (one per cell) and `<audio>` elements are reused; which original runs in which of
- * them follows from the moment of the montage (`montageMoment.ts`).
+ * them follows from the moment of the montage (`model/montageMoment.ts`).
  */
 import { SECOND_DURATION_MS, type MonotonicMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
 import { assignElements } from "./assignElements.ts";
-import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";
+import type { MontageMoment, RunningOriginal } from "../../model/index.ts";
 import {
   applyVolume,
   closeSharedAudioContext,

@@ -1,5 +1,5 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
-import type { RunningOriginal } from "./montageMoment.ts";
+import type { RunningOriginal } from "../../model/index.ts";
 
 /**
  * Gives each running original a media element: the one that plays it already, else a free one, so an original that runs

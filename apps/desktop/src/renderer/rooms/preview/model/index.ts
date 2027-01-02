@@ -7,7 +7,9 @@ export {
   getTimelineRoomAddress,
 } from "./editAddress.ts";
 export { getEmbeddedViewerSources, getLoadKey } from "./embeddedViewerLoad.ts";
+export { getMontageMomentAt, type MontageMoment, type RunningOriginal } from "./montageMoment.ts";
 export { getMontageMsAtPlainDateTimeMs } from "./montagePosition.ts";
+export { getOverlayFrameAt } from "./overlayFrameAt.ts";
 export {
   findSessionTranscriptEntryIndexAt,
   getViewAtPlainDateTimeMs,

@@ -55,7 +55,7 @@ import { handleUndoableChange } from "./undoable.ts";
 import { estimateMontageBytesPerHour, getExportFileKind, getMontageFormat, isSamePath } from "@feldspur/media";
 import { getCitationInfo } from "../project/index.ts";
 import { formatSoftwareLine } from "../../shared/methods-table.ts";
-import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
+import { getCitationInput } from "../../shared/citation.ts";
 import { createBugError } from "@feldspur/core/errors";
 import { getSessionPreview, logImageRefJPEGFailure } from "../preview/index.ts";
 import { requireStillOpen, requireStore, runWhileOpen } from "../open-project.ts";
@@ -241,15 +241,10 @@ async function exportSessionAsRequested(
  * Feldspur), without network.
  */
 function getSoftwareInfo(): { software: string; softwareRef: { version: string; url: string } } {
-  const citation = getCitationInfo();
-  const doi = citation.versionDoi?.doi ?? ALL_VERSIONS_DOI;
+  const citationInput = getCitationInput(getCitationInfo());
   return {
-    software: formatSoftwareLine({
-      version: citation.version,
-      releasePlainDateString: citation.releasePlainDateString,
-      doi,
-    }),
-    softwareRef: { version: citation.version, url: `https://doi.org/${doi}` },
+    software: formatSoftwareLine(citationInput),
+    softwareRef: { version: citationInput.version, url: `https://doi.org/${citationInput.doi}` },
   };
 }
 

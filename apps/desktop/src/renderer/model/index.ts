@@ -22,6 +22,7 @@ export {
   areEpisodesProvisional,
   getContextChoice,
   getTimedNeighbours,
+  hasTranscriptionSheet,
   isRecording,
 } from "./fileTasks.ts";
 export {
