@@ -378,7 +378,7 @@ try {
             stage: toBox(video.parentElement!),
             footer: toBox(dialog.querySelector("footer")!),
             seekBar: toBox(dialog.querySelector("[role='slider']")!),
-            pictureAspectRatio: video.videoWidth / video.videoHeight,
+            objectFit: getComputedStyle(video).objectFit,
           };
         });
         console.log(`video lightbox in ${windowSize.width} × ${windowSize.height}: ${JSON.stringify(measured)}`);
@@ -389,8 +389,11 @@ try {
           video.left >= stage.left - 0.5 &&
           video.right <= stage.right + 0.5;
         if (!isWithinStage) throw new Error(`The video is cut: ${JSON.stringify(measured)}`);
-        if (Math.abs(video.width / video.height - measured.pictureAspectRatio) > 0.01)
+        // The element is as large as the stage; only `contain` then shows the picture whole and in its proportions.
+        if (measured.objectFit !== "contain")
           throw new Error(`The video is distorted or cropped: ${JSON.stringify(measured)}`);
+        if (Math.abs(video.width - stage.width) > 0.5 || Math.abs(video.height - stage.height) > 0.5)
+          throw new Error(`The video does not fill its stage: ${JSON.stringify(measured)}`);
         if (footer.bottom > measured.windowSize.height + 0.5 || seekBar.top < stage.bottom - 0.5)
           throw new Error(`Seek bar or buttons are out of sight: ${JSON.stringify(measured)}`);
       }
