@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../../../src/shared/api/index.ts";
-import { getMontageMomentAt } from "../../../../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
+import { getMontageMomentAt } from "../../../../src/renderer/rooms/preview/model/montageMoment.ts";
 import {
   formatRecordingTag,
   MontageStage,

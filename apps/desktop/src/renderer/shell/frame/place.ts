@@ -134,6 +134,7 @@ function findTimelineTaskOfPath(path: string): TimelineTaskId | undefined {
   return TIMELINE_TASK_IDS.find((taskId) => TIMELINE_TASK_PATHS[taskId] === path);
 }
 
+// not-model: the addresses are the router's, and `findPlace` above reads the same ones back
 /** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */
 function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
   if (lastPlace.kind === "overview") return { pathname: "/overview", search: {} };

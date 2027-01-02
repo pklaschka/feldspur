@@ -1,11 +1,11 @@
 /**
  * What the montage shows at one of its positions, worked out from the shots the main process plans
  * (`packages/media/src/montage/montage-preview.ts`, the same plan as the montage video). Pure functions; the preview sets
- * its tags over the picture from the result (`rooms/preview/embeddedViewer/page/montageStage.ts`).
+ * its tags over the picture from the result (`embeddedViewer/page/montageStage.ts`).
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { OverlayFrame } from "@feldspur/media";
-import type { MontagePreviewMedia, MontagePreviewShot } from "../../shared/api/index.ts";
+import type { MontagePreviewMedia, MontagePreviewShot } from "../../../../shared/api/index.ts";
 
 /**
  * The overlay at a position of the montage, as in the montage video: by whole seconds from the start of the shot. The

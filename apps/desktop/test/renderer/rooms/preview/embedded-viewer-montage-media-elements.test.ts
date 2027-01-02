@@ -9,7 +9,7 @@ import {
   MontageMediaElements,
   type MontagePlaybackState,
 } from "../../../../src/renderer/rooms/preview/embeddedViewer/page/montageMediaElements.ts";
-import type { MontageMoment } from "../../../../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
+import type { MontageMoment } from "../../../../src/renderer/rooms/preview/model/montageMoment.ts";
 
 const RUNNING: MontagePlaybackState = {
   isPlaying: true,

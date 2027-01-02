@@ -12,9 +12,9 @@
 import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "@feldspur/media/clock-word";
 import { getMontageLayout, getVideoTiles, MAX_TILES, type Box, type MontageLayout } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../../../../shared/api/index.ts";
-import { createMomentFormatter, getOverlayFrameAt } from "../../../../montage/index.ts";
+import { createMomentFormatter } from "../../../../montage/index.ts";
 import { ORIGINAL_PROBLEMS, type OriginalProblem, type StageCell } from "./montageMediaElements.ts";
-import type { MontageMoment } from "./montageMoment.ts";
+import { getOverlayFrameAt, type MontageMoment } from "../../model/index.ts";
 
 /** What the tag of the montage ID explains (design: its `title`). */
 const MONTAGE_ID_EXPLANATION =

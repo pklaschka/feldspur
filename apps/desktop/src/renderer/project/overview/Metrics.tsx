@@ -7,7 +7,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { CitationInfo, OverviewSession } from "../../../shared/api/index.ts";
-import { ALL_VERSIONS_DOI } from "../../../shared/citation.ts";
+import { getCitationInput } from "../../../shared/citation.ts";
 import {
   getMaterialTable,
   METHODS_HANDBOOK_URL,
@@ -58,11 +58,7 @@ export function Metrics(props: {
   const { chosenSessions, sessionCount, citationInfo } = props;
   const chosenCount = chosenSessions.length;
   const methodsTables = [getMaterialTable([...chosenSessions]), getOutputTable([...chosenSessions])];
-  const softwareLine = formatSoftwareLine({
-    version: citationInfo.version,
-    releasePlainDateString: citationInfo.releasePlainDateString,
-    doi: citationInfo.versionDoi?.doi ?? ALL_VERSIONS_DOI,
-  });
+  const softwareLine = formatSoftwareLine(getCitationInput(citationInfo));
   const { copyTables, shownCopyOutcome } = useMethodsTablesCopy(chosenSessions, methodsTables, softwareLine);
   return (
     <Sheet

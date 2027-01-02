@@ -210,6 +210,7 @@ function ContinuationDialog({ source, sessionView, onChange, ...dialogProps }: F
   );
 }
 
+// not-model: the fields of a `ChoiceDialog` choice, which only the dialogs here fill
 /** A file as a choice names it: short label and file name. */
 function toFileChoice(source: SourceView) {
   return { value: source.id, label: source.label, description: source.fileName };

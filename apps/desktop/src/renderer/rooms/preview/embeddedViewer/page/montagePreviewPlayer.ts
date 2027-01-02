@@ -16,7 +16,7 @@ import {
   type MontageSoundSettings,
   type UpcomingMontageMoment,
 } from "./montageMediaElements.ts";
-import { getMontageMomentAt, type MontageMoment } from "./montageMoment.ts";
+import { getMontageMomentAt, type MontageMoment } from "../../model/index.ts";
 import { MontagePlayheadController } from "./montagePlayheadController.ts";
 import { MontageStage } from "./montageStage.ts";
 import { createVideoStandIn } from "./videoStandIn.ts";

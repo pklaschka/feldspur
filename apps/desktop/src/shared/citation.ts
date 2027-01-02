@@ -6,6 +6,7 @@
  * from the built app (the release workflow sets them, see scripts/release.ts).
  */
 import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
+import type { CitationInfo } from "./api/index.ts";
 
 /** A piece of citation text; `italic` for the title (APA), `doi` for the highlighted DOI. */
 export interface CitationPart {
@@ -58,6 +59,15 @@ export function formatCitation(format: CitationFormat, citation: CitationInput):
   return getCitationParts(format, citation)
     .map((citationPart) => citationPart.text)
     .join("");
+}
+
+/** What the citation names: version, release date, and the DOI of this version or, until it is known, of all. */
+export function getCitationInput(citationInfo: CitationInfo): CitationInput {
+  return {
+    version: citationInfo.version,
+    releasePlainDateString: citationInfo.releasePlainDateString,
+    doi: citationInfo.versionDoi?.doi ?? ALL_VERSIONS_DOI,
+  };
 }
 
 export function getDoiUrl(doi: string) {

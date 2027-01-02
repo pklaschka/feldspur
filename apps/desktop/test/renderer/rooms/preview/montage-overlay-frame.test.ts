@@ -8,7 +8,7 @@ import {
   findShotIndexAt,
   getMontagePreviewMediaBySourceId,
 } from "../../../../src/renderer/model/playback/montageShots.ts";
-import { getOverlayFrameAt } from "../../../../src/renderer/montage/overlayFrameAt.ts";
+import { getOverlayFrameAt } from "../../../../src/renderer/rooms/preview/model/overlayFrameAt.ts";
 
 const CARD = createShot({ fromMontageMs: 0, toMontageMs: 3000, kind: "card", startPlainDateTimeMs: 1_000_000 });
 const EPISODE = createShot({ fromMontageMs: 3000, toMontageMs: 63_000 });

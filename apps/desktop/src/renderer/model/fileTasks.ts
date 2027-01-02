@@ -63,6 +63,14 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
   return hasDatedDiaryEntries ? "dated" : "offer";
 }
 
+/** Whether “Transkription” has a sheet for an image: a photo, or an image kept as context, but no diary scan. */
+export function hasTranscriptionSheet(
+  image: Pick<SourceView, "id" | "sourceKind">,
+  sessionView: Pick<SessionView, "context">,
+): boolean {
+  return image.sourceKind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
+}
+
 /**
  * Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is the noted-at time of
  * its entries.

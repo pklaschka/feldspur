@@ -1,8 +1,7 @@
 # Modul `montage`
 
-**Wofür:** was die Montage an einer Stelle zeigt, gerechnet aus dem Ablauf, den der Hauptprozess plant
-(`packages/media/src/montage/montage-preview.ts`, derselbe Plan wie beim Montagevideo). Die Vorschau setzt daraus ihre
-Schildchen über das Bild; für die Ausgabe zeichnet das Modul die Leisten des Montagevideos.
+**Wofür:** die Leisten des Montagevideos zeichnen, und der Moment als Text, gleich in Vorschau und Montagevideo. Was
+die Montage an einer Stelle zeigt, rechnet das Modell der Vorschau (`rooms/preview/model/overlayFrameAt.ts`).
 
 **Warum ein eigenes Modul:** Die Seite im Rahmen der Vorschau (`rooms/preview/embeddedViewer/page`) ist ein eigenes
 Dokument ohne React. Über die Tür von `session` lüde sie die Stylesheets aller Bausteine dort mit. `montage` bindet
@@ -11,15 +10,11 @@ einbinden (`feldspur/module-boundaries`, Tabelle in `../README.md`).
 
 | Datei                              | Aufgabe                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `overlayFrameAt.ts`                | die Einblendung an einer Stelle (`getOverlayFrameAt`)                                                  |
 | `momentText.ts`                    | Tag, Uhrzeit und Zeitzone eines Moments (`createMomentFormatter`), gleich in Vorschau und Montagevideo |
 | `montageOverlayPNGs.ts`            | die Leisten als PNG, eins je Moment (`renderMontageOverlayPNGs`)                                       |
 | `montageOverlay.ts`                | zeichnet die Leisten auf ein Canvas (`createMontageOverlayPainter`)                                    |
 | `canvasText.ts`, `overlayStyle.ts` | Text auf dem Canvas kürzen und umbrechen; Farben und Schrift aus den Tokens                            |
 | `index.ts`                         | die Tür                                                                                                |
-
-`getOverlayFrameAt(montagePreviewShot, montageMs)` liefert Uhrzeit, Art des Abschnitts, die laufenden Videos und die
-Tonquellen ohne eigenes Bild, in ganzen Sekunden ab Beginn des Abschnitts wie im Montagevideo.
 
 **Leisten des Montagevideos:** `renderMontageOverlayPNGs(overlayHeader, overlayFrames, montageFormat)` lädt zuerst die
 Schrift (ein Canvas wartet nicht auf sie) und zeichnet dann Tag, Uhrzeit und Zeitzone, Episode, Einsatz, Montage-ID, die
