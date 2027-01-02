@@ -144,7 +144,19 @@ export default defineConfig({
           "feldspur/key-names": "error",
           "feldspur/effect-comment": "error",
           "feldspur/semantic-elements": "error",
+          "feldspur/model-functions": "error",
         },
+      },
+      {
+        // Example data: functions that make up sessions for the gallery and the stand-in of the main process.
+        files: ["apps/desktop/src/renderer/gallery/**", "apps/desktop/src/renderer/platform/mocks/**"],
+        rules: { "feldspur/model-functions": "off" },
+      },
+      {
+        // Functions that format take the values they write, not the whole project (AGENTS.md, “Funktions-Durchgang”).
+        // In the packages, `format…` also names the writers of whole documents, which do read the project.
+        files: ["apps/*/src/**"],
+        rules: { "feldspur/format-values": "error" },
       },
       {
         // Accessibility of the markup, before axe sees it in the gallery (`vp run gallery`). Every jsx-a11y rule of

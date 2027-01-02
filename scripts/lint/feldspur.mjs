@@ -22,6 +22,7 @@ import {
   runsEverywhere,
   sharedImportProblem,
 } from "./import-levels.mjs";
+import { belongsInModel, findWholeDataParameter, listMovableFunctions } from "./model-functions.mjs";
 import { findModuleFunctionConstants } from "./module-functions.mjs";
 import { checkModuleOrder } from "./module-order.mjs";
 
@@ -157,6 +158,56 @@ const rules = {
               message: `\`${identifier.name}\` makes a model depend on the place it runs in, but a model holds types and pure functions. Instead take the value as a parameter.`,
             });
           }
+        },
+      };
+    },
+  },
+
+  "model-functions": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const file = context.filename.replaceAll("\\", "/");
+      if (!inRenderer(context)) return {};
+      return {
+        "Program:exit"() {
+          const { sourceCode } = context;
+          for (const functionNode of listMovableFunctions(file, sourceCode)) {
+            if (!belongsInModel(file, sourceCode, functionNode)) continue;
+            if (isExplainedAbove(sourceCode, functionNode, "not-model")) continue;
+            context.report({
+              node: functionNode.id,
+              message: `\`${functionNode.id.name}\` is a pure function about the data, so it belongs in a model, where the next one who asks the same finds it: in the \`model\` folder of its unit, or in \`renderer/model\` if nothing in it is specific to the unit. If a module may not import the model (\`ui\`, \`i18n\`), its caller passes the answer in. If it has to stay, say why above it: \`// not-model: <why>\` (AGENTS.md, “Funktions-Durchgang”).`,
+            });
+          }
+        },
+      };
+    },
+  },
+
+  "format-values": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      return {
+        FunctionDeclaration(node) {
+          const parameter = findWholeDataParameter(node);
+          if (!parameter) return;
+          context.report({
+            node: parameter,
+            message: `\`${node.id.name}\` takes everything there is to write a few values. Give it only what it writes (\`fileLabels\`) and look that up where it is called; then it is pure, can be in a model or in \`shared\`, and is not written a second time elsewhere.`,
+          });
+        },
+      };
+    },
+  },
+
+  // Off in `vite.config.ts`: a list for the review (`scripts/review/functions-for-review.ts`), not a finding.
+  "movable-function": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      return {
+        "Program:exit"() {
+          for (const node of listMovableFunctions(context.filename.replaceAll("\\", "/"), context.sourceCode))
+            context.report({ node, message: node.id.name });
         },
       };
     },

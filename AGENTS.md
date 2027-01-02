@@ -652,6 +652,26 @@ nicht, dass er sie nicht sagt. Darum liest vor Zuris Review jemand nur die Namen
 Kein Name ist ausgenommen, weil er neu, gerade umbenannt oder schon einmal geprüft ist; nur Namen, die Zuri selbst
 gewählt hat, bleiben. Ein zweiter, kleiner Durchgang prüft Typen (erlauben sie Kombinationen, die es nicht gibt?).
 
+## Funktions-Durchgang
+
+Eine reine Funktion am falschen Ort findet niemand, der dieselbe Antwort braucht, und sie entsteht ein zweites Mal. Die
+klaren Fälle meldet Lint: `feldspur/model-functions` (eine Funktion der Oberfläche, die nur aus Daten des Einsatzes
+rechnet, oder eine Ja-Nein-Frage in `i18n`) und `feldspur/format-values` (eine `format…`-Funktion, die das ganze Projekt
+statt ihrer Werte nimmt). Den Rest entscheidet vor Zuris Review ein Hilfsagent, der den Code nicht geschrieben hat:
+
+1. `vpx scripts/review/functions-for-review.ts <Ordner>` schreibt `functions.md`: jede neue oder geänderte Funktion, die
+   in einem Modell liegen könnte und es nicht tut, mit den ähnlichsten Funktionen im übrigen Code. Aus dem Modell eines
+   Raums nennt es die, die nichts von ihrem Raum brauchen.
+2. Zu jeder beantwortet er vier Fragen:
+   - Gibt es sie schon? Die ähnlichen Funktionen öffnen und vergleichen; zwei, die dasselbe tun, werden eine.
+   - Nimmt sie mehr, als sie braucht? Wer Namen auflistet, bekommt Namen, nicht den Store. (#453, `formatFileLabels`)
+   - Sagt sie etwas über die Sache oder darüber, wie sie gezeigt wird? Was gilt, gehört ins Modell. Sätze, Kennungen
+     von Elementen und der Umgang eines Stores mit seinem Zustand bleiben, wo sie sind. (#453, `isClockRight`)
+   - Wer könnte dieselbe Frage stellen? Steckt nichts vom Raum darin, liegt sie in `renderer/model`; braucht sie auch
+     der Hauptprozess, in `apps/desktop/src/shared`. (#453, `getSourcesByIds`)
+3. Was umziehen soll, zieht im selben PR um. Eine Ausnahme von `feldspur/model-functions` steht über der Funktion:
+   `// not-model: <warum>`.
+
 ## Kommentar-Durchgang
 
 Die Lint-Regel kennt nur einzelne Wörter. Ob ein Kommentar verständlich ist, merkt nur, wer ihn nicht geschrieben hat.

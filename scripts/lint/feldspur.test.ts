@@ -176,6 +176,33 @@ describe("Run in Oxlint", () => {
       "rooms/a/nested.ts": `import "./inner/file.ts";\n// door: the door would bring Node along\nimport "./inner/other.ts";\n`,
       // Reported all the same: the reason only opens doors, one room still must not import another.
       "rooms/a/excused.ts": `// door: the other room has what is needed\nimport "../b/file.ts";\n`,
+      // Reported: both questions about the session's data, the second through a helper of the file. Allowed: the one that
+      // gives its reason, the one with a text, the one that keeps a memory, the type guard and the one that only draws.
+      "rooms/a/questions.ts": `import { msg } from "@lingui/core/macro";
+import type { SourceView } from "../../../shared/api/index.ts";
+const SEEN = new Map<string, boolean>();
+export function isPhoto(source: SourceView) { return source.sourceKind === "photo"; }
+export function countPhotos(sources: readonly SourceView[]) { return sources.filter(isPhoto).length; }
+// not-model: only this list asks
+export function isFirst(source: SourceView) { return source.label === "A-01"; }
+export function getKindText(source: SourceView) { return source.sourceKind === "photo" ? msg\`Foto\` : msg\`Datei\`; }
+export function wasSeen(source: SourceView) { return SEEN.get(source.id) ?? false; }
+export function isSource(value: unknown): value is SourceView { return typeof value === "object"; }
+export function getWidth(pixels: number) { return pixels * 2; }
+`,
+      "rooms/a/model/question.ts": `import type { SourceView } from "../../../../shared/api/index.ts";
+export function isPhoto(source: SourceView) { return source.sourceKind === "photo"; }
+`,
+      // Reported: the question. Allowed: how something is written.
+      "i18n/clock.ts": `export function isClockRight(offsetMs: number) { return offsetMs === 0; }
+export function formatOffset(offsetMs: number) { return String(offsetMs); }
+`,
+      // Reported: the whole store for a few labels. Allowed: the labels, and a whole store for something else.
+      "rooms/a/labels.ts": `import type { ProjectStore } from "@feldspur/core";
+export function formatLabels(store: ProjectStore, ids: string[]) { return ids.map((id) => store.getSource(id).label).join(); }
+export function formatLabelTexts(labels: string[]) { return labels.join(); }
+export function getLabels(store: ProjectStore, ids: string[]) { return ids.map((id) => store.getSource(id).label); }
+`,
       // One more than the limit of 30, the stylesheet and the file Oxlint does not check included; one file reports.
       ...createFiles("many", 29),
       "many/A.module.css": "",
@@ -551,6 +578,9 @@ ${big}`,
       writeFileSync(path, text);
     }
     const rules = [
+      "model-functions",
+      "format-values",
+      "movable-function",
       "module-boundaries",
       "no-folder-circles",
       "shared-files",
@@ -632,6 +662,12 @@ ${big}`,
     ${"everywhere.shared.ts"}    | ${"shared-files"}             | ${3}
     ${"place.ts"}                | ${"shared-files"}             | ${1}
     ${"idea.ts"}                 | ${"model-files"}              | ${4}
+    ${"questions.ts"}            | ${"model-functions"}          | ${2}
+    ${"question.ts"}             | ${"model-functions"}          | ${0}
+    ${"clock.ts"}                | ${"model-functions"}          | ${1}
+    ${"labels.ts"}               | ${"format-values"}            | ${1}
+    ${"questions.ts"}            | ${"movable-function"}         | ${6}
+    ${"question.ts"}             | ${"movable-function"}         | ${1}
     ${"file-01.ts"}              | ${"max-folder-files"}         | ${1}
     ${"file-02.ts"}              | ${"max-folder-files"}         | ${0}
     ${"file-01.ts"}              | ${"recommended-folder-files"} | ${2}
