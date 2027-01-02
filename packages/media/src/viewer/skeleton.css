@@ -1303,17 +1303,10 @@ svg.no-shrink {
 .kind-diary .line-title {
   color: var(--session-transcript-diary-color);
 }
-.kind-sync {
-  --line-kind-color: var(--session-transcript-sync-color);
-}
-.kind-sync .line-title {
-  color: var(--session-transcript-sync-color);
-}
 .kind-end {
   --line-kind-color: var(--muted);
 }
 .kind-start,
-.kind-sync,
 .kind-end {
   font-size: 0.92em;
   color: var(--ink-2);
@@ -1515,7 +1508,6 @@ svg.no-shrink {
 .transcript.no-diary .kind-diary,
 .transcript.no-photo .kind-photo,
 .transcript.no-tech .kind-start,
-.transcript.no-tech .kind-sync,
 .transcript.no-tech .kind-card {
   display: none;
 }
@@ -1728,20 +1720,6 @@ dialog::backdrop {
   margin-top: 10px;
   color: var(--ink-2);
   max-width: 80ch;
-}
-.keyboard-shortcut-list {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 18px;
-  align-items: baseline;
-  margin: 0;
-}
-.keyboard-shortcut-list dt {
-  white-space: nowrap;
-}
-.keyboard-shortcut-list dd {
-  margin: 0;
-  color: var(--ink-2);
 }
 kbd {
   font:

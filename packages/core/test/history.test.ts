@@ -522,7 +522,7 @@ describe("deleting a session", () => {
     store.updateSource(video.id, { continuesSourceId: source.id });
     store.addAnchor({
       sessionId: session.id,
-      kind: "clap",
+      kind: "sharp-sound",
       a: { sourceId: source.id, atMediaMs: 10_000 },
       b: { sourceId: video.id, atMediaMs: 5_000 },
     });

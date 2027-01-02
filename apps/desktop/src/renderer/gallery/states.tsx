@@ -183,6 +183,12 @@ export const STATES: readonly GalleryState[] = [
     render: showHelp(`/session/${SESSION_ID}/timeline`, '[aria-keyshortcuts="F1"]'),
   },
   {
+    id: "help-keys-preview",
+    group: "shell",
+    title: "All keys (F1) in the room “Vorschau”: the four sections of the exported HTML file",
+    render: showHelp(`/session/${SESSION_ID}/preview`, '[aria-keyshortcuts="F1"]'),
+  },
+  {
     id: "cite",
     design: "zitieren",
     group: "shell",

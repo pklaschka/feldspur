@@ -179,6 +179,17 @@ try {
     await page.getByRole("heading", { name: "Motiv 1 von 1 · Foto 2 von 2" }).waitFor();
     const imageDescription = await page.getByRole("textbox", { name: "Bildbeschreibung" }).inputValue();
     if (imageDescription !== IMAGE_DESCRIPTION) throw new Error(`Description of the stack: ${imageDescription}`);
+    // When undo and redo are pressed without a click anywhere, then they act on the stack and not on the text field
+    await page.keyboard.press("Control+Z");
+    await page.getByRole("heading", { name: "Motiv 2 von 2", exact: true }).waitFor();
+    // The sheet shows the undone state a moment before the history offers the step again.
+    await page
+      .locator("header")
+      .getByRole("button", { name: /^Wiederholen/, disabled: false })
+      .first()
+      .waitFor();
+    await page.keyboard.press("Control+Shift+Z");
+    await page.getByRole("heading", { name: "Motiv 1 von 1 · Foto 2 von 2" }).waitFor();
     await page.getByRole("button", { name: "Nach oben legen" }).click();
     await page.getByRole("heading", { name: "Motiv 1 von 1 · Foto 1 von 2" }).waitFor();
     await getList(page).getByRole("button", { name: "1 Motiv, 1 beschrieben" }).waitFor();

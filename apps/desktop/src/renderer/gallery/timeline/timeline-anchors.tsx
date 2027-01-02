@@ -36,6 +36,12 @@ const VIEW_WITH_ANCHOR_ON_ONE_TRACK: SessionView = {
   ],
 };
 
+/** The session whose anchor was found from sharp sounds; its card says how many match. */
+const VIEW_WITH_ANCHOR_FROM_SHARP_SOUNDS: SessionView = {
+  ...SESSION_VIEW,
+  anchors: SESSION_VIEW.anchors.map((anchor) => ({ ...anchor, kind: "sharp-sound", matchingSharpSoundCount: 3 })),
+};
+
 /**
  * The session with no suggestion for the phone and its photos without a time of its clock, so that the first file
  * of the phone in “Anker setzen” is its video.
@@ -76,6 +82,15 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Time axis with the card of a set anchor open at its mark",
     render: showAfterSteps([{ click: ANCHOR_MARK_SELECTOR }], showApp(ROOM)),
+  },
+  {
+    id: "timeline-anchor-card-sharp-sounds",
+    group: "rooms/timeline",
+    title: "Card of an anchor found from sharp sounds, with how many match",
+    render: showAfterSteps(
+      [{ click: ANCHOR_MARK_SELECTOR }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_ANCHOR_FROM_SHARP_SOUNDS }),
+    ),
   },
   {
     id: "timeline-anchor",

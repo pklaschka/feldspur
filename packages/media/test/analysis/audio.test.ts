@@ -1,7 +1,6 @@
 /**
- * Computational core of the audio analysis (`packages/media/src/analysis/audio.ts`): idle gaps, claps and offset of two
- * recordings, on
- * hand-built envelopes, without files and without ffmpeg.
+ * Computing core of the audio analysis (`packages/media/src/analysis/audio.ts`): idle gaps, sharp sounds and the offset
+ * between two recordings, on hand-built envelopes, without files and without ffmpeg.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -17,8 +16,8 @@ import {
 
 describe("Idle gaps", () => {
   it("finds long silence and reports loud spots in it", () => {
-    // Given: 1 min conversation, 10 min silence with a clap at 5:00, 1 min conversation
-    const envelope = getEnvelopeWithClap(
+    // Given: 1 min conversation, 10 min silence with a sharp sound at 5:00, 1 min conversation
+    const envelope = getEnvelopeWithSharpSound(
       createEnvelope([
         [60, -25],
         [600, -55],
@@ -28,7 +27,7 @@ describe("Idle gaps", () => {
     );
     // When: idle gaps are searched
     const idleAnalysis = detectIdle(envelope);
-    // Then: one idle gap from about 1:00 to 11:00, the clap in it is reported
+    // Then: one idle gap from about 1:00 to 11:00, the sharp sound in it is reported
     expect(idleAnalysis.idle).toHaveLength(1);
     expect(idleAnalysis.idle[0]!.startMediaMs).toBeGreaterThanOrEqual(60_000);
     expect(idleAnalysis.idle[0]!.startMediaMs).toBeLessThanOrEqual(65_000);
@@ -51,17 +50,17 @@ describe("Idle gaps", () => {
   });
 });
 
-describe("Sync signals", () => {
-  it("recognizes clapping, but not even speech", () => {
-    // Given: 30 s silence with a clap at 0:10, then 30 s of even speech
-    const envelope = getEnvelopeWithClap(
+describe("Sharp sounds", () => {
+  it("recognizes sharp sounds, but not even speech", () => {
+    // Given: 30 s silence with a sharp sound at 0:10, then 30 s of even speech
+    const envelope = getEnvelopeWithSharpSound(
       createEnvelope([
         [30, -55],
         [30, -25],
       ]),
       10,
     );
-    // Then: only the clap counts as a sync signal
+    // Then: only the sharp sound is found
     expect(detectTransients(envelope).map((transient) => transient.atMediaMs)).toEqual([10_000]);
   });
 });
@@ -124,10 +123,12 @@ function createEnvelope(parts: [number, number][]): Envelope {
   return { rate: 100, db: Float32Array.from(db) };
 }
 
-function getEnvelopeWithClap(envelope: Envelope, atSec: number): Envelope {
+function getEnvelopeWithSharpSound(envelope: Envelope, atSec: number): Envelope {
   const db = Float32Array.from(envelope.db);
-  const clapStartFrame = Math.round(atSec * 100);
-  [-10, -14, -22, -30, -38, -44].forEach((clapDb, clapFrame) => (db[clapStartFrame + clapFrame] = clapDb));
+  const sharpSoundStartFrame = Math.round(atSec * 100);
+  [-10, -14, -22, -30, -38, -44].forEach(
+    (sharpSoundDb, sharpSoundFrame) => (db[sharpSoundStartFrame + sharpSoundFrame] = sharpSoundDb),
+  );
   return { rate: envelope.rate, db };
 }
 

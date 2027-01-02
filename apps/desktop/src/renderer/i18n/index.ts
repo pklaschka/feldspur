@@ -14,6 +14,7 @@ export {
   formatLabelList,
   formatExportSize,
   formatSecondsDigits,
+  isClockRight,
 } from "./format.ts";
 export { formatChangeLogValue, formatFieldName, formatRowChange, formatStepName } from "./changeLogTexts.ts";
 export { EXPORT_FOLDER_GONE_TEXT } from "./folderTexts.ts";

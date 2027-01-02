@@ -65,6 +65,10 @@ export const renderer = {
   base: "./",
   // Lingui and the React Compiler: `scripts/renderer-plugins.ts`.
   plugins: getRendererPlugins(),
+  // `vp dev` looks for the dependencies of these pages before it starts. Without the list it takes `input` below, whose
+  // paths it cannot find: it resolves them from `root`, `vp build` from here. Dependencies found only while the app
+  // loads are bundled in several passes, which can leave two copies of React (“Invalid hook call”).
+  optimizeDeps: { entries: ["index.html", "embedded-viewer.html"] },
   build: {
     outDir: "../../out/renderer",
     emptyOutDir: true,

@@ -22,8 +22,12 @@ export interface AnchorView {
    * German sentence the audio analysis wrote then (“3 Klatscher passen zusammen”), kept as it was.
    */
   note: string;
-  /** For kind “clap”: how many claps matched (`SyncAnchor.matchingClapCount`); null otherwise and for older anchors. */
-  matchingClapCount: number | null;
+  /**
+   * For kind “sharp-sound”: how many sharp sounds in all recordings of the device agree on the same clock offset, not
+   * how many the two linked recordings have in common (`SyncAnchor.matchingSharpSoundCount`). `null` for other kinds
+   * and for anchors suggested before migration 23.
+   */
+  matchingSharpSoundCount: number | null;
   /** How far the anchor contradicts the other time evidence; null = it agrees. */
   conflictDifferenceMs: number | null;
   /**
@@ -34,8 +38,8 @@ export interface AnchorView {
    */
   anchorOffsetMs: number | null;
   /**
-   * ± how exactly the two points show the same moment, in milliseconds: as chosen when the anchor was set by hand, 20
-   * for one from fine alignment or a clap, 50 for one from the audio tracks. The card of the anchor says it in words.
+   * Uncertainty (±) of the match between the two points, in milliseconds: as chosen for an anchor set by hand, 20 from
+   * fine alignment or a sharp sound, 50 from comparing the audio tracks. The anchor's card shows it in words.
    */
   uncertaintyMs: number;
   /** The two points, for fine alignment. */
@@ -139,8 +143,9 @@ export interface DeviceView {
 }
 
 /**
- * Anchor suggestion from the audio analysis (clap, same sound), not accepted yet. `a` is the point in the reference
- * recording (`referenceLabel`), `b` the one in the recording whose device would be synced.
+ * Anchor suggestion from the audio analysis (sharp sounds or similar audio tracks) that has not been accepted yet. `a`
+ * is the point in the reference recording (`referenceLabel`), `b` the one in the recording whose device would be
+ * synced.
  */
 export interface ProposalView {
   anchorId: string;

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { formatDurationDigits } from "../../../../../i18n/index.ts";
+import { formatDurationDigits, isClockRight } from "../../../../../i18n/index.ts";
 import { Button, LinkButton } from "../../../../../ui/index.ts";
 import { AnchorPlaceText } from "./AnchorPlaceText.tsx";
 import {
@@ -29,6 +29,9 @@ export interface AnchorRefinementResultProps {
   onAccept: () => void;
   onCancel: () => void;
 }
+
+/** Fine alignment shows how far the clock is off to the tenth of a second. */
+const OFFSET_FRACTION_DIGITS = 1;
 
 /**
  * The last column of fine alignment: what was done so far and what it means (`AnchorRefinementOutcome`), the place the
@@ -152,15 +155,18 @@ function RefinedOffsetLine(props: { previousAnchorOffsetMs: number | null; refin
   const { i18n } = useLingui();
   const { previousAnchorOffsetMs, refinedAnchorOffsetMs } = props;
   if (previousAnchorOffsetMs === null || refinedAnchorOffsetMs === null) return null;
-  const refinedDigits = formatDurationDigits(refinedAnchorOffsetMs, { fractionDigits: 1, locale: i18n.locale });
-  const previousDigits = formatDurationDigits(previousAnchorOffsetMs, { fractionDigits: 1, locale: i18n.locale });
+  const fraction = { fractionDigits: OFFSET_FRACTION_DIGITS, locale: i18n.locale };
+  const refinedDigits = formatDurationDigits(refinedAnchorOffsetMs, fraction);
+  const previousDigits = formatDurationDigits(previousAnchorOffsetMs, fraction);
   return (
     <dl className={styles.fact}>
       <dt className={styles.factLabel}>
         <Trans comment="Label in the result of fine alignment: how far the device's clock is off">Abweichung</Trans>
       </dt>
       <dd className={styles.factValue}>
-        {refinedAnchorOffsetMs < 0 ? (
+        {isClockRight(refinedAnchorOffsetMs, OFFSET_FRACTION_DIGITS) ? (
+          <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>
+        ) : refinedAnchorOffsetMs < 0 ? (
           <Trans comment="In the result of fine alignment: the device's clock runs behind; {refinedDigits}: m:ss and a tenth">
             geht {refinedDigits} nach
           </Trans>

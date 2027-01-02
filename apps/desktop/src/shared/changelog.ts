@@ -113,8 +113,8 @@ export const FIELD_LABEL = {
   timestamps_are_utc: "Zeitstempel in UTC",
   /** Whether the date of a session follows its material. */
   is_date_following_material: "Datum aus dem Material",
-  /** How many claps matched for an anchor suggested from claps. */
-  matching_clap_count: "Passende Klatscher",
+  /** For an anchor found from sharp sounds: how many of them agree on the same clock offset. */
+  matching_sharp_sound_count: "Passende Geräusche",
   /** How a scan page is called in the notebook. */
   own_diary_page_label: "Seite im Tagebuch",
   /** Whether a scan page shows a double page. */

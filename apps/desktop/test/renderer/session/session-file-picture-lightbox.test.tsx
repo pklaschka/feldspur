@@ -7,7 +7,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView, SourceView } from "../../../src/shared/api/index.ts";
 import { createSourceView } from "../../../src/renderer/gallery/fixtures/material-fixture.ts";
-import { createQueryClient } from "../../../src/renderer/platform/index.ts";
+import { createMockPlatform, createQueryClient, PlatformProvider } from "../../../src/renderer/platform/index.ts";
 import { FilePictureLightbox } from "../../../src/renderer/session/index.ts";
 import fileLightboxStyles from "../../../src/renderer/session/FileLightbox.module.css";
 import lightboxStyles from "../../../src/renderer/ui/lightbox/Lightbox.module.css";
@@ -70,10 +70,13 @@ async function mountFilePictureLightbox(given: { open: boolean; source: SourceVi
     this.open = true;
   };
   const queryClient = createQueryClient();
+  const platform = createMockPlatform({});
   const onClose = vi.fn();
   const createLightbox = (props: { open: boolean; source: SourceView | undefined }, sessionView: SessionView) => (
     <QueryClientProvider client={queryClient}>
-      <FilePictureLightbox {...props} sessionView={sessionView} onClose={onClose} />
+      <PlatformProvider platform={platform} queryClient={queryClient}>
+        <FilePictureLightbox {...props} sessionView={sessionView} onClose={onClose} />
+      </PlatformProvider>
     </QueryClientProvider>
   );
   const mounted = await mount(createLightbox(given, SESSION_VIEW));

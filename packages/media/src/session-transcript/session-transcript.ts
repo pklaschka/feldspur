@@ -26,7 +26,6 @@ import {
   createDiaryEntryDrafts,
   createSegmentDrafts,
   createSourceDrafts,
-  createSyncSignalDrafts,
   createTranscriptLineDrafts,
   type SessionTranscriptEntryDraft,
   type SessionTranscriptEntryBasis,
@@ -56,11 +55,10 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   card: 0,
   episode: 1,
   start: 2,
-  sync: 3,
-  photo: 4,
-  diary: 5,
-  line: 6,
-  end: 7,
+  photo: 3,
+  diary: 4,
+  line: 5,
+  end: 6,
 };
 
 /**
@@ -151,7 +149,6 @@ export function createSessionTranscript(
     ...createSegmentDrafts(basis, areEpisodesNamed, loudEventsBySourceId),
     ...createSourceDrafts(basis),
     ...createDiaryEntryDrafts(basis, scanPages, contextNameByKey),
-    ...createSyncSignalDrafts(basis),
     ...createTranscriptLineDrafts(basis, store.listTranscriptLines(sessionId)),
     {
       entry: {

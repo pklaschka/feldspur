@@ -7,7 +7,8 @@
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { dialog } from "electron";
-import { IPC } from "../../shared/api/index.ts";
+import { IPC, type ProjectOriginals } from "../../shared/api/index.ts";
+import { allowShowingInFolder } from "../file-manager/index.ts";
 import { cancelFileCheckRun, getCurrentFileCheckRun, trackFileCheckRun } from "../material/index.ts";
 import { getSessionView } from "../view/index.ts";
 import { getNativeText, getParentWindow } from "../window/index.ts";
@@ -79,7 +80,7 @@ function registerSessionOriginalsIpc(): void {
 
 /** The originals of the whole project, and a changed file taken as the new original. */
 function registerProjectOriginalsIpc(): void {
-  handle(IPC.getProjectOriginals, () => getProjectOriginals(requireStore()));
+  handle(IPC.getProjectOriginals, () => allowShowingOriginalsFolders(getProjectOriginals(requireStore())));
 
   handle(IPC.checkProjectOriginals, async () => {
     const store = requireStore();
@@ -89,10 +90,10 @@ function registerProjectOriginalsIpc(): void {
         onProgress: (done, total, _sessionId, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
       });
       try {
-        return await runWhileOpen(store, checkRun);
+        return allowShowingOriginalsFolders(await runWhileOpen(store, checkRun));
       } catch (error) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
-        if (abortSignal.aborted) return getProjectOriginals(requireStillOpen(store));
+        if (abortSignal.aborted) return allowShowingOriginalsFolders(getProjectOriginals(requireStillOpen(store)));
         throw error;
       }
     });
@@ -120,7 +121,7 @@ function registerProjectOriginalsIpc(): void {
         ),
       ),
     );
-    return { originals: getProjectOriginals(store), originalsSearchResult };
+    return { originals: allowShowingOriginalsFolders(getProjectOriginals(store)), originalsSearchResult };
   });
 
   handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {
@@ -128,4 +129,10 @@ function registerProjectOriginalsIpc(): void {
     const sessionId = await runWhileOpen(store, acceptNewVersion(store, sourceId));
     return getSessionView(requireStillOpen(store), sessionId);
   });
+}
+
+/** Allows the UI to show the folders of these originals in the file manager. Returns the originals unchanged. */
+function allowShowingOriginalsFolders(projectOriginals: ProjectOriginals): ProjectOriginals {
+  for (const folder of projectOriginals.folders) allowShowingInFolder(folder.path);
+  return projectOriginals;
 }

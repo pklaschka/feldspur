@@ -218,7 +218,7 @@ export function makeFieldDay(folder: string) {
 
 export function makeSyncAudio(
   path: string,
-  options: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
+  options: { seconds: number; creationTime?: string; talk?: [number, number][]; sharpSounds?: number[] },
 ) {
   runFFmpeg(
     "-f",
@@ -234,7 +234,7 @@ export function makeSyncAudio(
 
 export function makeSyncVideo(
   path: string,
-  options: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
+  options: { seconds: number; creationTime?: string; talk?: [number, number][]; sharpSounds?: number[] },
 ) {
   runFFmpeg(
     "-f",
@@ -257,7 +257,7 @@ export function makeSyncVideo(
 /**
  * Field day for aligning: voice recorder 10 min from 10:15:00 (reference), with
  * conversations at the beginning and end and long silence in between. The camera runs
- * 2:47 fast; there is clapping in both clips.
+ * 2:47 fast; there are sharp sounds in both clips.
  */
 export function makeSyncDay(folder: string) {
   mkdirSync(folder, { recursive: true });
@@ -268,12 +268,20 @@ export function makeSyncDay(folder: string) {
       [0, 60],
       [480, 540],
     ],
-    claps: [80, 300, 502.5],
+    sharpSounds: [80, 300, 502.5],
   });
-  // Clip 1: real time 10:16:00 (= recorder 60 s), camera shows 10:18:47. Clap at 20 s.
-  makeSyncVideo(join(folder, "C0001.MP4"), { seconds: 30, creationTime: "2026-09-14T08:18:47.000000Z", claps: [20] });
-  // Clip 2: real time 10:23:00 (= recorder 480 s), camera shows 10:25:47. Clap at 22.5 s.
-  makeSyncVideo(join(folder, "C0002.MP4"), { seconds: 30, creationTime: "2026-09-14T08:25:47.000000Z", claps: [22.5] });
+  // Clip 1: real time 10:16:00 (= recorder 60 s), camera shows 10:18:47. Sharp sound at 20 s.
+  makeSyncVideo(join(folder, "C0001.MP4"), {
+    seconds: 30,
+    creationTime: "2026-09-14T08:18:47.000000Z",
+    sharpSounds: [20],
+  });
+  // Clip 2: real time 10:23:00 (= recorder 480 s), camera shows 10:25:47. Sharp sound at 22.5 s.
+  makeSyncVideo(join(folder, "C0002.MP4"), {
+    seconds: 30,
+    creationTime: "2026-09-14T08:25:47.000000Z",
+    sharpSounds: [22.5],
+  });
 }
 
 /** Minimal EXIF (Make, Model, DateTimeOriginal) as an APP1 segment. */
@@ -321,15 +329,15 @@ function createExifSegment(make: string, model: string, dateTimeOriginal: string
   return Buffer.concat([head, payload]);
 }
 
-/** Expression for FFmpeg aevalsrc: room noise, speech sections (tones), claps. */
-function formatAudioExpression(options: { talk?: [number, number][]; claps?: number[] }): string {
+/** Expression for FFmpeg aevalsrc: room noise, speech sections (tones), sharp sounds. */
+function formatAudioExpression(options: { talk?: [number, number][]; sharpSounds?: number[] }): string {
   const noise = "0.003*(random(0)-0.5)";
   const talkExpressions = (options.talk ?? []).map(
     ([fromSeconds, toSeconds]) => `between(t,${fromSeconds},${toSeconds})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`,
   );
-  const claps = (options.claps ?? []).map(
-    (clapSeconds) =>
-      `if(between(t,${clapSeconds},${clapSeconds + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${clapSeconds})*40),0)`,
+  const sharpSounds = (options.sharpSounds ?? []).map(
+    (sharpSoundSeconds) =>
+      `if(between(t,${sharpSoundSeconds},${sharpSoundSeconds + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${sharpSoundSeconds})*40),0)`,
   );
-  return [noise, ...talkExpressions, ...claps].join("+");
+  return [noise, ...talkExpressions, ...sharpSounds].join("+");
 }

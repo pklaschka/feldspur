@@ -17,7 +17,7 @@
  * When to replace it with what: once Chromium ships the unprefixed `line-clamp`, that one declaration replaces the
  * three in the stylesheet, and the element may then be laid out in any way (`display` is free again).
  */
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { cx } from "../cx.ts";
 import { toCSSVars } from "../cssVars.ts";
 import styles from "./LineClampedText.module.css";
@@ -33,6 +33,8 @@ export interface LineClampedTextProps {
    * own (see the head of the file).
    */
   className?: string;
+  /** The element that holds the text, for example to find out whether it is cut off (`UnfoldableText`). */
+  ref?: Ref<HTMLElement & HTMLParagraphElement>;
   /** The text, also with elements in it (a label in front, marked search words). */
   children: ReactNode;
 }
@@ -43,14 +45,15 @@ export interface LineClampedTextProps {
  * the search of the page get the whole text; only what is drawn is cut. The head of the file says why this is a
  * component, how the clamping works and what will replace it.
  */
-export function LineClampedText(props: LineClampedTextProps) {
-  const TextElement = props.isParagraph ? "p" : "span";
+export function LineClampedText({ maxLineCount, isParagraph, className, ref, children }: LineClampedTextProps) {
+  const TextElement = isParagraph ? "p" : "span";
   return (
     <TextElement
-      className={cx(styles.lineClampedText, props.className)}
-      style={toCSSVars({ "max-line-count": String(props.maxLineCount) })}
+      ref={ref}
+      className={cx(styles.lineClampedText, className)}
+      style={toCSSVars({ "max-line-count": String(maxLineCount) })}
     >
-      {props.children}
+      {children}
     </TextElement>
   );
 }

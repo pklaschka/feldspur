@@ -69,11 +69,6 @@ describe("short lines of the app's preview", () => {
     });
   });
 
-  it("a sync signal stays in its full wording", () => {
-    const syncLine = { ...createGapLine(0, "Sync-Signal"), kind: "sync" } as SessionTranscriptEntry;
-    expect(getShortLine(SESSION_TRANSCRIPT, syncLine, new Map())).toBeNull();
-  });
-
   it("a diary entry the app has no label for stays in its full wording", () => {
     const diaryEntryLine: SessionTranscriptEntry = {
       ...createGapLine(0, "Tagebuch T-01"),

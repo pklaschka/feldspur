@@ -29,6 +29,8 @@ interface ShownViewer {
 }
 
 const HOUR_MS = 3_600_000;
+/** Long enough that a click on the video no longer waits for a second press. */
+const LONGER_THAN_SECOND_PRESS_WAIT_MS = 250;
 
 /** 09:57:30 – 10:57:30 episode 1, half an hour between, 11:27:30 – 12:27:30 episode 2; the gap plays in real time. */
 const REALTIME_SEGMENTS: ViewerSegment[] = [
@@ -134,6 +136,7 @@ beforeEach(() => {
   documentListeners = vi.spyOn(document, "addEventListener");
 });
 afterEach(async () => {
+  vi.useRealTimers();
   // A playing viewer asks for frame after frame, also when its page is gone.
   if (shownVideo?.paused === false) shownVideo.pause();
   (document.activeElement as HTMLElement | null)?.blur();
@@ -861,6 +864,109 @@ describe("Viewer: closing a dialog beside it", () => {
     dialog.dispatchEvent(new MouseEvent("click", { clientX: releasedAt, clientY: releasedAt }));
     // Then
     expect(dialog.open).toBe(isOpen);
+  });
+});
+
+describe("Viewer: clicks on the video", () => {
+  const clickVideo = (clickCount: number) => {
+    const target = getElement("video");
+    target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, detail: clickCount }));
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: clickCount }));
+  };
+  const finishDoubleClick = () => {
+    clickVideo(2);
+    getElement("video").dispatchEvent(new MouseEvent("dblclick", { bubbles: true, detail: 2 }));
+  };
+  const getPlaybackActionSign = () => document.querySelector<HTMLElement>(".playback-action-sign");
+  const showViewerWithFullscreen = () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { video } = showViewer();
+    const requestFullscreen = vi.fn(() => Promise.resolve());
+    getElement("video-stage").requestFullscreen = requestFullscreen;
+    const playbackEventNames: string[] = [];
+    for (const eventName of ["play", "pause"])
+      video.addEventListener(eventName, () => playbackEventNames.push(eventName));
+    return { video, requestFullscreen, playbackEventNames };
+  };
+
+  it("plays with one click and pauses with the next", () => {
+    const { video } = showViewerWithFullscreen();
+    for (const isPausedAfterwards of [false, true]) {
+      clickVideo(1);
+      vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+      expect(video.paused).toBe(isPausedAfterwards);
+    }
+  });
+
+  it.each`
+    state        | isPlaying
+    ${"paused"}  | ${false}
+    ${"playing"} | ${true}
+  `("leaves a $state video alone in a double click, which switches to full screen", ({ isPlaying }) => {
+    // Given
+    const { video, requestFullscreen, playbackEventNames } = showViewerWithFullscreen();
+    if (isPlaying) void video.play();
+    playbackEventNames.length = 0;
+    // When
+    clickVideo(1);
+    finishDoubleClick();
+    vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+    // Then
+    expect(requestFullscreen).toHaveBeenCalledOnce();
+    expect(playbackEventNames).toEqual([]);
+  });
+
+  it("plays on after a slow double click, whose first click had already paused", () => {
+    // Given
+    const { video, playbackEventNames } = showViewerWithFullscreen();
+    void video.play();
+    playbackEventNames.length = 0;
+    // When
+    clickVideo(1);
+    vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+    finishDoubleClick();
+    // Then
+    expect(playbackEventNames).toEqual(["pause", "play"]);
+  });
+
+  it("shows at once whether the click plays or pauses, for the eye only, until the sign has faded", () => {
+    showViewerWithFullscreen();
+    for (const playbackAction of ["play", "pause"]) {
+      // When
+      clickVideo(1);
+      // Then: the sign does not wait for a possible second press
+      expect(getPlaybackActionSign()!.dataset.playbackAction).toBe(playbackAction);
+      expect(getPlaybackActionSign()!.getAttribute("aria-hidden")).toBe("true");
+      // When
+      vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+      getPlaybackActionSign()!.dispatchEvent(new Event("animationend"));
+      // Then
+      expect(getPlaybackActionSign()).toBeNull();
+    }
+  });
+
+  it("leaves no sign behind when a second press makes it a double click", () => {
+    showViewerWithFullscreen();
+    clickVideo(1);
+    finishDoubleClick();
+    vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+    expect(getPlaybackActionSign()).toBeNull();
+  });
+
+  it("takes a quick third and fourth click for a second double click", () => {
+    const { playbackEventNames } = showViewerWithFullscreen();
+    for (const clickCount of [1, 2, 3, 4]) clickVideo(clickCount);
+    vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+    expect(playbackEventNames).toEqual([]);
+  });
+
+  it("keeps playing when Space starts the playback while the click that is to start it still waits", () => {
+    const { video } = showViewerWithFullscreen();
+    clickVideo(1);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+    expect(video.paused).toBe(false);
+    vi.advanceTimersByTime(LONGER_THAN_SECOND_PRESS_WAIT_MS);
+    expect(video.paused).toBe(false);
   });
 });
 

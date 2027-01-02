@@ -7,10 +7,9 @@ import type { DeviceView, ProposalView, SessionView } from "../../../../../share
 import { findDeviceProposal, isRecording } from "../../../../model/index.ts";
 
 /**
- * The highest confidence a weak match can get: the analysis puts a match it calls certain into 0.5 … 1 and every
- * other into 0 … 0.5 (`packages/media/src/analysis/analyze.ts`). Both ends meet at 0.5, and a weak clap with the loudest claps
- * lands there, while a certain match ends up above it (comparing audio tracks counts as certain only from a score of
- * 0.25 on, which gives at least 0.63). So 0.5 itself still counts as weak.
+ * The highest confidence a weak match can have. The analysis maps matches it considers certain to 0.5 … 1 and all
+ * others to 0 … 0.5 (`packages/media/src/analysis/analyze.ts`). Exactly 0.5 is a weak match: a single pair of very
+ * sharp sounds reaches it, while every certain match is above it.
  */
 const HIGHEST_WEAK_CONFIDENCE = 0.5;
 

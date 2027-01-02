@@ -19,7 +19,7 @@ import {
 } from "../model/index.ts";
 import { material } from "../store.ts";
 import { useRelink } from "./relink.ts";
-import { useSessionChangeMutation } from "../../../files/index.ts";
+import { ShowSourceInFolderMenuItem, useSessionChangeMutation } from "../../../files/index.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording } from "../../../model/index.ts";
 
 /** What each group of entries in a file's menu needs: the file, its session, and how an entry acts. */
@@ -35,14 +35,11 @@ interface FileMenuItemsProps {
 }
 
 /**
- * The button “⋯” at the end of a file's row with its menu: open its picture or video in the lightbox, enter a time of day by
- * hand, see its details, put the file under another device, join an image to a page or detach it, treat an image as
- * diary page or photo, mark a recording as the continuation of another, keep the file as context or bring it back,
- * choose the file of an original that is not at its place, and take it out of the session. Which entries appear depends
- * on the kind of file. Entries that act at once do not ask first; taking out is followed by a message with
- * “Rückgängig”.
+ * The button “⋯” at the end of a file's row, with the menu of everything that can be done with the file. Which entries
+ * appear depends on the kind of file. Entries without “…” act at once, without asking; after removing the file from the
+ * session, a message offers “Rückgängig”.
  *
- * @param props.linkedFileLabel Short label of the file this one continues or belongs to; empty when it hangs on none.
+ * @param props.linkedFileLabel Short label of the file this one continues or belongs to; empty if there is none.
  */
 export function FileMenu(props: { source: SourceView; sessionView: SessionView; linkedFileLabel: string }) {
   const { t } = useLingui();
@@ -72,6 +69,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
         <MenuItem onSelect={() => itemsProps.onOpenDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
       )}
       <MenuItem onSelect={() => itemsProps.onOpenDialog("fileDetailsDialog")}>{t`Details…`}</MenuItem>
+      <ShowSourceInFolderMenuItem sessionId={sessionView.session.id} sourceId={source.id} />
       {!source.mainImageId && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("deviceMoveDialog")}>{t`Anderes Gerät…`}</MenuItem>
       )}

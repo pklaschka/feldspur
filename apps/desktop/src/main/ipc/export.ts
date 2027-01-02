@@ -12,6 +12,7 @@ import { join } from "node:path";
 import type { ProjectExportDefaults, MontageMode, ProjectStore } from "@feldspur/core";
 import { dialog, shell, type WebContents } from "electron";
 import { getNativeText, getParentWindow } from "../window/index.ts";
+import { showPathInFileManager } from "../file-manager/index.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -48,7 +49,6 @@ import {
   setOneTimeExportFolder,
   setProjectExportDefaults,
   setProjectExportOutcome,
-  showPathInFileManager,
   takeUpOneTimeExportFolder,
 } from "../export/index.ts";
 import { handleUndoableChange } from "./undoable.ts";

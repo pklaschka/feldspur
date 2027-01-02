@@ -5,7 +5,7 @@
  * The preview is the main process's real answer for the session of the designs (`gallery/preview/preview-fixture.ts`); the
  * originals are never loaded here, the app's DOM stand-in plays nothing.
  */
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import { createManyLinesSessionPreview } from "../../../../src/renderer/gallery/preview/preview-many-lines.ts";
 import { SESSION_PREVIEW } from "../../../../src/renderer/gallery/preview/preview-fixture.ts";
@@ -13,13 +13,17 @@ import type {
   EmbeddedViewerToRoomMessage,
   LoadEmbeddedViewerMessage,
 } from "../../../../src/renderer/rooms/preview/embeddedViewer/messages.ts";
+import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
 import { loadEmbeddedViewer } from "../../../../src/renderer/rooms/preview/embeddedViewer/page/loadEmbeddedViewer.ts";
 
 /** 10:41:07 in the session of the designs: 0:44:07 of the montage. */
 const DESIGN_POSITION_SECONDS = 44 * 60 + 7;
 
+beforeEach(() => void standInForPlayersAndWebAudio());
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   document.body.innerHTML = "";
   document.head.innerHTML = "";
 });

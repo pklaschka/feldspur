@@ -93,8 +93,20 @@ export const SOURCES: SourceView[] = [
       placementBasisKind: "follows",
       // Continues V-04, and someone announced the time too, less precisely; the file's own time counts once more.
       evidence: [
-        createUnusedEvidence("ev-v5-spoken", "spoken", 60_000),
-        createUnusedEvidence("ev-v5-metadata", "metadata", 1000),
+        createUnusedEvidence({
+          id: "ev-v5-spoken",
+          evidenceKind: "spoken",
+          uncertaintyMs: 60_000,
+          observedPlainDateTimeMs: getSessionPlainDateTimeMs(12, 10),
+          deviceClockOffsetMs: 0,
+        }),
+        createUnusedEvidence({
+          id: "ev-v5-metadata",
+          evidenceKind: "metadata",
+          uncertaintyMs: 1000,
+          observedPlainDateTimeMs: getSessionPlainDateTimeMs(12, 12, 57),
+          deviceClockOffsetMs: 167_000,
+        }),
       ],
       ...TRIPOD,
     },
@@ -199,19 +211,18 @@ export function createSourceView(
 
 /** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
 function createUnusedEvidence(
-  id: string,
-  evidenceKind: EvidenceView["evidenceKind"],
-  uncertaintyMs: number,
+  given: Pick<
+    EvidenceView,
+    "id" | "evidenceKind" | "uncertaintyMs" | "observedPlainDateTimeMs" | "deviceClockOffsetMs"
+  >,
 ): EvidenceView {
   return {
-    id,
-    evidenceKind,
+    ...given,
     raw: "",
     chosen: false,
     enabled: true,
-    own: evidenceKind === "spoken",
+    own: given.evidenceKind === "spoken",
     derived: false,
-    uncertaintyMs,
     compare: null,
   };
 }

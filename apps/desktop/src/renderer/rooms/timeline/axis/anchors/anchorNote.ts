@@ -1,8 +1,7 @@
 /**
- * The note line on the card of a set anchor: what the researcher noted, or else what the audio analysis found, worded
- * here from the values it stored (kind and number of matching claps). The main process sends no sentence; anchors
- * suggested before project file stage 23 still carry the German sentence the analysis wrote into their note then, and
- * it is shown as it is.
+ * The note line on the card of a set anchor: the researcher's own note, or else what the audio analysis found. The main
+ * process sends only the kind and the number of matching sharp sounds; the sentence is written here. Anchors suggested
+ * before migration 23 have a German sentence from the analysis in their note, which is shown unchanged.
  */
 import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
@@ -10,22 +9,26 @@ import type { AnchorView } from "../../../../../shared/api/index.ts";
 
 /**
  * Formats the note line of an anchor: its own note if it has one, otherwise what the audio analysis found
- * (“3 Klatscher passen zusammen”, “Tonspuren stimmen überein”).
+ * (“3 kurze, laute Geräusche passen zusammen”, “Tonspuren stimmen überein”).
  *
  * @param i18n The catalog of the UI language.
- * @returns An empty string for an anchor set by hand without a note, and for a clap anchor without a stored count.
+ * @returns An empty string for an anchor set by hand without a note, and for one found from sharp sounds without a
+ *   stored count.
  */
-export function formatAnchorNote(anchor: Pick<AnchorView, "kind" | "note" | "matchingClapCount">, i18n: I18n): string {
+export function formatAnchorNote(
+  anchor: Pick<AnchorView, "kind" | "note" | "matchingSharpSoundCount">,
+  i18n: I18n,
+): string {
   if (anchor.note) return anchor.note;
-  const { matchingClapCount } = anchor;
-  if (anchor.kind === "clap" && matchingClapCount !== null)
+  const { matchingSharpSoundCount } = anchor;
+  if (anchor.kind === "sharp-sound" && matchingSharpSoundCount !== null)
     return i18n._(
       msg({
         comment:
-          "On the card of an anchor found from claps: how many claps in the two recordings agree on the same moment",
-        message: plural(matchingClapCount, {
-          one: "Ein Klatscher passt zusammen",
-          other: "# Klatscher passen zusammen",
+          "On the card of an anchor found by matching sounds: how many short, loud sounds in all recordings of the device fit the same offset of its clock",
+        message: plural(matchingSharpSoundCount, {
+          one: "Ein kurzes, lautes Geräusch passt zusammen",
+          other: "# kurze, laute Geräusche passen zusammen",
         }),
       }),
     );

@@ -19,6 +19,7 @@ import { getBackupsQuery, usePlatform } from "../../platform/index.ts";
 import { Badge, Button, Icon, LinkButton, PathText, Sheet, showToast, Table } from "../../ui/index.ts";
 import { BackupCopy } from "./BackupCopy.tsx";
 import { BackupChangeSummarySentence } from "./BackupChangeSummarySentence.tsx";
+import { ShowPathInFolderButton } from "../ShowPathInFolderButton.tsx";
 import { WithAside } from "../WithAside.tsx";
 import styles from "./Backups.module.css";
 
@@ -179,14 +180,22 @@ function BackupListHeader() {
   );
 }
 
-/** One backup: when, why, its newest changes, how large, and the button that opens it as a copy. */
+/**
+ * One backup: when and why it was made, its latest changes, its size, and the buttons that open it as a copy and show
+ * its file.
+ */
 function BackupRow(props: { backup: ListedBackup }) {
   const { i18n } = useLingui();
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
   const { backup } = props;
+  const createdAtText = formatDateTime(backup.createdAt, i18n.locale);
+  const reloadBackups = () =>
+    void queryClient.invalidateQueries({ queryKey: getBackupsQuery(platform).queryKey, exact: true });
   return (
     <tr className={styles.backupRow}>
       <th scope="row" className={styles.createdAt}>
-        <time dateTime={backup.createdAt}>{formatDateTime(backup.createdAt, i18n.locale)}</time>
+        <time dateTime={backup.createdAt}>{createdAtText}</time>
       </th>
       <td>
         <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{i18n._(BACKUP_REASON[backup.kind])}</Badge>
@@ -198,7 +207,11 @@ function BackupRow(props: { backup: ListedBackup }) {
         {formatBytes(backup.size, i18n.locale)}
       </td>
       <td data-align="end">
-        <BackupCopy backup={backup} />
+        {/* plain: the row's two buttons side by side */}
+        <div className={styles.backupActions}>
+          <BackupCopy backup={backup} />
+          <ShowPathInFolderButton path={backup.path} shownName={createdAtText} onFailed={reloadBackups} />
+        </div>
       </td>
     </tr>
   );

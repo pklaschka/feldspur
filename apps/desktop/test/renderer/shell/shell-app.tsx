@@ -8,6 +8,7 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { act, Fragment, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createMockPlatform, createExportStandIns, type Platform } from "../../../src/renderer/platform/index.ts";
+import { getCurrentPlatform } from "../../../src/renderer/commands/index.ts";
 import { App } from "../../../src/renderer/shell/index.ts";
 import type { ProjectInfo, ProjectOverview, SessionView } from "../../../src/shared/api/index.ts";
 
@@ -206,6 +207,18 @@ export async function click(element: Element | null | undefined): Promise<void> 
 /** The messages showing at the upper edge, as text with the names of their buttons. */
 export function getToasts() {
   return [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
+}
+
+/** The German label for showing a file in the file manager, on the system the tests run on. */
+export function getShowInFolderName(): string {
+  return { mac: "Im Finder zeigen", windows: "Im Explorer zeigen", linux: "Im Dateimanager zeigen" }[
+    getCurrentPlatform()
+  ];
+}
+
+/** The German label of the command that shows the project file, on the system the tests run on. */
+export function getShowProjectInFolderName(): string {
+  return getShowInFolderName().replace("Im", "Projektdatei im");
 }
 
 /** Types into a field the way React sees it. */

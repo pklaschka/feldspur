@@ -3,8 +3,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
-import { keepSilentVideoInStep, VideoLightbox } from "../../../session/index.ts";
+import {
+  keepSilentVideoInStep,
+  PlaybackActionSign,
+  usePlaybackActionSign,
+  VideoLightbox,
+} from "../../../session/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
+import { canTogglePlayback } from "../model/index.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { PlaybackRateMenu } from "./PlaybackRateMenu.tsx";
 import { type RecordingPlayer, useRecordingPlayerValue } from "../recordingPlayer/index.ts";
@@ -78,11 +84,17 @@ export function RecordingVideoLightbox({ open, onClose, sessionView, source, pla
 /**
  * The silent second picture of the recording: it is at the player's point and plays along with the player, at its
  * tempo; while the player still waits for another recording's sound, it waits too. Without controls of its own; a click
- * plays or pauses like a click on the small picture.
+ * plays or pauses like a click on the small picture, with the same sign.
  */
 function VideoFollowingPlayer({ source, player }: Pick<RecordingVideoLightboxProps, "source" | "player">) {
   const getMediaAddress = useMediaAddress();
   const video = useRef<HTMLVideoElement>(null);
+  const { shownSign, showSign, hideSign } = usePlaybackActionSign();
+  const togglePlaybackOnClick = () => {
+    const snapshot = player.getSnapshot();
+    if (canTogglePlayback(snapshot)) showSign(snapshot.isPlaying ? "pause" : "play");
+    player.togglePlayback();
+  };
   // Syncs the `<video>` in the lightbox with the room's player: its point, its tempo and whether it plays, now and at every
   // report of the player.
   useEffect(() => {
@@ -104,15 +116,18 @@ function VideoFollowingPlayer({ source, player }: Pick<RecordingVideoLightboxPro
     };
   }, [player]);
   return (
-    // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions; the click is a shortcut for the pointer, the keyboard has “Abspielen” below it and the space bar
-    <video
-      ref={video}
-      className={styles.recordingVideoLightbox}
-      src={getMediaAddress(source.id)}
-      preload="auto"
-      muted
-      playsInline
-      onClick={player.togglePlayback}
-    />
+    <>
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions; the click is a shortcut for the pointer, the keyboard has “Abspielen” below it and the space bar */}
+      <video
+        ref={video}
+        className={styles.recordingVideoLightbox}
+        src={getMediaAddress(source.id)}
+        preload="auto"
+        muted
+        playsInline
+        onClick={togglePlaybackOnClick}
+      />
+      <PlaybackActionSign shownSign={shownSign} onFaded={hideSign} />
+    </>
   );
 }

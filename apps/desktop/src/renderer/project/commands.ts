@@ -6,9 +6,12 @@
  * the other three act on the open session.
  */
 import { msg } from "@lingui/core/macro";
-import { defineCommands, SESSION_DETAILS_COMMANDS } from "../commands/index.ts";
+import { defineCommands, getShowProjectInFolderLabel, SESSION_DETAILS_COMMANDS } from "../commands/index.ts";
 
-/** Create a project, open one, open a backup as a copy; export all sessions, check an export folder. */
+/**
+ * Create a project, open one, show its file in the file manager, open a backup as a copy; export all sessions, check an
+ * export folder.
+ */
 export const PROJECT_COMMANDS = defineCommands("app", {
   newProject: {
     label: msg({
@@ -31,6 +34,10 @@ export const PROJECT_COMMANDS = defineCommands("app", {
         "Command, link and menu entry: lets the user choose a backup file, which is then copied and opened as a project of its own",
       message: "Sicherung als Kopie öffnen…",
     }),
+    keys: [],
+  },
+  showProjectInFolder: {
+    label: getShowProjectInFolderLabel(),
     keys: [],
   },
   exportAllSessions: {

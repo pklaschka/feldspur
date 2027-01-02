@@ -29,12 +29,18 @@ export interface KeySheetRow {
 }
 
 /**
- * A section of the sheet as a room declares it: a part of the room with a scope of its own (a task, a sheet), and the
- * heading its commands are listed under. The sheet makes a `KeySheetSection` of it (`shell/help/help.ts`).
+ * A section of the sheet as a room declares it: a part of the room with a scope of its own (a task, a sheet), or some
+ * of the room's own commands, and the heading they are listed under. The sheet makes a `KeySheetSection` of it
+ * (`shell/help/help.ts`).
  */
 export interface KeySheetSectionInput {
   scope: CommandScope;
   heading: MessageDescriptor;
+  /**
+   * The rows of the section, in this order, when several sections share the scope (“Ton” and “Ansicht” in the room
+   * “Vorschau”). Without them the section lists every command of the scope, in the order they are registered in.
+   */
+  keySheetRows?: readonly KeySheetRow[];
 }
 
 /** What a room says about its keys for the sheet; what it leaves out follows from its registered commands. */
@@ -42,14 +48,13 @@ export interface RoomKeySheetInput {
   /** The rows that tell of several commands of the room at once, or of one in other words than its name. */
   sharedKeySheetRows?: readonly KeySheetRow[];
   /**
-   * The parts of the room whose commands have a scope of their own, in the order of their sections on the sheet.
-   * Commands of a scope that is not named here are not listed.
+   * The sections of the room in their order on the sheet. Commands of the room's own scope that are in none of them are
+   * listed before, under “In diesem Raum”; those of a part whose scope is not named here are not listed.
    */
   sectionInputs?: readonly KeySheetSectionInput[];
   /**
-   * What the keyboard does in the room that no row can tell: without a command of the registry behind it (typing
-   * anywhere lands in the row for new lines), or on a series of keys (`CommandInput.isOneOfKeySeries`). It closes the
-   * section “In diesem Raum”; `keys` is shown where the keys would be.
+   * What the keyboard does in the room without a command of the registry behind it (typing anywhere lands in the row
+   * for new lines). It closes the section “In diesem Raum”; `keys` is shown where the keys would be.
    */
   hint?: { keys: MessageDescriptor; label: MessageDescriptor };
 }

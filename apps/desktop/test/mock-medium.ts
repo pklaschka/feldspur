@@ -11,6 +11,9 @@ export interface MockMediumOptions {
   durationSeconds?: number;
 }
 
+/** How far a running element falls back when it begins to preserve its pitch at another tempo, as Chromium does. */
+const PITCH_PRESERVING_SECONDS = 0.02;
+
 /** `HTMLMediaElement.HAVE_METADATA` and `HAVE_ENOUGH_DATA`, written out because the tests run without a browser. */
 const READY_STATE = { metadata: 1, enoughData: 4 } as const;
 
@@ -25,7 +28,8 @@ export class MockMedium implements AxisSound {
   #startingDurationMs = 0;
   error: MediaError | null = null;
   paused = true;
-  playbackRate = 1;
+  preservesPitch = true;
+  #playbackRate = 1;
   hasFile = true;
   /** How often it was sent to another point of its file. */
   jumpCount = 0;
@@ -44,6 +48,16 @@ export class MockMedium implements AxisSound {
     this.jumpCount += 1;
     this.#currentTime = Math.min(mediaSeconds, this.#options.durationSeconds);
     this.#loadingDurationMs = this.#options.loadDurationMs;
+  }
+
+  get playbackRate(): number {
+    return this.#playbackRate;
+  }
+
+  set playbackRate(playbackRate: number) {
+    const beginsToPreservePitch = this.preservesPitch && this.#playbackRate === 1 && playbackRate !== 1;
+    if (beginsToPreservePitch && !this.paused) this.#currentTime -= PITCH_PRESERVING_SECONDS;
+    this.#playbackRate = playbackRate;
   }
 
   get ended(): boolean {

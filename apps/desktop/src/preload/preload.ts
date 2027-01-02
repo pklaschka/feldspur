@@ -112,6 +112,8 @@ const api: FeldspurApi = {
   setSourceKind: (id, sourceKind) => call(IPC.setSourceKind, id, sourceKind),
   setImageDescription: (sourceId, imageDescription) => call(IPC.setImageDescription, sourceId, imageDescription),
   setFollows: (id, prevId) => call(IPC.setFollows, id, prevId),
+  chainRecordings: (sourceIdsInOrder) => call(IPC.chainRecordings, sourceIdsInOrder),
+  separateRecordings: (sourceIds) => call(IPC.separateRecordings, sourceIds),
   addTranscriptLine: (id, transcriptLine) => call(IPC.addTranscriptLine, id, transcriptLine),
   updateTranscriptLine: (id, patch) => call(IPC.updateTranscriptLine, id, patch),
   deleteTranscriptLine: (id) => call(IPC.deleteTranscriptLine, id),
@@ -251,6 +253,8 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.imageRefJPEGRequest, listener);
   },
   showInFolder: (path) => call(IPC.showInFolder, path),
+  showProjectInFolder: () => call(IPC.showProjectInFolder),
+  showSourceInFolder: (sourceId) => call(IPC.showSourceInFolder, sourceId),
   checkOriginals: (id, video) => call(IPC.checkOriginals, id, video),
   searchOriginals: (id) => call(IPC.searchOriginals, id),
   relinkOriginal: (id) => call(IPC.relinkOriginal, id),

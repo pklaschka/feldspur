@@ -7,7 +7,6 @@ export {
   requireNoExportFolderCheck,
 } from "./export-folder-check-run.ts";
 export { getMontageCacheRoot } from "./export-folder.ts";
-export { showPathInFileManager } from "./export-path-to-fix.ts";
 export { type ExportRendererBridgeErrors, registerOverlayBridge } from "./export-renderer-bridge.ts";
 export {
   abortExport,
@@ -33,7 +32,6 @@ export {
   setOneTimeExportFolder,
   takeUpOneTimeExportFolder,
 } from "./one-time-export-folder.ts";
-export { allowShowingInFolder, showAllowedPathInFolder } from "./paths-to-show.ts";
 export {
   findProjectReadmePath,
   getProjectExportOverview,

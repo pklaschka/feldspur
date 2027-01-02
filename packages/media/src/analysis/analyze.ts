@@ -128,16 +128,16 @@ export async function analyzeSession(
       kind: proposal.method,
       a: { sourceId: proposal.refSourceId, atMediaMs: proposal.refAtMediaMs },
       b: { sourceId: proposal.sourceId, atMediaMs: proposal.atMediaMs },
-      // Claps are sharper than comparing whole audio tracks.
-      // Confidence: “high” lands in 0.5 … 1, everything else in 0 … 0.5.
-      uncertaintyMs: proposal.method === "clap" ? 20 : 50,
+      // A sharp sound marks a moment more exactly than a comparison of whole audio tracks.
+      // Confidence: “high” is mapped to 0.5 … 1, everything else to 0 … 0.5.
+      uncertaintyMs: proposal.method === "sharp-sound" ? 20 : 50,
       confidence: roundToDecimals(
         Math.min(1, proposal.confidence === "high" ? 0.5 + proposal.score / 2 : proposal.score / 2),
         2,
       ),
       // Values, no sentence: the card of the anchor words how it was found in the language of the UI. The note stays
       // for what the researcher writes.
-      matchingClapCount: proposal.method === "clap" ? proposal.votes : null,
+      matchingSharpSoundCount: proposal.method === "sharp-sound" ? proposal.votes : null,
     })),
   );
   return { analyzed, total: sources.length, failed, proposals, anchorSearchIssue };

@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../../../../shared/api/index.ts";
-import { formatDurationDigitsWithDays } from "../../../../../i18n/index.ts";
+import { formatDurationDigitsWithDays, isClockRight } from "../../../../../i18n/index.ts";
 import type { Platform } from "../../../../../platform/index.ts";
 import { NoValue, useSettle } from "../../../../../ui/index.ts";
 import { DeviceClockActions } from "./DeviceClockActions.tsx";
@@ -121,7 +121,7 @@ function DeviceClockOffset({ deviceClockState }: { deviceClockState: DeviceClock
   const clockOffsetDigits = (
     <b className={styles.offset}>{formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale)}</b>
   );
-  if (aheadOfReferenceMs === 0)
+  if (isClockRight(aheadOfReferenceMs))
     return <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>;
   return aheadOfReferenceMs < 0 ? (
     <Trans comment="A device's clock runs behind the reference clock by {clockOffsetDigits} (m:ss, with whole days in front)">

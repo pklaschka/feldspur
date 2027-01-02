@@ -170,6 +170,23 @@ export function formatDurationDigitsWithDays(durationMs: number, locale: string)
 }
 
 /**
+ * Whether a device's clock is right as far as its offset is shown: the digits would read “0:00”, so the sentence says
+ * “geht richtig” instead of “geht 0:00 nach”.
+ *
+ * @param clockOffsetMs How far the clock is off, ahead (positive) or behind (negative).
+ * @param fractionDigits How many digits follow the seconds where the offset is shown (`DurationFractionOptions`); leave
+ *   out for whole seconds.
+ * @example isClockRight(0) // true
+ * @example isClockRight(-320) // true, “0:00”
+ * @example isClockRight(-320, 1) // false, “0:00,3”
+ * @example isClockRight(500) // false, “0:01”
+ */
+export function isClockRight(clockOffsetMs: number, fractionDigits?: number): boolean {
+  const unitsPerSecond = 10 ** (fractionDigits ?? 0);
+  return Math.round((Math.abs(clockOffsetMs) / SECOND_DURATION_MS) * unitsPerSecond) === 0;
+}
+
+/**
  * Formats a duration as a clock shows it, followed by the unit its first digits count: “19:04 Min.” below an hour,
  * “1:19:04 Std.” from one hour on (“19:04 min”, “1:19:04 h” in English). For a length or a shift used in a sentence
  * (“Kamera Stativ · 19:04 Min.”, “rückt 1:03 Min. später”). Without its sign, as `formatDurationDigits`.

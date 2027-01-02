@@ -123,6 +123,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
       open={props.open && shownPicture !== undefined}
       onClose={onClose}
       source={shownPicture?.source}
+      sessionId={sessionView.session.id}
       isMagnifiable
       // Also for a picture whose original the project knows to be missing: it fails in a moment, and “Lupe” would
       // flicker on and off while paging through a stack without its originals.

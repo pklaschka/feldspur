@@ -90,7 +90,6 @@
   --session-transcript-start-color: #2a52be;
   --session-transcript-photo-color: #8a4fbf;
   --session-transcript-diary-color: #a8571f;
-  --session-transcript-sync-color: #107a5f;
   /* Overlays of the montage video (montage/montageOverlay.ts): the bar at the left in the app, its ink, and the light
      full colors of the dark scheme on it. Written out and the same in light and dark: they become part of the montage
      video, and that must not depend on the scheme of the computer it was exported on. */
@@ -216,7 +215,6 @@
     --session-transcript-start-color: #9fb6f2;
     --session-transcript-photo-color: #cfa6ee;
     --session-transcript-diary-color: #e8a672;
-    --session-transcript-sync-color: #79cfb2;
     color-scheme: dark;
   }
 }

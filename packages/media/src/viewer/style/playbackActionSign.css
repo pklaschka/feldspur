@@ -1,0 +1,67 @@
+/*
+ * The sign in the middle of the video that a click has played or paused: a round dark ground with the icon, there at once
+ * and gone after a moment. The same rules as the app's `session/video/PlaybackActionSign.module.css`, apart from layer and
+ * class name; a test (`packages/media/test/viewer.test.ts`) keeps both equal. `style.ts` explains the order of the
+ * layers.
+ */
+@layer design {
+  .playback-action-sign {
+    --sign-size: calc(18 * var(--grid));
+    --sign-icon-size: calc(9 * var(--grid));
+    /* How long it stays in all. Not one of the motion tokens: with reduced motion it still has to be seen. */
+    --sign-duration: 650ms;
+
+    position: absolute;
+    inset: 0;
+    /* Above the tags on the viewer's stage. */
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    inline-size: var(--sign-size);
+    block-size: var(--sign-size);
+    margin: auto;
+    color: var(--picture-ground-ink);
+    /* The click is meant for the video beneath. */
+    pointer-events: none;
+    background-color: color-mix(in oklab, var(--picture-ground) 72%, transparent);
+    border-radius: var(--radius-round);
+    animation: appearAndFade var(--sign-duration) linear both;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation:
+        appearAndFade var(--sign-duration) linear both,
+        growSlightly var(--sign-duration) var(--ease-out) both;
+    }
+
+    & svg {
+      inline-size: var(--sign-icon-size);
+      block-size: var(--sign-icon-size);
+      fill: currentColor;
+      /* The bars of the app's “pause” icon are strokes, which would be lost on a picture at their usual width. */
+      stroke-width: 3.6;
+    }
+  }
+
+  /* Fully visible after the first tenth, so that the sign answers the click at once. */
+  @keyframes appearAndFade {
+    0%,
+    100% {
+      opacity: 0;
+    }
+
+    10%,
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes growSlightly {
+    0% {
+      scale: 0.8;
+    }
+
+    100% {
+      scale: 1.1;
+    }
+  }
+}

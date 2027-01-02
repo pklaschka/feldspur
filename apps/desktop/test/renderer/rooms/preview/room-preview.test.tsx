@@ -515,7 +515,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
     // nothing
     const keySheet = document.querySelector("dialog[open]")!;
     expect(keySheet.querySelector("h1, h2")!.textContent).toBe("Alle Tasten: Vorschau");
-    expect(keySheet.textContent).toContain("30 Sekunden zurück");
+    expect(keySheet.textContent).toContain("30 s zurück, vor");
     expect(keySheet.textContent).toContain("Zu einer Uhrzeit springen");
     expect(getSentMessages(frameStandIn)).toHaveLength(sentMessageCount);
   });
@@ -937,7 +937,7 @@ describe("room “Vorschau”: the pencil and the way back", () => {
     await sayFromFrame(frameStandIn, { type: "keySheetRequested" });
     const keySheet = document.querySelector("dialog[open]")!;
     expect(keySheet.querySelector("h1, h2")!.textContent).toBe("Alle Tasten: Vorschau");
-    expect(keySheet.textContent).toContain("Nur diese Spur hören; 0: alle hören");
+    expect(keySheet.textContent).toContain("1 …9Nur diese Spur hören, von oben gezählt");
     expect(keySheet.textContent).not.toContain("Nur Spur 1 hören");
   });
 });

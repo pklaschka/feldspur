@@ -135,12 +135,12 @@ export function createTestMarket() {
     createTimeEvidence("IMG_0232.jpg", "metadata", getPlainDateTimeMsAt(10, 16, 49), 1000),
     createTimeEvidence("IMG_20260914_104050.jpg", "filename", getPlainDateTimeMsAt(10, 40, 50) + 500, 500),
   ];
-  // Clap at 10:16:20: in the audio at 80 s, in the first clip at 20 s.
+  // Sharp sound at 10:16:20: in the audio at 80 s, in the first clip at 20 s.
   const anchors: SyncAnchor[] = [
     {
-      id: "clap1",
+      id: "sharp-sound-1",
       sessionId: "s1",
-      kind: "clap",
+      kind: "sharp-sound",
       a: { sourceId: "ZOOM0004.m4a", atMediaMs: 80_000 },
       b: { sourceId: "C0012.MP4", atMediaMs: 20_000 },
       uncertaintyMs: 50,
@@ -148,7 +148,7 @@ export function createTestMarket() {
       enabled: true,
       proposed: false,
       confidence: null,
-      matchingClapCount: null,
+      matchingSharpSoundCount: null,
     },
   ];
   const diaryEntries: DiaryEntry[] = [

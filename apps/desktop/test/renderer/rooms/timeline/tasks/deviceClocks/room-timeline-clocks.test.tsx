@@ -11,7 +11,11 @@ import {
   getViewWithEveryScanPageDone,
   getViewWithNothingToDecide,
 } from "../../../../../../src/renderer/gallery/timeline/timeline-views.ts";
-import { formatDurationDigitsWithDays } from "../../../../../../src/renderer/i18n/format.ts";
+import {
+  formatDurationDigits,
+  formatDurationDigitsWithDays,
+  isClockRight,
+} from "../../../../../../src/renderer/i18n/format.ts";
 import { setLocale } from "../../../../../../src/renderer/i18n/locale.ts";
 import { resetRoomStores } from "../../../../../../src/renderer/platform/roomStore.ts";
 import {
@@ -81,6 +85,26 @@ describe("offset typed by hand", () => {
     expect(formatDurationDigitsWithDays(-(2 * DAY_MS + 12_000), "en")).toBe("2 days 0:12");
     expect(formatDurationDigitsWithDays(167_000, "de")).toBe("2:47");
   });
+
+  it.each`
+    clockOffsetMs | fractionDigits | isRight
+    ${0}          | ${0}           | ${true}
+    ${-320}       | ${0}           | ${true}
+    ${499}        | ${0}           | ${true}
+    ${500}        | ${0}           | ${false}
+    ${-500}       | ${0}           | ${false}
+    ${-320}       | ${1}           | ${false}
+    ${-40}        | ${1}           | ${true}
+    ${DAY_MS}     | ${0}           | ${false}
+  `(
+    "calls a clock that is off by $clockOffsetMs ms right ($isRight) when shown with $fractionDigits decimals",
+    ({ clockOffsetMs, fractionDigits, isRight }) => {
+      expect(isClockRight(clockOffsetMs, fractionDigits)).toBe(isRight);
+      // And: it agrees with the digits
+      const digits = formatDurationDigits(clockOffsetMs, { fractionDigits, locale: "de" });
+      expect(/^[0:,]+$/.test(digits)).toBe(isRight);
+    },
+  );
 
   it("counts the corrected days into how far a synced clock is off", () => {
     // Given
@@ -454,6 +478,23 @@ describe("table of clocks", () => {
 
     // Then
     expect(getPhoneRow().textContent).not.toContain("Vorschlag");
+  });
+
+  it("explains the clocks behind “Wie funktioniert das?” and ends with a tip for the next session", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const helpLink = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent === "Wie funktioniert das?",
+    )!;
+
+    // Then: the examples for an anchor are sounds that occur in the field anyway, so nobody has to clap
+    const help = document.getElementById(helpLink.getAttribute("commandfor")!)!;
+    const paragraphs = [...help.querySelectorAll("p")].map((paragraph) => paragraph.textContent);
+    expect(paragraphs[0]).toContain("etwa ein Satz oder eine Tür, die zufällt.");
+    // And: the third paragraph says how to record so that the clocks are easy to sync
+    expect(paragraphs[2]).toBe(
+      "Tipp für den nächsten Einsatz: Lass jedes Gerät, sobald du es startest, kurz zusammen mit den anderen laufen und sag dabei Datum, Uhrzeit, Ort und Beteiligte an. Daran lassen sich die Uhren leicht abgleichen. Schreibt ein Gerät keine Uhrzeit mit, wiederhole das bei jeder Aufnahme.",
+    );
   });
 
   it("folds to its head and says so on the button", async () => {

@@ -115,6 +115,13 @@
       color: var(--muted);
     }
 
+    /* Centered vertically, because an icon has no baseline to align with the text. */
+    & .showInFolderButton {
+      flex: none;
+      align-self: center;
+      margin-inline-start: auto;
+    }
+
     & .waveformSettings {
       display: flex;
       flex-wrap: wrap;

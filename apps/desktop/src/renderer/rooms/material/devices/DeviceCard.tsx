@@ -16,6 +16,7 @@ import { FileRow } from "../fileRows/index.ts";
 import { FoldLabel } from "./FoldLabel.tsx";
 import { SOURCE_KIND_ICON } from "../../../platform/index.ts";
 import { material } from "../store.ts";
+import { DEVICE_CARD_MARK } from "../drag.ts";
 import { useDropTarget } from "./useDropTarget.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { getDeviceClockState } from "../../../model/index.ts";
@@ -31,8 +32,8 @@ export interface DeviceCardProps extends FileChoiceProps {
   /** The chosen files that could be dropped on this device; empty when it holds them all already, or none is chosen. */
   droppableSources: readonly SourceView[];
   /**
-   * The chosen files are being dragged and none of them is this device's: all but its first files fold away for as long
-   * as the drag runs, so that every device is within reach of the pointer.
+   * The chosen files are being dragged. Every device then shows only its first files, also the one they come from, so
+   * that all devices are within reach of the pointer.
    */
   isFoldedWhileDragging: boolean;
   /** The chosen files were dropped on this device. */
@@ -54,7 +55,7 @@ interface FileChoiceProps {
 interface FileTableProps extends FileChoiceProps {
   /** The files with a row, in their order. */
   tableFiles: readonly ListedFile[];
-  /** The files that are only counted while files of other devices are dragged (`splitFilesAtFold`); empty otherwise. */
+  /** The files that are folded away while files are dragged (`splitFilesAtFold`); empty otherwise. */
   filesBelowFold: readonly ListedFile[];
   sessionView: SessionView;
   deviceLabel: string;
@@ -62,13 +63,12 @@ interface FileTableProps extends FileChoiceProps {
 }
 
 /**
- * A device of the session with its files. The head, one line, names the device, says what state its clock is in
- * (`DeviceClockStatus`) and what it holds; the button “⋯” opens the device's menu (`DeviceMenu`), whose “Umbenennen”
- * turns the name into a field. Below it a table lists the files (`FileRow`); a long row of photos is folded down to
- * those that need a look, and a link shows them all. The chosen files can be dropped on another device, whose head then
- * says what letting go does; while they are dragged, a device that holds none of them keeps only its first files in
- * view (`isFoldedWhileDragging`), whose names show whether the dragged ones belong to them. Files that belong to no
- * device come as a group of their own (`group.device` is `null`), without a menu.
+ * A device of the session with its files. The header shows its name, the state of its clock (`DeviceClockStatus`), what
+ * it holds and its menu (`DeviceMenu`). Below it, a table lists the files (`FileRow`). A long series of photos is
+ * folded to those that need attention, and a link shows all of them.
+ *
+ * Chosen files can be dropped on another device; its header then says what dropping them does. Files without a device
+ * form a group of their own, which has no menu (`group.device` is `null`).
  */
 export function DeviceCard(props: DeviceCardProps) {
   const { t } = useLingui();
@@ -96,7 +96,7 @@ export function DeviceCard(props: DeviceCardProps) {
     <Sheet
       flush
       // The sheet is named by its device; the head below is the room's own, in one line as in the design.
-      sectionProps={{ ...dropTarget.targetProps, "aria-label": deviceLabel }}
+      sectionProps={{ ...DEVICE_CARD_MARK, ...dropTarget.targetProps, "aria-label": deviceLabel }}
       className={styles.deviceCard}
     >
       <header className={styles.deviceHeader}>
@@ -130,10 +130,10 @@ export function DeviceCard(props: DeviceCardProps) {
 }
 
 /**
- * A device's table of files and the line that unfolds its photos. While `isFoldedWhileDragging`, all but the first
- * files fold away, a line below counts them, and nothing here can be pressed; all of it comes back when the drag ends
- * (`DeviceCard.module.css`). The rows stay in the document, so a dragged row never loses its place. A device with only
- * a few files stays as it is.
+ * A device's table of files and the link that unfolds its photos. While `isFoldedWhileDragging`, only the first files
+ * are visible, a line below counts the others, and the table is inert. A device with only a few files does not fold.
+ *
+ * All rows stay in the document, because a dragged row that is removed never gets its `dragend`.
  */
 function DeviceFiles(
   props: Omit<FileTableProps, "tableFiles" | "filesBelowFold"> & {

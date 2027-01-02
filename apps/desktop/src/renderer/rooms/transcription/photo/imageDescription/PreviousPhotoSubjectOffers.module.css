@@ -1,35 +1,55 @@
 /*
- * The offers below a description (`PreviousPhotoSubjectOffers.tsx`): one below the other, a button and its text each.
+ * The box below a description (`PreviousPhotoSubjectOffers.tsx`): the previous photo subject and, below a line, the
+ * buttons with an explanation each.
  */
 @layer app {
   .previousPhotoSubjectOffers {
+    padding: var(--space-3);
+    container: previous-photo-subject-offers / inline-size;
+    background-color: var(--panel-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
+  }
+
+  /* One grid for both offers, so that the buttons have the same width and the explanations line up. */
+  .offers {
     display: grid;
-    gap: var(--space-2);
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    padding-block-start: var(--space-3);
+    margin-block-start: var(--space-3);
+    border-block-start: var(--hairline) solid var(--line);
   }
 
   .offer {
-    display: flex;
-    /* In a narrow column the text goes below its button. */
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
     align-items: center;
-    min-inline-size: 0;
   }
 
   .button {
-    max-inline-size: 100%;
     block-size: auto;
     min-block-size: var(--control-height-small);
     white-space: normal;
   }
 
   .explanation {
-    --min-width: 10rem;
-
-    flex: 1 1 var(--min-width);
-    min-inline-size: 0;
     font-size: var(--text-small);
     color: var(--muted);
-    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  /* Too narrow for two columns: each explanation goes below its button. */
+  @container previous-photo-subject-offers (inline-size < 400px) {
+    .offers {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+    }
+
+    .offer {
+      gap: var(--space-1);
+      justify-items: start;
+    }
   }
 }

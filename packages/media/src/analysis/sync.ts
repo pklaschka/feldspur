@@ -1,19 +1,18 @@
 /**
- * Propose anchors: for recordings whose clock is not yet aligned, find the
- * moment that sounds the same in a reliably placed recording.
+ * Proposes anchors: for recordings whose clock is not synced yet, finds a moment that sounds the same in a recording
+ * that is reliably placed.
  *
- * Two ways that complement each other:
- * 1. Audio comparison: overlapping recordings of the same event (your
- *    voice in audio and video) via cross-correlation of the envelopes.
- * 2. Sync signals: sharp sounds (clapping) in both recordings. A
- *    single clap is ambiguous; therefore all clips of a device
- *    vote together on which clock offset fits all of them best.
+ * It combines two methods:
+ * 1. Audio comparison: overlapping recordings of the same event (the same voices) via cross-correlation of the
+ *   envelopes.
+ * 2. Sharp sounds (a door that slams, a clap) in both recordings. A single one is ambiguous, so all clips of a device
+ *   vote together on the clock offset that fits most of them.
  *
- * The result is only proposals. They are taken over only after confirmation.
+ * The result is only proposals, which the user has to accept.
  *
- * Context: “Abgleichen” (align) step. `analyzeSession` (`packages/media/src/analysis/analyze.ts`) calls `searchAnchors` after
- * the audio analysis and stores the proposals as proposed anchors (`SyncAnchor` with `proposed`) in the project.
- * Computation happens only on the envelopes (`Envelope` from `packages/media/src/analysis/audio.ts`), no file is read.
+ * Context: “Abgleichen” (sync) step. `analyzeSession` (`packages/media/src/analysis/analyze.ts`) calls `searchAnchors`
+ * after the audio analysis and stores the proposals in the project as proposed anchors (`SyncAnchor` with `proposed`).
+ * Only the envelopes are used (`Envelope` from `packages/media/src/analysis/audio.ts`); no file is read.
  */
 import {
   getAnchorEvidenceId,
@@ -40,10 +39,10 @@ export interface AnchorProposal {
   sourceId: Id;
   /** Position in this recording, in ms from the start of the file. */
   atMediaMs: number;
-  method: "clap" | "audio-correlation";
-  /** How many claps or how unambiguous the correlation is. */
+  method: "sharp-sound" | "audio-correlation";
+  /** How many sharp sounds agree on the proposed offset; always 1 for “audio-correlation”. */
   votes: number;
-  /** Strength of the proposal, 0 to 1 (quality of the correlation or sharpness of the two claps). */
+  /** Strength of the proposal, 0 to 1: the quality of the correlation, or how sharp the two sounds are. */
   score: number;
   confidence: "high" | "low";
   /** Resulting clock offset of the device (if it has a device clock); positive means: the clock is fast. */
@@ -91,7 +90,7 @@ export interface ProposeInput {
 }
 
 export interface ProposeOptions {
-  /** Tolerance within which two claps count as the “same offset”. */
+  /** How far the offsets from two sharp sounds may differ and still count as the same. */
   toleranceMs?: number;
   /** A device clock may be off by at most this much. */
   maxOffsetMs?: number;
@@ -118,29 +117,32 @@ interface EstimatedClock {
   uncertaintyMs: number;
 }
 
-/** A clap in a reference recording. */
-interface ReferenceClap {
+/** A sharp sound in a reference recording. */
+interface ReferenceSharpSound {
   sourceId: Id;
-  clap: Transient;
+  sharpSound: Transient;
   /** When it sounded, by the place of the recording. */
-  clapPlainDateTimeMs: PlainDateTimeMs;
+  sharpSoundPlainDateTimeMs: PlainDateTimeMs;
 }
 
-/** A clap of a clip and one of a reference recording that could be the same. */
-interface ClapPair {
+/** A sharp sound of a clip and one of a reference recording that may be the same sound. */
+interface SharpSoundPair {
   clip: Source;
-  clap: Transient;
-  referenceClap: ReferenceClap;
+  sharpSound: Transient;
+  referenceSharpSound: ReferenceSharpSound;
   /** What the pair votes for if they are the same: how far the device's clock is off, or, without one, where the clip
    * starts (as `PlainDateTimeMs`). */
   votedMs: number;
 }
 
-/** The pairs of claps that vote together. */
-interface ClapGroup {
-  /** They vote on the offset of a device clock; otherwise on the start of a single clip (`ClapPair.votedMs`). */
+/** Pairs of sharp sounds that vote on the same value. */
+interface SharpSoundPairGroup {
+  /**
+   * Whether they vote on the offset of a device clock. If not, they vote on the start of a single clip
+   * (`SharpSoundPair.votedMs`).
+   */
   votesOnClockOffset: boolean;
-  clapPairs: ClapPair[];
+  sharpSoundPairs: SharpSoundPair[];
 }
 
 /** The limits of the search where the caller sets none. */
@@ -160,17 +162,18 @@ const MIN_CORRELATION_DISTINCTNESS = 1.5;
 /** From this factor on a match of two sound tracks is unambiguous. */
 const HIGH_CONFIDENCE_DISTINCTNESS = 2;
 
-/** A single clap can match any other; from this many on that fit one offset, it is no chance any more. */
-const HIGH_CONFIDENCE_CLAP_COUNT = 2;
+/** A single sharp sound can match any other one. If this many agree on the same offset, it is no coincidence. */
+const HIGH_CONFIDENCE_SHARP_SOUND_COUNT = 2;
 
-/** Two claps that together rise by this much give a proposal its full score. */
+/** A proposal gets the full score if the rises (`riseDb`) of its two sharp sounds add up to this. */
 const FULL_SCORE_RISE_SUM_DB = 80;
 
 /**
- * Beside a clock that someone estimated, a weak match (a single clap, a vague likeness) counts only as close to the
- * estimate as that is exact (“± 5 min”); further away it is chance, as in ten minutes of a market almost any clap finds
- * another one. This is the least distance it may have: who reads a watch or announces the time says it to the minute,
- * even where the estimate claims to be more exact. The most is the search window (`searchDurationMs`).
+ * The smallest tolerance for a weak match (a single sharp sound, vaguely similar tracks) if the clock offset was
+ * estimated. Such a match only counts if it is within the uncertainty of the estimate (“± 5 min”); further away it is
+ * likely a coincidence, as almost any sharp sound finds a similar one within ten minutes of a market.
+ * The tolerance is at least this long, even for estimates that claim to be more exact, because people read and announce
+ * the time to the minute. It is at most the search window (`searchDurationMs`).
  */
 const MIN_WEAK_PROPOSAL_DISTANCE_MS = toMilliseconds({ minutes: 1 });
 
@@ -189,17 +192,19 @@ export function searchAnchors(input: ProposeInput, options: ProposeOptions = {})
   };
 }
 
-/** All proposals: first those from comparing the sound, then those from claps for the recordings left over. */
+/** All proposals: first from comparing audio tracks, then from sharp sounds for the recordings that are left. */
 function proposeAnchors(input: ProposeInput, plan: ComparisonPlan, options: ProposeOptions): AnchorProposal[] {
   const searchLimits: Required<ProposeOptions> = { ...DEFAULT_SEARCH_LIMITS, ...options };
   const correlationProposals = plan.recordingsToMeasure.flatMap(
     (clip) => findCorrelationProposal(input, plan, clip, searchLimits) ?? [],
   );
   const matchedSourceIds = new Set(correlationProposals.map((proposal) => proposal.sourceId));
-  const clapGroups = getClapGroups(input, plan, matchedSourceIds, searchLimits);
+  const sharpSoundPairGroups = getSharpSoundPairGroups(input, plan, matchedSourceIds, searchLimits);
   return [
     ...correlationProposals,
-    ...clapGroups.flatMap((clapGroup) => getClapProposals(input, plan, clapGroup, searchLimits)),
+    ...sharpSoundPairGroups.flatMap((sharpSoundPairGroup) =>
+      getSharpSoundProposals(input, plan, sharpSoundPairGroup, searchLimits),
+    ),
   ];
 }
 
@@ -284,162 +289,181 @@ function findDeviceClockStartPlainDateTimeMs(input: ProposeInput, source: Source
 }
 
 /**
- * Pairs every clap of the clips with every clap of their references, grouped by whose claps vote together: all clips
- * of a device, or a single clip without a device clock.
+ * Pairs every sharp sound of the clips with every one of their references. The pairs are grouped by what they vote on:
+ * all clips of a device together, or a single clip that has no device clock.
  *
  * @param matchedSourceIds Clips that already have a proposal; they do not vote.
  */
-function getClapGroups(
+function getSharpSoundPairGroups(
   input: ProposeInput,
   plan: ComparisonPlan,
   matchedSourceIds: ReadonlySet<Id>,
   searchLimits: Required<ProposeOptions>,
-): ClapGroup[] {
-  const referenceClaps = getReferenceClaps(input, plan);
-  const clapGroupByKey = new Map<string, ClapGroup>();
+): SharpSoundPairGroup[] {
+  const referenceSharpSounds = getReferenceSharpSounds(input, plan);
+  const sharpSoundPairGroupByKey = new Map<string, SharpSoundPairGroup>();
   for (const clip of plan.recordingsToMeasure) {
     if (matchedSourceIds.has(clip.id)) continue;
-    const deviceClockStartPlainDateTimeMs = findDeviceClockStartPlainDateTimeMs(input, clip);
-    const votesOnClockOffset = deviceClockStartPlainDateTimeMs !== null && !!clip.deviceId;
+    // Without a device there is no clock to measure, even if the recording has a clock time: it votes on its own start.
+    const deviceClockStartPlainDateTimeMs = clip.deviceId ? findDeviceClockStartPlainDateTimeMs(input, clip) : null;
+    const votesOnClockOffset = deviceClockStartPlainDateTimeMs !== null;
     const groupKey = votesOnClockOffset ? `device ${clip.deviceId}` : `source ${clip.id}`;
-    const clapGroup = clapGroupByKey.get(groupKey) ?? { votesOnClockOffset, clapPairs: [] };
-    clapGroup.clapPairs.push(
-      ...getClapPairs(input, plan, clip, deviceClockStartPlainDateTimeMs, referenceClaps, searchLimits),
+    const sharpSoundPairGroup = sharpSoundPairGroupByKey.get(groupKey) ?? { votesOnClockOffset, sharpSoundPairs: [] };
+    sharpSoundPairGroup.sharpSoundPairs.push(
+      ...getSharpSoundPairs(input, plan, clip, deviceClockStartPlainDateTimeMs, referenceSharpSounds, searchLimits),
     );
-    clapGroupByKey.set(groupKey, clapGroup);
+    sharpSoundPairGroupByKey.set(groupKey, sharpSoundPairGroup);
   }
-  return [...clapGroupByKey.values()].filter((clapGroup) => clapGroup.clapPairs.length > 0);
+  return [...sharpSoundPairGroupByKey.values()].filter(
+    (sharpSoundPairGroup) => sharpSoundPairGroup.sharpSoundPairs.length > 0,
+  );
 }
 
-/** The claps of all reference recordings, with the time at which each sounded. */
-function getReferenceClaps(input: ProposeInput, plan: ComparisonPlan): ReferenceClap[] {
+/** The sharp sounds of all reference recordings, each with the time it occurred. */
+function getReferenceSharpSounds(input: ProposeInput, plan: ComparisonPlan): ReferenceSharpSound[] {
   const references = new Set(plan.recordingsToMeasure.flatMap(plan.getReferences));
   return [...references].flatMap((reference) => {
     const { startPlainDateTimeMs } = input.resolvedTimeline.placements.get(reference.id)!;
-    return detectTransients(input.envelopes.get(reference.id)!).map((clap) => ({
+    return detectTransients(input.envelopes.get(reference.id)!).map((sharpSound) => ({
       sourceId: reference.id,
-      clap,
-      clapPlainDateTimeMs: startPlainDateTimeMs + clap.atMediaMs,
+      sharpSound,
+      sharpSoundPlainDateTimeMs: startPlainDateTimeMs + sharpSound.atMediaMs,
     }));
   });
 }
 
-/** Every clap of a clip with every clap of its references, as far as the clock could be off by that much. */
-function getClapPairs(
+/**
+ * Pairs every sharp sound of a clip with every one of its references, except where the clock would be off by more than
+ * is allowed.
+ */
+function getSharpSoundPairs(
   input: ProposeInput,
   plan: ComparisonPlan,
   clip: Source,
   deviceClockStartPlainDateTimeMs: PlainDateTimeMs | null,
-  referenceClaps: readonly ReferenceClap[],
+  referenceSharpSounds: readonly ReferenceSharpSound[],
   { maxOffsetMs, searchDurationMs }: Required<ProposeOptions>,
-): ClapPair[] {
+): SharpSoundPair[] {
   const referenceIds = new Set(plan.getReferences(clip).map((reference) => reference.id));
-  const referenceClapsOfClip = referenceClaps.filter(({ sourceId }) => referenceIds.has(sourceId));
+  const referenceSharpSoundsOfClip = referenceSharpSounds.filter(({ sourceId }) => referenceIds.has(sourceId));
   const estimatedClock = plan.getEstimatedClock(clip);
-  const isWithinReach = ({ votedMs }: ClapPair) =>
+  const isWithinReach = ({ votedMs }: SharpSoundPair) =>
     (deviceClockStartPlainDateTimeMs === null || Math.abs(votedMs) <= maxOffsetMs) &&
     (estimatedClock === null || Math.abs(votedMs - estimatedClock.offsetMs) <= searchDurationMs);
   return detectTransients(input.envelopes.get(clip.id)!)
-    .flatMap((clap) =>
-      referenceClapsOfClip.map((referenceClap): ClapPair => {
-        const startPlainDateTimeMs = referenceClap.clapPlainDateTimeMs - clap.atMediaMs;
+    .flatMap((sharpSound) =>
+      referenceSharpSoundsOfClip.map((referenceSharpSound): SharpSoundPair => {
+        const startPlainDateTimeMs = referenceSharpSound.sharpSoundPlainDateTimeMs - sharpSound.atMediaMs;
         const votedMs =
           deviceClockStartPlainDateTimeMs === null
             ? startPlainDateTimeMs
             : deviceClockStartPlainDateTimeMs - startPlainDateTimeMs;
-        return { clip, clap, referenceClap, votedMs };
+        return { clip, sharpSound, referenceSharpSound, votedMs };
       }),
     )
     .filter(isWithinReach);
 }
 
-/** What the claps of a group agree on: per clip its sharpest fitting clap as an anchor. */
-function getClapProposals(
+/** The proposals of a group: for each clip, the sharpest pair that fits the offset the group agrees on. */
+function getSharpSoundProposals(
   input: ProposeInput,
   plan: ComparisonPlan,
-  clapGroup: ClapGroup,
+  sharpSoundPairGroup: SharpSoundPairGroup,
   searchLimits: Required<ProposeOptions>,
 ): AnchorProposal[] {
-  const cluster = findBestClapCluster(input, plan, clapGroup, searchLimits);
-  const votes = countClipClaps(cluster);
-  const impliedDeviceOffsetMs = clapGroup.votesOnClockOffset ? Math.round(getMedianVotedMs(cluster)) : null;
-  return getSharpestClapPairPerClip(cluster).flatMap((clapPair) => {
+  const cluster = findBestSharpSoundCluster(input, plan, sharpSoundPairGroup, searchLimits);
+  const votes = countClipSharpSounds(cluster);
+  const impliedDeviceOffsetMs = sharpSoundPairGroup.votesOnClockOffset ? Math.round(getMedianVotedMs(cluster)) : null;
+  return getSteepestSharpSoundPairPerClip(cluster).flatMap((sharpSoundPair) => {
     const proposal: AnchorProposal = {
-      refSourceId: clapPair.referenceClap.sourceId,
-      refAtMediaMs: clapPair.referenceClap.clap.atMediaMs,
-      sourceId: clapPair.clip.id,
-      atMediaMs: clapPair.clap.atMediaMs,
-      method: "clap",
+      refSourceId: sharpSoundPair.referenceSharpSound.sourceId,
+      refAtMediaMs: sharpSoundPair.referenceSharpSound.sharpSound.atMediaMs,
+      sourceId: sharpSoundPair.clip.id,
+      atMediaMs: sharpSoundPair.sharpSound.atMediaMs,
+      method: "sharp-sound",
       votes,
-      score: Math.min(1, getRiseSumDb(clapPair) / FULL_SCORE_RISE_SUM_DB),
-      confidence: votes >= HIGH_CONFIDENCE_CLAP_COUNT ? "high" : "low",
+      score: Math.min(1, getRiseSumDb(sharpSoundPair) / FULL_SCORE_RISE_SUM_DB),
+      confidence: votes >= HIGH_CONFIDENCE_SHARP_SOUND_COUNT ? "high" : "low",
       impliedDeviceOffsetMs,
     };
-    return isChanceBesideEstimate(proposal, plan.getEstimatedClock(clapPair.clip), searchLimits) ? [] : [proposal];
+    return isChanceBesideEstimate(proposal, plan.getEstimatedClock(sharpSoundPair.clip), searchLimits)
+      ? []
+      : [proposal];
   });
 }
 
 /**
- * The pairs that vote for the same value (`toleranceMs`) with the most claps of the clips; of equally many the ones
- * closest to what was to be expected, as clocks are rarely far off.
+ * The largest set of pairs that vote for the same value (within `toleranceMs`), counted by the sharp sounds of the
+ * clips. If several are equally large, the one closest to the expected value wins, as clocks are rarely far off.
  */
-function findBestClapCluster(
+function findBestSharpSoundCluster(
   input: ProposeInput,
   plan: ComparisonPlan,
-  { votesOnClockOffset, clapPairs }: ClapGroup,
+  { votesOnClockOffset, sharpSoundPairs }: SharpSoundPairGroup,
   { toleranceMs }: Required<ProposeOptions>,
-): ClapPair[] {
+): SharpSoundPair[] {
   /** How far a pair's vote is from the estimated offset (or none), or from where the clip is now. */
-  const getDistanceMs = ({ clip, votedMs }: ClapPair) => {
+  const getDistanceMs = ({ clip, votedMs }: SharpSoundPair) => {
     const expectedMs = votesOnClockOffset
       ? (plan.getEstimatedClock(clip)?.offsetMs ?? 0)
       : (input.resolvedTimeline.placements.get(clip.id)?.startPlainDateTimeMs ?? votedMs);
     return Math.abs(votedMs - expectedMs);
   };
-  let bestCluster: ClapPair[] = [];
-  let bestClapCount = 0;
+  let bestCluster: SharpSoundPair[] = [];
+  let bestSharpSoundCount = 0;
   let bestDistanceMs = Infinity;
-  for (const clapPair of clapPairs) {
-    const cluster = clapPairs.filter((otherPair) => Math.abs(otherPair.votedMs - clapPair.votedMs) <= toleranceMs);
-    const clapCount = countClipClaps(cluster);
-    const distanceMs = getDistanceMs(clapPair);
-    if (clapCount < bestClapCount || (clapCount === bestClapCount && distanceMs >= bestDistanceMs)) continue;
+  for (const sharpSoundPair of sharpSoundPairs) {
+    const cluster = sharpSoundPairs.filter(
+      (otherPair) => Math.abs(otherPair.votedMs - sharpSoundPair.votedMs) <= toleranceMs,
+    );
+    const sharpSoundCount = countClipSharpSounds(cluster);
+    const distanceMs = getDistanceMs(sharpSoundPair);
+    if (
+      sharpSoundCount < bestSharpSoundCount ||
+      (sharpSoundCount === bestSharpSoundCount && distanceMs >= bestDistanceMs)
+    )
+      continue;
     bestCluster = cluster;
-    bestClapCount = clapCount;
+    bestSharpSoundCount = sharpSoundCount;
     bestDistanceMs = distanceMs;
   }
   return bestCluster;
 }
 
-/** How many different claps of the clips are in the pairs; one clap can be paired with several reference claps. */
-function countClipClaps(clapPairs: readonly ClapPair[]): number {
-  return new Set(clapPairs.map(({ clip, clap }) => `${clip.id}@${clap.atMediaMs}`)).size;
+/**
+ * How many different sharp sounds of the clips are in the pairs. One can be in several pairs, with different reference
+ * sounds.
+ */
+function countClipSharpSounds(sharpSoundPairs: readonly SharpSoundPair[]): number {
+  return new Set(sharpSoundPairs.map(({ clip, sharpSound }) => `${clip.id}@${sharpSound.atMediaMs}`)).size;
 }
 
-function getMedianVotedMs(clapPairs: readonly ClapPair[]): number {
-  return clapPairs.map(({ votedMs }) => votedMs).toSorted((a, b) => a - b)[Math.floor(clapPairs.length / 2)]!;
+function getMedianVotedMs(sharpSoundPairs: readonly SharpSoundPair[]): number {
+  return sharpSoundPairs.map(({ votedMs }) => votedMs).toSorted((a, b) => a - b)[
+    Math.floor(sharpSoundPairs.length / 2)
+  ]!;
 }
 
-/** Per clip the pair whose two claps rise most sharply. */
-function getSharpestClapPairPerClip(clapPairs: readonly ClapPair[]): ClapPair[] {
-  const sharpestPairByClipId = new Map<Id, ClapPair>();
-  for (const clapPair of clapPairs) {
-    const sharpestPair = sharpestPairByClipId.get(clapPair.clip.id);
-    if (!sharpestPair || getRiseSumDb(clapPair) > getRiseSumDb(sharpestPair))
-      sharpestPairByClipId.set(clapPair.clip.id, clapPair);
+/** For each clip, the pair whose two sharp sounds rise most steeply. */
+function getSteepestSharpSoundPairPerClip(sharpSoundPairs: readonly SharpSoundPair[]): SharpSoundPair[] {
+  const steepestPairByClipId = new Map<Id, SharpSoundPair>();
+  for (const sharpSoundPair of sharpSoundPairs) {
+    const steepestPair = steepestPairByClipId.get(sharpSoundPair.clip.id);
+    if (!steepestPair || getRiseSumDb(sharpSoundPair) > getRiseSumDb(steepestPair))
+      steepestPairByClipId.set(sharpSoundPair.clip.id, sharpSoundPair);
   }
-  return [...sharpestPairByClipId.values()];
+  return [...steepestPairByClipId.values()];
 }
 
-/** How sharply the two claps of a pair rise, added up. */
-function getRiseSumDb({ clap, referenceClap }: ClapPair): number {
-  return clap.riseDb + referenceClap.clap.riseDb;
+/** The rises of the two sharp sounds of a pair, added up. */
+function getRiseSumDb({ sharpSound, referenceSharpSound }: SharpSoundPair): number {
+  return sharpSound.riseDb + referenceSharpSound.sharpSound.riseDb;
 }
 
 /**
- * Whether a match says nothing against the offset someone estimated: a weak one (a single clap, a vague likeness of the
- * tracks) further from the estimate than the estimate itself may be off. Without an estimate it stays, as the only
- * clue.
+ * Whether a weak match (a single sharp sound, vaguely similar tracks) is probably a coincidence, because it is further
+ * from the estimated offset than the estimate's uncertainty allows. Without an estimate this is always `false`: the
+ * match is then the only clue.
  */
 function isChanceBesideEstimate(
   { confidence, impliedDeviceOffsetMs }: AnchorProposal,

@@ -24,7 +24,7 @@ const EXPORT_FAILURE_REMEDIES = {
   retry: true,
   /** “Platz geschaffen, erneut versuchen”: the same, worded for a full drive. */
   retryAfterFreeingSpace: true,
-  /** “Im Ordner zeigen”: the file or folder in the way, in the file manager; only where the main process knows it. */
+  /** “Im Finder zeigen”: shows the file or folder that is in the way, if the main process knows it. */
   showPathToFix: true,
   /** “Einmalig in anderen Ordner ausgeben…”: chooses the folder, starts nothing. */
   otherFolder: true,

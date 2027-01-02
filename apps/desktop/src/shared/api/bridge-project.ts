@@ -147,10 +147,17 @@ export interface ProjectApi {
   /** Save the field calendar of the chosen days as an SVG graphic (dialog); path or null on cancel. */
   saveFieldCalendar(days: CalendarDay[]): Promise<string | null>;
   /**
-   * Show a file or folder in the file manager: only a path the main process named itself (the field calendar just
-   * saved, `formerSessionExportFolder`), passed back as it came; any other path is rejected.
+   * Show a file or folder in the file manager. Only accepts a path received from the main process: the field calendar
+   * just saved, a recent project, a backup, a folder of originals or `formerSessionExportFolder`. Fails if nothing
+   * exists at the path.
    */
   showInFolder(path: string): Promise<void>;
+  /** Show the file of the open project in the file manager. Fails if the file does not exist. */
+  showProjectInFolder(): Promise<void>;
+  /**
+   * Show the original of a file of the session in the file manager. Fails if it is not where the project expects it.
+   */
+  showSourceInFolder(sourceId: string): Promise<void>;
   /** Path of a file dropped via drag & drop. No IPC: the bridge answers this itself (`webUtils`). */
   getPathForFile(file: File): string;
 }

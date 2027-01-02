@@ -5,6 +5,7 @@
  */
 import type { SourceKind } from "@feldspur/core";
 import type { SessionView, SourceView } from "../../shared/api/index.ts";
+import { compareFileNames } from "./fileName.ts";
 
 /** The kinds of recordings: sound and video. */
 const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);
@@ -22,9 +23,6 @@ export const CONTEXT_CHOICE = {
   /** A further image of a page: it goes where its page goes. */
   none: "none",
 } as const satisfies Record<string, string>;
-
-/** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
-const FILE_NAME_ORDER = new Intl.Collator(undefined, { numeric: true });
 
 /** Whether a file is a recording: sound or video. Only recordings continue one another. */
 export function isRecording(source: SourceView) {
@@ -83,7 +81,7 @@ export function getTimedNeighbours(
   const hasTime = (other: SourceView) => other.startPlainDateTimeMs !== null && other.placementStatus !== "context";
   const sameDeviceFiles = sessionView.sources
     .filter((other) => other.deviceId === source.deviceId && (other.id === source.id || hasTime(other)))
-    .toSorted((a, b) => FILE_NAME_ORDER.compare(a.fileName, b.fileName));
+    .toSorted((a, b) => compareFileNames(a.fileName, b.fileName));
   const ownIndex = sameDeviceFiles.findIndex((other) => other.id === source.id);
   return { before: sameDeviceFiles[ownIndex - 1] ?? null, after: sameDeviceFiles[ownIndex + 1] ?? null };
 }

@@ -4,12 +4,21 @@
  */
 import { CLOSE_ICON, ICON, escapeHtml, formatSvg } from "./html-parts.ts";
 
+/**
+ * One row of the key overview, as HTML: the keys and what they do. Each part of the keys is kept on one line, together
+ * with the “oder” before it and the comma after it.
+ */
+type KeyboardShortcut = readonly [keyPartsHtml: readonly string[], actionHtml: string];
+
 /** The enlarged picture. */
 const LIGHTBOX_HTML = `<dialog id="lightbox" aria-labelledby="lightbox-heading">
   <div class="dialog-header"><h2 id="lightbox-heading"></h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
   <figure class="dialog-body" style="margin:0"><div class="big" id="lightbox-image"></div><figcaption id="lightbox-caption"></figcaption></figure>
   <p class="visually-hidden" id="lightbox-status" role="status"></p>
 </dialog>`;
+
+/** The key Shift, pressed together with the key after it. */
+const SHIFT_KEY_HTML = "<kbd>Umschalt</kbd>";
 
 /** All dialogs of the page, closed. */
 export function formatDialogsHtml(input: {
@@ -97,33 +106,86 @@ function formatTrackControlDoneHtml(): string {
   <div class="wizard-footer" data-step="3"><button class="button" type="button" id="track-control-grant" hidden>Video freigeben…</button><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>`;
 }
 
-/** The keys of the viewer; the app shows its own sheet “Alle Tasten” instead. */
-function formatKeyboardShortcutsHtml({
-  hasContext,
-  hasEpisodes,
-}: {
-  hasContext: boolean;
-  hasEpisodes: boolean;
-}): string {
+/** The keys of the viewer in groups, in two columns. The app shows its own sheet “Alle Tasten” instead. */
+function formatKeyboardShortcutsHtml(input: { hasContext: boolean; hasEpisodes: boolean }): string {
   return `<dialog id="keyboard-shortcuts" aria-labelledby="keyboard-shortcuts-heading">
   <div class="dialog-header"><h2 id="keyboard-shortcuts-heading">Tastenkürzel</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
-  <div class="dialog-body"><dl class="keyboard-shortcut-list">
-    <dt><kbd>Leertaste</kbd> oder <kbd>K</kbd></dt><dd>Abspielen / anhalten</dd>
-    <dt><kbd>←</kbd>, <kbd>→</kbd> oder <kbd>F8</kbd>, <kbd>F9</kbd></dt><dd>5 Sekunden zurück / vor</dd>
-    <dt><kbd>J</kbd>, <kbd>L</kbd></dt><dd>30 Sekunden zurück / vor</dd>
-    <dt><kbd>↑</kbd>, <kbd>↓</kbd> oder die Knöpfe « »</dt><dd>zur Zeile davor / danach</dd>
-    <dt><kbd>G</kbd></dt><dd>Uhrzeit tippen, etwa 1305, dann <kbd>Enter</kbd></dd>
-    ${hasEpisodes ? "<dt><kbd>N</kbd> · <kbd>Umschalt</kbd>+<kbd>N</kbd></dt><dd>nächste / vorige Episode</dd>" : ""}
-    <dt><kbd>F7</kbd> · <kbd>Umschalt</kbd>+<kbd>F7</kbd></dt><dd>langsamer / schneller</dd>
-    <dt><kbd>1</kbd> … <kbd>9</kbd> · <kbd>0</kbd></dt><dd>nur diese Tonspur hören · wieder alle (nach der Freigabe der Einzelspuren)</dd>
-    <dt><kbd>S</kbd> · <kbd>M</kbd></dt><dd>mit dem Zeiger über einer Gerätespur: nur diese Spur hören · diese Spur stumm</dd>
-    <dt><kbd>M</kbd></dt><dd>sonst: Ton aus / an</dd>
-    <dt><kbd>F</kbd></dt><dd>Vollbild an / aus (auch Doppelklick ins Video)</dd>
-    <dt><kbd>T</kbd></dt><dd>Text läuft mit: an / aus</dd>
-    <dt><kbd>+</kbd> <kbd>−</kbd> · Mausrad</dt><dd>Zeitleiste vergrößern / verkleinern; Umschalt+Mausrad oder Ziehen mit der mittleren Maustaste verschiebt</dd>
-    <dt><kbd>/</kbd> oder <kbd id="search-modifier-key">Strg</kbd>+<kbd>F</kbd></dt><dd>suchen; <kbd>Enter</kbd> nächster Treffer, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> voriger</dd>
-    ${hasContext ? "<dt><kbd>C</kbd></dt><dd>Kontext zeigen / schließen</dd>" : ""}
-    <dt><kbd>Esc</kbd></dt><dd>Suche leeren, Fenster schließen, Vollbild verlassen</dd>
-  </dl></div>
+  <div class="dialog-body keyboard-shortcut-columns">
+    <div>
+${formatPlaybackShortcutsHtml(input.hasEpisodes)}
+${formatSoundShortcutsHtml()}
+    </div>
+    <div>
+${formatViewShortcutsHtml(input.hasContext)}
+${formatTextShortcutsHtml()}
+    </div>
+  </div>
 </dialog>`;
+}
+
+/** The group “Abspielen und springen”: the keys that play, go to another time and change the speed. */
+function formatPlaybackShortcutsHtml(hasEpisodes: boolean): string {
+  const episodeShortcuts: KeyboardShortcut[] = hasEpisodes
+    ? [[["<kbd>N</kbd>,", `${SHIFT_KEY_HTML} <kbd>N</kbd>`], "Nächste, vorige Episode"]]
+    : [];
+  return formatShortcutGroupHtml("Abspielen und springen", [
+    [["<kbd>Leertaste</kbd>", "oder <kbd>K</kbd>"], "Abspielen oder anhalten"],
+    [["<kbd>←</kbd>,", "<kbd>→</kbd>", "oder <kbd>F8</kbd>, <kbd>F9</kbd>"], "5 s zurück, vor"],
+    [["<kbd>J</kbd>,", "<kbd>L</kbd>"], "30 s zurück, vor"],
+    [["<kbd>↑</kbd>,", "<kbd>↓</kbd>"], "Zur Zeile davor, danach. Auch mit den Knöpfen « »"],
+    [["<kbd>G</kbd>"], "Zu einer Uhrzeit springen, etwa 1305, dann <kbd>Enter</kbd>"],
+    ...episodeShortcuts,
+    [["<kbd>F7</kbd>,", `${SHIFT_KEY_HTML} <kbd>F7</kbd>`], "Langsamer, schneller"],
+  ]);
+}
+
+/** The group “Ton”: the keys that mute tracks or play only one of them. */
+function formatSoundShortcutsHtml(): string {
+  return formatShortcutGroupHtml("Ton", [
+    [["<kbd>M</kbd>"], "Ton aus, an"],
+    [["<kbd>S</kbd>,", "<kbd>M</kbd>"], "Mit dem Zeiger über einer Gerätespur: nur diese Spur hören, diese Spur stumm"],
+    [["<kbd>1</kbd> … <kbd>9</kbd>"], "Nur diese Tonspur hören, nach der Freigabe der Einzelspuren"],
+    [["<kbd>0</kbd>"], "Wieder alle Tonspuren hören"],
+  ]);
+}
+
+/** The group “Ansicht”: the keys for full screen, the scale of the timeline and the context, and Esc. */
+function formatViewShortcutsHtml(hasContext: boolean): string {
+  const contextShortcuts: KeyboardShortcut[] = hasContext ? [[["<kbd>C</kbd>"], "Kontext zeigen, schließen"]] : [];
+  return formatShortcutGroupHtml("Ansicht", [
+    [["<kbd>F</kbd>"], "Vollbild an, aus. Auch mit Doppelklick ins Video"],
+    [["<kbd>+</kbd>,", "<kbd>−</kbd>", "oder Mausrad"], "Zeitleiste vergrößern, verkleinern"],
+    [[`${SHIFT_KEY_HTML} Mausrad`], "Zeitleiste verschieben. Auch durch Ziehen mit der mittleren Maustaste"],
+    ...contextShortcuts,
+    [["<kbd>Esc</kbd>"], "Suche leeren, Fenster schließen, Vollbild verlassen"],
+  ]);
+}
+
+/**
+ * The group “Text und Suche”: the keys that make the session transcript follow the playback and search it. The script
+ * puts ⌘ into `search-modifier-key` on a Mac.
+ */
+function formatTextShortcutsHtml(): string {
+  return formatShortcutGroupHtml("Text und Suche", [
+    [["<kbd>T</kbd>"], "Text läuft mit: an, aus"],
+    [["<kbd>/</kbd>", 'oder <kbd id="search-modifier-key">Strg</kbd> <kbd>F</kbd>'], "Suchen"],
+    [["<kbd>Enter</kbd>,", `${SHIFT_KEY_HTML} <kbd>Enter</kbd>`], "In der Suche: nächster, voriger Treffer"],
+  ]);
+}
+
+/** A group of keys under its heading. */
+function formatShortcutGroupHtml(heading: string, shortcuts: readonly KeyboardShortcut[]): string {
+  const rowsHtml = shortcuts.map(formatShortcutRowHtml).join("\n        ");
+  return `      <section>
+        <h3>${heading}</h3>
+        <dl>
+        ${rowsHtml}
+        </dl>
+      </section>`;
+}
+
+/** A row of the key overview. */
+function formatShortcutRowHtml([keyPartsHtml, actionHtml]: KeyboardShortcut): string {
+  const keysHtml = keyPartsHtml.map((keyPartHtml) => `<span>${keyPartHtml}</span>`).join(" ");
+  return `<div><dt>${keysHtml}</dt><dd>${actionHtml}</dd></div>`;
 }

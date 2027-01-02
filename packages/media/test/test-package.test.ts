@@ -26,17 +26,17 @@ describe.skipIf(!folder || !existsSync(folder))("Testpaket Markttag", () => {
     expect(findSource("ZOOM0004.m4a").sha256).toBe("1d4aa2011a2e5b54774409ea1c1bd432e4d366a2a848d52749a1a8074b64ed8f");
     expect(findSource("C0012.MP4").sha256).toBe("7f5b5af0b4b034c1e0821b60ca049d0dcfc298654479f53b71b6aad4c2e82bdb");
 
-    // When: reference, phone offset, clap and diary times are entered as in the companion log
+    // When: reference, phone offset, sharp sound and diary times are entered as in the companion log
     store.setReferenceDevice(findSource("ZOOM0004.m4a").deviceId!);
     store.updateDevice(findSource("IMG_0231.jpg").deviceId!, {
       clockOffsetMs: 4_000,
       clockOffsetUncertaintyMs: 1_000,
       offsetBasis: "manual",
     });
-    // Clap at 10:16:20: audio at 1:20, clip 1 at 0:20.
+    // Sharp sound at 10:16:20: audio at 1:20, clip 1 at 0:20.
     store.addAnchor({
       sessionId: session.id,
-      kind: "clap",
+      kind: "sharp-sound",
       a: { sourceId: findSource("ZOOM0004.m4a").id, atMediaMs: 80_000 },
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
@@ -80,7 +80,7 @@ describe.skipIf(!folder || !existsSync(folder))("Testpaket Markttag", () => {
     store.close();
   });
 
-  it("finds the camera offset itself via the clap and splits the day into episodes", async () => {
+  it("finds the camera offset itself via the sharp sound and splits the day into episodes", async () => {
     // Given: the test package is collected, the recorder is reference
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
@@ -88,13 +88,13 @@ describe.skipIf(!folder || !existsSync(folder))("Testpaket Markttag", () => {
     const findSource = (fileName: string) => sources.find((source) => source.fileName === fileName)!;
     store.setReferenceDevice(findSource("ZOOM0004.m4a").deviceId!);
 
-    // When: analysed, then two reliable clap proposals with +2:47
+    // When: analysed, then two reliable sharp sound proposals with +2:47
     const result = await analyzeSession(store, session.id);
     expect(
       result.proposals.map((proposal) => [proposal.method, proposal.confidence, proposal.impliedDeviceOffsetMs]),
     ).toEqual([
-      ["clap", "high", 167_000],
-      ["clap", "high", 167_000],
+      ["sharp-sound", "high", 167_000],
+      ["sharp-sound", "high", 167_000],
     ]);
     // When: both are confirmed, then the second clip is placed correctly and the day splits into two episodes
     for (const anchor of store.listAnchors(session.id)) store.confirmAnchor(anchor.id);

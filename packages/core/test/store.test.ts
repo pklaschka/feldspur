@@ -372,7 +372,7 @@ function seed(store: ProjectStore) {
   });
   store.addAnchor({
     sessionId: session.id,
-    kind: "clap",
+    kind: "sharp-sound",
     a: { sourceId: audio.id, atMediaMs: 80_000 },
     b: { sourceId: video.id, atMediaMs: 20_000 },
   });

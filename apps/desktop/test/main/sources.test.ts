@@ -1,7 +1,7 @@
 /**
- * Maintaining sources and devices (`apps/desktop/src/main/material/sources.ts`, `devices.ts`, `page-images.ts`,
- * `follow-ups.ts`): remove, assign to another device, merge devices, join images into a page, detect follow-up
- * recordings. Checked against the main process, without UI.
+ * Managing sources and devices (`apps/desktop/src/main/material/sources.ts`, `devices.ts`, `page-images.ts`): removing
+ * them, assigning files to another device, merging devices, and joining images into a page. Checked against the main
+ * process, without UI.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,7 +10,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createDiaryEntry, patchDiaryEntry } from "../../src/main/diary/diary.ts";
 import { mergeDevices, removeDevice, setDevicePerson } from "../../src/main/material/devices.ts";
-import { linkFollowUps, setFollows } from "../../src/main/project/follow-ups.ts";
+import { setFollows } from "../../src/main/project/follow-ups.ts";
 import { setMainImage, setSourceKind, setSourcesKind } from "../../src/main/diary/page-images.ts";
 import { moveSource, moveSources, removeSource, removeSources } from "../../src/main/material/sources.ts";
 import { getSessionView } from "../../src/main/view/view.ts";
@@ -248,31 +248,6 @@ describe("Maintaining sources", () => {
     setMainImage(store, file.id, p1.id);
     expect(store.getSource(file.id)).toMatchObject({ sourceKind: "diary", label: "T-03" });
     expect(store.listDevices(session.id).some((device) => device.id === photos.id)).toBe(false);
-  });
-
-  it("detects follow-up recordings by time and by GoPro name, but not across a gap", () => {
-    const { session, a1, a2, a3, g1, g2 } = seed();
-    // When: follow-up recordings are searched, a2 and g2 count as continuations, a3 after the gap does not
-    expect(linkFollowUps(store, session.id)).toBe(2);
-    expect(store.getSource(a2.id).continuesSourceId).toBe(a1.id);
-    expect(store.getSource(a3.id).continuesSourceId).toBeNull();
-    expect(store.getSource(g2.id).continuesSourceId).toBe(g1.id);
-    // When: searched again, nothing is added
-    expect(linkFollowUps(store, session.id)).toBe(0);
-  });
-
-  it("follow-up recordings can be set by hand, without cycles and duplicates", () => {
-    const { a1, a2, a3, p1 } = seed();
-    // Given: a2 continues a1, a3 continues a2
-    setFollows(store, a2.id, a1.id);
-    setFollows(store, a3.id, a2.id);
-    // When: this would create a cycle, a second continuation or a photo, the app rejects it
-    expect(() => setFollows(store, a1.id, a3.id)).toThrow("main/follow-ups.followCycle");
-    expect(() => setFollows(store, a3.id, a1.id)).toThrow("main/follow-ups.alreadyFollowed");
-    expect(() => setFollows(store, p1.id, a1.id)).toThrow("main/follow-ups.onlyAvFollow");
-    // When: the continuation is undone, a3 stands alone
-    setFollows(store, a3.id, null);
-    expect(store.getSource(a3.id).continuesSourceId).toBeNull();
   });
 });
 

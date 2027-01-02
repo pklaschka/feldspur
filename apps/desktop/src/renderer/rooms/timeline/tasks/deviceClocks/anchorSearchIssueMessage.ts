@@ -54,7 +54,7 @@ export function getAnchorSearchIssueMessage(
       return msg({
         comment:
           "Message after searching the audio tracks: nothing was compared, because the device with the reference clock has no recording with sound; {deviceLabel}: its name",
-        message: `Nichts zu vergleichen: ${deviceLabel} ist die Referenzuhr und hat keine Aufnahme mit Ton. Nimm ein Gerät mit Ton als Referenzuhr, oder setz Anker von Hand.`,
+        message: `Nichts zu vergleichen: ${deviceLabel} ist die Referenzuhr und hat keine Aufnahme mit Ton. Wähle ein Gerät mit Ton als Referenzuhr, oder setz Anker von Hand.`,
       });
     }
     case "noSound":

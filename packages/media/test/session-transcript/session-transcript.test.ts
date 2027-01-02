@@ -197,6 +197,59 @@ describe("Tail after the last event", () => {
   });
 });
 
+describe("Anchors in the session transcript", () => {
+  it.each`
+    kind                   | matchingSharpSoundCount
+    ${"sharp-sound"}       | ${3}
+    ${"audio-correlation"} | ${null}
+    ${"manual"}            | ${null}
+  `("have no line of their own (kind $kind)", ({ kind, matchingSharpSoundCount }) => {
+    // Given: a recorder and a camera whose clock an anchor syncs
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const [audio, video] = (["audio", "video"] as const).map((sourceKind, index) => {
+      const device = store.addDevice({ sessionId, label: sourceKind, isReference: sourceKind === "audio" });
+      const source = store.addSource({
+        sessionId,
+        deviceId: device.id,
+        sourceKind,
+        fileName: `REC.${sourceKind}`,
+        originalPath: "/x",
+        sizeBytes: 1,
+        metadata: {},
+        sha256: fakeSha256(index + 1),
+        durationMs: 600_000,
+      });
+      store.addEvidence({
+        sourceId: source.id,
+        evidenceKind: "metadata",
+        clock: "device",
+        uncertaintyMs: 1000,
+        detail: "Metadaten",
+        plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
+      });
+      return source;
+    });
+    store.addAnchor({
+      sessionId,
+      kind,
+      a: { sourceId: audio!.id, atMediaMs: 60_000 },
+      b: { sourceId: video!.id, atMediaMs: 30_000 },
+      matchingSharpSoundCount,
+    });
+
+    // When
+    const { entries, resolvedTimeline } = createSessionTranscript(store, sessionId);
+
+    // Then: the anchor places the video half a minute after the recorder, and only the recordings have lines
+    expect(resolvedTimeline.placements.get(video!.id)?.startPlainDateTimeMs).toBe(
+      getPlainDateTimeMsAt(10, 15) + 30_000,
+    );
+    expect(entries.map((entry) => entry.kind)).toEqual(["start", "start", "end"]);
+    store.close();
+  });
+});
+
 describe("Photos in the session transcript", () => {
   it("lists the description below the photo's line and as its alternative text, without a new montage", () => {
     // Given: a recording 10:15–10:25 and a photo at 10:20

@@ -9,6 +9,10 @@
     font-size: var(--text-small);
   }
 
+  .showInFolderButton {
+    margin-inline-start: auto;
+  }
+
   .place {
     color: var(--muted);
   }

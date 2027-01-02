@@ -14,6 +14,7 @@ import {
   formatDurationWithDaysAndUnit,
   SOURCE_KIND_COUNT,
   SOURCE_KINDS,
+  isClockRight,
 } from "../../../../i18n/index.ts";
 import { setPendingUndoMessageText, type UndoMessageText } from "../../../../platform/index.ts";
 import { getDeviceClockState } from "../../../../model/index.ts";
@@ -62,7 +63,7 @@ export function getSyncedClockUndoMessageText(
 function formatClockSentence(deviceLabel: string, aheadOfReferenceMs: number, i18n: I18n): string {
   const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   /* lingui-set comment="First sentence of the message after a clock was synced; {deviceLabel}: name of the device; {clockOffsetDigits}: how far its clock is off, m:ss, with whole days in front" */
-  if (aheadOfReferenceMs === 0) return i18n._(msg`${deviceLabel} geht richtig.`);
+  if (isClockRight(aheadOfReferenceMs)) return i18n._(msg`${deviceLabel} geht richtig.`);
   return aheadOfReferenceMs < 0
     ? i18n._(msg`${deviceLabel} geht ${clockOffsetDigits} nach.`)
     : i18n._(msg`${deviceLabel} geht ${clockOffsetDigits} vor.`);

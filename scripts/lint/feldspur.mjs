@@ -87,6 +87,8 @@ const RETIRED_WORDS = {
   localMs: "`plainDateTimeMs` (#368)",
   piece: "`montageShot` (#369, #375)",
   indexes: "`indices` (#366)",
+  clap: "`sharpSound`: the analysis finds any short, loud sound, not only clapping",
+  claps: "`sharpSounds`: the analysis finds any short, loud sound, not only clapping",
 };
 
 const rules = {

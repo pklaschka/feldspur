@@ -16,6 +16,7 @@ import {
   type MontageSoundSettings,
   type UpcomingMontageMoment,
 } from "./montageMediaElements.ts";
+import { findShotIndexAt } from "../../../../model/index.ts";
 import { getMontageMomentAt, type MontageMoment } from "./montageMoment.ts";
 import { MontagePlayheadController } from "./montagePlayheadController.ts";
 import { MontageStage } from "./montageStage.ts";
@@ -43,6 +44,11 @@ export interface MontagePreviewPlayer extends ViewerHost {
 interface StageSync {
   /** Brings picture, sound and tags to where the playhead is now. */
   syncStage: () => void;
+  /**
+   * Does the same, but only when the playhead is in another shot than last time: cheap enough for every frame, so a
+   * picture that begins while the montage plays is seen from its first frame on.
+   */
+  syncStageInNewShot: () => void;
   /**
    * Begins the warm-up where the playhead is: it is held there until the originals start together. Only while the
    * playhead plays.
@@ -126,12 +132,15 @@ function createStageSync(
     const videoCells = montageStage.getVideoCells(montageMoment.videos.length);
     return { montageMoment, videoCells, playbackState: { isPlaying, playbackRate, ...soundSettings } };
   };
+  /** The shot on the stage, as index in `montagePreview.shots`. */
+  let syncedShotIndex = -1;
   const showTags = (montageMoment: MontageMoment) =>
     montageStage.show(montageMoment, montagePlayheadController.positionMontageMs, (sourceId) =>
       montageMediaElements.getOriginalProblem(sourceId),
     );
   const syncStage = () => {
     const { montageMoment, videoCells, playbackState } = readStage();
+    syncedShotIndex = montageMoment.shotIndex;
     if (playbackState.isPlaying) {
       const upcomingMoment = findUpcomingMoment(montagePreview, montageMoment.shotIndex, montagePlayheadController);
       montagePlayheadController.moveBy(
@@ -146,10 +155,16 @@ function createStageSync(
   });
   return {
     syncStage,
+    syncStageInNewShot: () => {
+      const shotIndex = findShotIndexAt(montagePreview.shots, montagePlayheadController.positionMontageMs);
+      if (shotIndex !== syncedShotIndex) syncStage();
+    },
     startStage: () => {
       montagePlayheadController.hold();
       const { montageMoment, videoCells, playbackState } = readStage();
-      montageMediaElements.startMoment(montageMoment, videoCells, playbackState, getNowMonotonicMs());
+      syncedShotIndex = montageMoment.shotIndex;
+      const upcomingMoment = findUpcomingMoment(montagePreview, montageMoment.shotIndex, montagePlayheadController);
+      montageMediaElements.startMoment(montageMoment, videoCells, playbackState, getNowMonotonicMs(), upcomingMoment);
       showTags(montageMoment);
     },
     updateWarmUp: () => {
@@ -175,8 +190,9 @@ function findUpcomingMoment(
 
 /**
  * Lets the playhead run, and the stage with it. Two clocks move the playhead: the frames of the window, so its mark
- * glides, and an interval that keeps the originals in step. The interval alone runs on while the window is minimized or
- * covered, where Chromium draws no frames, so for someone who only listens the next recording sets in all the same.
+ * glides and each shot is seen from its first frame on, and an interval that keeps the originals in step. The interval
+ * alone runs on while the window is minimized or covered, where Chromium draws no frames, so for someone who only
+ * listens the next recording sets in all the same.
  *
  * After “Abspielen” the originals warm up first, at most half a second, and the playhead waits for them (`JointStart`);
  * to the viewer it plays from the start.
@@ -186,7 +202,7 @@ function findUpcomingMoment(
 function createPlayPause(
   frameWindow: Window,
   montagePlayheadController: MontagePlayheadController,
-  { syncStage, startStage, updateWarmUp }: StageSync,
+  { syncStage, syncStageInNewShot, startStage, updateWarmUp }: StageSync,
   emitVideoEvent: (eventName: string) => void,
 ): { play: () => void; pause: () => void } {
   let animationFrameId = 0;
@@ -198,6 +214,7 @@ function createPlayPause(
   const updatePlayheadWithFrame = () => {
     updateWarmUp();
     montagePlayheadController.advanceTo(frameWindow.performance.now());
+    syncStageInNewShot();
     animationFrameId = frameWindow.requestAnimationFrame(updatePlayheadWithFrame);
   };
   // Runs every 100 ms while the montage plays (`SYNC_INTERVAL_DURATION_MS`), also while the window draws nothing: moves

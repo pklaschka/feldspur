@@ -4,7 +4,7 @@ import { useRef } from "react";
 import type { AnchorView, DeviceView, SessionView } from "../../../../../shared/api/index.ts";
 import { useCommand, useCommandInfo } from "../../../../commands/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
-import { formatDurationDigitsWithDays, formatUncertainty } from "../../../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatUncertainty, isClockRight } from "../../../../i18n/index.ts";
 import { Button, Icon, IconButton, Kbd } from "../../../../ui/index.ts";
 import { formatAnchorNote } from "./anchorNote.ts";
 import { timeline } from "../../store.ts";
@@ -203,21 +203,13 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
   return (
     <p>
       {/* lingui-set comment="On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s" */}
-      {anchor.kind === "audio-correlation" ? (
+      {anchor.kind === "manual" ? (
         <Trans>
           Derselbe Moment um{" "}
           <b>
             <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </b>
-          , über die Tonspur gefunden, auf {anchorPrecision} genau.
-        </Trans>
-      ) : anchor.kind === "clap" ? (
-        <Trans>
-          Derselbe Moment um{" "}
-          <b>
-            <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
-          </b>
-          , am Klatschen erkannt, auf {anchorPrecision} genau.
+          , von Hand gezeigt, auf {anchorPrecision} genau.
         </Trans>
       ) : (
         <Trans>
@@ -225,7 +217,7 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
           <b>
             <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
           </b>
-          , von Hand gezeigt, auf {anchorPrecision} genau.
+          , an gleichen Geräuschen erkannt, auf {anchorPrecision} genau.
         </Trans>
       )}
       {/* lingui-reset */}
@@ -243,12 +235,10 @@ function AnchorKindSentence({ anchor, anchorPrecision }: { anchor: AnchorView; a
   return (
     <p>
       {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s" */}
-      {anchor.kind === "audio-correlation" ? (
-        <Trans>Derselbe Moment in beiden Dateien, über die Tonspur gefunden, auf {anchorPrecision} genau.</Trans>
-      ) : anchor.kind === "clap" ? (
-        <Trans>Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf {anchorPrecision} genau.</Trans>
-      ) : (
+      {anchor.kind === "manual" ? (
         <Trans>Derselbe Moment in beiden Dateien, von Hand gezeigt, auf {anchorPrecision} genau.</Trans>
+      ) : (
+        <Trans>Derselbe Moment in beiden Dateien, an gleichen Geräuschen erkannt, auf {anchorPrecision} genau.</Trans>
       )}
       {/* lingui-reset */}
     </p>
@@ -269,7 +259,7 @@ function AnchoredClockSentence({ device, sessionView }: { device: DeviceView | n
   return (
     <p className={styles.consequence}>
       {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {clockOffsetDigits}: how far its clock is off, m:ss, with whole days in front" */}
-      {aheadOfReferenceMs === 0 ? (
+      {isClockRight(aheadOfReferenceMs) ? (
         <Trans>Daraus folgt: {deviceLabel} geht richtig.</Trans>
       ) : aheadOfReferenceMs < 0 ? (
         <Trans>

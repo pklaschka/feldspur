@@ -16,7 +16,7 @@ import {
   getPlainDateTimeMsAt,
   groupSessionsByPlace,
 } from "../../../src/renderer/project/model/calendar.ts";
-import { click, closeApps, createSessionView, openApp, settle } from "../shell/shell-app.tsx";
+import { click, closeApps, createSessionView, getShowInFolderName, openApp, settle } from "../shell/shell-app.tsx";
 
 const HOUR = 3_600_000;
 const [FIRST, SECOND, THIRD] = OVERVIEW.sessions as [
@@ -130,7 +130,7 @@ describe("field calendar", () => {
     await click(getCalendarRows()[2]!.querySelector('input[type="checkbox"]'));
     await click(getButton("Als Grafik speichern…"));
     expect(saveFieldCalendar).toHaveBeenCalledWith(getCalendarDays([FIRST, SECOND]));
-    expect(getStatuses()).toEqual(["Gespeichert als Feldkalender.svgIm Ordner zeigen"]);
+    expect(getStatuses()).toEqual([`Gespeichert als Feldkalender.svg${getShowInFolderName()}`]);
   });
 
   it("keeps the axis over all days", () => {

@@ -249,8 +249,9 @@ Projektdatei):
 1. Neue Stufe am Ende von `packages/core/src/db/migrations.ts` (`ALTER TABLE … RENAME COLUMN`, JSON-Schlüssel per
    `json_set`/`json_remove`), dazu `schema.ts`. Einträge im Änderungsprotokoll (`change_log.before`/`after`) bekommen
    dieselben neuen Namen, die Werte bleiben (Stufe 19 zeigt das Muster). Ein umbenannter Wert wird mit
-   `UPDATE … WHERE` umgestellt, im Änderungsprotokoll mit `json_set` nur in den Einträgen seiner Tabelle, sonst
-   schreibt Rückgängig den alten Wert zurück (Stufe 22: Uhr `true` → `reference`).
+   `UPDATE … WHERE` umgestellt, im Änderungsprotokoll mit `json_set` nur in den Einträgen seiner Tabelle (Stufe 22:
+   Uhr `true` → `reference`). So heißt dasselbe im Protokoll und in seiner CSV vor und nach der Stufe gleich.
+   Rückgängig liest das Protokoll nicht, es hat einen eigenen Speicher für die laufende Sitzung (`temp.undolog`).
 2. Ein Test in `packages/core/test/migrations.test.ts` öffnet eine Datei der vorigen Stufe und prüft jeden Wert unter
    dem neuen Namen (oder den neuen Wert), auch im Änderungsprotokoll.
 3. Namen, die die Oberfläche aus dem Protokoll liest (`FIELD_LABEL`, `getChangeLogValue` in
@@ -454,7 +455,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   er ist (`cancelledRun`, `cancelledScan`, nicht `running`/`scanning`); das Ergebnis heißt nicht wie eines seiner Felder
   (`idleAnalysis.idle`, nicht `idle.idle`). Ein Name aus Verb und Nomen lässt keine zweite Lesart: `recordExport` kann
   „exportiere den Eintrag“ oder „halte die Ausgabe fest“ heißen, darum `saveLastExport()`. Auch eine Hilfe im Test, die
-  eine geänderte Kopie liefert, heißt `get…With…` (`getEnvelopeWithClap()`), nicht `add…`; Wörter, die der Code abgelöst hat
+  eine geänderte Kopie liefert, heißt `get…With…` (`getEnvelopeWithSharpSound()`), nicht `add…`; Wörter, die der Code abgelöst hat
   („Stück“ für den Montageabschnitt), kommen auch in Tests nicht zurück (`createMontageShot()`). (#375)
 - **Anteile und Zeiträume sagen, wovon.** Ein Wert von 0 bis 1 heißt nach dem Ganzen, auf das er sich bezieht
   (`axisFraction` für die Zeitachse, `sliderFraction` für den Zoom-Regler), nicht `share`, `ratio` oder `fraction`

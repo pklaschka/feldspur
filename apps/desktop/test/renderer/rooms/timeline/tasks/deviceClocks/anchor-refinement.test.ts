@@ -248,17 +248,18 @@ describe("the picture of a waveform", () => {
     expect([...shape.columnLevels]).toEqual([1, 1, 1, 0.5, 0.5, 0.5]);
   });
 
-  it("shows quiet speech next to a loud clap taller on the logarithmic scale than on the linear one", () => {
-    // Given: speech at a hundredth of the loudness of a clap
+  it("shows quiet speech next to a sharp sound taller on the logarithmic scale than on the linear one", () => {
+    // Given: speech with a hundredth of the amplitude of a sharp sound
     const tiles = [createPeaks(0, [0.01, 1], 1_000)];
 
     // When
-    const [linearSpeechHeight, linearClapHeight] = getShape(tiles, "linear").columnLevels;
-    const [logSpeechHeight, logClapHeight] = getShape(tiles, "log").columnLevels;
+    const [linearSpeechHeight, linearSharpSoundHeight] = getShape(tiles, "linear").columnLevels;
+    const [logSpeechHeight, logSharpSoundHeight] = getShape(tiles, "log").columnLevels;
 
-    // Then: linear, the speech nearly vanishes; logarithmic (−40 dB of −50), a fifth of the clap
-    expect(linearClapHeight).toBe(1);
-    expect(logClapHeight).toBe(1);
+    // Then: on the linear scale the speech nearly vanishes; on the logarithmic one (−40 dB in a range of 50 dB) it is a
+    // fifth as high as the sharp sound
+    expect(linearSharpSoundHeight).toBe(1);
+    expect(logSharpSoundHeight).toBe(1);
     expect(linearSpeechHeight).toBeCloseTo(0.01);
     expect(logSpeechHeight).toBeCloseTo(0.2);
   });

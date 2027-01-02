@@ -17,8 +17,11 @@
     color: var(--muted);
   }
 
-  /* The row whose copy sheet is open stands out, as the sheet hangs below it. */
-  .backupRow:has(:popover-open) {
+  /*
+   * Highlights the row whose copy sheet is open below it. `dialog` is in the selector because the tooltips in the row
+   * are popovers too.
+   */
+  .backupRow:has(dialog:popover-open) {
     background-color: var(--accent-soft);
   }
 
@@ -34,6 +37,12 @@
 
   .changeSummary {
     color: var(--muted);
+  }
+
+  .backupActions {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
   }
 
   .backupSchedule {

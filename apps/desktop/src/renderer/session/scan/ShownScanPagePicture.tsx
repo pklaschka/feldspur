@@ -17,7 +17,7 @@ export interface ShownScanPagePictureProps {
   shownAspectRatio: number;
   /** The picture has measured itself: its width divided by its height, as the file holds it. */
   onPictureMeasured: (pictureAspectRatio: number) => void;
-  /** How many device pixels wide a PDF page is drawn; enough for a page as wide as the room by default. */
+  /** How many device pixels wide a PDF page is drawn (`ScanPagePictureProps.resolutionWidthPx`). */
   resolutionWidthPx?: number;
   /** The picture cannot be shown, or is tried once more (`ScanPagePictureProps.onFailureChange`). */
   onFailureChange?: (isFailed: boolean) => void;
@@ -29,9 +29,6 @@ export interface ShownScanPagePictureProps {
   /** What is on top of the page, placed in percent of it, such as the frames of the entries. */
   children?: ReactNode;
 }
-
-/** How many device pixels wide a PDF page is drawn unless a place asks for more. */
-const PDF_RESOLUTION_WIDTH_PX = 1800;
 
 /**
  * Width by height of a page before its picture has measured itself: one upright page (A-series), or two side by side.
@@ -59,7 +56,7 @@ export function ShownScanPagePicture(props: ShownScanPagePictureProps) {
         <ScanPagePicture
           scan={props.scan}
           scanPageIndex={props.scanPage.scanPageIndex}
-          resolutionWidthPx={props.resolutionWidthPx ?? PDF_RESOLUTION_WIDTH_PX}
+          resolutionWidthPx={props.resolutionWidthPx}
           onMeasured={props.onPictureMeasured}
           onFailureChange={props.onFailureChange}
           rotationDegrees={rotationDegrees}

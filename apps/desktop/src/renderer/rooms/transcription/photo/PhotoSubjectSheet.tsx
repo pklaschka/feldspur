@@ -17,6 +17,7 @@ import { PhotoTileStrip } from "./PhotoTileStrip.tsx";
 import { PhotoPicture } from "./PhotoPicture.tsx";
 import { PhotoStackActions } from "./PhotoStackActions.tsx";
 import { usePhotoSubjectSteps } from "./usePhotoSubjectSteps.ts";
+import { useWasPhotoOpenBefore } from "./useWasPhotoOpenBefore.ts";
 import { usePhotoStackChanges } from "./usePhotoStackChanges.ts";
 import { findPhotoPlace, getPhotosOfSubject, hasImageDescription, type PhotoPlace } from "../model/index.ts";
 import styles from "./PhotoSubjectSheet.module.css";
@@ -39,16 +40,28 @@ const DESCRIPTION_GROUP_LABEL = msg({
  * von 14”) and, for a stack of photos that show the same, a tile per photo with what can be done with the one shown; on
  * the sheet the whole picture on the left, on the right “Bildbeschreibung”, one for the whole stack, and the buttons
  * that lead from subject to subject; below it what comes next and the way to the time axis. The text saves itself;
- * every step saves first. The room gives the sheet a `key` per subject, so the text stays while one looks through a
- * stack.
+ * every step saves first. Opening a photo puts the focus into the text; where the open photo only gets another subject
+ * (stacked, taken out, undone), it goes to the half with the text instead, so that Mod + Z takes the change back.
  */
 export function PhotoSubjectSheet({ sessionView, shownPhotoSource }: PhotoSubjectSheetProps): ReactNode {
   const openPlace = findPhotoPlace(sessionView, shownPhotoSource.id);
-  return openPlace && <OpenPhotoSheet sessionView={sessionView} openPlace={openPlace} />;
+  const photoSubjectId = shownPhotoSource.mainImageId ?? shownPhotoSource.id;
+  const wasPhotoOpenBefore = useWasPhotoOpenBefore(shownPhotoSource.id, photoSubjectId);
+  if (!openPlace) return null;
+  return (
+    // A key per subject, so the text stays while one looks through a stack.
+    <OpenPhotoSheet
+      key={photoSubjectId}
+      sessionView={sessionView}
+      openPlace={openPlace}
+      wasPhotoOpenBefore={wasPhotoOpenBefore}
+    />
+  );
 }
 
 /** The sheet with the photo at its place among the subjects. */
-function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; openPlace: PhotoPlace }) {
+function OpenPhotoSheet(props: { sessionView: SessionView; openPlace: PhotoPlace; wasPhotoOpenBefore: boolean }) {
+  const { sessionView, openPlace, wasPhotoOpenBefore } = props;
   const sessionId = sessionView.session.id;
   const { photo, photoSubject } = openPlace;
   const draftHandle = useImageDescriptionDraft(sessionId, photoSubject);
@@ -58,30 +71,28 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
   return (
     <div className={styles.photoSubjectSheet}>
       <div className={styles.column}>
-        <PhotoSubjectBar openPlace={openPlace} onShowNextWithoutDescription={steps.showNextWithoutDescription} />
+        <PhotoSubjectBar
+          sessionId={sessionId}
+          openPlace={openPlace}
+          onShowNextWithoutDescription={steps.showNextWithoutDescription}
+        />
         <JumpOriginBar sessionView={sessionView} />
-        {openPlace.photoCount > 1 && (
-          <div className={styles.stack}>
-            <PhotoTileStrip
-              photos={getPhotosOfSubject(sessionView, photoSubject)}
-              openPhotoId={photo.id}
-              onOpenPhoto={steps.openPhoto}
-            />
-            {openPlace.photoNumber > 1 && (
-              <PhotoStackActions
-                isBlocked={stackChanges.isBlocked}
-                onPutOnTop={stackChanges.putPhotoOnTop}
-                onTakeOut={stackChanges.takePhotoOut}
-              />
-            )}
-          </div>
-        )}
+        <PhotoStackSection
+          photos={getPhotosOfSubject(sessionView, photoSubject)}
+          openPlace={openPlace}
+          stackChanges={stackChanges}
+          onOpenPhoto={steps.openPhoto}
+        />
         <Sheet className={styles.sheet}>
           <PhotoPicture key={photo.id} sessionId={sessionId} photo={photo} />
-          <TextFieldGroup label={DESCRIPTION_GROUP_LABEL} className={styles.text}>
+          <TextFieldGroup
+            takesLostFocusOnOpening={wasPhotoOpenBefore}
+            label={DESCRIPTION_GROUP_LABEL}
+            className={styles.text}
+          >
             <ImageDescriptionField
               draftHandle={draftHandle}
-              isFocusedOnOpening
+              isFocusedOnOpening={!wasPhotoOpenBefore}
               imageSourceId={photoSubject.id}
               hasSavedDescription={hasImageDescription(photoSubject)}
               hint={<DescriptionHint photoCount={openPlace.photoCount} />}
@@ -105,6 +116,32 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
           nextPhotoSubject={steps.neighbours.nextPhotoSubject}
         />
       </div>
+    </div>
+  );
+}
+
+/**
+ * The photos of the open stack as tiles. If the open photo is not the top one, there are also the buttons to put it on
+ * top or take it out. Nothing for a single photo.
+ */
+function PhotoStackSection(props: {
+  photos: SourceView[];
+  openPlace: PhotoPlace;
+  stackChanges: ReturnType<typeof usePhotoStackChanges>;
+  onOpenPhoto: (photoId: string) => void;
+}) {
+  const { openPlace, stackChanges } = props;
+  if (openPlace.photoCount === 1) return null;
+  return (
+    <div className={styles.stack}>
+      <PhotoTileStrip photos={props.photos} openPhotoId={openPlace.photo.id} onOpenPhoto={props.onOpenPhoto} />
+      {openPlace.photoNumber > 1 && (
+        <PhotoStackActions
+          isBlocked={stackChanges.isBlocked}
+          onPutOnTop={stackChanges.putPhotoOnTop}
+          onTakeOut={stackChanges.takePhotoOut}
+        />
+      )}
     </div>
   );
 }

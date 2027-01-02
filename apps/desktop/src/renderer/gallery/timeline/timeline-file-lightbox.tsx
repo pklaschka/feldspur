@@ -5,6 +5,7 @@
  */
 import type { SessionView, SourceView } from "../../../shared/api/index.ts";
 import { MAGNIFIED_AREA_SELECTOR, showAfterSteps, showApp } from "../acting.tsx";
+import { createFailure } from "../errors.tsx";
 import { DIARY_VIEW, PDF_SCAN_ID, SESSION_ID, VIEW_WITH_PHOTO_STACK } from "../fixtures/index.ts";
 import { withScanPictures } from "./timeline-diary.tsx";
 import { VIEW_WITH_EVIDENCE } from "./timeline-inspector.tsx";
@@ -71,6 +72,9 @@ const POINTED_PICTURE_FRACTION = 0.62;
 
 /** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
 const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
+
+/** The lightbox's button that shows the file in the file manager, just before the close button. */
+const SHOW_IN_FOLDER_BUTTON_SELECTOR = "dialog[open] header button:nth-last-of-type(2)";
 
 /** The choice “Ton hören von” below a video in the lightbox. */
 const AUDIO_SOURCE_SELECT_SELECTOR = "dialog[open] select";
@@ -183,6 +187,27 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
       showAfterSteps(
         [{ click: ENLARGE_BUTTON_SELECTOR }],
         showApp(`${ROOM}?source=${PHOTO_ID}`, { getSession: async () => VIEW_WITH_MISSING_PHOTO }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-lightbox-folder-not-found",
+    group: "rooms/timeline",
+    title:
+      "A photo in the lightbox whose original is gone when someone wants to see it in the file manager: a note above the stage says where it was and what helps",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: ENLARGE_BUTTON_SELECTOR }, { click: SHOW_IN_FOLDER_BUTTON_SELECTOR }],
+        showApp(`${ROOM}?source=${PHOTO_ID}`, {
+          getSession: async () => VIEW_WITH_EVIDENCE,
+          showSourceInFolder: () =>
+            Promise.reject(
+              createFailure("main/file-manager.originalNotFound", "missing", {
+                label: "F-009",
+                path: "/Volumes/Feld/2026-09-14/IMG_0229.jpg",
+              }),
+            ),
+        }),
       ),
     ),
   },

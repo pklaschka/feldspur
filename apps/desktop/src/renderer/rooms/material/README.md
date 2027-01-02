@@ -7,34 +7,35 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 
 **Aufbau:**
 
-| Datei                                                                                       | Aufgabe                                                                                                                                |
-| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`                                                                                  | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“                                                   |
-| `model/filter.ts`; `Filters.tsx`                                                            | Filter als Chips über der Liste; `FILTERS` ist die Werteliste für `FilterId`                                                           |
-| `model/devices.ts`; `devices/`: `DeviceCard.tsx`, `DeviceTally.tsx`, `FoldLabel.tsx`        | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr                                                    |
-| `devices/`: `DeviceMenu.tsx`, `DeviceName.tsx`                                              | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                                                                        |
-| `devices/`: `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx`                        | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                                                                      |
-| `devices/DeviceDate.tsx`                                                                    | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage                                                         |
-| `fileRows/FileRow.tsx`                                                                      | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                                                                 |
-| `fileDialogs/`: `FileDetails.tsx`, `fileLinks.ts`                                           | Dialog „Details“ einer Datei; womit sie verknüpft ist (Fortsetzung, Stapel, weitere Bilder)                                            |
-| `fileRows/`: `OriginalState.tsx`, `ConflictBadge.tsx`                                       | Zustand des Originals samt „Datei wählen…“; Marke des Widerspruchs. Beide in Zeile und Details                                         |
-| `fileRows/FileNameWithPicturePreview.tsx`                                                   | Dateiname eines Fotos oder Bildscans mit größerer Vorschau beim Überfahren und Fokus                                                   |
-| `collecting/`: `collect.ts`, `collectText.ts`                                               | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu                                                                |
-| `collecting/`: `DropZone.tsx`, `MaterialFormatsHelp.tsx`, `materialFormats.ts`; `Empty.tsx` | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz; „Welche Formate gehen?“ als kleines Blatt                         |
-| `collecting/`: `Collecting.tsx`, `ImportResultNotes.tsx`                                    | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                                                                  |
-| `collecting/OtherDates.tsx`                                                                 | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz?                                                  |
-| `fileDialogs/`: `SessionMove.tsx`, `useSessionMoveMutation.ts`                              | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                                                                 |
-| `collecting/CollectingCard.tsx`                                                             | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar                                                                |
-| `file-check.ts`                                                                             | Originale prüfen und suchen (`useFileCheck`)                                                                                           |
-| `fileRows/relink.ts`                                                                        | eine Datei für ein Original wählen (`useRelink`)                                                                                       |
-| `RunningFileCheck.tsx`, `FileCheckNote.tsx`                                                 | Fortschritt beim Prüfen und Suchen; Hinweis zu fehlenden Originalen und Ergebnis                                                       |
-| `commands.ts`                                                                               | Befehle des Raums                                                                                                                      |
-| `store.ts`                                                                                  | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                                                                    |
-| `model/`                                                                                    | reine Rechnung und Typen: welche Aufgaben eine Datei hat (`fileTasks.ts`), welches Fenster gerade gefragt ist (`fileDialogRequest.ts`) |
+| Datei                                                                                       | Aufgabe                                                                                                                                               |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`                                                                                  | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“                                                                  |
+| `model/filter.ts`; `Filters.tsx`                                                            | Filter als Chips über der Liste; `FILTERS` ist die Werteliste für `FilterId`                                                                          |
+| `model/devices.ts`; `devices/`: `DeviceCard.tsx`, `DeviceTally.tsx`, `FoldLabel.tsx`        | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr                                                                   |
+| `devices/`: `DeviceMenu.tsx`, `DeviceName.tsx`                                              | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                                                                                       |
+| `devices/`: `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx`                        | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                                                                                     |
+| `devices/DeviceDate.tsx`                                                                    | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage                                                                        |
+| `fileRows/FileRow.tsx`                                                                      | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                                                                                |
+| `fileDialogs/`: `FileDetails.tsx`, `fileLinks.ts`                                           | Dialog „Details“ einer Datei, unter „Ort“ mit „Im Finder zeigen“ (Name je nach System); womit sie verknüpft ist (Fortsetzung, Stapel, weitere Bilder) |
+| `fileRows/`: `OriginalState.tsx`, `ConflictBadge.tsx`                                       | Zustand des Originals samt „Datei wählen…“; Marke des Widerspruchs. Beide in Zeile und Details                                                        |
+| `fileRows/FileNameWithPicturePreview.tsx`                                                   | Dateiname eines Fotos oder Bildscans mit größerer Vorschau beim Überfahren und Fokus                                                                  |
+| `collecting/`: `collect.ts`, `collectText.ts`                                               | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu                                                                               |
+| `collecting/`: `DropZone.tsx`, `MaterialFormatsHelp.tsx`, `materialFormats.ts`; `Empty.tsx` | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz; „Welche Formate gehen?“ als kleines Blatt                                        |
+| `collecting/`: `Collecting.tsx`, `ImportResultNotes.tsx`                                    | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                                                                                 |
+| `collecting/OtherDates.tsx`                                                                 | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz?                                                                 |
+| `fileDialogs/`: `SessionMove.tsx`, `useSessionMoveMutation.ts`                              | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                                                                                |
+| `collecting/CollectingCard.tsx`                                                             | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar                                                                               |
+| `selection/`: `SelectionBar.tsx`, `RecordingChainButton.tsx`, `recordingChainText.ts`       | die Leiste über den gewählten Dateien; „Als Folgeaufnahmen markieren“ und „Nicht mehr als Folgeaufnahmen markieren“ samt Meldung                      |
+| `file-check.ts`                                                                             | Originale prüfen und suchen (`useFileCheck`)                                                                                                          |
+| `fileRows/relink.ts`                                                                        | eine Datei für ein Original wählen (`useRelink`)                                                                                                      |
+| `RunningFileCheck.tsx`, `FileCheckNote.tsx`                                                 | Fortschritt beim Prüfen und Suchen; Hinweis zu fehlenden Originalen und Ergebnis                                                                      |
+| `commands.ts`                                                                               | Befehle des Raums                                                                                                                                     |
+| `store.ts`                                                                                  | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                                                                                   |
+| `model/`                                                                                    | reine Rechnung und Typen: welche Aufgaben eine Datei hat (`fileTasks.ts`), welches Fenster gerade gefragt ist (`fileDialogRequest.ts`)                |
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
 Details einer Datei (Aufnahme, ohne Uhrzeit, Tagebuchseite, Zeitbelege, eingetragene Uhrzeiten, kleinstes Fenster, Datum noch offen), leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
-abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, Ziehen (Beginn, über einem Gerät); Menü eines Geräts,
+abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, zwei Aufnahmen als Folgeaufnahmen markieren und die Markierung aufheben, Ziehen (Beginn, über einem Gerät); Menü eines Geräts,
 Umbenennen, Person zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum,
 Zusammenlegen; Menü einer Datei (Foto, Aufnahme), Foto groß, anderes Gerät, Seite wählen, Fortsetzung wählen, in anderen
 Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebnis einer Suche.
@@ -56,6 +57,8 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   Gerät wird nie gewählt. Was sofort wirkt (Gerät aus dem Einsatz nehmen, Bestätigungen entfernen, Zeitbelege neu
   lesen), fragt nicht nach, sondern meldet sich mit „Rückgängig“.
 
+- „Im Finder zeigen“ (Name je nach System) steht im Menü jeder Datei (`fileRows/FileMenu.tsx`, Eintrag aus `files`) und in ihren
+  Details. Dort steht der Fehler im Dialog selbst, weil Meldungen warten, solange ein Dialog offen ist.
 - „Groß ansehen“ im Menü eines Fotos, Scans oder Videos öffnet dieselbe große Ansicht wie auf der Zeitachse
   (`FilePictureLightbox` und `VideoLightbox` aus `session`); das Video spielt hier für sich (`MaterialVideoLightbox`).
   Ist genau eine solche Datei gewählt, tut die Taste F dasselbe (Befehl `openFileLightbox`, `fileDialogs/useOpenFileLightboxCommand.ts`); geht es mit der Auswahl nicht (mehrere Dateien, eine Tonaufnahme), sagt eine Meldung, warum. Fehlt das Original oder ist es nicht lesbar, geht die große Ansicht trotzdem auf, über F wie über das Menü, und sagt es selbst, mit „Erneut laden“ (und bei fehlendem Original „Originale suchen…“), wie in der Zeitachse. Ohne Auswahl tut F nichts. Die kleine Vorschau am Dateinamen bleibt für den schnellen Blick.
@@ -64,10 +67,24 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   sie gezeigt sind, deshalb gibt die Seite die Reihenfolge mit. Was mit allen geschieht, steht in der Leiste
   (`SelectionBar`) und läuft im Hauptprozess als ein Schritt (`moveSources`, `removeSources`, `setSourcesKind`).
   Ziehen auf ein Gerät ist dasselbe wie „Anderes Gerät“ in der Leiste; ohne Zeiger geht alles über die Leiste.
+  Nach einem Schritt aus der Leiste ist sie weg, und der Fokus steht auf dem Kästchen der ersten betroffenen Datei, die
+  noch in der Liste ist, sonst auf dem Hauptbereich (`fileRows/focusFirstFileRow.ts`).
   Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
-- Während die Auswahl gezogen wird, zeigen Geräte, die keine der gezogenen Dateien enthalten, nur ihre ersten drei
-  Dateien und darunter „noch 4 Videos“ (`splitFilesAtFold` in `model/devices.ts`), damit jedes Gerät in Reichweite
-  des Zeigers liegt und man trotzdem sieht, was darin steckt; ein Gerät mit höchstens drei Dateien bleibt, wie es ist.
+- Mehrere Aufnahmen verkettet die Leiste auf einmal („Als Folgeaufnahmen markieren“, `model/recordingChain.ts`): ab zwei
+  Aufnahmen einer Art von einem Gerät setzt danach jede die davor fort (Folgeaufnahmen). Die Reihenfolge kommt aus den
+  Anfangszeiten, wenn die Geräteuhr sie für jede zeigt oder jede eine Lage hat, die nicht von der Aufnahme davor kommt,
+  sonst aus den Nummern der Dateinamen; die Meldung nennt sie. Was schon mit anderen verknüpft war, bleibt es: Die erste behält die Aufnahme davor, eine nicht gewählte
+  danach setzt jetzt die letzte fort. Sind die gewählten schon eine Kette, steht dort „Nicht mehr als Folgeaufnahmen markieren“. Die Dateien
+  ohne Gerät bekommen den Knopf nicht, sie können von verschiedenen stammen. Von selbst verknüpft Feldspur beim
+  Einsammeln nur GoPro-Kapitel, nur neue und nur, wo die Namen eindeutig sind: Was jemand gelöst hat, bleibt gelöst. Die Meldung nach dem Einsammeln
+  sagt es (#410).
+- Während die Auswahl gezogen wird, zeigt jedes Gerät nur seine ersten drei Dateien und darunter „noch 4 Videos“
+  (`splitFilesAtFold` in `model/devices.ts`), auch ein Gerät, aus dem gezogen wird, und die Gruppe „Ohne Gerät“ (#446).
+  So liegt jedes Gerät in Reichweite des Zeigers, und man sieht trotzdem, was darin steckt; ein Gerät mit höchstens
+  drei Dateien bleibt, wie es ist. Beim Einklappen rollt die Liste so, dass das Gerät, aus dem gezogen wird, unter dem
+  Zeiger bleibt; am Anfang und Ende der Liste geht das nicht immer. Darum nimmt ein Gerät erst etwas an, wenn der
+  Zeiger sich vom Anfang des Ziehens entfernt hat (`canDropYet`), sonst legte sofortiges Loslassen die
+  Dateien zum falschen.
   Endet das Ziehen (abgelegt oder abgebrochen), klappen sie wieder auf. Die eingeklappten Zeilen bleiben dabei im
   Dokument (`inert`, `data-folded-away`), die Liste schneidet sie ab: Eine gezogene Zeile, die verschwände, bekäme ihr
   `dragend` nie; kommt es trotzdem nicht, beendet die nächste Zeigerbewegung das Ziehen

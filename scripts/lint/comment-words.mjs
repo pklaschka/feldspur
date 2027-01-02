@@ -24,6 +24,10 @@ const COMMENT_WORDS = [
     advice: "“is”, or what exactly is meant: “is stored in”, “falls in”, “is placed at”",
   },
   { pattern: /\banew\b/i, advice: "“again”, or a verb that says it: “recreate”, “reload”, “from scratch”" },
+  {
+    pattern: /\bof more,?(?: only)? the\b/i,
+    advice: "“for more, only the first and the last”, or an example of each case",
+  },
   { pattern: /\bfoot\b/i, advice: "“footer”, or “at the bottom of” where only the position is meant" },
   {
     pattern: /\b(?:a|an|the|its|this|that|old|new) medium\b(?! (?:size|value|volume|level|length|width)\b)/i,

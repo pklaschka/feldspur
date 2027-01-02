@@ -30,7 +30,7 @@ import { Filters } from "./Filters.tsx";
 import { useFileCheck } from "./file-check.ts";
 import { FileCheckNote } from "./FileCheckNote.tsx";
 import { RunningFileCheck } from "./RunningFileCheck.tsx";
-import { SelectionBar } from "./SelectionBar.tsx";
+import { SelectionBar } from "./selection/index.ts";
 import { material } from "./store.ts";
 import { useSessionChangeMutation } from "../../files/index.ts";
 import styles from "./Room.module.css";
@@ -177,9 +177,7 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
           onToggleChosen={toggleChosen}
           // A device that holds every chosen file already is no place to drop them.
           droppableSources={chosenFiles.some((source) => source.deviceId !== group.device?.id) ? chosenFiles : []}
-          isFoldedWhileDragging={
-            isDraggingChosen && chosenFiles.every((source) => source.deviceId !== (group.device?.id ?? null))
-          }
+          isFoldedWhileDragging={isDraggingChosen}
           onDropChosen={moveChosenTo}
         />
       ))}

@@ -6,6 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../../shared/api/index.ts";
 import { Button } from "../../../../ui/index.ts";
 import { hasImageDescription } from "../../model/index.ts";
+import { PreviousPhotoSubjectPreview } from "./PreviousPhotoSubjectPreview.tsx";
 import styles from "./PreviousPhotoSubjectOffers.module.css";
 
 /** Properties of `PreviousPhotoSubjectOffers`. */
@@ -21,46 +22,61 @@ export interface PreviousPhotoSubjectOffersProps {
 }
 
 /**
- * Up to two buttons, each with a few words beside it. “Mit F-002 stapeln” is for the same picture once more: both count
- * as one photo subject with one description. “Beschreibung von F-002 übernehmen” is for a subject of its own with a
- * similar text: it copies the text, and changing one of the two later leaves the other as it is.
+ * The previous photo subject in small, and up to two buttons below it, each with an explanation. “Mit F-002 stapeln” is
+ * for another photo of the same subject: both then count as one photo subject with one description. “Beschreibung von
+ * F-002 übernehmen” is for a different subject with a similar description: it copies the text, and later changes to one
+ * do not affect the other.
  */
 export function PreviousPhotoSubjectOffers(props: PreviousPhotoSubjectOffersProps) {
   const { t } = useLingui();
   const { previousPhotoSubject, onStack, onTakeOverDescription } = props;
-  const { label: previousLabel, imageDescription } = previousPhotoSubject;
+  const { label: previousLabel } = previousPhotoSubject;
   const isTakeOverOffered = onTakeOverDescription !== null && hasImageDescription(previousPhotoSubject);
   if (!onStack && !isTakeOverOffered) return null;
   return (
-    <ul className={styles.previousPhotoSubjectOffers}>
-      {onStack && (
-        <li className={styles.offer}>
-          <Button size="sm" className={styles.button} disabled={props.isStackingBlocked} onClick={onStack}>
-            {t({
-              comment:
-                "Button below the field “Bildbeschreibung” of a photo: joins it with the photo before it, which shows the same, to a stack that counts as one photo subject; {previousLabel}: that photo's short label, like F-002",
-              message: `Mit ${previousLabel} stapeln`,
-            })}
-          </Button>
-          <small className={styles.explanation}>
-            <Trans comment="Beside the button “Mit F-002 stapeln”: when to use it, and what it leads to; a subject (= “Motiv”) is what counts once">
-              zeigt dasselbe: ein Motiv, eine Beschreibung
-            </Trans>
-          </small>
-        </li>
-      )}
-      {isTakeOverOffered && (
-        <li className={styles.offer}>
-          <Button size="sm" className={styles.button} onClick={onTakeOverDescription}>
-            {t({
-              comment:
-                "Button below the empty field “Bildbeschreibung” of a photo: copies the description of the photo before it into the field; {previousLabel}: that photo's short label, like F-002",
-              message: `Beschreibung von ${previousLabel} übernehmen`,
-            })}
-          </Button>
-          <small className={styles.explanation}>{imageDescription}</small>
-        </li>
-      )}
-    </ul>
+    <section
+      className={styles.previousPhotoSubjectOffers}
+      aria-label={t({
+        comment:
+          "Name of the group below the field “Bildbeschreibung” of a photo, read out only: a small picture of the photo subject before and what can be taken from it; {previousLabel}: its short label, like F-002",
+        message: `Vom Motiv davor, ${previousLabel}`,
+      })}
+    >
+      <PreviousPhotoSubjectPreview key={previousPhotoSubject.id} previousPhotoSubject={previousPhotoSubject} />
+      <ul className={styles.offers}>
+        {onStack && (
+          <li className={styles.offer}>
+            <Button size="sm" className={styles.button} disabled={props.isStackingBlocked} onClick={onStack}>
+              {t({
+                comment:
+                  "Button below the field “Bildbeschreibung” of a photo: joins it with the photo before it, which shows the same, to a stack that counts as one photo subject; {previousLabel}: that photo's short label, like F-002",
+                message: `Mit ${previousLabel} stapeln`,
+              })}
+            </Button>
+            <small className={styles.explanation}>
+              <Trans comment="Beside the button “Mit F-002 stapeln”: what it leads to. The two photos show the same and count once from then on; a subject (= “Motiv”) is what counts once">
+                Macht aus beiden ein Motiv mit einer gemeinsamen Beschreibung.
+              </Trans>
+            </small>
+          </li>
+        )}
+        {isTakeOverOffered && (
+          <li className={styles.offer}>
+            <Button size="sm" className={styles.button} onClick={onTakeOverDescription}>
+              {t({
+                comment:
+                  "Button below the empty field “Bildbeschreibung” of a photo: copies the description of the photo before it into the field; {previousLabel}: that photo's short label, like F-002",
+                message: `Beschreibung von ${previousLabel} übernehmen`,
+              })}
+            </Button>
+            <small className={styles.explanation}>
+              <Trans comment="Beside the button “Beschreibung von F-002 übernehmen”: what it leads to, in contrast to stacking, which joins the two photos; a subject (= “Motiv”) is what counts once">
+                Kopiert nur den Text. Es bleiben zwei Motive.
+              </Trans>
+            </small>
+          </li>
+        )}
+      </ul>
+    </section>
   );
 }

@@ -5,6 +5,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../../shared/api/index.ts";
+import { ShowSourceInFolderButton } from "../../../files/index.ts";
 import { UnplayableRecordingStatus } from "../../../session/index.ts";
 import { CommandButton, MiddleTruncatedText, Segmented } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
@@ -54,7 +55,7 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
         message: "Wiedergabe",
       })}
     >
-      <RecordingPaneHeader source={source} />
+      <RecordingPaneHeader source={source} sessionId={sessionView.session.id} />
       <RecordingPictureAndWaveform
         sessionView={sessionView}
         source={source}
@@ -102,7 +103,7 @@ function RecordingPictureAndWaveform(props: RecordingPaneProps & { onOpenLightbo
     </MissingOriginalNote>
   ) : (
     <>
-      <RecordingPicture source={source} player={player} onOpenLightbox={props.onOpenLightbox} />
+      <RecordingPicture key={source.id} source={source} player={player} onOpenLightbox={props.onOpenLightbox} />
       <UnplayableRecordingStatus
         unplayableRecording={status === "unplayable" ? source : null}
         consequenceSentence={
@@ -139,11 +140,11 @@ function RecordingTranscriptImportOffer() {
 }
 
 /**
- * Head of the column: label, file name and device on one line. A name that does not fit is cut in its middle, so its
- * start and its end (running number, extension) stay readable; the whole name is there for screen readers, in the
- * tooltip, in the row of the list and in the heading of “Groß ansehen”.
+ * Header of the column: short label, file name, device, and the button that shows the file in the file manager. A file
+ * name that does not fit is cut in the middle, so that its start and its end (running number, extension) stay readable.
+ * The full name is still available to screen readers and in the tooltip.
  */
-function RecordingPaneHeader({ source }: { source: SourceView }) {
+function RecordingPaneHeader({ source, sessionId }: { source: SourceView; sessionId: string }) {
   return (
     <header className={styles.header}>
       <strong className={styles.label} data-kind={source.sourceKind}>
@@ -155,6 +156,7 @@ function RecordingPaneHeader({ source }: { source: SourceView }) {
       <small className={styles.device}>
         <MiddleTruncatedText text={source.deviceLabel} isReachableByKeyboard />
       </small>
+      <ShowSourceInFolderButton className={styles.showInFolderButton} sessionId={sessionId} sourceId={source.id} />
     </header>
   );
 }

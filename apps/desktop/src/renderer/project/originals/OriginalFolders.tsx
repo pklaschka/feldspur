@@ -7,20 +7,24 @@ import { Fragment } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { OriginalsFolder } from "../../../shared/api/index.ts";
 import { Badge, Icon, LinkButton, PathText, SessionDate, SessionDateAndTitle, Table } from "../../ui/index.ts";
+import { ShowPathInFolderButton } from "../ShowPathInFolderButton.tsx";
 import { useProject } from "../useProject.ts";
 import styles from "./OriginalFolders.module.css";
 
 /**
- * The folders of the project's originals as a table (Ordner, Einsatz, Dateien, Zustand). A folder with files Feldspur
- * does not find carries “Ordner suchen…”, which opens the folder dialog for just these files.
+ * The folders of the project's originals as a table (Ordner, Einsatz, Dateien, Zustand). For a folder with missing
+ * files, “Ordner suchen…” opens a folder dialog to find just these files. The last column has the button that shows the
+ * folder in the file manager.
  *
  * @param props.folders The folders, sorted by path.
  * @param props.onSearch Searches for the originals that belong to the given folder.
- * @param props.isBusy A check or search runs; no second search starts.
+ * @param props.onShowInFolderFailed A folder could not be shown, so it is probably gone: reload the originals.
+ * @param props.isBusy A check or search is running; no second search can be started.
  */
 export function OriginalFolders(props: {
   folders: OriginalsFolder[];
   onSearch: (folderPath: string) => void;
+  onShowInFolderFailed: () => void;
   isBusy: boolean;
 }) {
   const { t } = useLingui();
@@ -50,6 +54,13 @@ export function OriginalFolders(props: {
           <th>
             <Trans comment="Table of folders with originals: column with how the files stand">Zustand</Trans>
           </th>
+          <th>
+            <span data-visually-hidden>
+              <Trans comment="Table of folders with originals: column with the button that shows the folder in the file manager, for screen readers">
+                Zeigen
+              </Trans>
+            </span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -58,6 +69,7 @@ export function OriginalFolders(props: {
             key={folder.path}
             folder={folder}
             onSearch={() => props.onSearch(folder.path)}
+            onShowInFolderFailed={props.onShowInFolderFailed}
             isBusy={props.isBusy}
           />
         ))}
@@ -66,12 +78,18 @@ export function OriginalFolders(props: {
   );
 }
 
-/** One folder as a row; the path is the row's header. */
-function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => void; isBusy: boolean }) {
+/** One folder as a row; the path is the row's header. A folder whose files are all missing has no button to show it. */
+function OriginalFolderRow(props: {
+  folder: OriginalsFolder;
+  onSearch: () => void;
+  onShowInFolderFailed: () => void;
+  isBusy: boolean;
+}) {
   const { t } = useLingui();
   const { folder } = props;
   const foundCount = folder.fileCount - folder.missingCount;
   const { fileCount } = folder;
+  const hasFoundFiles = foundCount > 0;
   return (
     <tr>
       <th scope="row" data-stacked="line" className={styles.folderCell}>
@@ -102,6 +120,11 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
       </td>
       <td>
         <FolderState {...props} />
+      </td>
+      <td data-align="end">
+        {hasFoundFiles && (
+          <ShowPathInFolderButton path={folder.path} shownName={folder.path} onFailed={props.onShowInFolderFailed} />
+        )}
       </td>
     </tr>
   );

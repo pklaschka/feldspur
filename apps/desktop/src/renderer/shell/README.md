@@ -16,7 +16,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `pages/`                              | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden                                                                                         |
 | `frame/Frame.tsx`                     | `Frame`: Leiste, Griff, daneben die Seite. `AppPage`: Kopf und Hauptbereich einer Seite                                                                                            |
 | `frame/Rail.tsx`                      | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“, „Handbuch“, die Version und „Zitieren“                                                                    |
-| `frame/ProjectMenu.tsx`               | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                                                     |
+| `frame/ProjectMenu.tsx`               | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu, das offene im Dateimanager zeigen; Fehler in einem Dialog                                                  |
 | `frame/SessionHead.tsx`               | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                                           |
 | `frame/PageHead.tsx`                  | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: im Einsatz „N offen“, Rückgängig, Wiederholen, Suche, in der Übersicht der Hauptknopf (`action`), Hilfe                    |
 | `ProjectExportButton.tsx`             | Hauptknopf der Übersicht „Alle Einsätze ausgeben…“ mit seinem Dialog aus `project`; hängt den Befehl an                                                                            |
@@ -130,7 +130,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   gilt über das Menü „Datei“ auch auf der Startseite, weil der geprüfte Ordner zu keinem Projekt gehören muss.
   „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`): im Raum zwei Spalten, links die Befehle des offenen Raums
   (Bereich `rooms/<id>`) und darunter die seiner Teile mit eigener Überschrift (`RoomEntry.keySheet`, die Aufgaben
-  der Zeitachse, das Bearbeiten einer Zeile in der Transkription), rechts die für überall (`SHARED_APP_KEY_SHEET_ROWS` fasst Verwandtes in eine Zeile), der gelbe Hinweis zu
+  der Zeitachse, das Bearbeiten einer Zeile in der Transkription, die vier Abschnitte der Vorschau), rechts die für überall (`SHARED_APP_KEY_SHEET_ROWS` fasst Verwandtes in eine Zeile), der gelbe Hinweis zu
   Buchstabentasten und im Fuß der Satz zu Tab; was nicht angemeldet ist, steht nicht auf dem Blatt, außer der Zeile
   zu Esc und `keySheet.hint`. Ein Test hält fest, dass jede Taste eines Raums genau einmal vorkommt. „Spickblatt
   drucken“ kommt mit Stufe 10. Das Handbuch öffnet

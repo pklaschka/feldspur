@@ -129,6 +129,8 @@ const CHANGES: { [C in CallChannel]?: (project: TestProject) => CallArgs<C> } = 
   [IPC.setPhotoStackMainImage]: ({ stackedPhotoId }) => [stackedPhotoId],
   [IPC.setImageDescription]: ({ photoId }) => [photoId, "Stand"],
   [IPC.setFollows]: ({ recordingId, phoneRecordingId }) => [recordingId, phoneRecordingId],
+  [IPC.chainRecordings]: ({ recordingId, phoneRecordingId }) => [[recordingId, phoneRecordingId]],
+  [IPC.separateRecordings]: ({ chainedRecordingIds }) => [chainedRecordingIds],
   [IPC.setVolumeSetting]: ({ recordingId }) => [
     recordingId,
     { volumeMode: "off", volumeManualGainDb: 0, isVolumeCompressed: false },
@@ -408,16 +410,25 @@ async function createProject({ hasDatedRecording }: { hasDatedRecording: boolean
     ),
     createCandidate({ deviceLabel: "Tagebuch", sourceKind: "diary" }),
     createCandidate({ deviceLabel: "Tagebuch", sourceKind: "diary" }),
+    createCandidate({ deviceLabel: "Diktiergerät", sourceKind: "audio" }),
+    createCandidate({ deviceLabel: "Diktiergerät", sourceKind: "audio" }),
   );
   const listIds = (sourceKind: string) =>
     store.listSources(sessionId).flatMap((source) => (source.sourceKind === sourceKind ? [source.id] : []));
-  const [recordingId, phoneRecordingId] = listIds("audio") as [Id, Id];
+  const voiceRecorder = store.listDevices(sessionId).find((device) => device.label === "Diktiergerät")!;
+  const chainedRecordingIds = store
+    .listSources(sessionId)
+    .flatMap((source) => (source.deviceId === voiceRecorder.id ? [source.id] : []));
+  const [recordingId, phoneRecordingId] = listIds("audio").filter(
+    (sourceId) => !chainedRecordingIds.includes(sourceId),
+  ) as [Id, Id];
   const [photoId, secondPhotoId, stackMainPhotoId, stackedPhotoId] = listIds("photo") as [Id, Id, Id, Id];
   const [scanId, secondScanId] = listIds("diary") as [Id, Id];
   if (!hasDatedRecording) await typeTime(recordingId, "10:15");
   await typeTime(phoneRecordingId, "10:16");
   await typeTime(photoId, "10:17");
   await call(IPC.stackPhotos, [stackMainPhotoId, stackedPhotoId]);
+  await call(IPC.chainRecordings, chainedRecordingIds);
   const phoneEvidenceId = findEvidenceId(phoneRecordingId);
   await call(IPC.confirmPlacement, phoneRecordingId, await findStartPlainDateTimeMs(phoneRecordingId));
   const anchorInput: AnchorInput = {
@@ -446,6 +457,7 @@ async function createProject({ hasDatedRecording }: { hasDatedRecording: boolean
     otherSessionId,
     recordingId,
     phoneRecordingId,
+    chainedRecordingIds,
     photoId,
     secondPhotoId,
     stackedPhotoId,

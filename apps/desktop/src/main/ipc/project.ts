@@ -29,6 +29,7 @@ import {
   type ChangeLogRequest,
   type HistoryResult,
   type PlaceInProject,
+  type RecentProject,
   type TextEdit,
   TEXT_EDITS,
 } from "../../shared/api/index.ts";
@@ -43,7 +44,13 @@ import {
   lookupCitationDoi,
   rememberLastPlace,
 } from "../project/index.ts";
-import { allowShowingInFolder, getOverviewSessions, showAllowedPathInFolder } from "../export/index.ts";
+import { getOverviewSessions } from "../export/index.ts";
+import {
+  allowShowingInFolder,
+  showAllowedPathInFolder,
+  showProjectInFolder,
+  showSourceInFolder,
+} from "../file-manager/index.ts";
 import { getSessionView } from "../view/index.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { isCitationLink } from "../../shared/citation.ts";
@@ -141,17 +148,23 @@ function registerProjectFileIpc(): void {
     return dialogResult.canceled || !path ? null : switchProject(() => openStore(path, { create: false }));
   });
 
-  handle(IPC.getRecentProjects, () => getRecentProjects());
+  handle(IPC.getRecentProjects, () => allowShowingRecentProjects(getRecentProjects()));
   handle(IPC.openRecent, (_event, path: string) => {
     if (!existsSync(path)) throw E.projectNotFound({ path });
     return switchProject(() => openStore(path, { create: false }));
   });
-  handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
+  handle(IPC.forgetRecent, (_event, path: string) => allowShowingRecentProjects(forgetProject(path)));
   handle(IPC.takePendingExternalOpenError, () => takePendingExternalOpenError());
   // Not a change to the project: the place lives in the recent list on this machine (`recent.ts`).
   handle(IPC.rememberPlace, (_event, projectPath: string, place: PlaceInProject) =>
-    rememberLastPlace(requireStore(), projectPath, place),
+    allowShowingRecentProjects(rememberLastPlace(requireStore(), projectPath, place)),
   );
+}
+
+/** Allows the UI to show these projects in the file manager. Returns the list unchanged. */
+function allowShowingRecentProjects(recentProjects: RecentProject[]): RecentProject[] {
+  for (const recentProject of recentProjects) allowShowingInFolder(recentProject.path);
+  return recentProjects;
 }
 
 /** The project overview: its sessions, the dataset details and the field calendar. */
@@ -178,7 +191,7 @@ function registerOverviewIpc(): void {
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
     await writeFile(dialogResult.filePath, createFieldCalendarSvg(days), "utf8");
-    // “Im Ordner zeigen” next to “Gespeichert als …” asks for exactly this path.
+    // For the button next to “Gespeichert als …” that shows the file in the file manager.
     allowShowingInFolder(dialogResult.filePath);
     return dialogResult.filePath;
   });
@@ -200,6 +213,8 @@ function registerAppIpc(): void {
     if (isCitationLink(String(url))) await shell.openExternal(String(url));
   });
   handle(IPC.showInFolder, (_event, path: string) => showAllowedPathInFolder(String(path)));
+  handle(IPC.showProjectInFolder, () => showProjectInFolder());
+  handle(IPC.showSourceInFolder, (_event, sourceId: string) => showSourceInFolder(String(sourceId)));
   // Application menu: built by the UI from its commands (`renderer/shell/nativeMenu/menu.ts`).
   handle(IPC.setMenu, (_event, menus: AppMenu[]) => setAppMenu(menus));
   // Texts of the operating system's own windows, in the UI's language (`shared/native-texts.ts`).

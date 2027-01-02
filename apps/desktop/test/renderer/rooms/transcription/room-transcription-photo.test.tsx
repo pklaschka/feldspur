@@ -178,6 +178,39 @@ describe("room “Transkription”: photo subject sheet", () => {
     expect(findButton("Beschreibung von", getSheet())).toBeUndefined();
   });
 
+  it("shows the photo before in small beside what it offers, its description unfolding where it is cut", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(200);
+    await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    const offers = getSheet().querySelector('section[aria-label="Vom Motiv davor, F-002"]')!;
+    expect(offers.querySelector("img")).not.toBeNull();
+    expect(offers.textContent).toContain(PHOTO_DESCRIPTION);
+    expect(findButton("Ganz zeigen", offers)!.getAttribute("aria-expanded")).toBe("false");
+    await click(findButton("Ganz zeigen", offers));
+    expect(findButton("Weniger zeigen", offers)!.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it.each`
+    way                                      | open                                            | label
+    ${"“Groß ansehen” on the small picture"} | ${() => click(getPreviousPhotoEnlargeButton())} | ${"F-002"}
+    ${"the key F"}                           | ${() => press({ key: "f", code: "KeyF" })}      | ${"F-003"}
+  `("shows $label in the lightbox with $way, beside the small picture of the photo before", async ({ open, label }) => {
+    await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await settleAfter(() => getField().blur());
+    await open();
+    expect(document.querySelector("dialog[open] h1")!.textContent).toContain(label);
+  });
+
+  it("offers only stacking, and no picture, after a photo with neither original nor description", async () => {
+    const bareView = getViewWithChangedSources(PHOTO_VIEW, {
+      [DESCRIBED_PHOTO_ID]: { file: "missing", imageDescription: "" },
+    });
+    await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`, bareView);
+    const offers = getSheet().querySelector('section[aria-label="Vom Motiv davor, F-002"]')!;
+    expect(offers.querySelector("img")).toBeNull();
+    expect(offers.textContent).toContain("Noch ohne Beschreibung");
+    expect([...offers.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Mit F-002 stapeln"]);
+  });
+
   it("stays while saving fails and goes on once it worked", async () => {
     const { setImageDescription, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     setImageDescription.mockRejectedValueOnce(createFailure("core/db.notFound", "input"));
@@ -230,7 +263,6 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(history.location.search).toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
     expect(getSheet().querySelector("h3")!.textContent).toBe("Motiv 2 von 13 · Foto 2 von 2");
     expect(getField().value).toBe(`${PHOTO_DESCRIPTION}\n\nNoch einmal`);
-    expect(document.activeElement).toBe(getField());
     // And the next photo can be stacked with it as well
     await press({ key: "Enter", code: "Enter", ctrlKey: true });
     await act(settle);
@@ -250,6 +282,62 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(getField().value).toBe(PHOTO_DESCRIPTION);
     // And before the first subject there is nothing left to stack with
     expect(findButton("Mit F-", getSheet())).toBeUndefined();
+  });
+
+  it("takes the stack back with Mod+Z and makes it again, without a click outside the text first", async () => {
+    // Given: a photo opened by someone, its text with the focus, and a history that knows one step
+    const { undo, redo } = await openRoomWithStackHistory();
+    expect(document.activeElement).toBe(getField());
+
+    // When: it is stacked with the button that has the focus
+    const stackButton = findButton("Mit F-002 stapeln", getSheet())!;
+    await settleAfter(() => stackButton.focus());
+    await click(stackButton);
+    await act(settle);
+    // Then: the focus is on the half with the text, not in the field
+    expect(getSheet().querySelector("h3")!.textContent).toBe("Motiv 2 von 13 · Foto 2 von 2");
+    expect(document.activeElement).toBe(getDescriptionGroup());
+
+    // When: Mod+Z is pressed where the focus is
+    await pressOnFocusedElement({ key: "z", code: "KeyZ", ctrlKey: true });
+    // Then: the photos are separate, and the other way works just as well
+    expect(undo).toHaveBeenCalledOnce();
+    expect(getSheet().querySelector("h3")!.textContent).toBe("Motiv 3 von 14");
+    expect(document.activeElement).toBe(getDescriptionGroup());
+    await pressOnFocusedElement({ key: "Z", code: "KeyZ", ctrlKey: true, shiftKey: true });
+    expect(redo).toHaveBeenCalledOnce();
+    expect(getSheet().querySelector("h3")!.textContent).toBe("Motiv 2 von 13 · Foto 2 von 2");
+  });
+
+  it("leaves Mod+Z to the text once someone types into the description of the stack", async () => {
+    // Given: two photos just stacked
+    const { undo } = await openRoomWithStackHistory();
+    await click(findButton("Mit F-002 stapeln", getSheet()));
+    await act(settle);
+
+    // When: someone goes to the text, types and presses Mod+Z there
+    await settleAfter(() => getField().focus());
+    await type(getField(), "Zwei Kinder am Zaun");
+    await pressOnFocusedElement({ key: "z", code: "KeyZ", ctrlKey: true });
+
+    // Then: nothing in the project is undone
+    expect(undo).not.toHaveBeenCalled();
+  });
+
+  it("leaves the focus where it is when a change elsewhere gives the open photo another subject", async () => {
+    // Given: two photos just stacked, the focus in the list
+    await openRoomWithStackHistory();
+    await click(findButton("Mit F-002 stapeln", getSheet()));
+    await act(settle);
+    const photoTally = getPhotoTally();
+    await settleAfter(() => photoTally.focus());
+
+    // When: the stack is undone
+    await pressOnFocusedElement({ key: "z", code: "KeyZ", ctrlKey: true });
+
+    // Then
+    expect(getSheet().querySelector("h3")!.textContent).toBe("Motiv 3 von 14");
+    expect(document.activeElement).toBe(photoTally);
   });
 
   it("does not stack while the text cannot be saved", async () => {
@@ -519,6 +607,9 @@ function findButton(text: string, within: Element = document.body) {
     button.textContent.startsWith(text),
   );
 }
+function getPreviousPhotoEnlargeButton() {
+  return getSheet().querySelector('section[aria-label="Vom Motiv davor, F-002"] button[aria-haspopup="dialog"]');
+}
 function getPhotoTally() {
   return getList().querySelector<HTMLButtonElement>("button[aria-expanded]")!;
 }
@@ -532,6 +623,60 @@ function getPhotoRows() {
 }
 
 /** Opens the room at an address; the project keeps what is changed. */
+/**
+ * Opens the room for a photo without a description, with a history that can take stacking it back and make it again, as
+ * the main process does.
+ */
+async function openRoomWithStackHistory() {
+  const standIns = createDiaryStandIns(PHOTO_VIEW);
+  const stepLabel = "Fotos gestapelt: F-002, F-003";
+  let stackedView: SessionView = PHOTO_VIEW;
+  let serial = 0;
+  let isStacked = false;
+  const createHistoryStep = (sessionView: SessionView) => ({
+    project: PROJECT,
+    sessionView,
+    label: stepLabel,
+    historyTarget: null,
+  });
+  const undo = vi.fn(async () => {
+    isStacked = false;
+    return createHistoryStep(PHOTO_VIEW);
+  });
+  const redo = vi.fn(async () => {
+    isStacked = true;
+    return createHistoryStep(stackedView);
+  });
+  await openApp(`${ROOM}?source=${UNDESCRIBED_PHOTO_ID}`, PROJECT, {
+    getSession: async () => PHOTO_VIEW,
+    ...standIns,
+    setMainImage: async (...args) => {
+      stackedView = await standIns.setMainImage(...args);
+      isStacked = true;
+      serial += 1;
+      return stackedView;
+    },
+    getHistoryState: async () => ({
+      undo: isStacked ? stepLabel : null,
+      redo: serial > 0 && !isStacked ? stepLabel : null,
+      serial,
+    }),
+    undo,
+    redo,
+  });
+  return { undo, redo };
+}
+
+/** Presses a key where the keyboard focus is, so that a text field keeps what belongs to it. */
+async function pressOnFocusedElement(init: KeyboardEventInit): Promise<void> {
+  await fire(document.activeElement!, new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+  await act(settle);
+}
+
+function getDescriptionGroup() {
+  return getSheet().querySelector('[role="group"][aria-label="Beschreibung des Motivs"]');
+}
+
 async function openRoom(search: string, sessionView: SessionView = PHOTO_VIEW) {
   const standIns = createDiaryStandIns(sessionView);
   const watched = {

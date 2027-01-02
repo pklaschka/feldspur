@@ -356,8 +356,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     };
   });
   const hiddenKinds = new Set<string>();
-  // Start of a recording, sync note and card share one toggle (“Aufnahmebeginn, Uhrenabgleich, Zwischenzeiten”).
-  const GROUP_OF: Record<string, string> = { start: "tech", sync: "tech", card: "tech" };
+  // The starts of recordings and the cards share one toggle (“Aufnahmebeginn, Zwischenzeiten”).
+  const GROUP_OF: Record<string, string> = { start: "tech", card: "tech" };
   const isVisible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
   entries.forEach((entry, entryIndex) =>
     entry.lineElement.addEventListener("click", (event) => {
@@ -466,7 +466,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     ["line", "Mitschrift", "var(--ink-2)"],
     ["diary", "Tagebuch", "var(--session-transcript-diary-color)"],
     ["photo", "Fotos", "var(--session-transcript-photo-color)"],
-    ["tech", "Aufnahmebeginn, Uhrenabgleich, Zwischenzeiten", "var(--session-transcript-start-color)"],
+    ["tech", "Aufnahmebeginn, Zwischenzeiten", "var(--session-transcript-start-color)"],
   ];
   for (const [group, label, color] of GROUPS) {
     const count = entries.filter((entry) => (GROUP_OF[entry.kind] ?? entry.kind) === group).length;
@@ -1022,6 +1022,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (Math.abs(video.currentTime - state.time) > 0.3) video.currentTime = state.time;
   }
   video.addEventListener("loadedmetadata", takeVideoMetadata);
+  const PLAYBACK_ICONS = {
+    play: '<path d="M4.5 2.5v11l9-5.5z"/>',
+    pause: '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>',
+  };
   function setPlayingUI(on: boolean) {
     state.isPlaying = on;
     getElement("video").dataset.playing = String(on);
@@ -1032,9 +1036,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       playButton.dataset.tooltipParts = on ? '["Anhalten ", ["Leertaste"]]' : '["Abspielen ", ["Leertaste"]]';
       playButton.title = on ? "Anhalten (Leertaste)" : "Abspielen (Leertaste)";
     }
-    getElement("play-icon").innerHTML = on
-      ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>'
-      : '<path d="M4.5 2.5v11l9-5.5z"/>';
+    getElement("play-icon").innerHTML = PLAYBACK_ICONS[on ? "pause" : "play"];
   }
   // Playing always goes through the <video>; `state.isPlaying` and the audio playback follow its events below.
   function setPlaying(on: boolean) {
@@ -1102,7 +1104,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const secondsUntilChosenLine = (entries[chosenLineIndex]?.time ?? positionSeconds) - positionSeconds;
     const isJustBeforeChosenLine = secondsUntilChosenLine > 0 && secondsUntilChosenLine <= FRAME_ROUNDING_SECONDS;
     state.time = clamp(isJustBeforeChosenLine ? positionSeconds + secondsUntilChosenLine : positionSeconds);
-    if (!state.missing && video.readyState > 0) video.currentTime = state.time;
+    seekVideo();
     keepInView();
     // Determine the current line; it does not scroll there yet.
     updateForPosition();
@@ -1139,11 +1141,26 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // Line someone chose (index in `entries`), −1 = none. Several lines can begin at the same time; the position alone
   // would always mean the last of them, and « could never get past it.
   let chosenLineIndex = -1;
+  /** How far apart overlapping seeks are kept: too little to see or hear. */
+  const OVERLAPPING_SEEK_SHIFT_SECONDS = 0.0001;
+  /** After this many overlapping seeks the shifts start over, so the video is off by less than a millisecond. */
+  const OVERLAPPING_SEEK_SHIFT_COUNT = 10;
+  let overlappingSeekCount = 0;
+  /**
+   * Puts the video at `state.time`. Chromium can lose a seek back to the point it is still on its way to, and the
+   * picture then stays as it was: seeks that overlap are kept a fraction of a millisecond apart.
+   */
+  function seekVideo() {
+    if (state.missing || video.readyState === 0) return;
+    if (video.seeking) overlappingSeekCount = (overlappingSeekCount + 1) % OVERLAPPING_SEEK_SHIFT_COUNT;
+    const shiftSeconds = video.seeking ? overlappingSeekCount * OVERLAPPING_SEEK_SHIFT_SECONDS : 0;
+    video.currentTime = state.time + shiftSeconds;
+  }
   /** Jumps to position `seconds`. */
   function seek(seconds: number, { shouldFollow = false, lineIndex = -1 }: SeekOptions = {}) {
     state.time = clamp(seconds);
     chosenLineIndex = lineIndex;
-    if (!state.missing && video.readyState > 0) video.currentTime = state.time;
+    seekVideo();
     keepInView();
     // First determine the current line, then follow: otherwise the text scrolls to the previous line.
     updateForPosition();
@@ -1351,11 +1368,57 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("back").addEventListener("click", () => setFollow(true));
   getElement("follow").addEventListener("click", () => setFollow(!state.isFollowing));
   getElement("play").addEventListener("click", () => setPlaying(!state.isPlaying));
+  // On the video, a click plays or pauses, and a double click toggles full screen without affecting the playback. The
+  // app does the same in its room “Transkription”; `useVideoClickHandlers.ts` explains why a click waits for a second
+  // press.
+  const SECOND_PRESS_WAIT_DURATION_MS = 200;
+  let shownPlaybackActionSign: HTMLElement | null = null;
+  function hidePlaybackActionSign() {
+    shownPlaybackActionSign?.remove();
+    shownPlaybackActionSign = null;
+  }
+  /**
+   * Shows briefly, in the middle of the video, whether a click plays or pauses it (in the app: `PlaybackActionSign`). Each
+   * click gets a new element, so its animation starts from the beginning.
+   */
+  function showPlaybackActionSign(playbackAction: keyof typeof PLAYBACK_ICONS) {
+    hidePlaybackActionSign();
+    shownPlaybackActionSign = createElement("span", "playback-action-sign");
+    shownPlaybackActionSign.setAttribute("aria-hidden", "true");
+    shownPlaybackActionSign.dataset.playbackAction = playbackAction;
+    shownPlaybackActionSign.innerHTML = `<svg viewBox="0 0 16 16">${PLAYBACK_ICONS[playbackAction]}</svg>`;
+    shownPlaybackActionSign.addEventListener("animationend", hidePlaybackActionSign);
+    getElement("video").append(shownPlaybackActionSign);
+  }
+  let waitingVideoClickTimer = 0;
+  let hasFirstVideoClickToggled = false;
+  // `detail` keeps counting rapid clicks, so every even count is the second one of a double click.
+  const isSecondClick = ({ detail: clickCount }: MouseEvent) => clickCount > 0 && clickCount % 2 === 0;
+  const isOnMissingVideo = (event: MouseEvent) => !!(event.target as HTMLElement).closest(".video-missing");
+  getElement("video").addEventListener("mousedown", (event) => {
+    if (!isSecondClick(event)) return;
+    clearTimeout(waitingVideoClickTimer);
+    hidePlaybackActionSign();
+  });
   getElement("video").addEventListener("click", (event) => {
-    if (!(event.target as HTMLElement).closest(".video-missing")) setPlaying(!state.isPlaying);
+    if (isOnMissingVideo(event)) return;
+    if (isSecondClick(event)) {
+      if (hasFirstVideoClickToggled) setPlaying(!state.isPlaying);
+      hasFirstVideoClickToggled = false;
+      return;
+    }
+    clearTimeout(waitingVideoClickTimer);
+    hasFirstVideoClickToggled = false;
+    const isToPlay = !state.isPlaying;
+    showPlaybackActionSign(isToPlay ? "play" : "pause");
+    waitingVideoClickTimer = setTimeout(() => {
+      if (state.isPlaying === isToPlay) return;
+      hasFirstVideoClickToggled = true;
+      setPlaying(isToPlay);
+    }, SECOND_PRESS_WAIT_DURATION_MS) as unknown as number;
   });
   getElement("video").addEventListener("dblclick", (event) => {
-    if (!(event.target as HTMLElement).closest(".video-missing")) toggleFullscreen();
+    if (!isOnMissingVideo(event)) toggleFullscreen();
   });
   /** To the line before (−1) or after (1) the current one; episode heads and hidden lines do not count. */
   function stepLine(direction: number) {

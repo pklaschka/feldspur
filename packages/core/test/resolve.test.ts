@@ -18,7 +18,7 @@ import { addDays, toMilliseconds, toPlainTimeString } from "../src/time.ts";
 import { CONTEXT_DEFAULTS, getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
 describe("Time resolution on the test market", () => {
-  // Given: the made-up market day from scenario.ts (recorder as reference, camera with clap, two phones)
+  // Given: the made-up market day from scenario.ts (recorder as reference, camera with sharp sound, two phones)
   const input = createTestMarket();
   const timeline = resolveTimeline(input);
   const getPlacement = (id: string) => timeline.placements.get(id)!;
@@ -29,7 +29,7 @@ describe("Time resolution on the test market", () => {
     expect(getPlacement("ZOOM0004.m4a").status).toBe("ok");
   });
 
-  it("camera: offset +2:47 from the clap, applies to both clips", () => {
+  it("camera: offset +2:47 from the sharp sound, applies to both clips", () => {
     const cam = timeline.deviceClocks.get("camA")!;
     expect(cam.offsetMs).toBe(167_000);
     expect(cam.basis).toBe("anchor");
@@ -67,13 +67,13 @@ describe("Time resolution on the test market", () => {
 
 describe("time resolution: special cases", () => {
   it("a source without its own time inherits the position via an anchor", () => {
-    // Given: a borrowed device without its own time, connected to the second camera clip by a clap
+    // Given: a borrowed device without its own time, connected to the second camera clip by a sharp sound
     const input = createTestMarket();
     input.sources.push({ ...input.sources[1]!, id: "LEIH.MP4", label: "V-03", deviceId: "leih" });
     input.anchors.push({
-      id: "clap2",
+      id: "sharp-sound-2",
       sessionId: "s1",
-      kind: "clap",
+      kind: "sharp-sound",
       a: { sourceId: "C0013.MP4", atMediaMs: 20_000 }, // 10:40:30
       b: { sourceId: "LEIH.MP4", atMediaMs: 5_000 },
       uncertaintyMs: 50,
@@ -81,15 +81,15 @@ describe("time resolution: special cases", () => {
       enabled: true,
       proposed: false,
       confidence: null,
-      matchingClapCount: null,
+      matchingSharpSoundCount: null,
     });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
     const pl = timeline.placements.get("LEIH.MP4")!;
-    // Then: it is placed 5 s before the clap via the anchor
+    // Then: it is placed 5 s before the sharp sound via the anchor
     expect(toPlainTimeString(pl.startPlainDateTimeMs)).toBe("10:40:25");
     expect(pl.basis.kind).toBe("anchor");
-    expect(pl.basis.detail).toBe("Sync-Signal mit V-02");
+    expect(pl.basis.detail).toBe("Tonspur-Vergleich mit V-02");
     expect(pl.status).toBe("ok");
   });
 
@@ -128,7 +128,7 @@ describe("time resolution: special cases", () => {
   });
 
   it("an announced time of day in one clip syncs the whole camera", () => {
-    // Given: no clap, but an announced time of day in the second camera clip
+    // Given: no sharp sound, but an announced time of day in the second camera clip
     const input = createTestMarket();
     input.anchors = [];
     // In the second clip someone says “ten forty and forty seconds” at 0:30.
@@ -158,9 +158,9 @@ describe("time resolution: special cases", () => {
   });
 
   it("an anchor beats an announcement of the same camera exact to the minute (#117)", () => {
-    // Given: a clap and an announcement rounded to the minute in the same camera
+    // Given: a sharp sound and an announcement rounded to the minute in the same camera
     const input = createTestMarket();
-    // Announced “ten forty” at 0:30, rounded to the minute: 20 s off from the clap.
+    // Announced “ten forty” at 0:30, rounded to the minute: 20 s off from the sharp sound.
     input.evidence.push({
       id: "ansage",
       sourceId: "C0013.MP4",
@@ -187,7 +187,7 @@ describe("time resolution: special cases", () => {
   });
 
   it("an anchor still applies if the anchored clip itself is confirmed (#117)", () => {
-    // Given: a clap, an announcement exact to the minute and “Lage passt” (position fits) on the anchored clip
+    // Given: a sharp sound, an announcement exact to the minute and “Lage passt” (position fits) on the anchored clip
     const input = createTestMarket();
     input.evidence.push(
       {
@@ -238,7 +238,7 @@ describe("time resolution: special cases", () => {
   });
 
   it("an anchor beats an offset entered by hand for the same camera", () => {
-    // Given: the camera offset is estimated by hand at +2:45, the clap measures +2:47
+    // Given: the camera offset is estimated by hand at +2:45, the sharp sound measures +2:47
     const input = createTestMarket();
     const cam = input.devices.find((device) => device.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
@@ -280,7 +280,7 @@ describe("time resolution: special cases", () => {
 
   /** Camera estimated by hand 28 s off, plus an anchor from the first clip to a photo from phone B (#228). */
   const createPhotoOnCamera = (
-    options: { swap?: boolean; photoFirst?: boolean; clap?: boolean; withoutTime?: boolean } = {},
+    options: { swap?: boolean; photoFirst?: boolean; sharpSound?: boolean; withoutTime?: boolean } = {},
   ) => {
     const input = createTestMarket();
     // Without its own time: the photo carries neither metadata nor a time in the file name; only the anchor places it.
@@ -297,24 +297,24 @@ describe("time resolution: special cases", () => {
       a: options.swap ? photo : clip,
       b: options.swap ? clip : photo,
     };
-    if (options.clap === false) input.anchors[0]!.enabled = false;
+    if (options.sharpSound === false) input.anchors[0]!.enabled = false;
     input.anchors = options.photoFirst ? [anchor, ...input.anchors] : [...input.anchors, anchor];
     return input;
   };
 
   it.each`
     order                                               | swap     | photoFirst | withoutTime
-    ${"clap first"}                                     | ${false} | ${false}   | ${false}
+    ${"sharp sound first"}                              | ${false} | ${false}   | ${false}
     ${"photo anchor first"}                             | ${false} | ${true}    | ${false}
     ${"sides swapped"}                                  | ${true}  | ${true}    | ${false}
-    ${"photo without its own time, clap first"}         | ${false} | ${false}   | ${true}
+    ${"photo without its own time, sharp sound first"}  | ${false} | ${false}   | ${true}
     ${"photo without its own time, photo anchor first"} | ${false} | ${true}    | ${true}
   `(
     "an anchor chain via a camera estimated by hand pulls the photo along ($order, #228)",
     ({ swap, photoFirst, withoutTime }) => {
       // Given: camera by hand +3:15 (true +2:47), photo from phone B anchored to clip V-01 at 0:05
       const input = createPhotoOnCamera({ swap, photoFirst, withoutTime });
-      // When: the clap binds the camera to the reference
+      // When: the sharp sound binds the camera to the reference
       const timeline = resolveTimeline(input);
       // Then: the photo moves with the camera, and no anchor contradicts
       expect(timeline.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
@@ -327,8 +327,8 @@ describe("time resolution: special cases", () => {
   );
 
   it("an anchor to a photo without a synced clock does not measure the camera estimated by hand (#228)", () => {
-    // Given: camera by hand +3:15, no clap, only the anchor photo = V-01 at 0:05
-    const input = createPhotoOnCamera({ clap: false });
+    // Given: camera by hand +3:15, no sharp sound, only the anchor photo = V-01 at 0:05
+    const input = createPhotoOnCamera({ sharpSound: false });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
     // Then: the camera stays at the manual entry, the photo follows it, the second clip is placed as without the anchor
@@ -342,7 +342,7 @@ describe("time resolution: special cases", () => {
   });
 
   it("without the anchor the manual entry applies again", () => {
-    // Given: offset by hand +2:45, the clap is switched off
+    // Given: offset by hand +2:45, the sharp sound is switched off
     const input = createTestMarket();
     const cam = input.devices.find((device) => device.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
@@ -414,7 +414,7 @@ describe("time resolution: special cases", () => {
   });
 
   it("a contradicting second anchor is reported", () => {
-    // Given: a second anchor that is 10 s off the clap
+    // Given: a second anchor that is 10 s off the sharp sound
     const input = createTestMarket();
     input.anchors.push({
       id: "bad",
@@ -427,7 +427,7 @@ describe("time resolution: special cases", () => {
       enabled: true,
       proposed: false,
       confidence: null,
-      matchingClapCount: null,
+      matchingSharpSoundCount: null,
     });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);

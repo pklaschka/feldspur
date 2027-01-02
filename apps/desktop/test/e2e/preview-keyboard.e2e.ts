@@ -139,7 +139,7 @@ try {
     await waitUntil(async () => (await readViewer(frame)).positionSeconds > 25, "the montage is 30 seconds on");
     await page.keyboard.press("?");
     const keySheet = page.getByRole("dialog", { name: "Alle Tasten: Vorschau" });
-    await keySheet.getByText("30 Sekunden zurück").waitFor();
+    await keySheet.getByText("30 s zurück, vor").waitFor();
     await page.keyboard.press("Escape");
     await keySheet.waitFor({ state: "hidden" });
   });

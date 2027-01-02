@@ -265,7 +265,9 @@ describe("the card of a set anchor", () => {
     // Then
     const card = findAnchorCard()!;
     expect(card.querySelector("h2")!.textContent).toBe("Anker: A-01 = V-01");
-    expect(card.textContent).toContain("Derselbe Moment um 10:08:10 Uhr, am Klatschen erkannt, auf 0,1\u00a0s genau.");
+    expect(card.textContent).toContain(
+      "Derselbe Moment um 10:08:10 Uhr, an gleichen Geräuschen erkannt, auf 0,1\u00a0s genau.",
+    );
     expect(card.textContent).toContain("Daraus folgt: Kamera Stativ geht 2:47 vor.");
     expect(getAnchorMarks().map((mark) => mark.getAttribute("aria-expanded"))).toEqual(["true", "true"]);
     expect(history.location.search).toContain(`anchor=${ANCHOR.id}`);
@@ -273,7 +275,8 @@ describe("the card of a set anchor", () => {
 
   it.each`
     kind                   | sentence
-    ${"audio-correlation"} | ${"über die Tonspur gefunden,"}
+    ${"sharp-sound"}       | ${"an gleichen Geräuschen erkannt,"}
+    ${"audio-correlation"} | ${"an gleichen Geräuschen erkannt,"}
     ${"manual"}            | ${"von Hand gezeigt,"}
   `("says of an anchor of the kind $kind: $sentence", async ({ kind, sentence }) => {
     // Given
@@ -289,17 +292,17 @@ describe("the card of a set anchor", () => {
   });
 
   it.each`
-    kind                   | note                             | matchingClapCount | noteLine
-    ${"clap"}              | ${""}                            | ${3}              | ${"3 Klatscher passen zusammen"}
-    ${"clap"}              | ${""}                            | ${1}              | ${"Ein Klatscher passt zusammen"}
-    ${"audio-correlation"} | ${""}                            | ${null}           | ${"Tonspuren stimmen überein"}
-    ${"clap"}              | ${"2 Klatscher passen zusammen"} | ${null}           | ${"2 Klatscher passen zusammen"}
-    ${"clap"}              | ${"Tür fällt zu"}                | ${3}              | ${"Tür fällt zu"}
+    kind                   | note                             | matchingSharpSoundCount | noteLine
+    ${"sharp-sound"}       | ${""}                            | ${3}                    | ${"3 kurze, laute Geräusche passen zusammen"}
+    ${"sharp-sound"}       | ${""}                            | ${1}                    | ${"Ein kurzes, lautes Geräusch passt zusammen"}
+    ${"audio-correlation"} | ${""}                            | ${null}                 | ${"Tonspuren stimmen überein"}
+    ${"sharp-sound"}       | ${"2 Klatscher passen zusammen"} | ${null}                 | ${"2 Klatscher passen zusammen"}
+    ${"sharp-sound"}       | ${"Tür fällt zu"}                | ${3}                    | ${"Tür fällt zu"}
   `(
-    "shows the note “$noteLine” for a $kind anchor with the note “$note” and $matchingClapCount matching claps",
-    async ({ kind, note, matchingClapCount, noteLine }) => {
+    "shows the note “$noteLine” for a $kind anchor with the note “$note” and $matchingSharpSoundCount matching sharp sounds",
+    async ({ kind, note, matchingSharpSoundCount, noteLine }) => {
       // Given
-      const sessionView = { ...SESSION_VIEW, anchors: [createAnchor({ kind, note, matchingClapCount })] };
+      const sessionView = { ...SESSION_VIEW, anchors: [createAnchor({ kind, note, matchingSharpSoundCount })] };
       await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
       // When
@@ -315,7 +318,7 @@ describe("the card of a set anchor", () => {
     // Given
     const sessionView = {
       ...SESSION_VIEW,
-      anchors: [createAnchor({ kind: "manual", note: "", matchingClapCount: null })],
+      anchors: [createAnchor({ kind: "manual", note: "", matchingSharpSoundCount: null })],
     };
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
@@ -346,7 +349,7 @@ describe("the card of a set anchor", () => {
       await click(getAnchorMarks()[0]);
 
       // Then
-      expect(findAnchorCard()!.textContent).toContain(`am Klatschen erkannt, ${precisionClause}`);
+      expect(findAnchorCard()!.textContent).toContain(`an gleichen Geräuschen erkannt, ${precisionClause}`);
     },
   );
 
@@ -436,7 +439,7 @@ describe("the card of a set anchor", () => {
     // Then
     expect(getAnchorMarks()).toHaveLength(0);
     expect(findAnchorCard()!.textContent).toContain(
-      "Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf 0,1\u00a0s genau.",
+      "Derselbe Moment in beiden Dateien, an gleichen Geräuschen erkannt, auf 0,1\u00a0s genau.",
     );
   });
 
@@ -454,6 +457,23 @@ describe("the card of a set anchor", () => {
 
     // Then
     expect(findAnchorCard()!.textContent).toContain("Daraus folgt: Kamera Stativ geht 1 Tag 2:47 vor.");
+  });
+
+  it("says that the clock is right where its offset is too small for whole seconds", async () => {
+    // Given: the tripod camera turned out to be a fifth of a second behind
+    const withSmallOffset = (device: DeviceView) => (device.id === "tripod" ? { ...device, offsetMs: -200 } : device);
+    const sessionView = {
+      ...SESSION_VIEW,
+      allDevices: SESSION_VIEW.allDevices.map(withSmallOffset),
+      devices: SESSION_VIEW.devices.map(withSmallOffset),
+    };
+
+    // When
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => sessionView });
+
+    // Then: no “0:00 nach”, neither on the card nor elsewhere in the room
+    expect(findAnchorCard()!.textContent).toContain("Daraus folgt: Kamera Stativ geht richtig.");
+    expect(document.body.textContent).not.toContain("0:00 nach");
   });
 
   it("says that the clock stays synced when another anchor sets it as well", async () => {

@@ -65,7 +65,7 @@ const FIELD_TEXT = {
   offset_ms: msg`Uhrabweichung`,
   timestamps_are_utc: msg`Zeitstempel in UTC`,
   is_date_following_material: msg`Datum aus dem Material`,
-  matching_clap_count: msg`Passende Klatscher`,
+  matching_sharp_sound_count: msg`Passende Geräusche`,
   own_diary_page_label: msg`Seite im Tagebuch`,
   is_scan_spread: msg`Doppelseite`,
   has_no_diary_entry: msg`Kein Eintrag`,

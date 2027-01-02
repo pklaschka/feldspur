@@ -141,13 +141,7 @@ function SubjectContent(props: {
   if (subject.kind === "contextFile")
     return <ContextFileSheet key={subject.context.key} sessionView={sessionView} context={subject.context} />;
   if (subject.kind === "photoSubject")
-    return (
-      <PhotoSubjectSheet
-        key={subject.source.id}
-        sessionView={sessionView}
-        shownPhotoSource={subject.shownPhotoSource}
-      />
-    );
+    return <PhotoSubjectSheet sessionView={sessionView} shownPhotoSource={subject.shownPhotoSource} />;
   if (subject.kind === "missing") return <MissingSubjectMessage />;
   return <EmptyRoomMessage sessionId={sessionView.session.id} />;
 }

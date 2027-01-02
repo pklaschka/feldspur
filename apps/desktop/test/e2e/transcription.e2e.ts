@@ -36,6 +36,10 @@ const MEASURED_WINDOW_SIZES = [
   { width: 1280, height: 720 },
   { width: 2000, height: 620 },
 ] as const;
+/** The time between releasing the mouse button and pressing it again in a typical double click. */
+const SECOND_PRESS_DELAY_MS = 100;
+/** How long to watch the playback after a double click: longer than a click waits for a second press. */
+const PLAYBACK_WATCH_DURATION_MS = 500;
 const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
 
 let failed = false;
@@ -237,6 +241,49 @@ try {
   });
 
   await step(
+    "A double click on the video opens the lightbox without touching the playback, a click plays and pauses",
+    async () => {
+      const video = playback.locator("video");
+      const lightbox = page.locator("dialog[open]");
+      // The skips above may still fire events after the position has changed; wait for them, so that they are not
+      // counted below.
+      await page.waitForFunction(() => !document.querySelector("video")!.seeking);
+      await video.evaluate((element) => {
+        const noted = window as unknown as { playbackEventNames: string[] };
+        noted.playbackEventNames = [];
+        for (const eventName of ["play", "pause", "seeking"])
+          element.addEventListener(eventName, () => noted.playbackEventNames.push(eventName));
+      });
+      const takePlaybackEventNames = () =>
+        page.evaluate(() => (window as unknown as { playbackEventNames: string[] }).playbackEventNames.splice(0));
+      for (const isPlaying of [false, true]) {
+        // Given
+        if (isPlaying) {
+          await video.click();
+          await playback.getByRole("button", { name: "Anhalten" }).waitFor();
+        }
+        await takePlaybackEventNames();
+        // When: a double click with a realistic pause between the clicks
+        await video.click();
+        await page.waitForTimeout(SECOND_PRESS_DELAY_MS);
+        await page.mouse.down({ clickCount: 2 });
+        await page.mouse.up({ clickCount: 2 });
+        await lightbox.waitFor();
+        await page.waitForTimeout(PLAYBACK_WATCH_DURATION_MS);
+        // Then
+        const playbackEventNames = await takePlaybackEventNames();
+        if (playbackEventNames.length > 0)
+          throw new Error(`The double click caused ${playbackEventNames.join(", ")} (playing: ${isPlaying})`);
+        await page.keyboard.press("Escape");
+        await lightbox.waitFor({ state: "hidden" });
+      }
+      // When: clicked once more, then it pauses
+      await video.click();
+      await playback.getByRole("button", { name: "Abspielen" }).waitFor();
+    },
+  );
+
+  await step(
     "The video in the lightbox plays with F4 and Space and skips with F9, and Esc only closes it",
     async () => {
       const isPlaying = () =>
@@ -331,7 +378,7 @@ try {
             stage: toBox(video.parentElement!),
             footer: toBox(dialog.querySelector("footer")!),
             seekBar: toBox(dialog.querySelector("[role='slider']")!),
-            pictureAspectRatio: video.videoWidth / video.videoHeight,
+            objectFit: getComputedStyle(video).objectFit,
           };
         });
         console.log(`video lightbox in ${windowSize.width} × ${windowSize.height}: ${JSON.stringify(measured)}`);
@@ -342,8 +389,11 @@ try {
           video.left >= stage.left - 0.5 &&
           video.right <= stage.right + 0.5;
         if (!isWithinStage) throw new Error(`The video is cut: ${JSON.stringify(measured)}`);
-        if (Math.abs(video.width / video.height - measured.pictureAspectRatio) > 0.01)
+        // The element is as large as the stage; only `contain` then shows the picture whole and in its proportions.
+        if (measured.objectFit !== "contain")
           throw new Error(`The video is distorted or cropped: ${JSON.stringify(measured)}`);
+        if (Math.abs(video.width - stage.width) > 0.5 || Math.abs(video.height - stage.height) > 0.5)
+          throw new Error(`The video does not fill its stage: ${JSON.stringify(measured)}`);
         if (footer.bottom > measured.windowSize.height + 0.5 || seekBar.top < stage.bottom - 0.5)
           throw new Error(`Seek bar or buttons are out of sight: ${JSON.stringify(measured)}`);
       }

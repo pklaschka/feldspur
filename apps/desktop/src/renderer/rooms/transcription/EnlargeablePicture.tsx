@@ -14,21 +14,27 @@ export interface EnlargeablePictureProps {
   className?: string;
   /** The picture has no width of its own and takes the one it is given (a whole scan page), not that of its content. */
   isFillingWidth?: boolean;
+  /**
+   * Whether the key F opens the lightbox too (the default). Only one picture per sheet can have the key, so set `false`
+   * for a small one beside the main picture.
+   */
+  hasKeyboardShortcut?: boolean;
 }
 
 /** A control inside the picture that keeps its own click: the flag of a frame, “Erneut laden”, “Groß ansehen”. */
 const OWN_CLICK_SELECTOR = "button";
 
 /**
- * A picture in a sheet of the room with the way to see it in the lightbox: a click on it, the button “Groß ansehen” in its
- * corner, or the key F while the focus is in no text field. It opens in the room's lightbox
- * (`TranscriptionPictureLightbox` in `Room.tsx`), the same as in “Zeitachse” and “Material”: under its magnifier (“Lupe”, key
- * L), with the further photos of its stack or the pages of its PDF scan to page through.
+ * A picture in a sheet of the room that opens in the lightbox: by a click, the button “Groß ansehen” in its corner, or
+ * the key F while the focus is not in a text field (unless `hasKeyboardShortcut` is `false`). The room has one lightbox
+ * for all its pictures (`TranscriptionPictureLightbox` in `Room.tsx`). It offers the magnifier and the other photos of
+ * the stack or pages of the PDF.
  */
 export function EnlargeablePicture(props: EnlargeablePictureProps) {
+  const hasKeyboardShortcut = props.hasKeyboardShortcut ?? true;
   const openLightbox = () =>
     transcription.send({ type: "openPictureLightbox", lightboxPicture: props.lightboxPicture });
-  useCommand(TRANSCRIPTION_COMMANDS.openPictureLightbox, openLightbox);
+  useCommand(TRANSCRIPTION_COMMANDS.openPictureLightbox, openLightbox, hasKeyboardShortcut);
   const openLightboxOnPictureClick = (event: MouseEvent<HTMLDivElement>) => {
     if (!(event.target as HTMLElement).closest(OWN_CLICK_SELECTOR)) openLightbox();
   };
@@ -40,7 +46,11 @@ export function EnlargeablePicture(props: EnlargeablePictureProps) {
       onClick={openLightboxOnPictureClick}
     >
       {props.children}
-      <EnlargeButton command={TRANSCRIPTION_COMMANDS.openPictureLightbox} />
+      {hasKeyboardShortcut ? (
+        <EnlargeButton command={TRANSCRIPTION_COMMANDS.openPictureLightbox} />
+      ) : (
+        <EnlargeButton onClick={openLightbox} />
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, isClockRight } from "../../i18n/index.ts";
 import type { DeviceClockState } from "../../../shared/api/index.ts";
 import { Badge } from "./Badge.tsx";
 import { Icon } from "../Icon.tsx";
@@ -44,7 +44,7 @@ export function DeviceClockStatus({ deviceClockState, showAnchorIcon }: DeviceCl
   if (kind === "proposed") return <ProposedOffsetBadge aheadOfReferenceMs={aheadOfReferenceMs} />;
   return (
     <span className={styles.deviceClockStatus}>
-      {aheadOfReferenceMs === 0 ? (
+      {isClockRight(aheadOfReferenceMs) ? (
         <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>
       ) : aheadOfReferenceMs < 0 ? (
         <Trans comment="A device's clock runs behind the reference clock by {clockOffsetDigits} (m:ss)">
@@ -78,7 +78,11 @@ function ProposedOffsetBadge({ aheadOfReferenceMs }: { aheadOfReferenceMs: numbe
   const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   return (
     <Badge tone="warn">
-      {aheadOfReferenceMs < 0 ? (
+      {isClockRight(aheadOfReferenceMs) ? (
+        <Trans comment="Badge: the audio analysis suggests the device's clock shows the same time as the reference clock">
+          Vorschlag: geht richtig
+        </Trans>
+      ) : aheadOfReferenceMs < 0 ? (
         <Trans comment="Badge: the audio analysis suggests the device's clock runs behind by {clockOffsetDigits} (m:ss)">
           Vorschlag: {clockOffsetDigits} nach
         </Trans>

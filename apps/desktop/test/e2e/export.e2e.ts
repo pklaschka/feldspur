@@ -54,6 +54,9 @@ const SHORT_MONTAGE_SECONDS = 12;
 const LONG_MONTAGE_SECONDS = 280;
 
 const exportFolder = mkdtempSync(join(tmpdir(), "feldspur-e2e-export-"));
+/** Label of the button that shows a file in the file manager, on the system the test runs on. */
+const SHOW_IN_FOLDER_LABEL =
+  { darwin: "Im Finder zeigen", win32: "Im Explorer zeigen" }[process.platform as string] ?? "Im Dateimanager zeigen";
 /** Another folder, for a single export. */
 const otherFolder = mkdtempSync(join(tmpdir(), "feldspur-e2e-anderswo-"));
 /** Where the export folder is after the test has moved it away. */
@@ -164,7 +167,7 @@ try {
     expectThat(statSync(transcriptPath).mtimeMs > transcriptBefore.mtimeMs, "The transcript was not written");
   });
 
-  /** Lets “Im Ordner zeigen” note the paths instead of opening the file manager. */
+  /** Replaces the call that opens the file manager with one that records the paths. */
   const noteShownPaths = () =>
     app.evaluate(({ shell }) => {
       const shownPaths: string[] = [];
@@ -230,8 +233,8 @@ try {
     // Then: it stops, the file is untouched and can be shown
     await getCardHeading("Die Ausgabe ist nicht fertig geworden.").waitFor({ timeout: EXPORT_TIMEOUT_MS });
     await shoot("fremde-datei");
-    await getMainButton("Im Ordner zeigen").click();
-    await waitUntil(async () => (await getShownPaths()) === ownPath, "“Im Ordner zeigen” shows the file in the way");
+    await getMainButton(SHOW_IN_FOLDER_LABEL).click();
+    await waitUntil(async () => (await getShownPaths()) === ownPath, "The file manager shows the file in the way");
     expectThat(readFileSync(ownPath, "utf8") === "my own", "The person's file was changed");
 
     // When: it is put away
@@ -436,10 +439,10 @@ try {
     await getCardHeading("Die Ausgabe ist nicht fertig geworden.").waitFor();
     await main.getByText(/wurde seit der letzten Ausgabe geändert/).waitFor();
     await shoot("geaenderte-datei");
-    await getMainButton("Im Ordner zeigen").click();
+    await getMainButton(SHOW_IN_FOLDER_LABEL).click();
     await waitUntil(
       async () => (await getShownPaths()) === companionLogPath,
-      "“Im Ordner zeigen” shows the changed file",
+      "The file manager shows the changed file",
     );
   });
 

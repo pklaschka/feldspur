@@ -16,7 +16,7 @@ import { setLocale } from "../../../../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
 import { material } from "../../../../src/renderer/rooms/material/store.ts";
 import type { SourceView } from "../../../../src/shared/api/index.ts";
-import { click, closeApps, openApp, settle, type } from "../../shell/shell-app.tsx";
+import { click, closeApps, getShowInFolderName, openApp, settle, type } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
 import { getContextChoice } from "../../../../src/renderer/model/fileTasks.ts";
 import { getPages, getPredecessors } from "../../../../src/renderer/rooms/material/model/fileTasks.ts";
@@ -64,6 +64,7 @@ describe("the menu of a file", () => {
       "Groß ansehen",
       "Uhrzeit eintragen…",
       "Details…",
+      getShowInFolderName(),
       "Anderes Gerät…",
       "Auf ein anderes Foto stapeln…",
       "Als weiteres Bild zu einer Seite…",
@@ -274,6 +275,7 @@ describe("the menu of a file", () => {
       "Groß ansehen",
       "Uhrzeit eintragen…",
       "Details…",
+      getShowInFolderName(),
       "Anderes Gerät…",
       "Nicht mehr Fortsetzung von V-04",
       "Originaldatei wählen…",
@@ -285,7 +287,12 @@ describe("the menu of a file", () => {
   it("offers a further image of a page only to leave its page or the session", async () => {
     await openRoom();
     await click(getFileRow("t1b").querySelector('button[aria-haspopup="menu"]'));
-    expect(getMenuEntryTexts("t1b")).toEqual(["Details…", "Von Seite T-01 lösen", "Aus dem Einsatz nehmen"]);
+    expect(getMenuEntryTexts("t1b")).toEqual([
+      "Details…",
+      getShowInFolderName(),
+      "Von Seite T-01 lösen",
+      "Aus dem Einsatz nehmen",
+    ]);
   });
 });
 

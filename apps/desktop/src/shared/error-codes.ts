@@ -39,6 +39,7 @@ import type {
   SessionsIpcErrors,
   SyncIpcErrors,
 } from "../main/ipc/index.ts";
+import type { FileManagerErrors } from "../main/file-manager/index.ts";
 import type { OpenProjectErrors } from "../main/open-project.ts";
 import type { ProjectLifecycleErrors } from "../main/project-lifecycle/index.ts";
 import type { SharedCitationErrors } from "./citation.ts";
@@ -57,6 +58,7 @@ export type MainErrors = AnchorsErrors &
   EpisodesErrors &
   ExportRendererBridgeErrors &
   ExportRunErrors &
+  FileManagerErrors &
   FollowUpsErrors &
   ProjectIpcErrors &
   BackupIpcErrors &

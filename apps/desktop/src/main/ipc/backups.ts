@@ -26,6 +26,7 @@ import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api/
 import { log } from "@feldspur/media";
 import { getBackupCopyPath } from "../project/index.ts";
 import { isExportRunning } from "../export/index.ts";
+import { allowShowingInFolder } from "../file-manager/index.ts";
 import { getNativeText, getParentWindow } from "../window/index.ts";
 import { handle } from "./handle.ts";
 import { autoBackup, getLastFailedPath, openStore, switchProject } from "../project-lifecycle/index.ts";
@@ -45,7 +46,11 @@ export type BackupIpcErrors = ErrorsOf<typeof E>;
 
 /** Registers the calls for backups. */
 export function registerBackupsIpc(): void {
-  handle(IPC.getBackups, () => autoBackup.getOverview());
+  handle(IPC.getBackups, () => {
+    const backupOverview = autoBackup.getOverview();
+    for (const backup of backupOverview?.backups ?? []) allowShowingInFolder(backup.path);
+    return backupOverview;
+  });
   // “Jetzt sichern” asks nothing: a backup by hand is stored in the backup folder like the automatic ones and is kept.
   handle(IPC.createBackup, () => {
     const store = requireStore();

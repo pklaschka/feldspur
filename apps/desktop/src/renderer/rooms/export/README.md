@@ -91,7 +91,7 @@ springen. Ist noch nichts gelernt und kaum gerechnet, steht dort „Restzeit noc
 **Nach einem Fehler:** Welche Auswege die Karte anbietet, steht in einer Tabelle je Fehlerkennung
 (`model/exportFailureDiagnosis.ts`); die Knöpfe dazu zeichnet `RemedyButton.tsx`. Ein neuer Fehler ohne Eintrag bekommt
 „Erneut versuchen“. Liegt etwas
-im Ordner im Weg (fremde Datei, offene Datei, fehlende Schreibrechte), steht „Im Ordner zeigen“ dabei. Welche Datei das
+im Ordner im Weg (fremde Datei, offene Datei, fehlende Schreibrechte), steht „Im Finder zeigen“ dabei (Name je nach System, `getShowInFolderLabel`). Welche Datei das
 ist, weiß nur der Hauptprozess (`main/export/export-path-to-fix.ts`, `pathToFix` im Ausgang); die Oberfläche nennt ihm nur den
 Einsatz. Jeder neue Versuch geht in denselben Ordner und behält, was der gescheiterte anders machte
 (`getRepeatedRequest`): Nach „Dieses Mal in 540p ausgeben“ folgt 360p. Eine seither gewählte Auflösung geht vor.

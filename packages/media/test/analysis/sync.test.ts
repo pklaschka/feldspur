@@ -1,6 +1,6 @@
 /**
- * Align step on a field day generated with FFmpeg: anchor proposals from claps, even with a
- * badly wrong clock, and the day's episodes (`packages/media/src/analysis/analyze.ts`, `packages/media/src/analysis/sync.ts`).
+ * Sync step on a field day generated with FFmpeg: anchor proposals from sharp sounds, even with a badly wrong clock,
+ * and the day's episodes (`packages/media/src/analysis/analyze.ts`, `packages/media/src/analysis/sync.ts`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,16 +30,16 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it("proposes the clap for both clips, with camera +2:47", async () => {
+  it("proposes the sharp sound for both clips, with camera +2:47", async () => {
     // When: the day is analysed (recorder as reference)
     const result = await analyzeSession(store, sessionId);
-    // Then: two reliable clap proposals, camera +2:47, to within 30 ms
+    // Then: two reliable sharp sound proposals, camera +2:47, to within 30 ms
     expect(result.failed).toEqual([]);
     expect(result.analyzed).toBe(3);
     const byClip = new Map(result.proposals.map((proposal) => [proposal.sourceId, proposal]));
     const p1 = byClip.get(findSource("C0001.MP4").id)!;
     const p2 = byClip.get(findSource("C0002.MP4").id)!;
-    expect(p1.method).toBe("clap");
+    expect(p1.method).toBe("sharp-sound");
     expect(p1.confidence).toBe("high");
     expect(Math.abs(p1.impliedDeviceOffsetMs! - 167_000)).toBeLessThanOrEqual(30);
     expect(Math.abs(p1.refAtMediaMs - 80_000)).toBeLessThanOrEqual(30);
@@ -52,10 +52,12 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     expect(before.deviceClocks.get(findSource("C0001.MP4").deviceId!)!.offsetMs).toBeNull();
     const proposed = store.listAnchors(sessionId).filter((anchor) => anchor.proposed);
     expect(proposed).toHaveLength(2);
-    // And: each stores how many claps matched, and leaves the note to the researcher
-    expect(proposed.map(({ kind, note, matchingClapCount }) => ({ kind, note, matchingClapCount }))).toEqual([
-      { kind: "clap", note: "", matchingClapCount: 2 },
-      { kind: "clap", note: "", matchingClapCount: 2 },
+    // And: each stores how many sharp sounds matched, and leaves the note to the researcher
+    expect(
+      proposed.map(({ kind, note, matchingSharpSoundCount }) => ({ kind, note, matchingSharpSoundCount })),
+    ).toEqual([
+      { kind: "sharp-sound", note: "", matchingSharpSoundCount: 2 },
+      { kind: "sharp-sound", note: "", matchingSharpSoundCount: 2 },
     ]);
     // When: one is confirmed
     store.confirmAnchor(proposed[0]!.id);
@@ -94,7 +96,7 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     const analysis = store
       .listAudioAnalyses(sessionId)
       .find((audioAnalysis) => audioAnalysis.sourceId === findSource("ZOOM0001.m4a").id)!;
-    // Watchdog: the clap at 5:00 in the middle of the silence is reported.
+    // The sharp sound at 5:00 in the middle of the silence is reported.
     expect(analysis.loudInIdle.some((loudEvent) => Math.abs(loudEvent.atMediaMs - 300_000) < 200)).toBe(true);
   });
 });
@@ -124,12 +126,12 @@ describe.skipIf(!hasFFmpeg())("Alignment with a badly wrong clock", () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it("still finds claps and offset, even across days", async () => {
+  it("still finds sharp sounds and offset, even across days", async () => {
     // When: analysed although the camera is 29 hours fast
     const result = await analyzeSession(store, sessionId);
-    // Then: the alignment reliably finds the clap and the large offset
+    // Then: the alignment reliably finds the sharp sound and the large offset
     expect(result.proposals.length).toBeGreaterThanOrEqual(2);
-    const proposal = result.proposals.find((clapProposal) => clapProposal.method === "clap")!;
+    const proposal = result.proposals.find((sharpSoundProposal) => sharpSoundProposal.method === "sharp-sound")!;
     // Camera was at 8:18:47 UTC = 10:18:47 local time before; now +29 h, clock shows timestamp without UTC conversion.
     expect(proposal.impliedDeviceOffsetMs).toBeGreaterThan(24 * 3600_000);
     expect(proposal.confidence).toBe("high");

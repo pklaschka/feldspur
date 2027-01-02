@@ -16,7 +16,7 @@ export {
   toHourMinutePlainTimeString,
 } from "./axisRange.ts";
 export { findAnchoredDevice, findDeviceProposal, getDeviceClockState, getProposedClockState } from "./deviceClock.ts";
-export { getFileFormatName, getNameInPath, getFileNameWithoutExtension } from "./fileName.ts";
+export { compareFileNames, getFileFormatName, getNameInPath, getFileNameWithoutExtension } from "./fileName.ts";
 export {
   acceptsTimeEvidence,
   areEpisodesProvisional,
@@ -42,7 +42,6 @@ export {
   findBasisFile,
   getEnteredPlainTimeString,
   getEvidenceInListOrder,
-  getEvidenceTimes,
   isEnteredTimeEvidence,
 } from "./placementEvidence.ts";
 export {

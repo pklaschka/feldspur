@@ -13,6 +13,16 @@ Seite, eines Stapels oder eines PDF. Im Raum „Material“ steht sie im Menü j
 wenn das Original fehlt oder nicht lesbar ist: Dann sagt sie das selbst. Solange sie offen ist, hat das Fenster hinter
 der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand nichts hell aufblitzt.
 
+**„Im Finder zeigen“ an jeder Datei (#423):** Der Entwurf zeichnet es nirgends. Die App zeigt jede Datei, die sie nennt, auf
+Wunsch im Dateimanager des Systems (Windows „Im Explorer zeigen“, Linux „Im Dateimanager zeigen“). Als Eintrag im
+Projektmenü und im Menü „Datei“ („Projektdatei im Finder zeigen“), im Menü einer Datei in „Material“ und unter „⋯“ in der
+Seitenleiste der Zeitachse. Als Link unter „Ort“ in den Details einer Datei. Als Knopf mit Ordnerzeichen am Ende der
+Zeile in „Zuletzt geöffnet“ (nicht, wenn die Datei fehlt), „Sicherungen“ und der Ordnertabelle von „Originaldateien“, im
+Kopf von Aufnahme, Foto und Kontext und unter dem Scan in „Transkription“ und neben dem Kreuz der großen Ansicht. Als
+Knopf mit Text bei einer veränderten Datei in „Originaldateien“, nach dem Speichern des Feldkalenders und wenn eine Datei
+die Ausgabe aufhält (361). Gibt es die Datei nicht mehr, sagt eine Meldung, wo sie lag. Ein Knopf mit Text, der einen
+ganzen Ordner zeigt (Sicherungen, Ausgabe), heißt weiter „Ordner zeigen“.
+
 ## Start und Übersicht
 
 ### Start (`start`)
@@ -51,6 +61,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 ### Alle Tasten (`tasten`)
 
 - **33 · „Einfach lostippen“ im Tastenblatt.** Entwurf: nicht gezeichnet. App: Zeile ohne Taste am Ende der Tasten des Raums.
+- **Gruppen im Tastenblatt (#422, ohne Nummer).** Entwurf: 760 px breit, Gruppennamen in Großbuchstaben, Zeilen ohne Linie, flache Tasten. App: breiter, damit weniger Zeilen umbrechen; Gruppennamen in der Serifenschrift, feine Linien zwischen den Zeilen, Tasten in Tinte mit Unterkante; in schmalen Fenstern steht „Überall“ unter den Tasten des Raums. Der Dialog „Tastenkürzel“ der HTML-Datei sieht ebenso aus.
 - **„oder“ und Komma zwischen Tasten (Zuri, 27.12.2026, ohne Nummer).** Entwurf: Tasten stehen ohne Wort nebeneinander. App: „F8 oder F3“ bei Tasten, die dasselbe tun, „Strg Z, Strg Umschalt Z“ bei verschiedenen Befehlen einer Zeile. Grund: Nebeneinander sahen sie aus wie eine Kombination.
 
 ### Zeichenerklärung (`zeichenerklaerung`)
@@ -118,6 +129,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **76 · Dritter Knopf „Ordner einsammeln…“.** Entwurf: Werkzeugleiste mit „Originale prüfen“ und „+ Dateien wählen…“. App: Drei Knöpfe: „Originale prüfen“, „Ordner einsammeln…“, „Dateien einsammeln…“.
 
 - **Filter nach Art mit Zeichen in der Farbe der Art** (Testrunde vom 27.12.2026). Entwurf: Nur „ohne Uhrzeit“ und „Original fehlt“ sind farbig, „Video“, „Ton“, „Fotos“ und „Tagebuch“ grau ohne Zeichen. App: Vor dem Wort steht das Zeichen der Art in ihrer Farbe, und der Grund ist sanft in dieser Farbe getönt (`--kind-…-soft`), wie auf den Karten der Geräte und auf der Achse. Um jeden Filter liegt ein feiner Rand im selben Ton, denn der sanfte Grund ist fast so hell wie der Raumgrund und verschwämme mit ihm, am stärksten das Grün von „Ton“ (Testrunde 3 vom 27.12.2026). Der Rand gilt für alle Filterreihen, auch in „Entscheiden“ und im Änderungsprotokoll, dort in Grau. „Weiteres“ bleibt grau. Damit „ohne Uhrzeit“ und „Original fehlt“ weiter auffallen, ist nur bei ihnen auch die Schrift farbig; der gewählte Filter ist wie bisher dunkel.
+- **Aufnahmen aneinanderhängen** (#410). Ergänzung ohne Entwurf. App: Sind in der Auswahlleiste mindestens zwei Aufnahmen einer Art von einem Gerät gewählt, steht dort „Aneinanderhängen“: Jede setzt danach die davor fort. Sind sie schon eine Kette, steht dort „Voneinander lösen“. Feldspur verknüpft von selbst nur noch GoPro-Kapitel.
 - **Details einer Datei** (Testrunde vom 27.12.2026). Ergänzung ohne Entwurf. App: Das Kurzzeichen in der Zeile und „Details…“ im Menü „⋯“ öffnen einen Dialog mit Name, Art, Gerät, Länge, Auflösung, Datum und Uhrzeit samt Zeitbelegen, Verknüpfungen und Original. „Lage“ und „Zeitbelege“ sind dieselben Bausteine wie in der Seitenleiste der Datei auf der Zeitachse (`zeitachse-datei`).
 
 ### Material, leer (`leer`)
@@ -208,7 +220,8 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 ### Karte des Ankers (`anker-detail`)
 
 - **130 · „Anker löschen“ in derselben Zeile.** Entwurf: „Anker löschen“ steht in einer eigenen Zeile unter „Anhören“ und „Fein abgleichen“. App: „Anker löschen“ steht in derselben Zeile wie „Anhören“ und „Fein abgleichen“, rechts abgesetzt.
-- **131 · Notizzeile auf der Karte des Ankers.** Entwurf: Keine Notizzeile. App: Zeile „3 Klatscher passen zusammen“. Grund: Die Notiz gab es schon; sie kommt jetzt aus Werten.
+- **131 · Notizzeile auf der Karte des Ankers.** Entwurf: Keine Notizzeile. App: Zeile „3 kurze, laute Geräusche passen zusammen“. Grund: Die Notiz gab es schon; sie kommt jetzt aus Werten.
+- **Kein Klatschen mehr** (entschieden am 28.12.2026). Entwurf: Die Erklärung hinter „Wie funktioniert das?“ nennt als Beispiel für einen Anker ein Klatschen und hat zwei Absätze. App: Sie nennt einen Satz oder eine Tür, die zufällt, und endet mit einem dritten Absatz, dem Tipp für den nächsten Einsatz. Die Karte sagt von jedem gefundenen Anker „an gleichen Geräuschen erkannt“. Grund: Feldspur erkennt jedes kurze, laute Geräusch.
 - **132 · Bereich zum Anhören eines gesetzten Ankers.** Entwurf: Nur die Einstiege gezeichnet. App: Bereich wie „Zur Kontrolle anhören“ des Vorschlags, mit „Fertig“ statt „Übernehmen/Verwerfen“.
 
 ### Feinabgleich (`zeitachse-fein`)
@@ -387,7 +400,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **281 · Kontextblätter.** Entwurf: nicht gezeichnet. App: Folgen text-tagebuch: Text ohne Scan mit „Text ohne Scan.“ links; Datei als Kontext mit Bild links, „Titel“/„Entstanden“ rechts.
 - **282 · „Text löschen…“ am Kontext ohne Scan.** Entwurf: nicht gezeichnet. App: Zusätzlicher Befehl „Text löschen…“.
 - **283 · Foto-Blatt „Bildbeschreibung“.** Entwurf: nicht gezeichnet. App: Eigenes Blatt je Foto, folgt text-tagebuch: links das Bild, rechts das Feld; Strg Enter geht zum nächsten Motiv.
-- **285 · „Beschreibung von F-002 übernehmen“.** Entwurf: nicht gezeichnet. App: Unter dem leeren Feld „Bildbeschreibung“ steht der Knopf mit dem Anfang des Texts.
+- **285 · „Beschreibung von F-002 übernehmen“.** Entwurf: nicht gezeichnet. App: Unter dem Feld „Bildbeschreibung“ steht das Motiv davor als kleines Bild mit dem Anfang seiner Beschreibung („Ganz zeigen“ klappt sie auf), darunter in derselben Fläche die Angebote: stapeln und, solange das Feld leer ist, die Beschreibung übernehmen. Neben jedem Knopf steht, was daraus wird (ein Motiv, oder nur der Text kopiert).
 - **286 · Bildstapel („Mit F-002 stapeln“).** Entwurf: nicht gezeichnet. App: Echte Bildstapel im Foto-Blatt und im Material („Auf ein anderes Foto stapeln…“, „Stapeln“); folgt dem „weiteren Bild“ einer Tagebuchseite.
 - **287 · „Motiv“ und „Foto“ als Zählwörter.** Entwurf: nicht gezeichnet. App: „Motiv 3 von 14 · Foto 2 von 3“, „Nächstes Motiv“, „Voriges Motiv“.
 
@@ -398,7 +411,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **289 · Form vor dem Wortlaut der Tagebuchzeile.** Entwurf: Nur der Wortlaut. App: „Kurzform: …“, „Randnotiz: …“, „nur Scan“ stehen davor; „Volltext:“ entfällt (bleibt in HTML-Datei und .docx). Grund: Sonst wäre eine Kurzform nicht von einem Volltext zu unterscheiden.
 - **290 · Tagebuchzeit ohne Sekunden.** Entwurf: „10:56:00“. App: „10:56“; „ca.“ vor geschätzten Zeiten nur im Tooltip. Grund: Tagebuch kennt nur Minuten.
 - **291 · Lage des Tagebuch-Scans in der Zeile.** Entwurf: Scan links vom Text. App: Links nur, wenn es genau einer ist und die Zeile mindestens 380 px breit ist, sonst darunter; Fotos höchstens 170 × 128.
-- **292 · Zeilen ohne Gegenstück.** Entwurf: nicht gezeichnet. App: „Vorlauf bis 10:02“, „Ende Episode 3 · Nachlauf bis 13:42“, „Leerlauf bis …“, „Video … beginnt“, „Ende der Montage“; Sync-Signal im Wortlaut des Viewers. Fehlt eine Aufnahme ganz oder an ihrem Anfang im Montagevideo, steht der Grund in einer zweiten Zeile darunter.
+- **292 · Zeilen ohne Gegenstück.** Entwurf: nicht gezeichnet. App: „Vorlauf bis 10:02“, „Ende Episode 3 · Nachlauf bis 13:42“, „Leerlauf bis …“, „Video … beginnt“, „Ende der Montage“. Fehlt eine Aufnahme ganz oder an ihrem Anfang im Montagevideo, steht der Grund in einer zweiten Zeile darunter.
 - **293 · Band der Episode mit Lagekarte.** Entwurf: „Episode 1 · 10:02 – 10:58“, Zwischenzeiten schraffiert. App: Dazu die Lagekarte; Zwischenzeiten gedimmt; Quellen der Episode im Tooltip.
 - **294 · Bild kleiner, dafür ohne Rollen.** Entwurf: Das Bild ist so breit wie die linke Spalte; Zeitleiste und Angaben darunter erreicht man bei 1440 × 900 nur durch Rollen. App: Das Bild nimmt nur die Höhe, die Abspielleiste und Zeitleiste übrig lassen, und steht mittig. Dafür ist die ganze linke Spalte ohne Rollen zu sehen.
 - **296 · Mehrere Aufnahmen teilen sich das Bild.** Entwurf: Fall nicht gezeigt. App: Kacheln mit je einem Schildchen; ohne Bild „Nur Ton“ bzw. „Keine Aufnahme an dieser Stelle“; bei Zwischenzeit eine Tafel („≈ 10:58“).
@@ -481,7 +494,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **358 · Fehlerkarte bei vollem Systemlaufwerk.** Entwurf: nicht gezeichnet. App: Nennt den Ort und bietet „In anderen Ordner ausgeben…“ nicht an; scheitert das Video in 540p, wird 360p angeboten. Grund: Ein anderer Ordner hilft dort nicht.
 - **359 · Ordner verschwindet während der Ausgabe.** Entwurf: nicht gezeichnet. App: Der Fehler sagt das und bietet neuen Versuch und anderen Ordner an.
 - **360 · „liegen schon im Ordner“ ohne „und bleiben dort“.** Entwurf: „… und bleiben dort“. App: „6 von 8 Dateien liegen schon im Ordner.“ Grund: Darunter kann stehen, was die nächste Ausgabe löscht.
-- **361 · „Im Ordner zeigen“.** Entwurf: nicht gezeichnet. App: Knopf, wenn eine Datei im Weg liegt oder noch offen ist; auch in „Alle Einsätze ausgeben“.
+- **361 · „Im Finder zeigen“ (Windows „Im Explorer zeigen“, Linux „Im Dateimanager zeigen“).** Entwurf: nicht gezeichnet. App: Knopf, wenn eine Datei im Weg liegt oder noch offen ist; auch in „Alle Einsätze ausgeben“.
 
 ### Ohne Bildschirm im Entwurf
 
@@ -494,7 +507,7 @@ der Seite die Farbe der dunklen Bühne, damit beim Ändern der Größe am Rand n
 - **369 · Teile nur in der HTML-Datei.** Entwurf: Ohne Bild im Entwurf. App: Eigener Kopf, Menü „Ansicht“, „Stelle kopieren“, Vollbild, Tastenkürzel-Dialog, „Erweiterte Tonspurkontrolle“ als Punktreihe, Zeile „Tonspuren“. Grund: Im Kleid der App gebaut.
 - **370 · Kopf des Einsatztranskripts in der HTML-Datei.** Entwurf: nicht gezeichnet. App: Wie in der Vorschau: Überschrift, Lupe statt offenem Suchfeld, „läuft mit“, „Kontext · ohne Uhrzeit“.
 - **371 · HTML-Datei in schmalen Fenstern.** Entwurf: Konzept: eine Spalte unter 860 px. App: Eine Spalte unter 600 px (Seite rollt, Video haftet oben); 600 bis 1034 px Bild und Transkript nebeneinander. Grund: So bleibt der Text neben dem Bild im Blick.
-- **372 · Wortlaut für Außenstehende in der HTML-Datei.** Entwurf: nicht gezeichnet. App: „Echtzeit (ungeschnitten, so lang wie der Einsatz)“, „Zwischenzeit (Zeit zwischen den Episoden)“, „Aufnahmebeginn, Uhrenabgleich, Zwischenzeiten“ im Menü.
+- **372 · Wortlaut für Außenstehende in der HTML-Datei.** Entwurf: nicht gezeichnet. App: „Echtzeit (ungeschnitten, so lang wie der Einsatz)“, „Zwischenzeit (Zeit zwischen den Episoden)“, „Aufnahmebeginn, Zwischenzeiten“ im Menü.
 - **373 · Begleitprotokoll: zwei neue Spalten.** Entwurf: nicht gezeichnet. App: „Original bei der Ausgabe“ und „Offene Punkte“; Spalte „Art“ deutsch; Dauern als h:mm:ss. Grund: Damit stimmen die Sätze aus dem Entwurf („stehen so im Begleitprotokoll“).
 - **374 · Namen bei gleichem Tag und Titel.** Entwurf: nicht gezeichnet. App: Der spätere Einsatz heißt in Ordner und Dateien „…_Wochenmarkt-2“.
 - **375 · Ganzer Ton als Pause: Echtzeit.** Entwurf: nicht gezeichnet. App: Zählt bei „Nach Episoden“ der ganze Ton als Pause, läuft der Einsatz in Echtzeit.
@@ -529,7 +542,7 @@ Diese Punkte folgen dem Entwurf bis auf das Genannte.
 
 - **73 · Bild am Dateinamen.** Statt einer Lupe zeigt der Dateiname eines Fotos oder Bildscans das Bild größer, solange der Zeiger darauf ruht oder die Auswahlbox der Zeile den Fokus hat.
 - **81 · Hinweis der Auswahlleiste.** Er steht rechts in derselben Zeile, nicht in einer zweiten. Eine zweite Zeile verschöbe die Liste.
-- **83 · Geräte beim Ziehen.** Jedes Gerät ohne gezogene Datei zeigt nur seine ersten drei Dateien und darunter „noch 4 Videos“. So sieht man, was darin steckt, und beim Überfahren springt nichts. Geräte mit höchstens drei Dateien bleiben ganz.
+- **83 · Geräte beim Ziehen.** Jedes Gerät zeigt nur seine ersten drei Dateien und darunter „noch 4 Videos“, auch das, aus dem gezogen wird (#446; im Entwurf nur Geräte ohne gezogene Datei). So sieht man, was darin steckt, und beim Überfahren springt nichts. Geräte mit höchstens drei Dateien bleiben ganz.
 - **36, 75 · Hinweise.** Sie tragen ein Warnzeichen, damit der Ton nicht nur an der Farbe hängt.
 - **195 · Reihenfolge der Aufnahmen.** Der Entwurf sortiert nach Kürzel und bietet keine Wahl. Die App hat über der Liste die Wahl „Reihenfolge“ mit „nach Zeit“ (Vorgabe) und „nach Kürzel“.
 - **332 · Größen.** Dateigrößen stehen als „kB“ mit kleinem k, das ist die richtige Einheit.

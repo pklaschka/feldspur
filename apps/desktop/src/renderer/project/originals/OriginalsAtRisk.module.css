@@ -10,7 +10,7 @@
     gap: var(--space-3);
   }
 
-  /* A changed file: its line, and below it the two ways out, at the end of the line. */
+  /* A changed file: a line of text, and below it the buttons, aligned to the end. */
   .changedFile {
     display: grid;
     gap: var(--space-2);

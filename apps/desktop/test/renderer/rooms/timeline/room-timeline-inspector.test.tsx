@@ -23,11 +23,7 @@ import {
 import { getTranscriptionOpenTarget } from "../../../../src/renderer/rooms/timeline/model/open.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "../../shell/shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "../../../stand-in-players.ts";
-import {
-  findBasisFile,
-  getEvidenceInListOrder,
-  getEvidenceTimes,
-} from "../../../../src/renderer/model/placementEvidence.ts";
+import { findBasisFile, getEvidenceInListOrder } from "../../../../src/renderer/model/placementEvidence.ts";
 import { findMediaMsAtPlayhead } from "../../../../src/renderer/model/placement.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -42,18 +38,6 @@ const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
 const [METADATA, SPOKEN] = VIDEO.evidence as [SourceView["evidence"][number], SourceView["evidence"][number]];
 
 describe("what the sidebar says about a file", () => {
-  it("states the time a device showed and how far its clock runs ahead", () => {
-    // Given: the tripod camera runs 2:47 ahead
-    // When: its metadata are put in words
-    const evidenceTimes = getEvidenceTimes(METADATA)!;
-
-    // Then: the device showed 2:47 more than it was; an announced time is true already
-    expect(evidenceTimes.deviceClockOffsetMs).toBe(167_000);
-    expect(evidenceTimes.observedPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs! + 167_000);
-    expect(getEvidenceTimes(SPOKEN)!.deviceClockOffsetMs).toBe(0);
-    expect(getEvidenceTimes({ ...METADATA, compare: null })).toBeNull();
-  });
-
   it("lists the evidence the place rests on first and leaves the others where they are, switched off or not", () => {
     // Given: switched-off evidence before switched-on evidence, the chosen one last
     const enabled = { ...SPOKEN, id: "enabled", enabled: true };
@@ -197,6 +181,29 @@ describe("the sidebar of the selected file", () => {
     expect(lines[1]).toContain("Angesagte Uhrzeit");
     expect(lines[1]).toContain("aus");
     expect(getSwitches().map((input) => input.checked)).toEqual([true, false]);
+  });
+
+  it("says what the evidence states for a recording whose place rests on the one it continues", async () => {
+    // Given: the second video continues the first, so its evidence is not compared with its place
+    const sessionView: SessionView = {
+      ...VIEW_WITH_EVIDENCE,
+      sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
+        source.id === VIDEO.id
+          ? {
+              ...source,
+              continuesSourceId: "v1",
+              placementBasisKind: "follows",
+              evidence: source.evidence.map((evidence) => ({ ...evidence, chosen: false, compare: null })),
+            }
+          : source,
+      ),
+    };
+
+    // When
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => sessionView });
+
+    // Then: its metadata still name the time the camera showed and how far its clock is off
+    expect(getInspector()!.querySelector("li")!.textContent).toMatch(/Gerät sagt \d\d:\d\d:\d\d, es geht 2:47 vor/);
   });
 
   it("switches a piece of evidence on, and says so when that fails", async () => {

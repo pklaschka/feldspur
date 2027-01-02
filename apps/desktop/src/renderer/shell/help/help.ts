@@ -10,11 +10,12 @@ import type { RoomEntry, RoomId } from "../rooms.ts";
 
 /** A section of the “Alle Tasten” sheet: the keys of one scope under their heading. */
 export interface KeySheetSection {
-  /** The open room, a part of it (a task of “Zeitachse”), or `app`. */
+  /** The open room, a part of it (a task of “Zeitachse”), or `app`. Several sections can share it. */
   scope: CommandScope;
   heading: MessageDescriptor;
   /**
-   * The rows in the order the commands are registered in; a row of several commands is where its first one is.
+   * The rows in the order the room gives them; where it gives none, in the order the commands are registered in, a row
+   * of several commands where its first one is.
    */
   rows: readonly KeySheetRow[];
   /** What closes the section without being a row of commands; only the open room's own section has it. */
@@ -70,8 +71,8 @@ export function getHandbookUrl(roomId: string | undefined): string {
 /**
  * Sorts the registered commands for the “Alle Tasten” sheet: those of the open room and of its parts under their
  * headings, and those that apply everywhere. Commands that share a row (`KeySheetRow`) are listed in it once. Commands
- * without a key, those of other rooms, those of a scope the room names no heading for, and those their room tells of in
- * its hint (`isOneOfKeySeries`) are left out, and so is a section of the room that would be empty.
+ * without a key, those of other rooms and those of a scope the room names no heading for are left out, and so is a
+ * section of the room that would be empty.
  *
  * @param commands All registered commands (`ALL_COMMANDS`).
  * @param room The open room, whose commands are registered under the scope `rooms/<id>`; `undefined` outside a
@@ -83,27 +84,32 @@ export function getKeySheetSections(
   room: KeySheetRoom | undefined,
   sharedAppKeySheetRows: readonly KeySheetRow[] = [],
 ): KeySheetSections {
-  const commandsWithKey = commands.filter((command) => command.keys.length > 0 && !command.isOneOfKeySeries);
+  const commandsWithKey = commands.filter((command) => command.keys.length > 0);
   const getRowsOfScope = (scope: CommandScope, sharedKeySheetRows: readonly KeySheetRow[] = []) =>
     getKeySheetRows(
       commandsWithKey.filter((command) => command.scope === scope),
       sharedKeySheetRows,
     );
-  const roomSections: KeySheetSection[] = room
-    ? [
-        { scope: `rooms/${room.id}`, heading: ROOM_HEADING, hint: room.keySheet?.hint },
-        ...(room.keySheet?.sectionInputs ?? []),
-      ]
-        .map((sectionInput) => ({
-          ...sectionInput,
-          rows: getRowsOfScope(sectionInput.scope, room.keySheet?.sharedKeySheetRows),
-        }))
-        .filter((keySheetSection) => keySheetSection.rows.length > 0)
-    : [];
-  return {
-    roomSections,
-    appSection: { scope: "app", heading: APP_HEADING, rows: getRowsOfScope("app", sharedAppKeySheetRows) },
-  };
+  const appSection = {
+    scope: "app",
+    heading: APP_HEADING,
+    rows: getRowsOfScope("app", sharedAppKeySheetRows),
+  } as const;
+  if (!room) return { roomSections: [], appSection };
+  const { sharedKeySheetRows, sectionInputs = [], hint } = room.keySheet ?? {};
+  const partSections = sectionInputs.map((sectionInput) => ({
+    ...sectionInput,
+    rows: sectionInput.keySheetRows ?? getRowsOfScope(sectionInput.scope, sharedKeySheetRows),
+  }));
+  const commandsInSections = new Set(partSections.flatMap(({ rows }) => rows.flatMap(getCommandsToldByKeySheetRow)));
+  const roomScope: CommandScope = `rooms/${room.id}`;
+  const remainingRows = getRowsOfScope(roomScope, sharedKeySheetRows).filter(
+    (row) => !row.commands.some((command) => commandsInSections.has(command)),
+  );
+  const roomSections = [{ scope: roomScope, heading: ROOM_HEADING, rows: remainingRows, hint }, ...partSections].filter(
+    (keySheetSection) => keySheetSection.rows.length > 0,
+  );
+  return { roomSections, appSection };
 }
 
 /** Every command a row tells of: those whose keys it shows and those its words cover. */

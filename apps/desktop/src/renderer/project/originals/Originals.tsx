@@ -131,9 +131,15 @@ function OriginalsState(props: {
         originals={originals}
         onAcceptNewVersion={projectOriginals.acceptNewVersion}
         onRelink={projectOriginals.relink}
+        onShowInFolder={projectOriginals.showInFolder}
         isBusy={props.isBusy}
       />
-      <OriginalFolders folders={originals.folders} onSearch={projectOriginals.startSearch} isBusy={props.isBusy} />
+      <OriginalFolders
+        folders={originals.folders}
+        onSearch={projectOriginals.startSearch}
+        onShowInFolderFailed={projectOriginals.reloadOriginals}
+        isBusy={props.isBusy}
+      />
       <p className={styles.lastFullCheck}>
         {checkedAt && checkedAtText ? (
           <Trans comment="Below the folders of originals; {checkedAtText}: date and time of the last full check">

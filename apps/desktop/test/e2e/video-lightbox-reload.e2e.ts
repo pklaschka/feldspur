@@ -160,6 +160,8 @@ try {
       await openRoom(roomName);
       await OPEN_VIDEO_LIGHTBOX_BY_ROOM[roomName](page);
       await assertVideoLightboxPlays();
+      // And: although smaller than the room there, the video fills it
+      await assertVideoFillsLightbox();
       await page.keyboard.press("Escape");
       // When: the folder is renamed and the video in the lightbox again
       renameSync(materialFolder, renamedMaterialFolder);
@@ -318,6 +320,22 @@ function getLightbox() {
 async function assertRetryPlays(): Promise<void> {
   await getLightbox().getByRole("button", { name: "Erneut laden" }).click();
   await assertVideoLightboxPlays();
+}
+
+/** The video, whose resolution is lower than the room between heading and seek bar, is as large as that room. */
+async function assertVideoFillsLightbox(): Promise<void> {
+  const sizes = await getLightbox()
+    .locator("video")
+    .evaluate((video: HTMLVideoElement) => ({
+      resolutionWidth: video.videoWidth,
+      videoWidth: video.clientWidth,
+      videoHeight: video.clientHeight,
+      roomWidth: video.parentElement!.clientWidth,
+      roomHeight: video.parentElement!.clientHeight,
+    }));
+  const isFilling = sizes.videoWidth === sizes.roomWidth && sizes.videoHeight === sizes.roomHeight;
+  if (sizes.resolutionWidth >= sizes.roomWidth || !isFilling)
+    throw new Error(`The video does not fill the lightbox: ${JSON.stringify(sizes)}`);
 }
 
 /** Plays the video in the lightbox for a moment and pauses it: its picture must move on. */

@@ -183,6 +183,8 @@ interface ImportOutcome {
   duplicates: number;
   /** Of those: already present, original was missing, now linked to the new file. */
   relinked: number;
+  /** How many GoPro chapters were linked automatically to the chapter before them. */
+  goProChapterLinkCount: number;
   /** Newly added sources per kind, with devices and time span according to device time (issue #197). */
   found: ScanTally;
   /** What reading could not find out about files that were taken over, one entry per file and finding. */

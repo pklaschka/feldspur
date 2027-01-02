@@ -15,7 +15,7 @@ export interface ImageDescriptionFieldProps {
   draftHandle: ImageDescriptionDraftHandle;
   /** What belongs into the field and where the text shows up. */
   hint: ReactNode;
-  /** Opening the sheet puts the cursor at the end of the text. */
+  /** Opening the field puts the cursor at the end of the text; left out, the focus stays where it is. */
   isFocusedOnOpening?: boolean;
   /**
    * The image this description belongs to (for a stack the photo on top): when a search hit leads to it, the field is

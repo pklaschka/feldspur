@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { NOTIFYING_STEP } from "../../../../../../shared/steps.ts";
 import type { ProposalView, SessionView } from "../../../../../../shared/api/index.ts";
 import { useErrorToast } from "../../../../../errors/index.ts";
-import { formatDurationDigitsWithDays } from "../../../../../i18n/index.ts";
+import { formatDurationDigitsWithDays, isClockRight } from "../../../../../i18n/index.ts";
 import type { Platform } from "../../../../../platform/index.ts";
 import { Button } from "../../../../../ui/index.ts";
 import type { StereoPair } from "../../../model/index.ts";
@@ -105,6 +105,12 @@ function ProposalSentence({ proposal }: { proposal: ProposalView }) {
   const { deviceLabel } = proposal;
   const offsetMs = proposal.anchorOffsetMs ?? 0;
   const clockOffsetDigits = formatDurationDigitsWithDays(offsetMs, i18n.locale);
+  if (isClockRight(offsetMs))
+    return (
+      <Trans comment="Heading of the pane “Zur Kontrolle anhören” when the suggestion is that the clock shows the right time; {deviceLabel}: name of a device">
+        Vorschlag: {deviceLabel} geht richtig.
+      </Trans>
+    );
   return offsetMs < 0 ? (
     <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {clockOffsetDigits}: m:ss">
       Vorschlag: {deviceLabel} geht {clockOffsetDigits} nach.

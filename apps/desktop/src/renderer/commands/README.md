@@ -28,6 +28,15 @@ Die Befehle der Hilfe (`HELP_COMMANDS` in `help.ts`: Handbuch, Alle Tasten, Feld
 `shell`, weil jedes Modul sie auslösen darf: Ein Raum führt so ins Handbuch (Fuß der Zeichenerklärung), ohne den
 Rahmen zu kennen. Was sie tun, hängt der Rahmen an (`shell/help/Help.tsx`).
 
+## „Im Finder zeigen“ und „Ordner zeigen“
+
+Was eine Datei im Dateimanager des Systems markiert, heißt überall gleich, je nach System „Im Finder zeigen“, „Im Explorer
+zeigen“ oder „Im Dateimanager zeigen“ (`getShowInFolderLabel` in `showInFolderLabel.ts`). Nur der Befehl für die offene
+Projektdatei heißt „Projektdatei im Finder zeigen“ (`getShowProjectInFolderLabel`), weil im Menü sonst nicht steht, welche
+Datei gemeint ist. Zeigt ein Knopf mit Text dagegen einen ganzen Ordner (Sicherungen, Ausgabe), heißt er „Ordner zeigen“.
+In einer Liste steht am Zeilenende derselbe Ordnerknopf, ob die Zeile eine Datei oder einen Ordner nennt
+(`project/ShowPathInFolderButton.tsx`).
+
 ## Tasten und Tastaturlayouts
 
 Kürzel müssen auf jedem Layout gehen (Umsetzungsplan, Abschnitt „Befehle“). Deshalb sagt jede Taste, wie sie
@@ -69,8 +78,9 @@ Paare stehen mit Grund in `INTENDED_KEY_SHARINGS` (`shell/commands.ts`).
 ## Blatt „Alle Tasten“
 
 Das Blatt (`shell/help/KeySheet.tsx`) liest die angemeldeten Befehle. Was ein Modul darüber hinaus sagt, hat seine Form in
-`sheet.ts`: Zeilen, die mehrere Befehle zusammenfassen (`KeySheetRow`, etwa „← → 1 s zurück, vor“), und Teile mit
-eigenem Bereich und eigener Überschrift (`KeySheetSectionInput`, die Aufgaben der Zeitachse). Ein Raum gibt beides in
+`sheet.ts`: Zeilen, die mehrere Befehle zusammenfassen (`KeySheetRow`, etwa „← → 1 s zurück, vor“), und Abschnitte mit
+eigener Überschrift (`KeySheetSectionInput`): ein Teil des Raums mit eigenem Bereich (die Aufgaben der Zeitachse) oder
+ausgewählte Zeilen des Raums selbst (`keySheetRows`, „Ton“ in der Vorschau). Ein Raum gibt beides in
 `RoomEntry.keySheet` an (`RoomKeySheetInput`), dazu einen Hinweis (`hint`) auf das, was keine Zeile von Befehlen ist;
 ohne Angabe bekommt jeder Befehl seines Bereichs eine eigene Zeile.
 
@@ -162,6 +172,7 @@ Wer Esc ohne Befehl hört („Weiteren Rahmen ziehen“), fragt vorher `isEscape
 
 - `define.ts`: Anmeldung, Regeln für Tasten, Überschneidungen
 - `help.ts`: die Befehle der Hilfe, die jedes Modul auslösen darf
+- `showInFolderLabel.ts`: der Name von „Im Finder zeigen“ je Betriebssystem
 - `session-details.ts`: der Befehl „Einsatzdaten…“, den auch ein Raum auslösen darf (Ausgabe, wenn das Datum fehlt)
 - `sheet.ts`: was ein Modul für das Blatt „Alle Tasten“ angibt (gemeinsame Zeilen, Teile mit Überschrift)
 - `overlays.ts`: was offen liegt und Esc für sich nimmt; der Tooltip weicht

@@ -166,6 +166,7 @@ function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
     toCommandEntry(PROJECT_COMMANDS.newProject),
     toCommandEntry(PROJECT_COMMANDS.openProject),
+    toCommandEntry(PROJECT_COMMANDS.showProjectInFolder),
     SEPARATOR,
     toCommandEntry(SESSION_COMMANDS.newSession),
     toCommandEntry(SESSION_COMMANDS.sessionDetails),

@@ -10,7 +10,7 @@ import type { RoomKeySheetInput } from "../commands/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../platform/index.ts";
 import { getMaterialOpenWorkGroups, MaterialRoom } from "../rooms/material/index.ts";
 import { ExportRoom, getExportOpenWorkGroups } from "../rooms/export/index.ts";
-import { PreviewRoom } from "../rooms/preview/index.ts";
+import { PREVIEW_KEY_SHEET, PreviewRoom } from "../rooms/preview/index.ts";
 import {
   getTimelineOpenWorkGroups,
   isTimelineWorkDone,
@@ -164,20 +164,7 @@ export const ROOMS = [
       message: "das Ergebnis abspielen, bevor es ausgegeben wird",
     }),
     // The room reports nothing to “Offen” and never makes “Weiter zur Ausgabe” the main button (design, `vorschau`).
-    keySheet: {
-      hint: {
-        keys: msg({
-          comment:
-            "Sheet “Alle Tasten”, room “Vorschau”, in the column of the keys: the digit keys 1 to 9 and the digit 0",
-          message: "1 … 9, 0",
-        }),
-        label: msg({
-          comment:
-            "Sheet “Alle Tasten”, room “Vorschau”, after “1 … 9, 0”: a digit lets only the device track with that number be heard, 0 all of them again",
-          message: "Nur diese Spur hören; 0: alle hören",
-        }),
-      },
-    },
+    keySheet: PREVIEW_KEY_SHEET,
     doesContentFillHeight: true,
     Component: PreviewRoom,
   },

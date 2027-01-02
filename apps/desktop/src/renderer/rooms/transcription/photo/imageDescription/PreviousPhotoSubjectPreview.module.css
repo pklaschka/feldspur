@@ -1,0 +1,62 @@
+/*
+ * The previous photo subject in small (`PreviousPhotoSubjectPreview.tsx`): its picture and, beside it, its label, time
+ * and description.
+ */
+@layer app {
+  .previousPhotoSubjectPreview {
+    /* Large enough to tell whether both photos show the same, while leaving room for the text beside it. */
+    --picture-width: calc(28 * var(--grid));
+    --picture-height: calc(21 * var(--grid));
+
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+
+  .picture {
+    flex: none;
+    inline-size: var(--picture-width);
+    block-size: var(--picture-height);
+    overflow: hidden;
+    outline: var(--hairline) solid var(--control-border);
+    background-color: var(--panel);
+    border-radius: var(--radius-row);
+
+    & img,
+    & canvas {
+      object-fit: cover;
+    }
+  }
+
+  .words {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    font-size: var(--text-small);
+  }
+
+  .subjectLine {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .label {
+    font-weight: var(--weight-strong);
+    color: var(--kind-photo);
+  }
+
+  .noDescription {
+    color: var(--muted);
+  }
+
+  @container previous-photo-subject-offers (inline-size >= 480px) {
+    .previousPhotoSubjectPreview {
+      --picture-width: calc(44 * var(--grid));
+      --picture-height: calc(33 * var(--grid));
+    }
+  }
+}

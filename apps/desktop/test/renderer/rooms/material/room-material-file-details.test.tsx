@@ -21,7 +21,15 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { setLocale } from "../../../../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../../../../src/renderer/platform/index.ts";
 import { material } from "../../../../src/renderer/rooms/material/store.ts";
-import { click, closeApps, getToasts, openApp, press, settleAfter } from "../../shell/shell-app.tsx";
+import {
+  click,
+  closeApps,
+  getShowInFolderName,
+  getToasts,
+  openApp,
+  press,
+  settleAfter,
+} from "../../shell/shell-app.tsx";
 import { getFileFormatName } from "../../../../src/renderer/model/fileName.ts";
 
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -87,7 +95,7 @@ describe("what the details of a file say", () => {
       Auflösung: "3840 × 2160 Pixel",
       Datum: "14.09.2026",
       Zustand: "unverändert",
-      Ort: "/Volumes/Feld/2026-09-14/C0002.MP4",
+      Ort: `/Volumes/Feld/2026-09-14/C0002.MP4${getShowInFolderName()}`,
       Größe: "48 MB",
     });
     expect(facts.Uhrzeit).toContain("10:33:12 – 10:52:16");

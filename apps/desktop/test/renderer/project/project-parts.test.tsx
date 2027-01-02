@@ -67,12 +67,16 @@ describe("backups", () => {
   const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/backups", PROJECT, { getBackups: async () => BACKUPS, ...calls });
   /** A row's text as it shows, without its copy sheet, which shows only when opened. */
+  /** The text of each row, without its copy sheet and the tooltip of its folder button. */
   const getRows = () =>
     [...getMain().querySelectorAll("tbody tr")].map((row) =>
-      row.textContent.replace(row.querySelector("[popover]")?.textContent ?? "", ""),
+      [...row.querySelectorAll("[popover]")].reduce(
+        (text, popover) => text.replace(popover.textContent, ""),
+        row.textContent,
+      ),
     );
   /** The copy sheet of a row, by position, and a button in it by name. */
-  const getCopySheet = (row: number) => getMain().querySelectorAll("tbody [popover]")[row]!;
+  const getCopySheet = (row: number) => getMain().querySelectorAll("tbody tr")[row]!.querySelector("[popover]")!;
   const getCopySheetButton = (row: number, name: string) =>
     [...getCopySheet(row).querySelectorAll("button")].find((button) => button.textContent.trim() === name);
 
@@ -89,7 +93,7 @@ describe("backups", () => {
     expect(getMain().querySelector("aside")?.textContent).toContain("Die letzten 10 automatischen Sicherungen bleiben");
     expect(getMain().querySelector("aside")?.textContent).toContain("/Beispiel/Zoo-Sicherungen");
     expect(getMain().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");
-    expect(getMain().querySelector("tbody td > button")?.getAttribute("aria-label")).toBe(
+    expect(getMain().querySelector("tbody button")?.getAttribute("aria-label")).toBe(
       "Sicherung vom 30.11.2026, 14:02 Uhr als Kopie öffnen",
     );
   });
@@ -101,7 +105,9 @@ describe("backups", () => {
     await openPage({ openBackupCopy });
     const sheet = getCopySheet(2);
     // Then: the sheet names the backup, what happens and where the copy goes
-    expect(getMain().querySelectorAll("tbody td > button")[2]?.getAttribute("commandfor")).toBe(sheet.id);
+    expect(getMain().querySelectorAll("tbody tr")[2]?.querySelector("button")?.getAttribute("commandfor")).toBe(
+      sheet.id,
+    );
     expect(sheet.querySelector("h2")?.textContent).toBe("Sicherung vom 29.11.2026, 18:40 Uhr öffnen");
     expect(sheet.querySelector("input")?.value).toBe("/Beispiel/Zoo (Stand 2026-11-29_18-40-00).feldspur");
     // When

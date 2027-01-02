@@ -58,7 +58,6 @@ interface SessionTranscriptLine {
 const EDIT_HINT: Record<Exclude<SessionTranscriptEntryOrigin["kind"], "source">, string> = {
   line: "Diese Zeile in der Transkription bearbeiten",
   diary: "Diesen Eintrag in der Transkription bearbeiten",
-  sync: "Den Anker dieser Aufnahme auf der Zeitachse zeigen",
   episode: "Diese Episode auf der Zeitachse zeigen",
 };
 

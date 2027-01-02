@@ -8,6 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ProjectExportOutcome } from "../../../shared/api/index.ts";
 import { shortenHomeFolder } from "../../../shared/folder.ts";
+import { getShowInFolderLabel } from "../../commands/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { EXPORT_FOLDER_GONE_TEXT } from "../../i18n/index.ts";
 import { usePlatform } from "../../platform/index.ts";
@@ -114,13 +115,14 @@ function FolderLinksNotes(props: { folderLinks: ReturnType<typeof useFolderLinks
 }
 
 /**
- * Why the export folder could not be used, with “Im Ordner zeigen” where something in it is in the way, and
- * “Ausgabeordner ändern…”; once another one is chosen, its path instead. What fails there is said here, since messages
- * wait while a dialog is open.
+ * Says why the export folder could not be used and offers “Ausgabeordner ändern…”, and “Im Finder zeigen” if something
+ * in the folder is in the way. Once another folder is chosen, its path replaces the error. Errors are shown here in the
+ * dialog, because messages are held back until it closes.
  *
- * @param props.onShowPathToFix Shows what is in the way; `null`: there is nothing to show.
+ * @param props.onShowPathToFix Shows what is in the way; `null` if there is nothing to show.
  */
 function ExportFolderErrorSection(props: { exportFolderError: WireError; onShowPathToFix: (() => void) | null }) {
+  const { i18n } = useLingui();
   const { projectExportDefaults, savedAt, error, isChanging, chooseExportFolder } = useProjectExportDefaults();
   const newExportFolder = savedAt > 0 ? projectExportDefaults?.exportFolder : null;
   const shownExportFolder = newExportFolder && shortenHomeFolder(newExportFolder);
@@ -138,9 +140,7 @@ function ExportFolderErrorSection(props: { exportFolderError: WireError; onShowP
       <div className={styles.exportFolderErrorActions}>
         {!shownExportFolder && props.onShowPathToFix && (
           <Button icon="folder" onClick={props.onShowPathToFix}>
-            <Trans comment="Button in the result of exporting all sessions: shows the file that is in the way in the system's file manager">
-              Im Ordner zeigen
-            </Trans>
+            {i18n._(getShowInFolderLabel())}
           </Button>
         )}
         <Button icon="folder" disabled={isChanging} onClick={chooseExportFolder}>
@@ -217,7 +217,7 @@ function useFolderLinks() {
     showPathToFix: () => showPathToFixMutation.mutate(),
     /** “LIESMICH öffnen” found no file: it was moved or deleted since the export. */
     isReadmeMissing: openReadmeMutation.data === false,
-    /** “Ordner zeigen” or “Im Ordner zeigen” opened no folder: it was moved or deleted since the export. */
+    /** “Ordner zeigen” or “Im Finder zeigen” found no folder: it has been moved or deleted since the export. */
     isFolderMissing: showFolderMutation.data === false || showPathToFixMutation.data === false,
     error: showFolderMutation.error ?? openReadmeMutation.error ?? showPathToFixMutation.error,
   };

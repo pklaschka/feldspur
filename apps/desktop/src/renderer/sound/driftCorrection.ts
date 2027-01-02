@@ -1,7 +1,6 @@
 /**
  * Bringing a media element back in step by its tempo: one that is a little behind the playhead runs slightly faster
- * until it has caught up, one that is ahead slightly slower. Unlike a jump, this leaves no gap in the sound, and the
- * element keeps the pitch (`preservesPitch`, on by default).
+ * until it has caught up, one that is ahead slightly slower. Unlike a jump, this leaves no gap in the sound.
  */
 
 /** How the tempo of a media element is changed to correct its drift. All times are as heard, not in the file. */

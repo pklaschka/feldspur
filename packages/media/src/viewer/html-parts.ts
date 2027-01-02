@@ -11,9 +11,9 @@ const HTML_ENTITY_BY_CHARACTER: Record<string, string> = {
 };
 
 /**
- * Icons of the line kinds as SVG paths on a 16 grid. The keys are partly `SessionTranscriptEntry.kind`
- * (photo, diary, sync, card, end). `audio` and `video` appear once more in `runtime.ts` (`AUDIO_ICON_PATH`,
- * `VIDEO_ICON_PATH`), because the embedded script must not take anything from here.
+ * Icons of the line kinds as SVG paths on a 16 × 16 grid. Some keys are a `SessionTranscriptEntry.kind` (photo, diary,
+ * card, end). `audio` and `video` are duplicated in `runtime.ts` (`AUDIO_ICON_PATH`, `VIDEO_ICON_PATH`), because the
+ * embedded script cannot import anything from here.
  */
 export const ICON: Record<string, string> = {
   audio: "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5",
@@ -21,7 +21,6 @@ export const ICON: Record<string, string> = {
   photo:
     "M2.5 5h2.2l1.2-1.5h4.2L11.3 5h2.2a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM8 7a2.3 2.3 0 1 0 0 4.6A2.3 2.3 0 0 0 8 7Z",
   diary: "M4 2.5h7.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4ZM4 2.5v11M2.8 5h2.4M2.8 8h2.4M2.8 11h2.4M7 5.5h3.5M7 8h3.5",
-  sync: "M10.5 3l3 3-3 3M13.5 6h-7a4 4 0 0 0 0 8H9",
   card: "M4 8h.01M8 8h.01M12 8h.01",
   end: "M4 3v10M4 3.3h8v5H4",
 };

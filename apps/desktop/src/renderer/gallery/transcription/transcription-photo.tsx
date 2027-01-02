@@ -15,6 +15,7 @@ import {
 } from "./transcription-diary-fixture.ts";
 import {
   DESCRIBED_PHOTO_ID,
+  LONG_PHOTO_DESCRIPTION,
   STACKED_PHOTO_IDS,
   getViewWithChangedSources,
   PHOTO_VIEW,
@@ -44,6 +45,26 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
     title:
       "Photo subject sheet: a photo without a description, the cursor in the field, stacking with the photo before and taking over its description offered below it",
     render: showPhoto(UNDESCRIBED_PHOTO_ID),
+  },
+  {
+    id: "transcription-photo-offers-long",
+    group: "rooms/transcription",
+    title:
+      "Photo subject sheet: the photo before has a long description, cut after three lines in the offers below the field and unfolded by “Ganz zeigen”",
+    render: showPhoto(
+      UNDESCRIBED_PHOTO_ID,
+      getViewWithChangedSources(PHOTO_VIEW, { [DESCRIBED_PHOTO_ID]: { imageDescription: LONG_PHOTO_DESCRIPTION } }),
+    ),
+  },
+  {
+    id: "transcription-photo-offers-without-picture",
+    group: "rooms/transcription",
+    title:
+      "Photo subject sheet: the photo before has neither its original nor a description, so only stacking is offered",
+    render: showPhoto(
+      UNDESCRIBED_PHOTO_ID,
+      getViewWithChangedSources(PHOTO_VIEW, { [DESCRIBED_PHOTO_ID]: { file: "missing", imageDescription: "" } }),
+    ),
   },
   {
     id: "transcription-photo-stacked",

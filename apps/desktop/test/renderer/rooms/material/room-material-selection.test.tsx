@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Choosing several files in the room “Material” (`apps/desktop/src/renderer/rooms/material/SelectionBar.tsx`): the
- * boxes in the rows and above a device's files, the bar that appears, and what it does to all chosen files at once.
+ * Choosing several files in the room “Material”
+ * (`apps/desktop/src/renderer/rooms/material/selection/SelectionBar.tsx`): the checkboxes in the rows and above a
+ * device's files, the bar that appears, and its actions for all chosen files.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -291,6 +292,34 @@ describe("the bar of chosen files", () => {
     expect(getBar()).toBeNull();
   });
 
+  it("leaves the focus on the first file that is still there after a step, otherwise on the list", async () => {
+    // Given: a main process that replies with V-01 removed and with V-02 and V-04 moved to the recorder
+    const sources = sessionView.sources
+      .filter((source) => source.id !== "v1")
+      .map((source) => (["v2", "v4"].includes(source.id) ? { ...source, deviceId: "recorder" } : source));
+    const withoutVideos = sources.filter((source) => source.sourceKind !== "video");
+    await openRoom({
+      moveSources: async () => ({ ...sessionView, sources }),
+      removeSources: async () => ({ ...sessionView, sources: withoutVideos }),
+    });
+    for (const sourceId of ["v1", "v4", "v2"]) await click(getCheckbox(sourceId));
+
+    // When: an action moves the rows to another device
+    await click(getBarButton("Anderes Gerät"));
+    await click(getBar()!.querySelector('[role="menuitem"]'));
+    await act(settle);
+    // Then
+    expect(getFileRow("v2").closest("section")!.getAttribute("aria-label")).toBe("Rekorder");
+    expect(document.activeElement).toBe(getCheckbox("v2"));
+
+    // When: an action removes every chosen file
+    await click(getCheckbox("v2"));
+    await click(getBarButton("Aus dem Einsatz nehmen"));
+    await act(settle);
+    // Then
+    expect(document.activeElement).toBe(document.querySelector("main"));
+  });
+
   it("puts them under another device, leaving out the one that holds them all", async () => {
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
@@ -360,6 +389,54 @@ describe("the bar of chosen files", () => {
   });
 });
 
+describe("chaining the chosen recordings", () => {
+  it("chains them in their order as one step, and the message names them and offers the way back", async () => {
+    // Given: two recordings of the recorder
+    const { calls, addStep } = createHistoryCalls("Als Folgeaufnahmen markiert: A-01 bis A-02");
+    const chainRecordings = vi.fn(async (_ids: string[]) => {
+      addStep();
+      return sessionView;
+    });
+    await openRoom({ ...calls, chainRecordings });
+    // When: they are chosen in reverse order
+    await click(getCheckbox("a2"));
+    expect(getBarButton("Als Folgeaufnahmen markieren")).toBeUndefined();
+    await click(getCheckbox("a1"));
+    await click(getBarButton("Als Folgeaufnahmen markieren"));
+    await act(settle);
+    // Then
+    expect(chainRecordings).toHaveBeenCalledExactlyOnceWith(["a1", "a2"]);
+    expect(getBar()).toBeNull();
+    expect(document.querySelector("[data-toast]")!.textContent).toMatch(
+      /2 Aufnahmen als Folgeaufnahmen markiert: A-01, A-02\..*geordnet nach der Uhrzeit\..*Rückgängig/,
+    );
+  });
+
+  it("separates recordings that are in one chain already, and says which have no time of day now", async () => {
+    // Given: V-05 continues V-04
+    const sources = sessionView.sources.map((source) =>
+      source.id === "v5" ? { ...source, continuesSourceId: null, startPlainDateTimeMs: null } : source,
+    );
+    const { calls, addStep } = createHistoryCalls("Nicht mehr als Folgeaufnahmen markiert: V-04 bis V-05");
+    const separateRecordings = vi.fn(async (_ids: string[]) => {
+      addStep();
+      return { ...sessionView, sources };
+    });
+    await openRoom({ ...calls, separateRecordings });
+    // When
+    await click(getCheckbox("v5"));
+    await click(getCheckbox("v4"));
+    expect(getBarButton("Als Folgeaufnahmen markieren")).toBeUndefined();
+    await click(getBarButton("Nicht mehr als Folgeaufnahmen markieren"));
+    await act(settle);
+    // Then
+    expect(separateRecordings).toHaveBeenCalledExactlyOnceWith(["v4", "v5"]);
+    expect(document.querySelector("[data-toast]")!.textContent).toMatch(
+      /2 Aufnahmen nicht mehr als Folgeaufnahmen markiert: V-04, V-05\..*Eine davon hat jetzt keine Uhrzeit\./,
+    );
+  });
+});
+
 describe("dragging the chosen files", () => {
   it("marks a drag from a chosen row as one of the chosen files", async () => {
     await openRoom();
@@ -404,10 +481,12 @@ describe("dragging the chosen files", () => {
     expect(getBar()).toBeNull();
   });
 
-  it("keeps the first three files of other devices in view while files are dragged, and all when the drag ends", async () => {
-    // Given: a video of the tripod's camera (the second device) is chosen; the camera (the third) holds many photos
+  it("keeps the first three files of every device in view while files are dragged, and all when the drag ends", async () => {
+    // Given: a video of the tripod camera (second device, four videos) and a photo of the photo camera (third device,
+    // many photos) are chosen
     await openRoom();
     await click(getCheckbox("v1"));
+    await click(getCheckbox("f14"));
     const getFilesInViewCount = (position: number) =>
       getDevice(position).querySelectorAll("tbody > tr:not([data-folded-away])").length;
     const getFoldedDevicePositions = () =>
@@ -416,13 +495,15 @@ describe("dragging the chosen files", () => {
 
     // When: the drag starts
     await drag(getFileRow("v1"), "dragstart", []);
-    // Then: the other devices are out of reach; one with few files stays whole, one with many names how many follow
-    expect(getFoldedDevicePositions()).toEqual([1, 3]);
+    // Then: all devices fold, including those the files come from. A device with few files still shows them all; the
+    // others say how many are hidden
+    expect(getFoldedDevicePositions()).toEqual([1, 2, 3]);
     expect(getFilesInViewCount(1)).toBe(2);
     expect(getDevice(1).textContent).not.toContain("noch ");
+    expect(getFilesInViewCount(2)).toBe(3);
+    expect(getDevice(2).textContent).toContain("noch 1 Video");
     expect(getFilesInViewCount(3)).toBe(3);
     expect(getDevice(3).textContent).toContain("noch 3 Fotos");
-    expect(getDevice(2).textContent).not.toMatch(/noch \d/);
 
     // When: the drag is given up
     await drag(getFileRow("v1"), "dragend", []);
@@ -430,6 +511,57 @@ describe("dragging the chosen files", () => {
     expect(getFoldedDevicePositions()).toEqual([]);
     expect(document.querySelectorAll("tr[data-folded-away]")).toHaveLength(0);
     expect(getDevice(3).textContent).not.toMatch(/noch \d+ Fotos/);
+  });
+
+  it("keeps a dragged row in the document when it is folded away, so its drag can end", async () => {
+    // Given: V-05, the fourth file of its device
+    await openRoom();
+    const draggedRow = getFileRow("v5");
+    // When
+    await drag(draggedRow, "dragstart", []);
+    // Then
+    expect(draggedRow.hasAttribute("data-folded-away")).toBe(true);
+    expect(draggedRow.isConnected).toBe(true);
+    await drag(draggedRow, "dragend", []);
+    expect(draggedRow.hasAttribute("data-folded-away")).toBe(false);
+  });
+
+  it("folds the files without a device too, which are no place to drop files", async () => {
+    // Given: the videos of the tripod camera belong to no device; their group comes last
+    const sources = sessionView.sources.map((source) =>
+      source.deviceId === "tripod" ? { ...source, deviceId: null, deviceLabel: "" } : source,
+    );
+    const allDevices = sessionView.allDevices.filter((device) => device.id !== "tripod");
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
+    await openRoom({ moveSources, getSession: async () => ({ ...sessionView, sources, allDevices }) });
+    const groupWithoutDevice = document.querySelector('main section[aria-label="Ohne Gerät"]')!;
+    // When
+    await drag(getFileRow("v1"), "dragstart", []);
+    // Then
+    expect(groupWithoutDevice.textContent).toContain("noch 1 Video");
+    await drag(groupWithoutDevice, "drop", CHOSEN);
+    expect(moveSources).not.toHaveBeenCalled();
+  });
+
+  it("takes no drop before the pointer has moved away from where it took the file", async () => {
+    // Given: another device ends up under the pointer when the devices fold
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
+    await openRoom({ moveSources });
+    await drag(getFileRow("v1"), "dragstart", [], 400);
+    // When: the pointer has hardly moved
+    await drag(getDevice(1), "dragover", CHOSEN, 410);
+    await drag(getDevice(1), "drop", CHOSEN, 410);
+    // Then
+    expect(getDevice(1).textContent).not.toContain("Loslassen");
+    expect(moveSources).not.toHaveBeenCalled();
+
+    // When: the pointer moves away within the file's own device, which accepts no drop, and comes back
+    await drag(getDevice(2), "dragover", CHOSEN, 600);
+    expect(getDevice(2).textContent).not.toContain("Loslassen");
+    await drag(getDevice(1), "dragover", CHOSEN, 410);
+    await drag(getDevice(1), "drop", CHOSEN, 410);
+    // Then
+    expect(moveSources).toHaveBeenCalledExactlyOnceWith(["v1"], "recorder");
   });
 
   it("takes back what letting go would do when the drag is given up over a device", async () => {
@@ -481,6 +613,31 @@ describe("dragging the chosen files", () => {
 
     // Then
     await vi.waitFor(() => expect(scrollArea.scrollTop).toBe(338));
+  });
+
+  it("leaves the list to the next drag when that begins before the devices have unfolded", async () => {
+    // Given: a drag in a scrolled list ends, and the devices start to unfold
+    await openRoom();
+    const scrollArea = document.querySelector("main")!;
+    scrollArea.style.overflowY = "auto";
+    vi.spyOn(scrollArea, "scrollHeight", "get").mockReturnValue(2000);
+    vi.spyOn(scrollArea, "clientHeight", "get").mockReturnValue(500);
+    scrollArea.scrollTop = 338;
+    await drag(getFileRow("v1"), "dragstart", []);
+    const animationFrames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => animationFrames.push(callback));
+    await drag(getFileRow("v1"), "dragend", []);
+
+    // When: the next drag starts before a frame was rendered, and the list is scrolled
+    await drag(getFileRow("v1"), "dragstart", []);
+    scrollArea.scrollTop = 120;
+    for (const callback of animationFrames) callback(0);
+    await act(settle);
+
+    // Then
+    expect(animationFrames.length).toBeGreaterThan(0);
+    expect(scrollArea.scrollTop).toBe(120);
+    vi.restoreAllMocks();
   });
 
   it("takes no drop on the device that holds all chosen files, and none of files from the system", async () => {
@@ -553,14 +710,29 @@ function openRoomWithChangedFile(sourceId: string, changedFields: Partial<Source
 function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
   return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 }
+
+/** Stands in for the history in the main process: once `addStep` is called, its latest step is `stepLabel`. */
+function createHistoryCalls(stepLabel: string) {
+  let serial = 0;
+  return {
+    addStep: () => void serial++,
+    calls: { getHistoryState: async () => ({ undo: serial ? stepLabel : null, redo: null, serial }) },
+  };
+}
+
 /** A click with Shift held, as the browser reports it to the box. */
 function shiftClick(element: Element) {
   return fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
 }
 
-/** A drag event of the given kind carrying the given types, as the list sends it. */
-async function drag(element: Element, kind: string, types: string[]) {
-  const event = new Event(kind, { bubbles: true, cancelable: true });
+/**
+ * Fires a drag event of this kind with these data types, as the list does.
+ *
+ * @param pointerYPx Position of the pointer in the window. By default, a drag starts at the top and its later events
+ *   are far away from there.
+ */
+async function drag(element: Element, kind: string, types: string[], pointerYPx = kind === "dragstart" ? 0 : 300) {
+  const event = new MouseEvent(kind, { bubbles: true, cancelable: true, clientX: 0, clientY: pointerYPx });
   // A drag from the system carries files; the drags here carry none.
   const data = { types, files: [], setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "", dropEffect: "" };
   Object.defineProperty(event, "dataTransfer", { value: data });

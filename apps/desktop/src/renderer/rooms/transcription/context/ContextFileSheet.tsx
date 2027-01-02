@@ -7,7 +7,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { ContextView, SessionView, SourceView } from "../../../../shared/api/index.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
-import { useSessionChangeMutation } from "../../../files/index.ts";
+import { ShowSourceInFolderButton, useSessionChangeMutation } from "../../../files/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
 import { SavedMark, Sheet } from "../../../ui/index.ts";
 import { SheetBar } from "../SheetBar.tsx";
@@ -38,11 +38,12 @@ const CONTEXT_DETAILS_GROUP_LABEL = msg({
 const PDF_RESOLUTION_WIDTH_PX = 1800;
 
 /**
- * The sheet of a file kept as context (a photo, a PDF, a scan) over the whole width right of the list. Above it the
- * bar (“K 3”, “Kontext”, “ohne Uhrzeit”); on the sheet the picture on the left (a click or “Groß ansehen” opens it
- * in the lightbox) and on the right “Titel” and “Entstanden”, which save when they are left, “Bildbeschreibung” for an image
- * or the text of a text file (read only: it is the content of the file), and “Erwähnt in” with the diary entries that
- * refer to it. The room gives it a `key` per item.
+ * The sheet of a file kept as context (a photo, a PDF, a scan).
+ * - The bar above it: short label, “Kontext”, “ohne Uhrzeit” and the button that shows the file in the file manager.
+ * - On the left: the picture, which opens in the lightbox.
+ * - On the right: the fields “Titel” and “Entstanden”, which save on blur; “Bildbeschreibung” for an image, or the
+ *   read-only content of a text file; and “Erwähnt in” with the diary entries that refer to the file.
+ * The room gives it a `key` per item.
  */
 export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps): ReactNode {
   const { t } = useLingui();
@@ -69,7 +70,9 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
             ohne Uhrzeit
           </Trans>
         }
-      />
+      >
+        {source && <ShowSourceInFolderButton sessionId={sessionView.session.id} sourceId={source.id} />}
+      </SheetBar>
       <Sheet className={styles.sheet}>
         <div className={styles.picture}>{source && <ContextFilePicture source={source} />}</div>
         <TextFieldGroup label={CONTEXT_DETAILS_GROUP_LABEL} className={styles.details}>

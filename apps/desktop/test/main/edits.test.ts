@@ -676,11 +676,11 @@ describe("Fine alignment", () => {
 
   it("an adjusted suggestion settles the device's other suggestions", () => {
     const { session, audio, video } = seed();
-    // Given: two clap suggestions between audio and video
+    // Given: two sharp sound suggestions between audio and video
     store.replaceProposedAnchors(session.id, [
       {
         sessionId: session.id,
-        kind: "clap",
+        kind: "sharp-sound",
         a: { sourceId: audio.id, atMediaMs: 80_000 },
         b: { sourceId: video.id, atMediaMs: 20_000 },
         uncertaintyMs: 20,
@@ -688,7 +688,7 @@ describe("Fine alignment", () => {
       },
       {
         sessionId: session.id,
-        kind: "clap",
+        kind: "sharp-sound",
         a: { sourceId: audio.id, atMediaMs: 90_000 },
         b: { sourceId: video.id, atMediaMs: 30_100 },
         uncertaintyMs: 20,
@@ -1020,7 +1020,7 @@ describe("accept all unambiguous suggestions", () => {
     });
     const createProposal = (sourceId: string, confidence: number) => ({
       sessionId: session.id,
-      kind: "clap" as const,
+      kind: "sharp-sound" as const,
       a: { sourceId: audio.id, atMediaMs: 20_000 },
       b: { sourceId, atMediaMs: 0 },
       confidence,
@@ -1046,37 +1046,37 @@ describe("accept all unambiguous suggestions", () => {
     expect(store.listAnchors(session.id).filter((anchor) => anchor.proposed)).toHaveLength(2);
   });
 
-  it("keeps how many claps matched when a suggestion is accepted, undone and redone", () => {
+  it("keeps how many sharp sounds matched when a suggestion is accepted, undone and redone", () => {
     const { session, audio, video } = seed();
-    // Given: a clap suggestion on which three claps agree, without a note
+    // Given: a sharp sound suggestion on which three sharp sounds agree, without a note
     const [proposal] = store.replaceProposedAnchors(session.id, [
       {
         sessionId: session.id,
-        kind: "clap",
+        kind: "sharp-sound",
         a: { sourceId: audio.id, atMediaMs: 20_000 },
         b: { sourceId: video.id, atMediaMs: 0 },
         confidence: 0.9,
-        matchingClapCount: 3,
+        matchingSharpSoundCount: 3,
       },
     ]);
     const getStoredAnchor = () =>
       store
         .listAnchors(session.id)
-        .map(({ proposed, note, matchingClapCount }) => ({ proposed, note, matchingClapCount }));
+        .map(({ proposed, note, matchingSharpSoundCount }) => ({ proposed, note, matchingSharpSoundCount }));
 
     // When: it is accepted
     store.history.record("Vorschlag übernommen", () => confirmAnchors(store, session.id, [proposal!.id]));
     // Then: the anchor counts and keeps the number
-    expect(getStoredAnchor()).toEqual([{ proposed: false, note: "", matchingClapCount: 3 }]);
+    expect(getStoredAnchor()).toEqual([{ proposed: false, note: "", matchingSharpSoundCount: 3 }]);
     // And: the view of the session hands the number to the card of the anchor
-    expect(getSessionView(store, session.id).anchors.map((anchor) => anchor.matchingClapCount)).toEqual([3]);
+    expect(getSessionView(store, session.id).anchors.map((anchor) => anchor.matchingSharpSoundCount)).toEqual([3]);
 
     // When: undone, it is a suggestion again with the number
     store.history.undo();
-    expect(getStoredAnchor()).toEqual([{ proposed: true, note: "", matchingClapCount: 3 }]);
+    expect(getStoredAnchor()).toEqual([{ proposed: true, note: "", matchingSharpSoundCount: 3 }]);
     // When: redone, it is accepted again with the number
     store.history.redo();
-    expect(getStoredAnchor()).toEqual([{ proposed: false, note: "", matchingClapCount: 3 }]);
+    expect(getStoredAnchor()).toEqual([{ proposed: false, note: "", matchingSharpSoundCount: 3 }]);
   });
 
   it("chooses the highest confidence per device, suggestions without a device count individually", () => {

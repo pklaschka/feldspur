@@ -748,4 +748,26 @@ export const MIGRATIONS: readonly string[] = [
     WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.is_day_open') IS NOT NULL;
   ALTER TABLE sessions ADD COLUMN is_date_unknown INTEGER NOT NULL DEFAULT 0;
   `,
+  // 39: anchors of the kind “clap” are now called “sharp-sound”, as the analysis finds any short, loud sound, such as a
+  // door that slams. `matching_clap_count` is renamed to match (`SyncAnchor.matchingSharpSoundCount`).
+  // The change log is updated too, so that the field has one name in the log and its CSV. This only applies to rows of
+  // anchors, because other tables have their own `kind`. Undoing a step does not read the change log.
+  // Notes stay unchanged, including the German sentences about claps from before migration 23 (owner's decision).
+  // The montage ID and the export fingerprint contain neither the kind nor the count, so both stay the same.
+  `
+  ALTER TABLE sync_anchors RENAME COLUMN matching_clap_count TO matching_sharp_sound_count;
+  UPDATE sync_anchors SET kind = 'sharp-sound' WHERE kind = 'clap';
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.matching_clap_count'), '$.matching_sharp_sound_count',
+      json_extract(before, '$.matching_clap_count'))
+    WHERE table_name = 'sync_anchors' AND json_valid(before) AND json_type(before, '$.matching_clap_count') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.matching_clap_count'), '$.matching_sharp_sound_count',
+      json_extract(after, '$.matching_clap_count'))
+    WHERE table_name = 'sync_anchors' AND json_valid(after) AND json_type(after, '$.matching_clap_count') IS NOT NULL;
+  UPDATE change_log SET before = json_set(before, '$.kind', 'sharp-sound')
+    WHERE table_name = 'sync_anchors' AND json_valid(before) AND json_extract(before, '$.kind') = 'clap';
+  UPDATE change_log SET after = json_set(after, '$.kind', 'sharp-sound')
+    WHERE table_name = 'sync_anchors' AND json_valid(after) AND json_extract(after, '$.kind') = 'clap';
+  `,
 ];

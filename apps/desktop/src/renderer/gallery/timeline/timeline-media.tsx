@@ -74,12 +74,11 @@ export function withUnreadableMedia(render: () => ReactNode): () => ReactNode {
 }
 
 /**
- * Waveform peaks in place of a real sound track: a clap in quiet hiss with words after it, the same sound for every
- * file, so two waveforms have something to lay over each other.
+ * Made-up waveform peaks: a sharp sound in quiet hiss, followed by speech. Every file gets the same sound, so that two
+ * waveforms can be laid over each other.
  *
- * @param soundInFile.loudMomentMediaMs Where the clap is, in ms from the start of the file.
- * @param soundInFile.loudness How loud the file recorded it all, 0 … 1: a recorder that is turned down stays far below
- *   a camera.
+ * @param soundInFile.loudMomentMediaMs Where the sharp sound is, in ms from the start of the file.
+ * @param soundInFile.loudness Recording level, 0 … 1: a recorder that is turned down is much quieter than a camera.
  */
 export function createPeaksWithLoudMoment(
   fromMediaMs: number,
@@ -89,12 +88,12 @@ export function createPeaksWithLoudMoment(
 ): Peaks {
   const bucketMs = (toMediaMs - fromMediaMs) / bucketCount;
   const max = Float32Array.from({ length: bucketCount }, (_, bucket) => {
-    const sinceClapMs = fromMediaMs + bucket * bucketMs - loudMomentMediaMs;
+    const sinceSharpSoundMs = fromMediaMs + bucket * bucketMs - loudMomentMediaMs;
     const hiss = 0.002 + ((bucket * 37) % 7) / 4000;
-    const clap = sinceClapMs < 0 ? 0 : 0.9 * Math.exp(-sinceClapMs / 45);
+    const sharpSound = sinceSharpSoundMs < 0 ? 0 : 0.9 * Math.exp(-sinceSharpSoundMs / 45);
     // Words: swellings of uneven length and height, with pauses between them.
-    const words = 0.06 * Math.max(0, Math.sin(sinceClapMs / 38) * Math.sin(sinceClapMs / 131 + 1));
-    return loudness * Math.max(hiss, clap, words);
+    const words = 0.06 * Math.max(0, Math.sin(sinceSharpSoundMs / 38) * Math.sin(sinceSharpSoundMs / 131 + 1));
+    return loudness * Math.max(hiss, sharpSound, words);
   });
   return { fromMediaMs, toMediaMs, bucketMs, max, min: max.map((level) => -level), rms: max.map((level) => level / 2) };
 }

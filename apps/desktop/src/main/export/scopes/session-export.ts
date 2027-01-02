@@ -39,7 +39,7 @@ import { getExportContents } from "../export-contents.ts";
 import { findFormerSessionExportFolder, getSessionExportFolder, getMontageCacheRoot } from "../export-folder.ts";
 import { getMissingBytes } from "../export-missing-space.ts";
 import { findPathToFix } from "../export-path-to-fix.ts";
-import { allowShowingInFolder } from "../paths-to-show.ts";
+import { allowShowingInFolder } from "../../file-manager/index.ts";
 import { countOriginalsCheck, prepareExport } from "../export-preparation.ts";
 import {
   createExportProgress,

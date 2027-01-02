@@ -14,6 +14,12 @@
     --wizard-icon-size: calc(8 * var(--grid));
     --step-dot-size: calc(3 * var(--grid));
     --step-line-width: 2px;
+    --shortcut-dialog-width: 56rem;
+    --shortcut-column-min-width: 20rem;
+    --shortcut-keys-width: 9rem; /* as on the sheet “Alle Tasten” of the app */
+    --shortcut-row-padding: 3px;
+    /* A key with one letter is as wide as it is high. */
+    --single-key-width: 1.25rem;
     --font-scale: 1;
     /* The base size as the tokens set it, kept for the choice “Schriftgröße” below. */
     --text-body-unscaled: var(--text-body);
@@ -294,9 +300,78 @@
     padding: var(--space-3) var(--space-5) var(--space-4);
   }
 
-  .keyboard-shortcut-list {
-    gap: var(--space-2) var(--space-5);
-    font-size: var(--text-small);
+  /* The keys, as on the sheet “Alle Tasten” of the app (`KeySheet.module.css`). */
+  #keyboard-shortcuts {
+    inline-size: min(var(--shortcut-dialog-width), calc(100vw - 2 * var(--space-4)));
+    max-inline-size: none;
+  }
+
+  /* Side by side; in a narrow window the second column goes below the first. */
+  .keyboard-shortcut-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--shortcut-column-min-width)), 1fr));
+    gap: var(--space-5) var(--space-8);
+
+    & section + section {
+      margin-block-start: var(--space-5);
+    }
+
+    & h3 {
+      margin-block-end: var(--space-1);
+      font-size: var(--text-title);
+    }
+
+    & dl,
+    & dd {
+      margin: 0;
+    }
+
+    & dl > div {
+      display: grid;
+      grid-template-columns: var(--shortcut-keys-width) minmax(0, 1fr);
+      gap: var(--space-3);
+      align-items: baseline;
+      padding-block: var(--shortcut-row-padding);
+      font-size: var(--text-small);
+
+      /* The line guides the eye from a short key to its description. */
+      & + div {
+        border-block-start: var(--hairline) solid var(--line);
+      }
+    }
+
+    /*
+     * As in the app: the gap between two commands is wider than the one after a comma, so the comma belongs to the key
+     * before it.
+     */
+    & dt {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-2);
+      align-items: baseline;
+      color: var(--muted);
+
+      & > span {
+        white-space: nowrap;
+      }
+    }
+
+    & dd {
+      color: var(--ink);
+    }
+
+    & kbd {
+      min-inline-size: var(--single-key-width);
+      color: var(--ink);
+      box-shadow: 0 var(--hairline) 0 var(--line-2);
+    }
+  }
+
+  /* On a phone, the keys get just enough room for “Umschalt Mausrad”, and the descriptions get the rest. */
+  @media (width < 600px) {
+    .keyboard-shortcut-columns {
+      --shortcut-keys-width: 7.5rem;
+    }
   }
 
   /* ───── In the app ───── */

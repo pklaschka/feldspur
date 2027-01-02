@@ -1,7 +1,6 @@
 /**
  * The entries of the session transcript, one function per kind: cards and episodes, recordings and photos, diary
- * entries, claps, transcript lines. `createSessionTranscript` (`session-transcript.ts`) collects, sorts and completes
- * them.
+ * entries, transcript lines. `createSessionTranscript` (`session-transcript.ts`) collects, sorts and completes them.
  */
 import {
   compareShortLabels,
@@ -201,37 +200,6 @@ export function createDiaryEntryDrafts(
         origin: { kind: "diary", id: diaryEntry.id, plainDateTimeMs: notedAtPlainDateTimeMs },
       },
       notedAtPlainDateTimeMs,
-    );
-  }
-  return drafts;
-}
-
-/** Confirmed claps as sync signal. */
-export function createSyncSignalDrafts(basis: SessionTranscriptEntryBasis): SessionTranscriptEntryDraft[] {
-  const { timelineInput, resolvedTimeline, plan, getSourceLabel } = basis;
-  const { drafts, push } = createDraftList();
-  for (const anchor of timelineInput.anchors) {
-    if (anchor.proposed || anchor.kind !== "clap") continue;
-    const clapPlacement = resolvedTimeline.placements.get(anchor.a.sourceId);
-    if (!clapPlacement) continue;
-    const clapPlainDateTimeMs = clapPlacement.startPlainDateTimeMs + anchor.a.atMediaMs;
-    const montageMs = getClampedMontageMs(plan, clapPlainDateTimeMs);
-    if (montageMs === null) continue;
-    push(
-      {
-        montageMs,
-        kind: "sync",
-        plainTimeString: toPlainTimeString(clapPlainDateTimeMs),
-        head: "Sync-Signal",
-        body: `Klatschen in ${getSourceLabel(anchor.a.sourceId)} und ${getSourceLabel(anchor.b.sourceId)}, Anker für den Abgleich`,
-        origin: {
-          kind: "sync",
-          id: anchor.a.sourceId,
-          atMediaMs: anchor.a.atMediaMs,
-          plainDateTimeMs: clapPlainDateTimeMs,
-        },
-      },
-      clapPlainDateTimeMs,
     );
   }
   return drafts;

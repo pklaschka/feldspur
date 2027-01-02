@@ -92,7 +92,11 @@ export {
   getWaveformWindow,
   type WaveformMarks,
 } from "./recording/index.ts";
-export type { RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayerSnapshot.ts";
+export {
+  canTogglePlayback,
+  type RecordingPlayerSnapshot,
+  type RecordingPlayerStatus,
+} from "./recordingPlayerSnapshot.ts";
 export {
   EMPTY_NEW_TRANSCRIPT_LINE_DRAFT,
   type ExternalTranscriptItem,

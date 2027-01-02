@@ -23,11 +23,12 @@ export const WARNING_TEXT = {
 } as const satisfies Record<ImportWarningKind, MessageDescriptor>;
 
 /**
- * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
- * clocks, and what was already there. It states and does not praise.
+ * The message after collecting: how many files of which kinds were added, the time span they cover by the devices' own
+ * clocks, how many were already there, and how many GoPro chapters were linked. Neutral in tone: it does not
+ * congratulate the user.
  */
 export function formatCollectedText(result: TakenOverResult, i18n: I18n): string {
-  const { added, duplicates: duplicateCount, relinked: relinkedCount, found } = result;
+  const { added, duplicates: duplicateCount, relinked: relinkedCount, found, goProChapterLinkCount } = result;
   const sentences: string[] = [];
   if (added === 0) {
     sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
@@ -77,6 +78,7 @@ export function formatCollectedText(result: TakenOverResult, i18n: I18n): string
       ),
     );
   }
+  if (goProChapterLinkCount > 0) sentences.push(formatGoProChaptersLinkedText(goProChapterLinkCount, i18n));
   return sentences.join(" ");
 }
 
@@ -86,4 +88,19 @@ export function formatTallyList(found: ScanTally, i18n: I18n): string {
     (sourceKind) => i18n._(SOURCE_KIND_COUNT[sourceKind](found.fileCountBySourceKind[sourceKind] ?? 0)),
   );
   return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(sourceKindCounts);
+}
+
+/** Says that GoPro chapters were linked automatically, and how to undo it. */
+function formatGoProChaptersLinkedText(goProChapterLinkCount: number, i18n: I18n): string {
+  return i18n._(
+    msg({
+      comment:
+        "Message after collecting: a GoPro splits a long recording into files (chapters), which Feldspur has linked; where that can be undone",
+      message: plural(goProChapterLinkCount, {
+        one: "Ein GoPro-Kapitel setzt jetzt das Kapitel davor fort. Falsch? Wähle beide aus und klick auf „Nicht mehr als Folgeaufnahmen markieren“.",
+        other:
+          "# GoPro-Kapitel setzen jetzt das Kapitel davor fort. Falsch? Wähle die Kapitel aus und klick auf „Nicht mehr als Folgeaufnahmen markieren“.",
+      }),
+    }),
+  );
 }
