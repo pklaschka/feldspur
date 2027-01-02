@@ -10,7 +10,16 @@ import { getCorrectedPlaybackRate, MAX_SOUND_DRIFT_SECONDS, SOUND_CORRECTION } f
 /** What is needed of a media element. `HTMLAudioElement` and `HTMLVideoElement` fit; a test hands in its own. */
 export type CuableMediaElement = Pick<
   HTMLMediaElement,
-  "currentTime" | "ended" | "error" | "pause" | "paused" | "play" | "playbackRate" | "readyState" | "seeking"
+  | "currentTime"
+  | "ended"
+  | "error"
+  | "pause"
+  | "paused"
+  | "play"
+  | "playbackRate"
+  | "preservesPitch"
+  | "readyState"
+  | "seeking"
 >;
 
 /** Where a media element should be, as its playhead says. */
@@ -63,6 +72,8 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
   #cuedMediaSeconds = 0;
   #cuedAtMonotonicMs = 0;
   #startedAtMonotonicMs = 0;
+  /** Whether the file was loaded when `play()` was called; if not, the start also took the time the file needed. */
+  #wasLoadedAtStart = false;
   /** How long the last cue took to load, in seconds; `null` while that is still being waited for. */
   #lastLoadSeconds: number | null = null;
   #startTimer: ReturnType<typeof setTimeout> | null = null;
@@ -114,6 +125,8 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
     this.#clearStartTimer();
     this.#status = "starting";
     this.#startedAtMonotonicMs = performance.now();
+    this.#wasLoadedAtStart = this.isLoaded;
+    this.mediaElement.preservesPitch = true;
     this.mediaElement.playbackRate = playbackRate;
     // Rejected when the file cannot play, and when the element is stopped again before it sounds: both leave it silent.
     this.mediaElement.play().catch(() => undefined);
@@ -126,11 +139,15 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
     if (!this.mediaElement.paused) this.mediaElement.pause();
   }
 
-  /** Once a started element is heard, counts it as running and measures how long the start took. */
+  /**
+   * Once a started element is heard, counts it as running and measures how long the start took. A start that had to
+   * wait for the file is not measured: the next element would start that much too early.
+   */
   updateStartStatus(nowMonotonicMs: MonotonicMs): void {
     const playedSeconds = this.mediaElement.currentTime - this.#cuedMediaSeconds;
     if (this.#status !== "starting" || playedSeconds <= 0) return;
     this.#status = "running";
+    if (!this.#wasLoadedAtStart) return;
     const passedSeconds = (nowMonotonicMs - this.#startedAtMonotonicMs) / SECOND_DURATION_MS;
     this.#startLatency.addMeasurement(passedSeconds - playedSeconds / this.mediaElement.playbackRate);
   }
@@ -183,7 +200,9 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
       { driftSeconds, chosenPlaybackRate, currentPlaybackRate: mediaElement.playbackRate },
       SOUND_CORRECTION,
     );
-    if (mediaElement.playbackRate !== correctedPlaybackRate) mediaElement.playbackRate = correctedPlaybackRate;
+    if (mediaElement.playbackRate === correctedPlaybackRate) return;
+    mediaElement.preservesPitch = shouldPreservePitch(chosenPlaybackRate, correctedPlaybackRate);
+    mediaElement.playbackRate = correctedPlaybackRate;
   }
 
   /** Cues it again, as far ahead of the playhead as its file will probably take to load. */
@@ -204,7 +223,12 @@ export class CuedMedia<MediaElement extends CuableMediaElement = CuableMediaElem
  * playback, because it depends on the computer, not on the file: `play()` is called that much before the sound is due.
  */
 export class StartLatency {
-  #seconds = ASSUMED_START_LATENCY_SECONDS;
+  #seconds: number;
+
+  /** @param assumedSeconds What it is taken for until the first measurement, in seconds. */
+  constructor(assumedSeconds: number = ASSUMED_START_LATENCY_SECONDS) {
+    this.#seconds = assumedSeconds;
+  }
 
   get seconds(): number {
     return this.#seconds;
@@ -214,4 +238,18 @@ export class StartLatency {
   addMeasurement(measuredSeconds: number): void {
     this.#seconds = Math.min(MAX_START_LATENCY_SECONDS, Math.max(0, measuredSeconds));
   }
+}
+
+/**
+ * Whether an element is to keep its pitch at a corrected tempo. At real time it is not: Chromium falls back by about
+ * 20 ms when it begins to preserve the pitch, more than most of the drifts that are to be corrected, and without it a
+ * change of a few percent for about a second is hardly heard. At any other chosen tempo it preserves the pitch already.
+ *
+ * @example
+ * shouldPreservePitch(1, 1.02) // false: a correction at real time
+ * shouldPreservePitch(1, 1) // true: no correction
+ * shouldPreservePitch(1.5, 1.53) // true: a correction at a tempo that is not real time
+ */
+function shouldPreservePitch(chosenPlaybackRate: number, correctedPlaybackRate: number): boolean {
+  return chosenPlaybackRate !== 1 || correctedPlaybackRate === 1;
 }

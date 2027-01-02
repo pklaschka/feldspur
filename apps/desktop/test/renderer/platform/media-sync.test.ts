@@ -74,6 +74,48 @@ describe("a cued sound", () => {
     expect(medium).toMatchObject({ playbackRate: 1, jumpCount });
   });
 
+  it("does not fall back further when the correction of its tempo begins", () => {
+    // Given: a running sound that is 10 ms behind
+    const { medium, cuedMedia } = createRunningMedium();
+    const mediaSeconds = medium.currentTime + 0.01;
+    // When
+    cuedMedia.update(getTarget(mediaSeconds));
+    // Then: its pitch goes with the tempo, because preserving it would cost 20 ms
+    expect(medium).toMatchObject({ playbackRate: 1.01, preservesPitch: false });
+    expect(medium.currentTime).toBeCloseTo(mediaSeconds - 0.01, 6);
+  });
+
+  it("keeps its pitch when it is corrected at a chosen tempo other than real time", () => {
+    const { medium, cuedMedia } = createCuedMedium();
+    cuedMedia.cueAt(5, 0);
+    cuedMedia.start(1.5);
+    medium.pass(1000);
+    cuedMedia.update({ ...getTarget(medium.currentTime + 0.03), playbackRate: 1.5 });
+    expect(medium.playbackRate).toBeGreaterThan(1.5);
+    expect(medium.preservesPitch).toBe(true);
+  });
+
+  it("starts on time although the sound before it had to wait for its file", () => {
+    // Given: a first sound whose start took 300 ms, because its file was not loaded yet
+    const startLatency = new StartLatency(0);
+    const first = new MockMedium({ loadDurationMs: 300 });
+    const firstCuedMedia = new CuedMedia(first, startLatency);
+    firstCuedMedia.cueAt(5, 0);
+    firstCuedMedia.start(1);
+    runFor(400, () => firstCuedMedia.updateStartStatus(performance.now()), [first]);
+    // And: a second one that is due in half a second
+    const second = new MockMedium();
+    const secondCuedMedia = new CuedMedia(second, startLatency);
+    secondCuedMedia.cueAt(0, performance.now());
+    const { jumpCount } = second;
+    const dueAtMs = performance.now() + 500;
+    // When
+    runFor(1000, () => secondCuedMedia.update(getTarget((performance.now() - dueAtMs) / 1000)), [second]);
+    // Then: it was started once, on time
+    expect(second).toMatchObject({ playCount: 1, jumpCount });
+    expect(Math.abs(second.currentTime - 0.5)).toBeLessThan(0.02);
+  });
+
   it("whose file stalls comes in again on time, a little later, once it can play on", () => {
     // Given: a running sound whose file takes 100 ms to load
     const { medium, cuedMedia } = createRunningMedium({ loadDurationMs: 100 });
@@ -177,6 +219,22 @@ describe("the start of several sounds together", () => {
     const jointStart = new JointStart([loaded.cuedMedia, slow.cuedMedia], 1, 0);
     expect(runUntil(480, () => jointStart.update(performance.now()), media)).toBe(false);
     expect(runUntil(100, () => jointStart.update(performance.now()), media)).toBe(true);
+    expect(media.map((medium) => medium.playCount)).toEqual([1, 0]);
+  });
+
+  it("waits for a sound that comes in shortly after until it is loaded, but does not start it", () => {
+    // Given: a sound that could play at once, and an upcoming one that loads for 200 ms
+    const starting = createCuedMedium();
+    const upcoming = createCuedMedium({ loadDurationMs: 200 });
+    const media = [starting.medium, upcoming.medium];
+    for (const { cuedMedia } of [starting, upcoming]) cuedMedia.cueAt(5, 0);
+    const jointStart = new JointStart([starting.cuedMedia], 1, 0, [upcoming.cuedMedia]);
+    // When: it still loads
+    expect(runUntil(150, () => jointStart.update(performance.now()), media)).toBe(false);
+    expect(starting.medium.playCount).toBe(0);
+    // When: it is loaded
+    expect(runUntil(150, () => jointStart.update(performance.now()), media)).toBe(true);
+    // Then
     expect(media.map((medium) => medium.playCount)).toEqual([1, 0]);
   });
 
