@@ -4,7 +4,7 @@ import { useRef } from "react";
 import type { AnchorView, DeviceView, SessionView } from "../../../../../shared/api/index.ts";
 import { useCommand, useCommandInfo } from "../../../../commands/index.ts";
 import { useErrorToast } from "../../../../errors/index.ts";
-import { formatDurationDigitsWithDays, formatUncertainty } from "../../../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatUncertainty, isClockRight } from "../../../../i18n/index.ts";
 import { Button, Icon, IconButton, Kbd } from "../../../../ui/index.ts";
 import { formatAnchorNote } from "./anchorNote.ts";
 import { timeline } from "../../store.ts";
@@ -259,7 +259,7 @@ function AnchoredClockSentence({ device, sessionView }: { device: DeviceView | n
   return (
     <p className={styles.consequence}>
       {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {clockOffsetDigits}: how far its clock is off, m:ss, with whole days in front" */}
-      {aheadOfReferenceMs === 0 ? (
+      {isClockRight(aheadOfReferenceMs) ? (
         <Trans>Daraus folgt: {deviceLabel} geht richtig.</Trans>
       ) : aheadOfReferenceMs < 0 ? (
         <Trans>

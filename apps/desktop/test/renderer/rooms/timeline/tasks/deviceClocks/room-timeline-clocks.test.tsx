@@ -11,7 +11,11 @@ import {
   getViewWithEveryScanPageDone,
   getViewWithNothingToDecide,
 } from "../../../../../../src/renderer/gallery/timeline/timeline-views.ts";
-import { formatDurationDigitsWithDays } from "../../../../../../src/renderer/i18n/format.ts";
+import {
+  formatDurationDigits,
+  formatDurationDigitsWithDays,
+  isClockRight,
+} from "../../../../../../src/renderer/i18n/format.ts";
 import { setLocale } from "../../../../../../src/renderer/i18n/locale.ts";
 import { resetRoomStores } from "../../../../../../src/renderer/platform/roomStore.ts";
 import {
@@ -81,6 +85,26 @@ describe("offset typed by hand", () => {
     expect(formatDurationDigitsWithDays(-(2 * DAY_MS + 12_000), "en")).toBe("2 days 0:12");
     expect(formatDurationDigitsWithDays(167_000, "de")).toBe("2:47");
   });
+
+  it.each`
+    clockOffsetMs | fractionDigits | isRight
+    ${0}          | ${0}           | ${true}
+    ${-320}       | ${0}           | ${true}
+    ${499}        | ${0}           | ${true}
+    ${500}        | ${0}           | ${false}
+    ${-500}       | ${0}           | ${false}
+    ${-320}       | ${1}           | ${false}
+    ${-40}        | ${1}           | ${true}
+    ${DAY_MS}     | ${0}           | ${false}
+  `(
+    "calls a clock that is off by $clockOffsetMs ms right ($isRight) when shown with $fractionDigits decimals",
+    ({ clockOffsetMs, fractionDigits, isRight }) => {
+      expect(isClockRight(clockOffsetMs, fractionDigits)).toBe(isRight);
+      // And: it agrees with the digits
+      const digits = formatDurationDigits(clockOffsetMs, { fractionDigits, locale: "de" });
+      expect(/^[0:,]+$/.test(digits)).toBe(isRight);
+    },
+  );
 
   it("counts the corrected days into how far a synced clock is off", () => {
     // Given

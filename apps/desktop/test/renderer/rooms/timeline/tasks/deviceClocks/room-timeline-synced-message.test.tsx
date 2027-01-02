@@ -56,6 +56,19 @@ describe("the sentences after a clock was synced", () => {
     expect(message.text).toContain(PHONE_FILES.length === 1 ? " liegt " : " liegen ");
   });
 
+  it("say that the clock is right when its offset is too small for whole seconds", () => {
+    // Given: the phone turned out to be 0,2 s behind
+    const sessionView: SessionView = {
+      ...VIEW_WITH_SYNCED_PHONE,
+      devices: VIEW_WITH_SYNCED_PHONE.devices.map((device) =>
+        device.id === "phone" ? { ...device, offsetMs: -200 } : device,
+      ),
+    };
+
+    // Then
+    expect(getMessage(SESSION_VIEW, sessionView)!.lead).toBe("Handy Testperson A geht richtig.");
+  });
+
   it("count the moved files by kind", () => {
     // Given: the phone holds one video and two photos
     const [first] = PHONE_FILES;

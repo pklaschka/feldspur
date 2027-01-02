@@ -8,7 +8,7 @@
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { ChangedFileDetail, ChangedSessionPart, StaleExportReason } from "../../../../../shared/api/index.ts";
-import { formatDurationDigitsWithDays, formatLabelList } from "../../../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatLabelList, isClockRight } from "../../../../i18n/index.ts";
 
 /** The shape of a reason by its `staleReasonKind`; two kinds share one (`originalsChanged`, `originalsMissing`). */
 export type StaleReasonOfKind<StaleReasonKind extends StaleExportReason["staleReasonKind"]> =
@@ -264,7 +264,7 @@ function formatManualClockOffsetChange(beforeOffsetMs: number | null, nowOffsetM
     );
   const beforeOffset =
     // “2:47 vor statt 2:45”: the direction is said once where it stayed.
-    Math.sign(nowOffsetMs) === Math.sign(beforeOffsetMs)
+    Math.sign(nowOffsetMs) === Math.sign(beforeOffsetMs) && !isClockRight(beforeOffsetMs)
       ? formatDurationDigitsWithDays(beforeOffsetMs, i18n.locale)
       : formatClockOffset(beforeOffsetMs, i18n);
   return i18n._(
@@ -279,7 +279,7 @@ function formatManualClockOffsetChange(beforeOffsetMs: number | null, nowOffsetM
 /** How far a clock is off, as a phrase inside brackets: “2:47 vor”, “0:10 nach”, “richtig”. */
 function formatClockOffset(offsetMs: number, i18n: I18n): string {
   const clockOffsetDigits = formatDurationDigitsWithDays(offsetMs, i18n.locale);
-  if (offsetMs === 0)
+  if (isClockRight(offsetMs))
     return i18n._(
       msg({
         comment:

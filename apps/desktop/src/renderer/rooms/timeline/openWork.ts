@@ -6,7 +6,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { SessionView } from "../../../shared/api/index.ts";
 import type { OpenWorkContext, OpenWorkGroup, OpenWorkItem } from "../../platform/index.ts";
-import { formatDurationDigitsWithDays, formatFileCount, formatLabelList } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatFileCount, formatLabelList, isClockRight } from "../../i18n/index.ts";
 import {
   type DecisionPoint,
   getDecisionPoints,
@@ -120,23 +120,11 @@ function getClockOpenWorkItems(sessionView: SessionView, locale: string): OpenWo
     const deviceName = device.label;
     if (clockState.kind === "proposed" && findDeviceProposal(device, sessionView)) {
       const aheadOfReferenceMs = clockState.aheadOfReferenceMs ?? 0;
-      const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, locale);
       return [
         {
           id: `clock.${device.id}`,
           count: 1,
-          text:
-            aheadOfReferenceMs < 0
-              ? msg({
-                  comment:
-                    "Open work item in the list “Offen”: the audio analysis suggests the device's clock runs behind by {clockOffsetDigits} (m:ss); <0>…</0> is bold",
-                  message: `<0>${deviceName}</0>: Vorschlag ${clockOffsetDigits} nach`,
-                })
-              : msg({
-                  comment:
-                    "Open work item in the list “Offen”: the audio analysis suggests the device's clock runs ahead by {clockOffsetDigits} (m:ss); <0>…</0> is bold",
-                  message: `<0>${deviceName}</0>: Vorschlag ${clockOffsetDigits} vor`,
-                }),
+          text: getClockProposalText(deviceName, aheadOfReferenceMs, locale),
           action: {
             label: msg({
               comment: "Link at an open work item in the list “Offen”: leads to the suggestion",
@@ -165,6 +153,28 @@ function getClockOpenWorkItems(sessionView: SessionView, locale: string): OpenWo
         },
       },
     ];
+  });
+}
+
+/** What the audio analysis suggests for a clock: “Handy Testperson A: Vorschlag 0:12 vor”. */
+function getClockProposalText(deviceName: string, aheadOfReferenceMs: number, locale: string): MessageDescriptor {
+  const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, locale);
+  if (isClockRight(aheadOfReferenceMs))
+    return msg({
+      comment:
+        "Open work item in the list “Offen”: the audio analysis suggests the device's clock shows the same time as the reference clock; <0>…</0> is bold",
+      message: `<0>${deviceName}</0>: geht laut Vorschlag richtig`,
+    });
+  if (aheadOfReferenceMs < 0)
+    return msg({
+      comment:
+        "Open work item in the list “Offen”: the audio analysis suggests the device's clock runs behind by {clockOffsetDigits} (m:ss); <0>…</0> is bold",
+      message: `<0>${deviceName}</0>: Vorschlag ${clockOffsetDigits} nach`,
+    });
+  return msg({
+    comment:
+      "Open work item in the list “Offen”: the audio analysis suggests the device's clock runs ahead by {clockOffsetDigits} (m:ss); <0>…</0> is bold",
+    message: `<0>${deviceName}</0>: Vorschlag ${clockOffsetDigits} vor`,
   });
 }
 

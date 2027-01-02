@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { EvidenceView } from "../../../shared/api/index.ts";
-import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatUncertainty, isClockRight } from "../../i18n/index.ts";
 import { Badge, IconButton, NoValue, Switch } from "../../ui/index.ts";
 import { getEvidenceKindName } from "./evidenceKindText.ts";
 import { getEnteredPlainTimeString, isEnteredTimeEvidence } from "../../model/index.ts";
@@ -95,7 +95,7 @@ function EvidenceSentence({ evidence }: { evidence: EvidenceView }) {
   const clockOffsetDigits = formatDurationDigitsWithDays(Math.abs(deviceClockOffsetMs), i18n.locale);
   return (
     <p className={styles.evidenceSentence}>
-      {deviceClockOffsetMs === 0 ? (
+      {isClockRight(deviceClockOffsetMs) ? (
         <Trans comment="Below a piece of time evidence: the time it names, hh:mm:ss">
           nennt <time dateTime={observedPlainTimeString}>{observedPlainTimeString}</time>
         </Trans>

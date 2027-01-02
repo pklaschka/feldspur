@@ -459,6 +459,23 @@ describe("the card of a set anchor", () => {
     expect(findAnchorCard()!.textContent).toContain("Daraus folgt: Kamera Stativ geht 1 Tag 2:47 vor.");
   });
 
+  it("says that the clock is right where its offset is too small for whole seconds", async () => {
+    // Given: the tripod camera turned out to be a fifth of a second behind
+    const withSmallOffset = (device: DeviceView) => (device.id === "tripod" ? { ...device, offsetMs: -200 } : device);
+    const sessionView = {
+      ...SESSION_VIEW,
+      allDevices: SESSION_VIEW.allDevices.map(withSmallOffset),
+      devices: SESSION_VIEW.devices.map(withSmallOffset),
+    };
+
+    // When
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => sessionView });
+
+    // Then: no “0:00 nach”, neither on the card nor elsewhere in the room
+    expect(findAnchorCard()!.textContent).toContain("Daraus folgt: Kamera Stativ geht richtig.");
+    expect(document.body.textContent).not.toContain("0:00 nach");
+  });
+
   it("says that the clock stays synced when another anchor sets it as well", async () => {
     // Given
     const sessionView = { ...SESSION_VIEW, anchors: [ANCHOR, SECOND_TRIPOD_ANCHOR] };

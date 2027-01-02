@@ -1715,6 +1715,11 @@ msgstr "<0/> und <1/> gehen durch alle Bedienelemente."
 msgid "<0>:</0> allein: niemand spricht"
 msgstr "<0>:</0> allein: niemand spricht"
 
+#. Open work item in the list “Offen”: the audio analysis suggests the device's clock shows the same time as the reference clock; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openWork.ts
+msgid "<0>{deviceName}</0>: geht laut Vorschlag richtig"
+msgstr "<0>{deviceName}</0>: geht laut Vorschlag richtig"
+
 #. Open work item in the list “Offen”: the audio analysis suggests the device's clock runs behind by {clockOffsetDigits} (m:ss); <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "<0>{deviceName}</0>: Vorschlag {clockOffsetDigits} nach"
@@ -6169,6 +6174,8 @@ msgstr "geht nach"
 
 #. A device's clock shows the same time as the reference clock
 #. A device's clock shows the same time as the reference clock
+#. A device's clock shows the same time as the reference clock
+#: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/anchorRefinement/AnchorRefinementResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/table/DeviceClockRow.tsx
 #: apps/desktop/src/renderer/ui/textParts/DeviceClockStatus.tsx
 msgid "geht richtig"
@@ -10942,6 +10949,16 @@ msgstr "Vorschlag: {deviceLabel} geht {clockOffsetDigits} nach."
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/stereoPairCheck/ProposalCheckFlow.tsx
 msgid "Vorschlag: {deviceLabel} geht {clockOffsetDigits} vor."
 msgstr "Vorschlag: {deviceLabel} geht {clockOffsetDigits} vor."
+
+#. Heading of the pane “Zur Kontrolle anhören” when the suggestion is that the clock shows the right time; {deviceLabel}: name of a device
+#: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/stereoPairCheck/ProposalCheckFlow.tsx
+msgid "Vorschlag: {deviceLabel} geht richtig."
+msgstr "Vorschlag: {deviceLabel} geht richtig."
+
+#. Badge: the audio analysis suggests the device's clock shows the same time as the reference clock
+#: apps/desktop/src/renderer/ui/textParts/DeviceClockStatus.tsx
+msgid "Vorschlag: geht richtig"
+msgstr "Vorschlag: geht richtig"
 
 #. Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets. The marked words are left out where space is tight; the rest must still read as a button
 #: apps/desktop/src/renderer/rooms/timeline/tasks/deviceClocks/AnalysisSearch.tsx
